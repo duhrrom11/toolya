@@ -3067,6 +3067,11 @@ test('budget monetary and open dialog labels round trip without modifying privat
  const end=source.indexOf('function refreshBudgetChartSummaries()',begin);
  assert.ok(begin>0 && end>begin);
  const {document}=parseHTML('<div id="statIncome"></div><div id="budgetProgressList"><span data-budget-display-amount="25.5"></span></div><h2 id="formTitle"></h2><button id="saveBtn"></button><input id="receiptTitle" value="Unsaved draft"><h3 id="galleryTitle"></h3><div id="galleryContainer"><img src="data:image/png;base64,AAAA"><span data-gallery-page></span></div>');
+ // Linkedom exposes a getter-only innerText; model the browser setter on these fixture nodes.
+ for(const id of ['statIncome','formTitle','saveBtn','galleryTitle']){
+  const node=document.getElementById(id);
+  Object.defineProperty(node,'innerText',{configurable:true,get(){return this.textContent;},set(value){this.textContent=String(value);}});
+ }
  const context={document,window:{__toolyaUILocale:'en'}};
  createContext(context);
  runInContext(source.slice(begin,end),context);
@@ -3077,6 +3082,7 @@ test('budget monetary and open dialog labels round trip without modifying privat
   assert.equal(document.getElementById('statIncome').innerText,lang==='en'?'1234.50 €':'1234,50 €');
   assert.equal(document.querySelector('[data-budget-display-amount]').textContent,lang==='en'?'25.50 €':'25,50 €');
   assert.equal(document.getElementById('formTitle').innerText,(lang==='en'?'✏️ Edit transaction: ':'✏️ Buchung bearbeiten: ')+'Private Löschen');
+  assert.equal(document.getElementById('saveBtn').innerText,lang==='en'?'💾 Save changes':'💾 Änderungen speichern');
   assert.equal(document.getElementById('galleryTitle').innerText,(lang==='en'?'🖼️ Gallery: ':'🖼️ Galerie: ')+'Private Löschen');
   assert.equal(document.querySelector('[data-gallery-page]').textContent,lang==='en'?'Page 1 of 1':'Seite 1 von 1');
   assert.equal(document.querySelector('#galleryContainer img').getAttribute('alt'),lang==='en'?'Receipt photo 1 for transaction':'Belegfoto 1 zur Buchung');
