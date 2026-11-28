@@ -2893,7 +2893,8 @@ test('i18n runtime: home login and registration validation in both public locale
  }
 });
 
-test('i18n runtime: duplicate budget transaction cancellation preserves synthetic snapshot in both locales',async({page})=>{
+test('i18n runtime catalogue: budget duplicate transaction cancellation preserves synthetic snapshot in both locales',async({page},testInfo)=>{
+ testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'saveReceiptInternal',kind:'confirm',line:1258,de:'Eine Buchung mit gleichem Datum, Titel, Betrag und Typ existiert bereits.\n\nTrotzdem erneut speichern?',en:'A transaction with the same date, title, amount and type already exists.\n\nSave another copy anyway?'})});
  await isolated(page,true);
  await page.goto(origin+'/tools/budget/index.html?lang=de');
  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
@@ -4229,3 +4230,25 @@ for(const fixture of [
   }
  });
 }
+
+test('i18n runtime catalogue: budget missing edited transaction in DE and EN',async({page},testInfo)=>{
+ const de='Diese Buchung ist nicht mehr vorhanden. Die Änderungen wurden nicht gespeichert.',en='This transaction no longer exists. Your changes were not saved.';
+ testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'saveReceiptInternal',kind:'alert',line:1240,de,en})});
+ await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
+ await page.goto(origin+'/tools/budget/index.html?lang=de');
+ await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
+ const state=()=>page.evaluate(()=>({snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes}));
+ const before=await state();
+ for(const lang of ['de','en','de']){
+  await page.locator('[data-tool-locale="'+lang+'"]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang',lang);
+  await page.evaluate(()=>{editingReceiptId=999;document.getElementById('receiptTitle').value='Private Buchung Öl';document.getElementById('receiptDate').value='2026-11-25';document.getElementById('receiptPrice').value='12.50';document.getElementById('receiptWarranty').value='0';document.getElementById('receiptReturnDays').value='0';document.getElementById('receiptLifespan').value='5';});
+  await page.evaluate(()=>saveReceipt());
+  const notice=page.getByRole('alertdialog',{name:'Toolya'});
+  await expect(notice.locator('#hl-alert-message')).toHaveText(lang==='en'?en:de);
+  await notice.getByRole('button',{name:'OK'}).press('Enter');
+  await expect(notice).toBeHidden();
+  expect(await state()).toEqual(before);
+  await expect(page.locator('#receiptTitle')).toHaveValue('Private Buchung Öl');
+ }
+});
