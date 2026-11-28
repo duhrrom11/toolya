@@ -184,9 +184,10 @@ const server=http.createServer((req,res)=>{
  const section=(start,end)=>{const a=source.indexOf(start),b=source.indexOf(end,a+start.length);assert(a>=0&&b>a);return source.slice(a,b);};
  // Exercise the original CSV export functions in Chromium with an empty isolated dataset.
  const csvCode=section('function exportAllBookingsCSV() {','function exportBackup() {');
- const csvDialogs=await page.evaluate(code=>{
+ const csvDialogs=await page.evaluate(async code=>{
+  const {translateToolDialog}=await import('/shared/toolya/i18n/interface.mjs');
   const messages=[];
-  const exports=Function('getData','alert',code+';return {exportAllBookingsCSV,exportSteuerCSV};')(()=>[],message=>messages.push(message));
+  const exports=Function('getData','alert',code+';return {exportAllBookingsCSV,exportSteuerCSV};')(()=>[],message=>messages.push(translateToolDialog('budget',window.__toolyaUILocale,message)));
   const previous=window.__toolyaUILocale;
   try{for(const locale of ['de','en']){window.__toolyaUILocale=locale;exports.exportAllBookingsCSV();exports.exportSteuerCSV();}}
   finally{window.__toolyaUILocale=previous;}
@@ -195,9 +196,10 @@ const server=http.createServer((req,res)=>{
  assert.deepEqual(csvDialogs,['Keine Buchungen für den CSV-Export vorhanden.','Keine steuerrelevanten Buchungen gefunden!','No transactions available for CSV export.','No tax-relevant transactions found.']);
  // Exercise both warranty reminder handlers in Chromium without external navigation.
  const warrantyCode=section('function openGoogleCalendar(id) {','/* --- Export & Import --- */');
- const warrantyDialogs=await page.evaluate(code=>{
+ const warrantyDialogs=await page.evaluate(async code=>{
+  const {translateToolDialog}=await import('/shared/toolya/i18n/interface.mjs');
   const messages=[];
-  const handlers=Function('getData','parseReceiptDate','alert',code+';return {openGoogleCalendar,downloadICS};')(()=>[{id:1,date:'invalid',warrantyMonths:0}],()=>new Date(NaN),message=>messages.push(message));
+  const handlers=Function('getData','parseReceiptDate','alert',code+';return {openGoogleCalendar,downloadICS};')(()=>[{id:1,date:'invalid',warrantyMonths:0}],()=>new Date(NaN),message=>messages.push(translateToolDialog('budget',window.__toolyaUILocale,message)));
   const previous=window.__toolyaUILocale;
   try{for(const locale of ['de','en']){window.__toolyaUILocale=locale;handlers.openGoogleCalendar(1);handlers.downloadICS(1);}}
   finally{window.__toolyaUILocale=previous;}
@@ -206,9 +208,10 @@ const server=http.createServer((req,res)=>{
  assert.deepEqual(warrantyDialogs,Array(2).fill('Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.').concat(Array(2).fill('This receipt lacks a valid purchase date or warranty duration.')));
  // Reject unsupported and oversized files before replacing existing receipt images.
  const photoCode=section('function loadPhotosToCanvas(event) {','function clearReceiptPhotos() {');
- const photoResults=await page.evaluate(code=>{
+ const photoResults=await page.evaluate(async code=>{
+  const {translateToolDialog}=await import('/shared/toolya/i18n/interface.mjs');
   const messages=[];
-  const run=Function('alert','let pendingInboxReceipt=null;let currentUploadedPhotos=["existing"];'+code+';return {loadPhotosToCanvas,photos:()=>currentUploadedPhotos};')(message=>messages.push(message));
+  const run=Function('alert','let pendingInboxReceipt=null;let currentUploadedPhotos=["existing"];'+code+';return {loadPhotosToCanvas,photos:()=>currentUploadedPhotos};')(message=>messages.push(translateToolDialog('budget',window.__toolyaUILocale,message)));
   const previous=window.__toolyaUILocale,cleared=[];
   try{for(const locale of ['de','en']){window.__toolyaUILocale=locale;for(const file of [{type:'text/plain',size:1},{type:'image/png',size:4194305}]){const target={files:[file],value:'selected'};run.loadPhotosToCanvas({target});cleared.push(target.value);}}}
   finally{window.__toolyaUILocale=previous;}
