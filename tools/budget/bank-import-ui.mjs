@@ -124,6 +124,7 @@ export function mountBankImport(root,api){
     preferenceBody.replaceChildren();
     try{
       const ctx=api.context(),prefs=api.preferences();
+      activeProfile=prefs.profiles.find(p=>p.id===activeProfile?.id)||null;
       const profileSelect=el('select'),none=localized('option','Freie Zuordnung','Manual mapping');none.value='';profileSelect.append(none);
       for(const p of prefs.profiles){const o=el('option',p.name);o.value=p.id;profileSelect.append(o);}
       profileSelect.value=activeProfile?.id||'';
@@ -133,14 +134,18 @@ export function mountBankImport(root,api){
         clear();name.value=activeProfile?.name||'';
         if(activeProfile){source.value=activeProfile.source;encoding.value=activeProfile.encoding;delimiter.value=activeProfile.delimiter;locale.value=activeProfile.locale;dateFormat.value=activeProfile.dateFormat;mode.value=activeProfile.mode;}
       });
-      const mutate=async fn=>{if(busy)return;busy=true;try{await api.savePreferences(ctx,fn);preview.replaceChildren();refreshPreferences();report('Einstellungen gespeichert.','Settings saved.');}catch{report('Einstellungen nicht gespeichert. Bitte prüfen oder neu laden.','Settings not saved. Check or reload.');}finally{busy=false;}};
+      const mutate=async (fn,afterSave)=>{if(busy)return;busy=true;try{await api.savePreferences(ctx,fn);afterSave?.();preview.replaceChildren();refreshPreferences();report('Einstellungen gespeichert.','Settings saved.');}catch{report('Einstellungen nicht gespeichert. Bitte prüfen oder neu laden.','Settings not saved. Check or reload.');}finally{busy=false;}};
       preferenceBody.append(field('Bankprofil','Bank profile',profileSelect),field('Profilname','Profile name',name),
-        button('Profil speichern','Save profile',()=>mutate(p=>{
-          if(!text)throw Error('mapping required');
-          const profile={id:activeProfile?.id||crypto.randomUUID(),name:name.value,source:source.value,encoding:encoding.value,delimiter:delimiter.value,locale:locale.value,dateFormat:dateFormat.value,mode:mode.value,mapping:Object.fromEntries(Object.entries(columns).map(([k,n])=>[k,Number(n.value)]))};
-          const profiles=saveProfile(p.profiles,profile);return {...p,profiles};
-        })),
-        button('Profil löschen','Delete profile',()=>{if(activeProfile&&confirm(t('Profil löschen?','Delete profile?'))){const id=activeProfile.id;activeProfile=null;mutate(p=>({...p,profiles:removePreference(p.profiles,id)}));}}));
+        button('Profil speichern','Save profile',()=>{
+          const id=activeProfile?.id||crypto.randomUUID();
+          return mutate(p=>{
+            if(!text&&!activeProfile)throw Error('mapping required');
+            const mapping=text?Object.fromEntries(Object.entries(columns).map(([k,n])=>[k,Number(n.value)])):activeProfile.mapping;
+            const profile={id,name:name.value,source:source.value,encoding:encoding.value,delimiter:delimiter.value,locale:locale.value,dateFormat:dateFormat.value,mode:mode.value,mapping};
+            return {...p,profiles:saveProfile(p.profiles,profile)};
+          },()=>{activeProfile={id};});
+        }),
+        button('Profil löschen','Delete profile',()=>{if(activeProfile&&confirm(t('Profil löschen?','Delete profile?'))){const id=activeProfile.id;mutate(p=>({...p,profiles:removePreference(p.profiles,id)}),()=>{activeProfile=null;});}}));
       const ruleSelect=el('select'),newRule=localized('option','Neue Regel','New rule');newRule.value='';ruleSelect.append(newRule);
       for(const rule of prefs.rules){const o=el('option',rule.match+' → '+api.categoryLabel(rule.category));o.value=rule.id;ruleSelect.append(o);}
       const match=el('input');match.maxLength=120;
