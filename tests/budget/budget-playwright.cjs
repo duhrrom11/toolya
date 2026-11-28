@@ -192,7 +192,7 @@ const server=http.createServer((req,res)=>{
   finally{window.__toolyaUILocale=previous;}
   return messages;
  },csvCode);
- assert.deepEqual(csvDialogs,['Keine Buchungen für den CSV-Export vorhanden.','Keine steuerrelevanten Buchungen gefunden!','No transactions available for CSV export.','No tax-relevant transactions found!']);
+ assert.deepEqual(csvDialogs,['Keine Buchungen für den CSV-Export vorhanden.','Keine steuerrelevanten Buchungen gefunden!','No transactions available for CSV export.','No tax-relevant transactions found.']);
  // Exercise both warranty reminder handlers in Chromium without external navigation.
  const warrantyCode=section('function openGoogleCalendar(id) {','/* --- Export & Import --- */');
  const warrantyDialogs=await page.evaluate(code=>{
@@ -203,7 +203,7 @@ const server=http.createServer((req,res)=>{
   finally{window.__toolyaUILocale=previous;}
   return messages;
  },warrantyCode);
- assert.deepEqual(warrantyDialogs,Array(2).fill('Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.').concat(Array(2).fill('This receipt is missing a valid purchase date or warranty period.')));
+ assert.deepEqual(warrantyDialogs,Array(2).fill('Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.').concat(Array(2).fill('This receipt lacks a valid purchase date or warranty duration.')));
  // Reject unsupported and oversized files before replacing existing receipt images.
  const photoCode=section('function loadPhotosToCanvas(event) {','function clearReceiptPhotos() {');
  const photoResults=await page.evaluate(code=>{
@@ -214,7 +214,7 @@ const server=http.createServer((req,res)=>{
   finally{window.__toolyaUILocale=previous;}
   return {messages,cleared,photos:run.photos()};
  },photoCode);
- assert.deepEqual(photoResults,{messages:['Bitte nur JPG-, PNG-, GIF- oder WebP-Bilder auswählen. Bereits vorhandene Belegbilder bleiben erhalten.','Die ausgewählten Belegbilder sind zusammen zu groß (maximal 4 MB). Bitte kleinere Fotos auswählen. Bereits vorhandene Belegbilder bleiben erhalten.','Select only JPG, PNG, GIF or WebP images. Existing receipt images will be kept.','The selected receipt images are too large in total (maximum 4 MB). Select smaller photos. Existing receipt images will be kept.'],cleared:['','','',''],photos:['existing']});
+ assert.deepEqual(photoResults,{messages:['Bitte nur JPG-, PNG-, GIF- oder WebP-Bilder auswählen. Bereits vorhandene Belegbilder bleiben erhalten.','Die ausgewählten Belegbilder sind zusammen zu groß (maximal 4 MB). Bitte kleinere Fotos auswählen. Bereits vorhandene Belegbilder bleiben erhalten.','Select JPG, PNG, GIF or WebP images only. Existing receipt images will be kept.','The selected receipt images are too large together (maximum 4 MB). Choose smaller photos. Existing receipt images will be kept.'],cleared:['','','',''],photos:['existing']});
  const backupCode=section('function exportBackup() {','async function exportPDF()');
  await page.evaluate(async code=>{
   const {validateCapture,bookingCapturePatch}=await import('/tools/budget/budget-capture.mjs');
