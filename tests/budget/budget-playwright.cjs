@@ -4,7 +4,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
 const root=path.resolve('.');
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://127.0.0.1');
- if(url.pathname==='/fixture')return res.writeHead(200,{'content-type':'text/html'}).end('<!doctype html><html><body><input id="receiptTitle"><input id="receiptStore"><input id="receiptPrice"><select id="receiptCategory"><option>Food</option></select><select id="receiptOcrLanguage"><option>deu</option></select><div id="capture"></div><div id="integrations"></div><div id="household"></div><div id="planning"></div></body></html>');
+ if(url.pathname==='/fixture')return res.writeHead(200,{'content-type':'text/html'}).end('<!doctype html><html><body><input id="receiptTitle"><input id="receiptStore"><input id="receiptPrice"><select id="receiptCategory"><option>Food</option></select><select id="receiptOcrLanguage"><option>deu</option></select><div id="capture"></div><div id="integrations"></div><div id="household"></div><div id="planning"></div><div id="bank"></div></body></html>');
  const file=path.resolve(root,'.'+url.pathname);
  if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return res.writeHead(404).end();
  res.writeHead(200,{'content-type':'text/javascript'}).end(fs.readFileSync(file));
@@ -19,6 +19,7 @@ const server=http.createServer((req,res)=>{
  await page.goto(origin+'/fixture');
  await page.evaluate(async()=>{
   window.__toolyaUILocale='en';
+  const {mountBankImport}=await import('/tools/budget/bank-import-ui.mjs');
   const {mountCapture}=await import('/tools/budget/budget-capture-ui.mjs');
   const {mountIntegrations}=await import('/tools/budget/budget-integrations-ui.mjs');
   const {mountHousehold}=await import('/tools/budget/budget-household-ui.mjs');
@@ -31,12 +32,52 @@ const server=http.createServer((req,res)=>{
   let planning=validatePlanning({plans:[{id:'contract',title:'Contract',start:'2020-01-01',end:'2021-01-01',interval:'monthly',direction:'expense',cents:1000,cancelBy:'2020-12-01'}]}),invites=[{household_id:incoming,owner_id:member,invitee_id:uid,accepted:false}];
   let state=validateCapture({}),entries=[{id:1,title:'Private expense',date:'2026-01-01',price:12.5,category:'Food',note:'SECRET',photos:[]}],shares=[];
   const api={context:()=>ctx,sameContext:c=>active&&c===ctx,capture:()=>structuredClone(state),entries:()=>structuredClone(entries),saveCapture:async(c,fn)=>{if(!api.sameContext(c))throw Error('session');state=validateCapture(fn(structuredClone(state)));},openInbox:async()=>{},readSource:async(c,tool)=>tool==='zaehlerstaende-erfassen'?{readings:[{id:1,type:'Strom',name:'Meter A',date:'2026-01-01',value:100},{id:2,type:'Strom',name:'Meter A',date:'2026-02-01',value:150}],tarifs:{Strom:{priceHT:.35,priceNT:.25}}}:{events:[{id:88,carId:1,title:'Fuel',date:'2026-02-01',cost:42.5}]},apply:async(c,fn)=>{entries=fn(structuredClone(entries)).entries;}};
+  let preferences={profiles:[],rules:[]},failPreferences=false;
+  api.preferences=()=>structuredClone(preferences);
+  api.categoryLabel=k=>k;
+  api.savePreferences=async(c,fn)=>{if(!api.sameContext(c)||failPreferences)throw Error('save');preferences=structuredClone(fn(structuredClone(preferences)));};
+  mountBankImport(document.querySelector('#bank'),api);
   api.planning=()=>structuredClone(planning);api.savePlanning=async(c,fn)=>{if(!api.sameContext(c))throw Error('session');planning=validatePlanning(fn(structuredClone(planning)));};
   const client={auth:{getUser:async()=>({data:{user:{id:uid,email:'test@example.invalid',email_confirmed_at:'2026-01-01',is_anonymous:false}},error:null})},from(table){let mode='read',payload,filters={};const q={select(){return q},insert(v){mode='insert';payload=v;return q},update(v){mode='update';payload=v;return q},delete(){mode='delete';return q},eq(k,v){filters[k]=v;return q},single(){return q},then(resolve,reject){try{let data=[];if(table==='budget_households'){data=[{id:hid,owner_id:uid,title:'Test household'}];if(invites.some(i=>i.household_id===incoming&&i.accepted))data.push({id:incoming,owner_id:member,title:'Invited household'});}if(table==='budget_household_invites'){const matches=i=>Object.entries(filters).every(([k,v])=>i[k]===v);if(mode==='insert'){invites.push({...payload,accepted:false});data=payload;}else if(mode==='update'){const row=invites.find(matches);if(!row)throw Error('missing invitation');Object.assign(row,payload);data=row;}else if(mode==='delete'){data=invites.find(matches);invites=invites.filter(i=>!matches(i));}else data=structuredClone(invites);}if(table==='budget_household_shares'){if(mode==='insert'){shares.push(payload);data=payload;}else if(mode==='delete'){shares=shares.filter(s=>String(s.booking_id)!==String(filters.booking_id));data={booking_id:filters.booking_id};}else data=structuredClone(shares);}return Promise.resolve({data,error:null}).then(resolve,reject);}catch(e){return Promise.reject(e).then(resolve,reject);}}};return q;}};
   mountCapture(document.querySelector('#capture'),api);mountIntegrations(document.querySelector('#integrations'),api);const household=mountHousehold(document.querySelector('#household'),api,client);
   mountPlanning(document.querySelector('#planning'),api);
-  window.fixture={state:()=>structuredClone({state,entries,shares,invites,planning}),lock:()=>{active=false;household.clear();}};
+  window.fixture={preferences:()=>structuredClone(preferences),failPreferences:v=>{failPreferences=v;},state:()=>structuredClone({state,entries,shares,invites,planning}),lock:()=>{active=false;household.clear();}};
  });
+ // Bank profile lifecycle through the actual import panel, with isolated cloud persistence.
+ const bank=page.locator('#bank');
+ await bank.locator('summary').first().click();
+ await bank.getByText('Bank profiles and category rules',{exact:true}).click();
+ await bank.getByLabel('Import source (unique per account)',{exact:true}).fill('Test account');
+ await bank.getByLabel('CSV file',{exact:true}).setInputFiles({name:'bank.csv',mimeType:'text/csv',buffer:Buffer.from('Date;Title;Amount\n28.11.2026;Market;-12,34')});
+ await bank.getByRole('button',{name:'Read file',exact:true}).click();
+ await bank.getByLabel('Date',{exact:true}).selectOption('0');
+ await bank.getByLabel('Description',{exact:true}).selectOption('1');
+ await bank.getByLabel('Amount',{exact:true}).selectOption('2');
+ await bank.getByLabel('Profile name',{exact:true}).fill('Initial profile');
+ await bank.getByRole('button',{name:'Save profile',exact:true}).click();
+ await page.waitForFunction(()=>window.fixture.preferences().profiles.length===1);
+ const saved=await page.evaluate(()=>window.fixture.preferences().profiles[0]);
+ assert.equal(await bank.getByLabel('Bank profile',{exact:true}).inputValue(),saved.id);
+ await bank.getByRole('button',{name:'Save profile',exact:true}).click();
+ await bank.getByRole('status').filter({hasText:'Settings saved.'}).waitFor();
+ assert.equal((await page.evaluate(()=>window.fixture.preferences())).profiles.length,1);
+ // Selecting a saved profile clears the CSV mapping controls. Rename without rereading a file.
+ await bank.getByLabel('Bank profile',{exact:true}).selectOption('');
+ await bank.getByLabel('Bank profile',{exact:true}).selectOption(saved.id);
+ await bank.getByLabel('Profile name',{exact:true}).fill('Renamed profile');
+ await bank.getByRole('button',{name:'Save profile',exact:true}).click();
+ await page.waitForFunction(()=>window.fixture.preferences().profiles[0]?.name==='Renamed profile');
+ const renamed=await page.evaluate(()=>window.fixture.preferences().profiles);
+ assert.deepEqual(renamed,[{...saved,name:'Renamed profile'}]);
+ await page.evaluate(()=>window.fixture.failPreferences(true));
+ page.once('dialog',d=>d.accept());await bank.getByRole('button',{name:'Delete profile',exact:true}).click();
+ await bank.getByRole('status').filter({hasText:'Settings not saved.'}).waitFor();
+ assert.equal(await bank.getByLabel('Bank profile',{exact:true}).inputValue(),saved.id);
+ assert.deepEqual(await page.evaluate(()=>window.fixture.preferences().profiles),renamed);
+ await page.evaluate(()=>window.fixture.failPreferences(false));
+ page.once('dialog',d=>d.accept());await bank.getByRole('button',{name:'Delete profile',exact:true}).click();
+ await page.waitForFunction(()=>window.fixture.preferences().profiles.length===0);
+ assert.equal(await bank.getByLabel('Bank profile',{exact:true}).inputValue(),'');
  await page.locator('#capture summary').click();
  // Exercise microphone callback with an isolated recognition stub, never a real microphone.
  await page.evaluate(()=>{window.SpeechRecognition=class{start(){window.fixtureSpeechLocale=this.lang;this.onresult({results:[[{transcript:'Groceries 12.50'}]]});}};});
