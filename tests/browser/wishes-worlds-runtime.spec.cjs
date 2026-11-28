@@ -13,7 +13,7 @@ test('i18n runtime: community wish with unavailable price preserves original con
     if(!['GET','HEAD'].includes(route.request().method())){writes.push(route.request().method());return route.abort();}
     if(url.origin!==origin)return route.abort();
     if(url.pathname===fixturePath) return route.fulfill({contentType:'text/html',body:`<!doctype html>
-      <html lang="de"><head><title>Worlds fixture</title></head><body><header></header>
+      <html lang="de"><head><meta charset="utf-8"><title>Worlds fixture</title></head><body><header></header>
       <div id="wishWorldsTopics"></div><input id="wishWorldsSearch">
       <select id="wishWorldsSort"><option value="relevant">Relevant</option><option value="az">A-Z</option></select>
       <button id="wishWorldsShuffle">Shuffle</button><div id="wishWorldsGrid"></div><p id="wishWorldsStatus"></p>

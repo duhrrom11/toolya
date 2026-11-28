@@ -53,8 +53,8 @@ async function boot(page){
  await page.goto(origin+fixturePath+'?lang=de');
  await page.evaluate(async data=>{
   const {owner,other,wishId,listId,privateTitle,privateNote,profileName,otherTitle,listTitle}=data;
-  const profile={user_id:owner,handle:'fixture-owner',display_name:'Private Person Öl',bio:'Private Biografie Öl'};
-  const person={user_id:other,handle:'fixture-person',display_name:profileName,bio:'Synthetische Biografie Öl'};
+  const profile={user_id:owner,handle:'fixture_owner',display_name:'Private Person Öl',bio:'Private Biografie Öl'};
+  const person={user_id:other,handle:'fixture_person',display_name:profileName,bio:'Synthetische Biografie Öl'};
   const makeWish=(id,user,title,note,visibility,p)=>({id,user_id:user,priority:2,created_at:'2026-01-01T00:00:00Z',note,visibility,wishlist_products:{title,asin:'B000000001',marketplace:'amazon.de',image_url:null,price:null,description:null},wishlist_profiles:{display_name:p.display_name,handle:p.handle}});
   const tables={wishlist_profiles:[profile,person],wishlist_wishes:[makeWish(wishId,owner,privateTitle,privateNote,'private',profile),makeWish('fixture-other-wish',other,otherTitle,'Synthetische Notiz','public',person)],wishlist_lists:[{id:listId,user_id:owner,title:listTitle,description:privateNote,icon:'🎁',color:'#123456',visibility:'private',archived:false,created_at:'2026-01-01T00:00:00Z'}],wishlist_list_items:[{list_id:listId,wish_id:wishId,user_id:owner}],wishlist_wish_extras:[],wishlist_follows:[]};
   const writes=[],reads=[];
@@ -124,7 +124,7 @@ test('i18n runtime: view wishes opens actual profile-filtered feed', {annotation
  for(const lang of ['de','en','de']){
   await locale(page,lang);await page.locator('#peopleSearch').fill('');
   await expect(page.locator('#peopleResults .item')).toHaveCount(0);
-  await page.locator('#peopleSearch').fill('fixture-person');
+  await page.locator('#peopleSearch').fill('fixture_person');
   const searches=await page.evaluate(()=>window.__wishRuntime.reads.filter(r=>r.search).length);
   await page.locator('#searchPeople').click();
   await expect.poll(()=>page.evaluate(()=>window.__wishRuntime.reads.filter(r=>r.search).length)).toBe(searches+1);
@@ -138,7 +138,7 @@ test('i18n runtime: view wishes opens actual profile-filtered feed', {annotation
   await expect(page.locator('#feed .item')).toHaveCount(1);
   await expect(page.locator('#feed')).not.toHaveAttribute('aria-busy','true');
   await expect(page.locator('#feed .item').filter({hasText:privateTitle})).toHaveCount(0);
-  await expect(page).toHaveURL(/profile=fixture-person/);
+  await expect(page).toHaveURL(/profile=fixture_person/);
   expect(await page.evaluate(({count,other})=>window.__wishRuntime.reads.slice(count).some(r=>r.table==='wishlist_wishes'&&r.filters.some(([k,v])=>k==='user_id'&&v.includes(other))),{count,other})).toBe(true);
   await noWrites(page,before,errors);
   await page.locator('#feedFilter').selectOption('all');await expect(page.locator('#feed .item').filter({hasText:privateTitle})).toHaveCount(1);
