@@ -4637,7 +4637,7 @@ for(const fixture of [
   await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
   await page.goto(origin+'/tools/budget/index.html?lang=de');
   await expect.poll(()=>page.evaluate(()=>toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
-  await page.evaluate(method=>{window.__authAttempts=[];const auth=globalThis.toolyaAuth?.forClient(window.supabaseClient)||window.supabaseClient.auth;auth[method]=async args=>{window.__authAttempts.push(args);return {error:{message:'PRIVATE_PROVIDER_DETAIL'}};};},fixture.method);
+  await page.evaluate(method=>{window.__authAttempts=[];const auth=window.supabaseClient.auth;auth[method]=async args=>{window.__authAttempts.push(args);return {error:{message:'PRIVATE_PROVIDER_DETAIL'}};};},fixture.method);
   const before=await page.evaluate(()=>({snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes}));
   for(const lang of ['de','en','de']){
    await page.locator('[data-tool-locale="'+lang+'"]').click();await expect(page.locator('html')).toHaveAttribute('lang',lang);
@@ -4648,6 +4648,7 @@ for(const fixture of [
     await expect(notice.locator('#hl-alert-message')).toHaveText(valid?fixture[lang]:lang==='en'?'Please enter your email and password.':'Bitte E-Mail und Passwort eingeben.');
     await notice.getByRole('button',{name:'OK'}).press('Enter');await expect(notice).toBeHidden();
     expect(await page.evaluate(()=>window.__authAttempts.length)).toBe(count+(valid?1:0));
+    if(valid)expect(await page.evaluate(()=>window.__authAttempts.at(-1))).toEqual({email:'test@example.invalid',password:'synthetic-password'});
     expect(await page.evaluate(()=>({snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes}))).toEqual(before);
    }
   }
