@@ -4481,3 +4481,96 @@ test('i18n runtime catalogue: wish worlds product description preserves public t
   await expect(card.locator('a')).toHaveAttribute('href','https://www.amazon.de/dp/B000000001');
  }
 });
+
+
+async function isolatedLegacyWishesApp(page){
+ const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'fixtures/wishes-app-legacy.html'),'utf8');
+ await page.route('**/*',async route=>{
+  const url=new URL(route.request().url());
+  if(url.origin!==origin)return route.abort();
+  if(url.pathname==='/tools/wishes/__app-fixture.html')return route.fulfill({contentType:'text/html',body:html});
+  return route.continue();
+ });
+ await page.goto(origin+'/tools/wishes/__app-fixture.html?lang=de');
+ await page.evaluate(async()=>{
+  for(const node of document.querySelectorAll('details'))node.open=true;
+  const owner={id:'fixture-owner',email:'owner@example.invalid'};
+  const other={user_id:'fixture-other',handle:'fixture_other',display_name:'Private Löschen',bio:'Private Notiz'};
+  const wish={id:'fixture-wish',user_id:owner.id,priority:2,created_at:'2026-01-01T00:00:00Z',visibility:'public',note:'Private Löschen',wishlist_products:{asin:'B000000001',marketplace:'amazon.de',title:'Private Wunsch'},wishlist_profiles:{display_name:'Fixture owner',handle:'fixture_owner'}};
+  const m=window.__appFixture={wishes:[wish],writes:[],reads:[],searchError:false};
+  const db={auth:{async getUser(){return {data:{user:owner},error:null}},async getSession(){return {data:{session:null},error:null}},onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}}},from(table){
+   let filters=[],search=false,method='select',range=null,limit=null;
+   const q={select(){return q},eq(k,v){filters.push([k,v]);return q},in(k,v){filters.push([k,v]);return q},is(k,v){filters.push([k,v]);return q},or(){search=true;return q},order(){return q},range(a,b){range=[a,b];return q},limit(n){limit=n;return q},delete(){method='delete';return q}};
+   for(const name of ['insert','update','upsert'])q[name]=()=>{m.writes.push({table,method:name});throw Error('Unexpected fixture write')};
+   const execute=()=>{
+    m.reads.push({table,filters:structuredClone(filters),search,method});
+    if(method==='delete'){
+     m.writes.push({table,method,filters:structuredClone(filters)});
+     if(table!=='wishlist_wishes'||!filters.some(([k,v])=>k==='user_id'&&v===owner.id)||!filters.some(([k,v])=>k==='id'&&v===wish.id))throw Error('Unexpected delete scope');
+     const found=m.wishes.filter(w=>w.id===wish.id);m.wishes=m.wishes.filter(w=>w.id!==wish.id);return {data:found.map(w=>({id:w.id})),error:null};
+    }
+    if(table==='wishlist_profiles'&&search&&m.searchError)return {data:null,error:{message:'Synthetic search failure'}};
+    let rows=table==='wishlist_wishes'?m.wishes:table==='wishlist_profiles'?(search?[other]:[{user_id:owner.id,handle:'fixture_owner',display_name:'Fixture owner'}]):[];
+    for(const [k,v] of filters)rows=rows.filter(row=>Array.isArray(v)?v.includes(row[k]):row[k]===v);
+    if(range)rows=rows.slice(range[0],range[1]+1);if(limit!==null)rows=rows.slice(0,limit);
+    return {data:structuredClone(rows),error:null};
+   };
+   q.then=(resolve,reject)=>Promise.resolve().then(execute).then(resolve,reject);
+   q.maybeSingle=async()=>{const r=execute();return {...r,data:r.data?.[0]??null}};
+   return q;
+  },rpc:async()=>({data:[],error:null})};
+  window.supabase={createClient:()=>db};
+  await import('/shared/toolya/i18n/wishes-entry.mjs');
+  await import('/tools/wishes/app.mjs');
+ });
+ await expect(page.locator('#feed .item')).toHaveCount(1);
+}
+test('i18n runtime catalogue: Wishes remove confirmation preserves owner data on cancellation',async({page},testInfo)=>{
+ const de='Diesen Wunsch wirklich entfernen?',en='Remove this wish?';
+ testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/wishes/app.mjs',handler:'feed',kind:'confirm',line:351,de,en})});
+ await isolatedLegacyWishesApp(page);
+ const button=page.locator('#feed button').filter({hasText:/^(Wunsch entfernen|Remove wish)$/});
+ for(const lang of ['de','en','de']){
+  await page.locator('[data-wishes-locale="'+lang+'"]').click();
+  const pending=page.waitForEvent('dialog');const click=button.click();const dialog=await pending;
+  const message=dialog.message();await dialog.dismiss();await click;
+  expect(message).toBe(lang==='en'?en:de);
+  expect(await page.evaluate(()=>window.__appFixture.writes)).toEqual([]);
+  await expect(page.locator('#feed .item')).toHaveCount(1);
+ }
+ const pending=page.waitForEvent('dialog');const click=button.click();const dialog=await pending;await dialog.accept();await click;
+ await expect(page.locator('#feed .item')).toHaveCount(0);
+ expect(await page.evaluate(()=>window.__appFixture.writes)).toEqual([{table:'wishlist_wishes',method:'delete',filters:[['id','fixture-wish'],['user_id','fixture-owner']]}]);
+});
+test('i18n runtime catalogue: Wishes profile search failure in DE and EN',async({page},testInfo)=>{
+ const de='Suche fehlgeschlagen.',en='Search failed.';
+ testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/wishes/app.mjs',handler:'searchPeople',kind:'textContent',line:361,de,en})});
+ await isolatedLegacyWishesApp(page);
+ await page.evaluate(()=>{window.__appFixture.searchError=true});
+ for(const lang of ['de','en','de']){
+  await page.locator('[data-wishes-locale="'+lang+'"]').click();
+  await page.locator('#peopleSearch').fill('fixture');
+  await page.locator('#searchPeople').click();
+  await expect(page.locator('#peopleSearchCount')).toHaveText(lang==='en'?en:de);
+  await expect(page.locator('#peopleResults')).not.toHaveAttribute('aria-busy','true');
+  expect(await page.evaluate(()=>window.__appFixture.writes)).toEqual([]);
+ }
+});
+test('i18n runtime catalogue: Wishes view profile wishes switches feed without writes',async({page},testInfo)=>{
+ const de='Wünsche ansehen',en='View wishes';
+ testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/wishes/app.mjs',handler:'searchPeople',kind:'textContent',line:368,de,en})});
+ await isolatedLegacyWishesApp(page);
+ await page.locator('#peopleSearch').fill('fixture');
+ await page.locator('#searchPeople').click();
+ const view=page.locator('#peopleResults button').first();
+ for(const lang of ['de','en','de']){
+  await page.locator('[data-wishes-locale="'+lang+'"]').click();
+  await expect(view).toHaveText(lang==='en'?en:de);
+  await expect(page.locator('#peopleResults strong')).toContainText('Private Löschen');
+ }
+ await view.click();
+ await expect(page.locator('#feedFilter')).toHaveValue('profile');
+ await expect(page.locator('#feed .item')).toHaveCount(0);
+ expect(await page.evaluate(()=>window.__appFixture.reads.some(r=>r.table==='wishlist_wishes'&&r.filters.some(([k,v])=>k==='user_id'&&Array.isArray(v)&&v.includes('fixture-other'))))).toBe(true);
+ expect(await page.evaluate(()=>window.__appFixture.writes)).toEqual([]);
+});
