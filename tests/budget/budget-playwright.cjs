@@ -193,6 +193,17 @@ const server=http.createServer((req,res)=>{
   return messages;
  },csvCode);
  assert.deepEqual(csvDialogs,['Keine Buchungen für den CSV-Export vorhanden.','Keine steuerrelevanten Buchungen gefunden!','No transactions available for CSV export.','No tax-relevant transactions found!']);
+ // Exercise both warranty reminder handlers in Chromium without external navigation.
+ const warrantyCode=section('function openGoogleCalendar(id) {','/* --- Export & Import --- */');
+ const warrantyDialogs=await page.evaluate(code=>{
+  const messages=[];
+  const handlers=Function('getData','parseReceiptDate','alert',code+';return {openGoogleCalendar,downloadICS};')(()=>[{id:1,date:'invalid',warrantyMonths:0}],()=>new Date(NaN),message=>messages.push(message));
+  const previous=window.__toolyaUILocale;
+  try{for(const locale of ['de','en']){window.__toolyaUILocale=locale;handlers.openGoogleCalendar(1);handlers.downloadICS(1);}}
+  finally{window.__toolyaUILocale=previous;}
+  return messages;
+ },warrantyCode);
+ assert.deepEqual(warrantyDialogs,Array(2).fill('Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.').concat(Array(2).fill('This receipt is missing a valid purchase date or warranty period.')));
  const backupCode=section('function exportBackup() {','async function exportPDF()');
  await page.evaluate(async code=>{
   const {validateCapture,bookingCapturePatch}=await import('/tools/budget/budget-capture.mjs');
