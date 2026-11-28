@@ -1878,7 +1878,7 @@ async function toolyaCloudBoot(tool) {
             const english = window.__toolyaUILocale === 'en';
             const title = encodeURIComponent(english ? `Warranty expiry: ${r.title}` : `Garantie-Ablauf: ${r.title}`);
             const price = Number(r.price);
-            const displayPrice = Number.isFinite(price) ? price.toFixed(2) + ' €' : (english ? 'n/a' : 'k.A.');
+            const displayPrice = Number.isFinite(price) ? (english ? price.toFixed(2) : price.toFixed(2).replace('.', ',')) + ' €' : (english ? 'n/a' : 'k.A.');
             const details = encodeURIComponent(english ? `Warranty for ${r.title} (${r.store || 'n/a'}) expires today.\nPurchase date: ${displayReceiptDate(r.date, true)}\nPrice: ${displayPrice}\nS/N: ${r.sn || 'n/a'}` : `Garantie für ${r.title} (${r.store || 'k.A.'}) läuft heute ab.\nKaufdatum: ${displayReceiptDate(r.date, false)}\nPreis: ${displayPrice}\nS/N: ${r.sn || 'k.A.'}`);
             window.open(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${dateStr}/${endDateStr}&details=${details}`, '_blank');
         }
