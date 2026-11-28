@@ -108,7 +108,7 @@ const server=http.createServer((req,res)=>{
  await page.getByRole('heading',{name:'Invited household'}).waitFor();
  await page.getByRole('textbox',{name:'Member invitation ID'}).fill('00000000-0000-0000-0000-000000000002');
  await page.getByRole('button',{name:'Invite',exact:true}).click();
- await page.getByText('00000000-0000-0000-0000-000000000002 · Pending',{exact:true}).waitFor();
+ await page.getByText('00000000-0000-0000-0000-000000000002 · Pending',{exact:false}).filter({has:page.getByRole('button',{name:'Remove',exact:true})}).waitFor();
  assert.equal((await page.evaluate(()=>window.fixture.state())).invites.length,2);
  page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Remove',exact:true}).click();
  await page.waitForFunction(()=>window.fixture.state().invites.length===1);
