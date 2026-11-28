@@ -124,7 +124,7 @@ test('i18n runtime: view wishes opens actual profile-filtered feed', {annotation
  for(const lang of ['de','en','de']){
   await locale(page,lang);await page.locator('#peopleSearch').fill('');
   await expect(page.locator('#peopleResults .item')).toHaveCount(0);
-  await page.locator('#peopleSearch').fill('fixture_person');
+  await page.locator('#peopleSearch').fill('person');
   const searches=await page.evaluate(()=>window.__wishRuntime.reads.filter(r=>r.search).length);
   await page.locator('#searchPeople').click();
   await expect.poll(()=>page.evaluate(()=>window.__wishRuntime.reads.filter(r=>r.search).length)).toBe(searches+1);
