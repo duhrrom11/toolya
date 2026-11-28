@@ -30,3 +30,17 @@ test('bulk edit protects hidden and split bookings',()=>{
  assert.equal(result.changed,1);assert.equal(result.entries[0].needsReview,true);
  assert.equal(result.entries[1],rows[1]);assert.equal(rows[0].needsReview,undefined);
 });
+
+test('review status persists through validated snapshot and can be cleared without changing other fields',async()=>{
+ const {validateBudgetSnapshot}=await import('../../shared/toolya/cloud-controller.mjs');
+ const row={id:1,title:'Private purchase',date:'2026-03-10',price:12.5,category:'Auto',note:'Private note'};
+ const base={entries:[row],budgets:{},goals:[]};
+ const marked=bulkEdit(base.entries,[1],[1],{needsReview:true});
+ const stored=validateBudgetSnapshot(JSON.parse(JSON.stringify({...base,entries:marked.entries})));
+ assert.equal(stored.entries[0].needsReview,true);
+ const cleared=bulkEdit(stored.entries,[1],[1],{needsReview:false});
+ const restored=validateBudgetSnapshot(JSON.parse(JSON.stringify({...stored,entries:cleared.entries})));
+ assert.equal(restored.entries[0].needsReview,false);
+ assert.deepEqual(restored.entries[0],{...row,needsReview:false});
+ assert.equal(row.needsReview,undefined);
+});

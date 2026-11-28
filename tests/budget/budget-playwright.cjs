@@ -4,7 +4,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
 const root=path.resolve('.');
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://127.0.0.1');
- if(url.pathname==='/fixture')return res.writeHead(200,{'content-type':'text/html'}).end('<!doctype html><html><body><input id="receiptTitle"><input id="receiptStore"><input id="receiptPrice"><select id="receiptCategory"><option>Food</option></select><select id="receiptOcrLanguage"><option>deu</option></select><div id="capture"></div><div id="integrations"></div><div id="household"></div></body></html>');
+ if(url.pathname==='/fixture')return res.writeHead(200,{'content-type':'text/html'}).end('<!doctype html><html><body><input id="receiptTitle"><input id="receiptStore"><input id="receiptPrice"><select id="receiptCategory"><option>Food</option></select><select id="receiptOcrLanguage"><option>deu</option></select><div id="capture"></div><div id="integrations"></div><div id="household"></div><div id="planning"></div></body></html>');
  const file=path.resolve(root,'.'+url.pathname);
  if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return res.writeHead(404).end();
  res.writeHead(200,{'content-type':'text/javascript'}).end(fs.readFileSync(file));
@@ -22,14 +22,20 @@ const server=http.createServer((req,res)=>{
   const {mountCapture}=await import('/tools/budget/budget-capture-ui.mjs');
   const {mountIntegrations}=await import('/tools/budget/budget-integrations-ui.mjs');
   const {mountHousehold}=await import('/tools/budget/budget-household-ui.mjs');
+  const {mountPlanning}=await import('/tools/budget/budget-planning-ui.mjs');
+  const {validatePlanning}=await import('/tools/budget/budget-planning.mjs');
   const {validateCapture}=await import('/tools/budget/budget-capture.mjs');
   const uid='00000000-0000-0000-0000-000000000001',hid='10000000-0000-0000-0000-000000000001';
+  const member='00000000-0000-0000-0000-000000000002',incoming='10000000-0000-0000-0000-000000000002';
   const ctx={user:uid};let active=true;
+  let planning=validatePlanning({plans:[{id:'contract',title:'Contract',start:'2020-01-01',end:'2021-01-01',interval:'monthly',direction:'expense',cents:1000,cancelBy:'2020-12-01'}]}),invites=[{household_id:incoming,owner_id:member,invitee_id:uid,accepted:false}];
   let state=validateCapture({}),entries=[{id:1,title:'Private expense',date:'2026-01-01',price:12.5,category:'Food',note:'SECRET',photos:[]}],shares=[];
   const api={context:()=>ctx,sameContext:c=>active&&c===ctx,capture:()=>structuredClone(state),entries:()=>structuredClone(entries),saveCapture:async(c,fn)=>{if(!api.sameContext(c))throw Error('session');state=validateCapture(fn(structuredClone(state)));},openInbox:async()=>{},readSource:async(c,tool)=>tool==='zaehlerstaende-erfassen'?{readings:[{id:1,type:'Strom',name:'Meter A',date:'2026-01-01',value:100},{id:2,type:'Strom',name:'Meter A',date:'2026-02-01',value:150}],tarifs:{Strom:{priceHT:.35,priceNT:.25}}}:{events:[{id:88,carId:1,title:'Fuel',date:'2026-02-01',cost:42.5}]},apply:async(c,fn)=>{entries=fn(structuredClone(entries)).entries;}};
-  const client={auth:{getUser:async()=>({data:{user:{id:uid,email:'test@example.invalid',email_confirmed_at:'2026-01-01',is_anonymous:false}},error:null})},from(table){let mode='read',payload,filters={};const q={select(){return q},insert(v){mode='insert';payload=v;return q},delete(){mode='delete';return q},eq(k,v){filters[k]=v;return q},single(){return q},then(resolve,reject){try{let data=[];if(table==='budget_households')data=[{id:hid,owner_id:uid,title:'Test household'}];if(table==='budget_household_shares'){if(mode==='insert'){shares.push(payload);data=payload;}else if(mode==='delete'){shares=shares.filter(s=>String(s.booking_id)!==String(filters.booking_id));data={booking_id:filters.booking_id};}else data=structuredClone(shares);}return Promise.resolve({data,error:null}).then(resolve,reject);}catch(e){return Promise.reject(e).then(resolve,reject);}}};return q;}};
+  api.planning=()=>structuredClone(planning);api.savePlanning=async(c,fn)=>{if(!api.sameContext(c))throw Error('session');planning=validatePlanning(fn(structuredClone(planning)));};
+  const client={auth:{getUser:async()=>({data:{user:{id:uid,email:'test@example.invalid',email_confirmed_at:'2026-01-01',is_anonymous:false}},error:null})},from(table){let mode='read',payload,filters={};const q={select(){return q},insert(v){mode='insert';payload=v;return q},update(v){mode='update';payload=v;return q},delete(){mode='delete';return q},eq(k,v){filters[k]=v;return q},single(){return q},then(resolve,reject){try{let data=[];if(table==='budget_households'){data=[{id:hid,owner_id:uid,title:'Test household'}];if(invites.some(i=>i.household_id===incoming&&i.accepted))data.push({id:incoming,owner_id:member,title:'Invited household'});}if(table==='budget_household_invites'){const matches=i=>Object.entries(filters).every(([k,v])=>i[k]===v);if(mode==='insert'){invites.push({...payload,accepted:false});data=payload;}else if(mode==='update'){const row=invites.find(matches);if(!row)throw Error('missing invitation');Object.assign(row,payload);data=row;}else if(mode==='delete'){data=invites.find(matches);invites=invites.filter(i=>!matches(i));}else data=structuredClone(invites);}if(table==='budget_household_shares'){if(mode==='insert'){shares.push(payload);data=payload;}else if(mode==='delete'){shares=shares.filter(s=>String(s.booking_id)!==String(filters.booking_id));data={booking_id:filters.booking_id};}else data=structuredClone(shares);}return Promise.resolve({data,error:null}).then(resolve,reject);}catch(e){return Promise.reject(e).then(resolve,reject);}}};return q;}};
   mountCapture(document.querySelector('#capture'),api);mountIntegrations(document.querySelector('#integrations'),api);const household=mountHousehold(document.querySelector('#household'),api,client);
-  window.fixture={state:()=>structuredClone({state,entries,shares}),lock:()=>{active=false;household.clear();}};
+  mountPlanning(document.querySelector('#planning'),api);
+  window.fixture={state:()=>structuredClone({state,entries,shares,invites,planning}),lock:()=>{active=false;household.clear();}};
  });
  await page.locator('#capture summary').click();
  // Exercise microphone callback with an isolated recognition stub, never a real microphone.
@@ -97,12 +103,39 @@ const server=http.createServer((req,res)=>{
  await page.getByText(/Imported.*Fuel/).waitFor();
  await page.locator('#household summary').click();
  await page.getByRole('heading',{name:'Test household'}).waitFor();
+ assert.equal(await page.getByRole('heading',{name:'Invited household'}).count(),0);
+ await page.getByRole('button',{name:'Accept',exact:true}).click();
+ await page.getByRole('heading',{name:'Invited household'}).waitFor();
+ await page.getByRole('textbox',{name:'Member invitation ID'}).fill('00000000-0000-0000-0000-000000000002');
+ await page.getByRole('button',{name:'Invite',exact:true}).click();
+ await page.getByText('00000000-0000-0000-0000-000000000002 · Pending',{exact:true}).waitFor();
+ assert.equal((await page.evaluate(()=>window.fixture.state())).invites.length,2);
+ page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Remove',exact:true}).click();
+ await page.waitForFunction(()=>window.fixture.state().invites.length===1);
+ await page.getByRole('button',{name:'Leave household'}).waitFor();
+ page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Leave household'}).click();
+ await page.getByRole('heading',{name:'Invited household'}).waitFor({state:'detached'});
+ await page.getByRole('heading',{name:'Test household'}).waitFor();
+ assert.equal((await page.evaluate(()=>window.fixture.state())).invites.length,0);
  await page.getByRole('combobox',{name:'Choose expense'}).selectOption('1');
  page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Share expense'}).click();
  await page.getByRole('button',{name:'Revoke share'}).waitFor();
  const shared=(await page.evaluate(()=>window.fixture.state())).shares[0];assert.equal(shared.cents,1250);assert(!Object.hasOwn(shared,'note'));assert(!Object.hasOwn(shared,'photos'));
  await page.getByRole('button',{name:'Revoke share'}).click();
  await page.waitForFunction(()=>window.fixture.state().shares.length===0);
+ // Cancellation deadline survives edit and language roundtrip without altering bookings.
+ await page.locator('#planning summary').click();
+ await page.getByLabel('Payment schedule').selectOption('contract');
+ await page.getByText('Cancellation deadline: 2020-12-01 (passed)',{exact:true}).waitFor();
+ await page.getByLabel('Cancel by (optional)').fill('2020-11-30');
+ await page.getByRole('button',{name:'Save schedule'}).click();
+ await page.waitForFunction(()=>window.fixture.state().planning.plans[0].cancelBy==='2020-11-30');
+ await page.getByLabel('Payment schedule').selectOption('contract');
+ await page.getByText('Cancellation deadline: 2020-11-30 (passed)',{exact:true}).waitFor();
+ await page.evaluate(()=>{window.__toolyaUILocale='de';document.dispatchEvent(new Event('toolya:locale-change'));});
+ await page.getByLabel('Zahlungsplan',{exact:true}).selectOption('contract');
+ await page.getByText('Kündigungsfrist: 2020-11-30 (verstrichen)',{exact:true}).waitFor();
+ await page.evaluate(()=>{window.__toolyaUILocale='en';document.dispatchEvent(new Event('toolya:locale-change'));});
  // Execute original application entrypoints in the isolated browser, not reimplemented copies.
  const source=fs.readFileSync(path.join(root,'tools/budget/index.html'),'utf8');
  const section=(start,end)=>{const a=source.indexOf(start),b=source.indexOf(end,a+start.length);assert(a>=0&&b>a);return source.slice(a,b);};
