@@ -51,3 +51,41 @@ export function bookingCapturePatch(entries,state,key,bookingId){
  if(entries.some(r=>r.id!==bookingId&&r.inboxReceiptId===key))throw Error('duplicate receipt');
  return {entries:entries.map(r=>r.id===bookingId?{...r,inboxReceiptId:key}:r),capture:consumeInbox(capture,key)};
 }
+ 
+// Export only image bytes, not booking titles, notes, account identifiers or links.
+// Classic uncompressed ZIP, bounded before allocation and with unique ASCII names.
+export function receiptArchive(entries,state){
+ const images=[];
+ const maxBytes=32*1024*1024,maxFiles=1000;
+ let total=0;
+ function add(photo,prefix){
+  const m=typeof photo==='string'&&/^data:image\/(jpeg|png|gif|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(photo);
+  if(!m)throw Error('invalid receipt image');
+  if(images.length>=maxFiles||m[2].length>Math.ceil(maxBytes/3)*4)throw Error('archive limit');
+  const raw=atob(m[2]);
+  if(!raw.length||btoa(raw)!==m[2])throw Error('invalid receipt encoding');
+  total+=raw.length;
+  if(total>maxBytes)throw Error('archive limit');
+  const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
+  const name=new TextEncoder().encode(prefix+'-'+String(images.length+1).padStart(4,'0')+'.'+(m[1]==='jpeg'?'jpg':m[1]));
+  let crc=0xffffffff;
+  for(const byte of bytes){crc^=byte;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}
+  images.push({bytes,name,crc:(crc^0xffffffff)>>>0});
+ }
+ for(const r of entries){if(Array.isArray(r?.photos))for(const photo of r.photos)add(photo,'booking');}
+ for(const r of validateCapture(state).inbox)add(r.photo,'inbox');
+ if(!images.length)throw Error('no receipts');
+ const localSize=images.reduce((n,x)=>n+30+x.name.length+x.bytes.length,0);
+ const directorySize=images.reduce((n,x)=>n+46+x.name.length,0);
+ const output=new Uint8Array(localSize+directorySize+22),v=new DataView(output.buffer);
+ const w16=(p,x)=>v.setUint16(p,x,true),w32=(p,x)=>v.setUint32(p,x,true);
+ let pos=0,central=localSize;
+ for(const {bytes,name,crc} of images){
+  w32(pos,0x04034b50);w16(pos+4,20);w16(pos+12,33);w32(pos+14,crc);w32(pos+18,bytes.length);w32(pos+22,bytes.length);w16(pos+26,name.length);
+  output.set(name,pos+30);output.set(bytes,pos+30+name.length);
+  w32(central,0x02014b50);w16(central+4,20);w16(central+6,20);w16(central+14,33);w32(central+16,crc);w32(central+20,bytes.length);w32(central+24,bytes.length);w16(central+28,name.length);w32(central+42,pos);
+  output.set(name,central+46);central+=46+name.length;pos+=30+name.length+bytes.length;
+ }
+ w32(central,0x06054b50);w16(central+8,images.length);w16(central+10,images.length);w32(central+12,directorySize);w32(central+16,localSize);
+ return output;
+}

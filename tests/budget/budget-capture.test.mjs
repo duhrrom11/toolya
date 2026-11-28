@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {emptyCapture,validateCapture,unitPrice,speechFields,occasionTotal,queueReceipts,consumeInbox,ocrLanguage,scanReceiptBatch,bookingCapturePatch} from '../../tools/budget/budget-capture.mjs';
+import {emptyCapture,validateCapture,unitPrice,speechFields,occasionTotal,queueReceipts,consumeInbox,ocrLanguage,scanReceiptBatch,bookingCapturePatch,receiptArchive} from '../../tools/budget/budget-capture.mjs';
 import {validateBudgetSnapshot} from '../../shared/toolya/cloud-controller.mjs';
 const photo='data:image/png;base64,AAAA';
 const receipt={id:'a',name:'receipt.png',photo};
@@ -52,4 +52,23 @@ test('booking and inbox consumption form one immutable backup-compatible patch',
  assert.throws(()=>bookingCapturePatch([...entries,{id:2,inboxReceiptId:'a'}],state,'a',1));
  const snapshot={...patch,budgets:{},goals:[]};
  assert.deepEqual(validateBudgetSnapshot(JSON.parse(JSON.stringify(snapshot))),snapshot);
+});
+test('receipt ZIP preserves bytes with unique safe names and rejects invalid input',()=>{
+ const state=queueReceipts(emptyCapture(),[{...receipt,name:'../../private.png'}]);
+ const entries=[{id:1,title:'PRIVATE',note:'SECRET',photos:['data:image/png;base64,MTIzNDU2Nzg5']}];
+ const before=JSON.stringify({entries,state}),zip=Buffer.from(receiptArchive(entries,state));
+ assert.equal(zip.readUInt32LE(0),0x04034b50);
+ assert.equal(zip.readUInt32LE(14),0xcbf43926);
+ assert.equal(zip.readUInt32LE(18),9);
+ const n=zip.readUInt16LE(26),end=30+n+9;
+ assert.equal(zip.subarray(30,30+n).toString(),'booking-0001.png');
+ assert.equal(zip.subarray(30+n,end).toString(),'123456789');
+ assert.equal(zip.readUInt32LE(end),0x04034b50);
+ assert.equal(zip.readUInt16LE(zip.length-12),2);
+ assert.equal(zip.readUInt32LE(zip.length-22),0x06054b50);
+ assert(!zip.includes(Buffer.from('PRIVATE'))&&!zip.includes(Buffer.from('SECRET'))&&!zip.includes(Buffer.from('../')));
+ assert.equal(JSON.stringify({entries,state}),before);
+ assert.throws(()=>receiptArchive([],emptyCapture()));
+ assert.throws(()=>receiptArchive([{photos:['https://example.invalid/photo']}],state));
+ assert.throws(()=>receiptArchive([{photos:Array(1001).fill(photo)}],state),/archive limit/);
 });

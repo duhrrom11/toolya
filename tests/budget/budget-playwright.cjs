@@ -32,7 +32,11 @@ const server=http.createServer((req,res)=>{
   window.fixture={state:()=>structuredClone({state,entries,shares}),lock:()=>{active=false;household.clear();}};
  });
  await page.locator('#capture summary').click();
- await page.getByRole('textbox',{name:'Title and amount, e.g. Groceries 12.50'}).fill('Groceries 12.50');
+ // Exercise microphone callback with an isolated recognition stub, never a real microphone.
+ await page.evaluate(()=>{window.SpeechRecognition=class{start(){window.fixtureSpeechLocale=this.lang;this.onresult({results:[[{transcript:'Groceries 12.50'}]]});}};});
+ await page.getByRole('button',{name:'Start microphone'}).click();
+ assert.equal(await page.evaluate(()=>window.fixtureSpeechLocale),'en-GB');
+ assert.equal(await page.getByRole('textbox',{name:'Title and amount, e.g. Groceries 12.50'}).inputValue(),'Groceries 12.50');
  await page.getByRole('button',{name:'Apply text',exact:true}).click();
  assert.equal(await page.locator('#receiptTitle').inputValue(),'Groceries');
  assert.equal(await page.locator('#receiptPrice').inputValue(),'12.50');
@@ -58,6 +62,22 @@ const server=http.createServer((req,res)=>{
  const uploaded=await page.evaluate(()=>window.fixture.state().state.inbox);
  assert.equal(uploaded.length,2);
  assert(uploaded.every(r=>r.photo.startsWith('data:image/png;base64,')));
+ // Real ZIP download: both selected inbox files are exported byte-for-byte; no writes.
+ const beforeArchive=await page.evaluate(()=>window.fixture.state());
+ const zipPromise=page.waitForEvent('download');page.once('dialog',d=>d.accept());
+ await page.getByRole('button',{name:'Download all receipt images as ZIP'}).click();
+ const zipDownload=await zipPromise;assert.equal(zipDownload.suggestedFilename(),'toolya-receipts.zip');
+ const archive=fs.readFileSync(await zipDownload.path());
+ let at=0;
+ for(let i=1;i<=2;i++){
+  assert.equal(archive.readUInt32LE(at),0x04034b50);
+  const size=archive.readUInt32LE(at+18),nameLength=archive.readUInt16LE(at+26);
+  assert.equal(archive.subarray(at+30,at+30+nameLength).toString(),'inbox-000'+i+'.png');
+  assert.deepEqual(archive.subarray(at+30+nameLength,at+30+nameLength+size),png);
+  at+=30+nameLength+size;
+ }
+ assert.equal(archive.readUInt32LE(at),0x02014b50);
+ assert.deepEqual(await page.evaluate(()=>window.fixture.state()),beforeArchive);
  // Test production batch OCR orchestration with deterministic local recognition.
  await page.route('**/shared/toolya/receipt-ocr.mjs',route=>route.fulfill({contentType:'text/javascript',body:"export async function loadOcrLibrary(){return {async createWorker(language){window.testOcrLanguage=language;return {async recognize(){return {data:{text:'Total 12.50'}}},async terminate(){window.testOcrTerminated=true}}}}}"}));
  await page.getByRole('button',{name:'Review batch with OCR'}).click();

@@ -1,4 +1,4 @@
-import {validateCapture,unitPrice,speechFields,occasionTotal,queueReceipts,removeInbox,scanReceiptBatch} from './budget-capture.mjs';
+import {validateCapture,unitPrice,speechFields,occasionTotal,queueReceipts,removeInbox,scanReceiptBatch,receiptArchive} from './budget-capture.mjs';
 import {parseCents,decimalCents} from './budget-domain.mjs';
 export function mountCapture(root,api){
  const en=()=>window.__toolyaUILocale==='en',t=(a,b)=>en()?b:a,locale=()=>en()?'en':'de';
@@ -23,6 +23,18 @@ export function mountCapture(root,api){
  voice.append(transcript,button('Text übernehmen','Apply text',()=>{try{if(!api.sameContext(ctx))return;const r=speechFields(transcript.value,locale());field('receiptTitle').value=r.title;if(r.cents!=null)field('receiptPrice').value=decimalCents(r.cents);}catch{status.textContent=t('Text prüfen.','Check text.');}}));
  voice.append(button('Mikrofon starten','Start microphone',()=>{const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Speech){status.textContent=t('Browser unterstützt keine Spracheingabe. Text eingeben.','Browser does not support speech recognition. Enter text.');return;}try{const rec=new Speech();rec.lang=en()?'en-GB':'de-DE';rec.onresult=e=>{if(api.sameContext(ctx))transcript.value=e.results[0][0].transcript;};rec.onerror=()=>{status.textContent=t('Spracheingabe fehlgeschlagen.','Speech recognition failed.');};rec.start();}catch{status.textContent=t('Mikrofon nicht verfügbar.','Microphone unavailable.');}}));
  const inbox=section('Beleg-Eingang und Stapel','Receipt inbox and batch'),files=input(t('Belegbilder','Receipt images'),'file');files.multiple=true;files.accept='image/jpeg,image/png,image/gif,image/webp';inbox.append(files,button('Bilder in Eingang speichern','Save images to inbox',()=>run(async()=>{const selected=Array.from(files.files||[]);if(!selected.length||selected.reduce((a,f)=>a+f.size,0)>4*1024*1024)throw Error('files');const rows=await Promise.all(selected.map(f=>new Promise((resolve,reject)=>{if(!['image/jpeg','image/png','image/gif','image/webp'].includes(f.type)||!f.size)return reject(Error('file'));const reader=new FileReader();reader.onerror=reject;reader.onload=()=>resolve({id:crypto.randomUUID(),name:f.name,photo:reader.result});reader.readAsDataURL(f);})));if(!api.sameContext(ctx))throw Error('session');await api.saveCapture(ctx,s=>queueReceipts(s,rows));})));
+ const download=button('Alle Belegbilder als ZIP herunterladen','Download all receipt images as ZIP',()=>{
+  if(busy||!api.sameContext(ctx))return;
+  try{
+   if(!confirm(t('Alle eigenen Belegbilder einschließlich Eingang lokal herunterladen?','Download all your receipt images including the inbox locally?')))return;
+   const archive=receiptArchive(api.entries(),api.capture());
+   if(!api.sameContext(ctx))return;
+   const url=URL.createObjectURL(new Blob([archive],{type:'application/zip'})),link=el('a');
+   try{link.href=url;link.download='toolya-receipts.zip';document.body.append(link);link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+   status.textContent=t('ZIP zum Download angeboten.','ZIP offered for download.');
+  }catch{status.textContent=t('Kein Download. Belegbilder oder Archivgröße prüfen (max. 32 MB, 1000 Bilder).','No download. Check receipt images or archive size (max. 32 MB, 1000 images).');}
+ });
+ inbox.append(download);
  const batchOutput=el('div');
  inbox.append(button('Stapel mit OCR prüfen','Review batch with OCR',async()=>{
  if(busy||!api.sameContext(ctx)||!state.inbox.length)return;busy=true;let worker;
