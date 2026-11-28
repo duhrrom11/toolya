@@ -1,5 +1,9 @@
 /* Administrator interface translations. No role or publishing logic changes. */
 export const ADMIN_COPY=Object.freeze({
+"Gespeichert.": "Saved.",
+"Diese Liste endgültig löschen?": "Permanently delete this list?",
+"Profil samt Listen endgültig löschen?": "Permanently delete the profile and all its lists?",
+
 "Gezählt werden ausschließlich erfasste":"Only recorded",
 "-Ereignisse nach Analytics-Einwilligung. Voraussetzung: GA4-Ereignisdimension":" events after analytics consent are counted. The GA4 event dimension",
 "ist registriert.":"must be registered.",
