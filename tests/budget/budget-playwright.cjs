@@ -204,6 +204,17 @@ const server=http.createServer((req,res)=>{
   return messages;
  },warrantyCode);
  assert.deepEqual(warrantyDialogs,Array(2).fill('Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.').concat(Array(2).fill('This receipt is missing a valid purchase date or warranty period.')));
+ // Reject unsupported and oversized files before replacing existing receipt images.
+ const photoCode=section('function loadPhotosToCanvas(event) {','function clearReceiptPhotos() {');
+ const photoResults=await page.evaluate(code=>{
+  const messages=[];
+  const run=Function('alert','let pendingInboxReceipt=null;let currentUploadedPhotos=["existing"];'+code+';return {loadPhotosToCanvas,photos:()=>currentUploadedPhotos};')(message=>messages.push(message));
+  const previous=window.__toolyaUILocale,cleared=[];
+  try{for(const locale of ['de','en']){window.__toolyaUILocale=locale;for(const file of [{type:'text/plain',size:1},{type:'image/png',size:4194305}]){const target={files:[file],value:'selected'};run.loadPhotosToCanvas({target});cleared.push(target.value);}}}
+  finally{window.__toolyaUILocale=previous;}
+  return {messages,cleared,photos:run.photos()};
+ },photoCode);
+ assert.deepEqual(photoResults,{messages:['Bitte nur JPG-, PNG-, GIF- oder WebP-Bilder auswählen. Bereits vorhandene Belegbilder bleiben erhalten.','Die ausgewählten Belegbilder sind zusammen zu groß (maximal 4 MB). Bitte kleinere Fotos auswählen. Bereits vorhandene Belegbilder bleiben erhalten.','Select only JPG, PNG, GIF or WebP images. Existing receipt images will be kept.','The selected receipt images are too large in total (maximum 4 MB). Select smaller photos. Existing receipt images will be kept.'],cleared:['','','',''],photos:['existing']});
  const backupCode=section('function exportBackup() {','async function exportPDF()');
  await page.evaluate(async code=>{
   const {validateCapture,bookingCapturePatch}=await import('/tools/budget/budget-capture.mjs');
