@@ -46,3 +46,20 @@ test('distinct fault labels and exact lines separate repeated dialog text',()=>{
  assert.equal(attachRuntimeEvidence([{file,sightings:make()}],report(['same','same']),()=>source),0);
  assert.equal(attachRuntimeEvidence([{file,sightings:make()}],report([null,null]),()=>source),0);
 });
+
+test('backup composite evidence proves only the exact tested variant',()=>{
+ const file='tools/budget/index.html',de='Cloud-Import fehlgeschlagen: Dies ist kein Haushaltsbuch-Backup.',en='Cloud import failed: This is not a household budget backup.';
+ const source="function importBackup(event){\n alert('Cloud-Import fehlgeschlagen: '+error.message);\n}";
+ function verify(overrides={},status='passed',code=source){
+  const occurrence={line:2,kind:'alert',literal:'Cloud-Import fehlgeschlagen: ',catalogueState:'composite-source-review'};
+  const claim={file,handler:'importBackup',kind:'alert',line:2,de,en,...overrides};
+  const report={suites:[{specs:[{title:'i18n runtime catalogue: budget backup import invalid format',ok:true,tests:[{status:'expected',results:[{status}],annotations:[{type:'toolya-runtime-message',description:JSON.stringify(claim)}]}]}]}]};
+  assert.equal(attachRuntimeEvidence([{file,sightings:[occurrence]}],report,()=>code),0);
+  assert.equal(occurrence.catalogueState,'composite-source-review');
+  return occurrence.variantEvidence;
+ }
+ assert.equal(verify()?.en,en);
+ for(const bad of [{line:3},{handler:'other'},{kind:'confirm'},{de:'Cloud-Import fehlgeschlagen: anderer Fehler'},{en:de}])assert.equal(verify(bad),undefined);
+ assert.equal(verify({},'failed'),undefined);
+ assert.equal(verify({},'passed',source.replace('error.message','other.message')),undefined);
+});
