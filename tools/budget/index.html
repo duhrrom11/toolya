@@ -1618,7 +1618,8 @@ async function toolyaCloudBoot(tool) {
                 const isIncome = r.entryType === 'einnahme' || r.category === 'Einnahme';
                 const photos = Array.isArray(r.photos) ? r.photos.map(safeReceiptPhoto).filter(Boolean) : [];
                 const price = Number(r.price);
-                const displayPrice = Number.isFinite(price) ? price.toFixed(2) : 'k.A.';
+                const english = window.__toolyaUILocale === 'en';
+                const displayPrice = Number.isFinite(price) ? (english ? price.toFixed(2) : price.toFixed(2).replace('.', ',')) : (english ? 'n/a' : 'k.A.');
 
                 let isWarrantyActive = false;
                 let diffDaysWarranty = 0;
@@ -1658,7 +1659,7 @@ async function toolyaCloudBoot(tool) {
                                     <span class="text-xs bg-gray-200 px-2 py-0.5 rounded-full font-semibold">${escapeHaushaltsHtml(budgetCategoryLabel(r.category))}</span>
                                     ${r.transferId!=null ? `<span class="text-xs font-semibold">${window.__toolyaUILocale === 'en' ? 'Transfer' : 'Umbuchung'}</span>` : ''}
                                     ${r.refundOf!=null ? `<span class="text-xs font-semibold">${window.__toolyaUILocale === 'en' ? 'Refund' : 'Rückerstattung'}</span>` : ''}
-                                    ${r.splits?.length ? `<span class="text-xs">${r.splits.map(p=>escapeHaushaltsHtml(budgetCategoryLabel(p.category))+' '+escapeHaushaltsHtml(window.toolyaBudgetMoney.decimalCents(p.cents))+' €').join(' · ')}</span>` : ''}
+                                    ${r.splits?.length ? `<span class="text-xs">${r.splits.map(p=>escapeHaushaltsHtml(budgetCategoryLabel(p.category))+' '+escapeHaushaltsHtml(english ? window.toolyaBudgetMoney.decimalCents(p.cents) : window.toolyaBudgetMoney.decimalCents(p.cents).replace('.', ','))+' €').join(' · ')}</span>` : ''}
                                     ${r.needsReview === true ? `<span class="text-xs font-semibold">${window.__toolyaUILocale === 'en' ? 'Needs review' : 'Noch prüfen'}</span>` : ''}
                                     ${r.isFixkosten ? `<span class="text-[10px] bg-purple-100 text-purple-800 font-bold px-2 py-0.5 rounded-full">${window.__toolyaUILocale === 'en' ? '🔄 Recurring cost' : '🔄 Fixkosten'}</span>` : ''}
                                     ${r.isTax ? `<span class="text-[10px] bg-indigo-100 text-indigo-800 font-bold px-2 py-0.5 rounded-full">${window.__toolyaUILocale === 'en' ? '💼 Tax' : '💼 Steuer'}</span>` : ''}
@@ -1666,7 +1667,7 @@ async function toolyaCloudBoot(tool) {
                                     ${isReturnActive ? `<span class="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">${window.__toolyaUILocale === 'en' ? '⏱️ Return: ' + diffDaysReturn + ' d' : '⏱️ Rückgabe: ' + diffDaysReturn + ' T'}</span>` : ''}
                                 </div>
                                 <p class="text-xs text-gray-600">
-                                    ${window.__toolyaUILocale === 'en' ? 'Amount:' : 'Betrag:'} <strong class="${isIncome ? 'text-emerald-600' : 'text-red-600'}">${isIncome ? '+' : '-'}${displayPrice} €</strong> | ${window.__toolyaUILocale === 'en' ? 'Date:' : 'Datum:'} ${escapeHaushaltsHtml(displayReceiptDate(r.date))} | ${window.__toolyaUILocale === 'en' ? 'Payment method:' : 'Zahlungsart:'} ${escapeHaushaltsHtml(budgetPaymentLabel(r.paymentMethod || (window.__toolyaUILocale === 'en' ? 'n/a' : 'k.A.')))}
+                                    ${window.__toolyaUILocale === 'en' ? 'Amount:' : 'Betrag:'} <strong class="${isIncome ? 'text-emerald-600' : 'text-red-600'}">${Number.isFinite(price) ? (isIncome ? '+' : '-') + displayPrice + ' €' : displayPrice}</strong> | ${window.__toolyaUILocale === 'en' ? 'Date:' : 'Datum:'} ${escapeHaushaltsHtml(displayReceiptDate(r.date))} | ${window.__toolyaUILocale === 'en' ? 'Payment method:' : 'Zahlungsart:'} ${escapeHaushaltsHtml(budgetPaymentLabel(r.paymentMethod || (window.__toolyaUILocale === 'en' ? 'n/a' : 'k.A.')))}
                                 </p>
                                 <p class="text-[11px] text-gray-500">
                                     ${r.store ? 'Partner: ' + escapeHaushaltsHtml(r.store) + ' | ' : ''} ${r.sn ? 'S/N: ' + escapeHaushaltsHtml(r.sn) + ' | ' : ''} ${r.location ? (window.__toolyaUILocale === 'en' ? 'Box: ' : 'Karton: ') + escapeHaushaltsHtml(r.location) + ' | ' : ''} ${r.note ? (window.__toolyaUILocale === 'en' ? 'Note: ' : 'Notiz: ') + escapeHaushaltsHtml(r.note) : ''}
