@@ -182,6 +182,17 @@ const server=http.createServer((req,res)=>{
  // Execute original application entrypoints in the isolated browser, not reimplemented copies.
  const source=fs.readFileSync(path.join(root,'tools/budget/index.html'),'utf8');
  const section=(start,end)=>{const a=source.indexOf(start),b=source.indexOf(end,a+start.length);assert(a>=0&&b>a);return source.slice(a,b);};
+ // Exercise the original CSV export functions in Chromium with an empty isolated dataset.
+ const csvCode=section('function exportAllBookingsCSV() {','function exportBackup() {');
+ const csvDialogs=await page.evaluate(code=>{
+  const messages=[];
+  const exports=Function('getData','alert',code+';return {exportAllBookingsCSV,exportSteuerCSV};')(()=>[],message=>messages.push(message));
+  const previous=window.__toolyaUILocale;
+  try{for(const locale of ['de','en']){window.__toolyaUILocale=locale;exports.exportAllBookingsCSV();exports.exportSteuerCSV();}}
+  finally{window.__toolyaUILocale=previous;}
+  return messages;
+ },csvCode);
+ assert.deepEqual(csvDialogs,['Keine Buchungen für den CSV-Export vorhanden.','Keine steuerrelevanten Buchungen gefunden!','No transactions available for CSV export.','No tax-relevant transactions found!']);
  const backupCode=section('function exportBackup() {','async function exportPDF()');
  await page.evaluate(async code=>{
   const {validateCapture,bookingCapturePatch}=await import('/tools/budget/budget-capture.mjs');
