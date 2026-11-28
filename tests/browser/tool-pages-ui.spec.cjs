@@ -4258,7 +4258,7 @@ test('i18n runtime catalogue: budget missing edited transaction in DE and EN',as
 });
 
 test('i18n runtime catalogue: budget backup import success in DE and EN',async({page},testInfo)=>{
- const de='Backup in Toolya Cloud gespeichert.',en='Backup saved to Toolya Cloud.';
+ const de='Backup in Toolya Cloud gespeichert.',en='Backup saved in Toolya Cloud.';
  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'importBackup',kind:'alert',line:2103,de,en})});
  await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
  await page.goto(origin+'/tools/budget/index.html?lang=de');
