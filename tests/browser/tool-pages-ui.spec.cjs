@@ -2968,6 +2968,8 @@ test('i18n runtime: isolated lists dashboard selection counters and private note
    if(id==='editListForm'||id==='bulkResultPanel')el.hidden=true;
    root.append(el);
   }
+  const editForm=document.getElementById('editListForm');
+  for(const id of ['editListId','editListTitle','editListDescription','editListCoverUrl','editListIcon','editListColor','editListVisibility','editListFeedback','cancelListEdit','saveListChanges'])editForm.append(document.getElementById(id));
   // Fixed application-owned controls, not private wish content.
   for(const id of ['wishSelectAssigned','wishSelectUnassigned','listsStatus'])document.getElementById(id).setAttribute('data-wish-copy','');
   const user={id:'isolated-owner'},list={id:'fixture-list',title:'Private Löschen',description:'Private Notiz',icon:'🎁',color:'#123456',visibility:'private',archived:false,created_at:'2026-01-01T00:00:00Z'};
@@ -2995,7 +2997,8 @@ test('i18n runtime: isolated lists dashboard selection counters and private note
  }
  // Exercise the real edit handler with a private collection and cancel public disclosure.
  await page.locator('#listsContent button').filter({hasText:/^Gestalten$/}).first().click();
- await expect(page.locator('#editListForm')).toBeVisible();
+ await expect(page.locator('#editListForm')).toHaveJSProperty('hidden',false);
+ await expect(page.locator('#editListId')).toHaveValue('fixture-list');
  for(const lang of ['de','en','de']){
   await page.locator('[data-wishes-locale="'+lang+'"]').click();
   await page.locator('#editListVisibility').selectOption('public');
@@ -4469,7 +4472,7 @@ test('i18n runtime catalogue: wish worlds product description preserves public t
  const de='Öffentlicher Wunsch aus der Community · Preis nicht verfügbar',en='Public community wish · Price unavailable';
  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/wishes/wish-worlds.mjs',handler:'render',kind:'textContent',line:59,de,en})});
  await isolated(page,false);
- await page.route('**/tools/wishes/__worlds-fixture.html*',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="de"><head><title>Worlds fixture</title></head><body><header></header><div id="feed"><div class="item"><strong>Private Löschen</strong><a href="https://www.amazon.de/dp/B000000001">Amazon</a></div></div><div id="wishWorldsTopics"></div><input id="wishWorldsSearch"><select id="wishWorldsSort"><option value="relevant">relevant</option></select><button id="wishWorldsShuffle"></button><div id="wishWorldsGrid"></div><p id="wishWorldsStatus"></p></body></html>'}));
+ await page.route('**/tools/wishes/__worlds-fixture.html*',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Worlds fixture</title></head><body><header></header><div id="feed"><div class="item"><strong>Private Löschen</strong><a href="https://www.amazon.de/dp/B000000001">Amazon</a></div></div><div id="wishWorldsTopics"></div><input id="wishWorldsSearch"><select id="wishWorldsSort"><option value="relevant">relevant</option></select><button id="wishWorldsShuffle"></button><div id="wishWorldsGrid"></div><p id="wishWorldsStatus"></p></body></html>'}));
  await page.goto(origin+'/tools/wishes/__worlds-fixture.html?lang=de');
  await page.evaluate(async()=>{await import('/tools/wishes/wish-worlds.mjs');await import('/shared/toolya/i18n/wishes-entry.mjs');});
  const card=page.locator('#wishWorldsGrid .wish-world-card');
