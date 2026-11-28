@@ -312,7 +312,7 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3 p-4 bg-gray-50 rounded-xl border border-gray-200">
                 <div>
                     <label for="receiptSN" class="block text-xs font-semibold text-gray-600 mb-1">Seriennummer / S/N:</label>
-                    <input type="text" id="receiptSN" placeholder="z.B. SN-987456123" class="w-full p-2.5 border rounded-lg text-xs bg-white">
+                    <input type="text" id="receiptSN" placeholder="z.B. SN-987456123" data-tool-en-placeholder="e.g. SN-987456123" class="w-full p-2.5 border rounded-lg text-xs bg-white">
                 </div>
                 <div>
                     <label for="receiptLocation" class="block text-xs font-semibold text-gray-600 mb-1">Lagerort Karton / Zubehör:</label>
@@ -361,7 +361,7 @@
 
             <div>
                 <label for="receiptNote" class="block text-xs font-semibold text-gray-600 mb-1">Notiz / Bemerkung:</label>
-                <input type="text" id="receiptNote" placeholder="z.B. Inkl. 3 Jahre Garantie-Erweiterung" class="w-full p-3 border rounded-xl text-sm">
+                <input type="text" id="receiptNote" placeholder="z.B. Inkl. 3 Jahre Garantie-Erweiterung" data-tool-en-placeholder="e.g. includes a 3-year warranty extension" class="w-full p-3 border rounded-xl text-sm">
             </div>
 
             <button id="saveBtn" onclick="saveReceipt()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3.5 rounded-xl text-sm shadow-md transition-colors b3-action">Buchung / Kassenbon speichern</button>
@@ -1172,7 +1172,7 @@ async function toolyaCloudBoot(tool) {
             const files = Array.from(input.files);
             const statusEl = document.getElementById('ocrStatus');
             let worker = null;
-            statusEl.innerText = "🔍 Scanne Kassenbon... Bitte warten.";
+            statusEl.innerText = window.__toolyaUILocale === 'en' ? '🔍 Scanning receipt… Please wait.' : '🔍 Scanne Kassenbon... Bitte warten.';
             statusEl.classList.remove('hidden');
 
             try {
