@@ -962,7 +962,7 @@ async function toolyaCloudBoot(tool) {
             const selectedFiles = Array.from(files);
             if (selectedFiles.some(file => !['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(file.type))) {
                 event.target.value = '';
-                alert('Bitte nur JPG-, PNG-, GIF- oder WebP-Bilder auswählen. Bereits vorhandene Belegbilder bleiben erhalten.');
+                alert(window.__toolyaUILocale==='en'?'Select only JPG, PNG, GIF or WebP images. Existing receipt images will be kept.':'Bitte nur JPG-, PNG-, GIF- oder WebP-Bilder auswählen. Bereits vorhandene Belegbilder bleiben erhalten.');
                 return;
             }
             // Fotos werden als Base64 im begrenzten Gerätespeicher abgelegt.
@@ -971,7 +971,7 @@ async function toolyaCloudBoot(tool) {
             if (selectedFiles.some(file => !Number.isFinite(file.size) || file.size <= 0) ||
                 selectedFiles.reduce((total, file) => total + file.size, 0) > maxTotalPhotoBytes) {
                 event.target.value = '';
-                alert('Die ausgewählten Belegbilder sind zusammen zu groß (maximal 4 MB). Bitte kleinere Fotos auswählen. Bereits vorhandene Belegbilder bleiben erhalten.');
+                alert(window.__toolyaUILocale==='en'?'The selected receipt images are too large in total (maximum 4 MB). Select smaller photos. Existing receipt images will be kept.':'Die ausgewählten Belegbilder sind zusammen zu groß (maximal 4 MB). Bitte kleinere Fotos auswählen. Bereits vorhandene Belegbilder bleiben erhalten.');
                 return;
             }
             const generation = ++photoReadGeneration;
@@ -993,7 +993,7 @@ async function toolyaCloudBoot(tool) {
                     pendingPhotoReads--;
                     photoReadFailed = true;
                     console.error('Bildleser konnte nicht gestartet werden:', error);
-                    alert('Der Browser konnte den Bildleser nicht starten. Bitte die Bildauswahl erneut versuchen.');
+                    alert(window.__toolyaUILocale==='en'?'The browser could not start the image reader. Please select the images again.':'Der Browser konnte den Bildleser nicht starten. Bitte die Bildauswahl erneut versuchen.');
                     return;
                 }
                 reader.onload = function(e) {
@@ -1001,7 +1001,7 @@ async function toolyaCloudBoot(tool) {
                     if (!safeReceiptPhoto(e.target.result)) {
                         pendingPhotoReads--;
                         photoReadFailed = true;
-                        alert('Ein Belegbild hat ein ungültiges Format. Bitte die Bildauswahl erneut versuchen.');
+                        alert(window.__toolyaUILocale==='en'?'A receipt image has an invalid format. Please select the images again.':'Ein Belegbild hat ein ungültiges Format. Bitte die Bildauswahl erneut versuchen.');
                         return;
                     }
                     currentUploadedPhotos[idx] = e.target.result;
@@ -1025,7 +1025,7 @@ async function toolyaCloudBoot(tool) {
                             } catch (error) {
                                 photoReadFailed = true;
                                 console.error('Belegbild konnte nicht verarbeitet werden:', error);
-                                alert('Das erste Belegbild konnte nicht verarbeitet werden. Bitte erneut auswählen.');
+                                alert(window.__toolyaUILocale==='en'?'The first receipt image could not be processed. Please select it again.':'Das erste Belegbild konnte nicht verarbeitet werden. Bitte erneut auswählen.');
                             } finally {
                                 pendingPhotoReads--;
                             }
@@ -1034,7 +1034,7 @@ async function toolyaCloudBoot(tool) {
                             if (generation !== photoReadGeneration) return;
                             pendingPhotoReads--;
                             photoReadFailed = true;
-                            alert('Das erste Belegbild konnte nicht geöffnet werden. Bitte erneut auswählen.');
+                            alert(window.__toolyaUILocale==='en'?'The first receipt image could not be opened. Please select it again.':'Das erste Belegbild konnte nicht geöffnet werden. Bitte erneut auswählen.');
                         };
                         try {
                             img.src = e.target.result;
@@ -1043,7 +1043,7 @@ async function toolyaCloudBoot(tool) {
                             pendingPhotoReads--;
                             photoReadFailed = true;
                             console.error('Belegbild konnte nicht geöffnet werden:', error);
-                            alert('Das erste Belegbild konnte nicht geöffnet werden. Bitte erneut auswählen.');
+                            alert(window.__toolyaUILocale==='en'?'The first receipt image could not be opened. Please select it again.':'Das erste Belegbild konnte nicht geöffnet werden. Bitte erneut auswählen.');
                         }
                     }
                 };
@@ -1051,7 +1051,7 @@ async function toolyaCloudBoot(tool) {
                     if (generation !== photoReadGeneration) return;
                     pendingPhotoReads--;
                     photoReadFailed = true;
-                    alert('Ein Belegbild konnte nicht gelesen werden. Bitte die Bildauswahl erneut versuchen.');
+                    alert(window.__toolyaUILocale==='en'?'A receipt image could not be read. Please select the images again.':'Ein Belegbild konnte nicht gelesen werden. Bitte die Bildauswahl erneut versuchen.');
                 };
                 try {
                     reader.readAsDataURL(file);
@@ -1060,7 +1060,7 @@ async function toolyaCloudBoot(tool) {
                     pendingPhotoReads--;
                     photoReadFailed = true;
                     console.error('Belegbild konnte nicht geöffnet werden:', error);
-                    alert('Ein Belegbild konnte nicht geöffnet werden. Bitte die Bildauswahl erneut versuchen.');
+                    alert(window.__toolyaUILocale==='en'?'A receipt image could not be opened. Please select the images again.':'Ein Belegbild konnte nicht geöffnet werden. Bitte die Bildauswahl erneut versuchen.');
                 }
             });
         }
@@ -1113,7 +1113,7 @@ async function toolyaCloudBoot(tool) {
             } catch (error) {
                 photoReadFailed = true;
                 console.error('Belegfoto-Filter fehlgeschlagen:', error);
-                alert('Die Bildanpassung ist fehlgeschlagen. Bitte das Belegfoto erneut auswählen.');
+                alert(window.__toolyaUILocale==='en'?'Image adjustment failed. Please select the receipt photo again.':'Die Bildanpassung ist fehlgeschlagen. Bitte das Belegfoto erneut auswählen.');
             }
         }
 
