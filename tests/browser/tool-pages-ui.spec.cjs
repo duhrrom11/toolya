@@ -2956,7 +2956,7 @@ test('i18n runtime: isolated lists dashboard selection counters and private note
  await page.goto(origin+'/tools/wishes/__lists-fixture.html?lang=de');
  await page.evaluate(async ids=>{
   const root=document.createElement('section');root.id='listsDashboard';document.body.append(root);
-  const selects={listWishPriority:['all'],listWishCategory:['all'],listWishMarker:['all'],listWishAssignment:['assigned','global-unassigned','all'],listWishSort:['newest'],listsView:['active','all'],listsSort:['favorites'],listVisibility:['private'],editListVisibility:['private'],listTemplate:['custom'],wishListSelect:[''],bulkMoveTarget:[''],listQuickSwitch:[''],wishDetailCategory:[''],wishDetailSelect:[''],listIcon:['🎁'],editListIcon:['🎁'],listColor:['#123456'],editListColor:['#123456']};
+  const selects={listWishPriority:['all'],listWishCategory:['all'],listWishMarker:['all'],listWishAssignment:['assigned','global-unassigned','all'],listWishSort:['newest'],listsView:['active','all'],listsSort:['favorites'],listVisibility:['private'],editListVisibility:['private','public'],listTemplate:['custom'],wishListSelect:[''],bulkMoveTarget:[''],listQuickSwitch:[''],wishDetailCategory:[''],wishDetailSelect:[''],listIcon:['🎁'],editListIcon:['🎁'],listColor:['#123456'],editListColor:['#123456']};
   const fields=new Set(['listWishSearch','listsSearch','listTitle','listDescription','editListTitle','editListDescription','editListCoverUrl','editListId','url']);
   const containers=new Set(['listWishCards','listsContent','homeRecentContent','homeFavoritesContent','bulkHistoryList','bulkResultContext','bulkConfirmSample','wishDetailLists','bulkProgressDetails','listItemsFeedback','bulkProgressPanel','bulkResultPanel','homeProgress','editor']);
   for(const id of ids){
@@ -2993,6 +2993,20 @@ test('i18n runtime: isolated lists dashboard selection counters and private note
   expect(await page.evaluate(()=>JSON.stringify(window.__listFixture.tables))).toBe(before);
   expect(await page.evaluate(()=>window.__listFixture.writes.length)).toBe(0);
  }
+ // Exercise the real edit handler with a private collection and cancel public disclosure.
+ await page.locator('#listsContent button').filter({hasText:/^Gestalten$/}).first().click();
+ await expect(page.locator('#editListForm')).toBeVisible();
+ for(const lang of ['de','en','de']){
+  await page.locator('[data-wishes-locale="'+lang+'"]').click();
+  await page.locator('#editListVisibility').selectOption('public');
+  const pending=page.waitForEvent('dialog');
+  const action=page.locator('#editListForm').evaluate(form=>form.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true})));
+  const dialog=await pending;const actual=dialog.message();await dialog.dismiss();await action;
+  expect(actual).toBe(lang==='en'?'Make this collection public? Anyone with the link can see its title, description and all assigned wishes, including notes.':'Sammlung öffentlich freigeben? Jeder mit dem Link kann Titel, Beschreibung und alle zugeordneten Wünsche einschließlich Notizen sehen.');
+  expect(await page.evaluate(()=>JSON.stringify(window.__listFixture.tables))).toBe(before);
+  expect(await page.evaluate(()=>window.__listFixture.writes)).toEqual([]);
+ }
+
 });
 
 test('i18n runtime: gift dashboard template overwrite cancellation preserves private slot label and preferences',async({page})=>{
@@ -4450,3 +4464,20 @@ for(const fixture of [
   await expect.poll(()=>fixture.list?profiles[0].wishlist_directory_lists.length:profiles.length).toBe(0);
  });
 }
+
+test('i18n runtime catalogue: wish worlds product description preserves public title in DE and EN',async({page},testInfo)=>{
+ const de='Öffentlicher Wunsch aus der Community · Preis nicht verfügbar',en='Public community wish · Price unavailable';
+ testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/wishes/wish-worlds.mjs',handler:'render',kind:'textContent',line:59,de,en})});
+ await isolated(page,false);
+ await page.route('**/tools/wishes/__worlds-fixture.html*',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="de"><head><title>Worlds fixture</title></head><body><header></header><div id="feed"><div class="item"><strong>Private Löschen</strong><a href="https://www.amazon.de/dp/B000000001">Amazon</a></div></div><div id="wishWorldsTopics"></div><input id="wishWorldsSearch"><select id="wishWorldsSort"><option value="relevant">relevant</option></select><button id="wishWorldsShuffle"></button><div id="wishWorldsGrid"></div><p id="wishWorldsStatus"></p></body></html>'}));
+ await page.goto(origin+'/tools/wishes/__worlds-fixture.html?lang=de');
+ await page.evaluate(async()=>{await import('/tools/wishes/wish-worlds.mjs');await import('/shared/toolya/i18n/wishes-entry.mjs');});
+ const card=page.locator('#wishWorldsGrid .wish-world-card');
+ for(const lang of ['de','en','de']){
+  await page.locator('[data-wishes-locale="'+lang+'"]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang',lang);
+  await expect(card.locator('p')).toHaveText(lang==='en'?en:de);
+  await expect(card.locator('strong')).toHaveText('Private Löschen');
+  await expect(card.locator('a')).toHaveAttribute('href','https://www.amazon.de/dp/B000000001');
+ }
+});
