@@ -113,7 +113,7 @@ for(const f of scriptSources){
  let m;
  while((m=callPattern.exec(content))!==null){
   const literal=m[3];
-  if(!german.test(literal)&&!(/[äöüß]/i.test(literal)||/\b(?:Buchungen|Beleg|Garantiedauer|Gerätedaten|Cloud-Daten|Sicherung|gefunden|vorhanden|geladen|gespeichert|konnte|wirklich|nicht)\b/i.test(literal)))continue;
+  if(!german.test(literal)&&!(/[äöüß]/i.test(literal)||/\b(?:Buchungen|Beleg|Garantiedauer|Gerätedaten|Cloud-Daten|Sicherung|gefunden|vorhanden|geladen|gespeichert|konnte|wirklich|nicht|fehlgeschlagen)\b/i.test(literal)))continue;
   const text=small(literal);
   const line=content.slice(0,m.index).split('\n').length;
   examples.push(text);
