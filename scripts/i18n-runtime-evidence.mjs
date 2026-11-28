@@ -21,6 +21,15 @@ export function attachRuntimeEvidence(dynamic,report,read){
  for(const item of dynamic){
   const source=read(item.file).split('\n');
   for(const occurrence of item.sightings){
+   // A composite message can prove a specific tested variant, never the entire dynamic message.
+   if(item.file==='tools/budget/index.html'&&occurrence.kind==='alert'&&occurrence.catalogueState==='composite-source-review'&&occurrence.literal==='Cloud-Import fehlgeschlagen: '){
+    const line=source[occurrence.line-1]||'';
+    const variant=claims.filter(c=>c.file===item.file&&c.handler==='importBackup'&&c.kind==='alert'&&c.line===occurrence.line&&c.de==='Cloud-Import fehlgeschlagen: Dies ist kein Haushaltsbuch-Backup.'&&c.en==='Cloud import failed: This is not a household budget backup.');
+    if(variant.length===1&&line.includes("alert('Cloud-Import fehlgeschlagen: '+error.message)")&&[...source.slice(0,occurrence.line).join('\n').matchAll(/\bfunction\s+([\w$]+)\s*\(/g)].at(-1)?.[1]==='importBackup'){
+     occurrence.variantEvidence={test:variant[0].test,handler:'importBackup',de:variant[0].de,en:variant[0].en,revision:process.env.GITHUB_SHA||null,run:process.env.GITHUB_RUN_ID||null};
+    }
+    continue;
+   }
    if(!['catalogue-match-runtime-unverified','explicit-branch-runtime-unverified'].includes(occurrence.catalogueState)||!['alert','confirm'].includes(occurrence.kind))continue;
    const matches=claims.filter(c=>c.file===item.file&&c.kind===occurrence.kind&&c.de===(occurrence.decodedLiteral??occurrence.literal)&&c.en===occurrence.english&&(!c.line||c.line===occurrence.line));
    if(matches.length!==1)continue;
