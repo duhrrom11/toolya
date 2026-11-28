@@ -57,6 +57,18 @@ export function validatePlanning(value={}){
  const list=(key,fn)=>{const a=value[key]??[];if(!Array.isArray(a)||a.length>1000)throw Error('invalid-list');const rows=a.map(fn);if(new Set(rows.map(r=>r.id)).size!==rows.length)throw Error('duplicate-id');return rows;};
  return {plans:list('plans',validatePlan),bills:list('bills',validateBill),reserves:list('reserves',validateReserve),payday:day(value.payday??1),carryover:value.carryover===true};
 }
+// A payment is valid only while its unique source booking still matches the bill.
+export function billPaymentValid(entries,bill,bookingId=bill.paidBookingId,bills=[]){
+ if(bookingId==null||bills.some(b=>b.id!==bill.id&&b.paidBookingId===bookingId))return false;
+ const matches=entries.filter(r=>r?.id===bookingId);
+ if(matches.length!==1)return false;
+ const r=matches[0];
+ try{return r.transferId==null&&r.refundOf==null&&!r.planOccurrence&&r.entryType!=='einnahme'&&r.category!=='Einnahme'&&legacyCents(r.price)===bill.cents;}catch{return false;}
+}
+export function billStatus(entries,bill,today,bills=[]){
+ date(today);
+ return billPaymentValid(entries,bill,bill.paidBookingId,bills)?'paid':bill.due<today?'overdue':'outstanding';
+}
 export function forecast(entries,planning,from,to,openingCents=0){
  const p=validatePlanning(planning);date(from);date(to);if(to<from)throw Error('invalid-range');
  if(!Number.isSafeInteger(openingCents))throw Error('invalid-opening');
@@ -65,9 +77,7 @@ export function forecast(entries,planning,from,to,openingCents=0){
  const pending=p.plans.flatMap(plan=>occurrences(plan,from,to)).filter(o=>!fulfilled.has(o.key));
  for(const b of p.bills){
   if(b.due<from||b.due>to)continue;
-  const paid=entries.find(r=>r?.id===b.paidBookingId&&r.transferId==null&&r.entryType!=='einnahme'&&r.category!=='Einnahme');
-  let settled=false;try{settled=!!paid&&legacyCents(paid.price)===b.cents;}catch{}
-  if(!settled)pending.push({key:'bill:'+b.id,title:b.title,date:b.due,direction:'expense',cents:b.cents});
+  if(!billPaymentValid(entries,b,b.paidBookingId,p.bills))pending.push({key:'bill:'+b.id,title:b.title,date:b.due,direction:'expense',cents:b.cents});
  }
  pending.sort((a,b)=>a.date.localeCompare(b.date)||a.key.localeCompare(b.key));
  const expectedIncome=addCents(...pending.filter(x=>x.direction==='income').map(x=>x.cents));
@@ -94,7 +104,7 @@ export function assignOccurrence(entries,planning,key,bookingId){
  return entries.map(x=>x?.id===bookingId?{...x,planOccurrence:key}:x);
 }
 export function assignBill(entries,planning,billId,bookingId){
- const p=validatePlanning(planning),bill=p.bills.find(b=>b.id===billId),booking=entries.find(r=>r?.id===bookingId);
- if(!bill||!booking||booking.transferId!=null||booking.refundOf!=null||booking.planOccurrence||booking.entryType==='einnahme'||booking.category==='Einnahme'||legacyCents(booking.price)!==bill.cents||p.bills.some(b=>b.id!==billId&&b.paidBookingId===bookingId))throw Error('invalid-payment');
+ const p=validatePlanning(planning),bill=p.bills.find(b=>b.id===billId);
+ if(!bill||!billPaymentValid(entries,bill,bookingId,p.bills))throw Error('invalid-payment');
  return {...p,bills:p.bills.map(b=>b.id===billId?{...b,paidBookingId:bookingId}:b)};
 }

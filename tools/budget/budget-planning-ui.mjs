@@ -1,5 +1,5 @@
 import {parseCents,decimalCents,legacyCents} from './budget-domain.mjs';
-import {validatePlanning,forecast,payPeriod,openingCarryover,reserveMonthly,assignOccurrence,assignBill} from './budget-planning.mjs';
+import {validatePlanning,forecast,payPeriod,openingCarryover,reserveMonthly,assignOccurrence,assignBill,billStatus,billPaymentValid} from './budget-planning.mjs';
 export function mountPlanning(root,api){
  const en=()=>window.__toolyaUILocale==='en',t=(de,english)=>en()?english:de;
  const el=(tag,txt)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;return n;};
@@ -35,7 +35,7 @@ export function mountPlanning(root,api){
      const opening=openingCarryover(entries,p,from.value),f=forecast(entries,p,from.value,to.value,opening);
      for(const [label,value] of [[t('Übertrag','Opening balance'),opening],[t('Tatsächlicher Saldo','Actual balance'),f.actual.balance],[t('Erwartete Einnahmen','Expected income'),f.expectedIncome],[t('Erwartete Ausgaben','Expected expenses'),f.expectedExpense],[t('Rücklagenbedarf (monatlich)','Reserve requirement (monthly)'),f.reserve],[t('Prognostizierter verfügbarer Betrag','Projected available balance'),f.projected]])report.append(el('p',label+': '+money(value)));
      for(const o of f.pending){const row=el('div');row.className='border-t pt-2';row.append(el('p',o.date+' · '+o.title+' · '+money(o.direction==='income'?o.cents:-o.cents)));
-      const candidates=entries.filter(r=>{try{return r.transferId==null&&r.refundOf==null&&!r.planOccurrence&&legacyCents(r.price)===o.cents&&(r.entryType==='einnahme'||r.category==='Einnahme')===(o.direction==='income');}catch{return false;}});
+      const candidates=entries.filter(r=>{if(!o.planId){const bill=p.bills.find(b=>b.id===o.key.slice(5));return !!bill&&billPaymentValid(entries,bill,r.id,p.bills);}try{return !p.bills.some(b=>b.paidBookingId===r.id)&&r.transferId==null&&r.refundOf==null&&!r.planOccurrence&&legacyCents(r.price)===o.cents&&(r.entryType==='einnahme'||r.category==='Einnahme')===(o.direction==='income');}catch{return false;}});
       if(candidates.length){const picker=select(candidates.map(r=>[String(r.id),r.date+' · '+r.title]));row.append(field(t('Vorhandene Zahlung','Existing payment'),picker),button('Zahlung zuordnen','Match payment',()=>{if(!confirm(t('Diese Zahlung zuordnen?','Match this payment?')))return;if(o.planId)run(()=>api.apply(ctx,items=>({entries:assignOccurrence(items,api.planning(),o.key,Number(picker.value)),changed:1})));else save(s=>assignBill(api.entries(),s,o.key.slice(5),Number(picker.value)));}));}
       report.append(row);
      }
@@ -59,7 +59,7 @@ export function mountPlanning(root,api){
    function editBill(){
     billEditor.replaceChildren();const old=p.bills.find(x=>x.id===billPicker.value),title=input('text',old?.title||''),due=input('date',old?.due||now),amount=euroInput(old?.cents);
     billEditor.append(field(t('Name','Name'),title),field(t('Fälligkeit','Due date'),due),field(t('Betrag in EUR','Amount in EUR'),amount),button('Rechnung speichern','Save bill',()=>save(s=>({...s,bills:upsert(s.bills,{id:old?.id||crypto.randomUUID(),title:title.value,due:due.value,cents:cents(amount),paidBookingId:old?.paidBookingId??null})}))));
-    if(old){billEditor.append(el('p',old.paidBookingId!=null?t('Zahlung zugeordnet','Payment assigned'):old.due<now?t('Überfällig','Overdue'):t('Offen','Outstanding')),button('Rechnung löschen','Delete bill',()=>remove('bills',old.id)));if(old.paidBookingId!=null)billEditor.append(button('Zahlungszuordnung lösen','Unlink payment',()=>save(s=>({...s,bills:s.bills.map(x=>x.id===old.id?{...x,paidBookingId:null}:x)}))));}
+    if(old){const paymentStatus=billStatus(entries,old,now,p.bills);billEditor.append(el('p',paymentStatus==='paid'?t('Zahlung zugeordnet','Payment assigned'):paymentStatus==='overdue'?t('Überfällig','Overdue'):t('Offen','Outstanding')),button('Rechnung löschen','Delete bill',()=>remove('bills',old.id)));if(old.paidBookingId!=null)billEditor.append(button('Zahlungszuordnung lösen','Unlink payment',()=>save(s=>({...s,bills:s.bills.map(x=>x.id===old.id?{...x,paidBookingId:null}:x)}))));}
    }
    billPicker.addEventListener('change',editBill);editBill();
    const reserves=section('Rücklagen','Reserves'),reservePicker=select([['',t('Neu','New')],...p.reserves.map(x=>[x.id,x.title])]),reserveEditor=el('div');reserves.append(field(t('Rücklage','Reserve'),reservePicker),reserveEditor);
