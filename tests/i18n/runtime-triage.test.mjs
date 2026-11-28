@@ -63,3 +63,58 @@ test('backup composite evidence proves only the exact tested variant',()=>{
  assert.equal(verify({},'failed'),undefined);
  assert.equal(verify({},'passed',source.replace('error.message','other.message')),undefined);
 });
+
+test('nine admin and wishes interface candidates have exact catalogue translations',()=>{
+ const cases=[
+  [
+    "admin-stats-dashboard/wishlist-finder.mjs",
+    "Gespeichert.",
+    "Saved."
+  ],
+  [
+    "admin-stats-dashboard/wishlist-finder.mjs",
+    "Diese Liste endgültig löschen?",
+    "Permanently delete this list?"
+  ],
+  [
+    "admin-stats-dashboard/wishlist-finder.mjs",
+    "Profil samt Listen endgültig löschen?",
+    "Permanently delete the profile and all its lists?"
+  ],
+  [
+    "tools/wishes/app.mjs",
+    "Diesen Wunsch wirklich entfernen?",
+    "Remove this wish?"
+  ],
+  [
+    "tools/wishes/app.mjs",
+    "Suche fehlgeschlagen.",
+    "Search failed."
+  ],
+  [
+    "tools/wishes/app.mjs",
+    "Wünsche ansehen",
+    "View wishes"
+  ],
+  [
+    "tools/wishes/gift-start.mjs",
+    "Geprüfte Dashboard-Sicherung dauerhaft wiederherstellen? Aktuelle Anzeigeeinstellungen und alle gespeicherten Layout-Vorlagen werden ersetzt. Ein neuer Verlaufseintrag dokumentiert die Änderung.",
+    "Permanently restore the verified dashboard backup? Current display settings and all saved layout templates will be replaced. A new history entry will record the change."
+  ],
+  [
+    "tools/wishes/lists-dashboard.mjs",
+    "Sammlung öffentlich freigeben? Jeder mit dem Link kann Titel, Beschreibung und alle zugeordneten Wünsche einschließlich Notizen sehen.",
+    "Make this collection public? Anyone with the link can see its title, description and all assigned wishes, including notes."
+  ],
+  [
+    "tools/wishes/wish-worlds.mjs",
+    "Öffentlicher Wunsch aus der Community · Preis nicht verfügbar",
+    "Public community wish · Price unavailable"
+  ]
+];
+ for(const [file,de,en] of cases){
+  const result=reviewRuntimeLiteral(file,de,'alert(');
+  assert.equal(result.catalogueState,'catalogue-match-runtime-unverified',file+': '+de);
+  assert.equal(result.english,en);
+ }
+});
