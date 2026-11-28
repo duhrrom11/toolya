@@ -133,7 +133,7 @@ const server=http.createServer((req,res)=>{
  await page.getByLabel('Payment schedule').selectOption('contract');
  await page.getByText('Cancellation deadline: 2020-11-30 (passed)',{exact:true}).waitFor();
  await page.evaluate(()=>{window.__toolyaUILocale='de';document.dispatchEvent(new Event('toolya:locale-change'));});
- await page.getByLabel('Zahlungsplan',{exact:true}).selectOption('contract');
+ await page.locator('#planning label').filter({has:page.getByText('Zahlungsplan',{exact:true})}).locator('select').selectOption('contract');
  await page.getByText('Kündigungsfrist: 2020-11-30 (verstrichen)',{exact:true}).waitFor();
  await page.evaluate(()=>{window.__toolyaUILocale='en';document.dispatchEvent(new Event('toolya:locale-change'));});
  // Execute original application entrypoints in the isolated browser, not reimplemented copies.
