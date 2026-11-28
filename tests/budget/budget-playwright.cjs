@@ -46,26 +46,27 @@ const server=http.createServer((req,res)=>{
  // Bank panel static labels use the German source in this isolated fixture (no global i18n entrypoint).
  // Bank profile lifecycle through the actual import panel, with isolated cloud persistence.
  const bank=page.locator('#bank');
+ const bankField=(label,tag)=>bank.locator('label').filter({has:page.locator('span').filter({hasText:new RegExp('^'+label.replace(/[.*+?^${}()|[\]\\]/g,'\\ const bank=page.locator('#bank');')+'
  await bank.locator('summary').first().click();
  await bank.getByText('Bankprofile und Kategorienregeln',{exact:true}).click();
- await bank.getByLabel('Importquelle (eindeutig pro Konto)',{exact:true}).fill('Test account');
- await bank.getByLabel('CSV-Datei',{exact:true}).setInputFiles({name:'bank.csv',mimeType:'text/csv',buffer:Buffer.from('Date;Title;Amount\n28.11.2026;Market;-12,34')});
+ await bankField('Importquelle (eindeutig pro Konto)','input').fill('Test account');
+ await bankField('CSV-Datei','input').setInputFiles({name:'bank.csv',mimeType:'text/csv',buffer:Buffer.from('Date;Title;Amount\n28.11.2026;Market;-12,34')});
  await bank.getByRole('button',{name:'Datei lesen',exact:true}).click();
- await bank.getByLabel('Datum',{exact:true}).selectOption('0');
- await bank.getByLabel('Buchungstext',{exact:true}).selectOption('1');
- await bank.getByLabel('Betrag',{exact:true}).selectOption('2');
- await bank.getByLabel('Profilname',{exact:true}).fill('Initial profile');
+ await bankField('Datum','select').selectOption('0');
+ await bankField('Buchungstext','select').selectOption('1');
+ await bankField('Betrag','select').selectOption('2');
+ await bankField('Profilname','input').fill('Initial profile');
  await bank.getByRole('button',{name:'Profil speichern',exact:true}).click();
  await page.waitForFunction(()=>window.fixture.preferences().profiles.length===1);
  const saved=await page.evaluate(()=>window.fixture.preferences().profiles[0]);
- assert.equal(await bank.getByLabel('Bankprofil',{exact:true}).inputValue(),saved.id);
+ assert.equal(await bankField('Bankprofil','select').inputValue(),saved.id);
  await bank.getByRole('button',{name:'Profil speichern',exact:true}).click();
  await bank.getByRole('status').filter({hasText:'Settings saved.'}).waitFor();
  assert.equal((await page.evaluate(()=>window.fixture.preferences())).profiles.length,1);
  // Selecting a saved profile clears the CSV mapping controls. Rename without rereading a file.
- await bank.getByLabel('Bankprofil',{exact:true}).selectOption('');
- await bank.getByLabel('Bankprofil',{exact:true}).selectOption(saved.id);
- await bank.getByLabel('Profilname',{exact:true}).fill('Renamed profile');
+ await bankField('Bankprofil','select').selectOption('');
+ await bankField('Bankprofil','select').selectOption(saved.id);
+ await bankField('Profilname','input').fill('Renamed profile');
  await bank.getByRole('button',{name:'Profil speichern',exact:true}).click();
  await page.waitForFunction(()=>window.fixture.preferences().profiles[0]?.name==='Renamed profile');
  const renamed=await page.evaluate(()=>window.fixture.preferences().profiles);
@@ -73,12 +74,46 @@ const server=http.createServer((req,res)=>{
  await page.evaluate(()=>window.fixture.failPreferences(true));
  page.once('dialog',d=>d.accept());await bank.getByRole('button',{name:'Profil löschen',exact:true}).click();
  await bank.getByRole('status').filter({hasText:'Settings not saved.'}).waitFor();
- assert.equal(await bank.getByLabel('Bankprofil',{exact:true}).inputValue(),saved.id);
+ assert.equal(await bankField('Bankprofil','select').inputValue(),saved.id);
  assert.deepEqual(await page.evaluate(()=>window.fixture.preferences().profiles),renamed);
  await page.evaluate(()=>window.fixture.failPreferences(false));
  page.once('dialog',d=>d.accept());await bank.getByRole('button',{name:'Profil löschen',exact:true}).click();
  await page.waitForFunction(()=>window.fixture.preferences().profiles.length===0);
- assert.equal(await bank.getByLabel('Bankprofil',{exact:true}).inputValue(),'');
+ assert.equal(await bankField('Bankprofil','select').inputValue(),'');
+)})}).locator(tag);
+ await bank.locator('summary').first().click();
+ await bank.getByText('Bankprofile und Kategorienregeln',{exact:true}).click();
+ await bankField('Importquelle (eindeutig pro Konto)','input').fill('Test account');
+ await bankField('CSV-Datei','input').setInputFiles({name:'bank.csv',mimeType:'text/csv',buffer:Buffer.from('Date;Title;Amount\n28.11.2026;Market;-12,34')});
+ await bank.getByRole('button',{name:'Datei lesen',exact:true}).click();
+ await bankField('Datum','select').selectOption('0');
+ await bankField('Buchungstext','select').selectOption('1');
+ await bankField('Betrag','select').selectOption('2');
+ await bankField('Profilname','input').fill('Initial profile');
+ await bank.getByRole('button',{name:'Profil speichern',exact:true}).click();
+ await page.waitForFunction(()=>window.fixture.preferences().profiles.length===1);
+ const saved=await page.evaluate(()=>window.fixture.preferences().profiles[0]);
+ assert.equal(await bankField('Bankprofil','select').inputValue(),saved.id);
+ await bank.getByRole('button',{name:'Profil speichern',exact:true}).click();
+ await bank.getByRole('status').filter({hasText:'Settings saved.'}).waitFor();
+ assert.equal((await page.evaluate(()=>window.fixture.preferences())).profiles.length,1);
+ // Selecting a saved profile clears the CSV mapping controls. Rename without rereading a file.
+ await bankField('Bankprofil','select').selectOption('');
+ await bankField('Bankprofil','select').selectOption(saved.id);
+ await bankField('Profilname','input').fill('Renamed profile');
+ await bank.getByRole('button',{name:'Profil speichern',exact:true}).click();
+ await page.waitForFunction(()=>window.fixture.preferences().profiles[0]?.name==='Renamed profile');
+ const renamed=await page.evaluate(()=>window.fixture.preferences().profiles);
+ assert.deepEqual(renamed,[{...saved,name:'Renamed profile'}]);
+ await page.evaluate(()=>window.fixture.failPreferences(true));
+ page.once('dialog',d=>d.accept());await bank.getByRole('button',{name:'Profil löschen',exact:true}).click();
+ await bank.getByRole('status').filter({hasText:'Settings not saved.'}).waitFor();
+ assert.equal(await bankField('Bankprofil','select').inputValue(),saved.id);
+ assert.deepEqual(await page.evaluate(()=>window.fixture.preferences().profiles),renamed);
+ await page.evaluate(()=>window.fixture.failPreferences(false));
+ page.once('dialog',d=>d.accept());await bank.getByRole('button',{name:'Profil löschen',exact:true}).click();
+ await page.waitForFunction(()=>window.fixture.preferences().profiles.length===0);
+ assert.equal(await bankField('Bankprofil','select').inputValue(),'');
  await page.locator('#capture summary').click();
  // Exercise microphone callback with an isolated recognition stub, never a real microphone.
  await page.evaluate(()=>{window.SpeechRecognition=class{start(){window.fixtureSpeechLocale=this.lang;this.onresult({results:[[{transcript:'Groceries 12.50'}]]});}};});
