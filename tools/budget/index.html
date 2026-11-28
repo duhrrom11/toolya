@@ -761,6 +761,40 @@ async function toolyaCloudBoot(tool) {
         }
 
         let budgetChartDisplaySnapshot = null;
+        let budgetAmountDisplaySnapshot = null;
+        let budgetEditDisplayTitle = null;
+        let budgetGalleryDisplayTitle = null;
+        function budgetDisplayAmount(value) {
+            const fixed = value.toFixed(2);
+            return (window.__toolyaUILocale === 'en' ? fixed : fixed.replace('.', ',')) + ' €';
+        }
+        function refreshBudgetAmountLabels() {
+            if (budgetAmountDisplaySnapshot) {
+                for (const [id, value] of Object.entries(budgetAmountDisplaySnapshot)) {
+                    document.getElementById(id).innerText = budgetDisplayAmount(value);
+                }
+            }
+            for (const node of document.querySelectorAll('#budgetProgressList [data-budget-display-amount]')) {
+                node.textContent = budgetDisplayAmount(Number(node.dataset.budgetDisplayAmount));
+            }
+        }
+        function refreshBudgetDialogLabels() {
+            const english = window.__toolyaUILocale === 'en';
+            if (budgetEditDisplayTitle !== null) {
+                document.getElementById('formTitle').innerText = (english ? '✏️ Edit transaction: ' : '✏️ Buchung bearbeiten: ') + budgetEditDisplayTitle;
+                document.getElementById('saveBtn').innerText = english ? '💾 Save changes' : '💾 Änderungen speichern';
+            }
+            if (budgetGalleryDisplayTitle !== null) {
+                document.getElementById('galleryTitle').innerText = (english ? '🖼️ Gallery: ' : '🖼️ Galerie: ') + (budgetGalleryDisplayTitle || (english ? 'Receipt' : 'Beleg'));
+                const pages = document.querySelectorAll('#galleryContainer [data-gallery-page]');
+                pages.forEach((node, index) => {
+                    node.textContent = (english ? 'Page ' : 'Seite ') + (index + 1) + (english ? ' of ' : ' von ') + pages.length;
+                });
+                document.querySelectorAll('#galleryContainer img').forEach((image, index) => {
+                    image.alt = (english ? 'Receipt photo ' : 'Belegfoto ') + (index + 1) + (english ? ' for transaction' : ' zur Buchung');
+                });
+            }
+        }
         function refreshBudgetChartSummaries() {
             const snapshot = budgetChartDisplaySnapshot;
             if (!snapshot) return;
@@ -828,6 +862,8 @@ async function toolyaCloudBoot(tool) {
             refreshBudgetChartLabels();
             refreshBudgetStickerLabels();
             refreshBudgetPhotoPreviewLocale();
+            refreshBudgetAmountLabels();
+            refreshBudgetDialogLabels();
         }
         document.addEventListener('toolya:locale-change', refreshBudgetDynamicLocale);
 
@@ -1340,8 +1376,8 @@ async function toolyaCloudBoot(tool) {
                 previewContainer.classList.add('hidden');
             }
 
-            document.getElementById('formTitle').innerText = `✏️ Buchung bearbeiten: ${r.title}`;
-            document.getElementById('saveBtn').innerText = "💾 Änderungen speichern";
+            budgetEditDisplayTitle = String(r.title ?? '');
+            refreshBudgetDialogLabels();
             document.getElementById('cancelEditBtn').classList.remove('hidden');
             document.getElementById('formCard').scrollIntoView({ behavior: 'smooth' });
         }
@@ -1376,8 +1412,9 @@ async function toolyaCloudBoot(tool) {
             document.getElementById('uploadGalleryPreview').replaceChildren();
             document.getElementById('canvasEditor').classList.add('hidden');
             document.getElementById('ocrStatus').classList.add('hidden');
-            document.getElementById('formTitle').innerText = "✍️ Einnahme oder Ausgabe erfassen";
-            document.getElementById('saveBtn').innerText = "Buchung / Kassenbon speichern";
+            budgetEditDisplayTitle = null;
+            document.getElementById('formTitle').innerText = window.__toolyaUILocale === 'en' ? '✍️ Record income or expense' : '✍️ Einnahme oder Ausgabe erfassen';
+            document.getElementById('saveBtn').innerText = window.__toolyaUILocale === 'en' ? 'Save transaction / receipt' : 'Buchung / Kassenbon speichern';
             document.getElementById('cancelEditBtn').classList.add('hidden');
             document.getElementById('receiptDate').valueAsDate = new Date();
             document.getElementById('receiptDate').dataset.autoDefault = 'true';
@@ -1467,16 +1504,13 @@ async function toolyaCloudBoot(tool) {
                 }
             });
 
-            document.getElementById('statIncome').innerText = totalIncome.toFixed(2) + " €";
-            document.getElementById('statExpense').innerText = totalExpense.toFixed(2) + " €";
+            budgetAmountDisplaySnapshot = {statIncome:totalIncome,statExpense:totalExpense,statBalance:flow.balance/100,statTotalWarrantyVal:activeWarrantyValue,statZeitwertTotal:totalZeitwert,statTaxVal:taxValueTotal};
             const balance = flow.balance/100;
             const balanceEl = document.getElementById('statBalance');
-            balanceEl.innerText = balance.toFixed(2) + " €";
+            refreshBudgetAmountLabels();
             balanceEl.className = `text-base font-bold ${balance >= 0 ? 'text-emerald-600' : 'text-red-600'}`;
             document.getElementById('statFixRatio').innerText = totalExpense > 0 ? ((fixExpense / totalExpense) * 100).toFixed(0) + " %" : "0 %";
-            document.getElementById('statTotalWarrantyVal').innerText = activeWarrantyValue.toFixed(2) + " €";
-            document.getElementById('statZeitwertTotal').innerText = totalZeitwert.toFixed(2) + " €";
-            document.getElementById('statTaxVal').innerText = taxValueTotal.toFixed(2) + " €";
+
 
             if (categoryChartInstance && cashflowChartInstance) {
                 const catLabels = Object.keys(categoryExpenses).filter(k => categoryExpenses[k] > 0);
@@ -1516,7 +1550,7 @@ async function toolyaCloudBoot(tool) {
                     <div class="space-y-1">
                         <div class="flex justify-between text-xs">
                             <span class="font-bold text-gray-700" data-budget-category="${cat}">${escapeHaushaltsHtml(budgetCategoryLabel(cat))}</span>
-                            <span class="text-gray-500">${spent.toFixed(2)} € / <strong>${limit.toFixed(2)} €</strong></span>
+                            <span class="text-gray-500"><span data-budget-display-amount="${spent}">${budgetDisplayAmount(spent)}</span> / <strong data-budget-display-amount="${limit}">${budgetDisplayAmount(limit)}</strong></span>
                         </div>
                         <div class="w-full bg-gray-200 h-2 rounded-full overflow-hidden">
                             <div class="${barColor} h-2 transition-all" style="width: ${percent}%"></div>
@@ -1572,8 +1606,8 @@ async function toolyaCloudBoot(tool) {
                             <button aria-label="${window.__toolyaUILocale === 'en' ? 'Delete savings goal' : 'Sparziel löschen'}" onclick="deleteSavingsGoal(${safeHaushaltsId(g.id)})" class="text-red-500 text-xs font-bold hover:opacity-80">✕</button>
                         </div>
                         <div class="flex justify-between text-xs text-gray-600">
-                            <span>${window.__toolyaUILocale === 'en' ? 'Saved:' : 'Gespart:'} <strong>${saved.toFixed(2)} €</strong></span>
-                            <span>${window.__toolyaUILocale === 'en' ? 'Target:' : 'Ziel:'} ${goal.toFixed(2)} €</span>
+                            <span>${window.__toolyaUILocale === 'en' ? 'Saved:' : 'Gespart:'} <strong>${budgetDisplayAmount(saved)}</strong></span>
+                            <span>${window.__toolyaUILocale === 'en' ? 'Target:' : 'Ziel:'} ${budgetDisplayAmount(goal)}</span>
                         </div>
                         <div class="w-full bg-gray-200 h-2.5 rounded-full overflow-hidden">
                             <div class="bg-emerald-600 h-2.5 transition-all" style="width: ${percent}%"></div>
@@ -1777,18 +1811,20 @@ async function toolyaCloudBoot(tool) {
             if (!r) return;
             const photos = Array.isArray(r.photos) ? r.photos.map(safeReceiptPhoto).filter(Boolean) : [];
             const container = document.getElementById('galleryContainer');
-            document.getElementById('galleryTitle').innerText = `🖼️ Galerie: ${r.title || 'Beleg'}`;
+            budgetGalleryDisplayTitle = String(r.title ?? '');
             container.innerHTML = photos.map((src, idx) => `
                 <div class="space-y-1 text-center">
                     <img src="${src}" alt="${window.__toolyaUILocale === 'en' ? 'Receipt photo' : 'Belegfoto'} ${idx + 1} ${window.__toolyaUILocale === 'en' ? 'for transaction' : 'zur Buchung'}" class="w-full object-contain rounded-xl border max-h-80 bg-gray-100">
-                    <span class="text-xs text-gray-500">Seite ${idx + 1} von ${photos.length}</span>
+                    <span class="text-xs text-gray-500" data-gallery-page></span>
                 </div>
             `).join('');
             document.getElementById('galleryModal').classList.remove('hidden');
             document.getElementById('galleryModal').classList.add('flex');
+            refreshBudgetDialogLabels();
         }
 
         function closeGalleryModal() {
+            budgetGalleryDisplayTitle = null;
             document.getElementById('galleryModal').classList.remove('flex');
             document.getElementById('galleryModal').classList.add('hidden');
         }
