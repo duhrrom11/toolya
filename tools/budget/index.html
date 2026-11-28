@@ -962,7 +962,7 @@ async function toolyaCloudBoot(tool) {
             const selectedFiles = Array.from(files);
             if (selectedFiles.some(file => !['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(file.type))) {
                 event.target.value = '';
-                alert(window.__toolyaUILocale==='en'?'Select JPG, PNG, GIF or WebP images only. Existing receipt images will be kept.':'Bitte nur JPG-, PNG-, GIF- oder WebP-Bilder auswählen. Bereits vorhandene Belegbilder bleiben erhalten.');
+                alert('Bitte nur JPG-, PNG-, GIF- oder WebP-Bilder auswählen. Bereits vorhandene Belegbilder bleiben erhalten.');
                 return;
             }
             // Fotos werden als Base64 im begrenzten Gerätespeicher abgelegt.
@@ -971,7 +971,7 @@ async function toolyaCloudBoot(tool) {
             if (selectedFiles.some(file => !Number.isFinite(file.size) || file.size <= 0) ||
                 selectedFiles.reduce((total, file) => total + file.size, 0) > maxTotalPhotoBytes) {
                 event.target.value = '';
-                alert(window.__toolyaUILocale==='en'?'The selected receipt images are too large together (maximum 4 MB). Choose smaller photos. Existing receipt images will be kept.':'Die ausgewählten Belegbilder sind zusammen zu groß (maximal 4 MB). Bitte kleinere Fotos auswählen. Bereits vorhandene Belegbilder bleiben erhalten.');
+                alert('Die ausgewählten Belegbilder sind zusammen zu groß (maximal 4 MB). Bitte kleinere Fotos auswählen. Bereits vorhandene Belegbilder bleiben erhalten.');
                 return;
             }
             const generation = ++photoReadGeneration;
@@ -993,7 +993,7 @@ async function toolyaCloudBoot(tool) {
                     pendingPhotoReads--;
                     photoReadFailed = true;
                     console.error('Bildleser konnte nicht gestartet werden:', error);
-                    alert(window.__toolyaUILocale==='en'?'The browser could not start the image reader. Select the images again.':'Der Browser konnte den Bildleser nicht starten. Bitte die Bildauswahl erneut versuchen.');
+                    alert('Der Browser konnte den Bildleser nicht starten. Bitte die Bildauswahl erneut versuchen.');
                     return;
                 }
                 reader.onload = function(e) {
@@ -1001,7 +1001,7 @@ async function toolyaCloudBoot(tool) {
                     if (!safeReceiptPhoto(e.target.result)) {
                         pendingPhotoReads--;
                         photoReadFailed = true;
-                        alert(window.__toolyaUILocale==='en'?'A receipt image has an invalid format. Choose the images again.':'Ein Belegbild hat ein ungültiges Format. Bitte die Bildauswahl erneut versuchen.');
+                        alert('Ein Belegbild hat ein ungültiges Format. Bitte die Bildauswahl erneut versuchen.');
                         return;
                     }
                     currentUploadedPhotos[idx] = e.target.result;
@@ -1025,7 +1025,7 @@ async function toolyaCloudBoot(tool) {
                             } catch (error) {
                                 photoReadFailed = true;
                                 console.error('Belegbild konnte nicht verarbeitet werden:', error);
-                                alert(window.__toolyaUILocale==='en'?'The first receipt image could not be processed. Select it again.':'Das erste Belegbild konnte nicht verarbeitet werden. Bitte erneut auswählen.');
+                                alert('Das erste Belegbild konnte nicht verarbeitet werden. Bitte erneut auswählen.');
                             } finally {
                                 pendingPhotoReads--;
                             }
@@ -1034,7 +1034,7 @@ async function toolyaCloudBoot(tool) {
                             if (generation !== photoReadGeneration) return;
                             pendingPhotoReads--;
                             photoReadFailed = true;
-                            alert(window.__toolyaUILocale==='en'?'The first receipt image could not be opened. Select it again.':'Das erste Belegbild konnte nicht geöffnet werden. Bitte erneut auswählen.');
+                            alert('Das erste Belegbild konnte nicht geöffnet werden. Bitte erneut auswählen.');
                         };
                         try {
                             img.src = e.target.result;
@@ -1043,7 +1043,7 @@ async function toolyaCloudBoot(tool) {
                             pendingPhotoReads--;
                             photoReadFailed = true;
                             console.error('Belegbild konnte nicht geöffnet werden:', error);
-                            alert(window.__toolyaUILocale==='en'?'The first receipt image could not be opened. Select it again.':'Das erste Belegbild konnte nicht geöffnet werden. Bitte erneut auswählen.');
+                            alert('Das erste Belegbild konnte nicht geöffnet werden. Bitte erneut auswählen.');
                         }
                     }
                 };
@@ -1051,7 +1051,7 @@ async function toolyaCloudBoot(tool) {
                     if (generation !== photoReadGeneration) return;
                     pendingPhotoReads--;
                     photoReadFailed = true;
-                    alert(window.__toolyaUILocale==='en'?'A receipt image could not be read. Choose the images again.':'Ein Belegbild konnte nicht gelesen werden. Bitte die Bildauswahl erneut versuchen.');
+                    alert('Ein Belegbild konnte nicht gelesen werden. Bitte die Bildauswahl erneut versuchen.');
                 };
                 try {
                     reader.readAsDataURL(file);
@@ -1060,7 +1060,7 @@ async function toolyaCloudBoot(tool) {
                     pendingPhotoReads--;
                     photoReadFailed = true;
                     console.error('Belegbild konnte nicht geöffnet werden:', error);
-                    alert(window.__toolyaUILocale==='en'?'A receipt image could not be opened. Choose the images again.':'Ein Belegbild konnte nicht geöffnet werden. Bitte die Bildauswahl erneut versuchen.');
+                    alert('Ein Belegbild konnte nicht geöffnet werden. Bitte die Bildauswahl erneut versuchen.');
                 }
             });
         }
@@ -1113,7 +1113,7 @@ async function toolyaCloudBoot(tool) {
             } catch (error) {
                 photoReadFailed = true;
                 console.error('Belegfoto-Filter fehlgeschlagen:', error);
-                alert(window.__toolyaUILocale==='en'?'Image adjustment failed. Select the receipt photo again.':'Die Bildanpassung ist fehlgeschlagen. Bitte das Belegfoto erneut auswählen.');
+                alert('Die Bildanpassung ist fehlgeschlagen. Bitte das Belegfoto erneut auswählen.');
             }
         }
 
@@ -1233,11 +1233,11 @@ async function toolyaCloudBoot(tool) {
         }
         async function saveReceiptInternal() {
             if (photoReadFailed) {
-                alert(window.__toolyaUILocale==='en'?'At least one receipt image could not be loaded. Select or remove the images again.':'Mindestens ein Belegbild konnte nicht geladen werden. Bitte Bilder erneut auswählen oder entfernen.');
+                alert('Mindestens ein Belegbild konnte nicht geladen werden. Bitte Bilder erneut auswählen oder entfernen.');
                 return;
             }
             if (pendingPhotoReads > 0) {
-                alert(window.__toolyaUILocale==='en'?'The receipt images are still loading. Try saving again.':'Die Belegbilder werden noch geladen. Bitte kurz warten und erneut speichern.');
+                alert('Die Belegbilder werden noch geladen. Bitte kurz warten und erneut speichern.');
                 return;
             }
             const title = document.getElementById('receiptTitle').value.trim();
@@ -1861,7 +1861,7 @@ async function toolyaCloudBoot(tool) {
             const { loadQrGenerator } = await import('../../shared/toolya/qr-generator.mjs');
             const QRCode = await loadQrGenerator();
             if (!QRCode) {
-                alert(window.__toolyaUILocale==='en'?'The QR code could not be loaded. Try again.':'Der QR-Code konnte nicht geladen werden. Bitte versuche es erneut.');
+                alert("Der QR-Code konnte nicht geladen werden. Bitte versuche es erneut.");
                 return;
             }
             const modal = document.getElementById('qrModal');
@@ -1900,7 +1900,7 @@ async function toolyaCloudBoot(tool) {
             const buyDate = parseReceiptDate(r.date);
             const months = Number(r.warrantyMonths);
             if (!Number.isFinite(buyDate.getTime()) || !Number.isFinite(months) || months <= 0) {
-                alert(window.__toolyaUILocale==='en'?'This receipt lacks a valid purchase date or warranty duration.':'Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.');
+                alert('Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.');
                 return;
             }
             const correctedExpiry = addWarrantyMonths(buyDate, months);
@@ -1933,7 +1933,7 @@ async function toolyaCloudBoot(tool) {
             const buyDate = parseReceiptDate(r.date);
             const months = Number(r.warrantyMonths);
             if (!Number.isFinite(buyDate.getTime()) || !Number.isFinite(months) || months <= 0) {
-                alert(window.__toolyaUILocale==='en'?'This receipt lacks a valid purchase date or warranty duration.':'Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.');
+                alert('Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.');
                 return;
             }
             const expDate = addWarrantyMonths(buyDate, months);
@@ -2008,7 +2008,7 @@ async function toolyaCloudBoot(tool) {
         function exportAllBookingsCSV() {
             const english = window.__toolyaUILocale === 'en';
             const data = getData().filter(r => r && typeof r === 'object' && !Array.isArray(r));
-            if (data.length === 0) return alert(window.__toolyaUILocale==='en'?'No transactions available for CSV export.':'Keine Buchungen für den CSV-Export vorhanden.');
+            if (data.length === 0) return alert('Keine Buchungen für den CSV-Export vorhanden.');
             const rows = [(english ? ['Date', 'Type', 'Title', 'Merchant', 'Category', 'Price_EUR',
                 'Payment_method', 'Recurring_cost', 'Tax_relevant', 'Warranty_months',
                 'Return_days', 'Lifespan_years', 'Serial_number', 'Storage_location', 'Note','Booking_ID','Transfer_ID','Refund_of','Splits_JSON','Account','Cashflow_EUR'] : ['Datum', 'Typ', 'Titel', 'Haendler', 'Kategorie', 'Preis_EUR',
@@ -2037,7 +2037,7 @@ async function toolyaCloudBoot(tool) {
         function exportSteuerCSV() {
             const english = window.__toolyaUILocale === 'en';
             const data = getData().filter(r => r && typeof r === 'object' && !Array.isArray(r) && r.isTax === true && r.transferId==null);
-            if (data.length === 0) return alert(window.__toolyaUILocale==='en'?'No tax-relevant transactions found.':'Keine steuerrelevanten Buchungen gefunden!');
+            if (data.length === 0) return alert("Keine steuerrelevanten Buchungen gefunden!");
             const rows = [(english ? ["Date", "Type", "Title", "Merchant", "Category", "Price_EUR", "Payment_method", "Serial_number", "Note"] : ["Datum", "Typ", "Titel", "Haendler", "Kategorie", "Preis_EUR", "Zahlungsart", "Seriennummer", "Notiz"]).join(';')];
             sortCsvBookings(data);
             for (const r of data) {
@@ -2115,7 +2115,7 @@ async function toolyaCloudBoot(tool) {
 
         function importBackup(event) {
    const input=event.target, file=input.files?.[0];if(!file)return;
-   if(file.size>20*1024*1024){alert(window.__toolyaUILocale==='en'?'Backup too large (maximum 20 MB).':'Backup zu groß (maximal 20 MB).');input.value='';return;}
+   if(file.size>20*1024*1024){alert('Backup zu groß (maximal 20 MB).');input.value='';return;}
    const reader=new FileReader();
    reader.onload=async e=>{
      try {
@@ -2141,7 +2141,7 @@ async function toolyaCloudBoot(tool) {
      }catch(error){console.error(error);alert('Cloud-Import fehlgeschlagen: '+error.message);}
      finally{input.value='';}
    };
-   reader.onerror=()=>{input.value='';alert(window.__toolyaUILocale==='en'?'The backup file could not be read.':'Backup-Datei konnte nicht gelesen werden.');};
+   reader.onerror=()=>{input.value='';alert('Backup-Datei konnte nicht gelesen werden.');};
    reader.readAsText(file);
  }
 
