@@ -4330,7 +4330,7 @@ test('i18n runtime catalogue: budget backup import invalid format in DE and EN',
  }
 });
 
-test('i18n runtime catalogue: gift dashboard verified backup restoration cancellation preserves preferences',async({page})=>{
+test('i18n runtime catalogue: gift dashboard verified backup restoration cancellation preserves preferences', {annotation:{type:'toolya-runtime-message-v2',description:JSON.stringify({schemaVersion:2,id:'wishes.gift-backup.restore'})}},async({page})=>{
  await isolated(page,false);
  await page.route('**/tools/wishes/__gift-layout-fixture.html*',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="de"><head><title>Gift layout fixture</title></head><body><header></header></body></html>'}));
  await page.goto(origin+'/tools/wishes/__gift-layout-fixture.html?lang=de');
