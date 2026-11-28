@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bankPreview,applyBankImport,undoBankImport,decodeBankFile} from '../../tools/budget/bank-import.mjs';
+import {bankPreview,applyBankImport,undoBankImport,decodeBankFile,bankFileDigest} from '../../tools/budget/bank-import.mjs';
 const config={source:'Account A',delimiter:';',locale:'de',dateFormat:'DMY',mode:'signed',date:0,title:1,amount:2,transactionId:3};
 const csv='Date;Title;Amount;ID\n28.11.2026;Market;-12,34;abc\n28.11.2026;Pay;100,00;def\n31.11.2026;Bad;2,00;ghi';
 test('preview, import, repeat and source scope',()=>{
@@ -33,4 +33,21 @@ test('explicit Windows encoding',async()=>{
  const file=new Blob([Uint8Array.from([0x4d,0xfc,0x6c,0x6c,0x65,0x72])]);
  assert.equal(await decodeBankFile(file,'windows-1252'),'Müller');
  await assert.rejects(decodeBankFile(file,'utf-8'));
+});
+
+test('same file without transaction IDs cannot be imported again under a new batch',async()=>{
+ const raw='Date;Title;Amount\n28.11.2026;Market;-12,34\n28.11.2026;Market;-12,34';
+ const digest=await bankFileDigest(new Blob([raw]));
+ const c={...config,transactionId:-1,fileDigest:digest};
+ const rows=bankPreview(raw,c);
+ assert.deepEqual(rows.map(r=>r.status),['ready','review']);
+ const first=applyBankImport([],rows,'first',100);
+ assert.equal(first.added,2);
+ assert.deepEqual(bankPreview(raw,c,first.entries).map(r=>r.status),['duplicate','duplicate']);
+ assert.equal(applyBankImport(first.entries,rows,'second',200).added,0);
+ const partial=applyBankImport([],rows.slice(0,1),'partial',300);
+ assert.deepEqual(bankPreview(raw,c,partial.entries).map(r=>r.status),['duplicate','review']);
+ assert.equal(applyBankImport(partial.entries,rows,'remaining',400).added,1);
+ assert.notEqual(await bankFileDigest(new Blob([raw+'\n'])),digest);
+ assert.ok(bankPreview(raw,{...c,source:'Account B'},first.entries).every(r=>r.status!=='duplicate'));
 });
