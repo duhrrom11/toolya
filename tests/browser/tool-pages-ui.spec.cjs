@@ -4161,7 +4161,7 @@ for(const fixture of [
  {fault:'canvas',line:992,de:'Das erste Belegbild konnte nicht verarbeitet werden. Bitte erneut auswählen.',en:'The first receipt image could not be processed. Select it again.'}
 ]){
  test('i18n runtime catalogue: budget photo failure '+fixture.line+' in DE and EN',async({page},testInfo)=>{
-  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'loadPhotosToCanvas',kind:'alert',line:fixture.line,de:fixture.de,en:fixture.en})});
+  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'loadPhotosToCanvas',kind:'alert',line:fixture.line,de:fixture.de,en:fixture.en,fault:fixture.fault})});
   await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
   await page.goto(origin+'/tools/budget/index.html?lang=de');
   await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
