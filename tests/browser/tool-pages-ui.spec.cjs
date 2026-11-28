@@ -4252,3 +4252,59 @@ test('i18n runtime catalogue: budget missing edited transaction in DE and EN',as
   await expect(page.locator('#receiptTitle')).toHaveValue('Private Buchung Öl');
  }
 });
+
+test('i18n runtime catalogue: budget backup import success in DE and EN',async({page},testInfo)=>{
+ const de='Backup in Toolya Cloud gespeichert.',en='Backup saved in Toolya Cloud.';
+ testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'importBackup',kind:'alert',line:2103,de,en})});
+ await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
+ await page.goto(origin+'/tools/budget/index.html?lang=de');
+ await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
+ for(const [index,lang] of ['de','en','de'].entries()){
+  await page.locator('[data-tool-locale="'+lang+'"]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang',lang);
+  const title='Private Buchung Öl '+index;
+  const before=await page.evaluate(()=>window.__toolyaMock.writes.length);
+  const prompts=[];
+  const onDialog=async dialog=>{prompts.push(dialog.message());if(dialog.type()==='confirm'&&prompts.length<=4)await dialog.accept();else await dialog.dismiss();};
+  page.on('dialog',onDialog);
+  try{
+   const downloaded=page.waitForEvent('download',{timeout:5000});
+   await page.locator('.b3-backup-input').first().setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'helferlein-haushaltsbuch',version:1,data:[{id:94,title,date:'2026-01-01',price:12,category:'Lebensmittel',photos:[]}]}))});
+   const download=await downloaded;
+   expect(download.suggestedFilename()).toBe('toolya-cloud-vor-import-haushaltsbuch.json');
+   expect(await download.failure()).toBeNull();
+   const notice=page.getByRole('alertdialog',{name:'Toolya'});
+   await expect(notice.locator('#hl-alert-message')).toHaveText(lang==='en'?en:de);
+   await notice.getByRole('button',{name:'OK'}).press('Enter');
+   await expect(notice).toBeHidden();
+   expect(prompts).toHaveLength(4);
+   expect(await page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(before+1);
+   expect(await page.evaluate(()=>toolyaCloudController.snapshot().entries.map(r=>r.title))).toEqual([title]);
+   await expect(page.locator('.b3-backup-input').first()).toHaveValue('');
+  }finally{page.off('dialog',onDialog);}
+ }
+});
+test('i18n runtime catalogue: budget backup import invalid format in DE and EN',async({page},testInfo)=>{
+ const de='Cloud-Import fehlgeschlagen: Dies ist kein Haushaltsbuch-Backup.',en='Cloud import failed: This is not a household budget backup.';
+ testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'importBackup',kind:'alert',line:2104,de,en})});
+ await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
+ await page.goto(origin+'/tools/budget/index.html?lang=de');
+ await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
+ const state=()=>page.evaluate(()=>({snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes}));
+ const before=await state();
+ const prompts=[],downloads=[];
+ page.on('dialog',async dialog=>{prompts.push(dialog.message());await dialog.dismiss();});
+ page.on('download',download=>downloads.push(download.suggestedFilename()));
+ for(const lang of ['de','en','de']){
+  await page.locator('[data-tool-locale="'+lang+'"]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang',lang);
+  await page.locator('.b3-backup-input').first().setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'unrelated-backup',data:[]}))});
+  const notice=page.getByRole('alertdialog',{name:'Toolya'});
+  await expect(notice.locator('#hl-alert-message')).toHaveText(lang==='en'?en:de);
+  await notice.getByRole('button',{name:'OK'}).press('Enter');
+  await expect(notice).toBeHidden();
+  expect(await state()).toEqual(before);
+  expect(prompts).toEqual([]);expect(downloads).toEqual([]);
+  await expect(page.locator('.b3-backup-input').first()).toHaveValue('');
+ }
+});
