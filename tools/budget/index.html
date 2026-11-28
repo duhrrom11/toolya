@@ -1861,7 +1861,7 @@ async function toolyaCloudBoot(tool) {
             const { loadQrGenerator } = await import('../../shared/toolya/qr-generator.mjs');
             const QRCode = await loadQrGenerator();
             if (!QRCode) {
-                alert("Der QR-Code konnte nicht geladen werden. Bitte versuche es erneut.");
+                alert(window.__toolyaUILocale==='en'?'The QR code could not be loaded. Please try again.':'Der QR-Code konnte nicht geladen werden. Bitte versuche es erneut.');
                 return;
             }
             const modal = document.getElementById('qrModal');
@@ -1900,7 +1900,7 @@ async function toolyaCloudBoot(tool) {
             const buyDate = parseReceiptDate(r.date);
             const months = Number(r.warrantyMonths);
             if (!Number.isFinite(buyDate.getTime()) || !Number.isFinite(months) || months <= 0) {
-                alert('Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.');
+                alert(window.__toolyaUILocale==='en'?'This receipt is missing a valid purchase date or warranty period.':'Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.');
                 return;
             }
             const correctedExpiry = addWarrantyMonths(buyDate, months);
@@ -1933,7 +1933,7 @@ async function toolyaCloudBoot(tool) {
             const buyDate = parseReceiptDate(r.date);
             const months = Number(r.warrantyMonths);
             if (!Number.isFinite(buyDate.getTime()) || !Number.isFinite(months) || months <= 0) {
-                alert('Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.');
+                alert(window.__toolyaUILocale==='en'?'This receipt is missing a valid purchase date or warranty period.':'Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.');
                 return;
             }
             const expDate = addWarrantyMonths(buyDate, months);
@@ -2008,7 +2008,7 @@ async function toolyaCloudBoot(tool) {
         function exportAllBookingsCSV() {
             const english = window.__toolyaUILocale === 'en';
             const data = getData().filter(r => r && typeof r === 'object' && !Array.isArray(r));
-            if (data.length === 0) return alert('Keine Buchungen für den CSV-Export vorhanden.');
+            if (data.length === 0) return alert(window.__toolyaUILocale==='en'?'No transactions available for CSV export.':'Keine Buchungen für den CSV-Export vorhanden.');
             const rows = [(english ? ['Date', 'Type', 'Title', 'Merchant', 'Category', 'Price_EUR',
                 'Payment_method', 'Recurring_cost', 'Tax_relevant', 'Warranty_months',
                 'Return_days', 'Lifespan_years', 'Serial_number', 'Storage_location', 'Note','Booking_ID','Transfer_ID','Refund_of','Splits_JSON','Account','Cashflow_EUR'] : ['Datum', 'Typ', 'Titel', 'Haendler', 'Kategorie', 'Preis_EUR',
@@ -2037,7 +2037,7 @@ async function toolyaCloudBoot(tool) {
         function exportSteuerCSV() {
             const english = window.__toolyaUILocale === 'en';
             const data = getData().filter(r => r && typeof r === 'object' && !Array.isArray(r) && r.isTax === true && r.transferId==null);
-            if (data.length === 0) return alert("Keine steuerrelevanten Buchungen gefunden!");
+            if (data.length === 0) return alert(window.__toolyaUILocale==='en'?'No tax-relevant transactions found!':'Keine steuerrelevanten Buchungen gefunden!');
             const rows = [(english ? ["Date", "Type", "Title", "Merchant", "Category", "Price_EUR", "Payment_method", "Serial_number", "Note"] : ["Datum", "Typ", "Titel", "Haendler", "Kategorie", "Preis_EUR", "Zahlungsart", "Seriennummer", "Notiz"]).join(';')];
             sortCsvBookings(data);
             for (const r of data) {
