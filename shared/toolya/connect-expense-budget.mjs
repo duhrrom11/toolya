@@ -58,9 +58,11 @@ export function mountExpenseConnect({host,saveSelector,costSelector,controller,c
       presentation.set(status,'Nur positive Ausgaben mit höchstens zwei Nachkommastellen können übernommen werden.');
       failedId=null;return false;
     }
-    const title=String(entry.title||entry.desc||'Ausgabe');
+    const english=window.__toolyaUILocale==='en';
+    const title=String(entry.title||entry.desc||(english?'Expense':'Ausgabe'));
+    const formattedCost=english?cost.toFixed(2):cost.toFixed(2).replace('.',',');
     if(!window.confirm('Ausgabe ins Haushaltsbuch übernehmen?\n\n'+title+
-       '\n'+cost.toFixed(2).replace('.',',')+' €\n\nOhne Foto/Beleg. Zahlungsart danach prüfen.')){
+       '\n'+formattedCost+' €\n\nOhne Foto/Beleg. Zahlungsart danach prüfen.')){
       presentation.set(status,'Ausgabe gespeichert; Übernahme nicht ausgeführt.');
       failedId=sourceId;retry.hidden=false;return false;
     }
