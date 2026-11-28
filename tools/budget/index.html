@@ -1233,11 +1233,11 @@ async function toolyaCloudBoot(tool) {
         }
         async function saveReceiptInternal() {
             if (photoReadFailed) {
-                alert('Mindestens ein Belegbild konnte nicht geladen werden. Bitte Bilder erneut auswählen oder entfernen.');
+                alert(window.__toolyaUILocale==='en'?'At least one receipt image could not be loaded. Select or remove the images again.':'Mindestens ein Belegbild konnte nicht geladen werden. Bitte Bilder erneut auswählen oder entfernen.');
                 return;
             }
             if (pendingPhotoReads > 0) {
-                alert('Die Belegbilder werden noch geladen. Bitte kurz warten und erneut speichern.');
+                alert(window.__toolyaUILocale==='en'?'The receipt images are still loading. Try saving again.':'Die Belegbilder werden noch geladen. Bitte kurz warten und erneut speichern.');
                 return;
             }
             const title = document.getElementById('receiptTitle').value.trim();
@@ -2115,7 +2115,7 @@ async function toolyaCloudBoot(tool) {
 
         function importBackup(event) {
    const input=event.target, file=input.files?.[0];if(!file)return;
-   if(file.size>20*1024*1024){alert('Backup zu groß (maximal 20 MB).');input.value='';return;}
+   if(file.size>20*1024*1024){alert(window.__toolyaUILocale==='en'?'Backup too large (maximum 20 MB).':'Backup zu groß (maximal 20 MB).');input.value='';return;}
    const reader=new FileReader();
    reader.onload=async e=>{
      try {
@@ -2141,7 +2141,7 @@ async function toolyaCloudBoot(tool) {
      }catch(error){console.error(error);alert('Cloud-Import fehlgeschlagen: '+error.message);}
      finally{input.value='';}
    };
-   reader.onerror=()=>{input.value='';alert('Backup-Datei konnte nicht gelesen werden.');};
+   reader.onerror=()=>{input.value='';alert(window.__toolyaUILocale==='en'?'The backup file could not be read.':'Backup-Datei konnte nicht gelesen werden.');};
    reader.readAsText(file);
  }
 
