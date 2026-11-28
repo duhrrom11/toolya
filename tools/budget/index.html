@@ -2048,12 +2048,12 @@ async function toolyaCloudBoot(tool) {
             const wgFields = ['flatmates', 'notes', 'events', 'cleaning', 'shopping', 'cooking', 'contracts', 'infoboard', 'inventory', 'diets'];
             if (isObject && ((parsed.format && parsed.format !== 'helferlein-haushaltsbuch') ||
                 wgFields.some(key => Object.prototype.hasOwnProperty.call(parsed, key))))
-                throw new Error('Dies ist kein Haushaltsbuch-Backup.');
+                throw new Error(window.__toolyaUILocale==='en'?'This is not a household budget backup.':'Dies ist kein Haushaltsbuch-Backup.');
             if (isObject && Object.prototype.hasOwnProperty.call(parsed, 'version') &&
                 (!Number.isSafeInteger(parsed.version) || parsed.version !== 1))
-                throw new Error('Diese Backup-Version wird nicht unterstützt. Bitte eine kompatible Version verwenden.');
+                throw new Error(window.__toolyaUILocale==='en'?'This backup version is not supported. Use a compatible version.':'Diese Backup-Version wird nicht unterstützt. Bitte eine kompatible Version verwenden.');
             const data = Array.isArray(parsed) ? { data: parsed } : parsed;
-            if (!isObject && !Array.isArray(parsed)) throw new Error('Unbekanntes Backup-Format');
+            if (!isObject && !Array.isArray(parsed)) throw new Error(window.__toolyaUILocale==='en'?'Unknown backup format':'Unbekanntes Backup-Format');
             const sections = {
                 data: ['kassenbon_data', Array.isArray],
                 budgets: ['budgetbuch_budgets', value => value !== null && typeof value === 'object' && !Array.isArray(value)],
@@ -2066,13 +2066,13 @@ async function toolyaCloudBoot(tool) {
             const changes = [];
             for (const [key, [storageKey, check]] of Object.entries(sections)) {
                 if (!Object.prototype.hasOwnProperty.call(data, key)) continue;
-                if (!check(data[key])) throw new Error('Ungültiger Backup-Bereich: ' + key);
+                if (!check(data[key])) throw new Error((window.__toolyaUILocale==='en'?'Invalid backup section: ':'Ungültiger Backup-Bereich: ') + key);
                 if ((key === 'data' || key === 'goals') &&
                     data[key].some(item => !item || typeof item !== 'object' || Array.isArray(item)))
-                    throw new Error('Ungültige Einträge im Backup-Bereich: ' + key);
+                    throw new Error((window.__toolyaUILocale==='en'?'Invalid entries in backup section: ':'Ungültige Einträge im Backup-Bereich: ') + key);
                 changes.push([storageKey, JSON.stringify(data[key])]);
             }
-            if (!changes.length) throw new Error('Unbekanntes Backup-Format');
+            if (!changes.length) throw new Error(window.__toolyaUILocale==='en'?'Unknown backup format':'Unbekanntes Backup-Format');
             return changes;
         }
 
