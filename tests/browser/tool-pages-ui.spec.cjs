@@ -53,8 +53,12 @@ async function isolated(page,authenticated,displayCss=false,initialSnapshot=null
               async rpc(name,args){
                 if(name!=='toolya_save_snapshot')throw Error('unexpected RPC '+name);
                 console.log('[mock rpc]',name,JSON.stringify(args).slice(0,220));
+                // Mirror the revision compare-and-swap contract of the isolated cloud RPC.
+                const current=m.cloudRevision??(m.fixture&&!m.fixture.__dashboard?1:null);
+                if(args.p_expected_revision!==current)return {data:null,error:{code:'40001',message:'fixture revision conflict'}};
                 m.writes.push(JSON.parse(JSON.stringify(args)));
-                return {data:[{data:args.p_data,revision:m.writes.length}],error:null};
+                m.cloudRevision=(current??0)+1;
+                return {data:[{data:args.p_data,revision:m.cloudRevision}],error:null};
               }
             };
           }};
@@ -4254,7 +4258,7 @@ test('i18n runtime catalogue: budget missing edited transaction in DE and EN',as
 });
 
 test('i18n runtime catalogue: budget backup import success in DE and EN',async({page},testInfo)=>{
- const de='Backup in Toolya Cloud gespeichert.',en='Backup saved in Toolya Cloud.';
+ const de='Backup in Toolya Cloud gespeichert.',en='Backup saved to Toolya Cloud.';
  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'importBackup',kind:'alert',line:2103,de,en})});
  await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
  await page.goto(origin+'/tools/budget/index.html?lang=de');
