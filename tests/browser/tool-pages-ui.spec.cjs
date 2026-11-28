@@ -3004,7 +3004,7 @@ test('i18n runtime: gift dashboard template overwrite cancellation preserves pri
   const selectOptions={homeTaskSort:['urgency','priority','due_date'],homeOccasionSort:['soonest','title'],homeLayoutSlot:['compact','daily','overview']};
   const checks=new Set(['homeShowMetrics','homeShowTasks','homeShowOccasions','homeShowProgress']);
   for(const id of ids){
-   const tag=Object.hasOwn(selectOptions,id)?'select':checks.has(id)||id==='homeBackupFile'||id==='homeCheckpointViewName'?'input':id==='homeGiftSettingsForm'?'form':id==='homeGiftProgress'?'progress':/Save$|^homeSaveLayout$|Undo$|ConfirmPreview$|RestoreDefaults$/.test(id)?'button':'div';
+   const tag=Object.hasOwn(selectOptions,id)?'select':checks.has(id)||id==='homeBackupFile'||id==='homeCheckpointViewName'?'input':id==='homeGiftSettingsForm'?'form':id==='homeGiftProgress'?'progress':/Save$|^homeSaveLayout$|Undo$|ConfirmPreview$|RestoreDefaults$|^homeBackup(?:Export|Preview|Apply|Cancel)$/.test(id)?'button':'div';
    const el=document.createElement(tag);el.id=id;
    if(tag==='button'){el.type='button';el.textContent=id}
    if(checks.has(id))el.type='checkbox';
@@ -4322,7 +4322,7 @@ test('i18n runtime catalogue: gift dashboard verified backup restoration cancell
   const selectOptions={homeTaskSort:['urgency','priority','due_date'],homeOccasionSort:['soonest','title'],homeLayoutSlot:['compact','daily','overview']};
   const checks=new Set(['homeShowMetrics','homeShowTasks','homeShowOccasions','homeShowProgress']);
   for(const id of ids){
-   const tag=Object.hasOwn(selectOptions,id)?'select':checks.has(id)||id==='homeBackupFile'||id==='homeCheckpointViewName'?'input':id==='homeGiftSettingsForm'?'form':id==='homeGiftProgress'?'progress':/Save$|^homeSaveLayout$|Undo$|ConfirmPreview$|RestoreDefaults$/.test(id)?'button':'div';
+   const tag=Object.hasOwn(selectOptions,id)?'select':checks.has(id)||id==='homeBackupFile'||id==='homeCheckpointViewName'?'input':id==='homeGiftSettingsForm'?'form':id==='homeGiftProgress'?'progress':/Save$|^homeSaveLayout$|Undo$|ConfirmPreview$|RestoreDefaults$|^homeBackup(?:Export|Preview|Apply|Cancel)$/.test(id)?'button':'div';
    const el=document.createElement(tag);el.id=id;
    if(tag==='button'){el.type='button';el.textContent=id}
    if(checks.has(id))el.type='checkbox';
