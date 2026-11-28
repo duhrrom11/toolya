@@ -56,7 +56,7 @@ function render(){
   const tag=document.createElement('span');tag.className='wish-world-tag';
   tag.textContent=(item.matching[0]||topic).label;
   const title=document.createElement('strong');title.textContent=item.title;
-  const description=document.createElement('p');description.textContent='Öffentlicher Wunsch aus der Community · Preis nicht verfügbar';
+  const description=document.createElement('p');description.setAttribute('data-wish-owned-copy','');description.textContent='Öffentlicher Wunsch aus der Community · Preis nicht verfügbar';
   const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer sponsored';link.textContent='Produkt entdecken ↗';
   body.append(tag,title,description,link);card.append(cover,body);grid.append(card);
  }
