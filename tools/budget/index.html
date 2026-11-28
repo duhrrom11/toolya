@@ -650,7 +650,7 @@ async function toolyaCloudBoot(tool) {
 
             const { error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signUp({ email, password });
             if (error) {
-                alert(error.message);
+                alert(window.__toolyaUILocale==='en'?'Registration failed. Check your entries and try again.':'Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
                 return;
             }
 
@@ -670,7 +670,7 @@ async function toolyaCloudBoot(tool) {
 
             const { error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signInWithPassword({ email, password });
             if (error) {
-                alert(error.message);
+                alert(window.__toolyaUILocale==='en'?'Sign-in failed. Check your entries and try again.':'Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
                 return;
             }
 

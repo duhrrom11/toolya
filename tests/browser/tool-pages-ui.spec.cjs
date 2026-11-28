@@ -4577,3 +4577,79 @@ test('i18n runtime catalogue: Wishes view profile wishes switches feed without w
  expect(await page.evaluate(()=>window.__appFixture.reads.some(r=>r.table==='wishlist_wishes'&&r.filters.some(([k,v])=>k==='user_id'&&Array.isArray(v)&&v.includes('fixture-other'))))).toBe(true);
  expect(await page.evaluate(()=>window.__appFixture.writes)).toEqual([]);
 });
+
+
+// Required budget fault paths, using original functions and isolated account/cloud fixtures.
+for(const fixture of [
+ {name:'invalid linked save',handler:'saveData',de:'Ungültige Buchungsverknüpfung. Aufteilung prüfen oder zuerst Verknüpfung lösen.',en:'Invalid linked transaction. Review the split or unlink it first.'},
+ {name:'linked deletion',handler:'deleteReceipt',de:'Vor dem Löschen die Buchungsverknüpfung lösen.',en:'Unlink the transaction before deleting it.'},
+ {name:'inbox save failure',handler:'saveReceiptInternal',de:'Beleg nicht gespeichert. Bitte erneut aus dem Eingang öffnen.',en:'Receipt not saved. Reopen it from the inbox.'}
+]){
+ test('i18n runtime catalogue: budget '+fixture.name+' preserves snapshot and draft in DE and EN',async({page},testInfo)=>{
+  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:fixture.handler,kind:'alert',de:fixture.de,en:fixture.en})});
+  const photo='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=';
+  await isolated(page,true,false,{entries:[{id:81,title:'Private purchase',date:'2026-03-10',price:20,category:'Lebensmittel',entryType:'ausgabe',photos:[]},{id:82,title:'Private refund',date:'2026-03-11',price:5,category:'Einnahme',entryType:'einnahme',refundOf:81,photos:[]}],budgets:{},goals:[],capture:{inbox:[{id:'receipt-a',name:'receipt.png',photo}],templates:[],occasions:[]}});
+  await page.goto(origin+'/tools/budget/index.html?lang=de');
+  await expect.poll(()=>page.evaluate(()=>toolyaCloudReady&&!!toolyaCloudController?.ready&&!!window.toolyaBudgetMoney)).toBe(true);
+  await page.evaluate(photo=>{document.querySelector('#receiptTitle').value='Private draft';document.querySelector('#receiptDate').value='2026-03-12';document.querySelector('#receiptPrice').value='12.50';document.querySelector('#receiptLifespan').value='1';currentUploadedPhotos=[photo];},photo);
+  const state=()=>page.evaluate(()=>({snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes,title:document.querySelector('#receiptTitle').value,price:document.querySelector('#receiptPrice').value,photos:[...currentUploadedPhotos]}));
+  const before=await state();
+  expect(before.writes).toEqual([]);
+  for(const lang of ['de','en','de']){
+   await page.locator('[data-tool-locale="'+lang+'"]').click();await expect(page.locator('html')).toHaveAttribute('lang',lang);
+   if(fixture.handler==='deleteReceipt'){
+    const pending=page.waitForEvent('dialog');const action=page.evaluate(()=>deleteReceipt(81));const dialog=await pending;expect(dialog.type()).toBe('confirm');await dialog.accept();await action;
+   }else if(fixture.handler==='saveData'){
+    expect(await page.evaluate(()=>saveData(getData().filter(r=>r.id!==81)))).toBe(false);
+   }else{
+    await page.evaluate(async()=>{pendingInboxReceipt={id:'receipt-a',ctx:null};try{await saveReceipt();}finally{pendingInboxReceipt=null;}});
+   }
+   const notice=page.getByRole('alertdialog',{name:'Toolya'});await expect(notice.locator('#hl-alert-message')).toHaveText(fixture[lang]);
+   await notice.getByRole('button',{name:'OK'}).press('Enter');await expect(notice).toBeHidden();
+   expect(await state()).toEqual(before);
+  }
+ });
+}
+test('i18n runtime catalogue: budget inbox discard confirmation preserves unsaved draft',async({page},testInfo)=>{
+ const de='Ungespeicherte Formulareingaben verwerfen?',en='Discard unsaved form changes?';
+ const photo='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=';
+ await isolated(page,true,false,{entries:[],budgets:{},goals:[],capture:{inbox:[{id:'receipt-a',name:'receipt.png',photo}],templates:[],occasions:[]}});
+ await page.goto(origin+'/tools/budget/index.html?lang=de');
+ await expect.poll(()=>page.evaluate(()=>toolyaCloudReady&&!!toolyaCloudController?.ready&&!!window.toolyaBudgetCapture)).toBe(true);
+ await page.evaluate(()=>{document.querySelector('#receiptTitle').value='Private draft';document.querySelector('#receiptPrice').value='12.50';});
+ await page.locator('#budgetCapture summary').click();
+ const state=()=>page.evaluate(()=>({snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes,title:document.querySelector('#receiptTitle').value,price:document.querySelector('#receiptPrice').value,photos:[...currentUploadedPhotos]}));
+ const before=await state();
+ for(const lang of ['de','en','de']){
+  await page.locator('[data-tool-locale="'+lang+'"]').click();await expect(page.locator('html')).toHaveAttribute('lang',lang);
+  const pending=page.waitForEvent('dialog');
+  const action=page.getByRole('button',{name:lang==='en'?'Open in receipt form':'Im Belegformular öffnen',exact:true}).click();
+  const dialog=await pending;expect(dialog.type()).toBe('confirm');expect(dialog.message()).toBe(lang==='en'?en:de);await dialog.dismiss();await action;
+  expect(await state()).toEqual(before);
+ }
+});
+for(const fixture of [
+ {handler:'registerUser',method:'signUp',de:'Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.',en:'Registration failed. Check your entries and try again.'},
+ {handler:'loginUser',method:'signInWithPassword',de:'Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.',en:'Sign-in failed. Check your entries and try again.'}
+]){
+ test('i18n runtime catalogue: budget '+fixture.handler+' validation and provider rejection preserve private data',async({page},testInfo)=>{
+  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:fixture.handler,kind:'alert',de:fixture.de,en:fixture.en})});
+  await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
+  await page.goto(origin+'/tools/budget/index.html?lang=de');
+  await expect.poll(()=>page.evaluate(()=>toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
+  await page.evaluate(method=>{window.__authAttempts=[];const auth=globalThis.toolyaAuth?.forClient(window.supabaseClient)||window.supabaseClient.auth;auth[method]=async args=>{window.__authAttempts.push(args);return {error:{message:'PRIVATE_PROVIDER_DETAIL'}};};},fixture.method);
+  const before=await page.evaluate(()=>({snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes}));
+  for(const lang of ['de','en','de']){
+   await page.locator('[data-tool-locale="'+lang+'"]').click();await expect(page.locator('html')).toHaveAttribute('lang',lang);
+   const count=await page.evaluate(()=>window.__authAttempts.length);
+   for(const valid of [false,true]){
+    await page.evaluate(async({handler,valid})=>{document.querySelector('#loginEmail').value=valid?'test@example.invalid':'';document.querySelector('#loginPassword').value=valid?'synthetic-password':'';await window[handler]();},{handler:fixture.handler,valid});
+    const notice=page.getByRole('alertdialog',{name:'Toolya'});
+    await expect(notice.locator('#hl-alert-message')).toHaveText(valid?fixture[lang]:lang==='en'?'Please enter your email and password.':'Bitte E-Mail und Passwort eingeben.');
+    await notice.getByRole('button',{name:'OK'}).press('Enter');await expect(notice).toBeHidden();
+    expect(await page.evaluate(()=>window.__authAttempts.length)).toBe(count+(valid?1:0));
+    expect(await page.evaluate(()=>({snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes}))).toEqual(before);
+   }
+  }
+ });
+}
