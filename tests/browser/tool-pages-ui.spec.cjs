@@ -3997,10 +3997,10 @@ for(const fixture of [
 }
 
 for(const fixture of [
- {handler:'loadPhotosToCanvas',selector:'#receiptPhotoInput',name:'invalid.txt',mime:'text/plain',size:1,line:929,de:'Bitte nur JPG-, PNG-, GIF- oder WebP-Bilder auswählen. Bereits vorhandene Belegbilder bleiben erhalten.',en:'Select JPG, PNG, GIF or WebP images only. Existing receipt images will be kept.'},
- {handler:'loadPhotosToCanvas',selector:'#receiptPhotoInput',name:'oversize.png',mime:'image/png',size:4*1024*1024+1,line:938,de:'Die ausgewählten Belegbilder sind zusammen zu groß (maximal 4 MB). Bitte kleinere Fotos auswählen. Bereits vorhandene Belegbilder bleiben erhalten.',en:'The selected receipt images are too large together (maximum 4 MB). Choose smaller photos. Existing receipt images will be kept.'},
- {handler:'importBackup',selector:'.b3-backup-input',name:'oversize.json',mime:'application/json',size:20*1024*1024+1,line:2081,de:'Backup zu groß (maximal 20 MB).',en:'Backup too large (maximum 20 MB).'},
- {handler:'importBackup',selector:'.b3-backup-input',name:'unreadable.json',mime:'application/json',size:1,line:2107,readError:true,de:'Backup-Datei konnte nicht gelesen werden.',en:'The backup file could not be read.'}
+ {handler:'loadPhotosToCanvas',selector:'#receiptPhotoInput',name:'invalid.txt',mime:'text/plain',size:1,line:965,de:'Bitte nur JPG-, PNG-, GIF- oder WebP-Bilder auswählen. Bereits vorhandene Belegbilder bleiben erhalten.',en:'Select JPG, PNG, GIF or WebP images only. Existing receipt images will be kept.'},
+ {handler:'loadPhotosToCanvas',selector:'#receiptPhotoInput',name:'oversize.png',mime:'image/png',size:4*1024*1024+1,line:974,de:'Die ausgewählten Belegbilder sind zusammen zu groß (maximal 4 MB). Bitte kleinere Fotos auswählen. Bereits vorhandene Belegbilder bleiben erhalten.',en:'The selected receipt images are too large together (maximum 4 MB). Choose smaller photos. Existing receipt images will be kept.'},
+ {handler:'importBackup',selector:'.b3-backup-input',name:'oversize.json',mime:'application/json',size:20*1024*1024+1,line:2118,de:'Backup zu groß (maximal 20 MB).',en:'Backup too large (maximum 20 MB).'},
+ {handler:'importBackup',selector:'.b3-backup-input',name:'unreadable.json',mime:'application/json',size:1,line:2144,readError:true,de:'Backup-Datei konnte nicht gelesen werden.',en:'The backup file could not be read.'}
 ]){
  test('i18n runtime catalogue: budget '+fixture.handler+' line '+fixture.line+' rejects invalid files in DE and EN',async({page},testInfo)=>{
   testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:fixture.handler,kind:'alert',line:fixture.line,de:fixture.de,en:fixture.en})});
@@ -4106,11 +4106,11 @@ for(const change of ['revision','sessionGeneration']){
 }
 
 for(const fixture of [
- {handler:'openQRModal',line:1827,de:'Der QR-Code konnte nicht geladen werden. Bitte versuche es erneut.',en:'The QR code could not be loaded. Try again.',qr:true,id:94},
- {handler:'openGoogleCalendar',line:1866,de:'Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.',en:'This receipt lacks a valid purchase date or warranty duration.',id:94},
- {handler:'downloadICS',line:1899,de:'Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.',en:'This receipt lacks a valid purchase date or warranty duration.',id:94},
- {handler:'exportAllBookingsCSV',line:1974,de:'Keine Buchungen für den CSV-Export vorhanden.',en:'No transactions available for CSV export.'},
- {handler:'exportSteuerCSV',line:2003,de:'Keine steuerrelevanten Buchungen gefunden!',en:'No tax-relevant transactions found.',id:94}
+ {handler:'openQRModal',line:1864,de:'Der QR-Code konnte nicht geladen werden. Bitte versuche es erneut.',en:'The QR code could not be loaded. Try again.',qr:true,id:94},
+ {handler:'openGoogleCalendar',line:1903,de:'Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.',en:'This receipt lacks a valid purchase date or warranty duration.',id:94},
+ {handler:'downloadICS',line:1936,de:'Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.',en:'This receipt lacks a valid purchase date or warranty duration.',id:94},
+ {handler:'exportAllBookingsCSV',line:2011,de:'Keine Buchungen für den CSV-Export vorhanden.',en:'No transactions available for CSV export.'},
+ {handler:'exportSteuerCSV',line:2040,de:'Keine steuerrelevanten Buchungen gefunden!',en:'No tax-relevant transactions found.',id:94}
 ]){
  test('i18n runtime catalogue: budget '+fixture.handler+' rejects unavailable export in DE and EN',async({page},testInfo)=>{
   testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:fixture.handler,kind:'alert',line:fixture.line,de:fixture.de,en:fixture.en})});
@@ -4174,13 +4174,13 @@ for(const switchAccount of [false,true]){
 }
 
 for(const fixture of [
- {fault:'constructor',line:960,de:'Der Browser konnte den Bildleser nicht starten. Bitte die Bildauswahl erneut versuchen.',en:'The browser could not start the image reader. Select the images again.'},
- {fault:'invalid',line:968,de:'Ein Belegbild hat ein ungültiges Format. Bitte die Bildauswahl erneut versuchen.',en:'A receipt image has an invalid format. Choose the images again.'},
- {fault:'read-event',line:1018,de:'Ein Belegbild konnte nicht gelesen werden. Bitte die Bildauswahl erneut versuchen.',en:'A receipt image could not be read. Choose the images again.'},
- {fault:'read-throw',line:1027,de:'Ein Belegbild konnte nicht geöffnet werden. Bitte die Bildauswahl erneut versuchen.',en:'A receipt image could not be opened. Choose the images again.'},
- {fault:'image-event',line:1001,de:'Das erste Belegbild konnte nicht geöffnet werden. Bitte erneut auswählen.',en:'The first receipt image could not be opened. Select it again.'},
- {fault:'image-throw',line:1010,de:'Das erste Belegbild konnte nicht geöffnet werden. Bitte erneut auswählen.',en:'The first receipt image could not be opened. Select it again.'},
- {fault:'canvas',line:992,de:'Das erste Belegbild konnte nicht verarbeitet werden. Bitte erneut auswählen.',en:'The first receipt image could not be processed. Select it again.'}
+ {fault:'constructor',line:996,de:'Der Browser konnte den Bildleser nicht starten. Bitte die Bildauswahl erneut versuchen.',en:'The browser could not start the image reader. Select the images again.'},
+ {fault:'invalid',line:1004,de:'Ein Belegbild hat ein ungültiges Format. Bitte die Bildauswahl erneut versuchen.',en:'A receipt image has an invalid format. Choose the images again.'},
+ {fault:'read-event',line:1054,de:'Ein Belegbild konnte nicht gelesen werden. Bitte die Bildauswahl erneut versuchen.',en:'A receipt image could not be read. Choose the images again.'},
+ {fault:'read-throw',line:1063,de:'Ein Belegbild konnte nicht geöffnet werden. Bitte die Bildauswahl erneut versuchen.',en:'A receipt image could not be opened. Choose the images again.'},
+ {fault:'image-event',line:1037,de:'Das erste Belegbild konnte nicht geöffnet werden. Bitte erneut auswählen.',en:'The first receipt image could not be opened. Select it again.'},
+ {fault:'image-throw',line:1046,de:'Das erste Belegbild konnte nicht geöffnet werden. Bitte erneut auswählen.',en:'The first receipt image could not be opened. Select it again.'},
+ {fault:'canvas',line:1028,de:'Das erste Belegbild konnte nicht verarbeitet werden. Bitte erneut auswählen.',en:'The first receipt image could not be processed. Select it again.'}
 ]){
  test('i18n runtime catalogue: budget photo failure '+fixture.line+' in DE and EN',async({page},testInfo)=>{
   testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'loadPhotosToCanvas',kind:'alert',line:fixture.line,de:fixture.de,en:fixture.en,fault:fixture.fault})});
@@ -4223,9 +4223,9 @@ for(const fixture of [
  });
 }
 for(const fixture of [
- {line:1080,handler:'tryApplyCanvasFilter',fault:'filter',de:'Die Bildanpassung ist fehlgeschlagen. Bitte das Belegfoto erneut auswählen.',en:'Image adjustment failed. Select the receipt photo again.'},
- {line:1200,handler:'saveReceiptInternal',fault:'failed',de:'Mindestens ein Belegbild konnte nicht geladen werden. Bitte Bilder erneut auswählen oder entfernen.',en:'At least one receipt image could not be loaded. Select or remove the images again.'},
- {line:1204,handler:'saveReceiptInternal',fault:'pending',de:'Die Belegbilder werden noch geladen. Bitte kurz warten und erneut speichern.',en:'The receipt images are still loading. Try saving again.'}
+ {line:1116,handler:'tryApplyCanvasFilter',fault:'filter',de:'Die Bildanpassung ist fehlgeschlagen. Bitte das Belegfoto erneut auswählen.',en:'Image adjustment failed. Select the receipt photo again.'},
+ {line:1236,handler:'saveReceiptInternal',fault:'failed',de:'Mindestens ein Belegbild konnte nicht geladen werden. Bitte Bilder erneut auswählen oder entfernen.',en:'At least one receipt image could not be loaded. Select or remove the images again.'},
+ {line:1240,handler:'saveReceiptInternal',fault:'pending',de:'Die Belegbilder werden noch geladen. Bitte kurz warten und erneut speichern.',en:'The receipt images are still loading. Try saving again.'}
 ]){
  test('i18n runtime catalogue: budget photo guard '+fixture.line+' in DE and EN',async({page},testInfo)=>{
   testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:fixture.handler,kind:'alert',line:fixture.line,de:fixture.de,en:fixture.en})});
