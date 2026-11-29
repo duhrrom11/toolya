@@ -47,10 +47,10 @@ test('homepage preloads match responsive image, existing application scripts sta
   for(const m of h.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/g))assert.doesNotThrow(()=>JSON.parse(m[1]));
  }
 });
-test('sitemap has reciprocal alternates, self references and an existing fallback for all 27 bilingual pairs',()=>{
+test('sitemap has reciprocal alternates, self references and an existing fallback for all 31 bilingual pairs',()=>{
  const sitemap=read('sitemap.xml');
  const entries=[...sitemap.matchAll(/<url><loc>([^<]+)<\/loc>([\s\S]*?)<\/url>/g)];
- assert.equal(entries.length,55);
+ assert.equal(entries.length,63);
  const grouped=new Map(entries.map(([,url,body])=>[url,Object.fromEntries([...body.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)].map(([,lang,href])=>[lang,href]))]));
  let count=0;
  for(const [url,links] of grouped){
@@ -60,5 +60,5 @@ test('sitemap has reciprocal alternates, self references and an existing fallbac
   assert.deepEqual(grouped.get(links.de),links);
   assert.deepEqual(grouped.get(links.en),links);
  }
- assert.equal(count,54);
+ assert.equal(count,62);
 });
