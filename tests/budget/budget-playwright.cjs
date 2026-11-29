@@ -99,6 +99,29 @@ const server=http.createServer((req,res)=>{
  await page.evaluate(()=>window.relationRace.lock());
  assert.equal(await rel.getByRole('combobox',{name:'Transaction',exact:true}).count(),0);
  await page.evaluate(()=>document.querySelector('#relationRace').remove());
+ // Isolated planning panel: invalidated recurring payment and stale editor.
+ await page.evaluate(async()=>{
+  const {mountPlanning}=await import('/tools/budget/budget-planning-ui.mjs');
+  const {validatePlanning}=await import('/tools/budget/budget-planning.mjs');
+  const root=document.createElement('div');root.id='planningRace';document.body.append(root);
+  let generation=1,writes=0,rows=[{id:1,title:'Rent',date:'2026-03-01',price:100,entryType:'ausgabe',planOccurrence:'rent:2026-03-01'}];
+  let p=validatePlanning({plans:[{id:'rent',title:'Rent',start:'2026-03-01',end:'2026-03-01',interval:'monthly',direction:'expense',cents:10000}]});
+  const api={context:()=>generation,sameContext:c=>c===generation,entries:()=>structuredClone(rows),planning:()=>structuredClone(p),savePlanning:async(c,fn)=>{if(c!==generation)throw Error('session');p=validatePlanning(fn(structuredClone(p)));writes++;}};
+  const panel=mountPlanning(root,api);
+  window.planningRace={edit:()=>{rows[0].price=90;panel.render();},change:()=>{p={...p,payday:5};},writes:()=>writes,lock:()=>{generation++;panel.clear();}};
+ });
+ const pl=page.locator('#planningRace');await pl.locator('summary').click();
+ const period=async()=>{await pl.getByLabel('From',{exact:true}).fill('2026-03-01');await pl.getByLabel('To',{exact:true}).fill('2026-03-31');};
+ await period();await pl.getByText('Expected expenses: €0.00',{exact:true}).waitFor();
+ await page.evaluate(()=>window.planningRace.edit());await period();
+ await pl.getByText('Expected expenses: €100.00',{exact:true}).waitFor();
+ await page.evaluate(()=>window.planningRace.change());
+ await pl.getByRole('button',{name:'Save settings',exact:true}).click();
+ await pl.getByRole('status').filter({hasText:'Not saved.'}).waitFor();
+ assert.equal(await page.evaluate(()=>window.planningRace.writes()),0);
+ await page.evaluate(()=>window.planningRace.lock());
+ assert.equal(await pl.getByLabel('From',{exact:true}).count(),0);
+ await page.evaluate(()=>document.querySelector('#planningRace').remove());
  // Bank panel static labels use the German source in this isolated fixture (no global i18n entrypoint).
  // Bank profile lifecycle through the actual import panel, with isolated cloud persistence.
  const bank=page.locator('#bank');
