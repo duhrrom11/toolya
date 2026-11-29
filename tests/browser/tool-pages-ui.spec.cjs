@@ -4330,6 +4330,37 @@ test('i18n runtime catalogue: budget backup import invalid format in DE and EN',
  }
 });
 
+for(const scenario of [
+ {name:'unknown format',payload:{},de:'Cloud-Import fehlgeschlagen: Unbekanntes Backup-Format',en:'Cloud import failed: Unknown backup format'},
+ {name:'invalid section',payload:{data:{}},de:'Cloud-Import fehlgeschlagen: Ungültiger Backup-Bereich: data',en:'Cloud import failed: Invalid backup section: data'},
+ {name:'invalid entries',payload:{data:[null]},de:'Cloud-Import fehlgeschlagen: Ungültige Einträge im Backup-Bereich: data',en:'Cloud import failed: Invalid entries in backup section: data'}
+]){
+test('i18n budget composed backup errors: '+scenario.name,async({page})=>{
+ const {de,en,payload}=scenario;
+ await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
+ await page.goto(origin+'/tools/budget/index.html?lang=de');
+ await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
+ const state=()=>page.evaluate(()=>({snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes}));
+ const before=await state();
+ const prompts=[],downloads=[];
+ page.on('dialog',async dialog=>{prompts.push(dialog.message());await dialog.dismiss();});
+ page.on('download',download=>downloads.push(download.suggestedFilename()));
+ for(const lang of ['de','en','de']){
+  await page.locator('[data-tool-locale="'+lang+'"]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang',lang);
+  await page.locator('.b3-backup-input').first().setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(payload))});
+  const notice=page.getByRole('alertdialog',{name:'Toolya'});
+  await expect(notice.locator('#hl-alert-message')).toHaveText(lang==='en'?en:de);
+  await notice.getByRole('button',{name:'OK'}).press('Enter');
+  await expect(notice).toBeHidden();
+  expect(await state()).toEqual(before);
+  expect(prompts).toEqual([]);expect(downloads).toEqual([]);
+  await expect(page.locator('.b3-backup-input').first()).toHaveValue('');
+ }
+});
+
+}
+
 test('i18n runtime catalogue: gift dashboard verified backup restoration cancellation preserves preferences', {annotation:{type:'toolya-runtime-message-v2',description:JSON.stringify({schemaVersion:2,id:'wishes.gift-backup.restore'})}},async({page})=>{
  await isolated(page,false);
  await page.route('**/tools/wishes/__gift-layout-fixture.html*',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="de"><head><title>Gift layout fixture</title></head><body><header></header></body></html>'}));
