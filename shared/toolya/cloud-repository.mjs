@@ -73,10 +73,21 @@ export function createCloudRepository(client, tool) {
     if (expectedRevision === undefined) throw new Error('Erwartete Cloud-Version erforderlich.');
     if (typeof window !== 'undefined' && typeof navigator !== 'undefined' && navigator.onLine === false)
       throw new Error('Offline: Änderungen wurden nicht gespeichert.');
+    // Capture and verify the exact token used by this write, not a mutable
+    // session identity. The RPC header is request-local, never client-global.
+    const { data: sessionData, error: sessionError } = await client.auth.getSession();
+    const accessToken = sessionData?.session?.access_token;
+    if (sessionError || typeof accessToken !== 'string' || !accessToken)
+      throw new Error('Toolya-Anmeldung konnte nicht geprüft werden.');
+    const { data: verified, error: verificationError } = await client.auth.getUser(accessToken);
+    if (verificationError || !verified?.user?.id || verified.user.is_anonymous)
+      throw new Error('Toolya-Anmeldung konnte nicht geprüft werden.');
+    if (verified.user.id !== uid) throw new Error('Konto gewechselt. Cloud neu laden.');
     // Atomic server-side compare-and-swap; no client timestamps or direct writes.
-    const result = await client.rpc('toolya_save_snapshot', {
+    const request = client.rpc('toolya_save_snapshot', {
       p_tool: tool, p_data: payload, p_expected_revision: expectedRevision
     });
+    const result = await request.setHeader('Authorization', 'Bearer ' + accessToken);
     if (result.error?.code === '40001') throw new Error('Cloud-Konflikt: Bitte neu laden.');
     const rows = assertResponse(result);
     if (!Array.isArray(rows) || rows.length !== 1)
