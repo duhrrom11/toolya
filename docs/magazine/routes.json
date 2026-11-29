@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "origin": "https://toolya.app",
   "editions": {
     "de": {
@@ -16,6 +16,12 @@
         "/hautnah/softwareentwicklung-mit-ki/",
         "/hautnah/zurueck-in-die-80er/",
         "/hautnah/zukunft/"
+      ],
+      "sections": [
+        "/hautnah/stories/",
+        "/hautnah/making-of/",
+        "/hautnah/tipps-und-einblicke/",
+        "/hautnah/team-und-werte/"
       ]
     },
     "en": {
@@ -32,6 +38,12 @@
         "/en/unplugged/software-development-with-ai/",
         "/en/unplugged/back-to-the-eighties/",
         "/en/unplugged/future/"
+      ],
+      "sections": [
+        "/en/unplugged/stories/",
+        "/en/unplugged/making-of/",
+        "/en/unplugged/tips-and-insights/",
+        "/en/unplugged/team-and-values/"
       ]
     }
   }
