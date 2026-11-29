@@ -1,0 +1,43 @@
+name: Budget strict DE-EN evidence
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/budget-strict-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  strict-baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - name: Run unchanged strict audit against exact base snapshot
+        env:
+          CI: 'true'
+        run: |
+          export GITHUB_SHA="$(git rev-parse HEAD)"
+          echo "Audited revision: $GITHUB_SHA"
+          node scripts/i18n-coverage-audit.mjs --strict
+      - name: Print actual blockers and budget review candidates
+        if: always()
+        run: |
+          if test -f i18n-coverage-report.json; then
+            node -e "const r=require('./i18n-coverage-report.json'); console.log(JSON.stringify({head:r.head,releaseReady:r.releaseReady,totals:r.totals,blockers:r.blockers,missingEnglishSitemap:r.missingEnglishSitemap,languageEvidence:r.languageEvidence,budget:r.runtimeTasks.filter(x=>x.file.startsWith('tools/budget/'))},null,2))"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: budget-strict-base-audit
+          path: |
+            i18n-coverage-report.json
+            i18n-coverage-report.md
