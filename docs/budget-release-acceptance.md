@@ -49,3 +49,6 @@ Baseline `9687b54993f1187809d8ee0417683ee50c57610b`: [isolated browser passed](h
 
 ## OCR evidence update
 Delayed speech/OCR browser regression passed on [c7a3afd](https://github.com/duhrrom11/toolya/actions/runs/46207693316) and [a2585ef](https://github.com/duhrrom11/toolya/actions/runs/46207702048). Native Tesseract 5.5.0 executed in an isolated local container against three generated receipt images (deu, eng, deu+eng): all 14 expected lines recognized, including exact totals. Reproducible optional smoke: `python tests/budget/ocr-native-smoke.py` (commit edc3b6f). Native OCR does not establish browser WASM/CDN integration or physical microphone acceptance. Item 22 remains partial. No release gate changes; NO-GO.
+
+## Real browser OCR CI
+Added actual Chromium/WebAssembly recognition of three synthetic canvas receipts, using production loader with locally served Tesseract.js 5.1.1 and core 5.1.1, Ubuntu language data and no application network requests. Separate workflow `budget-ocr-browser.yml`; first execution pending. The worker paths are test overrides, so production CDN availability is not established. Item 22 remains partial until successful CI and microphone limitations remain. Clever sparen run 46208061247 failed during OS dependency installation, before application checks. No strict gate or deployment changes.
