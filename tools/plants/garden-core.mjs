@@ -64,3 +64,16 @@ const symptoms = {
     wilt:['watering','roots','heat'],
     pests:['pests','isolate']
 };
+
+// Independent warnings: wet or dry soil must not suppress a frost alert.
+export function careWarnings({outdoor=false,rain,temperature,maximum,soil,container=false}={}){
+ const warnings=[];
+ if(outdoor&&Number.isFinite(temperature)&&temperature<=0)warnings.push('frost');
+ if(outdoor&&Number.isFinite(maximum)&&maximum>=30)warnings.push('heat');
+ if(soil==='wet')warnings.push('wet');
+ else if(soil==='dry')warnings.push('dry');
+ else if(outdoor&&!container&&Number.isFinite(rain)&&rain>=5)warnings.push('rain');
+ else warnings.push('check');
+ if(container)warnings.push('container');
+ return warnings;
+}
