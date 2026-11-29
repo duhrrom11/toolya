@@ -142,6 +142,7 @@ body.b3.b3-plants #plants-search {
 .plants-panel > summary:hover,
 .plants-weather-manual > summary:hover {background:#f4fafc;border-radius:inherit}
 .plants-panel[open] > summary {border-bottom:1px solid var(--plants-line)}
+#plants-weather[open] {grid-column:1/-1}
 .plants-panel-content {
  display:grid;
  align-items:start;
