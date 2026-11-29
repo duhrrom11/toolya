@@ -580,14 +580,16 @@ async function toolyaSafeCloudImport(snapshot) {
   const {validateCarSnapshot,validateBudgetSnapshot} = await import('../../shared/toolya/cloud-controller.mjs');
   const validator = validateBudgetSnapshot;
   if(!toolyaCloudReady||toolyaCloudController!==controller||toolyaCloudUserId!==user||!controller.ready||controller.revision!==revision||controller.sessionGeneration!==generation)throw Error('Cloud session changed');
+  const isCurrent=()=>toolyaCloudReady&&toolyaCloudController===controller&&toolyaCloudUserId===user&&controller.ready&&controller.revision===revision&&controller.sessionGeneration===generation;
   const result = await confirmCloudReplacement({
-    controller,incoming:snapshot,validate:validator,
+    controller,incoming:snapshot,validate:validator,isCurrent,
     confirm:async message => window.confirm(message),
     exportBackup:async previous => {
       exportJsonBackup(previous,'toolya-cloud-vor-import-haushaltsbuch.json');
       return window.confirm('Bitte bestätigen, dass die Cloud-Sicherung tatsächlich heruntergeladen und sicher gespeichert wurde.');
     }
   });
+  if(result.status==='confirmed'&&(!toolyaCloudReady||toolyaCloudController!==controller||toolyaCloudUserId!==user||controller.sessionGeneration!==generation))throw Error('Cloud session changed');
   return result.status==='confirmed';
 }
 
@@ -2121,6 +2123,7 @@ async function toolyaCloudBoot(tool) {
    if(file.size>20*1024*1024){alert(window.__toolyaUILocale==='en'?'Backup too large (maximum 20 MB).':'Backup zu groß (maximal 20 MB).');input.value='';return;}
    const controller=toolyaCloudController, user=toolyaCloudUserId, revision=controller?.revision, generation=controller?.sessionGeneration;
    if(!toolyaCloudReady||!controller?.ready){input.value='';return;}
+   const isCurrent=()=>toolyaCloudReady&&toolyaCloudController===controller&&toolyaCloudUserId===user&&controller.ready&&controller.revision===revision&&controller.sessionGeneration===generation;
    const reader=new FileReader();
    reader.onload=async e=>{
      try {
@@ -2142,7 +2145,9 @@ async function toolyaCloudBoot(tool) {
        const heading=english?'This cloud backup will replace these sections:':'Cloud-Backup-Import ersetzt diese Bereiche:';
        const warning=english?'Export a cloud backup first. Continue?':'Vorher Cloud-Backup exportieren. Fortsetzen?';
        if(!confirm([heading,...preview,warning].join('\n')))return;
+       if(!isCurrent())throw Error('Cloud session changed');
        if(!await toolyaSafeCloudImport(snapshot))return;
+       if(!toolyaCloudReady||toolyaCloudController!==controller||toolyaCloudUserId!==user||controller.sessionGeneration!==generation)throw Error('Cloud session changed');
        renderApp();alert(window.__toolyaUILocale==='en'?'Backup saved in Toolya Cloud.':'Backup in Toolya Cloud gespeichert.');
      }catch(error){console.error(error);const en=window.__toolyaUILocale==='en';const detail=String(error?.message||'');const known=['This is not a household budget backup.','Dies ist kein Haushaltsbuch-Backup.','Unknown backup format','Unbekanntes Backup-Format','This backup version is not supported. Use a compatible version.','Diese Backup-Version wird nicht unterstützt. Bitte eine kompatible Version verwenden.'].includes(detail)||/^(?:Invalid backup section: |Invalid entries in backup section: |Ungültiger Backup-Bereich: |Ungültige Einträge im Backup-Bereich: )(?:data|budgets|goals|cleverSparen|bankPreferences|planning|capture)$/.test(detail);alert(known?(en?'Cloud import failed: ':'Cloud-Import fehlgeschlagen: ')+detail:(en?'Cloud import failed. Reload and check.':'Cloud-Import fehlgeschlagen. Bitte neu laden und prüfen.'));}
      finally{input.value='';}
