@@ -43,3 +43,12 @@ for(const r of records){
 console.log('Catalogue validation:',JSON.stringify({issues,bySource}));
 if(Object.values(issues).some(Boolean))throw Error('Invalid or duplicate catalogue records; see validation counts above');
 await mkdir('tools/plants/data',{recursive:true});await writeFile('tools/plants/data/catalogue.json',JSON.stringify(records));console.log('Imported '+records.length+' records');
+
+// Compact search-only shards, indexed by first normalized character of either name.
+const normalize=v=>String(v).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
+const buckets=new Map();
+for(const r of records){const entry={id:r.id,name:r.name,scientific:r.scientific,source:r.source,license:r.license};for(const key of new Set([normalize(r.name)[0],normalize(r.scientific)[0]].map(c=>/^[a-z]$/.test(c)?c:'other'))){if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(entry);}}
+await mkdir('tools/plants/data/search',{recursive:true});
+for(const [key,entries] of buckets){await writeFile('tools/plants/data/search/'+key+'.json',JSON.stringify(entries));}
+await writeFile('tools/plants/data/search/manifest.json',JSON.stringify({version:1,total:records.length,keys:[...buckets.keys()].sort(),modified:'Selected fields; identical mapped entries merged; colliding IDs changed'}));
+console.log('Search shards generated:',buckets.size);
