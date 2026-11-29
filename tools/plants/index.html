@@ -952,14 +952,15 @@
                 renderApp();
                 return true;
             },
-            async saveLayout(layout) {
-                if (!plantsCloudReady || !plantsCloudController?.ready || !Array.isArray(layout) || layout.length > 100) return false;
+            revision() { return plantsCloudReady && plantsCloudController?.ready ? plantsCloudController.revision : null; },
+            async saveLayout(layout, expectedRevision) {
+                if (!plantsCloudReady || !plantsCloudController?.ready || expectedRevision !== plantsCloudController.revision || !Array.isArray(layout) || layout.length > 100) return false;
                 const data = getData();
                 if (layout.some(x => !x || !Number.isSafeInteger(x.id) || !data.plants.some(p => p.id === x.id) ||
                     !Number.isInteger(x.x) || !Number.isInteger(x.y) || x.x < 0 || x.x > 9 || x.y < 0 || x.y > 9) ||
                     new Set(layout.map(x => x.x + ':' + x.y)).size !== layout.length) return false;
                 data.gardenLayout = layout.map(({id,x,y}) => ({id,x,y}));
-                return await saveData(data);
+                return await saveData(data, expectedRevision);
             }
         });
         function getData(){
@@ -967,12 +968,12 @@
                 inventory:[],seeds:[],beetSlots:Array(16).fill(null),cisternMax:500,cisternCurrent:500};
             return plantsCloudController.snapshot();
         }
-        async function saveData(data){
+        async function saveData(data, expectedRevision){
             if(!plantsCloudReady||!plantsCloudController?.ready){plantsCloudBlock('load-failed');return false;}
             try{
                 const {data:auth,error}=await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).getUser();
                 if(error||auth?.user?.id!==plantsCloudUserId||auth.user.is_anonymous)throw Error('Anmeldung nicht gültig.');
-                await plantsCloudController.replace(data);
+                await plantsCloudController.replace(data, {expectedRevision});
                 window.toolyaNotice?.('success',window.__toolyaUILocale === 'en' ? 'Saved to Toolya Cloud.' : 'In Toolya Cloud gespeichert.');return true;
             }catch(error){console.error(error);plantsCloudBlock('save-unconfirmed');return false;}
         }
