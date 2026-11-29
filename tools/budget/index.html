@@ -2021,7 +2021,7 @@ async function toolyaCloudBoot(tool) {
                     Number.isFinite(price) ? price.toFixed(2) : '',
                     r.paymentMethod, r.isFixkosten === true ? (english ? 'Yes' : 'Ja') : (english ? 'No' : 'Nein'),
                     r.isTax === true ? (english ? 'Yes' : 'Ja') : (english ? 'No' : 'Nein'), r.warrantyMonths, r.returnDays,
-                    r.lifespan, r.sn, r.location, r.note,r.id,r.transferId??'',r.refundOf??'',JSON.stringify(r.splits||[]),r.accountLabel||'',r.transferId!=null?'0.00':(r.entryType==='einnahme'||r.category==='Einnahme'?'':'-')+(Number.isFinite(price)?price.toFixed(2):'')];
+                    r.lifespan, r.sn, r.location, r.note,r.id,r.transferId??'',r.refundOf??'',JSON.stringify(r.splits||[]),r.accountLabel||'',(()=>{try{const cents=window.toolyaBudgetMoney.signedBookingCents(r);return window.toolyaBudgetMoney.decimalCents(r.transferId!=null?0:(r.entryType==='einnahme'||r.category==='Einnahme'?cents:-cents));}catch{return '';}})()];
                 rows.push(fields.map((value,index) => index === 5 && value !== '' ? '"' + value + '"' : steuerCsvFeld(value)).join(';'));
             }
             const csv = '\uFEFF' + rows.join('\r\n') + '\r\n';
