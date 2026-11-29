@@ -27,3 +27,10 @@ test('approved magazine replay is idempotent, reversible and rejects incomplete 
  const patches=JSON.parse(read('docs/magazine/home-discovery-patch.json'));const [a,b]=patches['index.html'][3];writeFileSync(join(dir,'index.html'),original[0].replace(b,a));assert.notEqual(run().status,0);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
+
+test('all four magazine section pairs have reciprocal canonical and language metadata',()=>{
+ const de=m.editions.de.sections,en=m.editions.en.sections;assert.equal(de.length,4);assert.equal(en.length,4);
+ for(let i=0;i<de.length;i++)for(const [lang,route,other] of [['de',de[i],en[i]],['en',en[i],de[i]]]){
+  const d=page(route),otherLang=lang==='de'?'en':'de';assert.equal(d.documentElement.lang,lang);assert.equal(attr(d,'link[rel=canonical]','href'),m.origin+route);assert.equal(attr(d,'link[hreflang='+lang+']','href'),m.origin+route);assert.equal(attr(d,'link[hreflang='+otherLang+']','href'),m.origin+other);assert.doesNotMatch(attr(d,'meta[name=robots]','content')||'',/noindex/i);assert.ok(sitemap.includes('<loc>'+m.origin+route+'</loc>'));
+ }
+});
