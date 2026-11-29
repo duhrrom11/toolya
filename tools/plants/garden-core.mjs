@@ -77,3 +77,26 @@ export function careWarnings({outdoor=false,rain,temperature,maximum,soil,contai
  if(container)warnings.push('container');
  return warnings;
 }
+
+// Conservative species-specific guidance, not a watering schedule or fertilizer dose.
+const careTraits=new Map([
+ ['Solanum lycopersicum',['even','high']],['Capsicum annuum',['even','high']],
+ ['Cucumis sativus',['even','high']],['Cucurbita pepo',['even','high']],
+ ['Cucurbita maxima',['even','high']],['Brassica oleracea var. italica',['even','high']],
+ ['Dracaena trifasciata',['dry','low']],['Monstera deliciosa',['surface','moderate']],
+ ['Epipremnum aureum',['surface','moderate']],['Chlorophytum comosum',['surface','moderate']],
+ ['Pisum sativum',['even','low']],['Phaseolus vulgaris',['even','low']]
+]);
+export function individualCare({scientific,soil='unknown',phase='unknown',recentFeed=false,outdoor=false,temperature,maximum,container=false}={}){
+ const traits=careTraits.get(scientific);
+ const warnings=careWarnings({outdoor,temperature,maximum,soil,container});
+ let water=soil==='wet'?'avoid':soil==='dry'?'checkRootZone':'check';
+ if(soil!=='wet'&&traits?.[0]==='dry')water='dryThoroughly';
+ if(soil!=='wet'&&traits?.[0]==='surface')water='checkSurface';
+ if(soil!=='wet'&&traits?.[0]==='even')water='evenMoisture';
+ let feed='unknown';
+ if(recentFeed||phase==='rest'||phase==='stressed'||soil==='wet'||soil==='dry'||warnings.includes('frost')||warnings.includes('heat'))feed='hold';
+ else if(traits&&phase==='active')feed=traits[1];
+ else if(traits&&phase==='seedling')feed='seedling';
+ return {known:!!traits,water,feed,warnings};
+}
