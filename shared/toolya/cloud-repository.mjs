@@ -82,7 +82,8 @@ export function createCloudRepository(client, tool) {
     if (!Array.isArray(rows) || rows.length !== 1)
       throw new Error('Cloud-Speicherung nicht bestätigt.');
     const row = rows[0];
-    if ((await currentUser()) !== uid || !Number.isSafeInteger(row.revision) || row.revision < 1 ||
+    const confirmedUser = await currentUser().catch(error => { throw new Error('Cloud-Speicherung nicht eindeutig bestätigt.', {cause:error}); });
+    if (confirmedUser !== uid || !Number.isSafeInteger(row.revision) || row.revision < 1 ||
         (expectedRevision !== null && row.revision !== expectedRevision + 1) ||
         (expectedRevision === null && row.revision !== 1) ||
         !sameJson(row.data, payload)) {
