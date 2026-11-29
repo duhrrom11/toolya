@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm';
 
 const tools=[
  {name:'moving',start:'let movingSaveInProgress = false;',end:'function checkDeepLink()',call:'saveData(payload)',ready:'movingCloudReady',controller:'movingCloudController',user:'movingCloudUserId',client:'window'},
- {name:'plants',start:'async function saveData(data){',end:'function loadLocationDropdown()',call:'saveData(payload)',ready:'plantsCloudReady',controller:'plantsCloudController',user:'plantsCloudUserId',client:'global'},
+ {name:'plants',start:'async function saveData(data, expectedRevision){',end:'function loadLocationDropdown()',call:'saveData(payload, 7)',ready:'plantsCloudReady',controller:'plantsCloudController',user:'plantsCloudUserId',client:'global'},
  {name:'baking',start:'async function persistRecipes(recipes){',end:'async function saveRecipeToStorage(',call:'persistRecipes(payload)',ready:'bakingCloudReady',controller:'bakingCloudController',user:'bakingCloudUserId',client:'global'}
 ];
 
@@ -20,7 +20,7 @@ for(const tool of tools){
    const payload=tool.name==='baking'?[{name:'Privates Rezept',factor:2}]:{boxes:[{name:'Private box'}],plants:[{name:'Private plant'}]};
    const original=JSON.stringify(payload);
    const auth={getUser:async()=>({data:{user:{id:'fixture-user',is_anonymous:false}},error:null})};
-   const controller={ready:true,replace:async data=>saved.push(data)};
+   const controller={ready:true,replace:async (data,options)=>{if(tool.name==='plants')assert.equal(options?.expectedRevision,7);saved.push(data);}};
    const context={
     payload,console:{error(){}},Event,document:{dispatchEvent:event=>events.push(event.type)},
     window:{__toolyaUILocale:lang,toolyaNotice:(type,text)=>notices.push([type,text]),supabaseClient:{auth}},
