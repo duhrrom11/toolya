@@ -1,0 +1,38 @@
+{
+  "index.html": [
+    [
+      "</head>",
+      "<style>\nbody.b3-home .b3-hub-nav > a.ty-inside-header{display:inline-flex!important;white-space:nowrap;min-height:44px;padding:.5rem .75rem;border-radius:12px;background:#e7f9fb!important;color:#076c75!important;border:1px solid #b6dfe6!important;text-decoration:none}\nbody.b3-home .ty-inside-teaser{margin:24px 0;display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);align-items:center;gap:clamp(12px,3vw,28px);padding:clamp(16px,3vw,28px);border:1px solid #a5cfd2;border-radius:22px;background:#effbfa;color:#19475a}\n.ty-inside-teaser img{width:100%;height:auto;display:block;border-radius:14px}.ty-inside-teaser h2{font-size:clamp(1.3rem,3vw,1.8rem);font-weight:800;line-height:1.2;margin:.35rem 0}.ty-inside-kicker{font-size:.75rem;letter-spacing:.08em;font-weight:800;color:#076c75}.ty-inside-teaser p{margin:.5rem 0 1rem}.ty-inside-cta{display:inline-flex;align-items:center;min-height:44px;background:#076c75;color:#fff!important;padding:.65rem 1rem;border-radius:12px;text-decoration:none;font-weight:700}.ty-inside-cta:focus-visible,.ty-inside-header:focus-visible{outline:3px solid #076c75;outline-offset:3px}\n@media(max-width:680px){body.b3-home .b3-hub-topbar{position:relative;margin-bottom:52px}body.b3-home .b3-hub-nav > a.ty-inside-header{position:absolute;top:100%;right:12px;margin-top:4px}body.b3-home .ty-inside-teaser{grid-template-columns:minmax(0,1fr)}.ty-inside-teaser img{max-width:180px;margin:auto}}\n@media(prefers-reduced-motion:reduce){body.b3-home .b3-hub-nav>a.ty-inside-header{transition:none!important;transform:none!important}}\n</style>\n</head>"
+    ],
+    [
+      "   <span class=\"ty-language-switcher\"",
+      "   <a class=\"ty-inside-header\" href=\"/hautnah/\" aria-label=\"Toolya Inside\">Inside</a>\n   <span class=\"ty-language-switcher\""
+    ],
+    [
+      "</button></div></div>\n",
+      "</button></div></div>\n<section class=\"ty-inside-teaser\" aria-labelledby=\"ty-inside-title\">\n<img src=\"/assets/perf/hero-duo-480.85ad9571e45ed983e03e47d06062fe4f96093292500c0f41d36e77690fac4d7b.webp\" width=\"480\" height=\"325\" loading=\"lazy\" decoding=\"async\" alt=\"Toolya und Toolina\">\n<div><span class=\"ty-inside-kicker\">HINTER DEN KULISSEN</span><h2 id=\"ty-inside-title\">Toolya Inside</h2><p>Hinter jedem kleinen Helfer steckt eine Geschichte. Entdecke die Menschen, Geschichten und kleinen Katastrophen hinter Toolya.</p><a class=\"ty-inside-cta\" href=\"/hautnah/\">Entdecke unsere Welt <span aria-hidden=\"true\">→</span></a></div>\n</section>\n"
+    ],
+    [
+      "<div class=\"flex justify-center gap-6 mt-4 pt-4 border-t border-gray-100\">",
+      "<div class=\"flex flex-wrap justify-center gap-6 mt-4 pt-4 border-t border-gray-100\">\n                <a href=\"/hautnah/\" class=\"text-xs text-sky-600 hover:text-sky-800 font-medium transition-colors\">Toolya Inside</a>"
+    ]
+  ],
+  "en/index.html": [
+    [
+      "</head>",
+      "<style>\nbody.b3-home .b3-hub-nav > a.ty-inside-header{display:inline-flex!important;white-space:nowrap;min-height:44px;padding:.5rem .75rem;border-radius:12px;background:#e7f9fb!important;color:#076c75!important;border:1px solid #b6dfe6!important;text-decoration:none}\nbody.b3-home .ty-inside-teaser{margin:24px 0;display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);align-items:center;gap:clamp(12px,3vw,28px);padding:clamp(16px,3vw,28px);border:1px solid #a5cfd2;border-radius:22px;background:#effbfa;color:#19475a}\n.ty-inside-teaser img{width:100%;height:auto;display:block;border-radius:14px}.ty-inside-teaser h2{font-size:clamp(1.3rem,3vw,1.8rem);font-weight:800;line-height:1.2;margin:.35rem 0}.ty-inside-kicker{font-size:.75rem;letter-spacing:.08em;font-weight:800;color:#076c75}.ty-inside-teaser p{margin:.5rem 0 1rem}.ty-inside-cta{display:inline-flex;align-items:center;min-height:44px;background:#076c75;color:#fff!important;padding:.65rem 1rem;border-radius:12px;text-decoration:none;font-weight:700}.ty-inside-cta:focus-visible,.ty-inside-header:focus-visible{outline:3px solid #076c75;outline-offset:3px}\n@media(max-width:680px){body.b3-home .b3-hub-topbar{position:relative;margin-bottom:52px}body.b3-home .b3-hub-nav > a.ty-inside-header{position:absolute;top:100%;right:12px;margin-top:4px}body.b3-home .ty-inside-teaser{grid-template-columns:minmax(0,1fr)}.ty-inside-teaser img{max-width:180px;margin:auto}}\n@media(prefers-reduced-motion:reduce){body.b3-home .b3-hub-nav>a.ty-inside-header{transition:none!important;transform:none!important}}\n</style>\n</head>"
+    ],
+    [
+      "   <span class=\"ty-language-switcher\"",
+      "   <a class=\"ty-inside-header\" href=\"/en/unplugged/\" aria-label=\"Toolya Inside\">Inside</a>\n   <span class=\"ty-language-switcher\""
+    ],
+    [
+      "</button></div></div>\n",
+      "</button></div></div>\n<section class=\"ty-inside-teaser\" aria-labelledby=\"ty-inside-title\">\n<img src=\"/assets/perf/hero-duo-480.85ad9571e45ed983e03e47d06062fe4f96093292500c0f41d36e77690fac4d7b.webp\" width=\"480\" height=\"325\" loading=\"lazy\" decoding=\"async\" alt=\"Toolya and Toolina\">\n<div><span class=\"ty-inside-kicker\">BEHIND THE SCENES</span><h2 id=\"ty-inside-title\">Toolya Inside</h2><p>Behind every little tool, there's a story. Meet the people, stories and little disasters behind Toolya.</p><a class=\"ty-inside-cta\" href=\"/en/unplugged/\">Discover our world <span aria-hidden=\"true\">→</span></a></div>\n</section>\n"
+    ],
+    [
+      "<div class=\"flex justify-center gap-6 mt-4 pt-4 border-t border-gray-100\">",
+      "<div class=\"flex flex-wrap justify-center gap-6 mt-4 pt-4 border-t border-gray-100\">\n                <a href=\"/en/unplugged/\" class=\"text-xs text-sky-600 hover:text-sky-800 font-medium transition-colors\">Toolya Inside</a>"
+    ]
+  ]
+}

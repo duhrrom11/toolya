@@ -79,11 +79,14 @@ jobs:
           node --check "$RUNNER_TEMP/perf-candidate/sw.js"
           cp "$RUNNER_TEMP/perf-candidate/assets/perf/manifest.json" "$RUNNER_TEMP/perf-report/manifest.json"
           if test -f assets/perf/manifest.json; then
+            node scripts/replay-magazine-home.cjs "$RUNNER_TEMP/perf-candidate"
             cmp index.html "$RUNNER_TEMP/perf-candidate/index.html"
             cmp en/index.html "$RUNNER_TEMP/perf-candidate/en/index.html"
             cmp sw.js "$RUNNER_TEMP/perf-candidate/sw.js"
             diff -r assets/perf "$RUNNER_TEMP/perf-candidate/assets/perf"
             echo "PROMOTED_FILES_BYTE_IDENTICAL"
+            # Compare the original historical performance candidate without the new editorial sections.
+            node scripts/replay-magazine-home.cjs "$RUNNER_TEMP/perf-candidate" --reverse
             # Keep the historical candidate for the original visual quality gate.
             # Current release is checked independently against the PR base below.
           fi
@@ -117,6 +120,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/perf-current-base" "$RUNNER_TEMP/perf-current-report"
           git archive "$BASE_SHA" | tar -x -C "$RUNNER_TEMP/perf-current-base"
+          # Compare performance with the same approved editorial layout on both sides.
+          node scripts/replay-magazine-home.cjs "$RUNNER_TEMP/perf-current-base"
           rm -rf "$RUNNER_TEMP/perf-candidate"
           mkdir -p "$RUNNER_TEMP/perf-candidate"
           git archive HEAD | tar -x -C "$RUNNER_TEMP/perf-candidate"
