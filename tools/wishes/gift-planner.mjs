@@ -8,7 +8,7 @@ const feedback=(id,message)=>{$(id).textContent=message;$('status').textContent=
 const invalid=(id,message,feedbackId)=>{const field=$(id);field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby',feedbackId);feedback(feedbackId,message);field.focus()};
 for(const id of ['budgetAmount','budgetOccasion','occasion','title','planned','actual'])for(const type of ['input','change'])$(id).addEventListener(type,()=>{$(id).removeAttribute('aria-invalid');$(id).removeAttribute('aria-describedby')});
 const byId=id=>occasions.find(x=>x.id===id);
-const number=id=>{const v=Number($(id).value);return Number.isFinite(v)&&v>=0?v:null};
+const number=id=>{const raw=$(id).value.trim();if(raw==='')return null;const v=Number(raw);return Number.isFinite(v)&&v>=0?v:null};
 function option(select,value,label,owned=false){const el=document.createElement('option');el.value=value;el.textContent=label;if(!owned)el.setAttribute('data-user-content','');select.append(el)}
 function choices(){
  for(const id of ['occasion','budgetOccasion','filterOccasion'])$(id).replaceChildren();
@@ -68,7 +68,7 @@ $('saveBudget').addEventListener('click',async()=>{const id=$('budgetOccasion').
  const o=byId(id);if(o)o.budget_amount=amount;render();feedback('budgetSaveFeedback','Anlassbudget gespeichert.');
 });
 $('form').addEventListener('submit',async event=>{event.preventDefault();const occasionId=$('occasion').value,title=$('title').value.trim(),planned=number('planned'),actual=$('actual').value===''?null:number('actual');
- if(!user||!byId(occasionId)||!title||planned===null||planned>9999999999||(actual!==null&&(actual<0||actual>9999999999))){const invalidId=!byId(occasionId)?'occasion':!title?'title':(planned===null||planned>9999999999)?'planned':'actual';invalid(invalidId,'Bitte alle Beträge und Pflichtfelder prüfen.','giftFormFeedback');return}
+ if(!user||!byId(occasionId)||!title||planned===null||planned>9999999999||($('actual').value.trim()!==''&&(actual===null||actual>9999999999))){const invalidId=!byId(occasionId)?'occasion':!title?'title':(planned===null||planned>9999999999)?'planned':'actual';invalid(invalidId,'Bitte alle Beträge und Pflichtfelder prüfen.','giftFormFeedback');return}
  const payload={occasion_id:occasionId,title,recipient_name:$('recipient').value.trim()||null,planned_amount:planned,actual_amount:actual,status:$('giftStatus').value,source_list_id:$('sourceList').value||null,source_wish_id:selectedProduct?.wish_id||null,source_product_id:selectedProduct?.product_id||null,notes:$('notes').value.trim()||null,updated_at:new Date().toISOString()};
  $('save').disabled=true;
  try{const fields='id,occasion_id,title,recipient_name,planned_amount,actual_amount,status,notes,source_list_id,source_wish_id,source_product_id,created_at';const r=editing?await db.from('wishlist_gift_plans').update(payload).eq('id',editing).eq('user_id',user.id).select(fields).single():await db.from('wishlist_gift_plans').insert({...payload,user_id:user.id}).select(fields).single();
@@ -112,17 +112,24 @@ function showProductSource(){
  $('clearProduct').hidden=!selectedProduct;
 }
 $('clearProduct').addEventListener('click',()=>{selectedProduct=null;showProductSource()});
+let productSearchRevision=0;
 async function searchProducts(){
- const q=$('productQuery').value.trim(),root=$('productResults');root.replaceChildren();
- if(q.length<2){$('productSearchStatus').textContent='Bitte mindestens zwei Zeichen eingeben.';return}
+ const revision=++productSearchRevision,ownerId=user?.id;
+ const q=$('productQuery').value.trim(),root=$('productResults');
+ const current=()=>revision===productSearchRevision&&user?.id===ownerId&&$('productQuery').value.trim()===q;
+ if(q.length<2){$('searchProducts').disabled=false;$('productSearchStatus').textContent='Bitte mindestens zwei Zeichen eingeben.';return}
+ if(!ownerId){$('searchProducts').disabled=false;$('productSearchStatus').textContent='Bitte zuerst anmelden.';return}
  $('searchProducts').disabled=true;$('productSearchStatus').textContent='Suche läuft …';
  try{
   const safe=q.replace(/[,%()]/g,' ').trim();if(safe.length<2)throw Error('Bitte einen Suchbegriff verwenden.');
   const {data:products,error}=await db.from('wishlist_products').select('id,title,asin').ilike('title','%'+safe+'%').order('created_at',{ascending:false}).limit(40);
+  if(!current())return;
   if(error)throw error;
   const ids=(products||[]).map(p=>p.id);
   let wishes=[];
   if(ids.length){const result=await db.from('wishlist_wishes').select('id,product_id,priority').eq('visibility','public').in('product_id',ids).order('created_at',{ascending:false}).limit(200);if(result.error)throw result.error;wishes=result.data||[]}
+  if(!current())return;
+  root.replaceChildren();
   const wishByProduct=new Map();for(const w of wishes)if(!wishByProduct.has(String(w.product_id)))wishByProduct.set(String(w.product_id),w);
   $('productSearchStatus').textContent=(products||[]).length+' Produkte gefunden · '+wishByProduct.size+' mit öffentlichen Wünschen. Die Suche zeigt höchstens 40 Produkte.';
   if(!products?.length){const p=document.createElement('p');p.className='empty';p.setAttribute('data-wish-owned-copy','');p.textContent='Keine passenden Produkte gefunden.';root.append(p)}
@@ -142,8 +149,8 @@ async function searchProducts(){
    if(product.asin&&/^[A-Z0-9]{10}$/i.test(product.asin)){const a=document.createElement('a');a.href='https://www.amazon.de/dp/'+encodeURIComponent(product.asin);a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('data-wish-owned-copy','');a.textContent='Produkt bei Amazon ansehen ↗';card.append(a)}
    card.append(button);root.append(card);
   }
- }catch{$('productSearchStatus').textContent='Suche fehlgeschlagen. Bitte erneut versuchen.'}
- finally{$('searchProducts').disabled=false}
+ }catch{if(current())$('productSearchStatus').textContent='Suche fehlgeschlagen. Bitte erneut versuchen.'}
+ finally{if(revision===productSearchRevision)$('searchProducts').disabled=false}
 }
 $('searchProducts').addEventListener('click',searchProducts);
 $('productQuery').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();searchProducts()}});
