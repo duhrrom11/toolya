@@ -22,6 +22,12 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: node tests/budget/budget-playwright.cjs
+      - run: node tests/budget/runtime-dialog-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: budget-runtime-dialog-evidence
+          path: test-results/budget-runtime/evidence.json
 
   budget-clever:
     name: Preis-, Budget- und OCR-Berechnungen

@@ -1,0 +1,254 @@
+[
+  {
+    "id": 1,
+    "line": 589,
+    "kind": "confirm",
+    "de": "Bitte bestätigen, dass die Cloud-Sicherung tatsächlich heruntergeladen und sicher gespeichert wurde.",
+    "en": "Confirm that the cloud backup has been downloaded and stored safely."
+  },
+  {
+    "id": 2,
+    "line": 618,
+    "kind": "confirm",
+    "de": "Vorhandene Gerätedaten in dein Toolya-Konto übernehmen? Cloud-Daten werden niemals überschrieben. Auf gemeinsam genutzten Geräten bitte zuerst die Zugehörigkeit der Daten prüfen.",
+    "en": "Import existing device data into your Toolya account? Cloud data will never be overwritten. On shared devices, first check who owns the data."
+  },
+  {
+    "id": 3,
+    "line": 619,
+    "kind": "confirm",
+    "de": "Es gibt sowohl Cloud-Daten als auch Gerätedaten. Die Cloud bleibt maßgeblich; lokale Daten werden nicht zusammengeführt oder gelöscht. Lokale Daten jetzt sichern und ausschließlich die Cloud-Daten verwenden?",
+    "en": "Both cloud and device data exist. Cloud data remains authoritative; local data will not be merged or deleted. Back up device data now and use cloud data only?"
+  },
+  {
+    "id": 4,
+    "line": 625,
+    "kind": "confirm",
+    "de": "Sicherung wurde zum Download angeboten. Bitte erst nach erfolgreichem Speichern bestätigen.",
+    "en": "The backup download was offered. Confirm only after it has been saved successfully."
+  },
+  {
+    "id": 5,
+    "line": 658,
+    "kind": "alert",
+    "de": "Bitte E-Mail und Passwort eingeben.",
+    "en": "Please enter your email and password."
+  },
+  {
+    "id": 6,
+    "line": 664,
+    "kind": "alert",
+    "de": "Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.",
+    "en": "Registration failed. Check your entries and try again."
+  },
+  {
+    "id": 7,
+    "line": 678,
+    "kind": "alert",
+    "de": "Bitte E-Mail und Passwort eingeben.",
+    "en": "Please enter your email and password."
+  },
+  {
+    "id": 8,
+    "line": 684,
+    "kind": "alert",
+    "de": "Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.",
+    "en": "Sign-in failed. Check your entries and try again."
+  },
+  {
+    "id": 9,
+    "line": 976,
+    "kind": "alert",
+    "de": "Bitte nur JPG-, PNG-, GIF- oder WebP-Bilder auswählen. Bereits vorhandene Belegbilder bleiben erhalten.",
+    "en": "Select JPG, PNG, GIF or WebP images only. Existing receipt images will be kept."
+  },
+  {
+    "id": 10,
+    "line": 985,
+    "kind": "alert",
+    "de": "Die ausgewählten Belegbilder sind zusammen zu groß (maximal 4 MB). Bitte kleinere Fotos auswählen. Bereits vorhandene Belegbilder bleiben erhalten.",
+    "en": "The selected receipt images are too large together (maximum 4 MB). Choose smaller photos. Existing receipt images will be kept."
+  },
+  {
+    "id": 11,
+    "line": 1007,
+    "kind": "alert",
+    "de": "Der Browser konnte den Bildleser nicht starten. Bitte die Bildauswahl erneut versuchen.",
+    "en": "The browser could not start the image reader. Select the images again."
+  },
+  {
+    "id": 12,
+    "line": 1015,
+    "kind": "alert",
+    "de": "Ein Belegbild hat ein ungültiges Format. Bitte die Bildauswahl erneut versuchen.",
+    "en": "A receipt image has an invalid format. Choose the images again."
+  },
+  {
+    "id": 13,
+    "line": 1039,
+    "kind": "alert",
+    "de": "Das erste Belegbild konnte nicht verarbeitet werden. Bitte erneut auswählen.",
+    "en": "The first receipt image could not be processed. Select it again."
+  },
+  {
+    "id": 14,
+    "line": 1048,
+    "kind": "alert",
+    "de": "Das erste Belegbild konnte nicht geöffnet werden. Bitte erneut auswählen.",
+    "en": "The first receipt image could not be opened. Select it again."
+  },
+  {
+    "id": 15,
+    "line": 1057,
+    "kind": "alert",
+    "de": "Das erste Belegbild konnte nicht geöffnet werden. Bitte erneut auswählen.",
+    "en": "The first receipt image could not be opened. Select it again."
+  },
+  {
+    "id": 16,
+    "line": 1065,
+    "kind": "alert",
+    "de": "Ein Belegbild konnte nicht gelesen werden. Bitte die Bildauswahl erneut versuchen.",
+    "en": "A receipt image could not be read. Choose the images again."
+  },
+  {
+    "id": 17,
+    "line": 1074,
+    "kind": "alert",
+    "de": "Ein Belegbild konnte nicht geöffnet werden. Bitte die Bildauswahl erneut versuchen.",
+    "en": "A receipt image could not be opened. Choose the images again."
+  },
+  {
+    "id": 18,
+    "line": 1127,
+    "kind": "alert",
+    "de": "Die Bildanpassung ist fehlgeschlagen. Bitte das Belegfoto erneut auswählen.",
+    "en": "Image adjustment failed. Select the receipt photo again."
+  },
+  {
+    "id": 19,
+    "line": 1181,
+    "kind": "alert",
+    "de": "Bitte wähle zuerst ein Belegfoto aus!",
+    "en": "Select a receipt photo first."
+  },
+  {
+    "id": 20,
+    "line": 1247,
+    "kind": "alert",
+    "de": "Mindestens ein Belegbild konnte nicht geladen werden. Bitte Bilder erneut auswählen oder entfernen.",
+    "en": "At least one receipt image could not be loaded. Select or remove the images again."
+  },
+  {
+    "id": 21,
+    "line": 1251,
+    "kind": "alert",
+    "de": "Die Belegbilder werden noch geladen. Bitte kurz warten und erneut speichern.",
+    "en": "The receipt images are still loading. Try saving again."
+  },
+  {
+    "id": 22,
+    "line": 1272,
+    "kind": "alert",
+    "de": "Bitte Titel, gültiges Kaufdatum und einen positiven Betrag angeben!",
+    "en": "Enter a title, valid purchase date and positive amount."
+  },
+  {
+    "id": 23,
+    "line": 1277,
+    "kind": "alert",
+    "de": "Bitte gültige Garantie-, Rückgabe- und Lebensdauerwerte angeben.",
+    "en": "Enter valid warranty, return period and useful-life values."
+  },
+  {
+    "id": 24,
+    "line": 1287,
+    "kind": "alert",
+    "de": "Diese Buchung ist nicht mehr vorhanden. Die Änderungen wurden nicht gespeichert.",
+    "en": "This transaction no longer exists. Your changes were not saved."
+  },
+  {
+    "id": 25,
+    "line": 1305,
+    "kind": "confirm",
+    "de": "Eine Buchung mit gleichem Datum, Titel, Betrag und Typ existiert bereits.\n\nTrotzdem erneut speichern?",
+    "en": "A transaction with the same date, title, amount and type already exists.\n\nSave another copy anyway?"
+  },
+  {
+    "id": 26,
+    "line": 1329,
+    "kind": "alert",
+    "de": "Beleg nicht gespeichert. Bitte erneut aus dem Eingang öffnen.",
+    "en": "Receipt not saved. Reopen it from the inbox."
+  },
+  {
+    "id": 27,
+    "line": 1437,
+    "kind": "confirm",
+    "de": "⚠️ Diese Buchung wirklich löschen?",
+    "en": "⚠️ Delete this transaction?"
+  },
+  {
+    "id": 28,
+    "line": 1439,
+    "kind": "alert",
+    "de": "Vor dem Löschen die Buchungsverknüpfung lösen.",
+    "en": "Unlink the transaction before deleting it."
+  },
+  {
+    "id": 29,
+    "line": 1658,
+    "kind": "innerHTML",
+    "de": "Keine passenden Buchungen gefunden.",
+    "en": "No matching transactions found."
+  },
+  {
+    "id": 30,
+    "line": 1787,
+    "kind": "alert",
+    "de": "Bitte gültigen Titel, positiven Zielbetrag und Startbetrag ab 0 € eingeben!",
+    "en": "Enter a valid title, a positive target amount and a starting amount of at least €0."
+  },
+  {
+    "id": 31,
+    "line": 1814,
+    "kind": "confirm",
+    "de": "Sparziel löschen?",
+    "en": "Delete this savings goal?"
+  },
+  {
+    "id": 32,
+    "line": 1875,
+    "kind": "alert",
+    "de": "Der QR-Code konnte nicht geladen werden. Bitte versuche es erneut.",
+    "en": "The QR code could not be loaded. Try again."
+  },
+  {
+    "id": 33,
+    "line": 1914,
+    "kind": "alert",
+    "de": "Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.",
+    "en": "This receipt lacks a valid purchase date or warranty duration."
+  },
+  {
+    "id": 34,
+    "line": 1947,
+    "kind": "alert",
+    "de": "Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.",
+    "en": "This receipt lacks a valid purchase date or warranty duration."
+  },
+  {
+    "id": 35,
+    "line": 2022,
+    "kind": "alert",
+    "de": "Keine Buchungen für den CSV-Export vorhanden.",
+    "en": "No transactions available for CSV export."
+  },
+  {
+    "id": 36,
+    "line": 2051,
+    "kind": "alert",
+    "de": "Keine steuerrelevanten Buchungen gefunden!",
+    "en": "No tax-relevant transactions found."
+  }
+]
