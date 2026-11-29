@@ -1296,8 +1296,12 @@ for (const [path,skipName] of [['/hautnah/','Zum Inhalt'],['/en/unplugged/','Ski
    await expect(page.getByRole('heading',{level:1})).toHaveCount(1);
    await page.keyboard.press('Tab');await expect(page.getByRole('link',{name:skipName,exact:true})).toBeFocused();
    await page.keyboard.press('Enter');await expect(page.getByRole('main')).toBeFocused();
-   expect(await page.locator('.mag-top nav a').evaluateAll(a=>a.length===3&&a.every(x=>x.getBoundingClientRect().height>=44))).toBe(true);
-   expect(await page.locator('.mag-index article').count()).toBe(9);
+   expect(await page.locator('header .nav a').evaluateAll(a=>a.length===5&&a.every(x=>x.getBoundingClientRect().height>=44))).toBe(true);
+   expect(await page.locator('.overview-cards .tile').count()).toBe(4);
+   const scene=page.locator('.scene-home .scene-photo');await expect(scene).toBeVisible();expect(await scene.evaluate(async img=>{await img.decode();return img.naturalWidth>0})).toBe(true);
+   const author=page.locator('.scene-home .note');await expect(author).toBeVisible();
+   await page.locator('header .nav a').nth(1).click();await expect(page.locator('.chapter-grid article')).toHaveCount(9);
+   await page.locator('.chapter-grid article').first().locator('a').click();await expect(page.locator('.original-portrait')).toBeVisible();expect(await page.locator('.original-portrait').evaluate(async img=>{await img.decode();return img.naturalWidth>0})).toBe(true);
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   }
  });
