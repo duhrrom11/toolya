@@ -26,7 +26,9 @@ export function mountBankImport(root,api){
   const preview=el('div');preview.className='space-y-2';
   const undo=el('div');undo.className='space-y-2';
   let text='',digest='',columns={},busy=false,version=0,context=null,activeProfile=null;
-  function clear(){version++;text='';digest='';columns={};map.replaceChildren();preview.replaceChildren();}
+  function clear(){version++;text='';digest='';columns={};context=null;map.replaceChildren();preview.replaceChildren();}
+  function current(ctx){return root.isConnected&&api.sameContext(ctx);}
+  function lock(){clear();file.value='';source.value='';activeProfile=null;undo.replaceChildren();preferenceBody.replaceChildren();status.textContent='';}
   function report(de,english){status.textContent=t(de,english);}
   async function read(){
     if(busy)return;
@@ -37,7 +39,7 @@ export function mountBankImport(root,api){
       const selectedFile=file.files[0];
       const [decoded,fileDigest]=await Promise.all([decodeBankFile(selectedFile,encoding.value),bankFileDigest(selectedFile)]);
       if(token!==version)return;
-      if(!api.sameContext(session))throw Error();
+      if(!current(session)){lock();return;}
       const headers=parseCSV(decoded,delimiter.value)[0]||[];
       if(!headers.length||headers.length>200)throw Error();
       text=decoded;digest=fileDigest;context=session;
@@ -49,14 +51,15 @@ export function mountBankImport(root,api){
         n.addEventListener('change',()=>preview.replaceChildren());
       }
       report('Spalten zuordnen und Vorschau öffnen.','Map the columns and open the preview.');
-    }catch{report('Datei konnte nicht gelesen werden. Format und Zeichensatz prüfen.','Could not read the file. Check format and encoding.');}
+    }catch{if(token!==version||!root.isConnected)return;report('Datei konnte nicht gelesen werden. Format und Zeichensatz prüfen.','Could not read the file. Check format and encoding.');}
   }
   for(const n of [file,encoding,delimiter])n.addEventListener('change',clear);
   for(const n of [source,locale,dateFormat,mode])n.addEventListener('input',()=>preview.replaceChildren());
   function showPreview(){
     preview.replaceChildren();
     try{
-      if(!text||!api.sameContext(context))throw Error();
+      if(!text||!current(context))throw Error();
+      const previewContext=context,previewVersion=version;
       const config={fileDigest:digest,rules:api.preferences().rules,source:source.value,delimiter:delimiter.value,locale:locale.value,dateFormat:dateFormat.value,mode:mode.value==='split'?'split':'signed',reverseSign:mode.value==='reverse',...Object.fromEntries(Object.entries(columns).map(([k,n])=>[k,Number(n.value)]))};
       const rows=bankPreview(text,config,api.entries());
       const picks=[];const list=el('div');list.className='max-h-96 overflow-auto space-y-2';
@@ -80,14 +83,22 @@ export function mountBankImport(root,api){
       const commit=button('Buchungen übernehmen','Import transactions',async()=>{
         if(busy)return;
         const chosen=picks.filter(([,c])=>c.checked&&!c.disabled).map(([r])=>r);
-        if(!chosen.length||!api.sameContext(context))return;
+        const valid=()=>commit.isConnected&&previewVersion===version&&current(previewContext);
+        if(!chosen.length||!valid())return;
         if(!confirm(t(chosen.length+' Buchungen in Toolya Cloud speichern? Die CSV-Datei wird nicht hochgeladen.', 'Save '+chosen.length+' transactions to Toolya Cloud? The CSV file is not uploaded.')))return;
+        if(!valid())return;
         busy=true;commit.disabled=true;
         try{
-          const result=await api.apply(context,entries=>applyBankImport(entries,chosen,batchId));
+          const result=await api.apply(previewContext,entries=>{
+            if(!valid())throw Error('stale preview');
+            const fresh=bankPreview(text,config,entries);
+            for(const row of chosen){const latest=fresh.find(r=>r.index===row.index);if(!latest||latest.status!==row.status)throw Error('stale preview');}
+            return applyBankImport(entries,chosen,batchId);
+          });
+          if(!valid())return;
           report(result.added+' Buchungen gespeichert.',result.added+' transactions saved.');
           clear();file.value='';refreshUndo();
-        }catch{report('Speicherung nicht bestätigt. Bitte neu laden und prüfen.','Save not confirmed. Reload and check.');}
+        }catch{if(valid())report('Speicherung nicht bestätigt. Bitte neu laden und prüfen.','Save not confirmed. Reload and check.');}
         finally{busy=false;}
       });
       const update=()=>{const n=picks.filter(([,c])=>c.checked&&!c.disabled).length;counts.textContent=t(n+' ausgewählt · '+rows.filter(r=>r.status==='invalid').length+' ungültig',n+' selected · '+rows.filter(r=>r.status==='invalid').length+' invalid');commit.disabled=!n;commit.textContent=t(n+' Buchungen übernehmen','Import '+n+' transactions');};
@@ -105,13 +116,14 @@ export function mountBankImport(root,api){
       for(const [id,name] of batches){
         const plan=undoBankImport(entries,id);const line=el('div');line.append(el('p',name+' · '+t(plan.removable.length+' entfernbar, '+plan.protectedIds.length+' geschützt',plan.removable.length+' removable, '+plan.protectedIds.length+' protected')));
         const action=button('Rücknahme prüfen','Review undo',async()=>{
-          if(busy||!api.sameContext(ctx))return;
+          if(busy||!action.isConnected||!current(ctx))return;
           const current=api.entries(),p=undoBankImport(current,id);
           const labels=current.filter(r=>p.removable.includes(r.id)).map(r=>r.date+' · '+r.title+' · '+r.price+' €');
           if(!labels.length||!confirm(t('Diese Buchungen entfernen? Bearbeitete bleiben erhalten.','Remove these transactions? Edited ones remain.')+'\n'+labels.join('\n')))return;
+          if(!action.isConnected||!current(ctx))return;
           busy=true;action.disabled=true;
-          try{const result=await api.apply(ctx,items=>{const q=undoBankImport(items,id);if(JSON.stringify(q.removable)!==JSON.stringify(p.removable))throw Error();return {...q,added:0};});report(result.removable.length+' Buchungen entfernt.',result.removable.length+' transactions removed.');refreshUndo();}
-          catch{report('Rücknahme nicht bestätigt. Bitte neu laden.','Undo not confirmed. Reload and check.');}
+          try{const result=await api.apply(ctx,items=>{const q=undoBankImport(items,id);if(JSON.stringify(q.removable)!==JSON.stringify(p.removable))throw Error();return {...q,added:0};});if(!action.isConnected||!current(ctx))return;report(result.removable.length+' Buchungen entfernt.',result.removable.length+' transactions removed.');refreshUndo();}
+          catch{if(action.isConnected&&current(ctx))report('Rücknahme nicht bestätigt. Bitte neu laden.','Undo not confirmed. Reload and check.');}
           finally{busy=false;}
         });action.disabled=!plan.removable.length;line.append(action);undo.append(line);
       }
@@ -134,7 +146,7 @@ export function mountBankImport(root,api){
         clear();name.value=activeProfile?.name||'';
         if(activeProfile){source.value=activeProfile.source;encoding.value=activeProfile.encoding;delimiter.value=activeProfile.delimiter;locale.value=activeProfile.locale;dateFormat.value=activeProfile.dateFormat;mode.value=activeProfile.mode;}
       });
-      const mutate=async (fn,afterSave)=>{if(busy)return;busy=true;try{await api.savePreferences(ctx,fn);afterSave?.();preview.replaceChildren();refreshPreferences();report('Einstellungen gespeichert.','Settings saved.');}catch{report('Einstellungen nicht gespeichert. Bitte prüfen oder neu laden.','Settings not saved. Check or reload.');}finally{busy=false;}};
+      const mutate=async (fn,afterSave)=>{if(busy||!profileSelect.isConnected||!current(ctx))return;busy=true;try{await api.savePreferences(ctx,fn);if(!profileSelect.isConnected||!current(ctx))return;afterSave?.();preview.replaceChildren();refreshPreferences();report('Einstellungen gespeichert.','Settings saved.');}catch{report('Einstellungen nicht gespeichert. Bitte prüfen oder neu laden.','Settings not saved. Check or reload.');}finally{busy=false;}};
       preferenceBody.append(field('Bankprofil','Bank profile',profileSelect),field('Profilname','Profile name',name),
         button('Profil speichern','Save profile',()=>{
           const id=activeProfile?.id||crypto.randomUUID();
@@ -161,5 +173,5 @@ export function mountBankImport(root,api){
   details.append(localized('p','Die Datei bleibt auf deinem Gerät. Erst die bestätigten Buchungen werden gespeichert.','The file stays on your device. Only confirmed transactions are saved.'),form,button('Datei lesen','Read file',read),map,button('Vorschau öffnen','Open preview',showPreview),status,preview,undo);
   details.addEventListener('toggle',()=>{if(details.open)refreshUndo();});
   root.append(details);
-  return {refreshUndo,clear};
+  return {refreshUndo,clear:lock};
 }
