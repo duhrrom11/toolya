@@ -1432,6 +1432,32 @@ test('dashboard: shared actions, task rows and account dialog at three widths',a
  expect(await page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(0);expect(errors).toEqual([]);
 });
 
+test('dashboard sign-in button follows the selected language during and after an auth failure',async({page})=>{
+ await isolated(page,false);
+ await page.goto(origin+'/dashboard/?lang=en');
+ await expect(page.locator('html')).toHaveAttribute('lang','en');
+ await page.getByRole('button',{name:'Reject',exact:true}).click();
+ await page.locator('#settingsBtn').click();
+ await page.locator('#loginEmail').fill('fixture@example.invalid');
+ await page.locator('#loginPassword').fill('synthetic-password');
+ await page.evaluate(()=>{
+  window.toolyaDashboardAuthClient.auth.signInWithPassword=()=>new Promise(resolve=>{
+   window.__toolyaMock.finishSignIn=()=>resolve({error:{code:'invalid_credentials'}});
+  });
+ });
+ const submit=page.locator('#loginSubmit');
+ await expect(submit).toHaveText('🔑 Sign in');
+ await submit.click();
+ await expect(submit).toHaveText('Signing in…');
+ await expect(submit).toBeDisabled();
+ await page.evaluate(()=>window.__toolyaMock.finishSignIn());
+ await expect(submit).toHaveText('🔑 Sign in');
+ await expect(submit).toBeEnabled();
+ await expect(page.locator('#loginMessage')).toHaveText('The email address or password is incorrect.');
+ await expect(page.locator('#loginPassword')).toHaveValue('');
+ expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
+});
+
 test('dashboard recovery keeps English and restores manual sign-out after an auth failure',async({page})=>{
  await isolated(page,true,true,{__dashboard:true,__recovery:true});
  await page.setViewportSize({width:320,height:800});
