@@ -4,6 +4,8 @@ on:
     paths:
       - 'tools/plants/**'
       - 'tests/plants/**'
+      - 'supabase/functions/plants-weather/**'
+      - 'supabase/config.toml'
       - '.github/workflows/plants-garden.yml'
 permissions:
   contents: read
@@ -16,4 +18,12 @@ jobs:
         with:
           node-version: '22'
       - run: node --check tools/plants/garden-core.mjs && node --check tools/plants/garden-ui.mjs
-      - run: node --test tests/plants/garden-core.test.mjs
+      - run: node --test tests/plants/garden-core.test.mjs tests/plants/weather.test.mjs
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno check supabase/functions/plants-weather/index.ts
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/plants/weather-browser.mjs

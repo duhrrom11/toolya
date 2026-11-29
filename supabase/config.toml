@@ -1,2 +1,5 @@
 [functions.moving-helper]
 verify_jwt = false
+
+[functions.plants-weather]
+verify_jwt = false
