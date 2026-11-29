@@ -5,7 +5,7 @@ import {applyDashboardPageLocale} from './dashboard-dom.mjs';
 import {initializeToolyaI18next} from './i18next-singleton.mjs';
 import {createToolyaI18nextAdapter} from './i18next-runtime-adapter.mjs';
 import {persistAppLocale} from './locale.mjs';
-const dynamicSelectors=['#userInfo','#cloudStatus','#loginMessage','#sync-status','#sync-detail','#shopping-status','#watering-connect-status','#notice'];
+const dynamicSelectors=['#userInfo','#cloudStatus','#loginMessage','#loginSubmit','#sync-status','#sync-detail','#shopping-status','#watering-connect-status','#notice'];
 function mount(){
  const runtime=initializeToolyaI18next(globalThis.i18next);
  const adapter=runtime?createToolyaI18nextAdapter(runtime):null;

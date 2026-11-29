@@ -27,16 +27,16 @@ test('moving planner creates project, room and box assignment with mocked cloud'
         window.__mvMock={writes:0,revision:1,snapshot:{locations:[{id:5,name:'Keller',icon:'📦'}],boxes:[{id:16,locId:5,name:'Gläser',desc:'Gläser',value:20,tag:'Zerbrechlich'}]}};
         window.supabase={createClient(){const m=window.__mvMock;const user={id:'mock-moving-user',is_anonymous:false,email:'mock@example.invalid'};
         return {auth:{
-          async getUser(){return {data:{user},error:null}},
+          async getUser(token){if(token!==undefined&&token!=='fixture')throw Error('invalid token');return {data:{user},error:null}},
           async getSession(){return {data:{session:{user,access_token:'fixture'}},error:null}},
           onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}},
           async signOut(){return {error:null}}},
           from(name){if(name!=='user_data')throw Error('unexpected table '+name);
             return {select(){return this},eq(){return this},async maybeSingle(){return {data:{id:1,user_id:user.id,tool:'umzugskisten-inventar',data:m.snapshot,revision:m.revision},error:null}}}},
-          async rpc(name,args){if(name!=='toolya_save_snapshot')throw Error(name);
+          rpc(name,args){return {async setHeader(header,value){if(header!=='Authorization'||value!=='Bearer fixture')throw Error('invalid authorization');if(name!=='toolya_save_snapshot')throw Error(name);
             if(args.p_expected_revision!==m.revision)return {data:null,error:{code:'40001'}};
             m.snapshot=JSON.parse(JSON.stringify(args.p_data));m.revision++;m.writes++;
-            return {data:[{data:m.snapshot,revision:m.revision}],error:null}}};
+            return {data:[{data:m.snapshot,revision:m.revision}],error:null}}};}};
         }};
       `});
     if(url.startsWith(origin+'/'))return route.continue();

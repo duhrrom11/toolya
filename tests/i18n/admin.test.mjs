@@ -81,9 +81,10 @@ test('admin import validation and publication guard retain exact safety semantic
  }
  const match=source.match(/window\.confirm\('Hast du für alle '\+candidates\.length\+'([^']+)'\)/);
  assert.ok(match,'original publication confirmation must remain present');
- const german='Hast du für alle 17'+match[1].replace(/\\\\/g,'\\');
+ const german='Hast du für alle 17'+match[1].replace(/\\n/g,'\n');
  const english=adminText(german,'en');
  assert.match(english,/all 17 selected findings/);
+ assert.match(english,/\n\nA source page heading/);
  assert.match(english,/Do not publish unverified entries\./);
  assert.equal(adminText(german,'de'),german);
  assert.equal(adminText('Imported private title: '+german,'en'),'Imported private title: '+german);

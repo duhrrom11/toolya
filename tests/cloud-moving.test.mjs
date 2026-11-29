@@ -12,14 +12,15 @@ test('moving schema rejects malformed snapshots',()=>{
 test('moving controller confirms writes and fails closed on conflict',async()=>{
   let row=null, fail=false, writes=0;
   const client={
-    auth:{async getUser(){return {data:{user:{id:'user1',is_anonymous:false}},error:null}}},
+    auth:{async getSession(){return {data:{session:{access_token:'fixture-token:'+'user1'}},error:null};},async getUser(token){if(token!==undefined&&token!=='fixture-token:'+'user1')return {data:{user:null},error:{message:'invalid token'}};return {data:{user:{id:'user1',is_anonymous:false}},error:null}}},
     from(){return {select(){return this},eq(){return this},async maybeSingle(){return {data:row,error:null}}}},
-    async rpc(name,args){
+    rpc(name,args){return {setHeader:async(header,value)=>{
+      assert.equal(header,'Authorization');assert.equal(value,'Bearer fixture-token:'+'user1');
       assert.equal(name,'toolya_save_snapshot');
       if(fail)return {data:null,error:{code:'40001',message:'conflict'}};
       writes++;row={data:args.p_data,revision:writes};
       return {data:[row],error:null};
-    }
+    }};}
   };
   const adapter=await prepareCloudTool({client,tool:'umzugskisten-inventar',storage:{getItem(){return null}}});
   assert.deepEqual(adapter.controller.snapshot(),{locations:[],boxes:[]});

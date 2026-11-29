@@ -30,7 +30,7 @@ for (const [tool, empty, changed] of [
       let user = 'browser-fixture', row = null, revision = 0, writes = 0;
       const clone = value => JSON.parse(JSON.stringify(value));
       const client = {
-        auth: { async getUser() { return {data:{user:user?{id:user,is_anonymous:false}:null},error:null}; } },
+        auth: { async getSession(){return {data:{session:user?{access_token:'fixture-token:'+user}:null},error:null};}, async getUser(token) { if(token!==undefined&&token!=='fixture-token:'+user)throw Error('invalid token'); return {data:{user:user?{id:user,is_anonymous:false}:null},error:null}; } },
         from(table) {
           if (table !== 'user_data') throw Error('unexpected table');
           const filters = {};
@@ -42,14 +42,14 @@ for (const [tool, empty, changed] of [
             }
           };
         },
-        async rpc(name,args) {
+        rpc(name,args) {return {async setHeader(header,value){if(!user||header!=='Authorization'||value!=='Bearer fixture-token:'+user)throw Error('invalid authorization');
           if(name !== 'toolya_save_snapshot') throw Error('unexpected RPC');
           if(args.p_expected_revision !== (row ? revision : null))
             return {data:null,error:{code:'40001',message:'conflict'}};
           revision++;writes++;
           row={user_id:user,tool:args.p_tool,data:clone(args.p_data),revision};
           return {data:[{data:clone(row.data),revision}],error:null};
-        }
+        }};}
       };
       const storage={getItem(){return null;},key(){return null;},get length(){return 0;}};
       const prepared=await prepareCloudTool({client,tool,storage});

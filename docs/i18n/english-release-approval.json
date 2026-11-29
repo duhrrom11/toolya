@@ -1,11 +1,17 @@
 {
-  "acceptedRevision": "020d96a27549fbce78675a2a5562e8a0cbbd2e58",
+  "acceptedRevision": "128b9d408af49f3ee212e078349123dffad452df",
   "ownerAcceptedTranslation": true,
-  "decision": "Owner declared translation work complete and explicitly requested SEO activation, merge and production release. Existing automated coverage is evidence, not proof of every possible runtime state.",
+  "decision": "On 2026-11-29 the owner explicitly accepted the DE/EN translation of Toolya PR #360 at aa94a4b and extended that acceptance to 128b9d4 after the household session-binding correction. Production release is authorized after all required release checks pass.",
   "evidence": {
-    "translationQualityRun": 45703887638,
-    "browserRun": 45703887666,
-    "staticRun": 45703887854
+    "pullRequest": 360,
+    "acceptedPrHead": "128b9d408af49f3ee212e078349123dffad452df",
+    "translationQualityRun": 46228268848,
+    "browserRun": 46228268717,
+    "staticRun": 46228268730,
+    "acceptedPrTestMerge": "f3e94ca252da77776caef8a57e3baea2ab3e3774",
+    "initialAcceptedPrHead": "aa94a4b20ab7b4202e4136885a354f8bc36c2d23",
+    "householdSessionDomainRun": 46229245345,
+    "householdSessionBrowserRun": 46229245643
   },
-  "limitations": "Runtime candidates remain visible in audit; no individual untested occurrence is relabelled verified. Approval applies only to this application snapshot and release-only changes."
+  "limitations": "Acceptance covers translation on this application snapshot and permitted release-only changes. It does not record a new end-to-end result, verify untested candidates or certify unrelated household-budget requirements."
 }

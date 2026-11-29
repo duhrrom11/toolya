@@ -64,8 +64,10 @@ export function mountCarBudgetConnect({host,controller,client,userId}) {
       lastFailedId=null;
       return false;
     }
+    const english=window.__toolyaUILocale==='en';
+    const formattedPrice=english?price.toFixed(2):price.toFixed(2).replace('.',',');
     const accepted=window.confirm('Ausgabe auch ins Haushaltsbuch übertragen?\n\n'+
-      String(event.title)+'\n'+price.toFixed(2).replace('.',',')+' € · '+String(event.date)+
+      String(event.title)+'\n'+formattedPrice+' € · '+String(event.date)+
       '\n\nBelege werden nicht übertragen. Zahlungsart anschließend prüfen.');
     if (!accepted) {
       presentation.set(status,'Ausgabe gespeichert; Übernahme ins Haushaltsbuch abgebrochen.');

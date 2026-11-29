@@ -44,7 +44,7 @@ test('connect reads and mutates the plant snapshot by revision, without writing 
   data.plants[1].lastWatered=day(-6);
   let revision=1, userId='A', saved=0, fail=false;
   const client={
-    auth:{async getUser(){return {data:{user:{id:userId,is_anonymous:false}},error:null};}},
+    auth:{async getSession(){return {data:{session:{access_token:'fixture-token:'+userId}},error:null};},async getUser(token){if(token!==undefined&&token!=='fixture-token:'+userId)return {data:{user:null},error:{message:'invalid token'}};return {data:{user:{id:userId,is_anonymous:false}},error:null};}},
     from(name){
       assert.equal(name,'user_data');
       const q={select(){return q},eq(){return q},async maybeSingle(){
@@ -52,13 +52,14 @@ test('connect reads and mutates the plant snapshot by revision, without writing 
       }};
       return q;
     },
-    async rpc(name,args){
+    rpc(name,args){return {setHeader:async(header,value)=>{
+      assert.equal(header,'Authorization');assert.equal(value,'Bearer fixture-token:'+userId);
       assert.equal(name,'toolya_save_snapshot');
       assert.equal(args.p_tool,'pflanzenpflege-giessplan');
       if(fail||args.p_expected_revision!==revision)return {data:null,error:{code:'40001',message:'conflict'}};
       Object.assign(data,structuredClone(args.p_data));revision++;saved++;
       return {data:[{data:structuredClone(data),revision}],error:null};
-    }
+    }};}
   };
   const connect=createWateringConnect(client);
   assert.equal((await connect.read()).tasks.length,2);
