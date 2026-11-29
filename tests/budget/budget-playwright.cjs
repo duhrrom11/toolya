@@ -225,10 +225,9 @@ const server=http.createServer((req,res)=>{
  let prompt='';page.once('dialog',async d=>{prompt=d.message();await d.dismiss();});
  await br.getByRole('button',{name:'Import 2 transactions',exact:true}).click();
  assert.match(prompt,/Save 2 transactions/);assert.equal(await page.evaluate(()=>window.bankRace.writes()),0);
- // Restore German static source labels for the legacy isolated selectors below.
- await page.evaluate(()=>{window.__toolyaUILocale='de';document.dispatchEvent(new Event('toolya:locale-change'));});
- await page.evaluate(()=>{window.__toolyaUILocale='en';});
- page.once('dialog',d=>d.accept());await br.getByRole('button',{name:'2 Buchungen übernehmen',exact:true}).click();
+ page.once('dialog',d=>d.accept());await br.getByRole('button',{name:'Import 2 transactions',exact:true}).click();
+ await page.waitForFunction(()=>window.bankRace.writes()===1);
+ await page.evaluate(()=>{window.__toolyaUILocale='de';document.dispatchEvent(new Event('toolya:locale-change'));window.__toolyaUILocale='en';});
  await page.waitForFunction(()=>window.bankRace.writes()===1);
  await readBank();
  assert.equal(await br.getByRole('checkbox').count(),2);
