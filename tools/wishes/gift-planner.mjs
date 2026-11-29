@@ -56,24 +56,43 @@ function render(){
 async function load(){
  const {data,error}=await db.auth.getUser();user=data?.user;
  if(error||!user){$('login').hidden=false;$('status').textContent='Bitte anmelden.';return}
+ const ownerId=user.id;
  const [o,g,publicLists,bookmarks]=await Promise.all([db.from('wishlist_occasions').select('id,title,person_name,budget_amount').eq('user_id',user.id).order('occasion_date').limit(1000),db.from('wishlist_gift_plans').select('id,occasion_id,title,recipient_name,planned_amount,actual_amount,status,notes,source_list_id,source_wish_id,source_product_id,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(1000),db.from('wishlist_lists').select('id,title,description,user_id').eq('visibility','public').eq('archived',false).order('created_at',{ascending:false}).limit(100),db.from('wishlist_collection_bookmarks').select('list_id').eq('user_id',user.id).limit(200)]);
+ if(user?.id!==ownerId)return;
  if(o.error||g.error)throw o.error||g.error;if(publicLists.error||bookmarks.error)throw publicLists.error||bookmarks.error;
- occasions=o.data||[];gifts=g.data||[];const saved=new Set((bookmarks.data||[]).map(x=>x.list_id));collections=(publicLists.data||[]).filter(x=>x.user_id===user.id||saved.has(x.id));const select=$('sourceList');for(const c of collections)option(select,c.id,c.title);suggestions=collections.slice();$('content').hidden=false;choices();await loadCoordination();render();$('status').textContent=occasions.length?'Deine Geschenkplanung ist aktuell.':'Lege zuerst einen Anlass in der Anlasszentrale an.';await importReservedWish();
+ occasions=o.data||[];gifts=g.data||[];const saved=new Set((bookmarks.data||[]).map(x=>x.list_id));collections=(publicLists.data||[]).filter(x=>x.user_id===user.id||saved.has(x.id));const select=$('sourceList');for(const c of collections)option(select,c.id,c.title);suggestions=collections.slice();$('content').hidden=false;choices();await loadCoordination();if(user?.id!==ownerId)return;render();$('status').textContent=occasions.length?'Deine Geschenkplanung ist aktuell.':'Lege zuerst einen Anlass in der Anlasszentrale an.';await importReservedWish();
 }
 $('budgetOccasion').addEventListener('change',()=>{$('budgetAmount').value=String(byId($('budgetOccasion').value)?.budget_amount||0);render()});
 $('filterOccasion').addEventListener('change',render);$('filterStatus').addEventListener('change',render);
 $('saveBudget').addEventListener('click',async()=>{const id=$('budgetOccasion').value,amount=number('budgetAmount');if(!id||amount===null||amount>9999999999){invalid(!id?'budgetOccasion':'budgetAmount','Bitte einen Anlass und gültiges Budget wählen.','budgetSaveFeedback');return}
- $('saveBudget').disabled=true;const {error}=await db.from('wishlist_occasions').update({budget_amount:amount,updated_at:new Date().toISOString()}).eq('id',id).eq('user_id',user.id);$('saveBudget').disabled=false;
- if(error){feedback('budgetSaveFeedback','Budget konnte nicht gespeichert werden.');return}
- const o=byId(id);if(o)o.budget_amount=amount;render();feedback('budgetSaveFeedback','Anlassbudget gespeichert.');
+ const ownerId=user?.id;
+ if(!ownerId){feedback('budgetSaveFeedback','Bitte zuerst anmelden.');return}
+ if($('saveBudget').disabled)return;
+ $('saveBudget').disabled=true;
+ try{
+  const {data,error}=await db.from('wishlist_occasions').update({budget_amount:amount,updated_at:new Date().toISOString()}).eq('id',id).eq('user_id',ownerId).select('id').single();
+  if(user?.id!==ownerId)return;
+  if(error||data?.id!==id){feedback('budgetSaveFeedback','Budget konnte nicht gespeichert werden.');return}
+  const o=byId(id);if(o)o.budget_amount=amount;render();feedback('budgetSaveFeedback','Anlassbudget gespeichert.');
+ }catch{if(user?.id===ownerId)feedback('budgetSaveFeedback','Budget konnte nicht gespeichert werden.')}
+ finally{$('saveBudget').disabled=false}
 });
 $('form').addEventListener('submit',async event=>{event.preventDefault();const occasionId=$('occasion').value,title=$('title').value.trim(),planned=number('planned'),actual=$('actual').value===''?null:number('actual');
  if(!user||!byId(occasionId)||!title||planned===null||planned>9999999999||($('actual').value.trim()!==''&&(actual===null||actual>9999999999))){const invalidId=!byId(occasionId)?'occasion':!title?'title':(planned===null||planned>9999999999)?'planned':'actual';invalid(invalidId,'Bitte alle Beträge und Pflichtfelder prüfen.','giftFormFeedback');return}
+ if($('save').disabled)return;
+ const ownerId=user.id;
+ const draft=()=>JSON.stringify([editing,selectedProduct,...['occasion','title','recipient','planned','actual','giftStatus','sourceList','notes'].map(id=>$(id).value)]);
+ const submittedDraft=draft();
  const payload={occasion_id:occasionId,title,recipient_name:$('recipient').value.trim()||null,planned_amount:planned,actual_amount:actual,status:$('giftStatus').value,source_list_id:$('sourceList').value||null,source_wish_id:selectedProduct?.wish_id||null,source_product_id:selectedProduct?.product_id||null,notes:$('notes').value.trim()||null,updated_at:new Date().toISOString()};
  $('save').disabled=true;
- try{const fields='id,occasion_id,title,recipient_name,planned_amount,actual_amount,status,notes,source_list_id,source_wish_id,source_product_id,created_at';const r=editing?await db.from('wishlist_gift_plans').update(payload).eq('id',editing).eq('user_id',user.id).select(fields).single():await db.from('wishlist_gift_plans').insert({...payload,user_id:user.id}).select(fields).single();
- if(r.error)throw r.error;gifts=gifts.filter(x=>x.id!==r.data.id);gifts.push(r.data);if(r.data.source_wish_id)await loadCoordination();reset();render();feedback('giftFormFeedback','Geschenk gespeichert.');$('giftFormFeedback').focus({preventScroll:true});
- }catch{feedback('giftFormFeedback','Geschenk konnte nicht gespeichert werden.')}finally{$('save').disabled=false}
+ try{const fields='id,occasion_id,title,recipient_name,planned_amount,actual_amount,status,notes,source_list_id,source_wish_id,source_product_id,created_at';const r=editing?await db.from('wishlist_gift_plans').update(payload).eq('id',editing).eq('user_id',ownerId).select(fields).single():await db.from('wishlist_gift_plans').insert({...payload,user_id:ownerId}).select(fields).single();
+ if(user?.id!==ownerId)return;
+ if(r.error||!r.data?.id)throw r.error||Error('Missing save confirmation');
+ gifts=gifts.filter(x=>x.id!==r.data.id);gifts.push(r.data);
+ if(draft()===submittedDraft){reset();$('giftFormFeedback').focus({preventScroll:true})}
+ render();feedback('giftFormFeedback','Geschenk gespeichert.');
+ if(r.data.source_wish_id){const ok=await loadCoordination();if(user?.id!==ownerId)return;if(ok)render();else feedback('giftFormFeedback','Geschenk gespeichert. Die Abstimmung konnte nicht aktualisiert werden.');}
+ }catch{if(user?.id===ownerId)feedback('giftFormFeedback','Geschenk konnte nicht gespeichert werden.')}finally{$('save').disabled=false}
 });
 $('cancel').addEventListener('click',()=>{const origin=giftEditOrigin;reset();$('giftFormFeedback').textContent='';giftEditOrigin=null;feedback('giftFormFeedback','Bearbeitung abgebrochen.');if(origin?.isConnected)origin.focus({preventScroll:true});else $('giftFormFeedback').focus({preventScroll:true})});
 
@@ -90,14 +109,22 @@ $('occasion').addEventListener('change',renderRecommendations);
 
 
 async function loadCoordination(){
- const {data,error}=await db.rpc('wishlist_my_gift_coordination',{p_limit:500});
- if(error){$('status').textContent='Reservierungsabgleich nicht verfügbar.';return}
- coordination=new Map((data||[]).map(row=>[row.plan_id,row.reservation_state]));
+ const ownerId=user?.id;
+ if(!ownerId)return false;
+ try{
+  const {data,error}=await db.rpc('wishlist_my_gift_coordination',{p_limit:500});
+  if(user?.id!==ownerId)return false;
+  if(error){$('status').textContent='Reservierungsabgleich nicht verfügbar.';return false}
+  coordination=new Map((data||[]).map(row=>[row.plan_id,row.reservation_state]));
+  return true;
+ }catch{if(user?.id===ownerId)$('status').textContent='Reservierungsabgleich nicht verfügbar.';return false}
 }
 async function importReservedWish(){
  const raw=new URLSearchParams(location.search).get('reserved_wish');
  if(!raw||!/^[0-9]{1,18}$/.test(raw))return;
+ const ownerId=user?.id;if(!ownerId)return;
  const {data,error}=await db.rpc('wishlist_my_reservation_for_plan',{p_wish_id:raw});
+ if(user?.id!==ownerId)return;
  if(error||!data?.length||!occasions.length){$('status').textContent='Reservierter Wunsch konnte nicht übernommen werden. Bitte prüfe Anmeldung, Öffentlichkeit und Anlässe.';return}
  const item=data[0];
  selectedProduct={wish_id:item.wish_id,product_id:item.product_id,title:item.product_title};showProductSource();
