@@ -43,7 +43,8 @@ const {chromium}=require('playwright');
    window.print=()=>{fixture.printCalls++;};
    const client={
     auth:{
-     async getUser(){return {data:{user:{id:uid,email:'fixture@example.invalid',is_anonymous:false}},error:null};},
+     async getSession(){return {data:{session:{access_token:'fixture-token:'+uid,user:{id:uid}}},error:null};},
+     async getUser(token){if(token!==undefined&&token!=='fixture-token:'+uid)return {data:{user:null},error:{message:'invalid token'}};return {data:{user:{id:uid,email:'fixture@example.invalid',is_anonymous:false}},error:null};},
      onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}}
     },
     from(table){
@@ -83,7 +84,8 @@ const {chromium}=require('playwright');
      }
      return q;
     },
-    async rpc(name,args) {
+    rpc(name,args) {return {async setHeader(header,value){
+      if(header!=='Authorization'||value!=='Bearer fixture-token:'+uid)throw Error('invalid authorization');
       if(name!=='toolya_save_snapshot'||!fixture.snapshots[args.p_tool])
         return {data:null,error:{message:'unavailable'}};
       const row=fixture.snapshots[args.p_tool];
@@ -92,7 +94,7 @@ const {chromium}=require('playwright');
       row.revision++;
       fixture.writes.push({table:'user_data',tool:args.p_tool,mode:'rpc'});
       return {data:[{data:structuredClone(row.data),revision:row.revision}],error:null};
-    }
+    }};}
    };
    window.supabase={createClient(){return client}};
   });
