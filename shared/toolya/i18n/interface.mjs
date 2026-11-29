@@ -2720,7 +2720,9 @@ const toolValidationCopy=Object.freeze({
   "budget": {
     "Ungültige Bildabmessungen": "Invalid image dimensions",
     "Belegfoto konnte nicht gültig gespeichert werden": "The receipt photo could not be saved correctly",
-    "Diese Backup-Version wird nicht unterstützt. Bitte eine kompatible Version verwenden.": "This backup version is unsupported. Use a compatible version."
+    "Diese Backup-Version wird nicht unterstützt. Bitte eine kompatible Version verwenden.": "This backup version is unsupported. Use a compatible version.",
+    "Dies ist kein Haushaltsbuch-Backup.": "This is not a household budget backup.",
+    "Unbekanntes Backup-Format": "Unknown backup format"
   },
   "car": {
     "Bild ist nicht lesbar": "Image cannot be read"
@@ -2761,6 +2763,9 @@ export function translateToolDialog(tool, language, message) {
  for(const [prefix,translated] of Object.entries({...sharedDialogPrefixes,...(dialogPrefixes[tool]||{})}))
   if(message.startsWith(prefix)) {
    const detail=message.slice(prefix.length);
+   if(tool==='budget' && prefix==='Cloud-Import fehlgeschlagen: '){
+    for(const [de,en] of [['Ungültiger Backup-Bereich: ','Invalid backup section: '],['Ungültige Einträge im Backup-Bereich: ','Invalid entries in backup section: ']])if(detail.startsWith(de))return translated+en+detail.slice(de.length);
+   }
    return translated+(Object.hasOwn(dialogCopy,tool) && Object.hasOwn(dialogCopy[tool],detail) ? dialogCopy[tool][detail] : validationText(tool,detail));
   }
  return message;
