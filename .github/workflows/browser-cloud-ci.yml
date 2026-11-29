@@ -91,6 +91,10 @@ jobs:
           retention-days: 7
 
   cloud-browser-mock:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -106,7 +110,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium
       - name: Run complete mock-only browser suite
-        run: npx playwright test --config=playwright.config.cjs
+        run: npx playwright test --config=playwright.config.cjs --shard=${{ matrix.shard }}/3 --reporter=line
 
   cloud-node-tests:
     runs-on: ubuntu-latest
