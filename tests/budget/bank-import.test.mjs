@@ -51,3 +51,10 @@ test('same file without transaction IDs cannot be imported again under a new bat
  assert.notEqual(await bankFileDigest(new Blob([raw+'\n'])),digest);
  assert.ok(bankPreview(raw,{...c,source:'Account B'},first.entries).every(r=>r.status!=='duplicate'));
 });
+
+test('undo fails closed for ambiguous IDs and string-valued inbound links',()=>{
+ const imported=applyBankImport([],bankPreview(csv,config).slice(0,2),'batch',100).entries;
+ const rows=[...imported,{id:100,title:'Existing unrelated booking'},{id:900,refundOf:'101'}];
+ const result=undoBankImport(rows,'batch');
+ assert.deepEqual(result.removable,[]);assert.deepEqual(result.protectedIds,[100,101]);assert.deepEqual(result.entries,rows);
+});

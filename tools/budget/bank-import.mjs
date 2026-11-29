@@ -87,8 +87,9 @@ export function undoBankImport(entries,batchId){
     let unchanged=false;
     try{unchanged=equal(booking,JSON.parse(bankImport.baseline));}catch{}
     // Protect inbound links, including later additions from related features.
-    const linked=entries.some(other=>other!==r&&other&&['refundOf','transferId','linkedEntryId','bookingId','originalBookingId'].some(k=>other[k]===r.id));
-    (unchanged&&!linked?removable:protectedIds).push(r.id);
+    const linked=entries.some(other=>other!==r&&other&&['refundOf','transferId','linkedEntryId','bookingId','originalBookingId'].some(k=>other[k]!=null&&String(other[k])===String(r.id)));
+    const uniqueId=entries.filter(other=>other&&String(other.id)===String(r.id)).length===1;
+    (unchanged&&!linked&&uniqueId?removable:protectedIds).push(r.id);
   }
   const ids=new Set(removable);
   return {entries:entries.filter(r=>!ids.has(r?.id)),removable,protectedIds};

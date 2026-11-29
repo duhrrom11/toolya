@@ -31,17 +31,17 @@ const server=http.createServer((req,res)=>{
   const ctx={user:uid};let active=true;
   let planning=validatePlanning({plans:[{id:'contract',title:'Contract',start:'2020-01-01',end:'2021-01-01',interval:'monthly',direction:'expense',cents:1000,cancelBy:'2020-12-01'}]}),invites=[{household_id:incoming,owner_id:member,invitee_id:uid,accepted:false}];
   let state=validateCapture({}),entries=[{id:1,title:'Private expense',date:'2026-01-01',price:12.5,category:'Food',note:'SECRET',photos:[]}],shares=[];
-  const api={context:()=>ctx,sameContext:c=>active&&c===ctx,capture:()=>structuredClone(state),entries:()=>structuredClone(entries),saveCapture:async(c,fn)=>{if(!api.sameContext(c))throw Error('session');state=validateCapture(fn(structuredClone(state)));},openInbox:async()=>{},readSource:async(c,tool)=>tool==='zaehlerstaende-erfassen'?{readings:[{id:1,type:'Strom',name:'Meter A',date:'2026-01-01',value:100},{id:2,type:'Strom',name:'Meter A',date:'2026-02-01',value:150}],tarifs:{Strom:{priceHT:.35,priceNT:.25}}}:{events:[{id:88,carId:1,title:'Fuel',date:'2026-02-01',cost:42.5}]},apply:async(c,fn)=>{entries=fn(structuredClone(entries)).entries;}};
+  const api={context:()=>ctx,sameContext:c=>active&&c===ctx,capture:()=>structuredClone(state),entries:()=>structuredClone(entries),saveCapture:async(c,fn)=>{if(!api.sameContext(c))throw Error('session');state=validateCapture(fn(structuredClone(state)));},openInbox:async()=>{},readSource:async(c,tool)=>tool==='zaehlerstaende-erfassen'?{readings:[{id:1,type:'Strom',name:'Meter A',date:'2026-01-01',value:100},{id:2,type:'Strom',name:'Meter A',date:'2026-02-01',value:150}],tarifs:{Strom:{priceHT:.35,priceNT:.25}}}:{events:[{id:88,carId:1,title:'Fuel',date:'2026-02-01',cost:42.5}]},apply:async(c,fn)=>{if(!api.sameContext(c))throw Error('session');const result=fn(structuredClone(entries));entries=result.entries;return result;}};
   let preferences={profiles:[],rules:[]},failPreferences=false;
   api.preferences=()=>structuredClone(preferences);
   api.categoryLabel=k=>k;
   api.savePreferences=async(c,fn)=>{if(!api.sameContext(c)||failPreferences)throw Error('save');preferences=structuredClone(fn(structuredClone(preferences)));};
-  mountBankImport(document.querySelector('#bank'),api);
+  const bankMount=mountBankImport(document.querySelector('#bank'),api);
   api.planning=()=>structuredClone(planning);api.savePlanning=async(c,fn)=>{if(!api.sameContext(c))throw Error('session');planning=validatePlanning(fn(structuredClone(planning)));};
   const client={auth:{getSession:async()=>({data:{session:{access_token:'household-fixture-token'}},error:null}),getUser:async()=>({data:{user:{id:uid,email:'test@example.invalid',email_confirmed_at:'2026-01-01',is_anonymous:false}},error:null})},from(table){let mode='read',payload,filters={};const q={setHeader(key,value){if(key!=='Authorization'||value!=='Bearer household-fixture-token')throw Error('invalid fixture authorization');return q},select(){return q},insert(v){mode='insert';payload=v;return q},update(v){mode='update';payload=v;return q},delete(){mode='delete';return q},eq(k,v){filters[k]=v;return q},single(){return q},then(resolve,reject){try{let data=[];if(table==='budget_households'){data=[{id:hid,owner_id:uid,title:'Test household'}];if(invites.some(i=>i.household_id===incoming&&i.accepted))data.push({id:incoming,owner_id:member,title:'Invited household'});}if(table==='budget_household_invites'){const matches=i=>Object.entries(filters).every(([k,v])=>i[k]===v);if(mode==='insert'){invites.push({...payload,accepted:false});data=payload;}else if(mode==='update'){const row=invites.find(matches);if(!row)throw Error('missing invitation');Object.assign(row,payload);data=row;}else if(mode==='delete'){data=invites.find(matches);invites=invites.filter(i=>!matches(i));}else data=structuredClone(invites);}if(table==='budget_household_shares'){if(mode==='insert'){shares.push(payload);data=payload;}else if(mode==='delete'){shares=shares.filter(s=>String(s.booking_id)!==String(filters.booking_id));data={booking_id:filters.booking_id};}else data=structuredClone(shares);}return Promise.resolve({data,error:null}).then(resolve,reject);}catch(e){return Promise.reject(e).then(resolve,reject);}}};return q;}};
   mountCapture(document.querySelector('#capture'),api);mountIntegrations(document.querySelector('#integrations'),api);const household=mountHousehold(document.querySelector('#household'),api,client);
   mountPlanning(document.querySelector('#planning'),api);
-  window.fixture={preferences:()=>structuredClone(preferences),failPreferences:v=>{failPreferences=v;},state:()=>structuredClone({state,entries,shares,invites,planning}),lock:()=>{active=false;household.clear();}};
+  window.fixture={preferences:()=>structuredClone(preferences),failPreferences:v=>{failPreferences=v;},state:()=>structuredClone({state,entries,shares,invites,planning}),lock:()=>{active=false;household.clear();bankMount.clear();}};
  });
  // Isolated real bulk panel: visible-only edits, cancellation and stale view protection.
  await page.evaluate(async()=>{
@@ -103,6 +103,44 @@ const server=http.createServer((req,res)=>{
  page.once('dialog',d=>d.accept());await bank.getByRole('button',{name:'Profil löschen',exact:true}).click();
  await page.waitForFunction(()=>window.fixture.preferences().profiles.length===0);
  assert.equal(await bankField('Bankprofil','select').inputValue(),'');
+ // Bank replay and protected undo in separate isolated view; original shared fixture untouched.
+ await page.evaluate(async()=>{
+  const {mountBankImport}=await import('/tools/budget/bank-import-ui.mjs');
+  const root=document.createElement('div');root.id='bankRace';document.body.append(root);
+  let entries=[],generation=1,writes=0;
+  const api={context:()=>generation,sameContext:c=>c===generation,entries:()=>structuredClone(entries),preferences:()=>({profiles:[],rules:[]}),categoryLabel:k=>k,apply:async(c,fn)=>{if(c!==generation)throw Error('session');const result=fn(structuredClone(entries));entries=result.entries;writes++;return result;}};
+  const mounted=mountBankImport(root,api);
+  window.bankRace={entries:()=>structuredClone(entries),writes:()=>writes,edit:()=>{entries[0].note='Keep';},switch:()=>{generation++;mounted.clear();}};
+ });
+ const br=page.locator('#bankRace');
+ await br.locator('summary').first().click();
+ const bf=(label,tag)=>br.locator('label').filter({has:page.getByText(label,{exact:true})}).locator(tag);
+ const readBank=async()=>{
+  await bf('Importquelle (eindeutig pro Konto)','input').fill('Fixture account');
+  await bf('CSV-Datei','input').setInputFiles({name:'fixture.csv',mimeType:'text/csv',buffer:Buffer.from('Date;Title;Amount\n28.11.2026;Market;-12,34\n29.11.2026;Bus;-3,00')});
+  await br.getByRole('button',{name:'Datei lesen',exact:true}).click();
+  await bf('Datum','select').selectOption('0');
+  await bf('Buchungstext','select').selectOption('1');
+  await bf('Betrag','select').selectOption('2');
+  await br.getByRole('button',{name:'Vorschau öffnen',exact:true}).click();
+ };
+ await readBank();
+ page.once('dialog',d=>d.accept());await br.getByRole('button',{name:'Import 2 transactions',exact:true}).click();
+ await page.waitForFunction(()=>window.bankRace.writes()===1);
+ await readBank();
+ assert.equal(await br.getByRole('checkbox').count(),2);
+ assert.equal(await br.getByRole('button',{name:'Import 0 transactions',exact:true}).isDisabled(),true);
+ assert.equal(await page.evaluate(()=>window.bankRace.writes()),1);
+ await page.evaluate(()=>window.bankRace.edit());
+ page.once('dialog',d=>d.accept());await br.getByRole('button',{name:'Rücknahme prüfen',exact:true}).click();
+ await page.waitForFunction(()=>window.bankRace.writes()===2);
+ assert.equal((await page.evaluate(()=>window.bankRace.entries())).length,1);
+ assert.equal((await page.evaluate(()=>window.bankRace.entries()))[0].note,'Keep');
+ await readBank();
+ await page.evaluate(()=>window.bankRace.switch());
+ assert.equal(await br.getByRole('checkbox').count(),0);
+ assert.equal(await page.evaluate(()=>window.bankRace.writes()),2);
+ await page.evaluate(()=>document.querySelector('#bankRace').remove());
  await page.locator('#capture summary').click();
  // Exercise microphone callback with an isolated recognition stub, never a real microphone.
  await page.evaluate(()=>{window.SpeechRecognition=class{start(){window.fixtureSpeechLocale=this.lang;this.onresult({results:[[{transcript:'Groceries 12.50'}]]});}};});
