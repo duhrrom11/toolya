@@ -17,6 +17,8 @@ export function bankPreview(text,config,entries=[]){
   if(!headers.length||rows.length>5000)throw Error('row-limit');
   const col=k=>Number.isInteger(config[k])&&config[k]>=0&&config[k]<headers.length;
   if(!col('date')||!col('title')||!(config.mode==='split'?col('debit')&&col('credit')&&config.debit!==config.credit:col('amount')))throw Error('mapping');
+  const active=[config.date,config.title,...(config.mode==='split'?[config.debit,config.credit]:[config.amount]),...(col('transactionId')?[config.transactionId]:[])];
+  if(new Set(active).size!==active.length)throw Error('mapping');
   if(!norm(config.source))throw Error('source');
   const known=new Set(entries.filter(r=>r?.bankImport?.transactionId).map(r=>sourceKey(r.bankImport.source,r.bankImport.transactionId)));
   const seenIds=new Set(),seenFingerprints=new Set();
