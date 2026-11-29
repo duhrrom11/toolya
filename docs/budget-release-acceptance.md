@@ -58,3 +58,27 @@ Baseline `df2eaf319203037b3e994b009d2a7f06c87195f2`: 16/18 workflows passed, str
 
 ## Security audit follow-up
 Baseline 6247918: Clever sparen, actual browser OCR, budget domain/browser and isolated household RLS passed. Repository instance now binds first verified user (dd1cd53); regression rejects stale account A revision on B before RPC (f1f5bff). Snapshot validator rejects malformed entries/goals (70f3687, 8270879 tests). New CI pending. Remaining critical gap: account change between getUser verification and RPC token selection; requires request-scoped verified token or server-side expected-owner enforcement and isolated tests. Backup FileReader start-to-load session binding still requires verification. Production OCR loader uses CDN major-version URL; actual default worker/CDN paths not covered by isolated WASM tests. No production changes. NO-GO unchanged.
+
+## 29 November 2026 — staged security and functional revalidation
+Current verified main baseline: `2ed5fde305a6324dfce71773ccad61f5deb5e627`. This is a reconstructed matrix, not the original specification. Prior successful CI runs apply to their exact commits only. No live or owner acceptance inferred.
+
+| Items | Additional verified evidence on merged PRs | Remaining scope |
+|---|---|---|
+| 1–4 | Existing isolated domain baseline | End-to-end DE/EN coverage |
+| 5–9 | [#381](https://github.com/duhrrom11/toolya/pull/381): replay, undo, session guards, profile lifecycle | Full locale roundtrip and real bank formats |
+| 10–11 | [#382](https://github.com/duhrrom11/toolya/pull/382): rule validation, isolated bulk selection and session tests | Full rule editor DE/EN lifecycle |
+| 12–14 | [#383](https://github.com/duhrrom11/toolya/pull/383): split/refund/transfer domain and browser tests | Full locale and concurrency acceptance |
+| 15 | Existing domain and isolated CSV browser evidence | Complete export/locale matrix |
+| 16–19 | [#384](https://github.com/duhrrom11/toolya/pull/384): forecast invalidation and planning browser tests | Full planning UI/locale acceptance |
+| 20–21 | [#385](https://github.com/duhrrom11/toolya/pull/385): meter/tariff and car review guards, isolated browser/domain | Live source integration not exercised |
+| 22–24 | Existing real isolated OCR, speech callback and ZIP tests; [#388](https://github.com/duhrrom11/toolya/pull/388) passed before synchronization | Final synchronized CI pending; physical microphone and production CDN unverified |
+| 25–27 | [#379](https://github.com/duhrrom11/toolya/pull/379): request identity and backup session protection, isolated CI | Full recovery and live acceptance |
+| 28 | [#386](https://github.com/duhrrom11/toolya/pull/386) passed isolated RLS before synchronization | Final synchronized CI pending; production schema/deployment unverified |
+
+Bank import locale roundtrip: this change adds in-place translation of owned static/dynamic labels and preserves local file, mappings, row selection and category overrides; new isolated Chromium regression pending. All 28 items have some historical test evidence, but none is asserted as fully owner/live accepted solely from this matrix. Strict candidate/gate status and original requirements still prevent release. NO-GO unchanged; no production data, migration or branch deletion.
+
+## Current gate and deployment verification
+Main `9ec2f049bc4db10147923008b7b22d04ffe932d8` includes #386 (18 successful jobs, 12 skipped; isolated RLS passed). [Pages deployment](https://github.com/duhrrom11/toolya/actions/runs/46251587742) and [read-only production health](https://github.com/duhrrom11/toolya/actions/runs/46251587779) succeeded on that exact SHA. This does not verify production household schema or authenticated writes. #388 and #389 passed their previous CI (20/18 successful respectively), synchronized heads 3ddf50623ee94b08cb7b6c473c6f5514d6d7eda0 and d021792d8de74d72d0903dc1ad74bd5118a10abe require new CI. Item 28 isolated RLS evidence confirmed; items 22–24 await final merge. Current toolya-ci-gate.yml checks all selected jobs; i18n-ci.yml strict mode is opt-in or release-branch specific. A historical strict success (45706203438, 067122b) is not current-main evidence. No current strict success established; no gate or approval modification. Full DE/EN runtime/owner acceptance, physical microphone, default OCR CDN and original requirements remain open. NO-GO.
+
+## Strict audit execution — 29 November 2026
+[Audit #390 run 46255746606](https://github.com/duhrrom11/toolya/actions/runs/46255746606) evaluated exact baseline 2db94449731c693c63b1666ccfd31e0ac44024a5, failed strict gate. Report artifact 15308082245: 94 HTML, 168 JS/MJS, 28 EN pages, 12 routes without recognized EN coverage, 34 partial app views, owner approval not current, 1 EN noindex, missing sitemap en/unplugged/complete-story/index.html, 44 dynamic candidate files. All five entrypoints assign document language; zero suspicious sampled German HTML candidates. Budget index 36 runtime candidates, not proven defects. #388 now merged 6c989ea8bcd48528d3f26a605f5f66ac9c91fe9a after synchronized CI 20 success/10 skipped. Items 22–24 isolated CI confirmed; physical microphone/default CDN/live acceptance remain open. #389 previous CI 18 success/12 skipped; new combined CI required. Strict NO-GO; audit-only PR not merged, approval unchanged.
