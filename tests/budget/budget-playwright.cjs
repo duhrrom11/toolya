@@ -239,6 +239,20 @@ const server=http.createServer((req,res)=>{
   ['Dies ist kein Haushaltsbuch-Backup.','Unbekanntes Backup-Format','Ungültiger Backup-Bereich: bankPreferences','Ungültige Einträge im Backup-Bereich: data','Private detail: 001'].map(detail=>'Cloud-Import fehlgeschlagen: '+detail),
   ['This is not a household budget backup.','Unknown backup format','Invalid backup section: bankPreferences','Invalid entries in backup section: data','Private detail: 001'].map(detail=>'Cloud import failed: '+detail)
  ]);
+ const safeImportCode=section('async function toolyaSafeCloudImport(snapshot) {','function toolyaCloudBlock(state) {');
+ const sessionRace=await page.evaluate(async code=>{
+  let writes=0,confirmations=0;
+  const controller={ready:true,revision:1,sessionGeneration:1,replace:async()=>{writes++;}};
+  const replacement={...controller};
+  let release;
+  const gate=new Promise(resolve=>{release=resolve;});
+  const loadModule=async()=>{await gate;return {confirmCloudReplacement:async()=>{confirmations++;return {status:'confirmed'};},validateBudgetSnapshot:x=>x};};
+  const run=Function('controller','replacement','loadModule', 'let toolyaCloudReady=true,toolyaCloudUserId="A",toolyaCloudController=controller;'+code.replaceAll('await import(', 'await loadModule(')+';return {start:()=>toolyaSafeCloudImport({entries:[],budgets:{},goals:[]}),switchAccount:()=>{toolyaCloudController=replacement;toolyaCloudUserId="B";}};')(controller,replacement,loadModule);
+  const pending=run.start();run.switchAccount();release();
+  let rejected=false;try{await pending;}catch{rejected=true;}
+  return {rejected,writes,confirmations};
+ },safeImportCode);
+ assert.deepEqual(sessionRace,{rejected:true,writes:0,confirmations:0});
  const backupCode=section('function exportBackup() {','async function exportPDF()');
  await page.evaluate(async code=>{
   const {validateCapture,bookingCapturePatch}=await import('/tools/budget/budget-capture.mjs');
