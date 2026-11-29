@@ -1,5 +1,11 @@
 /* Source-exact Toolya Wishes interface labels. No translation of user data. */
 export const WISHES_COPY=Object.freeze({
+"Cloud-Speicherbestätigung fehlt. Bitte Cloud-Stand prüfen.": "Cloud save confirmation is missing. Check the cloud data.",
+"Eingaben wurden geändert. Bitte Cloud-Aktualisierung erneut starten.": "Inputs changed. Start the cloud update again.",
+"Geschenk gespeichert. Die Abstimmung konnte nicht aktualisiert werden.": "Gift saved. Coordination could not be refreshed.",
+"Geschenk gespeichert.": "Gift saved.",
+"Anlassbudget gespeichert.": "Occasion budget saved.",
+"Geschenk konnte nicht gespeichert werden.": "Could not save the gift.",
 "Diesen Wunsch wirklich entfernen?": "Remove this wish?",
 "Suche fehlgeschlagen.": "Search failed.",
 "Wünsche ansehen": "View wishes",
