@@ -1,9 +1,8 @@
 name: Toolya platform and mascot release
 on:
   workflow_call:
-  push:
-    branches: [main]
-    paths: [".github/workflows/mascot-release.yml","tests/platform/**","tests/mascot/**","tests/security/**","shared/toolya/**","assets/**","tools/**","dashboard/**","supabase/**","index.html","en/**","scripts/verify-b3-release.cjs","package*.json"]
+  schedule:
+    - cron: '11 3 * * *'
   workflow_dispatch:
 permissions:
   contents: read
@@ -37,7 +36,7 @@ jobs:
       - name: Validate B3 release inventory before publishing
         run: node scripts/verify-b3-release.cjs --check-local
       - name: Verify public B3 delivery after Pages release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: node scripts/verify-b3-release.cjs
       - uses: actions/upload-artifact@v4
         if: always()
@@ -77,3 +76,41 @@ jobs:
           name: estate-design-isolated-evidence
           path: test-results/estate-design-*.png
           if-no-files-found: ignore
+
+  estate-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: isolated_fixture_only
+          POSTGRES_DB: estate_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d estate_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: isolated_fixture_only
+      PGDATABASE: estate_fixture
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify PostgreSQL client
+        run: psql --version
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify SQL migration parity and estate Node.js regression tests
+        run: node --test tests/cloud-estate.test.mjs
+      - name: Apply isolated schema and actual release RPC snapshot
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/estate-release-v2-isolated.sql
+      - name: Apply pending migration to disposable PostgreSQL only
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261115195000_estate_release_null_deadline_guard.sql
+      - name: Execute PostgreSQL integration assertions
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/estate-release-v2-assertions.sql

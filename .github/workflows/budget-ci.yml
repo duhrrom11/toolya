@@ -1,0 +1,121 @@
+name: Budget CI
+on:
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 3 * * *'
+permissions:
+  contents: read
+jobs:
+  budget-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/budget/budget-playwright.cjs
+
+  budget-clever:
+    name: Preis-, Budget- und OCR-Berechnungen
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Quellcode laden
+        uses: actions/checkout@v4
+      - name: Tests ausführen
+        run: node --test tests/budget-clever.test.mjs
+      - name: Browser-JavaScript Syntax prüfen
+        run: |
+          node --check tools/budget/clever-core.js
+          node --check tools/budget/clever-ui.js
+
+  clever-browser:
+    if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
+    name: Clever sparen – Handy und Desktop
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Quellcode laden
+        uses: actions/checkout@v4
+      - name: Node einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Abhängigkeiten installieren
+        run: npm ci
+      - name: Chromium installieren
+        run: npx playwright install --with-deps chromium
+      - name: Oberfläche im Browser prüfen
+        run: node tests/budget-clever-browser.cjs
+      - name: Screenshots zur visuellen Prüfung sichern
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clever-sparen-desktop-mobil
+          path: tmp/budget-clever-checks/*.png
+          if-no-files-found: ignore
+
+  budget-domain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check tools/budget/budget-domain.mjs
+      - run: node --test tests/budget/*.test.mjs
+
+  household-rls:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: isolated-ci-only
+          POSTGRES_DB: household_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d household_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run isolated household authorization assertions
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: isolated-ci-only
+          PGDATABASE: household_test
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/budget/household-rls.sql
+
+  ocr:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Fetch pinned public OCR assets before isolated browser test
+        run: |
+          mkdir -p tmp/ocr-assets/{core,lang}
+          npm pack tesseract.js@5.1.1 --pack-destination /tmp
+          npm pack tesseract.js-core@5.1.1 --pack-destination /tmp
+          tar -xzf /tmp/tesseract.js-5.1.1.tgz -C tmp/ocr-assets --strip-components=2 package/dist/tesseract.min.js package/dist/worker.min.js
+          tar -xzf /tmp/tesseract.js-core-5.1.1.tgz -C tmp/ocr-assets/core --strip-components=1
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr-deu tesseract-ocr-eng
+          for lang in deu eng; do
+            gzip -c "/usr/share/tesseract-ocr/5/tessdata/$lang.traineddata" > "tmp/ocr-assets/lang/$lang.traineddata.gz"
+          done
+      - run: node tests/budget/ocr-browser-real.cjs
