@@ -935,6 +935,11 @@
         }
         // Explicit cloud bridge for garden assistant; no local persistence.
         window.toolyaGardenCloud = Object.freeze({
+            async identify(blob, locale) {
+                const {data,error}=await supabaseClient.functions.invoke('plants-identify',{body:blob,headers:{'Content-Type':blob.type,'Accept-Language':locale}});
+                if(error||!Array.isArray(data?.matches))throw error||Error('Invalid response');
+                return data.matches;
+            },
             async weather(lat, lon) {
                 const {data,error}=await supabaseClient.functions.invoke('plants-weather',{body:{lat,lon}});
                 if(error)throw error;

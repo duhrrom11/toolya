@@ -5,6 +5,7 @@ on:
       - 'tools/plants/**'
       - 'tests/plants/**'
       - 'supabase/functions/plants-weather/**'
+      - 'supabase/functions/plants-identify/**'
       - 'supabase/config.toml'
       - '.github/workflows/plants-garden.yml'
 permissions:
@@ -25,6 +26,8 @@ jobs:
           deno-version: v2.x
       - run: deno check supabase/functions/plants-weather/index.ts
       - run: deno test supabase/functions/plants-weather/handler.test.ts
+      - run: deno check supabase/functions/plants-identify/index.ts
+      - run: deno test supabase/functions/plants-identify/handler.test.ts
       - run: npm ci --ignore-scripts
       - name: Isolated browser weather tests
         env:
