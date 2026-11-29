@@ -1,23 +1,39 @@
-name: Toolya dashboard live health
+name: Production health (read only)
 on:
-  workflow_dispatch:
-  schedule:
-    - cron: '17 7 * * *'
   pull_request:
-    paths:
-      - 'dashboard/**'
-      - 'tests/platform/dashboard-live-smoke.cjs'
-      - '.github/workflows/dashboard-live-health.yml'
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+    paths: ['tools/budget/**', 'dashboard/**', 'CNAME', 'tests/budget-live-health.cjs', 'tests/platform/dashboard-live-smoke.cjs', '.github/workflows/production-health.yml']
   push:
     branches: [main]
-    paths:
-      - 'dashboard/**'
-      - 'CNAME'
-      - '.github/workflows/dashboard-live-health.yml'
-      - 'tests/platform/dashboard-live-smoke.cjs'
+    paths: ['tools/budget/**', 'dashboard/**', 'CNAME', 'tests/budget-live-health.cjs', 'tests/platform/dashboard-live-smoke.cjs', '.github/workflows/production-health.yml']
+  schedule:
+    - cron: '17 7 * * *'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  live-health:
+    if: github.event_name != 'schedule'
+    name: Echtes Haushaltsbuch online prüfen
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Referenz für die produktive Auslieferung laden
+        uses: actions/checkout@v4
+        with:
+          # PR code is tested by Budget Clever sparen – Checks. Compare the
+          # public site against the base revision while the PR is unreleased.
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.sha }}
+      - name: Node einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Öffentliches Haushaltsbuch und Assets vergleichen
+        run: node tests/budget-live-health.cjs
+        env:
+          TOOLYA_LIVE_RETRIES: "10"
+          TOOLYA_LIVE_RETRY_DELAY_MS: "12000"
+
   dashboard-live:
     runs-on: ubuntu-latest
     timeout-minutes: 10

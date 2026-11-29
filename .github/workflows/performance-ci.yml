@@ -1,0 +1,442 @@
+name: Performance CI
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, closed]
+    paths:
+      - 'scripts/build-home-*.cjs'
+      - 'scripts/build-home-images.py'
+      - 'scripts/public-static-cache-template.js'
+      - 'tests/performance/**'
+      - 'index.html'
+      - 'en/index.html'
+      - 'sw.js'
+      - 'assets/perf/**'
+      - 'scripts/build-outfits-q85.py'
+      - 'scripts/outfits-lighthouse.cjs'
+      - 'tests/performance/outfits-q85.cjs'
+      - 'tests/platform/browser.cjs'
+      - 'tests/amazon/release-acceptance.cjs'
+      - 'shared/toolya/platform.mjs'
+      - 'assets/toolya/optimized/**'
+      - '.github/workflows/performance-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  home-candidate:
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify public phase-one deployment (read only)
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/perf-report"
+          for suffix in / /en/ /robots.txt; do
+            name=$(echo "$suffix" | tr / _)
+            if curl --proto '=https' --location --fail --silent --show-error --max-time 20 "https://toolya.app$suffix" -o "$RUNNER_TEMP/perf-report/live-$name.txt"; then
+              if [[ "$suffix" == "/robots.txt" ]]; then
+                grep -q 'User-agent: OAI-SearchBot' "$RUNNER_TEMP/perf-report/live-$name.txt" && echo "PHASE1 $suffix verified" || echo "PHASE1 $suffix not verified"
+              else
+                grep -q 'public-home.mjs?v=20261126' "$RUNNER_TEMP/perf-report/live-$name.txt" && grep -q 'hreflang="x-default"' "$RUNNER_TEMP/perf-report/live-$name.txt" && echo "PHASE1 $suffix verified" || echo "PHASE1 $suffix not verified"
+              fi
+            else
+              echo "PHASE1 $suffix network unavailable"
+            fi
+          done
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm}
+      - name: Install pinned isolated build tools
+        run: |
+          npm ci --ignore-scripts
+          npm install --prefix "$RUNNER_TEMP/perf-build" --no-audit --no-fund --ignore-scripts esbuild@0.25.12
+          python -m venv "$RUNNER_TEMP/perf-python"
+          "$RUNNER_TEMP/perf-python/bin/pip" install Pillow==11.3.0
+      - name: Generate independent baseline and candidate
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/perf-base" "$RUNNER_TEMP/perf-candidate"
+          if test -f assets/perf/manifest.json; then
+            # Reproduce the released phase-2 bundle with ALL original inputs, not
+            # current shared source CSS (which may have changed on other routes).
+            git archive e53ee4d25a117d7a81e7df990fe051543806396c | tar -x -C "$RUNNER_TEMP/perf-base"
+            git archive e53ee4d25a117d7a81e7df990fe051543806396c | tar -x -C "$RUNNER_TEMP/perf-candidate"
+          else
+            git archive HEAD | tar -x -C "$RUNNER_TEMP/perf-base"
+            git archive HEAD | tar -x -C "$RUNNER_TEMP/perf-candidate"
+          fi
+          # Replay the approved editorial URL migration on both historical snapshots.
+          # Keep the byte-identical generated output checks below unchanged.
+          if test -f assets/perf/manifest.json; then
+            python - <<'PY'
+          import os,pathlib
+          for variant in ('perf-base','perf-candidate'):
+              root=pathlib.Path(os.environ['RUNNER_TEMP'])/variant
+              for name in ('index.html','en/index.html'):
+                  p=root/name
+                  data=p.read_bytes()
+                  old=b'https://ko-fi.com/duhrrom'
+                  new=b'https://ko-fi.com/toolya'
+                  assert data.count(old)==1,(variant,name,'unexpected historical link count')
+                  p.write_bytes(data.replace(old,new))
+                  assert old not in p.read_bytes()
+          PY
+          fi
+          touch "$RUNNER_TEMP/perf-candidate/.toolya-perf-candidate"
+          node --check scripts/build-home-perf.cjs
+          node --check scripts/build-home-cache.cjs
+          node --check tests/performance/home-candidate.cjs
+          "$RUNNER_TEMP/perf-python/bin/python" scripts/build-home-images.py "$RUNNER_TEMP/perf-candidate" > "$RUNNER_TEMP/perf-report/images.json"
+          ESBUILD_PATH="$RUNNER_TEMP/perf-build/node_modules/esbuild" node scripts/build-home-perf.cjs "$RUNNER_TEMP/perf-candidate" "$RUNNER_TEMP/perf-report/images.json"
+          node scripts/build-home-cache.cjs "$RUNNER_TEMP/perf-candidate"
+          node --check "$RUNNER_TEMP/perf-candidate/sw.js"
+          cp "$RUNNER_TEMP/perf-candidate/assets/perf/manifest.json" "$RUNNER_TEMP/perf-report/manifest.json"
+          if test -f assets/perf/manifest.json; then
+            cmp index.html "$RUNNER_TEMP/perf-candidate/index.html"
+            cmp en/index.html "$RUNNER_TEMP/perf-candidate/en/index.html"
+            cmp sw.js "$RUNNER_TEMP/perf-candidate/sw.js"
+            diff -r assets/perf "$RUNNER_TEMP/perf-candidate/assets/perf"
+            echo "PROMOTED_FILES_BYTE_IDENTICAL"
+            # Keep the historical candidate for the original visual quality gate.
+            # Current release is checked independently against the PR base below.
+          fi
+          (cd "$RUNNER_TEMP/perf-candidate/assets/toolya/originals" && sha256sum -c SHA256SUMS)
+      - name: Compare mobile and desktop design, behavior and cache privacy
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          node tests/performance/home-candidate.cjs "$RUNNER_TEMP/perf-base" "$RUNNER_TEMP/perf-candidate" "$RUNNER_TEMP/perf-report"
+          "$RUNNER_TEMP/perf-python/bin/python" - <<'PY'
+          import os,pathlib,math,json
+          from PIL import Image,ImageChops,ImageStat
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'perf-report'
+          scores={}
+          for source in root.glob('*-baseline-*.png'):
+              target=source.with_name(source.name.replace('-baseline-','-candidate-'))
+              a,b=Image.open(source).convert('RGB'),Image.open(target).convert('RGB')
+              assert a.size==b.size,(source,a.size,b.size)
+              mse=sum(x*x for x in ImageStat.Stat(ImageChops.difference(a,b)).rms)/3
+              psnr=99 if mse==0 else 10*math.log10(255**2/mse)
+              scores[source.name]=round(psnr,2)
+              assert psnr>=30,(source,psnr)
+          assert len(scores)==8,scores
+          (root/'screenshot-scores.json').write_text(json.dumps(scores,indent=2))
+          print('Visual screenshot comparison:',scores)
+          PY
+      - name: Compare current release with PR base (same visual threshold)
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/perf-current-base" "$RUNNER_TEMP/perf-current-report"
+          git archive "$BASE_SHA" | tar -x -C "$RUNNER_TEMP/perf-current-base"
+          rm -rf "$RUNNER_TEMP/perf-candidate"
+          mkdir -p "$RUNNER_TEMP/perf-candidate"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/perf-candidate"
+          node tests/performance/home-candidate.cjs "$RUNNER_TEMP/perf-current-base" "$RUNNER_TEMP/perf-candidate" "$RUNNER_TEMP/perf-current-report"
+          "$RUNNER_TEMP/perf-python/bin/python" - <<'PY'
+          import os,pathlib,math,json
+          from PIL import Image,ImageChops,ImageStat
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'perf-current-report'
+          scores={}
+          for source in root.glob('*-baseline-*.png'):
+              target=source.with_name(source.name.replace('-baseline-','-candidate-'))
+              a,b=Image.open(source).convert('RGB'),Image.open(target).convert('RGB')
+              assert a.size==b.size,(source,a.size,b.size)
+              mse=sum(x*x for x in ImageStat.Stat(ImageChops.difference(a,b)).rms)/3
+              psnr=99 if mse==0 else 10*math.log10(255**2/mse)
+              scores[source.name]=round(psnr,2)
+              assert psnr>=30,(source,psnr)
+          assert len(scores)==8,scores
+          (root/'screenshot-scores.json').write_text(json.dumps(scores,indent=2))
+          print('Visual screenshot comparison:',scores)
+          PY
+      - name: Test original authentication flow against optimized candidate
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          export NODE_PATH="$GITHUB_WORKSPACE/node_modules"
+          cd "$RUNNER_TEMP/perf-candidate"
+          node tests/platform/home-auth.cjs
+      - name: Package checked candidate files for review (no deployment)
+        run: |
+          mkdir -p "$RUNNER_TEMP/perf-report/candidate/en" "$RUNNER_TEMP/perf-report/candidate/assets"
+          cp "$RUNNER_TEMP/perf-candidate/index.html" "$RUNNER_TEMP/perf-candidate/sw.js" "$RUNNER_TEMP/perf-report/candidate/"
+          cp "$RUNNER_TEMP/perf-candidate/en/index.html" "$RUNNER_TEMP/perf-report/candidate/en/"
+          cp -r "$RUNNER_TEMP/perf-candidate/assets/perf" "$RUNNER_TEMP/perf-report/candidate/assets/"
+          echo "PERF_BASE_TREE $(git rev-parse HEAD^{tree})"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: toolya-public-home-performance-evidence
+          path: |
+            ${{ runner.temp }}/perf-report/
+            ${{ runner.temp }}/perf-current-report/
+          retention-days: 7
+
+  home-live:
+    if: github.event.action == 'closed' && github.event.pull_request.merged == true && github.event.pull_request.number == 339
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify the exact deployed homepage, service worker and all immutable assets
+        run: |
+          python - <<'PY'
+          import hashlib,json,pathlib,time,urllib.request,urllib.error
+          files=['index.html','en/index.html','sw.js']+json.loads(pathlib.Path('assets/perf/manifest.json').read_text())['files']
+          def read_live(p):
+              url='https://toolya.app/'+{'index.html':'','en/index.html':'en/'}.get(p,p)
+              req=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'Toolya-release-verifier/1.0'})
+              with urllib.request.urlopen(req,timeout=10) as r:
+                  assert r.status==200 and r.geturl().startswith('https://toolya.app/'),(url,r.status,r.geturl())
+                  return hashlib.sha256(r.read()).hexdigest()
+          for attempt in range(24):
+              try:
+                  for f in files[:3]:
+                      assert read_live(f)==hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest(),f
+                  break
+              except (AssertionError,OSError) as exc:
+                  if attempt==23: raise
+                  print('Waiting for Pages publication:',str(exc),flush=True)
+                  time.sleep(15)
+          for f in files[3:]:
+              assert read_live(f)==hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest(),f
+          print('LIVE_RELEASE_VERIFIED',len(files),'exact HTTPS resources')
+          PY
+
+  sprite-compare:
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install pinned isolated tools
+        run: |
+          npm ci --ignore-scripts
+          npm install --prefix "$RUNNER_TEMP/lh" --no-audit --no-fund --ignore-scripts lighthouse@12.8.0 i18next@23.16.8
+          python -m venv "$RUNNER_TEMP/sprite-python"
+          "$RUNNER_TEMP/sprite-python/bin/pip" install Pillow==11.3.0
+      - name: Generate exact candidate and verify unchanged originals
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sprite-snapshots/phase2" "$RUNNER_TEMP/sprite-snapshots/sprite" "$RUNNER_TEMP/sprite-report"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/sprite-snapshots/phase2"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/sprite-snapshots/sprite"
+          # Derive the unoptimized baseline from the same checked-out merge commit.
+          # Reverse only the two exact generator edits; fail closed on unexpected runtime changes.
+          "$RUNNER_TEMP/sprite-python/bin/python" - <<'PY'
+          import os,pathlib,json
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'sprite-snapshots'
+          for name in ['phase2','sprite']:
+              tree=root/name
+              manifest=tree/'assets/toolya/optimized/outfits-q85.json'
+              if not manifest.exists():
+                  continue
+              m=json.loads(manifest.read_text())
+              p=tree/'shared/toolya/platform.mjs'
+              s=p.read_text()
+              edits=[
+                  ("const OPTIMIZED_OUTFITS=new URL('../../"+m['output']+"',import.meta.url).href;\nconst atlasURL=file=>file==='outfits.webp'?OPTIMIZED_OUTFITS:ASSETS+file+'?v=20261115-alpha';",
+                   "const atlasURL=file=>ASSETS+file+'?v=20261115-alpha';"),
+                  ("\n if(file==='outfits.webp')record.frame.style.mixBlendMode='normal';else record.frame.style.removeProperty('mix-blend-mode');","")
+              ]
+              for old,new in edits:
+                  assert s.count(old)==1, 'Unexpected promoted sprite runtime'
+                  s=s.replace(old,new)
+              p.write_text(s)
+          PY
+          touch "$RUNNER_TEMP/sprite-snapshots/sprite/.toolya-perf-candidate"
+          "$RUNNER_TEMP/sprite-python/bin/python" scripts/build-outfits-q85.py "$RUNNER_TEMP/sprite-snapshots/sprite" > "$RUNNER_TEMP/sprite-report/atlas.json"
+          "$RUNNER_TEMP/sprite-python/bin/python" -m json.tool "$RUNNER_TEMP/sprite-report/atlas.json"
+          node --check "$RUNNER_TEMP/sprite-snapshots/sprite/shared/toolya/platform.mjs"
+          cmp "$RUNNER_TEMP/sprite-snapshots/phase2/assets/toolya/outfits.webp" "$RUNNER_TEMP/sprite-snapshots/sprite/assets/toolya/outfits.webp"
+          (cd "$RUNNER_TEMP/sprite-snapshots/sprite/assets/toolya/originals" && sha256sum -c SHA256SUMS)
+          cp tests/platform/browser.cjs "$RUNNER_TEMP/sprite-snapshots/sprite/tests/platform/browser.cjs"
+          cp tests/amazon/release-acceptance.cjs "$RUNNER_TEMP/sprite-snapshots/sprite/tests/amazon/release-acceptance.cjs"
+          if test -f assets/toolya/optimized/outfits-q85.json; then
+            cmp shared/toolya/platform.mjs "$RUNNER_TEMP/sprite-snapshots/sprite/shared/toolya/platform.mjs"
+            diff -r assets/toolya/optimized "$RUNNER_TEMP/sprite-snapshots/sprite/assets/toolya/optimized"
+            echo "SPRITE_PROMOTED_BYTES_IDENTICAL"
+          fi
+      - name: Compare both characters on all platform routes and all 32 cells
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          node tests/performance/outfits-q85.cjs "$RUNNER_TEMP/sprite-snapshots/phase2" "$RUNNER_TEMP/sprite-snapshots/sprite" "$RUNNER_TEMP/sprite-report"
+          "$RUNNER_TEMP/sprite-python/bin/python" - <<'PY'
+          import os,pathlib,math,json
+          from PIL import Image,ImageChops,ImageStat
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'sprite-report'
+          scores={}
+          for bg in ['light','dark']:
+              a=Image.open(root/f'cells-{bg}-0.png').convert('RGB')
+              b=Image.open(root/f'cells-{bg}-1.png').convert('RGB')
+              assert a.size==b.size==(1280,640)
+              for k in range(32):
+                  x,y=(k%8)*160,(k//8)*160
+                  box=(x,y,x+160,y+160)
+                  mse=sum(v*v for v in ImageStat.Stat(ImageChops.difference(a.crop(box),b.crop(box))).rms)/3
+                  scores[f'{bg}-{k}']=round(99 if mse==0 else 10*math.log10(255**2/mse),2)
+          (root/'rendered-cell-scores.json').write_text(json.dumps(scores,indent=2))
+          print('CELL_VISUAL_GATE',len(scores),'min PSNR',min(scores.values()))
+          assert len(scores)==64 and min(scores.values())>=30
+          PY
+      - name: Existing platform, authentication and PWA regression tests against candidate
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          export NODE_PATH="$GITHUB_WORKSPACE/node_modules"
+          cd "$RUNNER_TEMP/sprite-snapshots/sprite"
+          # ESM resolution does not use NODE_PATH; expose the same locked test dependencies.
+          ln -s "$GITHUB_WORKSPACE/node_modules" node_modules
+          # Preserve the exact tracked-file inventory for sitemap and Git-based checks.
+          git init -q
+          git fetch -q --no-tags "$GITHUB_WORKSPACE" HEAD
+          git read-tree FETCH_HEAD
+          node --test tests/mascot/*.test.mjs tests/platform/*.test.mjs tests/amazon/*.test.mjs
+          node tests/platform/home-auth.cjs
+          node tests/platform/browser.cjs
+          node tests/platform/design-foundation.cjs
+          node tests/amazon/release-acceptance.cjs
+      - name: Matched mobile Lighthouse performance gate
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          node scripts/outfits-lighthouse.cjs "$RUNNER_TEMP/sprite-snapshots" "$RUNNER_TEMP/sprite-report" "$RUNNER_TEMP/lh/node_modules"
+          node - <<'JS'
+          const fs=require('node:fs'),path=require('node:path');
+          const data=JSON.parse(fs.readFileSync(path.join(process.env.RUNNER_TEMP,'sprite-report','summary.json')));
+          const a=data.summary.phase2,b=data.summary.sprite;
+          const saving=a.bytes-b.bytes;
+          console.log('SPRITE_PERFORMANCE_GATE',JSON.stringify({bytesSaved:saving,requestsChange:b.requests-a.requests,lcpMsSaved:a.lcpMs-b.lcpMs,scoreChange:b.score-a.score}));
+          if(!(saving>=100000&&b.requests<=a.requests&&b.lcpMs<=a.lcpMs*1.03&&b.score>=a.score&&b.cls<=a.cls+0.01&&b.tbtMs<=a.tbtMs+50))throw Error('Insufficient performance improvement or regression');
+          JS
+      - name: Package verified files only
+        run: |
+          mkdir -p "$RUNNER_TEMP/sprite-report/candidate/shared/toolya" "$RUNNER_TEMP/sprite-report/candidate/assets/toolya"
+          cp "$RUNNER_TEMP/sprite-snapshots/sprite/shared/toolya/platform.mjs" "$RUNNER_TEMP/sprite-report/candidate/shared/toolya/"
+          cp -r "$RUNNER_TEMP/sprite-snapshots/sprite/assets/toolya/optimized" "$RUNNER_TEMP/sprite-report/candidate/assets/toolya/"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: toolya-outfits-q85-evidence
+          path: ${{ runner.temp }}/sprite-report/
+          retention-days: 14
+
+  sprite-live:
+    if: github.event.action == 'closed' && github.event.pull_request.merged == true && github.event.pull_request.number == 343 && github.event.pull_request.base.ref == 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Confirm exact live runtime and sprite with anonymous HTTPS GETs only
+        run: |
+          python - <<'PY'
+          import hashlib,json,pathlib,time,urllib.request,urllib.parse
+          root=pathlib.Path('.')
+          m=json.loads((root/'assets/toolya/optimized/outfits-q85.json').read_text())
+          routes=['index.html','en/index.html','tools/wishes/public.html','shared/toolya/platform.mjs','shared/toolya/header.css','assets/toolya/outfits.webp',m['output'],'assets/toolya/optimized/outfits-q85.json']
+          expected={p:hashlib.sha256((root/p).read_bytes()).hexdigest() for p in routes}
+          assert expected[m['output']]==m['sha256']
+          assert expected['assets/toolya/outfits.webp']==m['sourceSHA256']
+          for i in range(24):
+              failures=[]
+              for p,sha in expected.items():
+                  try:
+                      url='https://toolya.app/'+{'index.html':'','en/index.html':'en/'}.get(p,p)
+                      req=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'Toolya-release-verifier'})
+                      with urllib.request.urlopen(req,timeout=12) as r:
+                          assert r.status==200 and urllib.parse.urlsplit(r.geturl()).netloc=='toolya.app' and urllib.parse.urlsplit(r.geturl()).scheme=='https'
+                          assert hashlib.sha256(r.read()).hexdigest()==sha
+                  except Exception as e:
+                      failures.append((p,str(e)))
+              if not failures:
+                  print('LIVE_Q85_VERIFIED',len(expected),'exact HTTPS resources',m['sha256']);break
+              print('LIVE_RETRY',i+1,failures)
+              time.sleep(15)
+          else: raise SystemExit('Live release not yet verified')
+          PY
+
+  public-mobile:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Measure canonical public pages
+        run: |
+          node <<'JS'
+          const assert = require('node:assert/strict');
+          const { chromium, devices } = require('playwright');
+          const paths = ['/', '/backform-rechner/', '/tools/wishes/public.html'];
+          (async () => {
+            const browser = await chromium.launch();
+            try {
+              for (const path of paths) {
+                const url = 'https://toolya.app' + path;
+                const samples = [];
+                for (let run = 0; run < 3; run++) {
+                  const context = await browser.newContext({ ...devices['Pixel 7'], serviceWorkers: 'block' });
+                  try {
+                    await context.route('**/*', route => {
+                      const { hostname } = new URL(route.request().url());
+                      return hostname === 'toolya.app' && route.request().method() === 'GET'
+                        ? route.continue() : route.abort();
+                    });
+                    const page = await context.newPage();
+                    await page.addInitScript(() => {
+                      new PerformanceObserver(list => {
+                        window.lastLcp = list.getEntries().at(-1).startTime;
+                      }).observe({ type: 'largest-contentful-paint', buffered: true });
+                    });
+                    const response = await page.goto(url, { waitUntil: 'domcontentloaded' });
+                    assert.equal(response.status(), 200);
+                    assert.equal(page.url(), url);
+                    assert.doesNotMatch(response.headers()['x-robots-tag'] || '', /noindex/i);
+                    await page.waitForFunction(() => window.lastLcp > 0);
+                    await page.waitForTimeout(3000);
+                    const sample = await page.evaluate(() => ({
+                      canonical: document.querySelector('link[rel=canonical]')?.href,
+                      robots: [...document.querySelectorAll('meta[name=robots],meta[name=googlebot],meta[name=bingbot]')].map(node => node.content).join(','),
+                      fcp: Math.round(performance.getEntriesByName('first-contentful-paint')[0].startTime),
+                      lcp: Math.round(window.lastLcp)
+                    }));
+                    assert.equal(sample.canonical, url);
+                    assert.doesNotMatch(sample.robots, /noindex/i);
+                    samples.push({ fcp: sample.fcp, lcp: sample.lcp });
+                  } finally {
+                    await context.close();
+                  }
+                }
+                console.log('[public SEO mobile]', JSON.stringify({ path, samples }));
+              }
+            } finally {
+              await browser.close();
+            }
+          })().catch(error => { console.error(error); process.exitCode = 1; });
+          JS

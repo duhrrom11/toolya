@@ -9,7 +9,9 @@ test('English cake-pan guide calculates an example and includes the complete mod
  await expect(page.locator('#ty-en-pan-calculator output')).toContainText(/0[.,]64/);
  await expect(page.locator('#studio-guide')).toContainText('Recipe photo and OCR');
  await expect(page.locator('#faq')).toContainText('Bundt pan');
- await expect(page.locator('meta[name=robots]')).toHaveAttribute('content','noindex,follow');
+ // The public English guide is intentionally indexed and listed in the sitemap.
+ await expect(page.locator('meta[name=robots]')).toHaveAttribute('content','index,follow');
+ await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href','https://toolya.app/en/cake-pan-calculator/');
 });
 
 async function mountBackstudio(page){

@@ -1,20 +1,17 @@
-name: Isolated Toolya browser tests
+name: Browser and Cloud CI
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
-    paths:
-      - '.github/workflows/toolya-browser-tests.yml'
-      - 'tests/browser/**'
-      - 'shared/toolya/**'
   push:
     branches:
       - main
       - feature/toolya-connect-phase-b
       - feature/i18n-de-en-foundation-20261121
     paths:
-      - '.github/workflows/toolya-browser-tests.yml'
+      - '.github/workflows/browser-cloud-ci.yml'
       - 'tests/browser/**'
+      - 'tests/cloud-*.test.mjs'
       - 'playwright.config.cjs'
       - 'scripts/home-preview.cjs'
       - 'tools/car/**'
@@ -37,7 +34,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: toolya-browser-tests.yml-${{ github.event_name }}-${{ github.ref }}
+  group: browser-cloud-ci.yml-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
@@ -68,3 +65,32 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  cloud-browser-mock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Run complete mock-only browser suite
+        run: npx playwright test --config=playwright.config.cjs
+
+  cloud-node-tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/cloud-controller.test.mjs tests/cloud-backup.test.mjs tests/cloud-repository.test.mjs tests/cloud-migration.test.mjs tests/cloud-rpc-contract.test.mjs tests/cloud-auth-gate.test.mjs tests/cloud-moving.test.mjs tests/cloud-loans.test.mjs tests/cloud-meters.test.mjs tests/cloud-plants.test.mjs tests/cloud-parking.test.mjs tests/cloud-pet-health.test.mjs tests/cloud-baking.test.mjs tests/cloud-wishlist.test.mjs tests/cloud-estate.test.mjs
