@@ -574,11 +574,14 @@ async function toolyaCloudSave(patch) {
 window.toolyaCleverBudget={snapshot:()=>toolyaCloudSnapshot(),save:patch=>toolyaCloudSave(patch)};
 
 async function toolyaSafeCloudImport(snapshot) {
+  const controller=toolyaCloudController, user=toolyaCloudUserId, revision=controller?.revision, generation=controller?.sessionGeneration;
+  if(!toolyaCloudReady||!controller?.ready)throw Error('Cloud unavailable');
   const {confirmCloudReplacement,exportJsonBackup} = await import('../../shared/toolya/cloud-backup.mjs');
   const {validateCarSnapshot,validateBudgetSnapshot} = await import('../../shared/toolya/cloud-controller.mjs');
   const validator = validateBudgetSnapshot;
+  if(!toolyaCloudReady||toolyaCloudController!==controller||toolyaCloudUserId!==user||!controller.ready||controller.revision!==revision||controller.sessionGeneration!==generation)throw Error('Cloud session changed');
   const result = await confirmCloudReplacement({
-    controller:toolyaCloudController,incoming:snapshot,validate:validator,
+    controller,incoming:snapshot,validate:validator,
     confirm:async message => window.confirm(message),
     exportBackup:async previous => {
       exportJsonBackup(previous,'toolya-cloud-vor-import-haushaltsbuch.json');
