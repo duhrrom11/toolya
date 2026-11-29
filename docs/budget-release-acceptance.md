@@ -43,3 +43,6 @@ This is a reconstructed checklist, NOT the original 28 requirements. Original wo
 
 ## Decision: NO-GO
 Original requirements unavailable; full end-to-end/owner acceptance not established; strict candidate failed and strict release gate skipped. Platform and DE-EN workflows still running at evidence capture. Feature freeze and all gates unchanged. Production untouched.
+
+## OCR and speech follow-up
+Baseline `9687b54993f1187809d8ee0417683ee50c57610b`: [isolated browser passed](https://github.com/duhrrom11/toolya/actions/runs/46207435722), [domain passed](https://github.com/duhrrom11/toolya/actions/runs/46207435682). Delayed callbacks now check session and connected view. Commit `c7a3afd69658905a9bd2b2621d071d2ecf00360a` adds controlled speech/OCR callbacks for view and session changes, worker cleanup and zero writes; new CI evidence pending. Real microphone hardware and actual OCR engine accuracy remain unverified. Item 22 remains partial; NO-GO unchanged.
