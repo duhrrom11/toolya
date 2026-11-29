@@ -899,6 +899,7 @@
         let connectWateringDue=null;
         function plantsCloudBlock(state){
             plantsCloudReady=false;plantsCloudController?.invalidate();
+            document.dispatchEvent(new Event('toolya:plants-cloud-reset'));
             window.toolyaCloudPageStatus(state);
         }
         async function plantsCloudBoot(){
@@ -953,13 +954,14 @@
             async recordGrowth(id, cm) {
                 if (!plantsCloudReady || !plantsCloudController?.ready || !Number.isSafeInteger(id) ||
                     !Number.isFinite(cm) || cm < 0 || cm > 10000) return false;
+                const expectedRevision = plantsCloudController.revision;
                 const data = getData();
                 const p = data.plants.find(x => x.id === id);
                 if (!p) return false;
                 if (!Array.isArray(p.growthLog)) p.growthLog = [];
                 if (p.growthLog.length >= 1000) return false;
                 p.growthLog.push({date: new Date().toISOString(), cm});
-                if (!await saveData(data)) return false;
+                if (!await saveData(data, expectedRevision)) return false;
                 renderApp();
                 return true;
             },
@@ -981,10 +983,12 @@
         }
         async function saveData(data, expectedRevision){
             if(!plantsCloudReady||!plantsCloudController?.ready){plantsCloudBlock('load-failed');return false;}
+            const controller=plantsCloudController, uid=plantsCloudUserId;
+            const revision=expectedRevision===undefined?controller.revision:expectedRevision;
             try{
                 const {data:auth,error}=await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).getUser();
-                if(error||auth?.user?.id!==plantsCloudUserId||auth.user.is_anonymous)throw Error('Anmeldung nicht gültig.');
-                await plantsCloudController.replace(data, {expectedRevision});
+                if(error||auth?.user?.id!==uid||auth.user.is_anonymous||!plantsCloudReady||plantsCloudController!==controller||plantsCloudUserId!==uid)throw Error('Anmeldung nicht gültig.');
+                await controller.replace(data, {expectedRevision:revision});
                 window.toolyaNotice?.('success',window.__toolyaUILocale === 'en' ? 'Saved to Toolya Cloud.' : 'In Toolya Cloud gespeichert.');return true;
             }catch(error){console.error(error);plantsCloudBlock('save-unconfirmed');return false;}
         }
