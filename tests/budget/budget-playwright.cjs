@@ -122,6 +122,31 @@ const server=http.createServer((req,res)=>{
  await page.evaluate(()=>window.planningRace.lock());
  assert.equal(await pl.getByLabel('From',{exact:true}).count(),0);
  await page.evaluate(()=>document.querySelector('#planningRace').remove());
+ // Isolated meter and car source review with delayed reads and concurrent booking changes.
+ await page.evaluate(async()=>{
+  const {mountIntegrations}=await import('/tools/budget/budget-integrations-ui.mjs');
+  const root=document.createElement('div');root.id='integrationRace';document.body.append(root);
+  let generation=1,writes=0,rows=[],release;
+  const meters={readings:[{id:1,date:'2026-01-01',type:'Strom',name:'Meter',value:100},{id:2,date:'2026-02-01',type:'Strom',name:'Meter',value:150}],tarifs:{Strom:{priceHT:.35,priceNT:.25}}};
+  const car={events:[{id:88,carId:1,title:'Fuel',date:'2026-02-01',cost:42.5}]};
+  const api={context:()=>generation,sameContext:c=>c===generation,entries:()=>structuredClone(rows),readSource:async(c,tool)=>tool==='zaehlerstaende-erfassen'?new Promise(resolve=>{release=()=>resolve(meters);}):structuredClone(car),apply:async(c,fn)=>{if(c!==generation)throw Error('session');const result=fn(structuredClone(rows));rows=result.entries;writes++;return result;}};
+  const panel=mountIntegrations(root,api);
+  window.integrationRace={ready:()=>typeof release==='function',release:()=>{const fn=release;release=null;fn();},edit:()=>{rows.push({id:9,title:'Concurrent booking'});},writes:()=>writes,lock:()=>{generation++;panel.clear();}};
+ });
+ const ir=page.locator('#integrationRace');await ir.locator('summary').click();
+ await ir.getByRole('button',{name:'Load my meter readings'}).click();await page.waitForFunction(()=>window.integrationRace.ready());
+ await ir.getByRole('combobox',{name:'Electricity rate'}).selectOption('NT');
+ await page.evaluate(()=>window.integrationRace.release());
+ await ir.getByRole('button',{name:'Load my meter readings'}).click();await page.waitForFunction(()=>window.integrationRace.ready());
+ await page.evaluate(()=>window.integrationRace.release());
+ await ir.getByText(/Meter.*12.50/).waitFor();
+ await ir.getByRole('button',{name:'Review my car expenses'}).click();await ir.getByText(/New.*Fuel/).waitFor();
+ await page.evaluate(()=>window.integrationRace.edit());
+ page.once('dialog',d=>d.accept());await ir.getByRole('button',{name:'Confirm',exact:true}).click();
+ await ir.getByRole('status').filter({hasText:'Check connection or data version.'}).waitFor();
+ assert.equal(await page.evaluate(()=>window.integrationRace.writes()),0);
+ await page.evaluate(()=>window.integrationRace.lock());assert.equal(await ir.getByText(/Fuel/).count(),0);
+ await page.evaluate(()=>document.querySelector('#integrationRace').remove());
  // Bank panel static labels use the German source in this isolated fixture (no global i18n entrypoint).
  // Bank profile lifecycle through the actual import panel, with isolated cloud persistence.
  const bank=page.locator('#bank');
