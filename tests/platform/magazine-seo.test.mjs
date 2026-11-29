@@ -13,3 +13,15 @@ test('magazine bilingual SEO contract',()=>{const urls=new Set(),titles=new Set(
 test('reading editions are reciprocal, intentional noindex and excluded from sitemap',()=>{
  for(const lang of ['de','en']){const other=lang==='de'?'en':'de',r=m.editions[lang].reading,d=page(r);assert.equal(d.documentElement.lang,lang);assert.equal(attr(d,'link[rel=canonical]','href'),m.origin+r);assert.equal(attr(d,'link[hreflang='+lang+']','href'),m.origin+r);assert.equal(attr(d,'link[hreflang='+other+']','href'),m.origin+m.editions[other].reading);assert.equal(attr(d,'meta[name=robots]','content'),'noindex,follow');assert.ok(!sitemap.includes('<loc>'+m.origin+r+'</loc>'));assert.equal(d.querySelectorAll('main article').length,9);}
 });
+
+test('approved magazine replay is idempotent, reversible and rejects incomplete patches',async()=>{
+ const {mkdtempSync,mkdirSync,writeFileSync,rmSync}=await import('node:fs');
+ const {tmpdir}=await import('node:os');const {join}=await import('node:path');const {fileURLToPath}=await import('node:url');const {spawnSync}=await import('node:child_process');
+ const dir=mkdtempSync(join(tmpdir(),'toolya-magazine-replay-'));
+ try{mkdirSync(join(dir,'en'));const names=['index.html','en/index.html'];const original=names.map(read);for(let i=0;i<names.length;i++)writeFileSync(join(dir,names[i]),original[i]);
+ const run=(...args)=>spawnSync(process.execPath,[fileURLToPath(new URL('scripts/replay-magazine-home.cjs',root)),dir,...args],{encoding:'utf8'});
+ assert.equal(run().status,0);for(let i=0;i<names.length;i++)assert.equal(readFileSync(join(dir,names[i]),'utf8'),original[i]);
+ const reversed=run('--reverse');assert.equal(reversed.status,0,reversed.stderr);const replay=run();assert.equal(replay.status,0,replay.stderr);for(let i=0;i<names.length;i++)assert.equal(readFileSync(join(dir,names[i]),'utf8'),original[i]);
+ const patches=JSON.parse(read('docs/magazine/home-discovery-patch.json'));const [a,b]=patches['index.html'][3];writeFileSync(join(dir,'index.html'),original[0].replace(b,a));assert.notEqual(run().status,0);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
