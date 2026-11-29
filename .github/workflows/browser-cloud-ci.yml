@@ -39,7 +39,7 @@ jobs:
         env:
           TOOLYA_STARTUP_COMPARISON: ${{ github.event_name != 'pull_request' && '1' || '' }}
           TOOLYA_VISUAL_LOGS: ${{ github.event.pull_request.draft && '1' || '0' }}
-        run: npx playwright test tests/browser/tool-pages-ui.spec.cjs tests/browser/cloud-isolated.spec.cjs --shard=${{ matrix.shard }}/3 --reporter=line
+        run: npx playwright test tests/browser/tool-pages-.*\\.spec\\.cjs tests/browser/cloud-isolated.spec.cjs --shard=${{ matrix.shard }}/3 --reporter=line
       - name: Upload isolated browser evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -88,7 +88,7 @@ jobs:
       - name: Run remaining browser specs without duplicate coverage
         shell: bash
         run: |
-          mapfile -t specs < <(find tests/browser -type f \( -name '*.spec.cjs' -o -name '*.spec.js' -o -name '*.spec.mjs' -o -name '*.spec.ts' -o -name '*.test.cjs' -o -name '*.test.js' -o -name '*.test.mjs' -o -name '*.test.ts' \) ! -name tool-pages-ui.spec.cjs ! -name cloud-isolated.spec.cjs)
+          mapfile -t specs < <(find tests/browser -type f \( -name '*.spec.cjs' -o -name '*.spec.js' -o -name '*.spec.mjs' -o -name '*.spec.ts' -o -name '*.test.cjs' -o -name '*.test.js' -o -name '*.test.mjs' -o -name '*.test.ts' \) ! -name 'tool-pages-*.spec.cjs' ! -name cloud-isolated.spec.cjs)
           if (( ${#specs[@]} )); then npx playwright test "${specs[@]}" --reporter=line; fi
 
   cloud-node-tests:
