@@ -35,5 +35,5 @@ test('reject ambiguous identity, existing refund relink and out-of-window transf
  assert.throws(()=>linkTransfer([purchase,{...refund,id:4,price:10.01,date:'2027-01-01'}],1,4,'A','B'),/candidate/);
 });
 test('split draft is copied before persistence',()=>{
- const parts=[{category:'Auto',cents:1001}];const rows=setSplits([purchase],1,parts);parts[0].cents=1;assert.equal(rows[0].splits[0].cents,1001);
+ const parts=[{category:'Auto',cents:500},{category:'Haustiere',cents:501}];const rows=setSplits([purchase],1,parts);parts[0].cents=1;assert.equal(rows[0].splits[0].cents,500);
 });
