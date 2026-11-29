@@ -12,14 +12,10 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     outputs:
+      budget-ci: ${{ steps.paths.outputs.budget-ci }}
       ai-development: ${{ steps.paths.outputs.ai-development }}
       amazon-scraper: ${{ steps.paths.outputs.amazon-scraper }}
       browser-cloud-ci: ${{ steps.paths.outputs.browser-cloud-ci }}
-      budget-browser: ${{ steps.paths.outputs.budget-browser }}
-      budget-clever: ${{ steps.paths.outputs.budget-clever }}
-      budget-domain: ${{ steps.paths.outputs.budget-domain }}
-      budget-household-rls: ${{ steps.paths.outputs.budget-household-rls }}
-      budget-ocr-browser: ${{ steps.paths.outputs.budget-ocr-browser }}
       connect-playwright: ${{ steps.paths.outputs.connect-playwright }}
       dashboard-connect: ${{ steps.paths.outputs.dashboard-connect }}
       ga4-consent: ${{ steps.paths.outputs.ga4-consent }}
@@ -38,6 +34,10 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: python3 scripts/ci-gate-paths.py
+  budget-ci:
+    needs: changes
+    if: needs.changes.outputs.budget-ci == 'true'
+    uses: ./.github/workflows/budget-ci.yml
   ai-development:
     needs: changes
     if: needs.changes.outputs.ai-development == 'true'
@@ -50,26 +50,6 @@ jobs:
     needs: changes
     if: needs.changes.outputs.browser-cloud-ci == 'true'
     uses: ./.github/workflows/browser-cloud-ci.yml
-  budget-browser:
-    needs: changes
-    if: needs.changes.outputs.budget-browser == 'true'
-    uses: ./.github/workflows/budget-browser.yml
-  budget-clever:
-    needs: changes
-    if: needs.changes.outputs.budget-clever == 'true'
-    uses: ./.github/workflows/budget-clever.yml
-  budget-domain:
-    needs: changes
-    if: needs.changes.outputs.budget-domain == 'true'
-    uses: ./.github/workflows/budget-domain.yml
-  budget-household-rls:
-    needs: changes
-    if: needs.changes.outputs.budget-household-rls == 'true'
-    uses: ./.github/workflows/budget-household-rls.yml
-  budget-ocr-browser:
-    needs: changes
-    if: needs.changes.outputs.budget-ocr-browser == 'true'
-    uses: ./.github/workflows/budget-ocr-browser.yml
   connect-playwright:
     needs: changes
     if: needs.changes.outputs.connect-playwright == 'true'
@@ -105,7 +85,7 @@ jobs:
   gate:
     name: Toolya CI Gate
     if: always()
-    needs: [changes, ai-development, amazon-scraper, browser-cloud-ci, budget-browser, budget-clever, budget-domain, budget-household-rls, budget-ocr-browser, connect-playwright, dashboard-connect, ga4-consent, i18n-ci, mascot-release, moving-ci, performance-ci, seo-quality]
+    needs: [changes, budget-ci, ai-development, amazon-scraper, browser-cloud-ci, connect-playwright, dashboard-connect, ga4-consent, i18n-ci, mascot-release, moving-ci, performance-ci, seo-quality]
     runs-on: ubuntu-latest
     steps:
       - name: Require all selected workflows to succeed

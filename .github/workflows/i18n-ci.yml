@@ -5,9 +5,8 @@ on:
       release_gate:
         type: boolean
         default: false
-  push:
-    branches: [main]
-    paths: ['en/**', 'shared/toolya/i18n/**', 'tests/i18n/**', 'scripts/i18n-*', 'tools/**', 'dashboard/**', 'admin-stats-dashboard/**', '*.html', 'docs/i18n/**', 'package*.json', '.github/workflows/i18n-ci.yml']
+  schedule:
+    - cron: '43 3 * * *'
   workflow_dispatch:
     inputs:
       release_gate:
