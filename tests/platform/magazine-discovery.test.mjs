@@ -13,6 +13,7 @@ test('The homepage shortcut reaches the same social profiles in both Inside edit
   'https://www.instagram.com/toolyaapp.en/',
   'https://www.facebook.com/1438546129346167',
   'https://www.pinterest.com/toolyaapp/',
+  'https://www.tiktok.com/@toolya.free.online',
  ];
  for(const [file,path,label] of [['index.html','/hautnah/','Toolya folgen'],['en/index.html','/en/unplugged/','Follow Toolya']]){
   const home=parseHTML(read(file)).document;
