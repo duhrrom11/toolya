@@ -12,14 +12,27 @@ export const profiles = [
   ['Erbse','Pea','Pisum sativum','sun',8,3,5,6,8,'Fabaceae'],
   ['Bohne','Bean','Phaseolus vulgaris','sun',15,5,7,7,10,'Fabaceae'],
   ['Spinat','Spinach','Spinacia oleracea','half',10,3,5,4,6,'Amaranthaceae'],
+  ["Kartoffel","Potato","Solanum tuberosum","sun",35,4,5,6,10,"Solanaceae"],
+  ["Knoblauch","Garlic","Allium sativum","sun",15,3,4,6,8,"Amaryllidaceae"],
+  ["Zwiebel","Onion","Allium cepa","sun",10,3,4,7,9,"Amaryllidaceae"],
+  ["Rote Bete","Beetroot","Beta vulgaris","sun",10,4,6,7,10,"Amaranthaceae"],
+  ["Mangold","Swiss chard","Beta vulgaris subsp. vulgaris","half",30,4,7,6,10,"Amaranthaceae"],
+  ["Brokkoli","Broccoli","Brassica oleracea var. italica","sun",50,3,6,6,10,"Brassicaceae"],
+  ["Kohlrabi","Kohlrabi","Brassica oleracea var. gongylodes","sun",25,3,7,5,10,"Brassicaceae"],
+  ["Lauch","Leek","Allium ampeloprasum","sun",15,3,5,8,11,"Amaryllidaceae"],
+  ["Petersilie","Parsley","Petroselinum crispum","half",15,3,7,5,10,"Apiaceae"],
+  ["Dill","Dill","Anethum graveolens","sun",20,4,7,6,10,"Apiaceae"],
+  ["Schnittlauch","Chives","Allium schoenoprasum","half",20,3,5,5,10,"Amaryllidaceae"],
+  ["Kürbis","Pumpkin","Cucurbita maxima","sun",150,4,5,9,10,"Cucurbitaceae"],
   ['Monstera','Swiss cheese plant','Monstera deliciosa','half',null,null,null,null,null,'Araceae'],
   ['Bogenhanf','Snake plant','Dracaena trifasciata','half',null,null,null,null,null,'Asparagaceae'],
   ['Efeutute','Pothos','Epipremnum aureum','half',null,null,null,null,null,'Araceae'],
   ['Grünlilie','Spider plant','Chlorophytum comosum','half',null,null,null,null,null,'Asparagaceae']
 ].map(([de,en,scientific,light,spacing,sowFrom,sowTo,harvestFrom,harvestTo,family])=>Object.freeze({de,en,scientific,light,spacing,sowFrom,sowTo,harvestFrom,harvestTo,family}));
 export function searchProfiles(query=''){
-  const q=String(query).trim().toLowerCase();
-  return profiles.filter(p=>[p.de,p.en,p.scientific].some(v=>v.toLowerCase().includes(q)));
+  const normalize=v=>String(v).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/ß/g,'ss');
+  const q=normalize(query).trim();
+  return profiles.filter(p=>[p.de,p.en,p.scientific].some(v=>normalize(v).includes(q)));
 }
 export function capacity(length,width,spacing){
   if(![length,width,spacing].every(v=>Number.isFinite(v)&&v>0))return null;
@@ -42,11 +55,12 @@ export function seasonTasks(month){
   return profiles.filter(p=>p.sowFrom!==null).map(p=>({p,sow:month>=p.sowFrom&&month<=p.sowTo,harvest:month>=p.harvestFrom&&month<=p.harvestTo})).filter(x=>x.sow||x.harvest);
 }
 export function symptomAdvice(symptom){
-  return ({
+  return Object.hasOwn(symptoms,symptom)?symptoms[symptom]:[];
+}
+const symptoms = {
     yellow:['watering','light','nutrients'],
     brown:['watering','humidity','sunburn'],
     spots:['pests','fungus','sunburn'],
     wilt:['watering','roots','heat'],
     pests:['pests','isolate']
-  })[symptom]||[];
-}
+};
