@@ -3,15 +3,6 @@ name: Isolated Toolya browser tests
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
-    paths:
-      - '.github/workflows/toolya-browser-tests.yml'
-      - 'tests/browser/**'
-      - 'shared/toolya/**'
-      - 'tools/**'
-      - 'assets/**'
-      - 'playwright.config.cjs'
-      - 'scripts/home-preview.cjs'
-      - 'package*.json'
   push:
     branches:
       - main
@@ -20,6 +11,7 @@ on:
     paths:
       - '.github/workflows/toolya-browser-tests.yml'
       - 'tests/browser/**'
+      - 'tests/cloud-*.test.mjs'
       - 'playwright.config.cjs'
       - 'scripts/home-preview.cjs'
       - 'tools/car/**'

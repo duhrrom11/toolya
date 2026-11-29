@@ -102,11 +102,8 @@ jobs:
             cmp sw.js "$RUNNER_TEMP/perf-candidate/sw.js"
             diff -r assets/perf "$RUNNER_TEMP/perf-candidate/assets/perf"
             echo "PROMOTED_FILES_BYTE_IDENTICAL"
-            # Run subsequent browser and auth tests on the actual current release,
-            # after separately proving the historical generated assets match.
-            rm -rf "$RUNNER_TEMP/perf-candidate"
-            mkdir -p "$RUNNER_TEMP/perf-candidate"
-            git archive HEAD | tar -x -C "$RUNNER_TEMP/perf-candidate"
+            # Keep the historical candidate for the original visual quality gate.
+            # Current release is checked independently against the PR base below.
           fi
           (cd "$RUNNER_TEMP/perf-candidate/assets/toolya/originals" && sha256sum -c SHA256SUMS)
       - name: Compare mobile and desktop design, behavior and cache privacy
@@ -118,6 +115,34 @@ jobs:
           import os,pathlib,math,json
           from PIL import Image,ImageChops,ImageStat
           root=pathlib.Path(os.environ['RUNNER_TEMP'])/'perf-report'
+          scores={}
+          for source in root.glob('*-baseline-*.png'):
+              target=source.with_name(source.name.replace('-baseline-','-candidate-'))
+              a,b=Image.open(source).convert('RGB'),Image.open(target).convert('RGB')
+              assert a.size==b.size,(source,a.size,b.size)
+              mse=sum(x*x for x in ImageStat.Stat(ImageChops.difference(a,b)).rms)/3
+              psnr=99 if mse==0 else 10*math.log10(255**2/mse)
+              scores[source.name]=round(psnr,2)
+              assert psnr>=30,(source,psnr)
+          assert len(scores)==8,scores
+          (root/'screenshot-scores.json').write_text(json.dumps(scores,indent=2))
+          print('Visual screenshot comparison:',scores)
+          PY
+      - name: Compare current release with PR base (same visual threshold)
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/perf-current-base" "$RUNNER_TEMP/perf-current-report"
+          git archive "$BASE_SHA" | tar -x -C "$RUNNER_TEMP/perf-current-base"
+          rm -rf "$RUNNER_TEMP/perf-candidate"
+          mkdir -p "$RUNNER_TEMP/perf-candidate"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/perf-candidate"
+          node tests/performance/home-candidate.cjs "$RUNNER_TEMP/perf-current-base" "$RUNNER_TEMP/perf-candidate" "$RUNNER_TEMP/perf-current-report"
+          "$RUNNER_TEMP/perf-python/bin/python" - <<'PY'
+          import os,pathlib,math,json
+          from PIL import Image,ImageChops,ImageStat
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'perf-current-report'
           scores={}
           for source in root.glob('*-baseline-*.png'):
               target=source.with_name(source.name.replace('-baseline-','-candidate-'))
@@ -149,7 +174,9 @@ jobs:
         if: always()
         with:
           name: toolya-public-home-performance-evidence
-          path: ${{ runner.temp }}/perf-report/
+          path: |
+            ${{ runner.temp }}/perf-report/
+            ${{ runner.temp }}/perf-current-report/
           retention-days: 7
 
   home-live:
