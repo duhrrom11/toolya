@@ -168,3 +168,29 @@ Alle drei URLs lieferten HTTP 200, einen selbstreferenziellen Canonical und kein
 Am 21. November 2026 wurden die öffentliche Dashboard-Anleitung zur Speicherung mit und ohne Konto sowie zur gemeinsamen Einkaufsliste und die Backform-Anleitung zu den aktuellen Backstudio-Schaltflächen aktualisiert. Die Plattformprüfung deckte zusätzlich auf, dass die isolierte Nachlassübergabe nach der PWA-Einführung ein Installationsskript abrief. Die feste Ressourcenliste der Seite wurde wiederhergestellt. Alle drei live abgerufenen HTML-Dateien entsprachen bytegenau dem Merge `9d460ba`. [PR #292](https://github.com/duhrrom11/toolya/pull/292) · [CI](https://github.com/duhrrom11/toolya/actions/runs/44843280258)
 
 Die Google-URL-Prüfung vom 21. November zeigte noch keinen neuen Crawl für Umzugskisten, Backform-Rechner, Zählerstände und Verliehene Dinge. Bing-Indexstatus und Felddaten bleiben offen. Der nächste aussagekräftige SEO-Abgleich ist die erneute URL-Prüfung nach aktualisierten Crawl-Daten. Die 28-Tage-Auswertung bleibt separat vorgesehen.
+
+## Konsolidierung des ursprünglichen PR #174 (29. November 2026)
+
+Der folgende historische Maßnahmenstand aus #174 wird zur Nachvollziehbarkeit erhalten, nicht als heutiger Freigabestatus. Die aktuelle Dokumentation oben sowie #175–#189, #338, #344, #345 und #364 haben wesentliche Teile abgelöst. Die entfernte Maskottchen-Galerie wird nicht wiederhergestellt. Der öffentliche Backform-Rechner, 404-Seite, die Ratgeber-Beispiele, die zehn stichprobenartig geprüften privaten noindex-Routen und die gemeinsamen Website-Schema-Verweise auf den zehn geprüften Ratgeberseiten existieren im aktuellen Quellstand. Die ursprünglichen 41 Dateidiffs bleiben im Altbranch erhalten; noch nicht einzeln geprüfte Routen und Testdetails sind nicht als vollständig abgenommen zu verstehen.
+
+<details>
+<summary>Historischer Maßnahmenstand aus PR #174</summary>
+
+# SEO- und GEO-Umsetzung
+
+| Audit | Stand im Pull Request |
+|---|---|
+| T01 und T02 | 16 ältere Wishlist-Routen und drei operative Nachlass-Seiten erhalten noindex. Bestehende Routenziele und Funktionen bleiben verfügbar. Weiterleitungen oder 410 erst für nachgewiesen ersetzte bzw. eingestellte Seiten. |
+| T03 | Verzeichnis als primäre Suchseite, bestehende Profil-Links behalten denselben Canonical. Individuelle Profil-Indexierung erfordert eine gesonderte Prüfung der notwendigen Veröffentlichungs- und Löschregeln. |
+| T04 | Öffentlicher Backform-Rechner, Faktorenmatrix, Rechenbeispiele und mobile Browserregression. |
+| T05 | OpenSEO meldet keine verbundenen Search-Console-Konten. Bestehende Admin-Integration im Repository verwendet separat verwaltete Zugangsdaten. Benötigt autorisierte Live-Daten von Google und Bing. |
+| T06 und T07 | Kontextlinks für verwandte Anleitungen, zentrale Startseiten-URL im Markenlink und beschreibende H1. |
+| T08 | Mobilmessung und Ersatz des Tailwind-Laufzeitskripts stehen aus. Styles der Tool-Oberflächen müssen vor der Umstellung vollständig abgedeckt werden. |
+| T09 | Gemeinsame stabile WebSite-ID auf Startseite, Anleitungen und Verzeichnis. |
+| T10 | Eigene 404-Seite mit Rückwegen zur Startseite und zu den Anleitungen. |
+| T11 | Druckbares Umzugsetikett und Zählerübergabemuster. Das Musteretikett enthält Beispieldaten; den eigenen scanbaren QR-Code erstellt das vorhandene Tool. Zusätzliche Bilder und Social-Vorschauen stehen aus. |
+| T12 | Regionale Auswertung und Übersetzungen abhängig von Suchdaten. |
+
+Die 13 Anleitungen enthalten zusätzliche konkrete Antworten, Rechenbeispiele oder Vorlagen. Für tatsächliche Indexierung, Rankings, Web Vitals und KI-Zitierungen sind Messungen nach dem Release notwendig. Externe Ansprache und Veröffentlichung von Profilen sind gesonderte Schritte.
+
+</details>

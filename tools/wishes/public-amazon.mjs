@@ -1,5 +1,7 @@
-import {guardedWishlistWrite} from './wishlist-auth.mjs';
-import {profileIdentity} from './profile-identity.mjs';
+import {directoryFavorites} from './directory-favorites.mjs';
+import {directoryUrl, editorUrl, httpsUrl, identityId as uuid, mascotUrl, verifiedAccount} from './directory-links.mjs';
+import {wishesText} from '../../shared/toolya/i18n/wishes-copy.mjs?v=20261128-profile-claims';
+import {readAppLocale} from '../../shared/toolya/i18n/locale.mjs';
 // Deployment must explicitly choose production or preview; never infer it from URL parameters.
 const PROD_PROJECT = 'yheogmeaosuigyaxkwth';
 const PROD_PUBLISHABLE_KEY = 'sb_publishable_PK20oOPzG3AB-bd95Ji9Tg_C-MIUgyv';
@@ -16,47 +18,135 @@ const preview = valid && configured.mode === 'preview' &&
 if (!production && !preview) {
   throw new Error('Supabase-Konfiguration gesperrt: expliziter Modus und passende Projektkonfiguration erforderlich.');
 }
-const db = window.supabase.createClient(configured.url, configured.publishableKey);
+const db = window.toolyaAccountClient;
+// Public reads do not depend on the account SDK's session lock. No auth client or private access is created for this read-only directory.
+const publicDb=window.supabase.createClient(configured.url,configured.publishableKey,{accessToken:async()=>null});
 import {amazonListUrl} from './public-profile-model.mjs';
-import {sourceFavicon} from '../../supabase/functions/wishlist-discovery/model.mjs';
+// Browser-only fallback: the public directory must not depend on a deployed Edge Function source file.
+function sourceFavicon(value){
+ try{const u=new URL(value),h=u.hostname.toLowerCase();if(u.protocol!=='https:'||u.username||u.password||u.port||h.includes(':')||/^\d+(\.\d+){3}$/.test(h)||!h.includes('.')||/\.(local|internal|localhost|test|invalid)$/.test(h))return '';return u.origin+'/favicon.ico'}catch{return ''}
+}
+async function deadline(operation,ms=10000){
+ let timer;
+ try{return await Promise.race([Promise.resolve().then(operation),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Die Verbindung dauert zu lange. Bitte erneut versuchen.')),ms)})])}
+ finally{clearTimeout(timer)}
+}
 const $=id=>document.getElementById(id), text=(tag,value,cls)=>{const e=document.createElement(tag);e.textContent=value??'';if(cls)e.className=cls;return e};
 const status=(id,value)=>$(id).textContent=value;
-const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-let user=null,own=null,page=0,generation=0,authGeneration=0;
-const key='toolya-public-profile-favorites-v1';
-function readFavorites(){try{const a=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(a)?a.filter(p=>uuid.test(p.user_id)&&typeof p.display_name==='string').slice(0,100):[]}catch{return []}}
-let favorites=readFavorites();
-const profileUrl=id=>new URL('./public.html?profile='+encodeURIComponent(id)+'#selectedProfile',location.href).href;
-function affiliateLink(label,url){const a=text('a',label,'button');a.href=url;a.target='_blank';a.rel='noopener noreferrer sponsored';return a}
-function renderFavorites(){const wrap=$('favoriteItems');wrap.replaceChildren();$('favorites').hidden=!favorites.length;$('favoriteCount').textContent=String(favorites.length);for(const p of favorites){const a=text('a',p.display_name);a.href=profileUrl(p.user_id);wrap.append(a)}}
-function favorite(p){const b=text('button','♡','secondary favorite');b.type='button';const sync=()=>{const on=favorites.some(x=>x.user_id===p.user_id);b.textContent=on?'♥':'♡';b.setAttribute('aria-label',(on?'Profil nicht mehr merken: ':'Profil merken: ')+p.display_name);b.setAttribute('aria-pressed',String(on))};sync();b.onclick=()=>{favorites=favorites.some(x=>x.user_id===p.user_id)?favorites.filter(x=>x.user_id!==p.user_id):[...favorites,{user_id:p.user_id,display_name:p.display_name}].slice(-100);try{localStorage.setItem(key,JSON.stringify(favorites))}catch{}document.querySelectorAll('[data-profile-favorite="'+p.user_id+'"]').forEach(x=>{x.textContent=favorites.some(y=>y.user_id===p.user_id)?'♥':'♡';x.setAttribute('aria-pressed',String(favorites.some(y=>y.user_id===p.user_id)));x.setAttribute('aria-label',(favorites.some(y=>y.user_id===p.user_id)?'Profil nicht mehr merken: ':'Profil merken: ')+p.display_name)});sync();renderFavorites()};b.dataset.profileFavorite=p.user_id;return b}
-function card(p,detail=false,preview=false){
- const full=detail||preview;
+// Only app-authored fragments are translated; profile names, descriptions,
+// locations and list names are interpolated unchanged.
+const language=()=>window.__toolyaWishesLocale||readAppLocale();
+const ui=value=>wishesText(value,language());
+const copyBindings=new WeakMap();
+function localize(node,render){
+ copyBindings.set(node,render);
+ node.setAttribute('data-wish-public-copy','');
+ render();
+ return node;
+}
+function copyText(tag,value,cls){
+ const node=text(tag,'',cls);
+ return localize(node,()=>{node.textContent=ui(value)});
+}
+function refreshPublicCopy(){
+ for(const node of document.querySelectorAll('[data-wish-public-copy]'))copyBindings.get(node)?.();
+
+}
+document.addEventListener('toolya:wishes-locale-change',refreshPublicCopy);
+let page=0,generation=0;
+const profileUrl=id=>directoryUrl('profile',id,location.origin).href;
+const listUrl=id=>directoryUrl('list',id,location.origin).href;
+const targetParams=new URLSearchParams(location.search);
+const editorMode=targetParams.get('card')==='1';
+const detailMode=targetParams.has('profile')||targetParams.has('list');
+if(editorMode||detailMode){
+ const robots=document.createElement('meta');robots.name='robots';robots.content='noindex,follow';document.head.append(robots);
+}
+let favoritesRevision=0;
+function favoriteError(){status('favoriteStatus',ui('Gemerkt konnte gerade nicht aktualisiert werden.'))}
+const favorites=directoryFavorites(db,()=>{refreshPublicCopy();void renderFavorites()},favoriteError);
+function favorite(p){
+ const b=text('button','♡','secondary favorite');b.type='button';b.dataset.profileFavorite=p.user_id;
+ localize(b,()=>{
+  const on=favorites.has(p.user_id);b.textContent=on?'♥':'♡';
+  b.setAttribute('aria-label',ui(on?'Profil nicht mehr merken: ':'Profil merken: ')+p.display_name);
+  b.setAttribute('aria-pressed',String(on));
+ });
+ b.onclick=()=>favorites.toggle(p.user_id);
+ return b;
+}
+async function renderFavorites(){
+ const revision=++favoritesRevision,ids=favorites.ids;
+ const wrap=$('favoriteItems');wrap.replaceChildren();status('favoriteStatus','');
+ $('favoriteCount').textContent=String(ids.length);
+ const results=await Promise.allSettled(ids.map(id=>publicDb.rpc('get_wishlist_public_profile',{profile_id:id})));
+ if(revision!==favoritesRevision)return;
+ for(const [i,result] of results.entries()){
+  const profile=result.status==='fulfilled'&&!result.value.error?result.value.data:null;
+  const row=text('div');
+  if(profile){
+   const a=text('a',profile.display_name);a.href=profileUrl(ids[i]);row.append(a);
+  }else row.append(copyText('span','Profil gerade nicht verfügbar'));
+  const remove=copyText('button','Entfernen','secondary');remove.type='button';remove.onclick=()=>favorites.toggle(ids[i]);
+  row.append(remove);wrap.append(row);
+ }
+ if(!ids.length)wrap.append(copyText('p','Du hast noch keine Profile gemerkt.'));
+}
+function shareLink(kind,id){
+ const a=copyText('a',kind==='profile'?'Profil teilen':'Liste teilen','button');
+ a.href=editorUrl(kind,id);return a;
+}
+function listSummary(l,direct=false){
+ const url=amazonListUrl(l.url);if(!url)return null;
+ const row=text('div','','list-links');
+ const target=direct?url:listUrl(l.id);
+ const a=text('a','','profile-wishlist-link');a.href=target;
+ if(direct){a.target='_blank';a.rel='noopener noreferrer sponsored';}
+ a.append(text('span','🎁','profile-wishlist-icon'));
+ const label=text('span','','profile-wishlist-copy');
+ label.append(direct?copyText('strong','Originalliste bei Amazon öffnen'):text('strong',l.name));
+ if(!direct&&l.occasion)label.append(text('span',l.occasion,'profile-wishlist-occasion'));
+ a.append(label,text('span','↗','profile-wishlist-arrow'));
+ row.append(a,shareLink('list',l.id));return row;
+}
+function claimProfile(id){
+ const section=text('div');
+ section.append(copyText('p','Gehört dieses Profil dir oder deinem Verein? Schreib uns, wenn du es übernehmen möchtest.','profile-source-note'));
+ const link=text('a','','profile-source-link');
+ localize(link,()=>{
+  link.textContent=ui('Profil beanspruchen – info@toolya.app');
+  const subject=ui('Toolya-Wunschprofil beanspruchen');
+  const message=ui('Ich möchte dieses Toolya-Wunschprofil für mich oder meinen Verein beanspruchen.')+'\n\n'+directoryUrl('profile',id).href+'\n\n'+ui('Mein Bezug zum Profil:')+'\n';
+  link.href='mailto:info@toolya.app?'+new URLSearchParams({subject,body:message}).toString().replaceAll('+','%20');
+ });
+ section.append(link);
+ return section;
+}
+
+function card(p,detail=false){
+ const full=detail;
  const root=text('article','','profile-card'+(full?' profile-card--detail':' profile-card--compact'));
  const hero=text('div','','profile-hero');
  const person=text('div','','person');
- const avatar=text('span',p.display_name.split(/\s+/).filter(Boolean).map(x=>x[0]).slice(0,2).join('').toUpperCase(),'avatar');
+ const avatar=text('span','','avatar');
  avatar.setAttribute('aria-hidden','true');
- if(p.imported){
-  const img=document.createElement('img');img.alt='Symbol der importierten Wunschliste von '+p.display_name;img.loading='lazy';img.referrerPolicy='no-referrer';img.className='imported-logo';
-  const fallback=()=>new URL('../../assets/toolya/headers/toolya_wishlist_'+(window.toolyaBuddy?.character==='purple'?'purple':'turquoise')+'_welcome_400.webp',import.meta.url).href;
-  img.src=sourceFavicon(p.source_url)||fallback();
-  img.onerror=()=>{img.onerror=null;img.src=fallback()};
-  avatar.replaceChildren(img);
- }
+ const img=document.createElement('img');img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.className='imported-logo';
+ img.src=httpsUrl(p.logo_url||'')||(p.imported&&sourceFavicon(p.source_url))||mascotUrl();
+ img.onerror=()=>{img.onerror=null;img.src=mascotUrl()};
+ avatar.append(img);
  const info=text('div','','profile-identity');
- info.append(text('span',p.imported?'Öffentlich gefunden':'Öffentliches Wunschprofil','profile-eyebrow'));
+ info.append(copyText('span',p.imported?'Von Toolya hinzugefügt':'Öffentliches Wunschprofil','profile-eyebrow'));
  info.append(text(full?'h2':'h3',p.display_name));
  const location=[p.city,p.country].filter(Boolean).join(' · ');
  if(location)info.append(text('p','📍 '+location,'location'));
  person.append(avatar,info);
  hero.append(person);
- if(!preview)hero.append(favorite(p));
+ hero.append(favorite(p));
  root.append(hero);
  if(p.imported){
-  root.append(text('p','Name aus öffentlich verlinkter Quelle · Identität nicht von Toolya bestätigt.','profile-source-note'));
+  root.append(copyText('p','Name aus öffentlich verlinkter Quelle · Identität nicht von Toolya bestätigt.','profile-source-note'));
   if(p.source_url&&/^https:\/\//.test(p.source_url)){
-   const source=text('a','Quelle des Eintrags ansehen ↗','profile-source-link');
+   const source=copyText('a','Quelle des Eintrags ansehen ↗','profile-source-link');
    source.href=p.source_url;source.target='_blank';source.rel='noopener noreferrer';root.append(source);
   }
  }
@@ -64,45 +154,45 @@ function card(p,detail=false,preview=false){
  if(full){
   const section=text('div','','profile-lists');
   const heading=text('div','','profile-lists-heading');
-  heading.append(text('h3',p.imported?'Original-Wunschliste bei Amazon':'Meine öffentlichen Wunschlisten'));
-  heading.append(text('span',lists.length+' '+(lists.length===1?'Liste':'Listen'),'profile-list-count'));
+  heading.append(copyText('h3',p.imported?'Original-Wunschliste bei Amazon':'Meine öffentlichen Wunschlisten'));
+  const count=text('span','','profile-list-count');localize(count,()=>{count.textContent=lists.length+' '+ui(lists.length===1?'Liste':'Listen')});heading.append(count);
   section.append(heading);
   const links=text('div','','list-links');
-  for(const l of lists){
-   const url=amazonListUrl(l.url);if(!url)continue;
-   const a=text('a','','profile-wishlist-link');a.href=url;a.target='_blank';a.rel='noopener noreferrer sponsored';
-   a.append(text('span','🎁','profile-wishlist-icon'));
-   const copy=text('span','','profile-wishlist-copy');
-   copy.append(text('strong',l.name));
-   if(l.occasion)copy.append(text('span',l.occasion,'profile-wishlist-occasion'));
-   else copy.append(text('span','Öffentliche Wunschliste bei Amazon','profile-wishlist-occasion'));
-   a.append(copy,text('span','↗','profile-wishlist-arrow'));
-   links.append(a);
+  for(const l of lists){const row=listSummary(l);if(row)links.append(row);}
+  section.append(links);root.append(shareLink('profile',p.user_id),section);
+  if(httpsUrl(p.website||'')){
+   const website=copyText('a','Website des Vereins ↗');website.href=httpsUrl(p.website);website.rel='noopener noreferrer';root.append(website);
   }
-  section.append(links);root.append(section);
-  if(!preview&&p.imported){
-   const report=text('a','Falschen Namen oder nicht mehr öffentliche Liste melden ↗','profile-report-link');
+  if(p.imported){
+   root.append(claimProfile(p.user_id));
+   const report=copyText('a','Falschen Namen oder nicht mehr öffentliche Liste melden ↗','profile-report-link');
    const subject='Korrektur eines öffentlichen Amazon-Wunschlisten-Eintrags';
    const message='Bitte diesen Toolya-Eintrag prüfen:\n'+profileUrl(p.user_id)+'\n\nGrund der Meldung (bitte ergänzen):\n';
    report.href='mailto:info@toolya.app?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(message);
    root.append(report);
   }
  }else{
-  root.append(text('p',lists.length+' '+(lists.length===1?'öffentliche Wunschliste':'öffentliche Wunschlisten'),'profile-summary'));
-  const a=text('a','Wunschprofil ansehen','profile-open-link');a.href=profileUrl(p.user_id);a.append(text('span','→','profile-open-arrow'));root.append(a);
+  const summary=text('p','','profile-summary');localize(summary,()=>{summary.textContent=lists.length+' '+ui(lists.length===1?'öffentliche Wunschliste':'öffentliche Wunschlisten')});root.append(summary);
+  const a=text('a','','profile-open-link');a.href=profileUrl(p.user_id);a.append(copyText('span','Wunschprofil ansehen'),text('span','→','profile-open-arrow'));root.append(a);
  }
  return root;
 }
 function hasSearchCriteria(){return Boolean($('search').value.trim()||$('countryFilter').value||$('occasionFilter').value)}
 function makePublicCarouselCard(p){
- const a=document.createElement('a');a.className='wish-public-card';a.href=profileUrl(p.user_id);a.setAttribute('aria-label','Öffentliches Wunschprofil von '+p.display_name+' ansehen');
+ const a=document.createElement('a');a.className='wish-public-card';a.href=profileUrl(p.user_id);a.setAttribute('data-user-content','');localize(a,()=>{a.setAttribute('aria-label',ui('Öffentliches Wunschprofil von ')+p.display_name+(language()==='de'?' ansehen':''))});
  const media=document.createElement('div');media.className='wish-public-card-media';
- const icon=document.createElement('span');icon.className='wish-public-card-graphic';icon.textContent=/tier|pfoten|hund|katze|animal/i.test(p.display_name+' '+(p.bio||''))?'🐾':/baby|familie/i.test(p.display_name+' '+(p.bio||''))?'🧸':/hochzeit/i.test(p.display_name+' '+(p.bio||''))?'💍':/schule|bildung|buch/i.test(p.display_name+' '+(p.bio||''))?'📚':'🎁';media.append(icon);
- if(p.logo_url&&/^https:\/\//i.test(p.logo_url)){const img=document.createElement('img');img.src=p.logo_url;img.loading='lazy';img.alt='Logo von '+p.display_name;img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();media.append(img)}
+ const img=document.createElement('img');img.src=httpsUrl(p.logo_url||'')||mascotUrl();img.loading='lazy';img.alt='';img.referrerPolicy='no-referrer';
+ img.onerror=()=>{img.onerror=null;img.src=mascotUrl()};media.append(img);
  const body=document.createElement('div');body.className='wish-public-card-body';
  const name=document.createElement('h3');name.textContent=p.display_name;
- const description=document.createElement('p');description.textContent=(p.bio||'Öffentliche Amazon-Wunschliste ansehen und Wünsche entdecken.').trim().slice(0,145);
- const footer=document.createElement('span');footer.className='wish-public-card-footer';footer.textContent=([p.city,p.country].filter(Boolean).join(' · ')||'Öffentliches Wunschprofil')+'  ·  Profil ansehen ↗';body.append(name,description,footer);a.append(media,body);return a;
+ const description=document.createElement('p');if(p.bio)description.textContent=p.bio.trim().slice(0,145);else localize(description,()=>{description.textContent=ui('Öffentliche Amazon-Wunschliste ansehen und Wünsche entdecken.')});
+ const footer=document.createElement('span');footer.className='wish-public-card-footer';
+ localize(footer,()=>{
+  const location=[p.city,p.country].filter(Boolean).join(' · ');
+  const origin=p.imported?ui('Von Toolya hinzugefügt'):'';
+  footer.textContent=[location,origin||(!location?ui('Öffentliches Wunschprofil'):''),ui('Profil ansehen ↗')].filter(Boolean).join(' · ');
+ });
+ body.append(name,description,footer);a.append(media,body);return a;
 }
 const carouselViewport=$('wishPublicViewport');
 const carouselTrack=$('wishPublicTrack');
@@ -122,23 +212,25 @@ carouselToggle.onclick=()=>{
  updateCarouselMotion();
  carouselViewport.scrollLeft=carouselPaused?Math.max(0,offset):0;
 };
-new ResizeObserver(updateCarouselMotion).observe(carouselViewport);
-reducedMotion.addEventListener('change',updateCarouselMotion);
+if(typeof ResizeObserver==='function')new ResizeObserver(updateCarouselMotion).observe(carouselViewport);
+else window.addEventListener('resize',updateCarouselMotion);
+if(typeof reducedMotion.addEventListener==='function')reducedMotion.addEventListener('change',updateCarouselMotion);
+else reducedMotion.addListener?.(updateCarouselMotion);
 async function refreshCloud(currentGeneration){
  const track=carouselTrack;
- track.replaceChildren(text('p','Öffentliche Profile werden geladen …','wish-showcase-loading'));
+ track.replaceChildren(copyText('p','Öffentliche Profile werden geladen …','wish-showcase-loading'));
  updateCarouselMotion();
  let response;
- try{response=await db.from('wishlist_directory').select('user_id,display_name,city,country,bio,logo_url,lists').order('updated_at',{ascending:false}).limit(80)}catch{response={error:true}}
+ try{response=await deadline(()=>publicDb.from('wishlist_directory').select('user_id,display_name,city,country,bio,logo_url,lists,imported').order('updated_at',{ascending:false}).limit(80))}catch{response={error:true}}
  if(currentGeneration!==generation)return;
- if(response.error){track.replaceChildren(text('p','Die veröffentlichten Profile konnten gerade nicht geladen werden. Verwende die Suche oben.','wish-showcase-loading'));return}
+ if(response.error){track.replaceChildren(copyText('p','Die veröffentlichten Profile konnten gerade nicht geladen werden. Verwende die Suche oben.','wish-showcase-loading'));return}
  const profiles=(response.data||[]).filter(p=>p&&p.user_id&&p.display_name&&Array.isArray(p.lists)&&p.lists.some(l=>l.url));
  for(let i=profiles.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[profiles[i],profiles[j]]=[profiles[j],profiles[i]]}
  const unique=[...new Map(profiles.map(p=>[p.user_id,p])).values()].slice(0,12);
- if(!unique.length){track.replaceChildren(text('p','Noch keine veröffentlichten Wunschlisten vorhanden.','wish-showcase-loading'));return}
+ if(!unique.length){track.replaceChildren(copyText('p','Noch keine veröffentlichten Wunschlisten vorhanden.','wish-showcase-loading'));return}
  const group=document.createElement('div');group.className='wish-public-group';for(const p of unique)group.append(makePublicCarouselCard(p));
  track.replaceChildren(group);
- if(unique.length>2){const cloned=group.cloneNode(true);cloned.setAttribute('aria-hidden','true');cloned.inert=true;for(const a of cloned.querySelectorAll('a'))a.tabIndex=-1;track.append(cloned);track.style.setProperty('--wish-scroll-seconds',Math.max(25,unique.length*5)+'s')}
+ if(unique.length>2){const cloned=document.createElement('div');cloned.className=group.className;for(const p of unique)cloned.append(makePublicCarouselCard(p));cloned.setAttribute('aria-hidden','true');cloned.inert=true;for(const a of cloned.querySelectorAll('a'))a.tabIndex=-1;track.append(cloned);track.style.setProperty('--wish-scroll-seconds',Math.max(25,unique.length*5)+'s')}
  updateCarouselMotion();
 }
 async function search(){
@@ -161,7 +253,7 @@ async function search(){
  $('prevPage').disabled=$('nextPage').disabled=true;
  status('searchStatus','Öffentliche Amazon-Wunschlisten werden gesucht …');
  let r;
- try{r=await db.rpc('search_wishlist_directory',{search_term:$('search').value.trim(),country_filter:$('countryFilter').value,occasion_filter:$('occasionFilter').value,interest_filter:'',page_offset:page*24})}catch{r={error:true}}
+ try{r=await deadline(()=>publicDb.rpc('search_wishlist_directory',{search_term:$('search').value.trim(),country_filter:$('countryFilter').value,occasion_filter:$('occasionFilter').value,interest_filter:'',page_offset:page*24}))}catch{r={error:true}}
  if(g!==generation)return;
  if(r.error){
   $('results').replaceChildren();
@@ -171,7 +263,7 @@ async function search(){
  }
  const rows=r.data||[];$('results').replaceChildren(...rows.slice(0,24).map(p=>card(p)));status('searchStatus',rows.length?Math.min(rows.length,24)+' passende Einträge auf dieser Seite.':'Keine passende öffentliche Amazon-Wunschliste im Verzeichnis gefunden. Prüfe die Schreibweise oder entferne Filter. Nicht alle öffentlichen Amazon-Listen sind bereits erfasst.');$('prevPage').disabled=page===0;$('nextPage').disabled=rows.length<=24
 }
-async function filters(){const r=await db.rpc('wishlist_directory_filters');if(r.error)return;for(const [id,prop]of[['countryFilter','countries'],['occasionFilter','occasions']]){const s=$(id),value=s.value;s.replaceChildren(s.options[0]);const values=[...new Set((r.data?.[prop]||[]).map(v=>typeof v==='string'?v.trim():v).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));for(const v of values){const o=text('option',v);o.value=v;s.append(o)}s.value=value.trim()}}
+async function filters(){const r=await deadline(()=>publicDb.rpc('wishlist_directory_filters'));if(r.error)return;for(const [id,prop]of[['countryFilter','countries'],['occasionFilter','occasions']]){const s=$(id),value=s.value;s.replaceChildren(s.options[0]);const values=[...new Set((r.data?.[prop]||[]).map(v=>typeof v==='string'?v.trim():v).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));for(const v of values){const o=text('option',v);o.value=v;s.append(o)}s.value=value.trim()}}
 let detailGeneration=0;
 async function detail(){
  const params=new URL(location.href).searchParams;
@@ -184,165 +276,48 @@ async function detail(){
  if(document.activeElement===retry)$('selectedProfile').querySelector('a').focus();
  retry.hidden=true;
  $('profileDetail').replaceChildren();
- status('detailStatus','Wunschprofil wird geladen …');
+ status('detailStatus',ui('Wunschprofil wird geladen …'));
  try{
-  if(!id&&uuid.test(list||'')){
-   const legacy=await db.from('wishlist_amazon_publications').select('user_id').eq('id',list).maybeSingle();
-   if(legacy.error)throw legacy.error;
-   id=legacy.data?.user_id;
+  if(params.has('list')){
+   const response=uuid.test(list||'')?await deadline(()=>publicDb.rpc('get_wishlist_public_list',{list_id:list})):{data:null};
+   if(g!==detailGeneration)return;
+   if(response.error)throw response.error;
+   const {list: item,profile_id,other_lists=[]}=response.data||{};
+   const root=text('article','','profile-card profile-card--detail');
+   if(item){
+    root.append(text('h2',item.name));
+    if(item.occasion)root.append(text('p',item.occasion));
+    const summary=listSummary(item,true);if(summary)root.append(summary);
+    if(other_lists.length){
+     root.append(copyText('h3','Weitere öffentliche Wunschlisten'));
+     for(const other of other_lists){const row=listSummary(other);if(row)root.append(row);}
+    }
+   }else root.append(copyText('p','Diese Wunschliste ist nicht mehr verfügbar.'));
+   if(profile_id){
+    const link=copyText('a','Zum Wunschprofil');link.href=profileUrl(profile_id);root.append(link);
+   }
+   $('profileDetail').replaceChildren(root);
+  }else{
+   const r=uuid.test(id||'')?await deadline(()=>publicDb.rpc('get_wishlist_public_profile',{profile_id:id})):{data:null};
+   if(g!==detailGeneration)return;
+   if(r.error)throw r.error;
+   if(!r.data){
+    status('detailStatus',ui('Dieses Wunschprofil ist nicht mehr verfügbar.'));
+    return;
+   }
+   document.title=r.data.display_name+' | Toolya';
+   $('profileDetail').replaceChildren(card(r.data,true));
   }
-  const r=uuid.test(id||'')?await db.from('wishlist_directory').select('*').eq('user_id',id).maybeSingle():{data:null};
-  if(g!==detailGeneration)return;
-  if(r.error)throw r.error;
-  if(!r.data){
-   status('detailStatus','Dieses Wunschprofil ist nicht mehr verfügbar.');
-   return;
-  }
-  document.title=r.data.display_name+' – öffentliche Amazon-Wunschlisten | Toolya';
-  document.querySelector('meta[name="description"]').content='Entdecke die öffentlichen Amazon-Wunschlisten von '+r.data.display_name+'.';
-  $('profileDetail').replaceChildren(card(r.data,true));
   status('detailStatus','');
  }catch(error){
   if(g!==detailGeneration)return;
   console.error('Wunschprofil konnte nicht geladen werden:',error);
-  status('detailStatus','Das Wunschprofil konnte gerade nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.');
+  status('detailStatus',ui('Das Wunschprofil konnte gerade nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.'));
   retry.hidden=false;
  }
 }
 $('retryDetail').onclick=detail;
-function renumberLists(){const fields=$('listFields');[...fields.children].forEach((fs,index)=>{fs.querySelector('legend').textContent='Wunschliste '+(index+1);const input=fs.querySelector('[name=url]');if(index===0)input.id='amazonUrl';else input.removeAttribute('id')});$('addList').disabled=fields.children.length>=5}
-function listField(value={}){const fields=$('listFields');if(fields.children.length>=5)return;const index=fields.children.length,fs=document.createElement('fieldset');fs.append(text('legend','Wunschliste '+(index+1)));for(const [name,label,type,max]of[['name','Name der Wunschliste *','text',100],['url','Amazon-Wunschlisten-Link *','url',2048],['occasion','Anlass (freiwillig)','text',80]]){const l=text('label',label),i=document.createElement('input');i.type=type;i.name=name;i.required=name!=='occasion';i.maxLength=max;i.value=value[name]||'';if(name==='url'&&index===0)i.id='amazonUrl';if(name==='occasion'){i.placeholder='Geburtstag, Hochzeit, Baby …';}l.append(i);fs.append(l)}const remove=text('button','Diese Liste entfernen','secondary');remove.type='button';remove.onclick=()=>{if(fields.children.length===1){status('profileStatus','Bitte mindestens eine Wunschliste eintragen.');return}const neighbor=fs.nextElementSibling||fs.previousElementSibling;fs.remove();renumberLists();neighbor.querySelector('[name=name]').focus()};fs.append(remove);fields.append(fs);renumberLists();return fs}
-function selectedProfileKind(){return document.querySelector('input[name="profileKind"]:checked')?.value||'person'}
-function updateProfileKind(){
- const org=selectedProfileKind()==='organization';
- $('personNameFields').hidden=org;
- $('organizationNameFields').hidden=!org;
- $('firstName').required=!org;$('lastName').required=!org;$('organizationName').required=org;
-}
-for(const option of document.querySelectorAll('input[name="profileKind"]'))option.addEventListener('change',updateProfileKind);
-updateProfileKind();
-function payload(){
- updateProfileKind();
- const identity=profileIdentity(selectedProfileKind(),$('firstName').value,$('lastName').value,$('organizationName').value,$('country').value);
- if(!$('profileForm').reportValidity())return null;
- const lists=[...$('listFields').children].map(fs=>({name:fs.querySelector('[name=name]').value.trim(),url:amazonListUrl(fs.querySelector('[name=url]').value),occasion:fs.querySelector('[name=occasion]').value.trim()}));
- if(lists.some(l=>!l.url||!l.name))throw new Error('Bitte gültige Amazon-Wunschlisten-Links und Listennamen eingeben.');
- return {...identity,city:$('city').value.trim(),bio:own?.bio||'',interests:own?.interests||[],lists};
-}
-async function loadProfile(){const g=++authGeneration;const r=await db.auth.getUser();if(g!==authGeneration)return;user=!r.error&&!r.data?.user?.is_anonymous?r.data?.user:null;syncSettingsAccount();$('auth').hidden=!!user;$('profileForm').hidden=!user;$('logoutPublic').hidden=!user;own=null;$('listFields').replaceChildren();if(!user){listField();status('profileStatus','');return}const result=await db.from('wishlist_public_profiles').select('*').eq('user_id',user.id).maybeSingle();if(g!==authGeneration)return;if(result.error){status('profileStatus','Dein Profil konnte nicht geladen werden. Bitte lade die Seite erneut.');$('profileForm').hidden=true;return}own=result.data;
- $('firstName').value=own?.first_name||'';
- $('lastName').value=own?.last_name||'';
- $('organizationName').value=own?.organization_name||'';
- let kind=own?own.profile_kind:'person';
- if(kind!=='person'&&kind!=='organization'){
-  // Legacy profiles only had one display name. Prefill as an organization
-  // to preserve the complete name without guessing a person's name parts.
-  kind='organization';$('organizationName').value=own?.display_name||'';
- }
- document.querySelector('input[name="profileKind"][value="'+kind+'"]').checked=true;
- updateProfileKind();
- for(const [id,prop]of[['country','country'],['city','city']])$(id).value=own?.[prop]||'';for(const l of own?.lists||[{}])listField(l);$('deleteProfile').hidden=!own;status('profileStatus',own?'Dein gespeichertes Profil ist öffentlich sichtbar.':'Dein Profil wird beim Speichern öffentlich sichtbar.')}
-$('profileForm').onsubmit=async e=>{
- e.preventDefault();
- if(!user)return;
- let p;
- try{p=payload()}catch(error){status('profileStatus',error.message);return}
- if(!p)return;
- const b=$('saveProfile'),writer=user.id;
- b.disabled=true;
- status('profileStatus','Dein Wunschprofil wird gespeichert …');
- try{
-  const r=await guardedWishlistWrite(db,writer,()=>db.from('wishlist_public_profiles').upsert({user_id:writer,...p},{onConflict:'user_id'}).select('user_id').single());
-  if(r.error)throw r.error;
-  own=p;
-  $('deleteProfile').hidden=false;
-  status('profileStatus','Gespeichert. Dein Wunschprofil ist jetzt öffentlich sichtbar.');
- }catch(error){
-  console.error('Wunschprofil konnte nicht bestätigt werden:',error);
-  status('profileStatus',error.message==='Anmeldung nicht gültig oder Konto gewechselt.'
-   ? 'Deine Anmeldung ist abgelaufen oder du hast das Konto gewechselt. Melde dich erneut an.'
-   : 'Toolya konnte die Speicherung deines Wunschprofils nicht bestätigen. Deine Eingaben bleiben im Formular. Prüfe dein öffentliches Profil, bevor du noch einmal speicherst.');
-  return;
- }finally{b.disabled=false}
- await Promise.allSettled([filters(),search(),detail()]);
-};
-$('deleteProfile').onclick=async()=>{if(!user||!confirm('Dein öffentliches Wunschprofil mit allen verlinkten Listen löschen? Die Original-Listen bei Amazon bleiben erhalten.'))return;const b=$('deleteProfile');b.disabled=true;try{const writer=user.id;const r=await guardedWishlistWrite(db,writer,()=>db.from('wishlist_public_profiles').delete().eq('user_id',writer).select('user_id'));if(r.error||r.data?.length!==1)throw new Error('Das Profil konnte nicht gelöscht werden.');await loadProfile();status('profileStatus','Dein öffentliches Profil wurde gelöscht.');$('profileDetail').replaceChildren();await filters();await search();await detail()}catch(e){status('profileStatus',e.message)}finally{b.disabled=false}};
-function syncSettingsAccount(){
- const signedIn=Boolean(user);
- $('settingsAccountStatus').textContent=signedIn?'Angemeldet als '+(user.email||'Toolya-Nutzer'):'Nicht angemeldet. Melde dich mit deinem Toolya-Konto an.';
- $('settingsAuthFields').hidden=signedIn;
- $('settingsLogin').hidden=signedIn;
- $('settingsSignup').hidden=signedIn;
- $('settingsLogout').hidden=!signedIn;
-}
-async function authenticate(signup,source='profile'){
- const modal=source==='settings';
- const emailField=$(modal?'settingsEmail':'email'),passwordField=$(modal?'settingsPassword':'password');
- const feedback=$(modal?'settingsAuthMessage':'profileStatus');
- const controls=modal?[$('settingsLogin'),$('settingsSignup')]:[$('login'),$('signup')];
- for(const button of controls)button.disabled=true;
- try{
-  const email=emailField.value.trim(),password=passwordField.value;
-  if(!email||!password)throw new Error('Bitte E-Mail und Passwort eingeben.');
-  const r=signup
-   ?await db.auth.signUp({email,password,options:{emailRedirectTo:new URL('./public.html#profile',location.href).href}})
-   :await db.auth.signInWithPassword({email,password});
-  if(r.error)throw r.error;
-  await loadProfile();
-  feedback.textContent=signup&&!r.data?.session?'Bitte bestätige deine E-Mail-Adresse, bevor du dich anmeldest.':'Du bist angemeldet.';
- }catch(e){feedback.textContent=e.message||'Anmeldung fehlgeschlagen.'}
- finally{passwordField.value='';for(const button of controls)button.disabled=false}
-}
-async function signOut(){
- const r=await db.auth.signOut();
- if(r.error){
-  $('profileStatus').textContent='Abmelden fehlgeschlagen.';
-  $('settingsAuthMessage').textContent=r.error.message||'Abmelden fehlgeschlagen.';
- }else{
-  await loadProfile();
-  $('settingsAuthMessage').textContent='Du bist abgemeldet.';
- }
-}
-$('login').onclick=()=>authenticate(false);
-$('signup').onclick=()=>authenticate(true);
-$('logoutPublic').onclick=signOut;
-$('settingsLogin').onclick=()=>authenticate(false,'settings');
-$('settingsSignup').onclick=()=>authenticate(true,'settings');
-$('settingsLogout').onclick=signOut;
-$('settingsForgotPassword').onclick=async()=>{
- const email=$('settingsEmail').value.trim(),message=$('settingsAuthMessage');
- if(!email){message.textContent='Bitte gib zuerst deine E-Mail-Adresse ein.';$('settingsEmail').focus();return}
- const button=$('settingsForgotPassword');button.disabled=true;
- try{
-  const r=await db.auth.resetPasswordForEmail(email,{redirectTo:new URL('./public.html#profile',location.href).href});
-  if(r.error)throw r.error;
-  message.textContent='Falls für diese E-Mail-Adresse ein Konto existiert, erhältst du eine E-Mail zum Zurücksetzen des Passworts.';
- }catch(e){message.textContent=e.message||'Die Anfrage konnte nicht gesendet werden.'}
- finally{button.disabled=false}
-};
-$('settingsSaveNewPassword').onclick=async()=>{
- const password=$('settingsNewPassword').value,confirmation=$('settingsConfirmPassword').value;
- const message=$('settingsAuthMessage');
- if(password.length<8){message.textContent='Bitte ein Passwort mit mindestens acht Zeichen verwenden.';return}
- if(password!==confirmation){message.textContent='Die Passwörter stimmen nicht überein.';return}
- const button=$('settingsSaveNewPassword');button.disabled=true;
- try{
-  const r=await db.auth.updateUser({password});
-  if(r.error)throw r.error;
-  message.textContent='Dein neues Passwort wurde gespeichert.';
-  $('settingsRecoveryPanel').hidden=true;
-  $('settingsNewPassword').value='';$('settingsConfirmPassword').value='';
-  await loadProfile();
- }catch(e){message.textContent=e.message||'Das neue Passwort konnte nicht gespeichert werden.'}
- finally{button.disabled=false}
-};
-const settingsModal=$('settingsModal');
-const openSettings=()=>{syncSettingsAccount();settingsModal.showModal()};
-$('wishlistSettingsBtn').onclick=openSettings;
-$('closeSettingsBtn').onclick=() => settingsModal.close();
-$('cancelSettingsBtn').onclick=() => settingsModal.close();
-$('settingsToProfile').onclick=() => settingsModal.close();
-$('addList').onclick=()=>listField()?.querySelector('[name=name]').focus();$('previewProfile').onclick=()=>{try{const p=payload();if(!p)return;$('previewContent').replaceChildren(card(p,true,true));$('previewDialog').showModal()}catch(e){status('profileStatus',e.message)}};$('closePreview').onclick=()=>$('previewDialog').close();
+$('settingsToProfile').onclick=()=>window.closeSettings();
 $('retrySearch').onclick=search;
 let debounce;
 $('search').oninput=()=>{
@@ -357,11 +332,17 @@ $('search').oninput=()=>{
 };
 $('submitSearch').onclick=()=>{page=0;search()};
 for(const id of['countryFilter','occasionFilter'])$(id).onchange=()=>{page=0;search()};$('resetFilters').onclick=()=>{$('search').value='';for(const id of['countryFilter','occasionFilter'])$(id).value='';page=0;search()};$('prevPage').onclick=()=>{page=Math.max(0,page-1);search()};$('nextPage').onclick=()=>{page++;search()};
-renderFavorites();db.auth.onAuthStateChange(event=>{
- if(event==='PASSWORD_RECOVERY'){
-  $('settingsRecoveryPanel').hidden=false;
-  if(!settingsModal.open)settingsModal.showModal();
-  $('settingsNewPassword').focus();
+refreshPublicCopy();
+if(editorMode){
+ for(const section of $('wishCardEditor').parentElement.children){
+  if(section!==$('wishCardEditor'))section.hidden=true;
  }
- if(['SIGNED_IN','SIGNED_OUT','USER_UPDATED'].includes(event))setTimeout(loadProfile,0);
-});window.addEventListener('storage',e=>{if(e.key===key){favorites=readFavorites();renderFavorites()}});await Promise.all([loadProfile(),filters(),search(),detail()]);
+ $('wishCardEditor').hidden=false;
+ const {mountCardEditor}=await import('./directory-card-editor.mjs');
+ mountCardEditor($('wishCardEditor'),{db,publicDb,params:targetParams});
+}else{
+ document.addEventListener('toolya:account-state',event=>void favorites.account(verifiedAccount(event.detail)?.id||null));
+ if(window.toolyaAccountState)void favorites.account(verifiedAccount()?.id||null);
+ void renderFavorites();
+ await Promise.allSettled([filters(),search(),detail()]);
+}

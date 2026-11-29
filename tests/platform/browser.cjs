@@ -10,7 +10,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
  const guard=r=>{const u=new URL(r.request().url());
  // Isolated registered user for the plant-page mascot interaction only.
  // No Supabase request is ever sent; all snapshot reads are in-memory.
- if(u.origin===origin&&u.pathname==='/assets/vendor/supabase-2.57.0.js'&&r.request().frame()?.url().includes('/tools/plants/')){
+ if(u.origin===origin&&u.pathname==='/assets/vendor/supabase-2.119.2.js'&&r.request().frame()?.url().includes('/tools/plants/')){
   return r.fulfill({status:200,contentType:'text/javascript',body:`
    window.supabase={createClient(){return {
     auth:{
@@ -69,7 +69,7 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  await page.waitForFunction(()=>{const f=document.querySelector('.toolya-idle .ty-frame');return f&&!f.hidden});
  await page.waitForFunction(()=>{
   const frame=document.querySelector('.ty-tool-hero-inner>.ty-sprite-wrap>.ty-frame');
-  return frame&&!frame.hidden&&frame.style.backgroundImage.includes('outfits.webp');
+  return frame&&!frame.hidden&&/outfits(?:-q85\.[a-f0-9]{64})?\.webp/.test(frame.style.backgroundImage);
  });
  const themed=await page.evaluate(()=>{
   const hero=document.querySelector('.ty-tool-hero');
@@ -127,7 +127,7 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  assert.equal(await page.locator('#settingsModal details.toolya-appearance').evaluate(e=>e.open),false,'mascot settings initially collapsed');
  assert.equal(await page.locator('#settingsModal').textContent().then(s=>s.includes('Entdecke mehr Toolya')),false,'discovery settings link removed');
  assert.equal(await page.locator('#settingsModal .ty-settings-kofi-button').count(),1,'one Ko-fi button in settings');
- assert.equal(await page.locator('#settingsModal .ty-settings-kofi-button').getAttribute('href'),'https://ko-fi.com/duhrrom');
+ assert.equal(await page.locator('#settingsModal .ty-settings-kofi-button').getAttribute('href'),'https://ko-fi.com/toolya');
  assert.equal(await page.locator('#settingsModal .ty-settings-kofi-button').evaluate(e=>e.parentElement.lastElementChild===e),true,'Ko-fi is the last setting');
  const email=page.locator('#loginEmail');await email.waitFor({state:'visible'});await verifyRealFormClipboard('login','#loginEmail','#loginPassword','clipboard@example.ch');await email.fill('romi');
  await email.focus();await page.keyboard.insertText('@');
@@ -143,7 +143,9 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  for(const width of [320,390,900,960,1280]){
   await page.setViewportSize({width,height:812});
   await page.evaluate(()=>toolyaBuddy.show('warning','Willkommen bei Toolya'));
-  const rect=await page.locator('.tb-message-box').evaluate(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,viewportWidth:innerWidth,viewportHeight:innerHeight}});
+  const activeMessage=page.locator('.tb-message-box:visible');
+  assert.equal(await activeMessage.count(),1,'exactly one active mascot message');
+  const rect=await activeMessage.evaluate(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,viewportWidth:innerWidth,viewportHeight:innerHeight}});
   assert(rect.left>=0&&rect.right<=rect.viewportWidth+1&&rect.top>=0&&rect.bottom<=rect.viewportHeight+1,'home notice clipped at '+width+': '+JSON.stringify(rect));
   await page.evaluate(()=>toolyaBuddy.dismiss());
  }
@@ -155,10 +157,15 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  assert.equal(await page.locator('.ty-duo-message').isVisible(),false,'four taps do not trigger Easter egg');
  await tickleButton.tap();assert.match(await page.locator('.ty-duo-message').textContent(),/kitzlig/);
  assert.equal(await hero.getAttribute('data-reaction'),null,'reduced motion does not animate');
- await page.getByRole('button',{name:/Finanzen/,exact:false}).click();
- assert.equal(await page.locator('#toolsGrid .tool-card:visible').count(),3,'finance filters actual cards');
- await page.getByRole('button',{name:/Alle 12/,exact:true}).click();
+ // The current home intentionally has no category/search controls.
+ assert.equal(await page.locator('[data-b3-category-filter],#toolSearch,#b3-reset-filters').count(),0);
  assert.equal(await page.locator('#toolsGrid .tool-card:visible').count(),12,'all original tools retained');
+ assert.equal(await page.locator('#toolsGrid .tool-card[data-category="finanzen"]:visible').count(),3,'finance tools remain visible');
+ assert.equal(await page.locator('#toolsGrid .tool-card[data-category="tiere"]:visible').count(),1,'pet tool remains visible');
+ assert.equal(await page.locator('#b3-result-count').textContent(),'12 von 12 Tools');
+ const homeCards=await page.locator('#toolsGrid .tool-card').evaluateAll(nodes=>nodes.map(n=>({id:n.dataset.id,href:n.querySelector('a.ty-tool-link')?.getAttribute('href'),label:n.querySelector('.fav-btn')?.getAttribute('aria-label')})));
+ assert.equal(new Set(homeCards.map(c=>c.id)).size,12);
+ assert.ok(homeCards.every(c=>c.href&&c.label),'every tool has navigation and an accessible favourite action');
  for(const id of ['wishlist','kassenbon','pflanzen','kisten'])await page.locator('.fav-btn[data-id="'+id+'"]').click();
  assert.equal(await page.locator('.b3-dashboard-card').count(),1,'dashboard card replaces the old favorites preview');
  await page.reload();await page.waitForFunction(()=>window.toolyaHomeReady===true);
@@ -326,16 +333,25 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'dashboard mobile horizontal overflow');
  await page.setViewportSize({width:320,height:812});
 
- for(const route of ['/privacy.html','/legal.html','/mascots.html','/tools/wishes/dashboard.html','/tools/estate/heirs.html','/tools/estate/handover.html']){await page.goto(origin+route);await page.waitForFunction(()=>window.toolyaBuddy);await verifyClipboard(route);assert.equal(await page.locator('.toolya-settings').count(),0,route);await page.getByRole('button',{name:'Einstellungen öffnen',exact:true}).click();await page.locator('details.toolya-appearance').evaluate(e=>{e.open=true});await page.getByLabel('Begleiter',{exact:true}).waitFor({state:'visible'});assert.equal(await page.locator('.toolya-preferences').count(),1,route);await page.keyboard.press('Escape');}
- await page.goto(origin+'/tools/wishes/');assert(['/', '/index.html', '/tools/wishes/', '/tools/wishes/index.html', '/tools/wishes/public.html'].includes(new URL(page.url()).pathname),'wishlist entry stays within approved routes');await page.goto(origin+'/tools/wishes/public.html');await page.locator('#search').waitFor();await verifyRealFormClipboard('public wishlist','#search','#email','example@example.invalid');
+ for(const route of ['/privacy.html','/legal.html','/tools/wishes/dashboard.html','/tools/estate/heirs.html','/tools/estate/handover.html']){await page.goto(origin+route);await page.waitForFunction(()=>window.toolyaBuddy);await verifyClipboard(route);assert.equal(await page.locator('.toolya-settings').count(),0,route);await page.getByRole('button',{name:'Einstellungen öffnen',exact:true}).click();await page.locator('details.toolya-appearance').evaluate(e=>{e.open=true});await page.getByLabel('Begleiter',{exact:true}).waitFor({state:'visible'});assert.equal(await page.locator('.toolya-preferences').count(),1,route);await page.keyboard.press('Escape');}
+ // Retired galleries are deliberately absent; test the replacement settings on the English home.
+ await page.goto(origin+'/en/');await page.waitForFunction(()=>window.toolyaBuddy);
+ await page.locator('#settingsBtn').click();
+ const enMascots=page.locator('#settingsModal details.toolya-appearance');
+ assert.equal(await enMascots.count(),1,'English home has one mascot settings section');
+ assert.equal((await enMascots.locator('summary').textContent()).trim(),'Mascots');
+ await enMascots.evaluate(e=>{e.open=true});
+ assert.equal(await enMascots.locator('.toolya-preferences').count(),1);
+ await page.locator('#cancelSettingsBtn').click();
+ await page.goto(origin+'/tools/wishes/');assert(['/', '/index.html', '/tools/wishes/', '/tools/wishes/index.html', '/tools/wishes/public.html'].includes(new URL(page.url()).pathname),'wishlist entry stays within approved routes');await page.goto(origin+'/tools/wishes/public.html');await page.locator('#search').waitFor();await page.locator('#settingsBtn').click();await page.locator('#loginEmail').waitFor({state:'visible'});await verifyRealFormClipboard('public wishlist account','#loginEmail','#loginPassword','example@example.invalid');await page.locator('#cancelSettingsBtn').click();
  assert.equal(await page.locator('#homeNewWish,#homeNewList,.wishes-navigation').count(),0,'legacy private wishlist controls not shown');
- assert.equal(await page.locator('#search,#email,#password').count(),3,'public wishlist controls present');
+ assert.equal(await page.locator('#search,#loginEmail,#loginPassword').count(),3,'public wishlist controls present');
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'public wishlist mobile overflow');
  await page.screenshot({path:'test-results/wishes-amazon-public-mobile.png',fullPage:true});
  await page.goto(origin+'/tools/wishes/');await page.waitForFunction(()=>window.toolyaBuddy);
  for(const emotion of ['happy','proud','curious','thoughtful','surprised','concerned','sad','shy','cheeky','sleepy','laughing','grateful','motivated','puzzled','celebrating','affectionate']){
   await page.evaluate(async emotion=>{const p=await import('/shared/toolya/platform.mjs');p.buddy.dismiss();p.previewEmotion(emotion)},emotion);await page.waitForFunction(()=>{const f=document.querySelector('.tb-message-box .ty-frame');return f&&!f.hidden});
  }
- const donations=page.locator('.ty-kofi-banner .ty-kofi-action');await donations.first().waitFor({state:'attached'});assert.equal(await donations.first().getAttribute('href'),'https://ko-fi.com/duhrrom');assert.equal(await page.locator('.ty-kofi-banner').count(),1,'exactly one donation banner');assert.equal(await page.evaluate(()=>document.querySelector('.ty-kofi-banner').nextElementSibling?.classList.contains('toolya-signature-footer')),true,'donation banner directly before footer');assert.equal(await page.locator('.ty-kofi-joke').isVisible(),true);assert.equal(await page.locator('.ty-kofi-button-mascot').count(),1,'small mascot lives inside Ko-fi button');assert.equal(await page.locator('.ty-kofi-button-hearts span').count(),3,'Ko-fi button has three hearts');assert.equal(await page.locator('.toolya-signature-footer img').count(),0,'actual shared footer remains mascot-free');assert.equal(await page.locator('.ty-kofi-banner').textContent().then(t=>t.includes('Freiwillig unterstützen · Ko-fi')),false,'unwanted small print removed');
+ const donations=page.locator('.ty-kofi-banner .ty-kofi-action');await donations.first().waitFor({state:'attached'});assert.equal(await donations.first().getAttribute('href'),'https://ko-fi.com/toolya');assert.equal(await page.locator('.ty-kofi-banner').count(),1,'exactly one donation banner');assert.equal(await page.evaluate(()=>document.querySelector('.ty-kofi-banner').nextElementSibling?.classList.contains('toolya-signature-footer')),true,'donation banner directly before footer');assert.equal(await page.locator('.ty-kofi-joke').isVisible(),true);assert.equal(await page.locator('.ty-kofi-button-mascot').count(),1,'small mascot lives inside Ko-fi button');assert.equal(await page.locator('.ty-kofi-button-hearts span').count(),3,'Ko-fi button has three hearts');assert.equal(await page.locator('.toolya-signature-footer img').count(),0,'actual shared footer remains mascot-free');assert.equal(await page.locator('.ty-kofi-banner').textContent().then(t=>t.includes('Freiwillig unterstützen · Ko-fi')),false,'unwanted small print removed');
  assert.deepEqual(errors,[],'runtime errors');assert.equal(blockedWrites,0,'no production writes attempted: '+blockedWriteUrls.join(', '));console.log('PASS: 12 tool routes, 320px reflow, both-character preferences, 16 emotions, atlas loading, touch/keyboard tickle, cooldown, critical and modal locks, reduced motion, Ko-fi and no runtime errors');
  }finally{for(const c of browser.contexts())for(const p of c.pages())if(!p.isClosed())await p.screenshot({path:'test-results/last-browser-state.png',fullPage:true}).catch(()=>{});await browser.close();server.close()}})().catch(e=>{console.error(e);process.exit(1)});

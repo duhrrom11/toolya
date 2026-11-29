@@ -1,0 +1,45 @@
+name: Dashboard Connect CI
+on:
+  workflow_call:
+  push:
+    branches: [main, feature/connect-deadlines-and-returns, feature/connect-dashboard-watering-v1, feature/dashboard-unified-shopping-and-task-connect, feature/dashboard-sprint1-cloud-sync]
+    paths:
+      - 'dashboard/**'
+      - 'shared/toolya/connect-*.mjs'
+      - 'tools/plants/index.html'
+      - 'tools/housemates/index.html'
+      - 'supabase/migrations/*dashboard*'
+      - 'tests/connect-*.test.mjs'
+      - 'tests/cloud-plants.test.mjs'
+      - 'tests/dashboard-cloud.test.mjs'
+      - 'tests/platform/dashboard-*.cjs'
+      - '.github/workflows/dashboard-connect.yml'
+      - 'package*.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit-and-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax and isolated contracts
+        run: |
+          node --input-type=module --check < dashboard/dashboard.js
+          node --check dashboard/modules/unified-shopping.mjs
+          node --check dashboard/modules/cloud-sync.mjs
+          node --check shared/toolya/connect-gift-tasks.mjs
+          node --check shared/toolya/connect-due-sources.mjs
+          node --check shared/toolya/connect-watering.mjs
+          node --check shared/toolya/connect-wg-lists.mjs
+          node --check shared/toolya/connect-source-registry.mjs
+          node --test tests/connect-gift-tasks.test.mjs tests/connect-due-sources.test.mjs tests/connect-shopping.test.mjs tests/connect-watering.test.mjs tests/cloud-plants.test.mjs tests/dashboard-cloud.test.mjs
+      - name: Local browser regression
+        run: |
+          npm ci --ignore-scripts
+          CHROME_PATH=/usr/bin/google-chrome node tests/platform/dashboard-local-smoke.cjs
+          CHROME_PATH=/usr/bin/google-chrome node tests/platform/dashboard-shopping-browser.cjs

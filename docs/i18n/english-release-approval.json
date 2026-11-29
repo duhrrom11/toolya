@@ -1,0 +1,17 @@
+{
+  "acceptedRevision": "128b9d408af49f3ee212e078349123dffad452df",
+  "ownerAcceptedTranslation": true,
+  "decision": "On 2026-11-29 the owner explicitly accepted the DE/EN translation of Toolya PR #360 at aa94a4b and extended that acceptance to 128b9d4 after the household session-binding correction. Production release is authorized after all required release checks pass.",
+  "evidence": {
+    "pullRequest": 360,
+    "acceptedPrHead": "128b9d408af49f3ee212e078349123dffad452df",
+    "translationQualityRun": 46228268848,
+    "browserRun": 46228268717,
+    "staticRun": 46228268730,
+    "acceptedPrTestMerge": "f3e94ca252da77776caef8a57e3baea2ab3e3774",
+    "initialAcceptedPrHead": "aa94a4b20ab7b4202e4136885a354f8bc36c2d23",
+    "householdSessionDomainRun": 46229245345,
+    "householdSessionBrowserRun": 46229245643
+  },
+  "limitations": "Acceptance covers translation on this application snapshot and permitted release-only changes. It does not record a new end-to-end result, verify untested candidates or certify unrelated household-budget requirements."
+}

@@ -71,7 +71,7 @@ export function createUnifiedShopping(client) {
   }
   async function setDone(item,done) {
     const uid=await guard();
-    if(item?.source==='wg'||['loans','car','pet'].includes(item?.source)) {
+    if(item?.source==='wg'||['loans','car','pet','gift'].includes(item?.source)) {
       if(item.kind!=='shopping'&&item.kind!=='task')throw Error('Ungültiger Connect-Eintrag.');
       await registry.setDone(item,Boolean(done));
       if(await user()!==uid)throw Error('Konto während des Connect-Speicherns gewechselt.');

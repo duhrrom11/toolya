@@ -2,7 +2,14 @@
 (() => {
   const root = document.documentElement;
   const home = '../../index.html?auth=required';
-  const reject = () => window.location.replace(home);
+  const reject = () => {
+    const explicit = new URLSearchParams(window.location.search).get('lang');
+    let language = explicit;
+    if (language !== 'de' && language !== 'en') {
+      try { language = window.localStorage.getItem('toolya-locale-v1'); } catch { language = null; }
+    }
+    window.location.replace(language === 'en' ? home + '&lang=en' : home);
+  };
   const unavailable = () => root.classList.add('toolya-auth-unavailable');
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -14,14 +21,16 @@
     return;
   }
 
-  const client=window.supabase.createClient('https://yheogmeaosuigyaxkwth.supabase.co','sb_publishable_PK20oOPzG3AB-bd95Ji9Tg_C-MIUgyv');
+  let client;
+  try{client=window.toolyaAuth?window.toolyaAuth.get():window.supabase.createClient('https://yheogmeaosuigyaxkwth.supabase.co','sb_publishable_PK20oOPzG3AB-bd95Ji9Tg_C-MIUgyv')}catch{unavailable();return}
+  if(!client){unavailable();return}
   let finished = false;
   const timeout = setTimeout(() => {
     finished = true;
     unavailable();
   }, 8000);
 
-  client.auth.getUser().then(({ data, error }) => {
+  (globalThis.toolyaAuth?.forClient(client) || client.auth).getUser().then(({ data, error }) => {
     if (finished) return;
     finished = true;
     clearTimeout(timeout);
@@ -44,7 +53,7 @@
     unavailable();
   });
 
-  client.auth.onAuthStateChange((event) => {
+  (globalThis.toolyaAuth?.forClient(client) || client.auth).onAuthStateChange((event) => {
     if (event === 'SIGNED_OUT') {
       root.classList.add('toolya-auth-pending');
       reject();

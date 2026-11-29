@@ -31,6 +31,9 @@ const assert = require('node:assert/strict');
     const calls = [];
     let status = 'new';
     let allowAdmin = true;
+    let searchConfigured=false;
+    const searchRequests=[];
+    const discoveryActions=[];
     const row = {
       id: '00000000-0000-4000-8000-000000000001',
       name: 'Isolierter Verein',
@@ -69,6 +72,8 @@ const assert = require('node:assert/strict');
       if (url.pathname.endsWith('/admin-stats')) return route.fulfill({ headers, json: { sources: [], metrics: [] } });
       const body = JSON.parse(route.request().postData() || '{}');
       calls.push(body);
+      if(body.action==='next'){discoveryActions.push('next');return route.fulfill({headers,json:{results:[],pending:0}})}
+      if(body.action==='search'){discoveryActions.push('search');searchRequests.push(body.restartCompleted);return route.fulfill({headers,json:body.restartCompleted===true?{query:'Isolierter Suchplan',found:0}:{done:true,message:'Suchplan abgeschlossen. Es besteht keine Vollständigkeitsgarantie.'}})}
       if (body.action === 'dismiss') {
         status = 'dismissed';
         return route.fulfill({ headers, json: { ok: true, dismissed: 1 } });
@@ -81,7 +86,7 @@ const assert = require('node:assert/strict');
         status = 'published';
         return route.fulfill({ headers, json: { published: 1, duplicates: 0 } });
       }
-      return route.fulfill({ headers, json: { configured: false, rows: body.status === status || body.status === 'all' && status !== 'dismissed' ? [{ ...row, status }] : [], health: { total: 66, http_reachable: 4, review: 1, unknown: 2, not_checked: 59 }, healthReview: [{ profile_id: row.id, name: 'Isolierter Verein', http_status: 404 }] } });
+      return route.fulfill({ headers, json: { configured: searchConfigured, quota:{remaining:677}, rows: body.status === status || body.status === 'all' && status !== 'dismissed' ? [{ ...row, status }] : [], health: { total: 66, http_reachable: 4, review: 1, unknown: 2, not_checked: 59 }, healthReview: [{ profile_id: row.id, name: 'Isolierter Verein', http_status: 404 }] } });
     });
 
     const checkNavigation = async (linkName, evidence, extraLinkName) => {
@@ -123,6 +128,7 @@ const assert = require('node:assert/strict');
     assert.equal(calls.filter(call => call.action === 'dismiss').length,1);
     await page.locator('#filter').selectOption('dismissed');
     await page.getByRole('button', {name:'Fund wieder anzeigen: Isolierter Verein'}).click();
+    await page.waitForFunction(() => document.getElementById('result').textContent === 'Fund wieder zu den neuen Funden verschoben.');
     await page.locator('#filter').selectOption('new');
     await page.locator('.finder-row').waitFor({state:'visible'});
     assert.equal(calls.filter(call => call.action === 'restore').length,1);
@@ -130,12 +136,38 @@ const assert = require('node:assert/strict');
     assert.match(await page.locator('#result').innerText(), /Noch keine Wunschlisten ausgewählt/);
     await page.locator('#selectAll').click();
     assert.match(await page.locator('#selection').innerText(), /1 von 1 sichtbaren neuen Wunschlisten ausgewählt/);
-    page.once('dialog', async dialog => {
-      assert.match(dialog.message(), /Namens-\/Organisationszuordnung/);
-      await dialog.accept();
-    });
-    await page.locator('#publish').click();
-    await page.waitForFunction(() => document.getElementById('result').textContent.includes('1 Wunschlisten veröffentlicht'));
+
+    // Actual selected-row downloads, no discovery API writes or private fixture mutation.
+    const {parseCsv}=await import('../../supabase/functions/wishlist-discovery/model.mjs');
+    const exportCalls=calls.length;
+    const expected={name:row.name,type:'',logo_url:row.logo_url,wishlist_url:row.wishlist_url,email:row.email,source_url:row.source_url,country:row.country,found_at:row.found_at,status:'new'};
+    const baseline={};
+    for(const lang of ['en','de']){
+      await page.locator('[data-admin-locale="'+lang+'"]').click();
+      assert.equal(await page.locator('[data-admin-locale="'+lang+'"]').getAttribute('aria-pressed'),'true');
+      for(const kind of ['csv','json']){
+        const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#'+kind).click()]);
+        assert.equal(download.suggestedFilename(),'toolya-wunschlisten.'+kind);
+        const content=fs.readFileSync(await download.path(),'utf8');
+        assert.deepEqual(kind==='csv'?parseCsv(content):JSON.parse(content),[expected]);
+        if(lang==='en')baseline[kind]=content;else assert.equal(content,baseline[kind]);
+      }
+      assert.equal(await page.locator('.finder-row input[type=checkbox]').isChecked(),true);
+    }
+    assert.equal(calls.length,exportCalls);
+    console.log('Admin CSV/JSON actual downloads passed in DE/EN with stable schema and no API calls.');
+
+    await page.locator('[data-admin-locale="en"]').click();
+    const confirmation = page.waitForEvent('dialog');
+    const publicationClick = page.locator('#publish').click();
+    const publication = await confirmation;
+    assert.match(publication.message(), /for all 1 selected findings\?\n\nA source page heading/);
+    await publication.accept();
+    await publicationClick;
+    await page.waitForFunction(() => document.getElementById('result').textContent ===
+      '1 wish lists published; 0 existing entries skipped. Open the public wish list directory to see the entries.');
+    await page.locator('[data-admin-locale="de"]').click();
+    assert.match(await page.locator('#result').innerText(), /1 Wunschlisten veröffentlicht/);
     assert.equal(calls.filter(call => call.action === 'publish').length, 1);
     assert.equal(await page.locator('#publish').isDisabled(), false);
     await page.locator('#publish').click();
@@ -150,7 +182,19 @@ const assert = require('node:assert/strict');
     await checkNavigation('← Mein Dashboard', 'stats-navigation');
     assert.match(await page.locator('#tool-ranking').innerText(), /Noch keine auswertbaren Tool-Starts/);
 
+    searchConfigured=true;
+    await page.goto(origin+'/admin-stats-dashboard/wishlist-finder.html?lang=de');
+    await page.locator('#finder').waitFor({state:'visible'});
+    for(let run=0;run<2;run++){
+      await page.locator('#start').click();
+      await page.waitForFunction(()=>document.getElementById('progress').textContent.includes('Suchplan abgeschlossen'));
+      await page.waitForFunction(()=>!document.getElementById('start').disabled);
+    }
+    assert.deepEqual(searchRequests,[true,false,true,false]);
+    assert.deepEqual(discoveryActions,['next','search','next','search','next','search','next','search']);
+    console.log('PASS: each deliberate run requests one restart, after pending drain.');
     allowAdmin = false;
+    await page.goto(origin+'/admin-stats-dashboard/index.html');
     await page.reload();
     await page.getByText('Zugriff verweigert:', { exact: false }).waitFor();
     assert.equal(await page.locator('#panel').isVisible(), false);
@@ -158,6 +202,59 @@ const assert = require('node:assert/strict');
     await page.getByText('Zugriff verweigert.', { exact: true }).waitFor();
     assert.equal(await page.locator('#finder').isVisible(), false);
     console.log('Isolated admin UI: responsive navigation, denied access, empty state and publication fixture passed.');
+
+    // Public settings and dashboard share the real browser presentation. No external
+    // requests are allowed in this separate fresh context, including service workers.
+    const settingsContext=await browser.newContext({serviceWorkers:'block'});
+    try{
+      await settingsContext.route('**/*', route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+      const settingsPage=await settingsContext.newPage();
+      const readStyle=locator=>locator.evaluate(node=>{
+        const s=getComputedStyle(node);
+        return Object.fromEntries(['display','paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderTopColor','borderRadius','backgroundColor','color','fontSize','fontWeight','minHeight','lineHeight'].map(k=>[k,s[k]]));
+      });
+      for(const width of [320,768,1440]){
+        await settingsPage.setViewportSize({width,height:900});
+        let reference;
+        for(const [url,trigger,backupId] of [
+          ['/dashboard/index.html','#settingsBtn',null],
+          ['/tools/wishes/public.html','#settingsBtn','#wishlistBackupSettings']
+        ]){
+          await settingsPage.goto(origin+url);
+          const modal=settingsPage.locator('#settingsModal');
+          await modal.locator('.ty-pwa-settings').waitFor({state:'attached'});
+          await settingsPage.locator(trigger).click();
+          await modal.waitFor({state:'visible'});
+          const backup=backupId?modal.locator(backupId):modal.locator('details[data-settings-section=backup]');
+          const summary=backup.locator(':scope > summary');
+          const content=backup.locator(':scope > .ty-unified-settings-content');
+          assert.equal(await backup.count(),1,'exactly one backup accordion');
+          assert.equal(await backup.getAttribute('open'),null);
+          assert.equal(await content.isVisible(),false);
+          assert.equal(await summary.innerText(),'Datensicherung');
+          const styles={group:await readStyle(backup),summary:await readStyle(summary)};
+          if(!reference)reference=styles;
+          else assert.deepEqual(styles,reference,'shared backup presentation at '+width+'px');
+          assert.ok((await summary.boundingBox()).height>=44,'backup target at least 44px');
+          await summary.focus();
+          await summary.press('Enter');
+          assert.equal(await content.isVisible(),true,'keyboard opens backup');
+          assert.equal(await content.locator('a[href="/?settings=1#datensicherung"]').count(),1);
+          const fits=await modal.locator('.ty-unified-settings-panel').evaluate(p=>p.scrollWidth<=p.clientWidth+1 && p.getBoundingClientRect().width<=innerWidth);
+          assert.equal(fits,true,'settings fit viewport '+width);
+          await summary.click();
+          assert.equal(await content.isVisible(),false,'pointer closes backup');
+          for(const id of ['loginEmail','loginPassword','forgotPassword','registerUser','loginSubmit','logoutUser','passwordRecoveryPanel'])assert.equal(await modal.locator('#'+id).count(),1,'preserve '+id);
+          assert.equal(await modal.locator('details.toolya-appearance').count(),1);
+          assert.equal(await modal.locator('.ty-pwa-settings').count(),1);
+          await settingsPage.screenshot({path:'test-results/settings-'+(backupId?'wishlist':'dashboard')+'-'+width+'.png'});
+          await modal.locator('#closeSettingsBtn').click();
+          assert.equal(await modal.isVisible(),false);
+        }
+      }
+      console.log('PASS: real dashboard and Wishlist settings, shared styles, 320/768/1440px, keyboard/pointer backup accordion and preserved account controls; no external requests');
+    }finally{await settingsContext.close();}
+
   } finally {
     await browser?.close();
     server.close();

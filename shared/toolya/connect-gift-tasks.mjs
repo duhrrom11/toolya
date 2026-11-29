@@ -3,7 +3,7 @@
  * This adapter never copies or deletes tasks; it only updates the source status.
  */
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const day=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);
+import {validDay as day} from './connect-due-sources.mjs';
 export function projectGiftTasks(rows,userId){
   return (rows||[]).filter(row=>row&&row.user_id===userId&&UUID.test(row.id)&&
     !row.archived_at&&['open','in_progress','done'].includes(row.status)&&
@@ -37,7 +37,7 @@ export function createGiftTasksConnect(client){
   }
   async function setDone(item,done){
     const uid=await verified();
-    if(uid!==owner||item?.source!=='gift'||item.kind!=='task'||!UUID.test(item.itemId))
+    if(uid!==owner||item?.source!=='gift'||item.kind!=='task'||!UUID.test(item.itemId)||item.id!=='gift:'+item.itemId||typeof done!=='boolean')
       throw Error('Geschenkeaufgabe muss zuerst neu geladen werden.');
     const row=known.get(item.itemId);
     if(!row||row.user_id!==uid||!['open','in_progress','done'].includes(row.status)||
@@ -51,7 +51,7 @@ export function createGiftTasksConnect(client){
       .is('archived_at',null).eq('status',row.status)
       .select('id,user_id,status,updated_at');
     if(error)throw Error('Geschenkeaufgabe konnte nicht gespeichert werden: '+error.message);
-    if(!Array.isArray(data)||data.length!==1)throw Error('Konflikt: Geschenkeaufgabe wurde bereits geändert. Bitte neu laden.');
+    if(!Array.isArray(data)||data.length!==1||data[0]?.id!==row.id||data[0]?.user_id!==uid||data[0]?.status!==next||!data[0]?.updated_at)throw Error('Konflikt: Geschenkeaufgabe wurde bereits geändert. Bitte neu laden.');
     if(await verified()!==uid)throw Error('Konto während des Speicherns gewechselt.');
     return load();
   }

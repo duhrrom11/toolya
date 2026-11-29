@@ -1,10 +1,16 @@
 name: Toolya platform and mascot release
 on:
+  workflow_call:
   push:
     branches: [main]
-  pull_request:
+    paths: [".github/workflows/mascot-release.yml","tests/platform/**","tests/mascot/**","tests/security/**","shared/toolya/**","assets/**","tools/**","dashboard/**","supabase/**","index.html","en/**","scripts/verify-b3-release.cjs","package*.json"]
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: mascot-release-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   platform:
     runs-on: ubuntu-24.04
@@ -15,13 +21,21 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '22', cache: npm}
       - run: npm ci
-      - run: node --test tests/mascot/*.test.mjs tests/platform/*.test.mjs tests/amazon/*.test.mjs
-      - run: node tests/platform/home-auth.cjs
-      - run: node tests/platform/connect-two-devices.cjs
-      - run: node tests/platform/browser.cjs
-      - run: node tests/platform/wishlist-finder-browser.cjs
-      - run: node tests/platform/design-foundation.cjs
-      - run: node tests/security/estate-handover-design.cjs
+      - run: node --test tests/mascot/*.test.mjs tests/platform/*.test.mjs
+      - if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
+        run: node tests/platform/home-auth.cjs
+      - if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
+        run: node tests/platform/connect-two-devices.cjs
+      - if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
+        run: node tests/platform/browser.cjs
+      - if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
+        run: node tests/platform/wishlist-finder-browser.cjs
+      - if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
+        run: node tests/platform/design-foundation.cjs
+      - if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
+        run: node tests/security/estate-handover-design.cjs
+      - name: Validate B3 release inventory before publishing
+        run: node scripts/verify-b3-release.cjs --check-local
       - name: Verify public B3 delivery after Pages release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: node scripts/verify-b3-release.cjs
@@ -55,7 +69,8 @@ jobs:
       - run: node tests/security/estate-mail-v2.test.cjs
       - run: node tests/security/estate-release-v2.test.cjs
       - run: node tests/security/wg-save-permissions.test.cjs
-      - run: node tests/security/estate-browser-v2.cjs
+      - if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
+        run: node tests/security/estate-browser-v2.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

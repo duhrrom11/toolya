@@ -1,0 +1,24 @@
+name: SEO quality
+on:
+  workflow_call:
+  push:
+    branches: [main]
+    paths: ["**/*.html","**/*.xml","**/*.json","robots.txt","CNAME","scripts/seo-check.cjs","shared/toolya/**","assets/**",".github/workflows/seo-quality.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: seo-quality-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  seo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node scripts/seo-check.cjs

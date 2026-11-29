@@ -22,7 +22,7 @@
     <!-- html5-qrcode für den Live-Kamera-Scanner -->
     <!-- jsPDF für den PDF-Report & QR-Etiketten-Export -->
     <!-- Supabase JS Client -->
-    <script src="../../assets/vendor/supabase-2.57.0.js"></script>
+    <script src="../../assets/vendor/supabase-2.119.2.js"></script><script src="../../shared/toolya/supabase-client.js"></script>
 <script src="../../shared/toolya/auth-page-gate.js"></script>
 <script src="../../shared/toolya/cloud-page-status.js"></script>
     <link rel="stylesheet" href="../../assets/helferlein-b3.css">
@@ -78,12 +78,12 @@
     <script src="../../assets/helferlein-accessibility.js?v=20261112-3" defer></script>
 <script defer src="../../assets/helferlein-dialogs.js"></script>
 <link rel="stylesheet" href="../../assets/helferlein-unified-settings.css"><script defer src="../../assets/helferlein-unified-settings.js"></script><link rel="stylesheet" href="../../shared/toolya/alpha.css?v=20261115-alpha">
-<script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js"></script></head>
+<script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js"></script><link rel="stylesheet" href="/shared/toolya/i18n/tool-entry.css"><script src="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js"></script><script type="module" src="/shared/toolya/i18n/tool-entry.mjs"></script></head>
 <body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
   <section class="toolya-auth-status" aria-labelledby="toolya-auth-title">
     <p id="toolya-auth-title"><strong>Umzugskisten</strong></p>
     <p role="status">
-      <span class="toolya-auth-loading">Wir prüfen deine Anmeldung …</span>
+      <span class="toolya-auth-loading" data-tool-en="Checking your sign-in…">Wir prüfen deine Anmeldung …</span>
       <span class="toolya-auth-error">Deine Anmeldung konnte gerade nicht geprüft werden. Prüfe deine Internetverbindung und versuche es erneut.</span>
     </p>
     <button class="toolya-auth-error" id="toolya-auth-retry" type="button">Erneut versuchen</button>
@@ -97,34 +97,34 @@
     <a class="b3-brand" href="../../index.html" aria-label="Toolya Startseite"><span class="b3-brand-mark" aria-hidden="true">✳</span> Toolya</a>
     <span class="b3-tool-icon" aria-hidden="true">📦</span>
     <div class="b3-tool-title">
-      <h1>Umzugskisten und Inventarliste</h1>
+      <h1 data-tool-en="Moving boxes and inventory">Umzugskisten und Inventarliste</h1>
       <p>Erfasse Umzugskisten mit Standort und Inhalt und finde deine Sachen über die Suche oder per QR-Code wieder.</p>
-      <p><a href="/umzugskisten/" class="underline">Schritt-für-Schritt-Anleitung für Umzugskisten</a></p>
+      <p><a href="/umzugskisten/" class="underline" data-tool-en="Step-by-step guide to moving boxes">Schritt-für-Schritt-Anleitung für Umzugskisten</a></p>
     </div>
-    <button type="button" id="settingsBtn" class="b3-settings-trigger" aria-label="Einstellungen öffnen" title="Einstellungen" onclick="openSettings()">⚙</button>
+    <button type="button" id="settingsBtn" class="b3-settings-trigger" aria-label="Einstellungen öffnen" title="Einstellungen" onclick="openSettings()" data-tool-en-aria-label="Open settings">⚙</button>
   </div>
 </header>
 
     <!-- Main Content -->
     <main id="main-content" tabindex="-1" class="flex-grow container mx-auto p-4 max-w-5xl space-y-6">
         
-        <nav id="mv-journey" hidden aria-label="Umzugskisten: Bereich und Umzugsphase wählen"></nav>
-        <section id="toolya-moving-planner" hidden aria-label="Umzugsplanung"></section>
-        <section id="toolya-moving-transport" hidden aria-label="Transport und Helfer"></section>
+        <nav id="mv-journey" hidden aria-label="Umzugskisten: Bereich und Umzugsphase wählen" data-tool-en-aria-label="Moving boxes: choose an area and moving stage"></nav>
+        <section id="toolya-moving-planner" hidden aria-label="Umzugsplanung" data-tool-en-aria-label="Moving planner"></section>
+        <section id="toolya-moving-transport" hidden aria-label="Transport und Helfer" data-tool-en-aria-label="Transport and helpers"></section>
 
         <!-- Dashboard Statistiken -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4" data-b3-panel="stats" id="b3-stats">
             <div class="bg-white p-4 rounded-2xl shadow-sm border flex items-center space-x-4">
                 <div class="p-3 bg-amber-50 text-amber-700 rounded-xl font-bold">📦</div>
-                <div><p class="text-xs text-gray-500">Erfasste Kisten</p><h3 id="statBoxes" class="text-lg font-bold">0</h3></div>
+                <div><p class="text-xs text-gray-500" data-tool-en="Recorded boxes">Erfasste Kisten</p><h3 id="statBoxes" class="text-lg font-bold">0</h3></div>
             </div>
             <div class="bg-white p-4 rounded-2xl shadow-sm border flex items-center space-x-4">
                 <div class="p-3 bg-blue-50 text-blue-600 rounded-xl font-bold">📍</div>
-                <div><p class="text-xs text-gray-500">Standorte</p><h3 id="statLocs" class="text-lg font-bold">0</h3></div>
+                <div><p class="text-xs text-gray-500" data-tool-en="Locations">Standorte</p><h3 id="statLocs" class="text-lg font-bold">0</h3></div>
             </div>
             <div class="bg-white p-4 rounded-2xl shadow-sm border flex items-center space-x-4">
                 <div class="p-3 bg-green-50 text-green-600 rounded-xl font-bold">💰</div>
-                <div><p class="text-xs text-gray-500">Gesamtwert Inventar</p><h3 id="statValue" class="text-lg font-bold">0,00 €</h3></div>
+                <div><p class="text-xs text-gray-500" data-tool-en="Total inventory value">Gesamtwert Inventar</p><h3 id="statValue" class="text-lg font-bold">0,00 €</h3></div>
             </div>
         </div>
 
@@ -152,19 +152,26 @@
                         <option value="🚪">🚪 Keller</option>
                         <option value="🏡">🏡 Dachboden</option>
                         <option value="🚗">🚗 Garage</option>
-                        <option value="🏢">🏢 Büro</option>
+                        <option value="🏢" data-tool-en="🏢 Office">🏢 Büro</option>
                         <option value="⛺">⛺ Schuppen</option>
                     </select></label>
-                    <label class="helferlein-field" for="locName"><span class="helferlein-field-label">Standort Name</span><input type="text" id="locName" placeholder="Standort Name" class="w-full p-3 border rounded-xl text-sm" aria-label="Standort Name"></label>
+                    <label class="helferlein-field" for="locName"><span class="helferlein-field-label">Standort Name</span><input type="text" id="locName" placeholder="Standort Name" class="w-full p-3 border rounded-xl text-sm" aria-label="Standort Name" data-tool-en-placeholder="Location name"></label>
                 </div>
                 <button onclick="saveLocation()" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-medium py-2.5 rounded-xl text-sm b3-action">Standort speichern</button>
             </div>
 
             <!-- Kiste hinzufügen -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
-                <h2 class="text-lg font-bold">📦 Kiste hinzufügen</h2>
+                <h2 class="text-lg font-bold" data-tool-en="📦 Add box">📦 Kiste hinzufügen</h2>
+                <div id="movingDraftNotice" hidden class="p-2 border rounded-xl">
+                    <p id="movingDraftText" role="status"></p>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" id="movingDraftRestore" class="b3-action b3-outline" data-tool-en="Restore draft">Entwurf übernehmen</button>
+                        <button type="button" id="movingDraftDiscard" class="b3-action b3-outline" data-tool-en="Discard draft">Entwurf verwerfen</button>
+                    </div>
+                </div>
                 <label class="helferlein-field" for="boxLocationSelect"><span class="helferlein-field-label">Standort der Kiste</span><select id="boxLocationSelect" class="w-full p-3 border rounded-xl text-sm bg-white" aria-label="Standort der Kiste">
-                    <option value="">-- Standort wählen --</option>
+                    <option value="" data-tool-en="-- Select location --">-- Standort wählen --</option>
                 </select></label>
                 <div class="grid grid-cols-2 gap-2">
                     <label class="helferlein-field" for="boxName"><span class="helferlein-field-label">Kisten-Name</span><input type="text" id="boxName" placeholder="Kisten-Name (z.B. Karton #3)" class="p-3 border rounded-xl text-sm" aria-label="Kisten-Name (z.B. Karton #3)"></label>
@@ -184,9 +191,33 @@
                         <option value="Wertvoll">💎 Wertvoll</option>
                         <option value="Saison">❄️ Saison / Deko</option>
                     </select></label>
-                    <label class="helferlein-field" for="boxPhotoInput"><span class="helferlein-field-label">Foto der Kiste auswählen</span><input type="file" id="boxPhotoInput" accept="image/*" capture="environment" class="text-xs p-2 border rounded-xl file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700" aria-label="Foto der Kiste auswählen"></label>
+                    <label class="helferlein-field" for="boxPhotoInput"><span class="helferlein-field-label" data-tool-en="Choose box photo">Foto der Kiste auswählen</span><input type="file" id="boxPhotoInput" accept="image/*" capture="environment" class="text-xs p-2 border rounded-xl file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700" aria-label="Foto der Kiste auswählen" data-tool-en-aria-label="Choose box photo"></label>
+                    <img id="movingPhotoPreview" hidden class="max-h-40 rounded-xl" alt="Vorschau des Kistenfotos" data-tool-en-alt="Box photo preview">
                 </div>
+                <details>
+                    <summary data-tool-en="Packing options">Packoptionen</summary>
+                    <label><input type="checkbox" id="movingNewUnboxed"> <span data-tool-en="Item without a box">Gegenstand ohne Kiste</span></label>
+                </details>
                 <button onclick="saveBox()" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-medium py-2.5 rounded-xl text-sm shadow-sm b3-action">Kiste speichern & QR-Code</button>
+                <details class="space-y-2">
+                    <summary data-tool-en="Create several boxes">Mehrere Kisten anlegen</summary>
+                    <label for="boxBatchPrefix" data-tool-en="Name prefix">Namenspräfix</label>
+                    <input id="boxBatchPrefix" class="w-full p-2 border rounded-xl" maxlength="70">
+                    <label for="boxBatchCount" data-tool-en="Number of boxes (2 to 50)">Anzahl (2 bis 50)</label>
+                    <input id="boxBatchCount" class="w-full p-2 border rounded-xl" type="number" min="2" max="50" value="2">
+                    <button type="button" class="b3-action b3-outline" onclick="previewBoxBatch()" data-tool-en="Preview names">Namensvorschau</button>
+                    <output id="boxBatchPreview" class="block break-words" aria-live="polite"></output>
+                    <button type="button" id="boxBatchSave" class="b3-action b3-outline" onclick="saveBoxBatch()" disabled data-tool-en="Create boxes">Kisten anlegen</button>
+                </details>
+                <details class="space-y-2" id="boxCsvDetails">
+                    <summary data-tool-en="Import a CSV list">CSV-Kistenliste einlesen</summary>
+                    <p><a id="boxCsvTemplate" href="/umzugskisten/kistenliste.csv" download data-tool-en="Download CSV template">CSV-Vorlage herunterladen</a></p>
+                    <label for="boxCsvFile" data-tool-en="Choose a CSV file">CSV-Datei auswählen</label>
+                    <input type="file" id="boxCsvFile" accept=".csv,text/csv" class="block w-full">
+                    <p id="boxCsvStatus" role="status"></p>
+                    <ul id="boxCsvRows" class="space-y-1 max-h-52 overflow-auto break-words"></ul>
+                    <button type="button" id="boxCsvSave" class="b3-action b3-outline" disabled data-tool-en="Add valid rows">Gültige Zeilen hinzufügen</button>
+                </details>
             </div>
         </div>
 
@@ -196,7 +227,7 @@
                 <h3 class="font-bold text-lg">🗄️ Kisten und Inhalte finden</h3>
                 <div class="flex flex-wrap gap-2 w-full md:w-auto b3-moving-filters">
                     <label class="helferlein-field" for="tagFilter"><span class="helferlein-field-label">Inventar nach Kennzeichnung filtern</span><select id="tagFilter" onchange="renderInventory()" class="p-2 border rounded-xl text-sm bg-white" aria-label="Inventar nach Kennzeichnung filtern">
-                        <option value="">Alle Tags</option>
+                        <option value="" data-tool-en="All tags">Alle Tags</option>
                         <option value="Standard">Standard</option>
                         <option value="Zerbrechlich">Zerbrechlich</option>
                         <option value="Wertvoll">Wertvoll</option>
@@ -204,12 +235,33 @@
                     </select></label>
                     <label class="helferlein-field" for="sortFilter"><span class="helferlein-field-label">Inventar sortieren</span><select id="sortFilter" onchange="renderInventory()" class="p-2 border rounded-xl text-sm bg-white" aria-label="Inventar sortieren">
                         <option value="name">Sortierung: Name</option>
-                        <option value="value-desc">Höchster Wert zuerst</option>
+                        <option value="value-desc" data-tool-en="Highest value first">Höchster Wert zuerst</option>
                         <option value="value-asc">Geringster Wert zuerst</option>
                     </select></label>
-                    <label class="helferlein-field" for="searchBox"><span class="helferlein-field-label">🔍 Suchen (Kiste, Artikel, Barcode)...</span><input type="text" id="searchBox" oninput="renderInventory()" placeholder="🔍 Suchen (Kiste, Artikel, Barcode)..." class="p-2 border rounded-xl text-sm flex-grow md:w-56" aria-label="🔍 Suchen (Kiste, Artikel, Barcode)..."></label>
+                    <label class="helferlein-field" for="searchBox"><span class="helferlein-field-label">🔍 Suchen (Kiste, Artikel, Barcode)...</span><input type="text" id="searchBox" oninput="renderInventory()" placeholder="🔍 Suchen (Kiste, Artikel, Barcode)..." class="p-2 border rounded-xl text-sm flex-grow md:w-56" aria-label="🔍 Suchen (Kiste, Artikel, Barcode)..." data-tool-en-placeholder="🔍 Search (box, item, barcode)…" data-tool-en-aria-label="🔍 Search (box, item, barcode)…"></label>
                 </div>
             </div>
+            <details class="space-y-2">
+                <summary data-tool-en="More filters">Weitere Filter</summary>
+                <label for="movingDispositionFilter" data-tool-en="Filter by destination">Nach Verbleib filtern</label>
+                <select id="movingDispositionFilter" class="block w-full p-2 border rounded-xl" onchange="renderInventory()">
+                    <option value="" data-tool-en="All destinations">Alle Ziele</option>
+                    <option value="home" data-tool-en="New home">Neue Wohnung</option>
+                    <option value="storage" data-tool-en="Storage">Lager</option>
+                    <option value="donation" data-tool-en="Donation">Spende</option>
+                    <option value="pickup" data-tool-en="Pickup">Abholung</option>
+                </select>
+            </details>
+            <details id="movingBulkPanel" class="space-y-2">
+                <summary data-tool-en="Move boxes into storage">Kisten ins Lager verschieben</summary>
+                <fieldset class="max-h-40 overflow-auto">
+                    <legend data-tool-en="Select boxes">Kisten auswählen</legend>
+                    <div id="movingBulkBoxes"></div>
+                </fieldset>
+                <label for="movingBulkLocation" data-tool-en="New storage location">Neuer Lagerort</label>
+                <select id="movingBulkLocation" class="block w-full p-2 border rounded-xl"></select>
+                <button type="button" id="movingBulkSave" disabled class="b3-action b3-outline" data-tool-en="Move selected boxes">Ausgewählte Kisten verschieben</button>
+            </details>
             <div id="inventoryContainer" class="space-y-4">
                 <p class="text-sm text-gray-400 text-center py-4">Noch keine Standorte oder Kisten erfasst.</p>
             </div>
@@ -237,18 +289,74 @@
                 <div><label for="editBoxExpiry" class="block text-xs font-semibold text-gray-600 mb-1">Ablauf:</label><input type="date" id="editBoxExpiry" class="w-full p-3 border rounded-xl text-sm bg-white"></div>
             </div>
 
-            <div><label for="editBoxLentTo" class="block text-xs font-semibold text-gray-600 mb-1">Ausgeliehen an (leer = im Regal):</label><input type="text" id="editBoxLentTo" placeholder="z.B. Max" class="w-full p-3 border rounded-xl text-sm"></div>
+            <div><label for="editBoxLentTo" class="block text-xs font-semibold text-gray-600 mb-1">Ausgeliehen an (leer = im Regal):</label><input type="text" id="editBoxLentTo" placeholder="z.B. Max" class="w-full p-3 border rounded-xl text-sm" data-tool-en-placeholder="e.g. Alex"></div>
 
             <div class="border-t pt-3 space-y-2">
                 <label class="block text-xs font-bold text-gray-700">🔎 Unterartikel in dieser Kiste:</label>
                 <div id="subItemsContainer" class="space-y-2 max-h-36 overflow-y-auto pr-1"></div>
                 <div class="flex gap-2 pt-1 b3-moving-subitem-form">
-                    <input type="text" id="newSubItemName" placeholder="Artikel-Name (z.B. Bohrhammer)" class="p-2 border rounded-xl text-xs flex-grow">
-                    <input type="text" id="newSubItemVal" placeholder="Wert €" class="p-2 border rounded-xl text-xs w-20">
+                    <input type="text" id="newSubItemName" placeholder="Artikel-Name (z.B. Bohrhammer)" class="p-2 border rounded-xl text-xs flex-grow" data-tool-en-placeholder="Item name (e.g. hammer drill)">
+                    <input type="text" id="newSubItemVal" placeholder="Wert €" class="p-2 border rounded-xl text-xs w-20" data-tool-en-placeholder="Value in €">
+                    <input type="number" id="newSubItemQuantity" min="1" max="999" value="1" class="p-2 border rounded-xl text-xs w-16" aria-label="Menge" data-tool-en-aria-label="Quantity">
                     <button onclick="addSubItem()" class="px-3 py-2 bg-gray-800 text-white rounded-xl text-xs font-bold b3-action">+ Hinzufügen</button>
                 </div>
             </div>
 
+            <details class="space-y-2">
+                <summary data-tool-en="Enter multiple items">Mehrere Gegenstände eingeben</summary>
+                <label for="boxItemsBatch" data-tool-en="One item per line or separated by commas">Ein Gegenstand pro Zeile oder mit Komma trennen</label>
+                <textarea id="boxItemsBatch" class="w-full p-2 border rounded-xl" rows="3" maxlength="4000"></textarea>
+                <button type="button" class="b3-action b3-outline" onclick="previewBoxItems()" data-tool-en="Preview items">Gegenstände ansehen</button>
+                <output id="boxItemsPreview" class="block whitespace-pre-line break-words" aria-live="polite"></output>
+                <button type="button" id="boxItemsApply" class="b3-action b3-outline" onclick="applyBoxItems()" disabled data-tool-en="Add items to this box">Gegenstände übernehmen</button>
+            </details>
+
+            <details id="movingBoxDetails" class="space-y-2">
+                <summary data-tool-en="Placement and borrowed boxes">Abstellort und Leihkartons</summary>
+                <label for="movingEditPlacement" data-tool-en="Where is the box now?">Wo steht die Kiste gerade?</label>
+                <input id="movingEditPlacement" maxlength="120" class="block w-full p-2 border rounded-xl">
+                <label for="movingEditRental" data-tool-en="Borrowed box">Leihkarton</label>
+                <select id="movingEditRental" class="block w-full p-2 border rounded-xl">
+                    <option value="" data-tool-en="Own box">Eigene Kiste</option>
+                    <option value="borrowed" data-tool-en="Borrowed">Ausgeliehen</option>
+                    <option value="empty" data-tool-en="Empty">Leer</option>
+                    <option value="returned" data-tool-en="Returned">Zurückgegeben</option>
+                </select>
+            </details>
+            <details id="movingPackingDetails" class="space-y-2">
+                <summary data-tool-en="Packing options">Packoptionen</summary>
+                <label><input type="checkbox" id="movingEditUnboxed"> <span data-tool-en="Item without a box">Gegenstand ohne Kiste</span></label>
+                <label for="movingEditDisposition" data-tool-en="Where does it go?">Wohin kommt es?</label>
+                <select id="movingEditDisposition" class="block w-full p-2 border rounded-xl">
+                    <option value="" data-tool-en="Unspecified">Keine Angabe</option>
+                    <option value="home" data-tool-en="New home">Neue Wohnung</option>
+                    <option value="storage" data-tool-en="Storage">Lager</option>
+                    <option value="donation" data-tool-en="Donation">Spende</option>
+                    <option value="pickup" data-tool-en="Pickup">Abholung</option>
+                </select>
+                <label><input id="movingEditPersonal" type="checkbox"> <span data-tool-en="Keep with me (private)">Bleibt bei mir (privat)</span></label>
+                <label for="movingEditGroup" data-tool-en="Name of the set (optional)">Name des Sets (optional)</label>
+                <input id="movingEditGroup" maxlength="80" class="block w-full p-2 border rounded-xl">
+                <label for="movingEditPart" data-tool-en="Part number">Nummer des Teils</label>
+                <input id="movingEditPart" type="number" min="1" max="99" class="block w-full p-2 border rounded-xl">
+                <label for="movingEditTotal" data-tool-en="Total pieces">Teile insgesamt</label>
+                <input id="movingEditTotal" type="number" min="2" max="99" class="block w-full p-2 border rounded-xl">
+            </details>
+            <details id="movingAccessories" class="space-y-2">
+                <summary data-tool-en="Link accessories">Zubehör zuordnen</summary>
+                <p data-tool-en="Link an item in this box to its furniture or equipment entry.">Verknüpfe einen Gegenstand aus dieser Kiste mit dem passenden Möbel oder Gerät.</p>
+                <div id="movingAccessoryItems" class="space-y-2 max-h-48 overflow-auto"></div>
+            </details>
+            <details id="movingRepackPanel" class="space-y-2">
+                <summary data-tool-en="Move contents to another box">In andere Kiste umpacken</summary>
+                <label for="movingRepackTarget" data-tool-en="Target box">Zielkiste</label>
+                <select id="movingRepackTarget" class="block w-full p-2 border rounded-xl"></select>
+                <fieldset class="max-h-32 overflow-auto">
+                    <legend data-tool-en="Items to move">Gegenstände zum Umpacken</legend>
+                    <div id="movingRepackItems"></div>
+                </fieldset>
+                <p id="movingRepackSummary" role="status"></p>
+            </details>
             <div class="flex flex-wrap justify-end gap-2 pt-3 border-t b3-dialog-actions">
                 <button onclick="closeEditBoxModal()" class="px-4 py-2 bg-gray-100 rounded-xl text-sm b3-action b3-outline">Abbrechen</button>
                 <button onclick="updateBox()" class="px-5 py-2 bg-amber-600 text-white rounded-xl text-sm font-bold b3-action">Speichern</button>
@@ -256,37 +364,94 @@
         </div>
     </div>
 
+    <dialog id="movingBatchScan" class="rounded-2xl p-5 max-w-lg w-full" aria-labelledby="movingBatchScanTitle">
+        <h2 id="movingBatchScanTitle" class="font-bold text-lg" data-tool-en="Scan several boxes">Mehrere Kisten scannen</h2>
+        <label for="movingScanTrip" data-tool-en="Trip">Fahrt</label>
+        <select id="movingScanTrip" class="block w-full p-2 border rounded-xl"></select>
+        <label for="movingScanTarget" data-tool-en="Set status to">Status setzen auf</label>
+        <select id="movingScanTarget" class="block w-full p-2 border rounded-xl">
+            <option value="loaded" data-tool-en="Loaded">Verladen</option>
+            <option value="arrived" data-tool-en="Arrived">Angekommen</option>
+        </select>
+        <button type="button" data-camera-start class="b3-action b3-outline" data-tool-en="Open camera">Kamera öffnen</button>
+        <video autoplay muted playsinline class="block w-full max-h-56"></video>
+        <label for="movingScanManual" data-tool-en="QR link or box ID">QR-Link oder Kisten-ID</label>
+        <input id="movingScanManual" type="text" class="block w-full p-2 border rounded-xl">
+        <button type="button" data-manual-submit class="b3-action b3-outline" data-tool-en="Record box">Kiste erfassen</button>
+        <output class="block break-words" aria-live="polite"></output>
+        <form method="dialog"><button type="submit" class="b3-action b3-outline" data-tool-en="Close scanner">Scanner schließen</button></form>
+    </dialog>
+
+    <dialog id="movingPrintDialog" class="rounded-2xl p-5 max-w-lg w-full" aria-labelledby="movingPrintTitle">
+        <h2 id="movingPrintTitle" class="font-bold text-lg" data-tool-en="Print moving documents">Umzugsunterlagen drucken</h2>
+        <label for="movingPrintKind" data-tool-en="Document">Dokument</label>
+        <select id="movingPrintKind" class="block w-full p-2 border rounded-xl">
+            <option value="labels" data-tool-en="QR labels">QR-Etiketten</option>
+            <option value="handover" data-tool-en="Handover checklist">Übergabeliste</option>
+            <option value="signs" data-tool-en="Room signs">Türschilder</option>
+        </select>
+        <div id="movingPrintLayoutFields">
+            <label for="movingPrintGrid" data-tool-en="A4 layout">A4-Raster</label>
+            <select id="movingPrintGrid" class="p-2 border rounded-xl">
+                <option value="2x4">2 × 4</option><option value="2x5">2 × 5</option><option value="3x6">3 × 6</option>
+            </select>
+            <label for="movingPrintSkip" data-tool-en="Skip used slots on the first sheet">Benutzte Felder auf dem ersten Bogen überspringen</label>
+            <input type="number" id="movingPrintSkip" min="0" max="7" value="0" class="p-2 border rounded-xl">
+            <label class="block"><input id="movingPrintPrivate" type="checkbox"> <span data-tool-en="Print private contents and values">Private Inhalte und Werte drucken</span></label>
+        </div>
+        <div id="movingPrintBoxFields">
+            <button type="button" id="movingPrintSelectAll" class="b3-action b3-outline" data-tool-en="Select all boxes">Alle Kisten auswählen</button>
+            <fieldset class="max-h-40 overflow-auto">
+                <legend data-tool-en="Boxes to print">Kisten zum Drucken</legend>
+                <div id="movingPrintChoice"></div>
+            </fieldset>
+        </div>
+        <div id="movingHandoverFilters" hidden class="space-y-2">
+            <label for="movingPrintRoom" data-tool-en="Destination room">Zielraum</label>
+            <select id="movingPrintRoom" class="block w-full p-2 border rounded-xl"></select>
+            <label for="movingPrintTrip" data-tool-en="Trip">Fahrt</label>
+            <select id="movingPrintTrip" class="block w-full p-2 border rounded-xl"></select>
+        </div>
+        <p id="movingPrintPreview" class="my-2 break-words" role="status"></p>
+        <ol id="movingPrintGridPreview" class="moving-label-grid" aria-label="A4-Vorschau" data-tool-en-aria-label="A4 preview"></ol>
+
+        <div class="flex flex-wrap gap-2">
+            <form method="dialog"><button type="submit" class="b3-action b3-outline" data-tool-en="Close">Schließen</button></form>
+            <button type="button" id="movingPrintSave" class="b3-action b3-outline" data-tool-en="Download PDF">PDF herunterladen</button>
+        </div>
+    </dialog>
+
     <!-- MODAL: QR Code anzeigen & Deep-Link -->
-    <div id="qrModal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 hidden z-50" onclick="closeQrModal()">
+    <div id="qrModal" hidden class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 hidden z-50" onclick="closeQrModal()">
         <div class="bg-white p-6 rounded-2xl text-center space-y-3 shadow-2xl" onclick="event.stopPropagation()">
             <h3 id="qrModalTitle" class="font-bold text-lg">QR-Code</h3>
             <div id="qrcode" class="flex justify-center p-2 bg-white border rounded-xl"></div>
             <p id="qrLinkInfo" class="text-[11px] text-indigo-600 font-mono break-all"></p>
-            <p class="text-xs text-gray-500">Drucke diesen Code aus. Beim Scannen öffnet sich die Kiste direkt in der App!</p>
+            <p class="text-xs text-gray-500" data-tool-en="Print this code. Scanning it opens the box directly in the app.">Drucke diesen Code aus. Beim Scannen öffnet sich die Kiste direkt in der App!</p>
+            <button type="button" id="printSingleMovingBox" class="b3-action b3-outline" data-tool-en="Print this label">Dieses Etikett drucken</button>
             <button onclick="closeQrModal()" class="px-4 py-2 bg-gray-200 rounded-xl text-xs font-semibold b3-action b3-outline">Schließen</button>
         </div>
     </div>
 
     <!-- MODAL: Live QR & Barcode Scanner -->
-    <div id="scannerModal" class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center p-4 hidden z-50">
+    <div id="scannerModal" hidden class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center p-4 hidden z-50">
         <div class="bg-white p-6 rounded-2xl max-w-md w-full shadow-2xl space-y-4 text-center">
             <h3 class="font-bold text-lg">🔍 Live Scanner</h3>
             <div id="reader" class="w-full rounded-xl overflow-hidden border"></div>
             <div id="scanResult" class="text-xs font-semibold text-amber-700 bg-amber-50 p-2 rounded-xl hidden"></div>
-            <button onclick="closeScannerModal()" class="px-5 py-2 bg-gray-200 hover:bg-gray-300 rounded-xl text-xs font-semibold b3-action b3-outline">Scanner schließen</button>
+            <button onclick="closeScannerModal()" class="px-5 py-2 bg-gray-200 hover:bg-gray-300 rounded-xl text-xs font-semibold b3-action b3-outline" data-tool-en="Close scanner">Scanner schließen</button>
         </div>
     </div>
 
     <!-- MODAL: Foto Zoom -->
     <dialog id="imageModal" class="b3-photo-dialog" aria-label="Bildvorschau" onclick="if (event.target === this) closeImageModal()">
         <div class="b3-photo-panel">
-            <img id="zoomedImage" src="" alt="Vergrößertes Foto der Umzugskiste" class="max-h-[85vh] max-w-full rounded-lg bg-white p-2 object-contain">
+            <img id="zoomedImage" src="" alt="Vergrößertes Foto der Umzugskiste" class="max-h-[85vh] max-w-full rounded-lg bg-white p-2 object-contain" data-tool-en-alt="Enlarged moving box photo">
             <button type="button" class="b3-action b3-outline" onclick="closeImageModal()" autofocus>Schließen</button>
         </div>
     </dialog>
 
     <!-- Unsichtbares Element zur temporären QR-Generierung für den PDF-Export -->
-    <div id="hiddenQrContainer" class="hidden"></div>
 
     <!-- Einstellungs-Modal mit Supabase Auth -->
     <div id="settingsModal" class="b3-tool-dialog fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
@@ -351,19 +516,19 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 pt-1">
                     <div class="bg-amber-800/50 p-2.5 rounded-xl border border-amber-600/30">
                         <span class="font-bold text-amber-200 block mb-0.5">Standort anlegen</span>
-                        Erstelle Ablageorte (wähle direkt ein passendes Icon wie Keller oder Garage).
+                        <span data-tool-en="Add storage locations and choose an icon for each, such as a basement or garage.">Erstelle Ablageorte (wähle direkt ein passendes Icon wie Keller oder Garage).</span>
                     </div>
                     <div class="bg-amber-800/50 p-2.5 rounded-xl border border-amber-600/30">
                         <span class="font-bold text-amber-200 block mb-0.5">2. Kiste & Artikel</span>
-                        Füge Kisten hinzu und erfasse bei Bedarf feine <b>Unterartikel</b> mit Einzelwerten.
+                        <span data-tool-en="Add boxes and, if needed, list their">Füge Kisten hinzu und erfasse bei Bedarf feine</span> <b data-tool-en="individual items">Unterartikel</b> <span data-tool-en="with a value for each.">mit Einzelwerten.</span>
                     </div>
                     <div class="bg-amber-800/50 p-2.5 rounded-xl border border-amber-600/30">
-                        <span class="font-bold text-amber-200 block mb-0.5">3. QR-Code drucken</span>
-                        Drucke den QR-Code aus und klebe ihn auf die physische Kiste.
+                        <span class="font-bold text-amber-200 block mb-0.5" data-tool-en="3. Print the QR code">3. QR-Code drucken</span>
+                        <span data-tool-en="Print the QR code and stick it on the box.">Drucke den QR-Code aus und klebe ihn auf die physische Kiste.</span>
                     </div>
                     <div class="bg-amber-800/50 p-2.5 rounded-xl border border-amber-600/30">
-                        <span class="font-bold text-amber-200 block mb-0.5">4. Scanne & Finde</span>
-                        Scanne den Code mit der Handykamera (Deep-Link), um den Inhalt sofort zu öffnen!
+                        <span class="font-bold text-amber-200 block mb-0.5" data-tool-en="4. Scan and find">4. Scanne & Finde</span>
+                        <span data-tool-en="Scan the code with your phone camera to open the box contents instantly.">Scanne den Code mit der Handykamera (Deep-Link), um den Inhalt sofort zu öffnen!</span>
                     </div>
                 </div>
             </div>
@@ -381,7 +546,7 @@
         const SUPABASE_URL = "https://yheogmeaosuigyaxkwth.supabase.co";
         const SUPABASE_ANON_KEY = "sb_publishable_PK20oOPzG3AB-bd95Ji9Tg_C-MIUgyv";
 
-        window.supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        window.supabaseClient = (window.toolyaAuth ? window.toolyaAuth.get(SUPABASE_URL, SUPABASE_ANON_KEY) : supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY));
         console.log("✅ Supabase verbunden");
 
         async function registerUser() {
@@ -389,17 +554,29 @@
             const password = document.getElementById("loginPassword").value;
 
             if (!email || !password) {
-                alert("Bitte E-Mail und Passwort eingeben.");
+                alert(window.__toolyaUILocale === 'en' ? 'Please enter your email and password.' : 'Bitte E-Mail und Passwort eingeben.');
                 return;
             }
 
-            const { error } = await window.supabaseClient.auth.signUp({ email, password });
+            let data, error;
+            try {
+                ({ data, error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signUp({ email, password }));
+            } catch (err) {
+                return alert((window.__toolyaUILocale === 'en' ? 'Registration failed: ' : 'Registrierung fehlgeschlagen: ') + (err?.message || (window.__toolyaUILocale === 'en' ? 'Unknown error' : 'Unbekannter Fehler')));
+            }
             if (error) {
-                alert(error.message);
+                alert((window.__toolyaUILocale === 'en' ? 'Registration failed: ' : 'Registrierung fehlgeschlagen: ') + (error.message || (window.__toolyaUILocale === 'en' ? 'Unknown error' : 'Unbekannter Fehler')));
                 return;
             }
 
-            alert("Registrierung erfolgreich.");
+            const english = window.__toolyaUILocale === 'en';
+            if (data?.session) {
+                alert(english ? 'Signed in. Your account is ready.' : 'Angemeldet. Dein Konto ist einsatzbereit.');
+            } else {
+                alert(english
+                    ? 'Request processed. If confirmation is required, check your inbox and confirm your email address. Then sign in.'
+                    : 'Anfrage verarbeitet. Falls eine Bestätigung erforderlich ist, prüfe dein E-Mail-Postfach und bestätige die Adresse. Melde dich danach an.');
+            }
             updateUserDisplay();
             closeSettings();
         }
@@ -409,13 +586,18 @@
             const password = document.getElementById("loginPassword").value;
 
             if (!email || !password) {
-                alert("Bitte E-Mail und Passwort eingeben.");
+                alert(window.__toolyaUILocale === 'en' ? 'Please enter your email and password.' : 'Bitte E-Mail und Passwort eingeben.');
                 return;
             }
 
-            const { error } = await window.supabaseClient.auth.signInWithPassword({ email, password });
+            let error;
+            try {
+                ({ error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signInWithPassword({ email, password }));
+            } catch (err) {
+                return alert((window.__toolyaUILocale === 'en' ? 'Sign-in failed: ' : 'Anmeldung fehlgeschlagen: ') + (err?.message || (window.__toolyaUILocale === 'en' ? 'Unknown error' : 'Unbekannter Fehler')));
+            }
             if (error) {
-                alert(error.message);
+                alert((window.__toolyaUILocale === 'en' ? 'Sign-in failed: ' : 'Anmeldung fehlgeschlagen: ') + (error.message || (window.__toolyaUILocale === 'en' ? 'Unknown error' : 'Unbekannter Fehler')));
                 return;
             }
 
@@ -424,23 +606,40 @@
         }
 
         async function logoutUser() {
-            await window.supabaseClient.auth.signOut();
+            try {
+                const { error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signOut();
+                if (error) return alert((window.__toolyaUILocale === 'en' ? 'Sign-out failed: ' : 'Abmeldung fehlgeschlagen: ') + (error.message || (window.__toolyaUILocale === 'en' ? 'Unknown error' : 'Unbekannter Fehler')));
+            } catch (error) {
+                return alert((window.__toolyaUILocale === 'en' ? 'Sign-out failed: ' : 'Abmeldung fehlgeschlagen: ') + (error?.message || (window.__toolyaUILocale === 'en' ? 'Unknown error' : 'Unbekannter Fehler')));
+            }
             updateUserDisplay();
         }
 
+        let userDisplayRequest = 0;
+
         async function updateUserDisplay() {
-            const { data } = await window.supabaseClient.auth.getUser();
-            const user = data?.user;
+            const request = ++userDisplayRequest;
+            let user = null;
+            let sessionError = null;
+            try {
+                const result = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).getUser();
+                sessionError = result?.error?.name === 'AuthSessionMissingError' ? null : (result?.error ?? null);
+                user = sessionError ? null : (result?.data?.user ?? null);
+            } catch (error) {
+                sessionError = error;
+            }
+
+            if (request !== userDisplayRequest) return;
 
             const headerInfo = document.getElementById("userInfo");
             const cloudStatus = document.getElementById("cloudStatus");
 
             if (user) {
                 if (headerInfo) headerInfo.textContent = "👤 " + user.email;
-                if (cloudStatus) cloudStatus.textContent = "✅ Angemeldet – " + (user.email || "Benutzer");
+                if (cloudStatus) cloudStatus.textContent = (window.toolyaUiText?.("✅ Angemeldet – ") ?? "✅ Angemeldet – ") + (user.email || (window.toolyaUiText?.("Benutzer") ?? "Benutzer"));
             } else {
-                if (headerInfo) headerInfo.textContent = "Nicht angemeldet";
-                if (cloudStatus) cloudStatus.textContent = "Nicht angemeldet";
+                if (headerInfo) headerInfo.textContent = window.toolyaUiText?.(sessionError ? 'Status: Verbindung oder Sitzung nicht überprüfbar' : 'Nicht angemeldet') ?? (sessionError ? 'Status: Verbindung oder Sitzung nicht überprüfbar' : 'Nicht angemeldet');
+                if (cloudStatus) cloudStatus.textContent = window.toolyaUiText?.(sessionError ? 'Status: Verbindung oder Sitzung nicht überprüfbar' : 'Nicht angemeldet') ?? (sessionError ? 'Status: Verbindung oder Sitzung nicht überprüfbar' : 'Nicht angemeldet');
             }
         }
 
@@ -460,6 +659,32 @@
             }
         }
 
+        const movingInventoryTools = import('./moving-inventory.mjs');
+        const movingDraftTools = import('./moving-draft.mjs');
+        let draftTools, boxDraft = null;
+        const draftFields = ['boxLocationSelect', 'boxName', 'boxDesc', 'boxValue', 'boxBarcode', 'boxExpiry', 'boxTag'];
+        function updateBoxDraftNotice() {
+            const panel = document.getElementById('movingDraftNotice');
+            panel.hidden = !movingCloudReady || !boxDraft;
+            document.getElementById('movingDraftText').textContent = boxFormText(
+                'Kistenentwurf auf diesem Gerät. Noch nicht in der Cloud gespeichert. Fotos bitte neu auswählen.',
+                'Box draft on this device. It has not been saved to the cloud. Select photos again.');
+        }
+        function stageBoxDraft(owner) {
+            if (!draftTools || !owner || !document.getElementById('boxName').value.trim()) return null;
+            const values = Object.fromEntries(draftFields.map(id => [id, document.getElementById(id).value]));
+            const draft = { requestId: boxDraft?.requestId ?? crypto.randomUUID(), savedAt: Date.now(),
+                values, unboxed: document.getElementById('movingNewUnboxed').checked };
+            boxDraft = draft;
+            draftTools.writeBoxDraft(sessionStorage, owner, draft);
+            updateBoxDraftNotice();
+            return draft;
+        }
+
+        let movingSearchBoxes = null;
+        let movingRepackItems = null;
+        const boxFormText = (de, en) => window.__toolyaUILocale === 'en' ? en : de;
+        let addingBox = false;
         let html5QrCode = null;
         let activeSubItemsTemp = [];
 
@@ -473,7 +698,7 @@
             try { updateUserDisplay(); } catch(e){}
         });
 
-        supabaseClient.auth.onAuthStateChange((event,session) => {
+        (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).onAuthStateChange((event,session) => {
             // Invalidate immediately: a previous user's in-memory snapshot must
             // never remain usable across logout or account changes.
             if (movingCloudReady &&
@@ -485,16 +710,20 @@
             setTimeout(() => { updateUserDisplay().catch(() => {}); }, 0);
         });
 
+        function updateMovingHelpToggleLabel() {
+            const helpBox = document.getElementById('helpBox');
+            const label = document.querySelector('#helpToggleBtn span');
+            if (!helpBox || !label) return;
+            const expanded = !helpBox.classList.contains('hidden');
+            label.textContent = window.__toolyaUILocale === 'en'
+                ? (expanded ? 'Hide help and guide' : 'Show help and guide')
+                : (expanded ? 'Hilfe & Anleitung ausblenden' : 'Hilfe & Anleitung anzeigen');
+        }
         function toggleHelp() {
             const helpBox = document.getElementById('helpBox');
-            const toggleBtn = document.getElementById('helpToggleBtn');
-            if (helpBox.classList.contains('hidden')) {
-                helpBox.classList.remove('hidden');
-                toggleBtn.innerHTML = '📖 <span>Hilfe & Anleitung ausblenden</span>';
-            } else {
-                helpBox.classList.add('hidden');
-                toggleBtn.innerHTML = '📖 <span>Hilfe & Anleitung anzeigen</span>';
-            }
+            if (!helpBox) return;
+            helpBox.classList.toggle('hidden');
+            updateMovingHelpToggleLabel();
         }
 
         let movingCloudController = null;
@@ -502,7 +731,12 @@
         let movingCloudReady = false;
         function movingCloudBlock(state) {
             movingCloudReady = false;
+            if (state === 'account-changed') {
+                draftTools?.clearBoxDraft(sessionStorage, movingCloudUserId);
+                boxDraft = null;
+            }
             window.movingCloudReady=false;
+            updateBoxDraftNotice();
             document.dispatchEvent(new Event("toolya:moving-ready"));
             movingCloudController?.invalidate();
             window.toolyaCloudPageStatus(state);
@@ -511,23 +745,27 @@
             movingCloudBlock('loading');
             try {
                 const {prepareCloudTool} = await import('../../shared/toolya/cloud-tool-adapters.mjs');
-                const {data:auth,error} = await window.supabaseClient.auth.getUser();
+                const {data:auth,error} = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).getUser();
                 if (error || !auth?.user?.id || auth.user.is_anonymous)
                     throw Error('Registrierte Anmeldung erforderlich.');
                 const uid = auth.user.id;
                 const prepared = await prepareCloudTool({
                     client:window.supabaseClient,tool:'umzugskisten-inventar',storage:localStorage,
-                    confirmMigration:async()=>confirm('Vorhandene Gerätedaten in dein Toolya-Konto übernehmen? Cloud-Daten werden nicht überschrieben.'),
-                    reviewExistingCloud:async()=>confirm('Cloud- und Gerätedaten vorhanden. Cloud-Daten behalten und Gerätedaten separat sichern?'),
+                    confirmMigration:async()=>confirm(window.__toolyaUILocale === 'en' ? 'Import existing device data into your Toolya account? Cloud data will not be overwritten.' : 'Vorhandene Gerätedaten in dein Toolya-Konto übernehmen? Cloud-Daten werden nicht überschrieben.'),
+                    reviewExistingCloud:async()=>confirm(window.__toolyaUILocale === 'en' ? 'Cloud and device data both exist. Keep cloud data and back up device data separately?' : 'Cloud- und Gerätedaten vorhanden. Cloud-Daten behalten und Gerätedaten separat sichern?'),
                     exportBackup:async data=>{
                         const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
                         const url=URL.createObjectURL(blob),a=document.createElement('a');
-                        a.href=url;a.download='toolya-umzugskisten-vor-cloud.json';a.click();
+                        a.href=url;a.download=window.__toolyaUILocale === 'en' ? 'toolya-moving-boxes-before-cloud.json' : 'toolya-umzugskisten-vor-cloud.json';a.click();
                         setTimeout(()=>URL.revokeObjectURL(url),60000);
-                        return confirm('Bitte bestätigen, dass die Sicherung tatsächlich heruntergeladen wurde.');
+                        return confirm(window.__toolyaUILocale === 'en' ? 'Please confirm that the backup was downloaded successfully.' : 'Bitte bestätigen, dass die Sicherung tatsächlich heruntergeladen wurde.');
                     }
                 });
-                const {data:again,error:againError}=await window.supabaseClient.auth.getUser();
+                draftTools = await movingDraftTools;
+                const inventoryTools = await movingInventoryTools;
+                movingSearchBoxes = inventoryTools.searchMovingBoxes;
+                movingRepackItems = inventoryTools.repackInventoryItems;
+                const {data:again,error:againError}=await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).getUser();
                 if (againError || again?.user?.id!==uid || again.user.is_anonymous)
                     throw Error('Konto während des Ladens gewechselt.');
                 movingCloudController=prepared.controller;
@@ -537,6 +775,12 @@
                 document.dispatchEvent(new Event("toolya:moving-ready"));
                 document.getElementById('toolya-cloud-gate')?.remove();
                 loadLocationsDropdown();
+                boxDraft = draftTools.readBoxDraft(sessionStorage, uid);
+                if (boxDraft && getData().boxes.some(box => box.addRequestId === boxDraft.requestId)) {
+                    draftTools.clearBoxDraft(sessionStorage, uid);
+                    boxDraft = null;
+                }
+                updateBoxDraftNotice();
                 checkDeepLink();
                 renderInventory();
                 await updateUserDisplay();
@@ -551,23 +795,33 @@
             return movingCloudController.snapshot();
         }
 
+        let movingSaveInProgress = false;
         async function saveData(data) {
+            if (movingSaveInProgress) return false;
             if (!movingCloudReady || !movingCloudController?.ready) {
                 movingCloudBlock('load-failed');
                 return false;
             }
+            const controller = movingCloudController;
+            const owner = movingCloudUserId;
+            const revision = controller.revision;
+            movingSaveInProgress = true;
             try {
-                const {data:auth,error}=await window.supabaseClient.auth.getUser();
-                if (error || !auth?.user?.id || auth.user.id!==movingCloudUserId || auth.user.is_anonymous)
+                const {data:auth,error}=await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).getUser();
+                if (error || !auth?.user?.id || auth.user.id!==owner || auth.user.is_anonymous ||
+                    !movingCloudReady || movingCloudController !== controller)
                     throw Error('Anmeldung nicht mehr gültig.');
-                await movingCloudController.replace(data);
-                window.toolyaNotice?.('success','In Toolya Cloud gespeichert.');
+                await controller.replace(data, { expectedRevision: revision });
+                if (!movingCloudReady || movingCloudController !== controller) return false;
+                window.toolyaNotice?.('success',window.__toolyaUILocale === 'en' ? 'Saved to Toolya Cloud.' : 'In Toolya Cloud gespeichert.');
                 document.dispatchEvent(new Event("toolya:moving-saved"));
                 return true;
             } catch(error) {
                 console.error(error);
-                movingCloudBlock('save-unconfirmed');
+                if (movingCloudController === controller) movingCloudBlock('save-unconfirmed');
                 return false;
+            } finally {
+                movingSaveInProgress = false;
             }
         }
 
@@ -582,7 +836,7 @@
         async function saveLocation() {
             const name = document.getElementById('locName').value.trim();
             const icon = document.getElementById('locIcon').value;
-            if (!name) return alert("Bitte Standort eingeben!");
+            if (!name) return alert(window.__toolyaUILocale === 'en' ? 'Please enter a location!' : 'Bitte Standort eingeben!');
             let data = getData();
             data.locations.push({ id: Date.now(), name, icon });
             if (!await saveData(data)) return;
@@ -608,10 +862,10 @@
             const current=getData();
             const moving=current.moving;
             if(moving?.assignments?.some(a=>current.boxes.some(b=>b.locId===locId&&b.id===a.boxId) && moving.projects.some(p=>p.id===a.projectId&&p.status==='active'))){
-                alert("Dieser Standort enthält Kisten aus einem aktiven Umzug. Bitte den Umzug erst abschließen.");
+                alert(window.__toolyaUILocale === 'en' ? 'This location contains boxes from an active move. Complete the move first.' : 'Dieser Standort enthält Kisten aus einem aktiven Umzug. Bitte den Umzug erst abschließen.');
                 return;
             }
-            if (!confirm("⚠️ Möchtest du diesen Standort und ALLE Kisten darin wirklich löschen?")) return;
+            if (!confirm(window.__toolyaUILocale === 'en' ? '⚠️ Really delete this location and ALL boxes inside it?' : '⚠️ Möchtest du diesen Standort und ALLE Kisten darin wirklich löschen?')) return;
             let data = getData();
             data.locations = data.locations.filter(l => l.id !== locId);
             data.boxes = data.boxes.filter(b => b.locId !== locId);
@@ -620,10 +874,51 @@
             renderInventory();
         }
 
+        function formatMovingTagLabel(tag, language = window.__toolyaUILocale) {
+            if (language !== 'en') return tag;
+            const labels = { Standard: 'Standard', Zerbrechlich: 'Fragile', Wertvoll: 'Valuable', Saison: 'Seasonal' };
+            return Object.hasOwn(labels, tag) ? labels[tag] : tag;
+        }
+        function refreshMovingSelectLabels() {
+            // Replace only visible option text, never the selected values or the form.
+            document.querySelectorAll('#boxTag option, #editBoxTag option, #tagFilter option').forEach(option => {
+                const value = option.value;
+                if (!value) {
+                    if (option.parentElement?.id === 'tagFilter')
+                        option.textContent = window.__toolyaUILocale === 'en' ? 'All tags' : 'Alle Tags';
+                    return;
+                }
+                const prefix = option.parentElement?.id === 'tagFilter' ? '' :
+                    ({ Standard: '🏷️ ', Zerbrechlich: '⚠️ ', Wertvoll: '💎 ', Saison: '❄️ ' }[value] || '');
+                const suffix = value === 'Saison' && option.parentElement?.id !== 'tagFilter'
+                    ? (window.__toolyaUILocale === 'en' ? ' / decoration' : ' / Deko') : '';
+                option.textContent = prefix + formatMovingTagLabel(value) + suffix;
+            });
+        }
+
+        function refreshMovingLocationPrompts() {
+            // Update just the placeholder: rebuilding the selects would drop
+            // unsaved location choices in the add/edit box forms.
+            for (const id of ['boxLocationSelect', 'editBoxLocSelect']) {
+                const option = document.getElementById(id)?.querySelector('option[value=""]');
+                if (option) option.textContent = window.__toolyaUILocale === 'en'
+                    ? '-- Choose location --' : '-- Standort wählen --';
+            }
+        }
+
+        function escapeInventoryText(value) {
+            return String(value ?? '')
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#39;');
+        }
+
         function loadLocationsDropdown() {
             let data = getData();
-            const html = '<option value="">-- Standort wählen --</option>' + 
-                data.locations.map(l => `<option value="${l.id}">${l.icon || '📍'} ${l.name}</option>`).join('');
+            const html = '<option value="">' + (window.__toolyaUILocale === 'en' ? '-- Choose location --' : '-- Standort wählen --') + '</option>' + 
+                data.locations.map(l => `<option value="${escapeInventoryText(l.id)}">${escapeInventoryText(l.icon || '📍')} ${escapeInventoryText(l.name)}</option>`).join('');
             document.getElementById('boxLocationSelect').innerHTML = html;
             document.getElementById('editBoxLocSelect').innerHTML = html;
         }
@@ -637,28 +932,41 @@
             const barcode = document.getElementById('boxBarcode').value.trim();
             const expiry = document.getElementById('boxExpiry').value;
             const photoInput = document.getElementById('boxPhotoInput');
+            const unboxed = movingField('movingNewUnboxed').checked;
 
-            if (!locId || !name) return alert("Bitte Standort und Kisten-Name angeben!");
+            if (!locId || !name) return alert(window.__toolyaUILocale === 'en' ? 'Please enter a location and box name!' : 'Bitte Standort und Kisten-Name angeben!');
 
-            let photo = "";
-            if (photoInput.files && photoInput.files[0]) {
-                try {
-                    photo = await new Promise((resolve,reject) => {
-                        const reader = new FileReader();
-                        reader.onload = () => resolve(reader.result);
-                        reader.onerror = () => reject(reader.error || Error('Bild konnte nicht gelesen werden.'));
-                        reader.readAsDataURL(photoInput.files[0]);
-                    });
-                } catch(error) {
-                    alert('Bild konnte nicht gelesen werden. Nichts gespeichert.');
-                    return;
+            if (addingBox) return;
+            addingBox = true;
+            const accountId = movingCloudUserId;
+            const request = movingCloudReady ? stageBoxDraft(accountId) : null;
+            try {
+                if (navigator.onLine === false) return;
+                let photo = '';
+                if (photoInput.files?.[0]) {
+                    try {
+                        photo = await (await movingInventoryTools).resizeMovingPhoto(photoInput.files[0]);
+                    } catch {
+                        alert(boxFormText('Das Foto konnte nicht geladen werden. Wähle ein anderes Bild bis 30 MB.',
+                            'Could not load the photo. Choose another image up to 30 MB.'));
+                        return;
+                    }
                 }
+                if (!movingCloudReady || accountId !== movingCloudUserId) return;
+                await storeBoxData(locId, name, desc, value, tag, barcode, expiry, '', [], photo, unboxed, request?.requestId);
+            } finally {
+                addingBox = false;
             }
-            await storeBoxData(locId, name, desc, value, tag, barcode, expiry, "", [], photo);
         }
 
-        async function storeBoxData(locId, name, desc, value, tag, barcode, expiry, lentTo, subItems, photo) {
+        async function storeBoxData(locId, name, desc, value, tag, barcode, expiry, lentTo, subItems, photo, unboxed = false, addRequestId) {
             let data = getData();
+            if (addRequestId && data.boxes.some(box => box.addRequestId === addRequestId)) {
+                draftTools.clearBoxDraft(sessionStorage, movingCloudUserId);
+                boxDraft = null;
+                updateBoxDraftNotice();
+                return;
+            }
             data.boxes.push({ 
                 id: Date.now(), 
                 locId: parseInt(locId), 
@@ -670,23 +978,377 @@
                 expiry, 
                 lentTo: lentTo || "", 
                 subItems: subItems || [],
-                photo 
+                photo,
+                ...(unboxed ? { unboxed: true } : {}),
+                ...(addRequestId ? { addRequestId } : {})
             });
             if (!await saveData(data)) return;
+            draftTools?.clearBoxDraft(sessionStorage, movingCloudUserId);
+            boxDraft = null;
+            updateBoxDraftNotice();
             document.getElementById('boxName').value = "";
             document.getElementById('boxDesc').value = "";
             document.getElementById('boxValue').value = "";
             document.getElementById('boxBarcode').value = "";
             document.getElementById('boxExpiry').value = "";
             document.getElementById('boxPhotoInput').value = "";
+            updateMovingPhotoPreview();
+            movingField('movingNewUnboxed').checked = false;
             renderInventory();
         }
 
+        const movingField = id => document.getElementById(id);
+        let movingPhotoUrl = '';
+        function updateMovingPhotoPreview() {
+            if (movingPhotoUrl) URL.revokeObjectURL(movingPhotoUrl);
+            const file = movingField('boxPhotoInput').files?.[0];
+            const preview = movingField('movingPhotoPreview');
+            movingPhotoUrl = file ? URL.createObjectURL(file) : '';
+            preview.hidden = !movingPhotoUrl;
+            if (movingPhotoUrl) preview.src = movingPhotoUrl;
+            else preview.removeAttribute('src');
+        }
+        movingField('boxPhotoInput').addEventListener('change', updateMovingPhotoPreview);
+        document.addEventListener('toolya:moving-ready', () => {
+            if (movingCloudReady) return;
+            movingField('boxPhotoInput').value = '';
+            updateMovingPhotoPreview();
+        });
+
+        window.addEventListener('offline', () => {
+            if (movingCloudReady) stageBoxDraft(movingCloudUserId);
+        });
+        for (const id of [...draftFields, 'movingNewUnboxed']) {
+            movingField(id).addEventListener('input', () => {
+                if (movingCloudReady && navigator.onLine === false) stageBoxDraft(movingCloudUserId);
+            });
+        }
+        movingField('movingDraftRestore').addEventListener('click', () => {
+            if (!movingCloudReady || !boxDraft) return;
+            for (const id of draftFields) {
+                const value = boxDraft.values[id];
+                if (typeof value === 'string') movingField(id).value = value;
+            }
+            movingField('movingNewUnboxed').checked = !!boxDraft.unboxed;
+            movingField('boxName').focus();
+        });
+        movingField('movingDraftDiscard').addEventListener('click', () => {
+            draftTools?.clearBoxDraft(sessionStorage, movingCloudUserId);
+            boxDraft = null;
+            updateBoxDraftNotice();
+        });
+        document.addEventListener('toolya:locale-change', updateBoxDraftNotice);
+
+        let boxBatchPlan = null;
+        let boxItemPlan = null;
+
+        function resetBoxBatch() {
+            boxBatchPlan = null;
+            movingField('boxBatchPreview').textContent = '';
+            movingField('boxBatchSave').disabled = true;
+        }
+
+        async function previewBoxBatch() {
+            resetBoxBatch();
+            const { planBoxNames } = await movingInventoryTools;
+            const locId = Number(movingField('boxLocationSelect').value);
+            const names = planBoxNames(getData().boxes, movingField('boxBatchPrefix').value,
+                movingField('boxBatchCount').valueAsNumber);
+            if (!getData().locations.some(location => location.id === locId) || !names.length) {
+                movingField('boxBatchPreview').textContent = boxFormText(
+                    'Wähle oben einen Standort und gib ein Namenspräfix und eine Anzahl von 2 bis 50 ein.',
+                    'Choose a location above and enter a name prefix and a quantity from 2 to 50.');
+                return;
+            }
+            boxBatchPlan = { locId, names };
+            movingField('boxBatchPreview').textContent = names.join(' · ');
+            movingField('boxBatchSave').disabled = false;
+        }
+
+        async function saveBoxBatch() {
+            if (!boxBatchPlan || addingBox || !movingCloudReady) return;
+            addingBox = true;
+            const plan = boxBatchPlan;
+            const data = getData();
+            resetBoxBatch();
+            try {
+                if (!data.locations.some(location => location.id === plan.locId) ||
+                    plan.names.some(name => data.boxes.some(box => box.name.toLowerCase() === name.toLowerCase()))) {
+                    await previewBoxBatch();
+                    return;
+                }
+                const occupied = new Set(data.boxes.map(box => box.id));
+                let id = Date.now();
+                const boxes = plan.names.map(name => {
+                    while (occupied.has(id)) id++;
+                    return { id: id++, locId: plan.locId, name, desc: '', value: 0, tag: 'Standard',
+                        barcode: '', expiry: '', lentTo: '', subItems: [], photo: '' };
+                });
+                data.boxes.push(...boxes);
+                if (!await saveData(data)) return;
+                renderInventory();
+                openEditBoxModal(boxes[0].id);
+            } finally {
+                addingBox = false;
+            }
+        }
+
+        function resetBoxItems() {
+            boxItemPlan = null;
+            movingField('boxItemsPreview').textContent = '';
+            movingField('boxItemsApply').disabled = true;
+        }
+
+        async function previewBoxItems() {
+            const { parseMovingItems } = await movingInventoryTools;
+            const names = parseMovingItems(movingField('boxItemsBatch').value);
+            if (!names.length || names.length > 50 || names.some(name => name.length > 120)) {
+                resetBoxItems();
+                movingField('boxItemsPreview').textContent = boxFormText(
+                    'Gib 1 bis 50 Gegenstände mit höchstens 120 Zeichen pro Eintrag ein.',
+                    'Enter 1 to 50 items with up to 120 characters each.');
+                return;
+            }
+            boxItemPlan = names;
+            movingField('boxItemsPreview').textContent = names.map(name => '• ' + name).join('\n');
+            movingField('boxItemsApply').disabled = false;
+        }
+
+        function applyBoxItems() {
+            if (!boxItemPlan) return;
+            activeSubItemsTemp.push(...boxItemPlan.map(name => ({ name, value: 0 })));
+            movingField('boxItemsBatch').value = '';
+            resetBoxItems();
+            renderSubItemsModal();
+        }
+
+        for (const id of ['boxBatchPrefix', 'boxBatchCount', 'boxLocationSelect']) {
+            movingField(id).addEventListener('input', resetBoxBatch);
+        }
+        movingField('boxItemsBatch').addEventListener('input', resetBoxItems);
+        document.addEventListener('toolya:moving-ready', () => {
+            if (!movingCloudReady) {
+                resetBoxBatch();
+                resetBoxItems();
+                movingField('boxItemsBatch').value = '';
+            }
+        });
+
+        const csvInput = movingField('boxCsvFile');
+        const csvCopy = {
+            format: ['Die CSV-Datei ist beschädigt.', 'The CSV file could not be read.'],
+            size: ['Die Datei ist zu groß. Maximal 1 MB und 1.000 Zeilen.', 'The file is too large. Maximum: 1 MB and 1,000 rows.'],
+            headers: ['Spalten „Name“ und „Zielraum“ fehlen oder kommen doppelt vor.', 'The Name or Destination room column is missing or duplicated.'],
+            columns: ['Falsche Anzahl an Spalten', 'Incorrect number of columns'],
+            missing: ['Name oder Zielraum fehlt', 'Name or destination room missing'],
+            length: ['Ein Eintrag ist zu lang', 'An entry is too long'],
+            duplicate: ['Name oder Kistennummer bereits vorhanden', 'Box name or number already exists']
+        };
+        let csvDraft;
+        let csvPreview = [];
+        let csvError = '';
+        function renderCsvPreview() {
+            movingField('boxCsvTemplate').href = boxFormText('/umzugskisten/kistenliste.csv', '/en/moving-boxes/box-list.csv');
+            const valid = csvPreview.filter(row => !row.issue).length;
+            movingField('boxCsvSave').disabled = !valid;
+            const status = movingField('boxCsvStatus');
+            status.textContent = csvError ? boxFormText(...csvCopy[csvError]) : csvDraft ?
+                boxFormText(`Gültige Einträge: ${valid} von ${csvPreview.length}.`, `Valid entries: ${valid} of ${csvPreview.length}.`) : '';
+            movingField('boxCsvRows').replaceChildren(...csvPreview.map(row => {
+                const item = document.createElement('li');
+                const message = row.issue ? boxFormText(...csvCopy[row.issue]) : row.newLocation ?
+                    boxFormText('Neuer Standort', 'New location') : '';
+                item.textContent = [boxFormText('Zeile ', 'Row ') + row.row, row.name, row.room, message].filter(Boolean).join(' · ');
+                return item;
+            }));
+        }
+        csvInput.addEventListener('change', async () => {
+            const file = csvInput.files?.[0];
+            const owner = movingCloudUserId;
+            csvDraft = undefined;
+            csvError = '';
+            csvPreview = [];
+            renderCsvPreview();
+            if (!file || !movingCloudReady) return;
+            try {
+                if (file.size > 1_000_000) throw Error('size');
+                const raw = await file.text();
+                const { planMovingCsv } = await import('./moving-csv.mjs');
+                if (!movingCloudReady || owner !== movingCloudUserId || csvInput.files?.[0] !== file) return;
+                csvDraft = raw;
+                csvPreview = planMovingCsv(raw, getData());
+            } catch (error) {
+                if (csvInput.files?.[0] !== file) return;
+                csvError = Object.hasOwn(csvCopy, error.message) ? error.message : 'format';
+            }
+            renderCsvPreview();
+        });
+        movingField('boxCsvSave').addEventListener('click', async () => {
+            if (!csvDraft || addingBox || !movingCloudReady) return;
+            addingBox = true;
+            const owner = movingCloudUserId;
+            const draft = csvDraft;
+            try {
+                const { planMovingCsv, addMovingCsvRows } = await import('./moving-csv.mjs');
+                if (owner !== movingCloudUserId || draft !== csvDraft || !movingCloudReady) return;
+                const data = getData();
+                const current = planMovingCsv(draft, data);
+                if (JSON.stringify(current) !== JSON.stringify(csvPreview)) {
+                    csvPreview = current;
+                    renderCsvPreview();
+                    return;
+                }
+                addMovingCsvRows(data, current);
+                if (!await saveData(data)) return;
+                csvInput.value = '';
+                csvDraft = undefined;
+                csvPreview = [];
+                renderCsvPreview();
+                loadLocationsDropdown();
+                renderInventory();
+            } finally {
+                addingBox = false;
+            }
+        });
+        document.addEventListener('toolya:moving-ready', () => {
+            if (movingCloudReady) return;
+            csvInput.value = '';
+            csvDraft = undefined;
+            csvPreview = [];
+            csvError = '';
+            renderCsvPreview();
+        });
+        document.addEventListener('toolya:locale-change', renderCsvPreview);
+
+        const bulkPanel = movingField('movingBulkPanel');
+        const bulkLocation = movingField('movingBulkLocation');
+        const bulkChoices = movingField('movingBulkBoxes');
+        const bulkSave = movingField('movingBulkSave');
+        function inventoryOption(select, value, label) {
+            select.add(new Option(label, value));
+        }
+        function inventoryChoice(container, value, label, checked = false) {
+            const wrapper = document.createElement('label');
+            wrapper.className = 'block break-words';
+            const input = document.createElement('input');
+            input.type = 'checkbox';
+            input.value = value;
+            input.checked = checked;
+            wrapper.append(input, document.createTextNode(' ' + label));
+            container.append(wrapper);
+        }
+        function checkedInventoryChoices(container) {
+            return [...container.querySelectorAll('input:checked')].map(input => Number(input.value));
+        }
+        function updateBulkButton() {
+            bulkSave.disabled = !movingCloudReady || !bulkLocation.value ||
+                !bulkChoices.querySelector('input:checked');
+        }
+        function renderBulkPanel(keepSelection = false) {
+            if (!bulkPanel.open) return;
+            const selection = new Set(keepSelection ? checkedInventoryChoices(bulkChoices) : []);
+            const selectedLocation = keepSelection ? bulkLocation.value : '';
+            const data = getData();
+            bulkChoices.replaceChildren();
+            bulkLocation.replaceChildren();
+            inventoryOption(bulkLocation, '', boxFormText('Standort wählen', 'Choose location'));
+            for (const location of data.locations) inventoryOption(bulkLocation, location.id, location.name);
+            if (selectedLocation && data.locations.some(location => String(location.id) === selectedLocation)) {
+                bulkLocation.value = selectedLocation;
+            }
+            for (const box of data.boxes) inventoryChoice(bulkChoices, box.id, box.name, selection.has(box.id));
+            updateBulkButton();
+        }
+        bulkPanel.addEventListener('toggle', () => renderBulkPanel(true));
+        bulkPanel.addEventListener('input', updateBulkButton);
+        bulkSave.addEventListener('click', async () => {
+            if (movingSaveInProgress || !movingCloudReady) return;
+            const { moveInventoryBoxes } = await movingInventoryTools;
+            if (!movingCloudReady || movingSaveInProgress || bulkSave.disabled) return;
+            const data = getData();
+            if (!moveInventoryBoxes(data, checkedInventoryChoices(bulkChoices), Number(bulkLocation.value))) return;
+            if (!await saveData(data)) return;
+            renderBulkPanel();
+            renderInventory();
+        });
+        document.addEventListener('toolya:locale-change', () => renderBulkPanel(true));
+        document.addEventListener('toolya:moving-ready', () => {
+            if (movingCloudReady) return;
+            bulkPanel.open = false;
+            bulkChoices.replaceChildren();
+            bulkLocation.replaceChildren();
+        });
+
+        const repackTarget = movingField('movingRepackTarget');
+        const repackItems = movingField('movingRepackItems');
+        const repackPanel = movingField('movingRepackPanel');
+        function renderRepackChoices() {
+            if (!repackPanel.open) return;
+            const selected = new Set(checkedInventoryChoices(repackItems));
+            repackItems.replaceChildren();
+            activeSubItemsTemp.forEach((item, index) => {
+                inventoryChoice(repackItems, index, item.name, selected.has(index));
+                if (!Number.isInteger(item.quantity) || item.quantity < 2) return;
+                const field = document.createElement('input');
+                field.type = 'number';
+                field.min = '1';
+                field.max = String(item.quantity);
+                field.value = String(item.quantity);
+                field.dataset.repackQuantity = index;
+                field.className = 'p-1 border rounded w-16';
+                field.setAttribute('aria-label', boxFormText('Menge: ', 'Quantity: ') + item.name);
+                repackItems.append(field);
+            });
+            const description = movingField('editBoxDesc').value.trim();
+            if (description) inventoryChoice(repackItems, -1, boxFormText('Inhaltsbeschreibung', 'Contents description'), selected.has(-1));
+            updateRepackSummary();
+        }
+        function updateRepackSummary() {
+            if (!repackPanel.open) return;
+            const count = checkedInventoryChoices(repackItems).length;
+            const name = repackTarget.selectedOptions[0]?.textContent;
+            movingField('movingRepackSummary').textContent = count && repackTarget.value ?
+                boxFormText(`Beim Speichern zu „${name}“ verschieben: ${count}`, `Move to “${name}” when saving: ${count}`) : '';
+        }
+        repackPanel.addEventListener('toggle', renderRepackChoices);
+        repackPanel.addEventListener('input', updateRepackSummary);
+        movingField('editBoxDesc').addEventListener('input', renderRepackChoices);
+
+        const accessories = movingField('movingAccessories');
+        const accessoryItems = movingField('movingAccessoryItems');
+        function renderAccessoryChoices() {
+            if (!accessories.open) return;
+            const currentId = Number(movingField('editBoxId').value);
+            const boxes = getData().boxes.filter(box => box.id !== currentId);
+            accessoryItems.replaceChildren(...activeSubItemsTemp.map((item, index) => {
+                const wrapper = document.createElement('label');
+                wrapper.className = 'block break-words';
+                wrapper.textContent = item.name;
+                const select = document.createElement('select');
+                select.className = 'block w-full p-2 border rounded-xl';
+                select.dataset.accessoryIndex = index;
+                inventoryOption(select, '', boxFormText('Keine Verknüpfung', 'No link'));
+                for (const box of boxes) inventoryOption(select, box.id, box.name);
+                select.value = boxes.some(box => box.id === item.relatedBoxId) ? item.relatedBoxId : '';
+                wrapper.append(select);
+                return wrapper;
+            }));
+        }
+        accessories.addEventListener('toggle', renderAccessoryChoices);
+        accessoryItems.addEventListener('change', event => {
+            const item = activeSubItemsTemp[Number(event.target.dataset.accessoryIndex)];
+            if (!item) return;
+            const id = Number(event.target.value);
+            if (id) item.relatedBoxId = id;
+            else delete item.relatedBoxId;
+        });
         function openEditBoxModal(boxId) {
             let data = getData();
             let box = data.boxes.find(b => b.id === boxId);
             if (!box) return;
 
+            resetBoxItems();
+            movingField('boxItemsBatch').value = '';
             document.getElementById('editBoxId').value = box.id;
             document.getElementById('editBoxLocSelect').value = box.locId;
             document.getElementById('editBoxName').value = box.name;
@@ -696,6 +1358,26 @@
             document.getElementById('editBoxBarcode').value = box.barcode || "";
             document.getElementById('editBoxExpiry').value = box.expiry || "";
             document.getElementById('editBoxLentTo').value = box.lentTo || "";
+            movingField('movingEditPlacement').value = box.placement || '';
+            movingField('movingEditRental').value = box.rental || '';
+            movingField('movingBoxDetails').open = false;
+            movingField('movingPackingDetails').open = false;
+            movingField('movingEditUnboxed').checked = box.unboxed === true;
+            movingField('movingEditPersonal').checked = box.keepWithMe === true;
+            movingField('movingEditDisposition').value = box.disposition || '';
+            movingField('movingEditGroup').value = box.piece?.name || '';
+            movingField('movingEditPart').value = box.piece?.part ?? '';
+            movingField('movingEditTotal').value = box.piece?.total ?? '';
+            repackPanel.open = false;
+            accessories.open = false;
+            accessoryItems.replaceChildren();
+            repackItems.replaceChildren();
+            repackTarget.replaceChildren();
+            inventoryOption(repackTarget, '', boxFormText('Kiste wählen', 'Choose a box'));
+            for (const candidate of data.boxes) {
+                if (candidate.id !== box.id) inventoryOption(repackTarget, candidate.id, candidate.name);
+            }
+            movingField('movingRepackSummary').textContent = '';
             
             activeSubItemsTemp = JSON.parse(JSON.stringify(box.subItems || []));
             renderSubItemsModal();
@@ -709,14 +1391,16 @@
 
         function renderSubItemsModal() {
             const container = document.getElementById('subItemsContainer');
+            renderRepackChoices();
+            renderAccessoryChoices();
             if (activeSubItemsTemp.length === 0) {
-                container.innerHTML = `<p class="text-[11px] text-gray-400 italic">Keine Unterartikel erfasst.</p>`;
+                container.innerHTML = `<p class="text-[11px] text-gray-400 italic">${window.__toolyaUILocale === 'en' ? 'No items recorded.' : 'Keine Unterartikel erfasst.'}</p>`;
                 return;
             }
             container.innerHTML = activeSubItemsTemp.map((item, idx) => `
                 <div class="flex justify-between items-center bg-gray-50 p-2 border rounded-xl text-xs">
-                    <span><b>${item.name}</b> (${(item.value || 0).toFixed(2)} €)</span>
-                    <button onclick="removeSubItem(${idx})" class="text-red-500 font-bold px-2 py-0.5 hover:bg-red-50 rounded-lg">✕</button>
+                    <span><b>${escapeInventoryText(item.name)}</b>${item.quantity > 1 ? ' × ' + escapeInventoryText(item.quantity) : ''} (${movingAmountFormatter(window.__toolyaUILocale).format(Number(item.value || 0))} €)</span>
+                    <button aria-label="${window.__toolyaUILocale === 'en' ? 'Remove item' : 'Inhalt entfernen'}" onclick="removeSubItem(${idx})" class="text-red-500 font-bold px-2 py-0.5 hover:bg-red-50 rounded-lg">✕</button>
                 </div>
             `).join('');
         }
@@ -727,8 +1411,15 @@
             const name = nameInput.value.trim();
             const value = parseFloat(valInput.value.replace(',', '.')) || 0;
 
-            if (!name) return alert("Bitte Artikel-Name eingeben!");
-            activeSubItemsTemp.push({ name, value });
+            if (!name) return alert(window.__toolyaUILocale === 'en' ? 'Please enter an item name!' : 'Bitte Artikel-Name eingeben!');
+            const quantityField = movingField('newSubItemQuantity');
+            const quantity = quantityField.valueAsNumber;
+            if (!Number.isInteger(quantity) || quantity < 1 || quantity > 999) {
+                alert(boxFormText('Gib eine Menge von 1 bis 999 ein.', 'Enter a quantity from 1 to 999.'));
+                return;
+            }
+            activeSubItemsTemp.push({ name, value, ...(quantity > 1 ? { quantity } : {}) });
+            quantityField.value = '1';
             nameInput.value = "";
             valInput.value = "";
             renderSubItemsModal();
@@ -736,6 +1427,7 @@
 
         function removeSubItem(idx) {
             activeSubItemsTemp.splice(idx, 1);
+            repackItems.replaceChildren();
             renderSubItemsModal();
         }
 
@@ -750,7 +1442,7 @@
             const expiry = document.getElementById('editBoxExpiry').value;
             const lentTo = document.getElementById('editBoxLentTo').value.trim();
 
-            if (!locId || !name) return alert("Bitte Standort und Kisten-Name angeben!");
+            if (!locId || !name) return alert(window.__toolyaUILocale === 'en' ? 'Please enter a location and box name!' : 'Bitte Standort und Kisten-Name angeben!');
 
             let data = getData();
             let box = data.boxes.find(b => b.id === boxId);
@@ -763,7 +1455,43 @@
                 box.barcode = barcode;
                 box.expiry = expiry;
                 box.lentTo = lentTo;
-                box.subItems = activeSubItemsTemp;
+                box.subItems = [...activeSubItemsTemp];
+                const disposition = movingField('movingEditDisposition').value;
+                if (disposition) box.disposition = disposition;
+                else delete box.disposition;
+                if (movingField('movingEditPersonal').checked) box.keepWithMe = true;
+                else delete box.keepWithMe;
+                if (movingField('movingEditUnboxed').checked) box.unboxed = true;
+                else delete box.unboxed;
+                const group = movingField('movingEditGroup').value.trim();
+                if (group) {
+                    const part = movingField('movingEditPart').valueAsNumber;
+                    const total = movingField('movingEditTotal').valueAsNumber;
+                    const conflicts = data.boxes.some(candidate => candidate.id !== box.id &&
+                        candidate.piece?.name?.toLowerCase?.() === group.toLowerCase() &&
+                        (candidate.piece.part === part || candidate.piece.total !== total));
+                    if (!Number.isInteger(part) || !Number.isInteger(total) || part < 1 || total < 2 ||
+                        part > total || total > 99 || conflicts) {
+                        alert(boxFormText('Prüfe Teilenummer und Gesamtanzahl. Jede Nummer im Set darf nur einmal vorkommen.',
+                            'Check the part number and total. Each number may occur only once in a set.'));
+                        return;
+                    }
+                    box.piece = { name: group, part, total };
+                } else delete box.piece;
+                const placement = movingField('movingEditPlacement').value.trim();
+                const rental = movingField('movingEditRental').value;
+                if (placement) box.placement = placement;
+                else delete box.placement;
+                if (rental) box.rental = rental;
+                else delete box.rental;
+                const selected = repackPanel.open ? checkedInventoryChoices(repackItems) : [];
+                const quantities = new Map([...repackItems.querySelectorAll('[data-repack-quantity]')]
+                    .map(field => [Number(field.dataset.repackQuantity), field.valueAsNumber]));
+                if (selected.length && !movingRepackItems(data, boxId, Number(repackTarget.value),
+                    selected.filter(index => index >= 0), selected.includes(-1), quantities)) {
+                    alert(boxFormText('Prüfe Zielkiste und Mengen zum Umpacken.', 'Check the destination box and quantities.'));
+                    return;
+                }
                 if (!await saveData(data)) return;
             }
             closeEditBoxModal();
@@ -773,10 +1501,10 @@
         async function deleteBox(boxId) {
             const moving=getData().moving;
             if(moving?.assignments?.some(a=>a.boxId===boxId && moving.projects.some(p=>p.id===a.projectId&&p.status==='active'))){
-                alert("Diese Kiste ist einem aktiven Umzug zugeordnet. Bitte den Umzug erst abschließen.");
+                alert(window.__toolyaUILocale === 'en' ? 'This box is assigned to an active move. Complete the move first.' : 'Diese Kiste ist einem aktiven Umzug zugeordnet. Bitte den Umzug erst abschließen.');
                 return;
             }
-            if (!confirm("⚠️ Möchtest du diese Kiste wirklich löschen?")) return;
+            if (!confirm(window.__toolyaUILocale === 'en' ? '⚠️ Really delete this box?' : '⚠️ Möchtest du diese Kiste wirklich löschen?')) return;
             let data = getData();
             data.boxes = data.boxes.filter(b => b.id !== boxId);
             if (!await saveData(data)) return;
@@ -785,7 +1513,7 @@
 
         function renderInventory() {
             const container = document.getElementById('inventoryContainer');
-            const search = document.getElementById('searchBox').value.toLowerCase();
+            const search = document.getElementById('searchBox').value.trim();
             const tagFilter = document.getElementById('tagFilter').value;
             const sortFilter = document.getElementById('sortFilter').value;
             let data = getData();
@@ -796,7 +1524,7 @@
 
             document.getElementById('statBoxes').innerText = totalBoxes;
             document.getElementById('statLocs').innerText = totalLocs;
-            document.getElementById('statValue').innerText = totalVal.toFixed(2).replace('.', ',') + ' €';
+            document.getElementById('statValue').innerText = (movingAmountFormatter(window.__toolyaUILocale).format(Number(totalVal))) + ' €';
 
             const locStatsCard = document.getElementById('locationValueStatsCard');
             const locStatsList = document.getElementById('locationValueStatsList');
@@ -804,7 +1532,7 @@
                 locStatsCard.classList.remove('hidden');
                 locStatsList.innerHTML = data.locations.map(loc => {
                     const locVal = data.boxes.filter(b => b.locId === loc.id).reduce((sum, b) => sum + Number(b.value || 0), 0);
-                    return `<div class="bg-gray-50 p-2.5 border rounded-xl"><p class="text-[11px] text-gray-500 truncate">${loc.icon || '📍'} ${loc.name}</p><p class="text-sm font-bold text-amber-800">${locVal.toFixed(2).replace('.', ',')} €</p></div>`;
+                    return `<div class="bg-gray-50 p-2.5 border rounded-xl"><p class="text-[11px] text-gray-500 truncate">${escapeInventoryText(loc.icon || '📍')} ${escapeInventoryText(loc.name)}</p><p class="text-sm font-bold text-amber-800">${movingAmountFormatter(window.__toolyaUILocale).format(Number(locVal))} €</p></div>`;
                 }).join('');
             } else {
                 locStatsCard.classList.add('hidden');
@@ -817,105 +1545,167 @@
                 tagStatsCard.classList.remove('hidden');
                 tagStatsList.innerHTML = tags.map(t => {
                     const tagVal = data.boxes.filter(b => (b.tag || 'Standard') === t).reduce((sum, b) => sum + Number(b.value || 0), 0);
-                    return `<div class="bg-gray-50 p-2.5 border rounded-xl"><p class="text-[11px] text-gray-500 truncate">🏷️ ${t}</p><p class="text-sm font-bold text-amber-800">${tagVal.toFixed(2).replace('.', ',')} €</p></div>`;
+                    return `<div class="bg-gray-50 p-2.5 border rounded-xl"><p class="text-[11px] text-gray-500 truncate">🏷️ ${formatMovingTagLabel(t)}</p><p class="text-sm font-bold text-amber-800">${movingAmountFormatter(window.__toolyaUILocale).format(Number(tagVal))} €</p></div>`;
                 }).join('');
             } else {
                 tagStatsCard.classList.add('hidden');
             }
 
             if (totalLocs === 0) {
-                container.innerHTML = `<p class="text-sm text-gray-400 text-center py-4">Noch keine Standorte erfasst.</p>`;
+                container.innerHTML = `<p class="text-sm text-gray-400 text-center py-4">${window.__toolyaUILocale === 'en' ? 'No locations added yet.' : 'Noch keine Standorte erfasst.'}</p>`;
                 return;
             }
 
             const today = new Date().toISOString().split('T')[0];
+            const projectId = data.moving?.projects?.find(project => project.status === 'active')?.id;
+            const targetRooms = new Map((data.moving?.rooms ?? []).map(room => [room.id, room.name]));
+            const targets = new Map((data.moving?.assignments ?? []).filter(item => item.projectId === projectId)
+                .map(item => [item.boxId, targetRooms.get(item.targetRoomId)]));
 
-            container.innerHTML = data.locations.map(loc => {
+            const accessoryLinks = new Map();
+            const boxesById = new Map(data.boxes.map(box => [box.id, box]));
+            function associate(boxId, item, linkedBox) {
+                if (!accessoryLinks.has(boxId)) accessoryLinks.set(boxId, []);
+                accessoryLinks.get(boxId).push(`${item.name} → ${linkedBox.name}`);
+            }
+            for (const source of data.boxes) {
+                for (const item of source.subItems ?? []) {
+                    const linked = boxesById.get(item.relatedBoxId);
+                    if (!linked) continue;
+                    associate(source.id, item, linked);
+                    associate(linked.id, item, source);
+                }
+            }
+
+            const hits = search && movingSearchBoxes ? movingSearchBoxes(data, search) : null;
+            const locations = [...data.locations];
+            if (hits) {
+                const locationRanks = new Map();
+                for (const box of data.boxes) {
+                    const rank = hits.get(box.id)?.score ?? Infinity;
+                    locationRanks.set(box.locId, Math.min(locationRanks.get(box.locId) ?? Infinity, rank));
+                }
+                const rankFor = location => locationRanks.get(location.id) ?? Infinity;
+                locations.sort((a, b) => rankFor(a) - rankFor(b));
+            }
+
+            container.innerHTML = locations.map(loc => {
                 let locBoxes = data.boxes.filter(b => b.locId === loc.id);
                 
                 if (tagFilter) {
                     locBoxes = locBoxes.filter(b => (b.tag || 'Standard') === tagFilter);
                 }
 
-                if (search) {
-                    locBoxes = locBoxes.filter(b => 
-                        b.name.toLowerCase().includes(search) || 
-                        b.desc.toLowerCase().includes(search) || 
-                        (b.tag && b.tag.toLowerCase().includes(search)) ||
-                        (b.barcode && b.barcode.toLowerCase().includes(search)) ||
-                        (b.id.toString() === search) ||
-                        (b.subItems && b.subItems.some(sub => sub.name.toLowerCase().includes(search)))
-                    );
-                }
+                const disposition = document.getElementById('movingDispositionFilter')?.value;
+                if (disposition) locBoxes = locBoxes.filter(box => box.disposition === disposition);
+                if (hits) locBoxes = locBoxes.filter(box => hits.has(box.id));
 
                 locBoxes.sort((a, b) => {
+                    const ranking = hits ? hits.get(a.id).score - hits.get(b.id).score : 0;
+                    if (ranking) return ranking;
                     if (sortFilter === 'value-desc') return (b.value || 0) - (a.value || 0);
                     if (sortFilter === 'value-asc') return (a.value || 0) - (b.value || 0);
                     return a.name.localeCompare(b.name);
                 });
 
-                if (locBoxes.length === 0 && search && !loc.name.toLowerCase().includes(search)) return '';
+                if (locBoxes.length === 0 && (hits || disposition)) return '';
 
                 return `
                     <div class="border rounded-2xl p-4 bg-gray-50 space-y-3">
                         <div class="flex justify-between items-center border-b pb-2 b3-moving-location-heading">
-                            <h4 class="font-bold text-md text-amber-800">${loc.icon || '📍'} Standort: ${loc.name}</h4>
+                            <h4 class="font-bold text-md text-amber-800">${escapeInventoryText(loc.icon || '📍')} ${window.__toolyaUILocale === 'en' ? 'Location' : 'Standort'}: ${escapeInventoryText(loc.name)}</h4>
                             <div class="flex gap-3">
-                                <button onclick="editLocation(${loc.id})" class="text-xs text-blue-600 hover:underline b3-action b3-outline">✏️ Bearbeiten</button>
-                                <button onclick="deleteLocation(${loc.id})" class="text-xs text-red-500 hover:underline">🗑️ Löschen</button>
+                                <button onclick="editLocation(${Number(loc.id)})" class="text-xs text-blue-600 hover:underline b3-action b3-outline">${window.__toolyaUILocale === 'en' ? '✏️ Edit' : '✏️ Bearbeiten'}</button>
+                                <button onclick="deleteLocation(${Number(loc.id)})" class="text-xs text-red-500 hover:underline">${window.__toolyaUILocale === 'en' ? '🗑️ Delete' : '🗑️ Löschen'}</button>
                             </div>
                         </div>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                             ${locBoxes.length > 0 ? locBoxes.map(b => {
                                 const isExpired = b.expiry && b.expiry < today;
                                 const isLent = b.lentTo && b.lentTo.trim() !== "";
-                                const subItemsText = b.subItems && b.subItems.length > 0 ? b.subItems.map(s => `• ${s.name}`).join(' | ') : '';
+                                const subItemsText = b.subItems && b.subItems.length > 0 ? b.subItems.map(s => `• ${escapeInventoryText(s.name)}`).join(' | ') : '';
 
                                 return `
                                     <div class="bg-white p-3 border rounded-xl flex items-center justify-between shadow-sm gap-3 b3-moving-box-card ${isExpired ? 'border-red-400 bg-red-50/30' : ''}">
                                         <div class="flex items-center space-x-3 b3-moving-box-identity">
-                                            ${b.photo ? `<button type="button" class="b3-photo-trigger" aria-label="Kistenfoto vergrößern" onclick="zoomImage(this.firstElementChild.src)"><img alt="Foto der Umzugskiste" src="${b.photo}" class="w-12 h-12 object-cover rounded-xl cursor-pointer border shadow-sm hover:opacity-80"></button>` : '<div class="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center text-[10px] text-gray-400">Kein Bild</div>'}
+                                            ${b.photo ? `<button type="button" class="b3-photo-trigger" aria-label="${window.__toolyaUILocale === 'en' ? 'Enlarge box photo' : 'Kistenfoto vergrößern'}" onclick="zoomImage(this.firstElementChild.src)"><img alt="${window.__toolyaUILocale === 'en' ? 'Photo of moving box' : 'Foto der Umzugskiste'}" src="${escapeInventoryText(b.photo)}" class="w-12 h-12 object-cover rounded-xl cursor-pointer border shadow-sm hover:opacity-80"></button>` : `<div class="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center text-[10px] text-gray-400">${window.__toolyaUILocale === 'en' ? 'No image' : 'Kein Bild'}</div>`}
                                             <div>
                                                 <div class="flex items-center space-x-2 flex-wrap gap-1">
-                                                    <h5 class="font-bold text-sm">📦 ${b.name}</h5>
-                                                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">${b.tag || 'Standard'}</span>
-                                                    ${isLent ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold" title="Ausgeliehen an: ${b.lentTo}">🤝 Ausgeliehen (${b.lentTo})</span>` : ''}
-                                                    ${isExpired ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-red-100 text-red-800 font-bold" title="Ablaufdatum überschritten!">⚠️ Ablauf</span>` : ''}
+                                                    <h5 class="font-bold text-sm">${b.unboxed ? '📍' : '📦'} ${escapeInventoryText(b.name)}</h5>
+                                                    ${b.unboxed ? `<span class="text-xs">${boxFormText('Ohne Kiste', 'Unboxed')}</span>` : ''}
+                                                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">${escapeInventoryText(formatMovingTagLabel(b.tag || 'Standard'))}</span>
+                                                    ${isLent ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold" title="${window.__toolyaUILocale === 'en' ? 'Lent to' : 'Ausgeliehen an'}: ${escapeInventoryText(b.lentTo)}">${window.__toolyaUILocale === 'en' ? '🤝 Lent' : '🤝 Ausgeliehen'} (${escapeInventoryText(b.lentTo)})</span>` : ''}
+                                                    ${isExpired ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-red-100 text-red-800 font-bold" title="${window.__toolyaUILocale === 'en' ? 'Expired date!' : 'Ablaufdatum überschritten!'}">${window.__toolyaUILocale === 'en' ? '⚠️ Expired' : '⚠️ Ablauf'}</span>` : ''}
                                                 </div>
-                                                <p class="text-xs text-gray-600 mt-0.5">${b.desc || 'Keine Beschreibung'}</p>
-                                                ${subItemsText ? `<p class="text-[11px] text-indigo-600 font-medium mt-0.5">Inhalt: ${subItemsText}</p>` : ''}
+                                                <p class="text-xs text-gray-600 mt-0.5">${escapeInventoryText(b.desc || (window.__toolyaUILocale === 'en' ? 'No description' : 'Keine Beschreibung'))}</p>
+                                                ${hits?.get(b.id)?.match && hits.get(b.id).match !== b.name && hits.get(b.id).match !== b.desc ? `<p class="text-xs">${boxFormText('Treffer', 'Match')}: ${escapeInventoryText(hits.get(b.id).match)}</p>` : ''}
+                                                ${accessoryLinks.has(b.id) ? `<p class="text-xs">${boxFormText('Zubehör', 'Accessories')}: ${escapeInventoryText(accessoryLinks.get(b.id).join(' · '))}</p>` : ''}
+                                                ${b.keepWithMe ? `<p class="text-xs">${boxFormText('Bleibt bei mir', 'Keep with me')}</p>` : ''}
+                                                ${b.piece ? `<p class="text-xs">${escapeInventoryText(b.piece.name)} · ${boxFormText('Teil', 'Part')} ${escapeInventoryText(b.piece.part)}/${escapeInventoryText(b.piece.total)}</p>` : ''}
+                                                ${targets.get(b.id) ? `<p class="text-xs">${boxFormText('Zielraum', 'Destination room')}: ${escapeInventoryText(targets.get(b.id))}</p>` : ''}
+                                                ${b.placement ? `<p class="text-xs">${boxFormText('Steht gerade hier', 'Currently at')}: ${escapeInventoryText(b.placement)}</p>` : ''}
+                                                ${b.rental ? `<p class="text-xs">${boxFormText('Leihkarton', 'Borrowed box')} · ${b.rental === 'returned' ? boxFormText('Zurückgegeben', 'Returned') : b.rental === 'empty' ? boxFormText('Leer', 'Empty') : boxFormText('Offen', 'Outstanding')}</p>` : ''}
+                                                ${subItemsText ? `<p class="text-[11px] text-indigo-600 font-medium mt-0.5">${window.__toolyaUILocale === 'en' ? 'Contents' : 'Inhalt'}: ${subItemsText}</p>` : ''}
                                                 <div class="flex gap-3 text-[11px] text-gray-500 mt-0.5 b3-moving-box-meta">
-                                                    <span class="font-semibold text-green-600">Wert: ${(b.value || 0).toFixed(2).replace('.', ',')} €</span>
-                                                    ${b.barcode ? `<span class="font-mono text-gray-400">EAN: ${b.barcode}</span>` : ''}
-                                                    ${b.expiry ? `<span>Ablauf: ${b.expiry.split('-').reverse().join('.')}</span>` : ''}
+                                                    <span class="font-semibold text-green-600">${window.__toolyaUILocale === 'en' ? 'Value' : 'Wert'}: ${movingAmountFormatter(window.__toolyaUILocale).format(Number(b.value || 0))} €</span>
+                                                    ${b.barcode ? `<span class="font-mono text-gray-400">EAN: ${escapeInventoryText(b.barcode)}</span>` : ''}
+                                                    ${b.expiry ? `<span>${window.__toolyaUILocale === 'en' ? 'Expires' : 'Ablauf'}: ${escapeInventoryText(movingDisplayDate(b.expiry))}</span>` : ''}
                                                 </div>
                                             </div>
                                         </div>
                                         <div class="flex items-center gap-1 b3-moving-box-actions">
-                                            <button onclick="showQrCode(${b.id}, '${b.name}', '${b.desc}')" class="px-2 py-1 bg-amber-50 text-amber-700 rounded-lg text-xs font-semibold hover:bg-amber-100 b3-action b3-outline" title="QR-Code & Deep-Link">🖨️</button>
-                                            <button onclick="openEditBoxModal(${b.id})" class="px-2 py-1 bg-gray-100 text-gray-700 rounded-lg text-xs font-semibold hover:bg-gray-200 b3-action b3-outline" title="Bearbeiten">✏️</button>
-                                            <button onclick="deleteBox(${b.id})" class="px-2 py-1 bg-red-50 text-red-600 rounded-lg text-xs font-semibold hover:bg-red-100" title="Löschen">✕</button>
+                                            <button onclick="showQrCode(${Number(b.id)})" class="px-2 py-1 bg-amber-50 text-amber-700 rounded-lg text-xs font-semibold hover:bg-amber-100 b3-action b3-outline" title="${window.__toolyaUILocale === 'en' ? 'QR code and deep link' : 'QR-Code & Deep-Link'}">🖨️</button>
+                                            <button onclick="openEditBoxModal(${Number(b.id)})" aria-label="${window.__toolyaUILocale === 'en' ? 'Edit' : 'Bearbeiten'}" class="px-2 py-1 bg-gray-100 text-gray-700 rounded-lg text-xs font-semibold hover:bg-gray-200 b3-action b3-outline" title="${window.__toolyaUILocale === 'en' ? 'Edit' : 'Bearbeiten'}">✏️</button>
+                                            <button aria-label="${window.__toolyaUILocale === 'en' ? 'Delete box' : 'Kiste löschen'}" onclick="deleteBox(${Number(b.id)})" class="px-2 py-1 bg-red-50 text-red-600 rounded-lg text-xs font-semibold hover:bg-red-100" title="${window.__toolyaUILocale === 'en' ? 'Delete' : 'Löschen'}">✕</button>
                                         </div>
                                     </div>
                                 `;
-                            }).join('') : '<p class="text-xs text-gray-400 col-span-2">Keine passenden Kisten an diesem Standort.</p>'}
+                            }).join('') : `<p class="text-xs text-gray-400 col-span-2">${window.__toolyaUILocale === 'en' ? 'No matching boxes at this location.' : 'Keine passenden Kisten an diesem Standort.'}</p>`}
                         </div>
                     </div>
                 `;
-            }).join('') || `<p class="text-sm text-gray-400 text-center py-4">Keine passenden Einträge gefunden.</p>`;
+            }).join('') || `<p class="text-sm text-gray-400 text-center py-4">${window.__toolyaUILocale === 'en' ? 'No matching entries found.' : 'Keine passenden Einträge gefunden.'}</p>`;
+        }
+
+        // Rebuild the visible card list after manual language changes; never save data.
+        document.addEventListener('toolya:locale-change', () => {
+            updateMovingHelpToggleLabel();
+            refreshMovingSelectLabels();
+            refreshMovingLocationPrompts();
+            if (repackTarget.options.length) repackTarget.options[0].textContent = boxFormText('Kiste wählen', 'Choose a box');
+            // Repaint only the read-only subitem list of an already-open editor.
+            // The box draft, item list and unsaved form inputs stay intact.
+            if (!document.getElementById('editBoxModal')?.classList.contains('hidden')) renderSubItemsModal();
+            if (movingCloudReady && document.getElementById('inventoryContainer')) renderInventory();
+        });
+
+        function movingDisplayDate(value) {
+            const date = new Date(value + 'T00:00:00Z');
+            if (!Number.isFinite(date.getTime())) return value;
+            return new Intl.DateTimeFormat(window.__toolyaUILocale === 'en' ? 'en-GB' : 'de-DE', {
+                day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC'
+            }).format(date);
+        }
+
+        function movingAmountFormatter(language) {
+            return new Intl.NumberFormat(language === 'en' ? 'en-GB' : 'de-DE', {
+                minimumFractionDigits: 2, maximumFractionDigits: 2
+            });
         }
 
         async function exportInventoryPDF() {
+            const exportLanguage = window.__toolyaUILocale === 'en' ? 'en' : 'de';
+            const amounts = movingAmountFormatter(exportLanguage);
             const { createExportPdf } = await import('../../shared/toolya/pdf-export.mjs');
             const doc = await createExportPdf();
             if (!doc) return;
             const data = getData();
             doc.setFont("helvetica", "bold");
             doc.setFontSize(18);
-            doc.text("Mini-HomeBox Pro - Inventar-Report", 14, 20);
+            doc.text(exportLanguage === "en" ? "Toolya Moving Boxes - Inventory Report" : "Toolya Umzugskisten – Inventarbericht", 14, 20);
             doc.setFontSize(10);
             doc.setFont("helvetica", "normal");
-            doc.text(`Erstellt am: ${new Date().toLocaleDateString('de-DE')}`, 14, 27);
+            doc.text(`${exportLanguage === 'en' ? 'Created on' : 'Erstellt am'}: ${new Date().toLocaleDateString(exportLanguage === 'en' ? 'en-GB' : 'de-DE')}`, 14, 27);
 
             let y = 35;
             const writeWrapped = (value, bold = false, fontSize = 10) => {
@@ -931,30 +1721,29 @@
 
             data.locations.forEach(loc => {
                 const cleanLocName = String(loc.name || '').replace(/[\u{1F000}-\u{1F6FF}\u{1F900}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '').trim();
-                writeWrapped(`Standort: ${cleanLocName}`, true, 12);
+                writeWrapped(`${exportLanguage === 'en' ? 'Location' : 'Standort'}: ${cleanLocName}`, true, 12);
                 y += 1;
                 const locBoxes = data.boxes.filter(b => b.locId === loc.id);
                 if (!locBoxes.length) {
-                    writeWrapped("  (Keine Kisten)");
+                    writeWrapped(exportLanguage === "en" ? "  (No boxes)" : "  (Keine Kisten)");
                 } else {
                     locBoxes.forEach(b => {
-                        const statusText = b.lentTo ? ` [Ausgeliehen an: ${b.lentTo}]` : '';
-                        const subStr = Array.isArray(b.subItems) && b.subItems.length ? ` | Artikel: ${b.subItems.map(item => item.name).join(', ')}` : '';
-                        writeWrapped(`- ${b.name}${statusText} | Wert: ${Number(b.value || 0).toFixed(2)} EUR${subStr}`);
+                        const statusText = b.lentTo ? ` [${exportLanguage === 'en' ? 'Lent to' : 'Ausgeliehen an'}: ${b.lentTo}]` : '';
+                        const subStr = Array.isArray(b.subItems) && b.subItems.length ? ` | ${exportLanguage === 'en' ? 'Items' : 'Artikel'}: ${b.subItems.map(item => item.name).join(', ')}` : '';
+                        writeWrapped(`- ${b.name}${statusText} | ${exportLanguage === 'en' ? 'Value' : 'Wert'}: ${amounts.format(b.value || 0)} EUR${subStr}`);
                     });
                 }
                 y += 4;
             });
             const totalVal = data.boxes.reduce((sum, b) => sum + Number(b.value || 0), 0);
             y += 5;
-            writeWrapped(`Gesamtwert des Inventars: ${totalVal.toFixed(2)} EUR`, true, 12);
-            doc.save("kisten-inventar-report.pdf");
+            writeWrapped(`${exportLanguage === 'en' ? 'Total inventory value' : 'Gesamtwert des Inventars'}: ${amounts.format(totalVal)} EUR`, true, 12);
+            doc.save(exportLanguage === 'en' ? 'moving-box-inventory-report.pdf' : 'kisten-inventar-report.pdf');
         }
 
         async function generateQrDataUrl(QRCode, text) {
             return new Promise((resolve) => {
-                const tempDiv = document.getElementById('hiddenQrContainer');
-                tempDiv.innerHTML = "";
+                const tempDiv = document.createElement('div');
                 
                 new QRCode(tempDiv, {
                     text: text,
@@ -976,77 +1765,180 @@
             });
         }
 
-        async function exportQrLabelsPDF() {
-            let data = getData();
-            if (data.boxes.length === 0) return alert("Keine Kisten vorhanden.");
-
-            const { loadQrGenerator } = await import('../../shared/toolya/qr-generator.mjs');
-            const QRCode = await loadQrGenerator();
-            if (!QRCode) {
-                alert("Der QR-Code konnte nicht geladen werden. Bitte versuche es erneut.");
-                return;
-            }
-
-            const { createExportPdf } = await import('../../shared/toolya/pdf-export.mjs');
-            const doc = await createExportPdf();
-            if (!doc) return;
-            let x = 14, y = 20;
-            let colWidth = 90, rowHeight = 45;
-
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(16);
-            doc.text("Toolya Umzugskisten – QR-Etiketten", 14, 12);
-
-            for (let i = 0; i < data.boxes.length; i++) {
-                let b = data.boxes[i];
-                if (y + rowHeight > 280) { 
-                    doc.addPage(); 
-                    y = 20; 
-                }
-
-                const loc = data.locations.find(l => l.id === b.locId);
-                const cleanLocName = loc ? loc.name.replace(/[\u{1F000}-\u{1F6FF}|[\u{1F900}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]|[📦🏠🚪🏡🚗🏢⛺📍]/gu, '').trim() : "Unbekannt";
-                const deepLinkUrl = `${window.location.origin}${window.location.pathname}?box=${b.id}`;
-
-                doc.setDrawColor(200);
-                doc.roundedRect(x, y, colWidth, rowHeight - 5, 3, 3);
-
-                const qrDataUrl = await generateQrDataUrl(QRCode, deepLinkUrl);
-                if (qrDataUrl) {
-                    doc.addImage(qrDataUrl, 'PNG', x + 5, y + 4, 32, 32);
-                }
-
-                let textX = x + 40;
-                doc.setFont("helvetica", "bold");
-                doc.setFontSize(10);
-                doc.text(`Kiste: ${b.name}`, textX, y + 8);
-
-                doc.setFont("helvetica", "normal");
-                doc.setFontSize(8);
-                doc.text(`Ort: ${cleanLocName}`, textX, y + 14);
-                doc.text(`Inhalt: ${b.desc || '-'}`, textX, y + 20);
-                doc.text(`Wert: ${(b.value || 0).toFixed(2)} €`, textX, y + 26);
-                doc.text(`Tag: ${b.tag || 'Standard'}`, textX, y + 32);
-
-                if (x === 14) { 
-                    x = 110; 
-                } else { 
-                    x = 14; 
-                    y += rowHeight; 
-                }
-            }
-
-            doc.save("kisten-qr-etiketten.pdf");
+        function movingPrintData(english = window.__toolyaUILocale === 'en') {
+            const data = getData();
+            const project = data.moving?.projects?.find(item => item.status === 'active');
+            const rooms = data.moving?.rooms?.filter(room => room.projectId === project?.id && !room.archived) ?? [];
+            const assignments = new Map((data.moving?.assignments ?? []).filter(item => item.projectId === project?.id)
+                .map(item => [item.boxId, item]));
+            const roomIdFor = box => assignments.get(box.id)?.targetRoomId;
+            const tripFor = box => assignments.get(box.id)?.trip || '';
+            const roomFor = box => rooms.find(room => room.id === roomIdFor(box))?.name ??
+                data.locations.find(location => location.id === box.locId)?.name ??
+                (english ? 'No destination room' : 'Ohne Zielraum');
+            return { data, rooms, roomFor, roomIdFor, tripFor };
         }
 
-        async function showQrCode(boxId, name, desc) {
+        function selectedPrintBoxes(printData) {
+            const ids = new Set([...movingField('movingPrintChoice').querySelectorAll('input:checked')].map(input => Number(input.value)));
+            const handover = movingField('movingPrintKind').value === 'handover';
+            const room = movingField('movingPrintRoom').value;
+            const trip = movingField('movingPrintTrip').value;
+            return printData.data.boxes.filter(box => ids.has(box.id) && (!handover ||
+                (box.keepWithMe !== true && (!room || printData.roomIdFor(box) === room) &&
+                 (!trip || printData.tripFor(box) === trip))));
+        }
+
+        function updateMovingPrintPreview() {
+            const dialog = movingField('movingPrintDialog');
+            if (!dialog.open) return;
+            const printData = movingPrintData();
+            const { rooms } = printData;
+            const kind = movingField('movingPrintKind').value;
+            const boxes = selectedPrintBoxes(printData);
+            const signs = kind === 'signs';
+            movingField('movingPrintLayoutFields').hidden = kind !== 'labels';
+            movingField('movingPrintBoxFields').hidden = signs;
+            movingField('movingHandoverFilters').hidden = kind !== 'handover';
+            const grid = movingField('movingPrintGrid').value;
+            const [cols, rows] = grid.split('x').map(Number);
+            const skip = movingField('movingPrintSkip');
+            skip.max = cols * rows - 1;
+            if (Number(skip.value) > Number(skip.max)) skip.value = skip.max;
+            if (Number(skip.value) < 0) skip.value = 0;
+            const first = Math.trunc(Number(skip.value || 0));
+            const count = signs ? rooms.length : boxes.length;
+            const preview = movingField('movingPrintPreview');
+            preview.textContent = signs ? boxFormText(`Türschilder: ${count}`, `Room signs: ${count}`) :
+                boxFormText(`Ausgewählte Kisten: ${count}`, `Selected boxes: ${count}`);
+            if (kind === 'labels' && count) {
+                const pages = Math.ceil((count + first) / (cols * rows));
+                preview.textContent += boxFormText(` · A4-Seiten: ${pages}`, ` · A4 pages: ${pages}`);
+            }
+            const gridPreview = movingField('movingPrintGridPreview');
+            gridPreview.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+            gridPreview.replaceChildren();
+            if (kind === 'labels' && count) {
+                for (let index = 0; index < Math.min(cols * rows, first + count); index++) {
+                    const cell = document.createElement('li');
+                    cell.textContent = index < first ? boxFormText('Belegt', 'Used') : boxes[index - first].name;
+                    gridPreview.append(cell);
+                }
+            }
+            movingField('movingPrintSave').disabled = !count || movingPrintBusy;
+        }
+
+        function exportQrLabelsPDF(boxId = null) {
+            if (!movingCloudReady) return;
+            const dialog = movingField('movingPrintDialog');
+            const { data, roomFor, rooms, tripFor } = movingPrintData();
+            const room = movingField('movingPrintRoom');
+            const trip = movingField('movingPrintTrip');
+            room.replaceChildren(new Option(boxFormText('Alle Räume', 'All rooms'), ''),
+                ...rooms.map(item => new Option(item.name, item.id)));
+            trip.replaceChildren(new Option(boxFormText('Alle Fahrten', 'All trips'), ''),
+                ...[...new Set(data.boxes.map(tripFor).filter(Boolean))].map(value => new Option(value, value)));
+            const single = Number.isSafeInteger(boxId);
+            movingField('movingPrintKind').value = 'labels';
+            movingField('movingPrintPrivate').checked = false;
+            movingField('movingPrintChoice').replaceChildren(...data.boxes.map(box => {
+                const label = document.createElement('label');
+                label.className = 'block break-words';
+                const input = document.createElement('input');
+                input.type = 'checkbox';
+                input.value = box.id;
+                input.checked = !single || box.id === boxId;
+                label.append(input, document.createTextNode(' ' + box.name + ' · ' + roomFor(box)));
+                return label;
+            }));
+            if (!dialog.open) dialog.showModal();
+            updateMovingPrintPreview();
+        }
+
+        let movingPrintBusy = false;
+        movingField('movingPrintDialog').addEventListener('input', updateMovingPrintPreview);
+        movingField('movingPrintSelectAll').addEventListener('click', () => {
+            for (const input of movingField('movingPrintChoice').querySelectorAll('input')) input.checked = true;
+            updateMovingPrintPreview();
+        });
+        document.addEventListener('toolya:locale-change', updateMovingPrintPreview);
+        document.addEventListener('toolya:moving-ready', () => {
+            if (movingCloudReady) return;
+            movingField('movingPrintDialog').close();
+            movingField('movingPrintChoice').replaceChildren();
+            movingField('movingPrintPreview').textContent = '';
+        });
+        movingField('movingPrintSave').addEventListener('click', async () => {
+            if (movingPrintBusy || !movingCloudReady) return;
+            movingPrintBusy = true;
+            const controller = movingCloudController;
+            updateMovingPrintPreview();
+            const exportLanguage = window.__toolyaUILocale === 'en' ? 'en' : 'de';
+            const english = exportLanguage === 'en';
+            try {
+                const printData = movingPrintData(english);
+                const { rooms, roomFor, roomIdFor } = printData;
+                const boxes = selectedPrintBoxes(printData);
+                const kind = movingField('movingPrintKind').value;
+                const layout = movingField('movingPrintGrid').value;
+                const skip = Number(movingField('movingPrintSkip').value);
+                const includePrivate = movingField('movingPrintPrivate').checked;
+                const { createExportPdf } = await import('../../shared/toolya/pdf-export.mjs');
+                const { printMovingLabels, printHandover, printRoomSigns, movingRoomMarker } = await import('./moving-labels.mjs');
+                const QRCode = kind === 'labels'
+                    ? await (await import('../../shared/toolya/qr-generator.mjs')).loadQrGenerator() : null;
+                if (kind === 'labels' && !QRCode) {
+                    movingField('movingPrintDialog').close();
+                    alert(english ? 'The QR code could not be loaded. Please try again.'
+                        : 'Der QR-Code konnte nicht geladen werden. Bitte versuche es erneut.');
+                    return;
+                }
+                const doc = await createExportPdf(exportLanguage);
+                if (!doc) {
+                    movingField('movingPrintDialog').close();
+                    return;
+                }
+                let filename;
+                if (kind === 'labels' && boxes.length) {
+                    const amounts = movingAmountFormatter(exportLanguage);
+                    await printMovingLabels(doc, boxes, { english, layout, skip, includePrivate, roomFor,
+                        markerFor: box => movingRoomMarker(roomIdFor(box)),
+                        amount: value => amounts.format(value || 0),
+                        label: value => formatMovingTagLabel(value || 'Standard', exportLanguage),
+                        qr: link => generateQrDataUrl(QRCode, link),
+                        link: box => `${window.location.origin}${window.location.pathname}?box=${box.id}` });
+                    filename = english ? 'moving-box-qr-labels.pdf' : 'kisten-qr-etiketten.pdf';
+                } else if (kind === 'signs' && rooms.length) {
+                    printRoomSigns(doc, rooms, room => room.floor || '');
+                    filename = english ? 'toolya-room-signs.pdf' : 'toolya-tuerschilder.pdf';
+                } else if (kind === 'handover' && boxes.length) {
+                    printHandover(doc, boxes, roomFor, english);
+                    filename = english ? 'toolya-handover.pdf' : 'toolya-uebergabeliste.pdf';
+                }
+                if (filename && movingCloudReady && controller === movingCloudController &&
+                    movingField('movingPrintDialog').open) doc.save(filename);
+            } catch {
+                movingField('movingPrintDialog').close();
+                alert(english ? 'The PDF could not be created.' : 'Das PDF konnte nicht erstellt werden.');
+            } finally {
+                movingPrintBusy = false;
+                updateMovingPrintPreview();
+            }
+        });
+
+        async function showQrCode(boxId, name = getData().boxes.find(box => Number(box.id) === boxId)?.name) {
+            if (name == null) return;
             const { loadQrGenerator } = await import('../../shared/toolya/qr-generator.mjs');
             const QRCode = await loadQrGenerator();
             if (!QRCode) {
-                alert("Der QR-Code konnte nicht geladen werden. Bitte versuche es erneut.");
+                alert(window.__toolyaUILocale === 'en' ? 'The QR code could not be loaded. Please try again.' : 'Der QR-Code konnte nicht geladen werden. Bitte versuche es erneut.');
                 return;
             }
-            document.getElementById('qrModalTitle').innerText = `QR-Code für: ${name}`;
+            movingField('printSingleMovingBox').onclick = () => {
+                closeQrModal();
+                exportQrLabelsPDF(boxId);
+            };
+            document.getElementById('qrModalTitle').innerText = `${window.__toolyaUILocale === 'en' ? 'QR code for: ' : 'QR-Code für: '}${name}`;
             const qrContainer = document.getElementById('qrcode');
             qrContainer.innerHTML = "";
             
@@ -1058,10 +1950,15 @@
                 width: 128,
                 height: 128
             });
+            document.getElementById('qrModal').hidden = false;
             document.getElementById('qrModal').classList.remove('hidden');
         }
 
-        function closeQrModal() { document.getElementById('qrModal').classList.add('hidden'); }
+        function closeQrModal() {
+            const dialog = document.getElementById('qrModal');
+            dialog.hidden = true;
+            dialog.classList.add('hidden');
+        }
 
         function zoomImage(src) {
             document.getElementById('zoomedImage').src = src;
@@ -1075,7 +1972,7 @@
             let url = URL.createObjectURL(blob);
             let a = document.createElement('a');
             a.href = url;
-            a.download = `homebox-backup-${new Date().toISOString().split('T')[0]}.json`;
+            a.download = `${window.__toolyaUILocale === 'en' ? 'toolya-moving-boxes-backup' : 'toolya-umzugskisten-sicherung'}-${new Date().toISOString().split('T')[0]}.json`;
             a.click();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
@@ -1086,7 +1983,7 @@
             if (!file) return;
             if (file.size > 20 * 1024 * 1024) {
                 input.value = '';
-                return alert("Backup zu groß (maximal 20 MB).");
+                return alert(window.__toolyaUILocale === 'en' ? 'Backup is too large (maximum 20 MB).' : 'Backup zu groß (maximal 20 MB).');
             }
             const reader = new FileReader();
             reader.onload = async function(e) {
@@ -1097,28 +1994,32 @@
                         !Array.isArray(parsed.locations) || !Array.isArray(parsed.boxes) ||
                         !parsed.locations.every(item => item && typeof item === 'object' && !Array.isArray(item)) ||
                         !parsed.boxes.every(item => item && typeof item === 'object' && !Array.isArray(item))) {
-                        return alert("Ungültiges Backup-Format.");
+                        return alert(window.__toolyaUILocale === 'en' ? 'Invalid backup format.' : 'Ungültiges Backup-Format.');
                     }
                     const current=getData();
                     if(current.moving?.projects?.length && !parsed.moving &&
-                       !confirm("Dieses Backup enthält keine Umzugsprojekte. Die bestehenden Umzugsplanungen würden verloren gehen. Trotzdem fortfahren?")) return;
-                    if(!confirm("Vor dem Import bitte eine aktuelle Sicherung herunterladen und überprüfen.")) return;
+                       !confirm(window.__toolyaUILocale === 'en' ? 'This backup contains no moving projects. Existing move plans would be lost. Continue anyway?' : 'Dieses Backup enthält keine Umzugsprojekte. Die bestehenden Umzugsplanungen würden verloren gehen. Trotzdem fortfahren?')) return;
+                    if(!confirm(window.__toolyaUILocale === 'en' ? 'Before importing, download and check a current backup.' : 'Vor dem Import bitte eine aktuelle Sicherung herunterladen und überprüfen.')) return;
                     exportBackup();
-                    if(!confirm("Hast du die aktuelle Sicherung erfolgreich heruntergeladen?")) return;
-                    if (!confirm("Backup importieren? Vorhandene Daten werden ersetzt.")) return;
+                    if(!confirm(window.__toolyaUILocale === 'en' ? 'Did you successfully download the current backup?' : 'Hast du die aktuelle Sicherung erfolgreich heruntergeladen?')) return;
+                    if (!confirm(window.__toolyaUILocale === 'en' ? 'Import backup? Existing data will be replaced.' : 'Backup importieren? Vorhandene Daten werden ersetzt.')) return;
                     if (!await saveData(parsed)) return;
                     loadLocationsDropdown();
-                        renderInventory();
-                    alert("Backup erfolgreich importiert!");
+                    renderInventory();
+                    alert(window.__toolyaUILocale === 'en' ? 'Backup imported successfully!' : 'Backup erfolgreich importiert!');
                 } catch (err) {
-                    alert("Fehler beim Lesen der Datei.");
+                    alert(window.__toolyaUILocale === 'en' ? 'Backup file could not be read.' : 'Backup-Datei konnte nicht gelesen werden.');
                 }
             };
             reader.onerror = () => {
                 input.value = '';
-                alert("Backup-Datei konnte nicht gelesen werden.");
+                alert(window.__toolyaUILocale === 'en' ? 'Backup file could not be read.' : 'Backup-Datei konnte nicht gelesen werden.');
             };
-            reader.readAsText(file);
+            try { reader.readAsText(file); }
+            catch (error) {
+                input.value = '';
+                alert(window.__toolyaUILocale === 'en' ? 'Backup file could not be read.' : 'Backup-Datei konnte nicht gelesen werden.');
+            }
         }
 
         let scannerOpening = false;
@@ -1136,11 +2037,12 @@
                     });
                 }
             } catch {
-                alert("Der QR-Scanner konnte nicht geladen werden. Bitte versuche es erneut.");
+                alert(window.__toolyaUILocale === 'en' ? 'The QR scanner could not be loaded. Please try again.' : 'Der QR-Scanner konnte nicht geladen werden. Bitte versuche es erneut.');
                 return;
             } finally {
                 scannerOpening = false;
             }
+            document.getElementById('scannerModal').hidden = false;
             document.getElementById('scannerModal').classList.remove('hidden');
             const resBox = document.getElementById('scanResult');
             resBox.classList.add('hidden');
@@ -1150,7 +2052,7 @@
                 { facingMode: "environment" },
                 { fps: 10, qrbox: { width: 220, height: 150 } },
                 (decodedText) => {
-                    resBox.innerText = `Erkannt: ${decodedText}`;
+                    resBox.innerText = `${window.__toolyaUILocale === 'en' ? 'Detected' : 'Erkannt'}: ${decodedText}`;
                     resBox.classList.remove('hidden');
 
                     if (decodedText.includes('?box=')) {
@@ -1165,7 +2067,7 @@
                 },
                 (errorMessage) => {}
             ).catch(err => {
-                alert("Kamera-Zugriff fehlgeschlagen oder nicht unterstützt.");
+                alert(window.__toolyaUILocale === 'en' ? 'Camera access failed or is not supported.' : 'Kamera-Zugriff fehlgeschlagen oder nicht unterstützt.');
                 closeScannerModal();
             });
         }
@@ -1174,6 +2076,7 @@
             if (html5QrCode) {
                 html5QrCode.stop().then(() => { html5QrCode.clear(); }).catch(err => {});
             }
+            document.getElementById('scannerModal').hidden = true;
             document.getElementById('scannerModal').classList.add('hidden');
         }
     </script>

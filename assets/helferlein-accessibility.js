@@ -5,12 +5,27 @@
     const ids = ['settingsModal', 'settings-modal', 'helpModal', 'budgetModal', 'savingsModal', 'cook-modal', 'energyTipsModal'];
     // Garden utilities have the same IDs as some unrelated WG editors.
     if (document.getElementById('plantName')) ids.push('inventoryModal', 'seedsModal', 'roiModal', 'cisternModal', 'beetModal');
+    // These dialogs use Tailwind's .hidden utility. In isolated/offline views the CDN
+    // may be unavailable: keep closed dialogs truly hidden before the modal manager
+    // decides whether to make the rest of the tool inert.
+    if (!document.getElementById('helferlein-dialog-visibility-fallback')) {
+      const fallback = document.createElement('style');
+      fallback.id = 'helferlein-dialog-visibility-fallback';
+      fallback.textContent = ids.map(id => '#' + id + '.hidden').join(',') + '{display:none!important}';
+      (document.head || document.documentElement).append(fallback);
+    }
     const visible = node => {
-      if (!node?.isConnected || node.hidden || getComputedStyle(node).visibility === 'hidden' || !node.getClientRects().length) return false;
+      if (!node?.isConnected || node.hidden || node.classList?.contains('hidden') ||
+          getComputedStyle(node).visibility === 'hidden' || !node.getClientRects().length) return false;
       const closed = node.closest('details:not([open])');
       return !closed || closed.querySelector('summary')?.contains(node);
     };
     const records = [];
+    const labels = [];
+    const english = () => { const active=window.__toolyaUILocale||window.__toolyaWishesLocale||window.__toolyaEstateLocale||window.__toolyaDashboardLocale; if(active)return active==='en'; if(document.documentElement.lang==='en')return true; if(!/^\/(tools|dashboard|admin-stats-dashboard)\//.test(location.pathname))return false; try{return (new URLSearchParams(location.search).get('lang')||localStorage.getItem('toolya-locale-v1'))==='en'}catch{return false} };
+    function label(node,de,en){labels.push({node,de,en});node.setAttribute('aria-label',english()?en:de);}
+    function refreshLabels(){for(const {node,de,en} of labels){const old=node.getAttribute('aria-label');if(old===de||old===en)node.setAttribute('aria-label',english()?en:de);}}
+    for(const event of ['toolya:locale-change','toolya:wishes-locale-change','toolya:estate-locale-change','toolya:dashboard-locale-change'])document.addEventListener(event,refreshLabels);
     for (const id of ids) {
       const dialog = document.getElementById(id);
       if (!dialog) continue; // Nachlass settings remain an ordinary page section.
@@ -23,18 +38,18 @@
       if (title) {
         if (!title.id) title.id = 'helferlein-' + id + '-title';
         dialog.setAttribute('aria-labelledby', title.id);
-      } else dialog.setAttribute('aria-label', settings ? 'Einstellungen' : 'Dialog');
+      } else label(dialog,settings?'Einstellungen':'Dialog',settings?'Settings':'Dialog');
       dialog.tabIndex = -1;
       if (!settings) dialog.classList.add('helferlein-tool-dialog');
       // Keep existing labels and ARIA names authoritative.
       for (const input of dialog.querySelectorAll('input[type="email"], input[type="password"]')) {
         if (!input.labels.length && !input.hasAttribute('aria-label') && !input.hasAttribute('aria-labelledby')) {
-          input.setAttribute('aria-label', input.type === 'email' ? 'E-Mail-Adresse' : 'Passwort');
+          label(input,input.type==='email'?'E-Mail-Adresse':'Passwort',input.type==='email'?'Email address':'Password');
         }
       }
       for (const button of dialog.querySelectorAll('button')) {
         if (/^[×✕✖]$/.test(button.textContent.trim()) && !button.hasAttribute('aria-label')) {
-          button.setAttribute('aria-label', settings ? 'Einstellungen schließen' : 'Dialog schließen');
+          label(button,settings?'Einstellungen schließen':'Dialog schließen',settings?'Close settings':'Close dialog');
           button.classList.add('helferlein-dialog-close');
         }
       }

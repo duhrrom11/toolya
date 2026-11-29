@@ -66,3 +66,10 @@ test('stale revision rejects writes and account switches fail closed',async()=>{
  assert.equal((await a.load()).tasks.length,1);
  assert.equal((await a.load()).tasks[0].text,'Fremd');
 });
+
+ test('invalid identity and nonboolean status do not write',async()=>{
+ const f=fixture(),a=createGiftTasksConnect(f.client),item=(await a.load()).tasks[0];
+ await assert.rejects(a.setDone({...item,id:'gift:forged'},true),/neu geladen/);
+ await assert.rejects(a.setDone(item,'false'),/neu geladen/);
+ assert.equal(f.getWrites(),0);
+ });

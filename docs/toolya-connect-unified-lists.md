@@ -11,7 +11,6 @@ Das Dashboard zeigt **Projektionen der Originaldaten**, keine heimlich kopierten
 | Dashboard-Einkaufsartikel | Gemeinsame Einkaufsliste | Eigener Cloud-Eintrag mit RLS/CAS |
 | WG-Organisator: `shopping[]` aller berechtigten `wg_spaces` | Gemeinsame Einkaufsliste | `done` im jeweiligen WG-Snapshot via `updated_at`-CAS |
 | WG-Organisator: `cleaning[]` | „Meine Aufgaben“ | `done` im jeweiligen WG-Snapshot via `updated_at`-CAS |
-| Geschenkeplaner: eigene, nicht archivierte Geschenkaufgaben | „Meine Aufgaben“ | `status` in `wishlist_gift_tasks` mit `updated_at`-Konfliktprüfung und Eigentümer-RLS |
 | Pflanzenpflege-Gießplan | Fällige Aufgaben | Bestehender Gießplan-Adapter: Gießhistorie, Zisterne, Rhythmus via Cloud-CAS |
 
 Gleichlautende Artikel werden nicht durch Titelvergleich zusammengefasst. Jeder Eintrag behält seine `source`, `groupId`, `itemId` und den Originallink.
@@ -49,4 +48,4 @@ Die überprüfte Tool-Landschaft enthält als echte Einkaufsliste das Feld `wg_s
 
 ### Geschenkeplaner-Anbindung
 
-Die Aufgaben aus `/tools/wishes/gift-tasks.html` erscheinen unter „Meine Aufgaben“. Eine Bestätigung setzt ausschließlich den Aufgabenstatus der eigenen, nicht archivierten Zeile auf `done`; erneutes Öffnen setzt ihn auf `open`. Anlass, Geschenk, Priorität, Fälligkeit und Notizen bleiben unverändert. Keine Übernahme der Geschenkwünsche als Einkaufsartikel. Der Adapter prüft Benutzeridentität vor und nach Cloud-Operationen und verweigert veraltete Statusänderungen über `updated_at` und den bisherigen Status.
+Eigene, nicht archivierte Geschenkaufgaben werden unter Meine Aufgaben projiziert. Der Rückkanal bestätigt ausschließlich den Originalstatus (`done` / `open`) mit Eigentümer-, Status- und `updated_at`-Prüfung sowie Prüfung der zurückgegebenen Zeile. Keine Kopien, keine Einkaufsliste aus Geschenkwünschen, keine Migration. Abnahme durch isolierte Tests erforderlich.

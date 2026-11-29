@@ -1,0 +1,103 @@
+name: Browser and Cloud CI
+
+on:
+  workflow_call:
+  schedule:
+    - cron: '37 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-cloud-ci.yml-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  isolated-browser-tests:
+    if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TOOLYA_CI_SHARD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Fetch the startup comparison baseline
+        if: github.event_name != 'pull_request'
+        run: git fetch --no-tags --depth=1 origin eb1ed8a09831603aaaeb8ffe4c34d0f98716d4ab
+      - name: Run isolated Toolya cloud-only UI tests
+        env:
+          TOOLYA_STARTUP_COMPARISON: ${{ github.event_name != 'pull_request' && '1' || '' }}
+          TOOLYA_VISUAL_LOGS: ${{ github.event.pull_request.draft && '1' || '0' }}
+        run: npx playwright test tests/browser/tool-pages-ui.spec.cjs tests/browser/cloud-isolated.spec.cjs --shard=${{ matrix.shard }}/3 --reporter=line
+      - name: Upload isolated browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: toolya-browser-test-results-${{ matrix.shard }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  cloud-browser-mock:
+    if: github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: 'true'
+      TOOLYA_CI_SHARD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Run complete mock-only browser suite
+        run: npx playwright test --config=playwright.config.cjs --shard=${{ matrix.shard }}/3 --reporter=line
+
+  additional-browser-tests:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run remaining browser specs without duplicate coverage
+        shell: bash
+        run: |
+          mapfile -t specs < <(find tests/browser -type f \( -name '*.spec.cjs' -o -name '*.spec.js' -o -name '*.spec.mjs' -o -name '*.spec.ts' -o -name '*.test.cjs' -o -name '*.test.js' -o -name '*.test.mjs' -o -name '*.test.ts' \) ! -name tool-pages-ui.spec.cjs ! -name cloud-isolated.spec.cjs)
+          if (( ${#specs[@]} )); then npx playwright test "${specs[@]}" --reporter=line; fi
+
+  cloud-node-tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/cloud-controller.test.mjs tests/cloud-backup.test.mjs tests/cloud-repository.test.mjs tests/cloud-migration.test.mjs tests/cloud-rpc-contract.test.mjs tests/cloud-auth-gate.test.mjs tests/cloud-moving.test.mjs tests/cloud-loans.test.mjs tests/cloud-meters.test.mjs tests/cloud-plants.test.mjs tests/cloud-parking.test.mjs tests/cloud-pet-health.test.mjs tests/cloud-baking.test.mjs tests/cloud-wishlist.test.mjs tests/cloud-estate.test.mjs

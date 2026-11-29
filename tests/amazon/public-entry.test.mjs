@@ -14,15 +14,15 @@ test('public discovery entry does not require staging authentication', () => {
 test('public profile frontend uses production Supabase with bundled client', () => {
   assert.match(page, /mode:"production",url:"https:\/\/yheogmeaosuigyaxkwth\.supabase\.co"/);
   assert.match(app, /const PROD_PROJECT = 'yheogmeaosuigyaxkwth'/);
-  assert.match(page, /assets\/vendor\/supabase-2\.57\.0\.js/);
+  assert.match(page, /assets\/vendor\/supabase-2\.119\.2\.js/);
   assert.doesNotMatch(page, /cdn\.jsdelivr\.net\/npm\/@supabase/);
 });
 
 test('public list page retains discovery, profile editing, and SEO entry points', () => {
-  for (const id of ['search','results','profileForm','saveProfile','deleteProfile']) {
+  for (const id of ['search','results','favorites','profile','wishCardEditor']) {
     assert.match(page, new RegExp('id="' + id + '"'));
   }
-  assert.match(page, /Alle Angaben sind öffentlich sichtbar/);
+  assert.match(page, /href="\/dashboard\/\?wishes=add#wish-profiles"/);
   assert.match(page, /rel="canonical"/);
   assert.match(page, /application\/ld\+json/);
 });

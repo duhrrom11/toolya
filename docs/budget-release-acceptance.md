@@ -1,0 +1,60 @@
+# Budget release acceptance — reconstructed evidence matrix
+
+PR #360; evidence baseline `5105dd8717d37ea393743eebafdea035e04b4f44`.
+
+This is a reconstructed checklist, NOT the original 28 requirements. Original wording unavailable after prior-context and PR/issue search. No owner acceptance asserted. Domain tests prove isolated behavior, not full production or UI coverage. No translation work, gate modifications, migration, merge or deployment authorized by this document.
+
+| # | Functional check | Evidence scope |
+|---|---|---|
+| 1 | Centgenaue Beträge und Summen | Domain |
+| 2 | Datumsvalidierung | Domain |
+| 3 | CSV-Parser inkl. BOM und Quotes | Domain |
+| 4 | Bankdatei-Encoding | Domain |
+| 5 | Bankimport-Vorschau und Spaltenmapping | Domain |
+| 6 | Bank-ID und Quellenscope | Domain |
+| 7 | Wiederholungsimport ohne Bank-ID | Domain |
+| 8 | Geschütztes Import-Undo | Domain |
+| 9 | Bankprofile speichern/umbenennen/löschen | Domain |
+| 10 | Kategorienregeln und manuelle Overrides | Domain |
+| 11 | Sammelbearbeitung und Prüfstatus | Domain |
+| 12 | Buchungsaufteilungen | Domain |
+| 13 | Mehrfache Erstattungen | Domain |
+| 14 | Umbuchungen aus Geldfluss ausschließen | Domain |
+| 15 | Historische Korrekturen und CSV-Geldfluss | Domain + Browser |
+| 16 | Wiederkehrende Zahlungen und Preisänderungen | Domain |
+| 17 | Zahltag, Übertrag und Rücklagen | Domain |
+| 18 | Prognose und Zahlungszuordnung | Domain |
+| 19 | Vertrags-/Zahlungsstatus | Domain |
+| 20 | Zählerkosten und Tarifbezug | Domain |
+| 21 | Autokostenimport mit Bestätigung | Domain |
+| 22 | Belegerfassung, OCR und Spracheingabe | Domain (Hilfsfunktionen, keine reale OCR-Abnahme) |
+| 23 | Belegstapel und Sitzungswechsel | Domain |
+| 24 | Belegübernahme und ZIP-Export | Domain |
+| 25 | Backup-Roundtrip und Sitzungswechsel | Domain + Browser |
+| 26 | Konkurrierende Revisionen | Domain |
+| 27 | Verlorene Schreibbestätigung und Reload | Domain |
+| 28 | Haushaltsfreigaben und RLS | Isolierte RLS + Browser |
+
+## Evidence
+- [Domain: 37 passed, 0 failed](https://github.com/duhrrom11/toolya/actions/runs/46206732872)
+- [Isolated browser: passed](https://github.com/duhrrom11/toolya/actions/runs/46206732663)
+- [Isolated RLS: passed](https://github.com/duhrrom11/toolya/actions/runs/46206733159)
+- [Connect: passed](https://github.com/duhrrom11/toolya/actions/runs/46206732662)
+
+## Decision: NO-GO
+Original requirements unavailable; full end-to-end/owner acceptance not established; strict candidate failed and strict release gate skipped. Platform and DE-EN workflows still running at evidence capture. Feature freeze and all gates unchanged. Production untouched.
+
+## OCR and speech follow-up
+Baseline `9687b54993f1187809d8ee0417683ee50c57610b`: [isolated browser passed](https://github.com/duhrrom11/toolya/actions/runs/46207435722), [domain passed](https://github.com/duhrrom11/toolya/actions/runs/46207435682). Delayed callbacks now check session and connected view. Commit `c7a3afd69658905a9bd2b2621d071d2ecf00360a` adds controlled speech/OCR callbacks for view and session changes, worker cleanup and zero writes; new CI evidence pending. Real microphone hardware and actual OCR engine accuracy remain unverified. Item 22 remains partial; NO-GO unchanged.
+
+## OCR evidence update
+Delayed speech/OCR browser regression passed on [c7a3afd](https://github.com/duhrrom11/toolya/actions/runs/46207693316) and [a2585ef](https://github.com/duhrrom11/toolya/actions/runs/46207702048). Native Tesseract 5.5.0 executed in an isolated local container against three generated receipt images (deu, eng, deu+eng): all 14 expected lines recognized, including exact totals. Reproducible optional smoke: `python tests/budget/ocr-native-smoke.py` (commit edc3b6f). Native OCR does not establish browser WASM/CDN integration or physical microphone acceptance. Item 22 remains partial. No release gate changes; NO-GO.
+
+## Real browser OCR CI
+Added actual Chromium/WebAssembly recognition of three synthetic canvas receipts, using production loader with locally served Tesseract.js 5.1.1 and core 5.1.1, Ubuntu language data and no application network requests. Separate workflow `budget-ocr-browser.yml`; first execution pending. The worker paths are test overrides, so production CDN availability is not established. Item 22 remains partial until successful CI and microphone limitations remain. Clever sparen run 46208061247 failed during OS dependency installation, before application checks. No strict gate or deployment changes.
+
+## Confirmed browser OCR acceptance
+Baseline `df2eaf319203037b3e994b009d2a7f06c87195f2`: 16/18 workflows passed, strict candidate failed and strict gate skipped. [Real browser OCR](https://github.com/duhrrom11/toolya/actions/runs/46208254912) logs confirm PASS deu 3, PASS eng 3, PASS deu+eng 3 (9/9 expected lines, 3/3 totals). [Clever sparen](https://github.com/duhrrom11/toolya/actions/runs/46208254925) passed on retry baseline; both Clever jobs now pinned to Ubuntu 24.04 to avoid previously observed dependency installation failure on 26.04. New CI pending. Item 22: real isolated browser engine and simulated speech callbacks verified; physical microphone and production CDN/default worker paths remain unverified. Original requirements and complete end-to-end/owner acceptance remain unavailable. NO-GO; strict gate unchanged.
+
+## Security audit follow-up
+Baseline 6247918: Clever sparen, actual browser OCR, budget domain/browser and isolated household RLS passed. Repository instance now binds first verified user (dd1cd53); regression rejects stale account A revision on B before RPC (f1f5bff). Snapshot validator rejects malformed entries/goals (70f3687, 8270879 tests). New CI pending. Remaining critical gap: account change between getUser verification and RPC token selection; requires request-scoped verified token or server-side expected-owner enforcement and isolated tests. Backup FileReader start-to-load session binding still requires verification. Production OCR loader uses CDN major-version URL; actual default worker/CDN paths not covered by isolated WASM tests. No production changes. NO-GO unchanged.

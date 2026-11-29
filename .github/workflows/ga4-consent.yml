@@ -1,10 +1,6 @@
 name: GA4 consent browser checks
 on:
-  pull_request:
-    paths:
-      - 'assets/toolya-consent.js'
-      - 'tests/privacy/**'
-      - '.github/workflows/ga4-consent.yml'
+  workflow_call:
   workflow_dispatch:
 jobs:
   browser:

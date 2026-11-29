@@ -43,7 +43,8 @@ const {chromium}=require('playwright');
    window.print=()=>{fixture.printCalls++;};
    const client={
     auth:{
-     async getUser(){return {data:{user:{id:uid,email:'fixture@example.invalid',is_anonymous:false}},error:null};},
+     async getSession(){return {data:{session:{access_token:'fixture-token:'+uid,user:{id:uid}}},error:null};},
+     async getUser(token){if(token!==undefined&&token!=='fixture-token:'+uid)return {data:{user:null},error:{message:'invalid token'}};return {data:{user:{id:uid,email:'fixture@example.invalid',is_anonymous:false}},error:null};},
      onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}}
     },
     from(table){
@@ -83,7 +84,8 @@ const {chromium}=require('playwright');
      }
      return q;
     },
-    async rpc(name,args) {
+    rpc(name,args) {return {async setHeader(header,value){
+      if(header!=='Authorization'||value!=='Bearer fixture-token:'+uid)throw Error('invalid authorization');
       if(name!=='toolya_save_snapshot'||!fixture.snapshots[args.p_tool])
         return {data:null,error:{message:'unavailable'}};
       const row=fixture.snapshots[args.p_tool];
@@ -92,14 +94,14 @@ const {chromium}=require('playwright');
       row.revision++;
       fixture.writes.push({table:'user_data',tool:args.p_tool,mode:'rpc'});
       return {data:[{data:structuredClone(row.data),revision:row.revision}],error:null};
-    }
+    }};}
    };
    window.supabase={createClient(){return client}};
   });
   await page.route('**/*',route=>{
    const requestUrl=new URL(route.request().url());
    if(requestUrl.origin!==origin)return route.abort();
-   if(requestUrl.pathname==='/assets/vendor/supabase-2.57.0.js')
+   if(/^\/assets\/vendor\/supabase-2\.(?:57\.0|119\.2)\.js$/.test(requestUrl.pathname))
      return route.fulfill({status:200,contentType:'text/javascript',body:''});
    return route.continue();
   });
@@ -139,7 +141,24 @@ const {chromium}=require('playwright');
   assert.equal(await page.evaluate(()=>window.__shoppingFixture.writes.filter(w=>w.table==='user_data').length),1);
   const rest=await page.evaluate(()=>({notes:window.__shoppingFixture.wg.payload.notes,entries:window.__shoppingFixture.wg.payload.data}));
   assert.deepEqual(rest,{notes:[{text:'existing-data'}],entries:[{id:7,price:3}]},'WG data outside lists is not touched');
+  // Switch the actual dashboard UI, not a synthetic text replacement. The two
+  // remaining car/pet deadlines are read-only, including in the English view.
+  const writesBefore=await page.evaluate(()=>window.__shoppingFixture.writes.length);
+  await page.locator('[data-dashboard-locale="en"]').click();
+  await page.waitForFunction(()=>document.documentElement.dataset.dashboardLocale==='en' &&
+    document.querySelectorAll('#tasks li.connect-task').length===2);
+  const translated=await page.locator('#tasks').innerText();
+  assert.match(translated,/Kombi · Vehicle inspection · HU prüfen/);
+  assert.match(translated,/Milo · Vaccination booster due · Auffrischung/);
+  assert.match(translated,/Open tool/);
+  assert.equal(await page.locator('#tasks li.connect-task input[type=checkbox]').count(),0);
+  assert.equal(await page.evaluate(()=>window.__shoppingFixture.writes.length),writesBefore,
+    'display-only EN switch must not write any CloudOnly data');
+  await page.locator('[data-dashboard-locale="de"]').click();
+  await page.waitForFunction(()=>document.documentElement.dataset.dashboardLocale==='de');
+  assert.match(await page.locator('#tasks').innerText(),/Kombi · TÜV \/ HU · HU prüfen/);
+  assert.equal(await page.evaluate(()=>window.__shoppingFixture.writes.length),writesBefore);
   assert.deepEqual(errors,[],'no unhandled browser errors');
-  console.log('PASS: three source-owned shopping rows, acknowledgement, print-only, add and WG task callback');
+  console.log('PASS: DE/EN source-owned shopping, readonly due dates, print and safe locale change');
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

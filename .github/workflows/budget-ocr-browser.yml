@@ -1,0 +1,30 @@
+name: Budget real browser OCR
+on:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ocr:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Fetch pinned public OCR assets before isolated browser test
+        run: |
+          mkdir -p tmp/ocr-assets/{core,lang}
+          npm pack tesseract.js@5.1.1 --pack-destination /tmp
+          npm pack tesseract.js-core@5.1.1 --pack-destination /tmp
+          tar -xzf /tmp/tesseract.js-5.1.1.tgz -C tmp/ocr-assets --strip-components=2 package/dist/tesseract.min.js package/dist/worker.min.js
+          tar -xzf /tmp/tesseract.js-core-5.1.1.tgz -C tmp/ocr-assets/core --strip-components=1
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr-deu tesseract-ocr-eng
+          for lang in deu eng; do
+            gzip -c "/usr/share/tesseract-ocr/5/tessdata/$lang.traineddata" > "tmp/ocr-assets/lang/$lang.traineddata.gz"
+          done
+      - run: node tests/budget/ocr-browser-real.cjs

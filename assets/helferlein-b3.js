@@ -83,6 +83,8 @@
       draft=defaults();renderLayout(draft);editorRender(host);
     },true));
     host.append(actions);
+    // Editor text is added dynamically after the locale switch is mounted.
+    document.dispatchEvent(new Event('toolya:b3-editor-rendered'));
   }
   function move(i,delta){
     const j=i+delta;if(j<0||j>=draft.length)return;
@@ -173,7 +175,7 @@
     // Independent footer: Ko-fi first, then the discovery link as the last item.
     const footer=create('div',{class:'b3-settings-footer'});
     const support=create('a',{
-      href:'https://ko-fi.com/duhrrom',
+      href:'https://ko-fi.com/toolya',
       target:'_blank',
       rel:'noopener noreferrer',
       class:'b3-kofi-link',

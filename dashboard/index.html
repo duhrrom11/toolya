@@ -9,10 +9,15 @@
 <meta name="description" content="Öffne deine Lieblings-Tools und synchronisiere Aufgaben und Erinnerungen sicher über dein Toolya-Konto.">
 <link rel="stylesheet" href="./dashboard.css?v=20261121-favorites">
 <link rel="stylesheet" href="../assets/toolya-settings.css">
-<script src="../assets/vendor/supabase-2.57.0.js" defer></script>
+<script src="../assets/vendor/supabase-2.119.2.js" defer></script><script src="../shared/toolya/supabase-client.js" defer></script>
 <script src="./account-settings.js" defer></script>
-<script type="module" src="../shared/toolya/platform.mjs"></script>
+<script type="module" src="../shared/toolya/platform.mjs?v=20261126-shared-settings"></script>
+<script src="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js"></script>
+<script type="module" src="../shared/toolya/i18n/dashboard-entry.mjs"></script>
 <script type="module" src="./dashboard.js?v=20261121-favorites"></script>
+<link rel="stylesheet" href="/shared/toolya/i18n/dashboard-choice.css">
+<link rel="stylesheet" href="/tools/wishes/directory-workspace.css">
+<script type="module" src="/tools/wishes/directory-dashboard.mjs"></script>
 </head>
 <body>
 <a class="skip" href="#main">Direkt zum Inhalt</a>
@@ -35,6 +40,7 @@
  <div class="sync-actions"><button id="import-local" type="button" hidden>Lokale Einträge übernehmen</button><button id="sync-retry" type="button" hidden>Erneut verbinden</button></div>
 </section>
 <p><a href="/toolya-dashboard/">Anleitung zum Toolya-Dashboard</a></p>
+<div class="columns"><section id="wish-profiles" class="panel"></section><section id="wish-cards" class="panel"></section></div>
 <section class="stats" aria-label="Deine Übersicht">
 <div class="stat"><span>★ Favoriten</span><strong id="fav-count">0</strong></div>
 <div class="stat"><span>Zuletzt verwendet</span><strong id="recent-count">0</strong></div>
@@ -88,12 +94,12 @@
 </section>
 <!-- Shared Toolya footer is mounted by platform.mjs after the main content. -->
 </main>
-<dialog id="settingsModal" class="dashboard-settings" aria-labelledby="settingsTitle">
- <div class="dashboard-settings-panel ty-settings-panel">
-  <div class="dashboard-settings-head"><h2 id="settingsTitle">⚙️ Einstellungen</h2><button type="button" id="closeSettingsBtn" aria-label="Einstellungen schließen">×</button></div>
-  <details id="accountSettings" class="ty-settings-group">
+<dialog id="settingsModal" class="dashboard-settings ty-native-settings" aria-labelledby="settingsTitle">
+ <div class="dashboard-settings-panel ty-settings-panel ty-unified-settings-panel" data-toolya-accordion="1">
+  <div class="dashboard-settings-head ty-settings-heading"><h2 id="settingsTitle">⚙️ Einstellungen</h2><button type="button" id="closeSettingsBtn" aria-label="Einstellungen schließen">×</button></div>
+  <details id="accountSettings" class="ty-settings-group ty-unified-settings-group" data-settings-section="account">
    <summary>Toolya-Konto</summary>
-   <div class="ty-settings-content">
+   <div class="ty-settings-content ty-unified-settings-content">
    <p id="cloudStatus" role="status" aria-live="polite" tabindex="-1">Konto wird geprüft …</p>
    <div id="signedOutControls" hidden>
    <label for="loginEmail">E-Mail-Adresse<input type="email" id="loginEmail" autocomplete="email" placeholder="E-Mail-Adresse"></label>
@@ -110,8 +116,8 @@
    <button type="button" id="logoutUser" hidden>🚪 Abmelden</button>
    </div>
   </details>
-  <details class="ty-settings-group"><summary>Datensicherung</summary><div class="ty-settings-content"><p>Deine Backups findest du in den Einstellungen der Startseite.</p><a href="/?settings=1#datensicherung">Backup und Wiederherstellung öffnen</a></div></details>
-  <div class="dashboard-settings-close"><button type="button" id="cancelSettingsBtn">Schließen</button></div>
+  <details id="dashboardBackupSettings" class="ty-settings-group ty-unified-settings-group" data-settings-section="backup"><summary>Datensicherung</summary><div class="ty-settings-content ty-unified-settings-content"><p>Deine Backups findest du in den Einstellungen der Startseite.</p><a href="/?settings=1#datensicherung">Backup und Wiederherstellung öffnen</a></div></details>
+  <div class="dashboard-settings-close ty-settings-footer"><button type="button" id="cancelSettingsBtn">Schließen</button></div>
  </div>
 </dialog>
 </body></html>
