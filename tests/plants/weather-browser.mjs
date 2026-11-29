@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
-const browser=await chromium.launch();
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,headless:true});
 try{
  for(const locale of ['de','en']){
  const page=await browser.newPage({viewport:{width:locale==='de'?320:1440,height:900}});

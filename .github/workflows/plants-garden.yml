@@ -11,7 +11,7 @@ permissions:
   contents: read
 jobs:
   offline-tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,6 +25,17 @@ jobs:
           deno-version: v2.x
       - run: deno check supabase/functions/plants-weather/index.ts
       - run: deno test supabase/functions/plants-weather/handler.test.ts
-      - run: npm install --no-save --package-lock=false playwright@1.58.2
-      - run: npx playwright install --with-deps chromium
-      - run: node tests/plants/weather-browser.mjs
+      - run: npm ci --ignore-scripts
+      - name: Isolated browser weather tests
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node tests/plants/weather-browser.mjs
+  live-weather:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno run --allow-net=api.met.no supabase/functions/plants-weather/live-smoke.ts
