@@ -55,6 +55,19 @@ do $$ begin
  if exists(select 1 from public.budget_household_shares) then raise exception 'Revoked member sees data'; end if;
 end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+-- Reinvitation must not restore previously revoked shares, and pending members cannot self-promote identities.
+insert into public.budget_household_invites(household_id,owner_id,invitee_id) values ('10000000-0000-0000-0000-000000000001',auth.uid(),'00000000-0000-0000-0000-000000000002');
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+do $ begin
+ begin
+ update public.budget_household_invites set owner_id=auth.uid();
+ raise exception 'Invite identity mutated';
+ exception when insufficient_privilege then null; end;
+ update public.budget_household_invites set accepted=true;
+ if (select count(*) from public.budget_household_shares)<>1 then raise exception 'Revoked copies resurrected'; end if;
+ if exists(select 1 from public.budget_household_shares where author_id=auth.uid()) then raise exception 'Old member share resurrected'; end if;
+end $;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
 select set_config('request.jwt.claims','{"is_anonymous":true}',true);
 do $$ begin
  if exists(select 1 from public.budget_households) then raise exception 'Anonymous identity sees data'; end if;

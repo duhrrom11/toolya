@@ -53,3 +53,10 @@ test('household requests retain the verified account token during a session swit
  await assert.rejects(api.revokeMember(owner,household,member),/account changed/);
  assert.deepEqual(actorTokens,['Bearer '+owner]);
 });
+
+test('household mutations fail closed on missing or mismatched confirmation',async()=>{
+ const uid='10000000-0000-4000-8000-000000000001',hid='10000000-0000-4000-8000-000000000002';let response=null,calls=0;
+ const client={auth:{getSession:async()=>({data:{session:{access_token:uid}}}),getUser:async()=>({data:{user:{id:uid,is_anonymous:false}}})},from(){calls++;const q={insert(){return q},update(){return q},eq(){return q},select(){return q},single(){return q},async setHeader(){return {data:response};}};return q;}};
+ const api=createHouseholdApi(client);await assert.rejects(api.invite(uid,hid,uid),/self invitation/);assert.equal(calls,0);
+ await assert.rejects(api.accept(uid,hid),/not confirmed/);response={household_id:uid};await assert.rejects(api.accept(uid,hid),/not confirmed/);response={household_id:hid};assert.deepEqual(await api.accept(uid,hid),response);
+});
