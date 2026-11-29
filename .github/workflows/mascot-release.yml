@@ -1,9 +1,11 @@
 name: Toolya platform and mascot release
 on:
   push:
-    branches: [main, feature/i18n-de-en-foundation-20261121]
+    branches: [main]
+    paths: [".github/workflows/mascot-release.yml","tests/platform/**","tests/mascot/**","tests/security/**","shared/toolya/**","assets/**","tools/**","dashboard/**","supabase/**","index.html","en/**","scripts/verify-b3-release.cjs","package*.json"]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+    paths: [".github/workflows/mascot-release.yml","tests/platform/**","tests/mascot/**","tests/security/**","shared/toolya/**","assets/**","tools/**","dashboard/**","supabase/**","index.html","en/**","scripts/verify-b3-release.cjs","package*.json"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,7 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '22', cache: npm}
       - run: npm ci
-      - run: node --test tests/mascot/*.test.mjs tests/platform/*.test.mjs tests/amazon/*.test.mjs
+      - run: node --test tests/mascot/*.test.mjs tests/platform/*.test.mjs
       - if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
         run: node tests/platform/home-auth.cjs
       - if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}

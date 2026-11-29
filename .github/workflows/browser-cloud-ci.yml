@@ -3,11 +3,6 @@ name: Browser and Cloud CI
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
-  push:
-    branches:
-      - main
-      - feature/toolya-connect-phase-b
-      - feature/i18n-de-en-foundation-20261121
     paths:
       - '.github/workflows/browser-cloud-ci.yml'
       - 'tests/browser/**'
@@ -27,6 +22,35 @@ on:
       - 'tools/estate/**'
       - 'shared/toolya/**'
       - 'assets/**'
+      - 'index.html'
+      - 'dashboard/**'
+      - 'supabase/**'
+      - 'package*.json'
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/browser-cloud-ci.yml'
+      - 'tests/browser/**'
+      - 'tests/cloud-*.test.mjs'
+      - 'playwright.config.cjs'
+      - 'scripts/home-preview.cjs'
+      - 'tools/car/**'
+      - 'tools/budget/**'
+      - 'tools/moving/**'
+      - 'tools/loans/**'
+      - 'tools/meters/**'
+      - 'tools/plants/**'
+      - 'tools/parking/**'
+      - 'tools/pet-health/**'
+      - 'tools/baking/**'
+      - 'tools/wishes/**'
+      - 'tools/estate/**'
+      - 'shared/toolya/**'
+      - 'assets/**'
+      - 'index.html'
+      - 'dashboard/**'
+      - 'supabase/**'
       - 'package*.json'
   workflow_dispatch:
 
