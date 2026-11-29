@@ -147,6 +147,27 @@ const server=http.createServer((req,res)=>{
  assert.equal(await page.evaluate(()=>window.integrationRace.writes()),0);
  await page.evaluate(()=>window.integrationRace.lock());assert.equal(await ir.getByText(/Fuel/).count(),0);
  await page.evaluate(()=>document.querySelector('#integrationRace').remove());
+ // Isolated capture panel: superseded speech callbacks and cloud lock.
+ await page.evaluate(async()=>{
+  const {mountCapture}=await import('/tools/budget/budget-capture-ui.mjs');
+  const root=document.createElement('div');root.id='captureRace';document.body.append(root);
+  let generation=1,writes=0;window.captureSpeeches=[];
+  const old=window.SpeechRecognition;
+  window.SpeechRecognition=class{start(){window.captureSpeeches.push(this);}abort(){this.aborted=true;}};
+  const api={context:()=>generation,sameContext:c=>c===generation,capture:()=>({templates:[],inbox:[],occasions:[]}),entries:()=>[],saveCapture:async()=>{writes++;}};
+  const panel=mountCapture(root,api);
+  window.captureRace={lock:()=>{generation++;panel.clear();},writes:()=>writes,restore:()=>{window.SpeechRecognition=old;}};
+ });
+ const cr=page.locator('#captureRace');await cr.locator('summary').click();
+ await cr.getByRole('button',{name:'Start microphone'}).click();await cr.getByRole('button',{name:'Start microphone'}).click();
+ await page.evaluate(()=>{window.captureSpeeches[1].onresult({results:[[{transcript:'New 12.50'}]]});window.captureSpeeches[0].onresult({results:[[{transcript:'Old 99.00'}]]});});
+ assert.equal(await cr.getByRole('textbox',{name:'Title and amount, e.g. Groceries 12.50'}).inputValue(),'New 12.50');
+ assert.equal(await page.evaluate(()=>window.captureSpeeches[0].aborted),true);
+ await page.evaluate(()=>window.captureRace.lock());
+ await page.evaluate(()=>window.captureSpeeches[1].onresult({results:[[{transcript:'Private'}]]}));
+ assert.equal(await cr.getByRole('textbox',{name:'Title and amount, e.g. Groceries 12.50'}).count(),0);
+ assert.equal(await page.evaluate(()=>window.captureRace.writes()),0);
+ await page.evaluate(()=>{window.captureRace.restore();document.querySelector('#captureRace').remove();});
  // Bank panel static labels use the German source in this isolated fixture (no global i18n entrypoint).
  // Bank profile lifecycle through the actual import panel, with isolated cloud persistence.
  const bank=page.locator('#bank');

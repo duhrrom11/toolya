@@ -72,3 +72,10 @@ test('receipt ZIP preserves bytes with unique safe names and rejects invalid inp
  assert.throws(()=>receiptArchive([{photos:['https://example.invalid/photo']}],state));
  assert.throws(()=>receiptArchive([{photos:Array(1001).fill(photo)}],state),/archive limit/);
 });
+
+test('receipt consumption rejects ambiguous booking IDs and existing different receipt links',()=>{
+ const state=queueReceipts(emptyCapture(),[receipt]);const row={id:1,photos:[photo]};
+ assert.throws(()=>bookingCapturePatch([row,{...row,id:'1'}],state,'a',1),/ambiguous/);
+ assert.throws(()=>bookingCapturePatch([{...row,inboxReceiptId:'other'}],state,'a',1),/already linked/);
+ assert.equal(state.inbox.length,1);
+});

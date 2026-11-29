@@ -46,8 +46,11 @@ export function consumeInbox(state,key){
 export function bookingCapturePatch(entries,state,key,bookingId){
  const capture=validateCapture(state);
  if(!capture.inbox.some(r=>r.id===key))throw Error('missing receipt');
- const booking=entries.find(r=>r.id===bookingId);
+ const matches=entries.filter(r=>r&&String(r.id)===String(bookingId));
+ if(!Number.isSafeInteger(bookingId)||matches.length!==1||matches[0].id!==bookingId)throw Error('ambiguous booking');
+ const booking=matches[0];
  if(!booking||!Array.isArray(booking.photos)||!booking.photos.length)throw Error('missing booking photo');
+ if(booking.inboxReceiptId!=null&&booking.inboxReceiptId!==key)throw Error('already linked receipt');
  if(entries.some(r=>r.id!==bookingId&&r.inboxReceiptId===key))throw Error('duplicate receipt');
  return {entries:entries.map(r=>r.id===bookingId?{...r,inboxReceiptId:key}:r),capture:consumeInbox(capture,key)};
 }
