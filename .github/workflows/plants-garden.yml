@@ -55,3 +55,17 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/plants/weather-deployment-smoke.mjs
+  plantnet-logo-import:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Fetch and verify exact user-supplied public logo
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --fail --silent --show-error --max-time 40 --retry 1 https://my.plantnet.org/images/powered-by-plantnet-light.png -o "$RUNNER_TEMP/plantnet-logo.png"
+          echo "2e5b33be097bb04e8fbe80a9b6a84a62ab1f655a3e9221b94c446c9f4260f0f3  $RUNNER_TEMP/plantnet-logo.png" | sha256sum -c -
+          test "$(wc -c < "$RUNNER_TEMP/plantnet-logo.png")" -eq 21645
+          echo PLANTNET_LOGO_VERIFIED
+          base64 -w 0 "$RUNNER_TEMP/plantnet-logo.png" | sed 's/^/PLANTNET_LOGO_BASE64 /'
+          echo
