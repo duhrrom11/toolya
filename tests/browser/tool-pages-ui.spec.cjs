@@ -1266,7 +1266,7 @@ for (const tool of Object.keys(startupLibraries)) {
 }
 
 const publicGuideRoutes = [...require('node:fs').readFileSync('sitemap.xml', 'utf8')
-  .matchAll(/<loc>https:\/\/toolya\.app(\/[^/]+\/)<\/loc>/g)].map(match => match[1]).filter(path => path !== '/en/'); // English homepage is covered by the separate home accessibility tests.
+  .matchAll(/<loc>https:\/\/toolya\.app(\/[^/]+\/)<\/loc>/g)].map(match => match[1]).filter(path => path !== '/en/' && path !== '/hautnah/'); // Magazine has its own bilingual navigation contract below.
 
 for (const path of publicGuideRoutes) {
   test(`public guide has usable keyboard navigation at two widths: ${path}`, async ({ page }) => {
@@ -1286,6 +1286,21 @@ for (const path of publicGuideRoutes) {
         document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
     }
   });
+}
+
+for (const [path,skipName] of [['/hautnah/','Zum Inhalt'],['/en/unplugged/','Skip to content']]) {
+ test('magazine keyboard and responsive navigation: '+path, async ({page})=>{
+  await isolated(page,false);
+  for(const width of [320,1280]){
+   await page.setViewportSize({width,height:800});await page.goto(origin+path);
+   await expect(page.getByRole('heading',{level:1})).toHaveCount(1);
+   await page.keyboard.press('Tab');await expect(page.getByRole('link',{name:skipName,exact:true})).toBeFocused();
+   await page.keyboard.press('Enter');await expect(page.getByRole('main')).toBeFocused();
+   expect(await page.locator('.mag-top nav a').evaluateAll(a=>a.length===3&&a.every(x=>x.getBoundingClientRect().height>=44))).toBe(true);
+   expect(await page.locator('.mag-index article').count()).toBe(9);
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  }
+ });
 }
 
 for (const [path, tableCount] of [
