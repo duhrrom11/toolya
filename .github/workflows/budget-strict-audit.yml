@@ -14,14 +14,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 44f0883fa37c0344cb6bc3f838ae36a691a2c285
+          ref: 067d4c52b0e5d5f58b8fac35588551e5f4486e05
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: npm ci --ignore-scripts
-      - name: Run unchanged strict audit against pinned main snapshot
+      - name: Run unchanged strict audit against pinned section-audit candidate
         env:
           CI: 'true'
         run: |
