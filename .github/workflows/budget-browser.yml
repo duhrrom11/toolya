@@ -1,11 +1,17 @@
 name: Budget isolated browser regression
 on:
   pull_request:
+    paths: ["tools/budget/**","tests/budget/**","shared/toolya/**","assets/**","supabase/**","package*.json",".github/workflows/budget-browser.yml"]
   push:
-    branches: [main, feature/budget-full-release]
+    branches: [main]
+    paths: ["tools/budget/**","tests/budget/**","shared/toolya/**","assets/**","supabase/**","package*.json",".github/workflows/budget-browser.yml"]
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   budget-browser:
     runs-on: ubuntu-latest
