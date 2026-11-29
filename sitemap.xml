@@ -161,26 +161,114 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/privacy.html"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/privacy.html"/>
   </url>
-  <url><loc>https://toolya.app/hautnah/</loc></url>
-  <url><loc>https://toolya.app/en/unplugged/</loc></url>
-  <url><loc>https://toolya.app/hautnah/autor/</loc></url>
-  <url><loc>https://toolya.app/hautnah/ueber-romi/</loc></url>
-  <url><loc>https://toolya.app/hautnah/internet-der-90er/</loc></url>
-  <url><loc>https://toolya.app/hautnah/entstehung-amazon-wunschlistensuche/</loc></url>
-  <url><loc>https://toolya.app/hautnah/entstehungsgeschichte/</loc></url>
-  <url><loc>https://toolya.app/hautnah/toolya-und-toolina/</loc></url>
-  <url><loc>https://toolya.app/hautnah/warum-toolya-kostenlos-ist/</loc></url>
-  <url><loc>https://toolya.app/hautnah/softwareentwicklung-mit-ki/</loc></url>
-  <url><loc>https://toolya.app/hautnah/zurueck-in-die-80er/</loc></url>
-  <url><loc>https://toolya.app/hautnah/zukunft/</loc></url>
-  <url><loc>https://toolya.app/en/unplugged/author/</loc></url>
-  <url><loc>https://toolya.app/en/unplugged/about-romi/</loc></url>
-  <url><loc>https://toolya.app/en/unplugged/internet-in-the-90s/</loc></url>
-  <url><loc>https://toolya.app/en/unplugged/origins-of-amazon-wish-list-search/</loc></url>
-  <url><loc>https://toolya.app/en/unplugged/toolya-origin-story/</loc></url>
-  <url><loc>https://toolya.app/en/unplugged/toolya-and-toolina/</loc></url>
-  <url><loc>https://toolya.app/en/unplugged/why-toolya-is-free/</loc></url>
-  <url><loc>https://toolya.app/en/unplugged/software-development-with-ai/</loc></url>
-  <url><loc>https://toolya.app/en/unplugged/back-to-the-eighties/</loc></url>
-  <url><loc>https://toolya.app/en/unplugged/future/</loc></url>
+  <url><loc>https://toolya.app/hautnah/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/hautnah/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/unplugged/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/hautnah/"/>
+  </url>
+  <url><loc>https://toolya.app/en/unplugged/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/hautnah/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/unplugged/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/hautnah/"/>
+  </url>
+  <url><loc>https://toolya.app/hautnah/autor/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/hautnah/autor/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/unplugged/author/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/hautnah/autor/"/>
+  </url>
+  <url><loc>https://toolya.app/en/unplugged/author/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/hautnah/autor/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/unplugged/author/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/hautnah/autor/"/>
+  </url>
+  <url><loc>https://toolya.app/hautnah/ueber-romi/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/hautnah/ueber-romi/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/unplugged/about-romi/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/hautnah/ueber-romi/"/>
+  </url>
+  <url><loc>https://toolya.app/en/unplugged/about-romi/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/hautnah/ueber-romi/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/unplugged/about-romi/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/hautnah/ueber-romi/"/>
+  </url>
+  <url><loc>https://toolya.app/hautnah/internet-der-90er/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/hautnah/internet-der-90er/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/unplugged/internet-in-the-90s/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/hautnah/internet-der-90er/"/>
+  </url>
+  <url><loc>https://toolya.app/en/unplugged/internet-in-the-90s/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/hautnah/internet-der-90er/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/unplugged/internet-in-the-90s/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/hautnah/internet-der-90er/"/>
+  </url>
+  <url><loc>https://toolya.app/hautnah/entstehung-amazon-wunschlistensuche/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/hautnah/entstehung-amazon-wunschlistensuche/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/unplugged/origins-of-amazon-wish-list-search/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/hautnah/entstehung-amazon-wunschlistensuche/"/>
+  </url>
+  <url><loc>https://toolya.app/en/unplugged/origins-of-amazon-wish-list-search/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/hautnah/entstehung-amazon-wunschlistensuche/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/unplugged/origins-of-amazon-wish-list-search/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/hautnah/entstehung-amazon-wunschlistensuche/"/>
+  </url>
+  <url><loc>https://toolya.app/hautnah/entstehungsgeschichte/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/hautnah/entstehungsgeschichte/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/unplugged/toolya-origin-story/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/hautnah/entstehungsgeschichte/"/>
+  </url>
+  <url><loc>https://toolya.app/en/unplugged/toolya-origin-story/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/hautnah/entstehungsgeschichte/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/unplugged/toolya-origin-story/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/hautnah/entstehungsgeschichte/"/>
+  </url>
+  <url><loc>https://toolya.app/hautnah/toolya-und-toolina/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/hautnah/toolya-und-toolina/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/unplugged/toolya-and-toolina/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/hautnah/toolya-und-toolina/"/>
+  </url>
+  <url><loc>https://toolya.app/en/unplugged/toolya-and-toolina/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/hautnah/toolya-und-toolina/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/unplugged/toolya-and-toolina/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/hautnah/toolya-und-toolina/"/>
+  </url>
+  <url><loc>https://toolya.app/hautnah/warum-toolya-kostenlos-ist/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/hautnah/warum-toolya-kostenlos-ist/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/unplugged/why-toolya-is-free/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/hautnah/warum-toolya-kostenlos-ist/"/>
+  </url>
+  <url><loc>https://toolya.app/en/unplugged/why-toolya-is-free/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/hautnah/warum-toolya-kostenlos-ist/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/unplugged/why-toolya-is-free/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/hautnah/warum-toolya-kostenlos-ist/"/>
+  </url>
+  <url><loc>https://toolya.app/hautnah/softwareentwicklung-mit-ki/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/hautnah/softwareentwicklung-mit-ki/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/unplugged/software-development-with-ai/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/hautnah/softwareentwicklung-mit-ki/"/>
+  </url>
+  <url><loc>https://toolya.app/en/unplugged/software-development-with-ai/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/hautnah/softwareentwicklung-mit-ki/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/unplugged/software-development-with-ai/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/hautnah/softwareentwicklung-mit-ki/"/>
+  </url>
+  <url><loc>https://toolya.app/hautnah/zurueck-in-die-80er/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/hautnah/zurueck-in-die-80er/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/unplugged/back-to-the-eighties/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/hautnah/zurueck-in-die-80er/"/>
+  </url>
+  <url><loc>https://toolya.app/en/unplugged/back-to-the-eighties/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/hautnah/zurueck-in-die-80er/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/unplugged/back-to-the-eighties/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/hautnah/zurueck-in-die-80er/"/>
+  </url>
+  <url><loc>https://toolya.app/hautnah/zukunft/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/hautnah/zukunft/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/unplugged/future/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/hautnah/zukunft/"/>
+  </url>
+  <url><loc>https://toolya.app/en/unplugged/future/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/hautnah/zukunft/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/unplugged/future/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/hautnah/zukunft/"/>
+  </url>
 </urlset>
