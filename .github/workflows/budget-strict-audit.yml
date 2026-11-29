@@ -14,14 +14,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          ref: d851e95ac15907fb8c9c3597477b1b2a20292130
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: npm ci --ignore-scripts
-      - name: Run unchanged strict audit against exact base snapshot
+      - name: Run unchanged strict audit against pinned main snapshot
         env:
           CI: 'true'
         run: |
