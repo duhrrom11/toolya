@@ -45,3 +45,7 @@ Die überprüfte Tool-Landschaft enthält als echte Einkaufsliste das Feld `wg_s
 - WG- und Gießplan-Bestände bleiben in ihren ursprünglichen Strukturen.
 - Keine automatischen Einträge im Produktivkonto und keine Löschmigrationen.
 - Merge erst bei grünen Tests inklusive Plattform- und Browser-Regressionen.
+
+### Geschenkeplaner-Anbindung
+
+Eigene, nicht archivierte Geschenkaufgaben werden unter Meine Aufgaben projiziert. Der Rückkanal bestätigt ausschließlich den Originalstatus (`done` / `open`) mit Eigentümer-, Status- und `updated_at`-Prüfung sowie Prüfung der zurückgegebenen Zeile. Keine Kopien, keine Einkaufsliste aus Geschenkwünschen, keine Migration. Abnahme durch isolierte Tests erforderlich.
