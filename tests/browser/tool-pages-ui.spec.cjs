@@ -19,11 +19,11 @@ async function isolated(page,authenticated,displayCss=false,initialSnapshot=null
             const m=window.__toolyaMock;
             return {
               auth:{
-                async getUser(){return {data:{user:m.signedIn?{id:m.userId||'ui-fixture-user',email:'mock@example.invalid',is_anonymous:false}:null},error:null}},
-                async getSession(){return {data:{session:null},error:null}},
+                async getUser(token){if(token!==undefined&&token!=='ui-fixture-token:'+(m.userId||'ui-fixture-user'))throw Error('invalid token');return {data:{user:m.signedIn?{id:m.userId||'ui-fixture-user',email:'mock@example.invalid',is_anonymous:false}:null},error:null}},
+                async getSession(){return {data:{session:m.signedIn?{access_token:'ui-fixture-token:'+(m.userId||'ui-fixture-user'),user:{id:m.userId||'ui-fixture-user'}}:null},error:null}},
                 onAuthStateChange(listener){
                   if(m.fixture?.__recovery)(m.authListeners??=[]).push(listener);
-                   queueMicrotask(()=>listener('INITIAL_SESSION',m.signedIn?{access_token:'ui-fixture-token',user:{id:'ui-fixture-user'}}:null));
+                   queueMicrotask(()=>listener('INITIAL_SESSION',m.signedIn?{access_token:'ui-fixture-token:'+(m.userId||'ui-fixture-user'),user:{id:m.userId||'ui-fixture-user'}}:null));
                   return {data:{subscription:{unsubscribe(){}}}};
                 },
                 async signOut(){m.signedIn=false;return {error:null}},
@@ -50,7 +50,8 @@ async function isolated(page,authenticated,displayCss=false,initialSnapshot=null
                 if(table!=='user_data')throw Error('unexpected table '+table);
                 return {select(){return this},eq(key,value){if(key==='tool')this.tool=value;return this},async maybeSingle(){return {data:m.fixture&&!m.fixture.__dashboard?{id:1,user_id:'ui-fixture-user',tool:this.tool,data:m.fixture,revision:1}:null,error:null}}};
               },
-              async rpc(name,args){
+              rpc(name,args){return {async setHeader(header,value){
+                if(!m.signedIn||header!=='Authorization'||value!=='Bearer ui-fixture-token:'+(m.userId||'ui-fixture-user'))throw Error('invalid authorization');
                 if(name!=='toolya_save_snapshot')throw Error('unexpected RPC '+name);
                 console.log('[mock rpc]',name,JSON.stringify(args).slice(0,220));
                 // Mirror the revision compare-and-swap contract of the isolated cloud RPC.
@@ -59,7 +60,7 @@ async function isolated(page,authenticated,displayCss=false,initialSnapshot=null
                 m.writes.push(JSON.parse(JSON.stringify(args)));
                 m.cloudRevision=(current??0)+1;
                 return {data:[{data:args.p_data,revision:m.cloudRevision}],error:null};
-              }
+              }};}
             };
           }};
         `});
@@ -98,7 +99,7 @@ for(const item of tools){
     await expect(page.locator('#toolya-cloud-gate')).toHaveCount(0);
     await page.evaluate(()=>{
       window.__toolyaMock.writes.length=0;
-      window.supabaseClient.rpc=async()=>({data:null,error:{code:'40001',message:'mock conflict'}});
+      window.supabaseClient.rpc=()=>({async setHeader(header,value){if(header!=='Authorization'||value!=='Bearer ui-fixture-token:'+(window.__toolyaMock.userId||'ui-fixture-user'))throw Error('invalid authorization');return {data:null,error:{code:'40001',message:'mock conflict'}};}});
     });
     page.on('dialog',dialog=>{console.log('[UI dialog]',dialog.message());return dialog.dismiss();});
     if(item.tool==='autokosten-reifenwechsel'){
@@ -212,7 +213,7 @@ test('umzugskisten-inventar: cloud-confirmed location save and blocked failure',
   expect(result.input).toBe('');
   page.on('dialog',dialog=>dialog.dismiss());
   await page.evaluate(async()=>{
-    window.supabaseClient.rpc=async()=>({data:null,error:{code:'40001',message:'mock conflict'}});
+    window.supabaseClient.rpc=()=>({async setHeader(header,value){if(header!=='Authorization'||value!=='Bearer ui-fixture-token:'+(window.__toolyaMock.userId||'ui-fixture-user'))throw Error('invalid authorization');return {data:null,error:{code:'40001',message:'mock conflict'}};}});
     document.querySelector('#locName').value='Dachboden';
     await saveLocation();
   });
@@ -275,7 +276,7 @@ test('verliehene-gegenstaende: contact saved only after cloud confirmation',asyn
   }));
   expect(state).toMatchObject({writes:1,contact:'Anna',cleared:true});
   await page.evaluate(async()=>{
-    supabaseClient.rpc=async()=>({data:null,error:{code:'40001',message:'mock conflict'}});
+    supabaseClient.rpc=()=>({async setHeader(header,value){if(header!=='Authorization'||value!=='Bearer ui-fixture-token:'+(window.__toolyaMock.userId||'ui-fixture-user'))throw Error('invalid authorization');return {data:null,error:{code:'40001',message:'mock conflict'}};}});
     document.querySelector('#contactName').value='Nicht gespeichert';
     await saveContact();
   });
@@ -325,7 +326,7 @@ test('zaehlerstaende-erfassen: cloud confirmed tariff and blocked conflict',asyn
   }));
   expect(result).toMatchObject({writes:1,price:0.32});
   await page.evaluate(async()=>{
-    supabaseClient.rpc=async()=>({data:null,error:{code:'40001',message:'mock conflict'}});
+    supabaseClient.rpc=()=>({async setHeader(header,value){if(header!=='Authorization'||value!=='Bearer ui-fixture-token:'+(window.__toolyaMock.userId||'ui-fixture-user'))throw Error('invalid authorization');return {data:null,error:{code:'40001',message:'mock conflict'}};}});
     document.querySelector('#tariffStromPriceHT').value='0.44';
     await saveTarifs();
   });
@@ -368,7 +369,7 @@ test('pflanzenpflege-giessplan: confirmed save and cloud conflict',async({page})
   });
   expect(result).toMatchObject({saved:true,writes:1,plant:'Rose'});
   await page.evaluate(async()=>{
-    supabaseClient.rpc=async()=>({data:null,error:{code:'40001',message:'conflict'}});
+    supabaseClient.rpc=()=>({async setHeader(header,value){if(header!=='Authorization'||value!=='Bearer ui-fixture-token:'+(window.__toolyaMock.userId||'ui-fixture-user'))throw Error('invalid authorization');return {data:null,error:{code:'40001',message:'conflict'}};}});
     await saveData({...getData(),plants:[]});
   });
   await expect(page.locator('#toolya-cloud-gate')).toContainText('Toolya konnte die Speicherung nicht bestätigen');
@@ -409,7 +410,7 @@ test('parkplatz-merker-parkschein-timer: confirmed parking save and blocked conf
   });
   expect(result).toMatchObject({saved:true,writes:1,desc:'Bahnhof'});
   await page.evaluate(async()=>{
-    supabaseClient.rpc=async()=>({data:null,error:{code:'40001',message:'conflict'}});
+    supabaseClient.rpc=()=>({async setHeader(header,value){if(header!=='Authorization'||value!=='Bearer ui-fixture-token:'+(window.__toolyaMock.userId||'ui-fixture-user'))throw Error('invalid authorization');return {data:null,error:{code:'40001',message:'conflict'}};}});
     await saveData({sessions:[]});
   });
   await expect(page.locator('#toolya-cloud-gate')).toContainText('Toolya konnte die Speicherung nicht bestätigen');
@@ -449,7 +450,7 @@ test('haustier-gesundheitspass: confirmed save and blocked conflict',async({page
   });
   expect(result).toMatchObject({saved:true,writes:1,name:'Milo'});
   await page.evaluate(async()=>{
-    supabaseClient.rpc=async()=>({data:null,error:{code:'40001',message:'conflict'}});
+    supabaseClient.rpc=()=>({async setHeader(header,value){if(header!=='Authorization'||value!=='Bearer ui-fixture-token:'+(window.__toolyaMock.userId||'ui-fixture-user'))throw Error('invalid authorization');return {data:null,error:{code:'40001',message:'conflict'}};}});
     await saveData({pets:[],events:[],meds:[]});
   });
   await expect(page.locator('#toolya-cloud-gate')).toContainText('Toolya konnte die Speicherung nicht bestätigen');
@@ -488,7 +489,7 @@ test('backform-umrechner: cloud recipe save and conflict lock',async({page})=>{
   });
   expect(result).toMatchObject({saved:true,writes:1,name:'Kuchen'});
   await page.evaluate(async()=>{
-    supabaseClient.rpc=async()=>({data:null,error:{code:'40001',message:'conflict'}});
+    supabaseClient.rpc=()=>({async setHeader(header,value){if(header!=='Authorization'||value!=='Bearer ui-fixture-token:'+(window.__toolyaMock.userId||'ui-fixture-user'))throw Error('invalid authorization');return {data:null,error:{code:'40001',message:'conflict'}};}});
     await persistRecipes([]);
   });
   await expect(page.locator('#toolya-cloud-gate')).toContainText('Toolya konnte die Speicherung nicht bestätigen');
@@ -2413,11 +2414,11 @@ test('i18n Sprint A moving: confirmed restore writes synthetic cloud snapshot on
  // compare-and-swap response contract (next revision must be 2).
  await page.evaluate(()=>{
   const base=window.supabaseClient.rpc.bind(window.supabaseClient);
-  window.supabaseClient.rpc=async(name,args)=>{
-   const result=await base(name,args);
+  window.supabaseClient.rpc=(name,args)=>({async setHeader(...header){
+   const result=await base(name,args).setHeader(...header);
    if(result.data?.[0]) result.data[0].revision=(args.p_expected_revision??0)+1;
    return result;
-  };
+  }});
  });
  const snapshot={locations:[{id:911,name:'Synthetic pantry',icon:'📍'}],boxes:[{id:912,locId:911,name:'Synthetic box',desc:'Only mocked',tag:'Standard',value:5,subItems:[]}]};
  const file=page.locator('input[type="file"][onchange="importBackup(event)"]');
@@ -4149,7 +4150,7 @@ for(const switchAccount of [false,true]){
    const before=await page.evaluate(()=>{window.__toolyaMock.userId='ui-fixture-user';const local=JSON.stringify([{id:94,title:'Private Altbuchung',date:'2026-01-01',price:12,category:'Lebensmittel',photos:[]}]);localStorage.setItem('kassenbon_data',local);return {local,writes:window.__toolyaMock.writes.length};});
    if(switchAccount)await page.evaluate(()=>{
     const auth=window.supabaseClient.auth,original=auth.getUser.bind(auth);
-    auth.getUser=async()=>{if(window.__migrationSwitchPending){window.__toolyaMock.userId='ui-fixture-user-second';window.__migrationSwitchPending=false;}return original();};
+    auth.getUser=async(...args)=>{if(window.__migrationSwitchPending){window.__toolyaMock.userId='ui-fixture-user-second';window.__migrationSwitchPending=false;}return original(...args);};
    });
    const messages=[];
    const onDialog=async dialog=>{messages.push({type:dialog.type(),message:dialog.message()});if(messages.length===1||switchAccount)await dialog.accept();else await dialog.dismiss();};
