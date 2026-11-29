@@ -8,9 +8,10 @@ export function mountRelations(root,api){
  const details=el('details');details.className='border rounded-xl p-3 space-y-3';
  const summary=el('summary','Buchungen aufteilen und verknüpfen');summary.dataset.toolEn='Split and link transactions';details.append(summary);
  const body=el('div'),status=el('p');status.setAttribute('role','status');details.append(body,status);root.append(details);
- let busy=false;
+ let busy=false,generation=0;
  function render(){
-  body.replaceChildren();if(!details.open)return;
+  const view=++generation;
+  body.replaceChildren();status.textContent='';if(!details.open)return;
   try{
    const ctx=api.context(),entries=api.entries().filter(r=>r&&Number.isSafeInteger(r.id));
    const picker=(rows,label)=>{const s=el('select');s.className='w-full border rounded-lg p-2';s.setAttribute('aria-label',label);for(const r of rows){const o=el('option',r.date+' · '+r.title+' · '+r.price+' €');o.value=String(r.id);s.append(o);}return s;};
@@ -19,7 +20,9 @@ export function mountRelations(root,api){
    body.append(field(t('Buchung auswählen','Select transaction'),booking),editor);
    function draw(){
     editor.replaceChildren();const r=entries.find(x=>x.id===Number(booking.value));if(!r)return;
-    const run=async transform=>{if(busy||!api.sameContext(ctx))return;busy=true;try{await api.apply(ctx,items=>({entries:transform(items),changed:1}));status.textContent=t('Änderung gespeichert.','Change saved.');render();}catch{status.textContent=t('Änderung nicht gespeichert. Beträge und Verknüpfungen prüfen.','Change not saved. Check amounts and links.');}finally{busy=false;}};
+    const marker=el('span');marker.hidden=true;editor.append(marker);
+    const current=()=>root.isConnected&&details.open&&view===generation&&marker.isConnected&&api.sameContext(ctx);
+    const run=async transform=>{if(busy||!current())return;busy=true;try{await api.apply(ctx,items=>{if(!current()||JSON.stringify(items)!==JSON.stringify(entries))throw Error('stale relations');return {entries:transform(items),changed:1};});if(!root.isConnected||!api.sameContext(ctx))return;render();status.textContent=t('Änderung gespeichert.','Change saved.');}catch{if(current())status.textContent=t('Änderung nicht gespeichert. Beträge und Verknüpfungen prüfen.','Change not saved. Check amounts and links.');}finally{busy=false;}};
     const button=(de,english,fn)=>{const b=el('button',t(de,english));b.type='button';b.className='border rounded-lg p-2';b.addEventListener('click',fn);return b;};
     if(r.transferId!=null||r.refundOf!=null){
       const other=entries.find(x=>x.id===(r.transferId??r.refundOf));editor.append(el('p',t('Verknüpft mit: ','Linked to: ')+(other?.title||'')+' · '+(other?.date||'')),button('Verknüpfung lösen','Unlink',()=>run(items=>unlinkBooking(items,r.id))));return;
@@ -50,5 +53,5 @@ export function mountRelations(root,api){
   }catch{status.textContent=t('Cloud nicht bereit.','Cloud not ready.');}
  }
  details.addEventListener('toggle',render);document.addEventListener('toolya:locale-change',render);
- return {render};
+ return {render,clear(){generation++;body.replaceChildren();status.textContent='';}};
 }
