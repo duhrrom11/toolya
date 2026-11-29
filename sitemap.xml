@@ -50,7 +50,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/toolya-dashboard/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/toolya-dashboard/"/>
   </url>
-  <url><loc>https://toolya.app/umzugskisten/</loc>
+  <url><loc>https://toolya.app/umzugskisten/</loc><lastmod>2026-11-29</lastmod>
     <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/umzugskisten/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/moving-boxes/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/umzugskisten/"/>
@@ -86,7 +86,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/"/>
   </url>
-  <url><loc>https://toolya.app/en/moving-boxes/</loc>
+  <url><loc>https://toolya.app/en/moving-boxes/</loc><lastmod>2026-11-29</lastmod>
     <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/umzugskisten/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/moving-boxes/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/umzugskisten/"/>
