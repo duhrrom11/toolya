@@ -11,3 +11,17 @@ test('expanded catalogue and accent-insensitive search',()=>{assert.equal(search
 test('unknown symptom keys cannot access inherited properties',()=>{for(const key of ['constructor','__proto__','toString'])assert.deepEqual(symptomAdvice(key),[]);});
 
 test('care warnings preserve frost and heat alongside soil advice',()=>{assert.deepEqual(careWarnings({outdoor:true,temperature:-2,maximum:32,soil:'wet'}),['frost','heat','wet']);assert.deepEqual(careWarnings({outdoor:true,temperature:-1,soil:'dry',container:true}),['frost','dry','container']);assert.deepEqual(careWarnings({outdoor:true,rain:8,container:true}),['check','container']);assert.deepEqual(careWarnings({outdoor:false,temperature:-3,maximum:32,rain:10}),['check']);});
+
+import {createCatalogue} from '../../tools/plants/garden-catalogue.mjs';
+test('external catalogue lazy loads only one shard, caches and limits results',async()=>{
+ const calls=[];const rows=Array.from({length:35},(_,i)=>({id:String(i),name:'Äster '+i,scientific:'Aster '+i,source:'OpenPlantDB',license:'CC0'}));
+ const client=createCatalogue(async url=>{calls.push(url.pathname);return {ok:true,json:async()=>url.pathname.endsWith('manifest.json')?{version:1,total:35,keys:['a']}:rows};},new URL('https://example.invalid/search/'));
+ assert.deepEqual(await client.search('a'),{matches:[],total:0});assert.equal(calls.length,0);
+ const result=await client.search('aster');assert.equal(result.total,35);assert.equal(result.matches.length,30);
+ await client.search('Äst');assert.equal(calls.length,2);
+ assert.deepEqual(await client.search('zz'),{matches:[],total:0});assert.equal(calls.length,2);
+});
+test('external catalogue retries after failure and rejects invalid source',async()=>{
+ let calls=0;const client=createCatalogue(async url=>{calls++;if(calls===1)return {ok:false};return {ok:true,json:async()=>url.pathname.endsWith('manifest.json')?{version:1,total:1,keys:['a']}:[{id:'a',name:'Aster',scientific:'Aster',source:'constructor',license:'CC0'}]};},new URL('https://example.invalid/search/'));
+ await assert.rejects(client.search('as'),/unavailable/);await assert.rejects(client.search('as'),/Invalid catalogue data/);
+});
