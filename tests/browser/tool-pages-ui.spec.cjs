@@ -4186,7 +4186,7 @@ for(const change of ['revision','sessionGeneration']){
      return {rejected:false};
     }catch(error){return {rejected:true,message:error.message,messages,backupCount,unchanged:JSON.stringify(toolyaCloudController.snapshot())===before,writes:window.__toolyaMock.writes.length};}
    },change);
-   expect(result).toEqual({rejected:true,message:'Cloud-Sitzung oder Datenstand hat sich geändert.',messages:['Import ersetzt vorhandene Cloud-Daten. Zuerst eine Sicherung herunterladen?','Sicherung kontrolliert? Vorhandene Cloud-Daten jetzt wirklich ersetzen?'],backupCount:1,unchanged:true,writes:0});
+   expect(result).toEqual({rejected:true,message:'Cloud-Sitzung oder Datenstand hat sich geändert.',messages:['Import ersetzt vorhandene Cloud-Daten. Zuerst eine Sicherung herunterladen?'],backupCount:1,unchanged:true,writes:0});
   }
  });
 }

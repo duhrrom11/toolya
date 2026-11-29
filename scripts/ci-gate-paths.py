@@ -12,8 +12,12 @@ base = os.environ['BASE_SHA']
 head = os.environ['HEAD_SHA']
 raw = subprocess.check_output(['git','diff','--name-only','--no-renames','-z',base+'...'+head])
 paths = [os.fsdecode(p) for p in raw.split(b'\0') if p]
-all_checks = any(p in ('.github/workflows/toolya-ci-gate.yml','scripts/ci-gate-paths.py') for p in paths)
+all_checks = any(p.startswith('.github/workflows/') or p == 'scripts/ci-gate-paths.py' for p in paths)
 with open(os.environ['GITHUB_OUTPUT'],'a') as out:
     for name, patterns in filters.items():
         selected = all_checks or not patterns or any(matches(p,g) for p in paths for g in patterns)
+        print(f'{name}={str(selected).lower()}',file=out)
+
+    for name, patterns in {"budget-ocr":["tools/budget/**","shared/toolya/**","tests/budget/**","package*.json","supabase/**"],"estate-security":["tools/estate/**","tools/housemates/**","shared/toolya/**","supabase/**","tests/security/**","tests/fixtures/**","tests/cloud-estate.test.mjs","package*.json"]}.items():
+        selected = all_checks or any(matches(p,g) for p in paths for g in patterns)
         print(f'{name}={str(selected).lower()}',file=out)

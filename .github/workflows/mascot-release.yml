@@ -1,6 +1,10 @@
 name: Toolya platform and mascot release
 on:
   workflow_call:
+    inputs:
+      estate-security:
+        type: boolean
+        default: true
   schedule:
     - cron: '11 3 * * *'
   workflow_dispatch:
@@ -45,6 +49,7 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
   estate-security:
+    if: github.event_name != 'pull_request' || inputs.estate-security
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     services:
@@ -78,6 +83,7 @@ jobs:
           if-no-files-found: ignore
 
   estate-postgres:
+    if: github.event_name != 'pull_request' || inputs.estate-security
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
