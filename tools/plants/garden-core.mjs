@@ -83,20 +83,22 @@ const careTraits=new Map([
  ['Solanum lycopersicum',['even','high']],['Capsicum annuum',['even','high']],
  ['Cucumis sativus',['even','high']],['Cucurbita pepo',['even','high']],
  ['Cucurbita maxima',['even','high']],['Brassica oleracea var. italica',['even','high']],
- ['Dracaena trifasciata',['dry','low']],['Monstera deliciosa',['surface','moderate']],
- ['Epipremnum aureum',['surface','moderate']],['Chlorophytum comosum',['surface','moderate']],
+ ['Dracaena trifasciata',['dry','low']],['Monstera deliciosa',['almostDry','moderate']],
+ ['Epipremnum aureum',['surface','moderate']],['Chlorophytum comosum',['surface','low']],
  ['Pisum sativum',['even','low']],['Phaseolus vulgaris',['even','low']]
 ]);
-export function individualCare({scientific,soil='unknown',phase='unknown',recentFeed=false,outdoor=false,temperature,maximum,container=false}={}){
+export function individualCare({scientific,soil='unknown',phase='unknown',recentFeed=false,nutrients='unknown',outdoor=false,rain,temperature,maximum,container=false}={}){
  const traits=careTraits.get(scientific);
- const warnings=careWarnings({outdoor,temperature,maximum,soil,container});
+ const warnings=careWarnings({outdoor,rain,temperature,maximum,soil,container});
  let water=soil==='wet'?'avoid':soil==='dry'?'checkRootZone':'check';
  if(soil!=='wet'&&traits?.[0]==='dry')water='dryThoroughly';
+ if(soil!=='wet'&&traits?.[0]==='almostDry')water='almostDry';
  if(soil!=='wet'&&traits?.[0]==='surface')water='checkSurface';
  if(soil!=='wet'&&traits?.[0]==='even')water='evenMoisture';
+ if(warnings.includes('frost'))water='frostCheck';
  let feed='unknown';
- if(recentFeed||phase==='rest'||phase==='stressed'||soil==='wet'||soil==='dry'||warnings.includes('frost')||warnings.includes('heat'))feed='hold';
- else if(traits&&phase==='active')feed=traits[1];
- else if(traits&&phase==='seedling')feed='seedling';
+ if(recentFeed||nutrients==='rich'||phase==='rest'||phase==='stressed'||soil==='wet'||soil==='dry'||warnings.includes('frost')||warnings.includes('heat'))feed='hold';
+ else if(traits&&phase==='active'&&nutrients==='low')feed=traits[1];
+ else if(traits&&phase==='seedling'&&nutrients==='low')feed='seedling';
  return {known:!!traits,water,feed,warnings};
 }
