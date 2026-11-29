@@ -18,6 +18,7 @@ try{
  await care.getByRole('button',{name:locale==='de'?'Empfehlung berechnen':'Calculate advice'}).click();
  const output=await care.getByRole('status').innerText();assert.match(output,/Frost|frost/);assert.match(output,/Hitzestress|heat stress/);assert.match(output,/Regen abwarten|Wait for rain/);
  await page.evaluate(()=>window.failWeather=true);await locate.click();await weather.getByRole('status').getByText(/nicht verfügbar|unavailable/).waitFor();assert.equal(await care.getByLabel(locale==='de'?'Höchsttemperatur (°C)':'Maximum temperature (°C)').inputValue(),'32');
+ console.log('WEATHER_BROWSER_OK',locale);
  await page.close();
  }
 }finally{await browser.close();}

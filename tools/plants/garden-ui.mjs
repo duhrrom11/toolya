@@ -11,7 +11,7 @@ function build(){
  const grid=el('div','','grid grid-cols-1 md:grid-cols-2 gap-3');root.append(grid);
  function panel(de,eng){const d=el('details','','border rounded-xl p-3 space-y-3');d.append(el('summary',tr(de,eng),'font-bold cursor-pointer'));grid.append(d);return d;}
  function field(p,de,eng,type='text',value=''){const label=el('label',tr(de,eng),'block text-sm');const i=el('input','','w-full border rounded-lg p-2');i.type=type;i.value=value;if(type==='number'){i.min='0';i.step='any';}label.append(i);p.append(label);return i;}
- function select(p,de,eng,opts){const label=el('label',tr(de,eng),'block text-sm');const s=el('select','','w-full border rounded-lg p-2');for(const [v,a,b] of opts)s.add(new Option(tr(a,b),v));label.append(s);p.append(label);return s;}
+ function select(p,de,eng,opts){const label=el('label',tr(de,eng),'block text-sm');const s=el('select','','w-full border rounded-lg p-2');s.setAttribute('aria-label',tr(de,eng));for(const [v,a,b] of opts)s.add(new Option(tr(a,b),v));label.append(s);p.append(label);return s;}
  function result(p){const o=el('div','','text-sm whitespace-pre-line');o.setAttribute('role','status');p.append(o);return o;}
  function btn(p,de,eng,fn){const b=el('button',tr(de,eng),'b3-action border rounded-lg px-3 py-2 text-sm');b.type='button';b.addEventListener('click',fn);p.append(b);return b;}
  const number=i=>i.value.trim()===''?NaN:Number(i.value);
