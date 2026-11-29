@@ -1,0 +1,19 @@
+name: Plants garden assistant
+on:
+  pull_request:
+    paths:
+      - 'tools/plants/**'
+      - 'tests/plants/**'
+      - '.github/workflows/plants-garden.yml'
+permissions:
+  contents: read
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check tools/plants/garden-core.mjs && node --check tools/plants/garden-ui.mjs
+      - run: node --test tests/plants/garden-core.test.mjs
