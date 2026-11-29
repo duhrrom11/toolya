@@ -265,7 +265,19 @@ Deno.serve(async(req:Request)=>{
 
 
    must(await db.from('wishlist_discovery_queries').upsert(seeds,{onConflict:'query,country,lang',ignoreDuplicates:true}));
-   const q=must(await db.from('wishlist_discovery_queries').select('*').lt('page',10).order('page').order('query').limit(1))[0];if(!q)return reply(200,{done:true,message:'Suchplan abgeschlossen. Es besteht keine Vollständigkeitsgarantie.'});
+   const nextQuery=async()=>must(await db.from('wishlist_discovery_queries').select('*').lt('page',10).order('page').order('query').limit(1))[0];
+   let q=await nextQuery();
+   // Only a new manual run can restart a completed plan, after pending sources are drained.
+   if(!q&&body.restartCompleted===true){
+    const pending=must(await db.from('wishlist_discovery_pending').select('source_url').limit(1));
+    if(pending.length)return reply(200,{done:true,message:'Suchplan abgeschlossen. Ausstehende Quellseiten bitte zuerst prüfen.'});
+    // A restart is not useful once the monthly quota is exhausted. Check without claiming.
+    const available=must(await db.rpc('wishlist_tavily_quota',{claim:false}));
+    if(Number(available.remaining)<=0)return reply(200,{done:true,message:'Kostenloses Tavily-Monatslimit erreicht. Keine Anfrage versendet.',quota:available});
+    must(await db.from('wishlist_discovery_queries').update({page:0}).gte('page',10));
+    q=await nextQuery();
+   }
+   if(!q)return reply(200,{done:true,message:'Suchplan abgeschlossen. Es besteht keine Vollständigkeitsgarantie.'});
    // Tavily does not expose Brave-style pagination: each seed is queried only once.
    const credit=must(await db.rpc('wishlist_tavily_quota',{claim:true}));
    if(!credit.allowed)return reply(200,{done:true,message:'Kostenloses Tavily-Monatslimit erreicht. Keine Anfrage versendet.',quota:credit});
