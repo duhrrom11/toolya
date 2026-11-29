@@ -22,7 +22,7 @@ try{
  await status.getByRole('button',{name:locale==='de'?'Art übernehmen':'Use species'}).click();assert.equal(await page.locator('#plantSpecies').inputValue(),'Monstera deliciosa');
  for(const [mode,re] of [['empty',/Keine passenden|No matching/],['quota',/Tageskontingent|Daily quota/],['fail',/nicht verfügbar|unavailable/]]){await page.evaluate(m=>window.mode=m,mode);assert.equal(await consent.isChecked(),false);await consent.check();await button.click();await status.getByText(re).waitFor();}
  await consent.check();await input.setInputFiles({name:'second.png',mimeType:'image/png',buffer:Buffer.from(bytes)});assert.equal(await consent.isChecked(),false);
- await page.evaluate(()=>document.dispatchEvent(new Event('toolya:plants-cloud-reset')));assert.equal(await scanner.locator('input[type=file]').evaluate(el=>el.files.length),0);assert.equal(await scanner.getByRole('checkbox').isChecked(),false);console.log('PLANTS_SESSION_RESET_OK',locale);
+ await page.evaluate(()=>document.dispatchEvent(new Event('toolya:plants-cloud-reset')));assert.equal(await scanner.evaluate(el=>el.open),false);await scanner.locator('summary').click();assert.equal(await scanner.locator('input[type=file]').evaluate(el=>el.files.length),0);assert.equal(await scanner.getByRole('checkbox').isChecked(),false);console.log('PLANTS_SESSION_RESET_OK',locale);
  console.log('PLANT_SCANNER_BROWSER_OK',locale);await page.close();
  }
 }finally{await browser.close();}
