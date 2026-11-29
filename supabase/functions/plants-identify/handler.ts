@@ -2,7 +2,7 @@ export function createIdentifyHandler({url,key,providerKey,request=fetch}:{url:s
  const recent=new Map<string,number>();let busy=0;
  return async(req:Request)=>{
  const origin=req.headers.get('origin')||'',allowed=['https://toolya.app','https://www.toolya.app'].includes(origin);
- const headers={'Access-Control-Allow-Origin':allowed?origin:'','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Vary':'Origin','Cache-Control':'no-store','Content-Type':'application/json'};
+ const headers={'Access-Control-Allow-Origin':allowed?origin:'','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info, accept-language','Vary':'Origin','Cache-Control':'no-store','Content-Type':'application/json'};
  const reply=(status:number,data:unknown)=>new Response(JSON.stringify(data),{status,headers});
  if(origin&&!allowed)return reply(403,{error:'origin'});
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
@@ -25,14 +25,14 @@ export function createIdentifyHandler({url,key,providerKey,request=fetch}:{url:s
  if(busy>=4||now-(recent.get(user.id)||0)<15000)return reply(429,{error:'rate'});
  recent.set(user.id,now);busy++;
  try{
- const endpoint=new URL('https://my-api.plantnet.org/v2/identify/all');endpoint.searchParams.set('api-key',providerKey);endpoint.searchParams.set('include-related-images','false');endpoint.searchParams.set('lang',req.headers.get('accept-language')==='en'?'en':'de');
+ const endpoint=new URL('https://my-api.plantnet.org/v2/identify/all');endpoint.searchParams.set('api-key',providerKey);endpoint.searchParams.set('include-related-images','false');endpoint.searchParams.set('nb-results','5');endpoint.searchParams.set('lang',req.headers.get('accept-language')==='en'?'en':'de');
  const form=new FormData();form.append('images',new Blob([image],{type}),type==='image/jpeg'?'plant.jpg':'plant.png');form.append('organs','auto');
  const res=await request(endpoint,{method:'POST',body:form,signal:AbortSignal.timeout(20000),redirect:'error'});
  if(res.status===404)return reply(200,{matches:[],source:'Pl@ntNet'});
  if(res.status===429)return reply(429,{error:'provider_limit'});
  if(!res.ok)return reply(503,{error:'provider'});
  const data=await res.json();if(!Array.isArray(data.results))return reply(503,{error:'provider'});
- const matches=data.results.flatMap((r:any)=>{const name=r?.species?.scientificNameWithoutAuthor,score=r?.score;if(typeof name!=='string'||!name.trim()||name.length>200||!Number.isFinite(score)||score<0||score>1)return [];const common=r.species.commonNames?.find((n:unknown)=>typeof n==='string'&&n.length<=120);return [{name,score,common:common||''}];}).sort((a:any,b:any)=>b.score-a.score).slice(0,5);
+ const matches=data.results.flatMap((r:any)=>{const name=r?.species?.scientificNameWithoutAuthor,score=r?.score;if(typeof name!=='string'||!name.trim()||name.length>200||!Number.isFinite(score)||score<0||score>1)return [];const common=(Array.isArray(r.species.commonNames)?r.species.commonNames:[]).find((n:unknown)=>typeof n==='string'&&n.length<=120);return [{name,score,common:common||''}];}).sort((a:any,b:any)=>b.score-a.score).slice(0,5);
  return reply(200,{matches,source:'Pl@ntNet'});
  }finally{busy--;}
  }catch{return reply(503,{error:'unavailable'});}

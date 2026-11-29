@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {chromium} from 'playwright';
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,headless:true});
+try{
+ for(const locale of ['de','en']){
+ const page=await browser.newPage({viewport:{width:locale==='de'?320:1440,height:900}});
+ await page.addInitScript(locale=>{window.__toolyaUILocale=locale;window.calls=[];window.toolyaGardenCloud={identify:async(blob,lang)=>{window.calls.push({type:blob.type,size:blob.size,lang,isFile:blob instanceof File});if(window.mode==='quota')throw Object.assign(Error(),{code:'provider_limit'});if(window.mode==='empty')return [];if(window.mode==='fail')throw Error();return [{name:'Monstera deliciosa',common:'Monstera',score:0.91}];}};},locale);
+ await page.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!=='https://garden.invalid')return r.abort();if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width"><input id="plantSpecies"><input id="plantName"><input id="plantLight"><main id="garden-v2"></main><script type="module" src="/garden-ui.mjs"></script>'});if(!/^\/(garden-(ui|core)|plant-photo)\.mjs$/.test(u.pathname))return r.abort();return r.fulfill({contentType:'text/javascript',body:await readFile(new URL('../../tools/plants'+u.pathname,import.meta.url))});});
+ await page.goto('https://garden.invalid/');
+ const scanner=page.locator('details').filter({has:page.locator('summary',{hasText:locale==='de'?'Pflanzenscanner':'Plant scanner'})});
+ await scanner.locator('summary').click();
+ const input=scanner.locator('input[type=file]'),button=scanner.getByRole('button',{name:locale==='de'?'Foto bestimmen':'Identify photo'}),status=scanner.getByRole('status');
+ await button.click();await status.getByText(/JPEG oder PNG|Choose JPEG or PNG/).waitFor();
+ const bytes=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=32;c.height=32;const ctx=c.getContext('2d');ctx.fillStyle='green';ctx.fillRect(0,0,32,32);return Array.from(atob(c.toDataURL('image/png').split(',')[1]),x=>x.charCodeAt(0));});
+ await input.setInputFiles({name:'private-name.png',mimeType:'image/png',buffer:Buffer.from(bytes)});
+ assert.equal(await page.evaluate(()=>window.calls.length),0);
+ await button.click();await status.getByText(/Monstera deliciosa/).waitFor();assert.deepEqual(await page.evaluate(()=>window.calls.map(({type,lang,isFile})=>({type,lang,isFile}))),[{type:'image/jpeg',lang:locale,isFile:false}]);
+ await status.getByRole('button',{name:locale==='de'?'Art übernehmen':'Use species'}).click();assert.equal(await page.locator('#plantSpecies').inputValue(),'Monstera deliciosa');
+ for(const [mode,re] of [['empty',/Keine passenden|No matching/],['quota',/Tageskontingent|Daily quota/],['fail',/nicht verfügbar|unavailable/]]){await page.evaluate(m=>window.mode=m,mode);await button.click();await status.getByText(re).waitFor();}
+ console.log('PLANT_SCANNER_BROWSER_OK',locale);await page.close();
+ }
+}finally{await browser.close();}

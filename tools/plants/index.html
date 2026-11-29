@@ -937,7 +937,8 @@
         window.toolyaGardenCloud = Object.freeze({
             async identify(blob, locale) {
                 const {data,error}=await supabaseClient.functions.invoke('plants-identify',{body:blob,headers:{'Content-Type':blob.type,'Accept-Language':locale}});
-                if(error||!Array.isArray(data?.matches))throw error||Error('Invalid response');
+                if(error){let code;try{code=(await error.context?.json())?.error;}catch{}throw Object.assign(Error('Identification unavailable'),{code});}
+                if(!Array.isArray(data?.matches))throw Error('Invalid response');
                 return data.matches;
             },
             async weather(lat, lon) {
