@@ -9,11 +9,11 @@ export function mountHousehold(root,context,client){
  clear();if(!details.open)return;
  const token=generation;
  try{
- const ctx=context.context(),uid=await api.identity(),valid=()=>token===generation&&context.sameContext(ctx)&&uid===ctx.user;
+ const ctx=context.context(),uid=await api.identity(),valid=()=>root.isConnected&&details.open&&token===generation&&context.sameContext(ctx)&&uid===ctx.user;
  if(!valid())return;
  const data=await api.list(uid);if(!valid())return;
  const input=label=>{const n=el('input');n.placeholder=label;n.setAttribute('aria-label',label);n.className='border rounded p-2 w-full';return n;};
- const button=(a,b,fn)=>{const n=el('button',t(a,b));n.type='button';n.className='border rounded p-2';n.addEventListener('click',fn);return n;};
+ const button=(a,b,fn)=>{const n=el('button',t(a,b));n.type='button';n.className='border rounded p-2';n.addEventListener('click',()=>{if(n.isConnected&&valid())fn();});return n;};
  const run=async fn=>{if(busy||!valid())return;busy=true;try{await fn();if(valid())await render();}catch{if(valid())status.textContent=t('Aktion nicht bestätigt. Bitte neu laden.','Action not confirmed. Reload and check.');}finally{busy=false;}};
  const money=c=>new Intl.NumberFormat(en()?'en-GB':'de-DE',{style:'currency',currency:'EUR'}).format(Number(c)/100);
  const title=input(t('Name der Haushaltskasse','Household name'));
@@ -26,8 +26,9 @@ export function mountHousehold(root,context,client){
  for(const i of data.invites.filter(i=>i.household_id===h.id)){const row=el('div',i.invitee_id+' · '+(i.accepted?t('Angenommen','Accepted'):t('Ausstehend','Pending')));row.append(button('Entfernen','Remove',()=>run(()=>{if(confirm(t('Mitglied und dessen Freigaben entfernen?','Remove member and their shares?')))return api.revokeMember(uid,h.id,i.invitee_id);})));section.append(row);}
  }else section.append(button('Haushaltskasse verlassen','Leave household',()=>run(()=>{if(confirm(t('Haushaltskasse verlassen und eigene Freigaben entfernen?','Leave household and remove your shares?')))return api.revokeMember(uid,h.id,uid);})));
  const shares=data.shares.filter(s=>s.household_id===h.id),picker=el('select');picker.setAttribute('aria-label',t('Ausgabe auswählen','Choose expense'));
- for(const booking of context.entries()){try{const p=sharedBooking(h.id,uid,booking);if(shares.some(s=>s.author_id===uid&&String(s.booking_id)===String(p.booking_id)))continue;const option=el('option',p.booking_date+' · '+p.title+' · '+money(p.cents));option.value=String(p.booking_id);picker.append(option);}catch{}}
- section.append(picker,button('Ausgabe freigeben','Share expense',()=>run(async()=>{const booking=context.entries().find(b=>String(b.id)===picker.value);if(!booking)throw Error('missing');const p=sharedBooking(h.id,uid,booking);if(confirm(t('Diese Kopie freigeben: ','Share this copy: ')+p.title+' · '+p.booking_date+' · '+money(p.cents)))await api.share(uid,h.id,booking);})));
+ const reviewed=new Map();const entries=context.entries();
+ for(const booking of entries){try{if(entries.filter(b=>String(b?.id)===String(booking.id)).length!==1)continue;const p=sharedBooking(h.id,uid,booking);if(shares.some(s=>s.author_id===uid&&String(s.booking_id)===String(p.booking_id)))continue;const option=el('option',p.booking_date+' · '+p.title+' · '+money(p.cents));option.value=String(p.booking_id);reviewed.set(option.value,p);picker.append(option);}catch{}}
+ section.append(picker,button('Ausgabe freigeben','Share expense',()=>run(async()=>{const selected=picker.value;const matches=context.entries().filter(b=>String(b?.id)===selected);if(matches.length!==1)throw Error('missing or ambiguous');const booking=matches[0],p=sharedBooking(h.id,uid,booking);if(JSON.stringify(p)!==JSON.stringify(reviewed.get(selected)))throw Error('stale preview');if(!confirm(t('Diese Kopie freigeben: ','Share this copy: ')+p.title+' · '+p.booking_date+' · '+money(p.cents)))return;if(!valid())return;const fresh=context.entries().filter(b=>String(b?.id)===selected);if(fresh.length!==1||JSON.stringify(sharedBooking(h.id,uid,fresh[0]))!==JSON.stringify(p))throw Error('stale preview');await api.share(uid,h.id,fresh[0]);})));
  let total=0n;for(const s of shares){total+=BigInt(s.cents);const row=el('div',s.booking_date+' · '+s.title+' · '+money(s.cents));if(s.author_id===uid)row.append(button('Freigabe widerrufen','Revoke share',()=>run(()=>api.revokeShare(uid,h.id,s.booking_id))));section.append(row);}
  section.append(el('p',t('Summe freigegebener Ausgaben: ','Total shared expenses: ')+money(total)));body.append(section);
  }
