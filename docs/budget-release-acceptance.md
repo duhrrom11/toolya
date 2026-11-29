@@ -58,3 +58,21 @@ Baseline `df2eaf319203037b3e994b009d2a7f06c87195f2`: 16/18 workflows passed, str
 
 ## Security audit follow-up
 Baseline 6247918: Clever sparen, actual browser OCR, budget domain/browser and isolated household RLS passed. Repository instance now binds first verified user (dd1cd53); regression rejects stale account A revision on B before RPC (f1f5bff). Snapshot validator rejects malformed entries/goals (70f3687, 8270879 tests). New CI pending. Remaining critical gap: account change between getUser verification and RPC token selection; requires request-scoped verified token or server-side expected-owner enforcement and isolated tests. Backup FileReader start-to-load session binding still requires verification. Production OCR loader uses CDN major-version URL; actual default worker/CDN paths not covered by isolated WASM tests. No production changes. NO-GO unchanged.
+
+## 29 November 2026 — staged security and functional revalidation
+Current verified main baseline: `2ed5fde305a6324dfce71773ccad61f5deb5e627`. This is a reconstructed matrix, not the original specification. Prior successful CI runs apply to their exact commits only. No live or owner acceptance inferred.
+
+| Items | Additional verified evidence on merged PRs | Remaining scope |
+|---|---|---|
+| 1–4 | Existing isolated domain baseline | End-to-end DE/EN coverage |
+| 5–9 | [#381](https://github.com/duhrrom11/toolya/pull/381): replay, undo, session guards, profile lifecycle | Full locale roundtrip and real bank formats |
+| 10–11 | [#382](https://github.com/duhrrom11/toolya/pull/382): rule validation, isolated bulk selection and session tests | Full rule editor DE/EN lifecycle |
+| 12–14 | [#383](https://github.com/duhrrom11/toolya/pull/383): split/refund/transfer domain and browser tests | Full locale and concurrency acceptance |
+| 15 | Existing domain and isolated CSV browser evidence | Complete export/locale matrix |
+| 16–19 | [#384](https://github.com/duhrrom11/toolya/pull/384): forecast invalidation and planning browser tests | Full planning UI/locale acceptance |
+| 20–21 | [#385](https://github.com/duhrrom11/toolya/pull/385): meter/tariff and car review guards, isolated browser/domain | Live source integration not exercised |
+| 22–24 | Existing real isolated OCR, speech callback and ZIP tests; [#388](https://github.com/duhrrom11/toolya/pull/388) passed before synchronization | Final synchronized CI pending; physical microphone and production CDN unverified |
+| 25–27 | [#379](https://github.com/duhrrom11/toolya/pull/379): request identity and backup session protection, isolated CI | Full recovery and live acceptance |
+| 28 | [#386](https://github.com/duhrrom11/toolya/pull/386) passed isolated RLS before synchronization | Final synchronized CI pending; production schema/deployment unverified |
+
+Bank import locale roundtrip: this change adds in-place translation of owned static/dynamic labels and preserves local file, mappings, row selection and category overrides; new isolated Chromium regression pending. All 28 items have some historical test evidence, but none is asserted as fully owner/live accepted solely from this matrix. Strict candidate/gate status and original requirements still prevent release. NO-GO unchanged; no production data, migration or branch deletion.

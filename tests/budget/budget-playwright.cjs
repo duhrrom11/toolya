@@ -206,7 +206,29 @@ const server=http.createServer((req,res)=>{
   await br.getByRole('button',{name:'Vorschau öffnen',exact:true}).click();
  };
  await readBank();
- page.once('dialog',d=>d.accept());await br.getByRole('button',{name:'Import 2 transactions',exact:true}).click();
+ // Language roundtrip keeps the selected local file, mapping, category override and row choices.
+ await br.getByRole('combobox',{name:'Category for row 2'}).selectOption('Auto');
+ await br.getByRole('checkbox').nth(1).uncheck();
+ await page.evaluate(()=>{window.__toolyaUILocale='de';document.dispatchEvent(new Event('toolya:locale-change'));});
+ assert.equal(await br.getByRole('combobox',{name:'Kategorie für Zeile 2'}).inputValue(),'Auto');
+ assert.equal(await br.getByRole('checkbox').nth(1).isChecked(),false);
+ assert.equal(await bf('Importquelle (eindeutig pro Konto)','input').inputValue(),'Fixture account');
+ assert.equal(await bf('Datum','select').inputValue(),'0');
+ assert.equal(await bf('CSV-Datei','input').evaluate(n=>n.files[0].name),'fixture.csv');
+ await br.getByRole('button',{name:'1 Buchungen übernehmen',exact:true}).waitFor();
+ await page.evaluate(()=>{window.__toolyaUILocale='en';document.dispatchEvent(new Event('toolya:locale-change'));});
+ assert.equal(await br.getByRole('combobox',{name:'Category for row 2'}).inputValue(),'Auto');
+ assert.equal(await br.getByRole('checkbox').nth(1).isChecked(),false);
+ await br.getByRole('button',{name:'Import 1 transactions',exact:true}).waitFor();
+ await br.getByRole('checkbox').nth(1).check();
+ // Verify the confirmation uses the active language, without writing on cancellation.
+ let prompt='';page.once('dialog',async d=>{prompt=d.message();await d.dismiss();});
+ await br.getByRole('button',{name:'Import 2 transactions',exact:true}).click();
+ assert.match(prompt,/Save 2 transactions/);assert.equal(await page.evaluate(()=>window.bankRace.writes()),0);
+ // Restore German static source labels for the legacy isolated selectors below.
+ await page.evaluate(()=>{window.__toolyaUILocale='de';document.dispatchEvent(new Event('toolya:locale-change'));});
+ await page.evaluate(()=>{window.__toolyaUILocale='en';});
+ page.once('dialog',d=>d.accept());await br.getByRole('button',{name:'2 Buchungen übernehmen',exact:true}).click();
  await page.waitForFunction(()=>window.bankRace.writes()===1);
  await readBank();
  assert.equal(await br.getByRole('checkbox').count(),2);

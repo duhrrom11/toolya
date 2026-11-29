@@ -6,7 +6,12 @@ export function mountBankImport(root,api){
   const en=()=>window.__toolyaUILocale==='en';
   const t=(de,english)=>en()?english:de;
   const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
-  const localized=(tag,de,english)=>{const n=el(tag,de);n.dataset.toolEn=english;return n;};
+  // Translate owned text in place; never recreate inputs or translate private CSV values.
+  const translations=new WeakMap();
+  const bind=(node,render)=>{translations.set(node,render);return node;};
+  const bilingual=(node,de,english)=>{bind(node,()=>{node.textContent=t(de,english);});return node;};
+  const localized=(tag,de,english)=>{const n=el(tag,de);n.dataset.toolEn=english;return bilingual(n,de,english);};
+  const categoryOption=key=>{const o=el('option',api.categoryLabel(key));o.value=key;return bind(o,()=>{o.textContent=api.categoryLabel(key);});};
   const button=(de,english,fn)=>{const n=localized('button',de,english);n.type='button';n.className='p-2 border rounded-lg bg-white';n.addEventListener('click',fn);return n;};
   const field=(de,english,control)=>{const l=el('label');l.className='block space-y-1';l.append(localized('span',de,english),control);control.className='w-full p-2 border rounded-lg bg-white';return l;};
   const select=values=>{const n=el('select');for(const [v,de,english] of values){const o=localized('option',de,english);o.value=v;n.append(o);}return n;};
@@ -28,8 +33,8 @@ export function mountBankImport(root,api){
   let text='',digest='',columns={},busy=false,version=0,context=null,activeProfile=null;
   function clear(){version++;text='';digest='';columns={};context=null;map.replaceChildren();preview.replaceChildren();}
   function current(ctx){return root.isConnected&&api.sameContext(ctx);}
-  function lock(){clear();file.value='';source.value='';activeProfile=null;undo.replaceChildren();preferenceBody.replaceChildren();status.textContent='';}
-  function report(de,english){status.textContent=t(de,english);}
+  function lock(){clear();file.value='';source.value='';activeProfile=null;undo.replaceChildren();preferenceBody.replaceChildren();translations.delete(status);status.textContent='';}
+  function report(de,english){bilingual(status,de,english);status.textContent=t(de,english);}
   async function read(){
     if(busy)return;
     clear();const token=version;
@@ -66,15 +71,18 @@ export function mountBankImport(root,api){
       for(const row of rows){
         const line=el('label');line.className='flex gap-2 items-start break-all';
         const check=el('input');check.type='checkbox';check.checked=row.status==='ready';check.disabled=['duplicate','invalid'].includes(row.status);
-        const label=el('span',t('Zeile ','Row ')+row.index+': '+(row.status==='invalid'?t('Ungültig','Invalid'):row.date+' · '+row.title+' · '+decimalCents(row.cents)+' €'+(row.status==='duplicate'?t(' – bereits vorhanden',' – already present'):row.status==='review'?t(' – mögliche Doppelbuchung',' – possible duplicate'):'')));
+        const label=el('span');
+        const labelText=()=>t('Zeile ','Row ')+row.index+': '+(row.status==='invalid'?t('Ungültig','Invalid'):row.date+' · '+row.title+' · '+decimalCents(row.cents)+' €'+(row.status==='duplicate'?t(' – bereits vorhanden',' – already present'):row.status==='review'?t(' – mögliche Doppelbuchung',' – possible duplicate'):''));
+        bind(label,()=>{label.textContent=labelText();});label.textContent=labelText();
         line.append(check,label);
         if(row.cents<0&&!check.disabled){
           const cat=el('select');cat.setAttribute('aria-label',t('Kategorie für Zeile ','Category for row ')+row.index);
-          for(const key of categories){const o=el('option',api.categoryLabel(key));o.value=key;cat.append(o);}
+          bind(cat,()=>cat.setAttribute('aria-label',t('Kategorie für Zeile ','Category for row ')+row.index));
+          for(const key of categories)cat.append(categoryOption(key));
           cat.value=row.suggestedCategory||'Sonstiges';row.category=cat.value;
           cat.addEventListener('change',()=>{row.category=cat.value;});
           line.append(cat);
-          if(row.suggestedCategory)line.append(el('span',t('Regelvorschlag','Rule suggestion')));
+          if(row.suggestedCategory){const hint=localized('span','Regelvorschlag','Rule suggestion');hint.textContent=t('Regelvorschlag','Rule suggestion');line.append(hint);}
         }
         list.append(line);picks.push([row,check]);
       }
@@ -101,8 +109,8 @@ export function mountBankImport(root,api){
         }catch{if(valid())report('Speicherung nicht bestätigt. Bitte neu laden und prüfen.','Save not confirmed. Reload and check.');}
         finally{busy=false;}
       });
-      const update=()=>{const n=picks.filter(([,c])=>c.checked&&!c.disabled).length;counts.textContent=t(n+' ausgewählt · '+rows.filter(r=>r.status==='invalid').length+' ungültig',n+' selected · '+rows.filter(r=>r.status==='invalid').length+' invalid');commit.disabled=!n;commit.textContent=t(n+' Buchungen übernehmen','Import '+n+' transactions');};
-      list.addEventListener('change',update);update();preview.append(counts,list,commit);
+      const update=()=>{const n=picks.filter(([,c])=>c.checked&&!c.disabled).length;counts.textContent=t(n+' ausgewählt · '+rows.filter(r=>r.status==='invalid').length+' ungültig',n+' selected · '+rows.filter(r=>r.status==='invalid').length+' invalid');commit.disabled=busy||!n;commit.textContent=t(n+' Buchungen übernehmen','Import '+n+' transactions');};
+      bind(counts,update);bind(commit,update);list.addEventListener('change',update);update();preview.append(counts,list,commit);
     }catch{report('Bitte Datei, Quelle und Spaltenzuordnung prüfen.','Check file, source and column mapping.');}
   }
   function refreshUndo(){
@@ -114,7 +122,7 @@ export function mountBankImport(root,api){
       if(!batches.size)return;
       undo.append(localized('h4','Importe rückgängig machen','Undo imports'));
       for(const [id,name] of batches){
-        const plan=undoBankImport(entries,id);const line=el('div');line.append(el('p',name+' · '+t(plan.removable.length+' entfernbar, '+plan.protectedIds.length+' geschützt',plan.removable.length+' removable, '+plan.protectedIds.length+' protected')));
+        const plan=undoBankImport(entries,id);const line=el('div'),label=el('p');const labelText=()=>name+' · '+t(plan.removable.length+' entfernbar, '+plan.protectedIds.length+' geschützt',plan.removable.length+' removable, '+plan.protectedIds.length+' protected');bind(label,()=>{label.textContent=labelText();});label.textContent=labelText();line.append(label);
         const action=button('Rücknahme prüfen','Review undo',async()=>{
           if(busy||!action.isConnected||!current(ctx))return;
           const currentEntries=api.entries(),p=undoBankImport(currentEntries,id);
@@ -159,9 +167,9 @@ export function mountBankImport(root,api){
         }),
         button('Profil löschen','Delete profile',()=>{if(activeProfile&&confirm(t('Profil löschen?','Delete profile?'))){const id=activeProfile.id;mutate(p=>({...p,profiles:removePreference(p.profiles,id)}),()=>{activeProfile=null;});}}));
       const ruleSelect=el('select'),newRule=localized('option','Neue Regel','New rule');newRule.value='';ruleSelect.append(newRule);
-      for(const rule of prefs.rules){const o=el('option',rule.match+' → '+api.categoryLabel(rule.category));o.value=rule.id;ruleSelect.append(o);}
+      for(const rule of prefs.rules){const o=el('option',rule.match+' → '+api.categoryLabel(rule.category));o.value=rule.id;bind(o,()=>{o.textContent=rule.match+' → '+api.categoryLabel(rule.category);});ruleSelect.append(o);}
       const match=el('input');match.maxLength=120;
-      const category=el('select');for(const key of categories){const o=el('option',api.categoryLabel(key));o.value=key;category.append(o);}
+      const category=el('select');for(const key of categories)category.append(categoryOption(key));
       ruleSelect.addEventListener('change',()=>{const rule=prefs.rules.find(r=>r.id===ruleSelect.value);match.value=rule?.match||'';category.value=rule?.category||categories[0];});
       preferenceBody.append(field('Kategorienregel','Category rule',ruleSelect),field('Buchungstext enthält','Description contains',match),field('Kategorie','Category',category),
         button('Regel speichern','Save rule',()=>mutate(p=>({...p,rules:saveRule(p.rules,{id:ruleSelect.value||crypto.randomUUID(),match:match.value,category:category.value})}))),
@@ -173,5 +181,9 @@ export function mountBankImport(root,api){
   details.append(localized('p','Die Datei bleibt auf deinem Gerät. Erst die bestätigten Buchungen werden gespeichert.','The file stays on your device. Only confirmed transactions are saved.'),form,button('Datei lesen','Read file',read),map,button('Vorschau öffnen','Open preview',showPreview),status,preview,undo);
   details.addEventListener('toggle',()=>{if(details.open)refreshUndo();});
   root.append(details);
+  // Existing global translator owns initial static labels. On language changes, update
+  // all owned labels (including dynamic ones) without replacing any form controls.
+  const translate=()=>{if(!root.isConnected)return;if(context&&!current(context)){lock();return;}for(const node of details.querySelectorAll('*'))translations.get(node)?.();};
+  document.addEventListener('toolya:locale-change',translate);
   return {refreshUndo,clear:lock};
 }
