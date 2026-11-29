@@ -1,11 +1,13 @@
 {
-  "acceptedRevision": "020d96a27549fbce78675a2a5562e8a0cbbd2e58",
+  "acceptedRevision": "9be0fa24a2cf79f880c82ef4987a6e11922f927d",
   "ownerAcceptedTranslation": true,
-  "decision": "Owner declared translation work complete and explicitly requested SEO activation, merge and production release. Existing automated coverage is evidence, not proof of every possible runtime state.",
+  "decision": "On 2026-11-29 the owner explicitly accepted the DE/EN translation of Toolya PR #360 at aa94a4b and authorized production release after all required release checks pass. The accepted revision is the GitHub PR test merge of that head into main at 4a26531, which the linked browser and translation runs checked.",
   "evidence": {
-    "translationQualityRun": 45703887638,
-    "browserRun": 45703887666,
-    "staticRun": 45703887854
+    "pullRequest": 360,
+    "acceptedPrHead": "aa94a4b20ab7b4202e4136885a354f8bc36c2d23",
+    "translationQualityRun": 46228268848,
+    "browserRun": 46228268717,
+    "staticRun": 46228268730
   },
-  "limitations": "Runtime candidates remain visible in audit; no individual untested occurrence is relabelled verified. Approval applies only to this application snapshot and release-only changes."
+  "limitations": "Acceptance covers translation on this application snapshot and permitted release-only changes. It does not record a new end-to-end result, verify untested candidates or certify unrelated household-budget requirements."
 }
