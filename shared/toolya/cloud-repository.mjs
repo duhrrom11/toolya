@@ -84,9 +84,11 @@ export function createCloudRepository(client, tool) {
       throw new Error('Toolya-Anmeldung konnte nicht geprüft werden.');
     if (verified.user.id !== uid) throw new Error('Konto gewechselt. Cloud neu laden.');
     // Atomic server-side compare-and-swap; no client timestamps or direct writes.
+    if ((await currentUser()) !== uid) throw new Error('Konto gewechselt. Cloud neu laden.');
     const request = client.rpc('toolya_save_snapshot', {
       p_tool: tool, p_data: payload, p_expected_revision: expectedRevision
     });
+    if (typeof request?.setHeader !== 'function') throw new Error('Requestgebundene Cloud-Anmeldung nicht verfügbar.');
     const result = await request.setHeader('Authorization', 'Bearer ' + accessToken);
     if (result.error?.code === '40001') throw new Error('Cloud-Konflikt: Bitte neu laden.');
     const rows = assertResponse(result);

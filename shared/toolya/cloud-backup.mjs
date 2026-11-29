@@ -25,15 +25,20 @@ export function exportJsonBackup(snapshot, filename, doc = document) {
   }
 }
 export async function confirmCloudReplacement({
-  controller, incoming, validate, confirm, exportBackup
+  controller, incoming, validate, confirm, exportBackup, isCurrent = () => true
 }) {
   if (!controller?.ready || !controller?.replace || !controller?.snapshot)
     throw Error('Cloud-Daten nicht bereit.');
   if (typeof validate !== 'function' || typeof confirm !== 'function' ||
-      typeof exportBackup !== 'function') throw Error('Sicherheitsprüfungen fehlen.');
+      typeof exportBackup !== 'function' || typeof isCurrent !== 'function') throw Error('Sicherheitsprüfungen fehlen.');
   const original = controller.snapshot();
   const revision = controller.revision;
   const sessionGeneration = controller.sessionGeneration;
+  const assertCurrent = () => {
+    if (!isCurrent() || !controller.ready || controller.revision !== revision || controller.sessionGeneration !== sessionGeneration)
+      throw Error('Cloud-Sitzung oder Datenstand hat sich geändert.');
+  };
+  assertCurrent();
   let serialized;
   try {
     serialized = JSON.stringify(incoming);
@@ -44,13 +49,13 @@ export async function confirmCloudReplacement({
   const next = validate(JSON.parse(serialized));
   if (await confirm('Import ersetzt vorhandene Cloud-Daten. Zuerst eine Sicherung herunterladen?') !== true)
     return { status: 'cancelled' };
+  assertCurrent();
   const backedUp = await exportBackup(original);
+  assertCurrent();
   if (backedUp !== true) throw Error('Cloud-Sicherung nicht bestätigt. Import abgebrochen.');
   if (await confirm('Sicherung kontrolliert? Vorhandene Cloud-Daten jetzt wirklich ersetzen?') !== true)
     return { status: 'cancelled' };
-  if (!controller.ready || controller.revision !== revision ||
-      controller.sessionGeneration !== sessionGeneration)
-    throw Error('Cloud-Sitzung oder Datenstand hat sich geändert.');
+  assertCurrent();
   const data = await controller.replace(next, { expectedRevision: revision });
   return { status: 'confirmed', data };
 }
