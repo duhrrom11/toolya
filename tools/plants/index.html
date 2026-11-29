@@ -933,6 +933,35 @@
                 checkFrostSeason(month);await checkUserSession();
             }catch(error){console.error(error);plantsCloudBlock(error?.code === 'toolya_migration_paused' ? 'migration-paused' : 'load-failed');}
         }
+        // Explicit cloud bridge for garden assistant; no local persistence.
+        window.toolyaGardenCloud = Object.freeze({
+            read() {
+                if (!plantsCloudReady || !plantsCloudController?.ready) return null;
+                return getData();
+            },
+            async recordGrowth(id, cm) {
+                if (!plantsCloudReady || !plantsCloudController?.ready || !Number.isSafeInteger(id) ||
+                    !Number.isFinite(cm) || cm < 0 || cm > 10000) return false;
+                const data = getData();
+                const p = data.plants.find(x => x.id === id);
+                if (!p) return false;
+                if (!Array.isArray(p.growthLog)) p.growthLog = [];
+                if (p.growthLog.length >= 1000) return false;
+                p.growthLog.push({date: new Date().toISOString(), cm});
+                if (!await saveData(data)) return false;
+                renderApp();
+                return true;
+            },
+            async saveLayout(layout) {
+                if (!plantsCloudReady || !plantsCloudController?.ready || !Array.isArray(layout) || layout.length > 100) return false;
+                const data = getData();
+                if (layout.some(x => !x || !Number.isSafeInteger(x.id) || !data.plants.some(p => p.id === x.id) ||
+                    !Number.isInteger(x.x) || !Number.isInteger(x.y) || x.x < 0 || x.x > 9 || x.y < 0 || x.y > 9) ||
+                    new Set(layout.map(x => x.x + ':' + x.y)).size !== layout.length) return false;
+                data.gardenLayout = layout.map(({id,x,y}) => ({id,x,y}));
+                return await saveData(data);
+            }
+        });
         function getData(){
             if(!plantsCloudReady||!plantsCloudController?.ready)return {plants:[],monthWaterLiters:0,totalHarvestGrams:0,
                 inventory:[],seeds:[],beetSlots:Array(16).fill(null),cisternMax:500,cisternCurrent:500};
@@ -1108,6 +1137,7 @@
             if (!confirm("⚠️ Pflanze wirklich löschen?")) return;
             data.plants = data.plants.filter(item => !item || typeof item !== 'object' || item.id !== id);
             data.beetSlots = data.beetSlots.map(slotId => slotId === id ? null : slotId);
+            if (Array.isArray(data.gardenLayout)) data.gardenLayout = data.gardenLayout.filter(x => x.id !== id);
             if (!await saveData(data)) return;
             loadLocationDropdown(); renderApp();
         }
