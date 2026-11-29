@@ -204,6 +204,7 @@ function mountFooter(){
  for(const [label,path] of (englishHome?[['Home','en/'],['Tools','en/#toolDiscovery'],['Privacy','en/privacy.html'],['Legal notice','en/legal.html']]:[['Startseite','index.html'],['Tools','index.html#toolDiscovery'],['Datenschutz','privacy.html'],['Impressum','legal.html']])){
   const a=document.createElement('a');a.href=new URL('../../'+path,import.meta.url).href;a.textContent=label;links.append(a);
  }
+ const inside=document.createElement('a');inside.className='ty-footer-inside';inside.href=new URL(englishHome?'../../en/unplugged/':'../../hautnah/',import.meta.url).href;inside.textContent='Toolya Inside';links.append(inside);
  const top=document.createElement('button');top.className='ty-footer-top';top.type='button';top.textContent=homeCopy('↑ Nach oben',"↑ Back to top");top.addEventListener('click',()=>window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}));
  const consentLink=document.getElementById('toolya-consent-settings');if(consentLink)links.append(consentLink);
  inner.append(brand,links,top);footer.append(inner);
@@ -304,6 +305,7 @@ function refreshPlatformLanguage(){
  const idle=buddy.host.querySelector('.toolya-idle');if(idle){idle.setAttribute('aria-label',label);const text=idle.querySelector(':scope > span:not(.ty-sprite-wrap)');if(text)text.textContent=label}
  for(const logo of document.querySelectorAll('.ty-footer-wordmark,.ty-tool-wordmark'))logo.href=new URL(next?'../../en/':'../../',import.meta.url).href;
  const links=document.querySelector('.ty-footer-links');if(links){const labels=next?[['Home','en/'],['Tools','en/#toolDiscovery'],['Privacy','en/privacy.html'],['Legal notice','en/legal.html']]:[['Startseite','index.html'],['Tools','index.html#toolDiscovery'],['Datenschutz','privacy.html'],['Impressum','legal.html']];[...links.querySelectorAll('a')].filter(a=>a.id!=='toolya-consent-settings').slice(0,4).forEach((a,i)=>{a.textContent=labels[i][0];a.href=new URL('../../'+labels[i][1],import.meta.url).href})}
+ const inside=document.querySelector('.ty-footer-inside');if(inside)inside.href=new URL(next?'../../en/unplugged/':'../../hautnah/',import.meta.url).href;
  const caption=document.querySelector('.ty-footer-brand small');if(caption)caption.textContent='© '+new Date().getFullYear()+homeCopy(' Toolya · Dein smarter Tool-Begleiter',' Toolya · Your smart tool companion');
  donationLines=donationCopy[next?'en':'de'];donationIndex%=donationLines.length;const joke=document.querySelector('.ty-kofi-joke');if(joke)joke.textContent=donationLines[donationIndex];
  document.dispatchEvent(new Event('toolya:pwa-settings-mounted'));

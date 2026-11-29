@@ -40,6 +40,12 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
       }));
       assert(Math.max(...topbar.row.map(x=>x.top))-Math.min(...topbar.row.map(x=>x.top))<19,'brand/account/settings stay on one row at '+width);
      }
+     const inside=page.locator('.ty-inside-header');
+     assert(await inside.isVisible(),'Inside visible at '+width);
+     const ib=await inside.boundingBox();assert(ib&&ib.x>=0&&ib.x+ib.width<=width+1&&ib.height>=44,'Inside fits viewport');
+     assert.equal(await inside.getAttribute('href'),english?'/en/unplugged/':'/hautnah/');
+     assert.equal(await page.locator('.ty-inside-cta').getAttribute('href'),english?'/en/unplugged/':'/hautnah/');
+     assert.equal(new URL(await page.locator('.ty-footer-inside').getAttribute('href')).pathname,english?'/en/unplugged/':'/hautnah/');
      const guides=page.locator('#anleitungen .ty-guide-card');
      assert.equal(await guides.count(),13,'all public guides are visible as links');
      const guideIds=await guides.evaluateAll(links=>links.map(a=>a.dataset.id));
