@@ -10,7 +10,7 @@ export function mountBankImport(root,api){
   const translations=new WeakMap();
   const bind=(node,render)=>{translations.set(node,render);return node;};
   const bilingual=(node,de,english)=>{bind(node,()=>{node.textContent=t(de,english);});return node;};
-  const localized=(tag,de,english)=>{const n=el(tag,de);n.dataset.toolEn=english;return bilingual(n,de,english);};
+  const localized=(tag,de,english)=>{const n=el(tag,t(de,english));n.dataset.toolEn=english;return bilingual(n,de,english);};
   const categoryOption=key=>{const o=el('option',api.categoryLabel(key));o.value=key;return bind(o,()=>{o.textContent=api.categoryLabel(key);});};
   const button=(de,english,fn)=>{const n=localized('button',de,english);n.type='button';n.className='p-2 border rounded-lg bg-white';n.addEventListener('click',fn);return n;};
   const field=(de,english,control)=>{const l=el('label');l.className='block space-y-1';l.append(localized('span',de,english),control);control.className='w-full p-2 border rounded-lg bg-white';return l;};
@@ -154,7 +154,7 @@ export function mountBankImport(root,api){
         clear();name.value=activeProfile?.name||'';
         if(activeProfile){source.value=activeProfile.source;encoding.value=activeProfile.encoding;delimiter.value=activeProfile.delimiter;locale.value=activeProfile.locale;dateFormat.value=activeProfile.dateFormat;mode.value=activeProfile.mode;}
       });
-      const mutate=async (fn,afterSave)=>{if(busy||!profileSelect.isConnected||!current(ctx))return;busy=true;try{await api.savePreferences(ctx,fn);if(!profileSelect.isConnected||!current(ctx))return;afterSave?.();preview.replaceChildren();refreshPreferences();report('Einstellungen gespeichert.','Settings saved.');}catch{report('Einstellungen nicht gespeichert. Bitte prüfen oder neu laden.','Settings not saved. Check or reload.');}finally{busy=false;}};
+      const mutate=async (fn,afterSave)=>{if(busy||!profileSelect.isConnected||!current(ctx))return;busy=true;try{await api.savePreferences(ctx,fn);if(!profileSelect.isConnected||!current(ctx))return;afterSave?.();preview.replaceChildren();refreshPreferences();report('Einstellungen gespeichert.','Settings saved.');}catch{if(profileSelect.isConnected&&current(ctx))report('Einstellungen nicht gespeichert. Bitte prüfen oder neu laden.','Settings not saved. Check or reload.');}finally{busy=false;}};
       preferenceBody.append(field('Bankprofil','Bank profile',profileSelect),field('Profilname','Profile name',name),
         button('Profil speichern','Save profile',()=>{
           const id=activeProfile?.id||crypto.randomUUID();
