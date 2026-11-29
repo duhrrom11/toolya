@@ -12,3 +12,8 @@ Deno.test('auth, image validation, provider payload, normalization and rate',asy
  eq((await call('')).status,401);eq((await call('invalid',new Uint8Array([1,2]))).status,400);eq((await call('type',undefined,'text/plain')).status,415);eq(calls,0);
  const res=await call('user');eq(res.status,200);eq(await res.json(),{matches:[{name:'Monstera deliciosa',score:0.8,common:'Monstera'}],source:'Pl@ntNet'});eq((await call('user')).status,429);eq(calls,1);
 });
+
+Deno.test('missing provider key fails closed without image forwarding',async()=>{
+ let calls=0;const mock:typeof fetch=async(input)=>{calls++;eq(new URL(String(input)).hostname,'auth.invalid');return Response.json({id:'isolated',is_anonymous:false});};
+ const h=createIdentifyHandler({url:'https://auth.invalid',key:'fake',providerKey:'',request:mock});const res=await h(new Request('https://edge.invalid',{method:'POST',headers:{authorization:'Bearer isolated','content-type':'image/jpeg'},body:new Uint8Array([255,216,255,217])}));eq(res.status,503);eq(await res.json(),{error:'not_configured'});eq(calls,1);
+});

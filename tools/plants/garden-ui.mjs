@@ -34,6 +34,7 @@ function build(){
  const lon=field(weather,'Längengrad (gerundet)','Longitude (rounded)','number');lon.removeAttribute('min');
  const weatherOut=result(weather);
  weather.append(el('p',tr('Nur auf Wunsch: Der Browser fragt nach Standortfreigabe. Alternativ Koordinaten eingeben. Nur auf zwei Dezimalstellen gerundete Koordinaten werden über Toolya an MET Norway übertragen; keine dauerhafte Speicherung durch Toolya.','On request only: the browser asks for location permission. Alternatively enter coordinates. Only coordinates rounded to two decimal places are sent through Toolya to MET Norway; no permanent storage by Toolya.'),'text-xs'));
+ const weatherPrivacy=el('a',tr('Datenschutz zur Wettervorhersage','Weather forecast privacy notice'),'underline text-xs');weatherPrivacy.href=tr('/privacy.html#plants-weather-privacy','/en/privacy.html#plants-weather-privacy');weatherPrivacy.target='_blank';weatherPrivacy.rel='noopener noreferrer';weather.append(weatherPrivacy);
  let weatherRequest=0;
  for(const input of [lat,lon])input.addEventListener('input',()=>{weatherRequest++;weatherOut.textContent='';});
  async function loadWeather(a,b,token){
@@ -71,9 +72,12 @@ function build(){
 
  scanner.append(el('p',tr('Treffer sind Vorschläge, keine sichere Bestimmung. Nicht zur Beurteilung von Essbarkeit oder Giftigkeit verwenden.','Matches are suggestions, not definitive identification. Do not use to determine edibility or toxicity.'),'text-xs'));
  photo.addEventListener('change',()=>{scanRequest++;scanOut.replaceChildren();});
+ const scannerPrivacy=el('a',tr('Datenschutz zur Fotoerkennung','Photo identification privacy notice'),'underline text-xs');scannerPrivacy.href=tr('/privacy.html#plants-photo-privacy','/en/privacy.html#plants-photo-privacy');scannerPrivacy.target='_blank';scannerPrivacy.rel='noopener noreferrer';scanner.append(scannerPrivacy);
+ const consentLabel=el('label','','flex items-start gap-2 text-sm');const scanConsent=el('input');scanConsent.type='checkbox';consentLabel.append(scanConsent,el('span',tr('Ich willige ein, dass mein aufbereitetes Pflanzenfoto zur Artbestimmung an Pl@ntNet gesendet wird.','I consent to my prepared plant photo being sent to Pl@ntNet for species identification.')));scanner.append(consentLabel);
  const scanButton=btn(scanner,'Foto bestimmen','Identify photo',async()=>{
  const token=++scanRequest;const f=photo.files[0];if(!f||!['image/jpeg','image/png'].includes(f.type)||f.size>5000000||!f.size){scanOut.textContent=tr('JPEG oder PNG bis 5 MB wählen.','Choose JPEG or PNG up to 5 MB.');return;}
- scanButton.disabled=true;scanOut.textContent=tr('Foto wird vorbereitet und bestimmt …','Preparing and identifying photo …');
+ if(!scanConsent.checked){scanOut.textContent=tr('Bitte zuerst der Fotoübertragung zustimmen.','Please consent to photo transmission first.');return;}
+ scanConsent.checked=false;scanButton.disabled=true;scanOut.textContent=tr('Foto wird vorbereitet und bestimmt …','Preparing and identifying photo …');
  try{
  const {preparePlantPhoto}=await import('./plant-photo.mjs');const blob=await preparePlantPhoto(f);
  if(token!==scanRequest||!scanner.isConnected)return;

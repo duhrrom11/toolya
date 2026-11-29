@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'tools/plants/**'
+      - 'privacy.html'
+      - 'en/privacy.html'
+      - 'docs/PLANTNET-ACTIVATION.md'
       - 'tests/plants/**'
       - 'supabase/functions/plants-weather/**'
       - 'supabase/functions/plants-identify/**'
@@ -19,7 +22,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --check tools/plants/garden-core.mjs && node --check tools/plants/garden-ui.mjs
-      - run: node --test tests/plants/garden-core.test.mjs tests/plants/weather.test.mjs
+      - run: node --test tests/plants/garden-core.test.mjs tests/plants/weather.test.mjs tests/plants/privacy.test.mjs
 
       - uses: denoland/setup-deno@v2
         with:

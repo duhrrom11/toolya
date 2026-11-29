@@ -16,9 +16,11 @@ try{
  const bytes=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=32;c.height=32;const ctx=c.getContext('2d');ctx.fillStyle='green';ctx.fillRect(0,0,32,32);return Array.from(atob(c.toDataURL('image/png').split(',')[1]),x=>x.charCodeAt(0));});
  await input.setInputFiles({name:'private-name.png',mimeType:'image/png',buffer:Buffer.from(bytes)});
  assert.equal(await page.evaluate(()=>window.calls.length),0);
+ const privacyLink=scanner.getByRole('link',{name:locale==='de'?'Datenschutz zur Fotoerkennung':'Photo identification privacy notice'});assert.equal(await privacyLink.getAttribute('href'),(locale==='de'?'/privacy.html':'/en/privacy.html')+'#plants-photo-privacy');
+ const consent=scanner.getByRole('checkbox');assert.equal(await consent.isChecked(),false);await button.click();await status.getByText(/zuerst der Fotoübertragung|consent to photo transmission/).waitFor();assert.equal(await page.evaluate(()=>window.calls.length),0);await consent.check();
  await button.click();await status.getByText(/Monstera deliciosa/).waitFor();assert.deepEqual(await page.evaluate(()=>window.calls.map(({type,lang,isFile})=>({type,lang,isFile}))),[{type:'image/jpeg',lang:locale,isFile:false}]);
  await status.getByRole('button',{name:locale==='de'?'Art übernehmen':'Use species'}).click();assert.equal(await page.locator('#plantSpecies').inputValue(),'Monstera deliciosa');
- for(const [mode,re] of [['empty',/Keine passenden|No matching/],['quota',/Tageskontingent|Daily quota/],['fail',/nicht verfügbar|unavailable/]]){await page.evaluate(m=>window.mode=m,mode);await button.click();await status.getByText(re).waitFor();}
+ for(const [mode,re] of [['empty',/Keine passenden|No matching/],['quota',/Tageskontingent|Daily quota/],['fail',/nicht verfügbar|unavailable/]]){await page.evaluate(m=>window.mode=m,mode);assert.equal(await consent.isChecked(),false);await consent.check();await button.click();await status.getByText(re).waitFor();}
  console.log('PLANT_SCANNER_BROWSER_OK',locale);await page.close();
  }
 }finally{await browser.close();}
