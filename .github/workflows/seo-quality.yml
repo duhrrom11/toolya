@@ -1,8 +1,6 @@
 name: SEO quality
 on:
-  pull_request:
-    branches: [main]
-    paths: ["**/*.html","**/*.xml","**/*.json","robots.txt","CNAME","scripts/seo-check.cjs","shared/toolya/**","assets/**",".github/workflows/seo-quality.yml"]
+  workflow_call:
   push:
     branches: [main]
     paths: ["**/*.html","**/*.xml","**/*.json","robots.txt","CNAME","scripts/seo-check.cjs","shared/toolya/**","assets/**",".github/workflows/seo-quality.yml"]
@@ -10,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  group: seo-quality-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

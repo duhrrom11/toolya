@@ -1,7 +1,6 @@
 name: Budget household isolated RLS
 on:
-  pull_request:
-    paths: ["tools/budget/**","tests/budget/**","shared/toolya/**","assets/**","supabase/**","package*.json",".github/workflows/budget-household-rls.yml"]
+  workflow_call:
   push:
     branches: [main]
     paths: ["tools/budget/**","tests/budget/**","shared/toolya/**","assets/**","supabase/**","package*.json",".github/workflows/budget-household-rls.yml"]
@@ -9,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  group: budget-household-rls-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

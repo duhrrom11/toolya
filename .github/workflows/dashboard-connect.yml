@@ -1,19 +1,6 @@
 name: Dashboard Connect CI
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
-    paths:
-      - 'dashboard/**'
-      - 'shared/toolya/connect-*.mjs'
-      - 'tools/plants/index.html'
-      - 'tools/housemates/index.html'
-      - 'supabase/migrations/*dashboard*'
-      - 'tests/connect-*.test.mjs'
-      - 'tests/cloud-plants.test.mjs'
-      - 'tests/dashboard-cloud.test.mjs'
-      - 'tests/platform/dashboard-*.cjs'
-      - '.github/workflows/dashboard-connect.yml'
-      - 'package*.json'
+  workflow_call:
   push:
     branches: [main, feature/connect-deadlines-and-returns, feature/connect-dashboard-watering-v1, feature/dashboard-unified-shopping-and-task-connect, feature/dashboard-sprint1-cloud-sync]
     paths:

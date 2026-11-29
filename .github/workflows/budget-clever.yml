@@ -1,13 +1,6 @@
 name: Budget Clever sparen – Checks
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
-    paths:
-      - "tools/budget/**"
-      - "tests/budget-clever.test.mjs"
-      - "tests/budget-clever-browser.cjs"
-      - "tests/fixtures/budget-clever.html"
-      - ".github/workflows/budget-clever.yml"
+  workflow_call:
   push:
     branches: [main]
     paths:
