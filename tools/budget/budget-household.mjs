@@ -9,15 +9,32 @@ export function sharedBooking(householdId,authorId,booking){
 }
 export function createHouseholdApi(client){
  const check=async expected=>{const u=await requireVerifiedUser(client);if(expected&&u.id!==expected)throw Error('account changed');return u.id;};
- const result=async(query,uid)=>{const r=await query;await check(uid);if(r.error)throw r.error;return r.data;};
+ async function request(uid,build){
+  const {data:session,error:sessionError}=await client.auth.getSession();
+  const token=session?.session?.access_token;
+  if(sessionError||typeof token!=='string'||!token)throw Error('invalid session');
+  const {data:verified,error:verificationError}=await client.auth.getUser(token);
+  if(verificationError||!verified?.user?.id||verified.user.is_anonymous)throw Error('invalid session');
+  if(verified.user.id!==uid)throw Error('account changed');
+  // Bind the request to the verified token even if the active account changes in flight.
+  const result=await build().setHeader('Authorization','Bearer '+token);
+  await check(uid);
+  if(result.error)throw result.error;
+  return result.data;
+ }
  return {
  async identity(){return check();},
- async list(uid){await check(uid);const households=await result(client.from('budget_households').select('id,owner_id,title'),uid);const invites=await result(client.from('budget_household_invites').select('household_id,owner_id,invitee_id,accepted'),uid);const shares=await result(client.from('budget_household_shares').select('household_id,author_id,booking_id,title,booking_date,cents'),uid);return {households,invites,shares};},
- async create(uid,title){await check(uid);title=String(title).trim();if(!title||title.length>120)throw Error('title');return result(client.from('budget_households').insert({owner_id:uid,title}).select('id').single(),uid);},
- async invite(uid,household,invitee){await check(uid);return result(client.from('budget_household_invites').insert({household_id:uuid(household),owner_id:uid,invitee_id:uuid(invitee)}).select('household_id').single(),uid);},
- async accept(uid,household){await check(uid);return result(client.from('budget_household_invites').update({accepted:true}).eq('household_id',uuid(household)).eq('invitee_id',uid).select('household_id').single(),uid);},
- async revokeMember(uid,household,invitee){await check(uid);return result(client.from('budget_household_invites').delete().eq('household_id',uuid(household)).eq('invitee_id',uuid(invitee)).select('household_id').single(),uid);},
- async share(uid,household,booking){await check(uid);return result(client.from('budget_household_shares').insert(sharedBooking(household,uid,booking)).select('booking_id').single(),uid);},
- async revokeShare(uid,household,id){await check(uid);return result(client.from('budget_household_shares').delete().eq('household_id',uuid(household)).eq('author_id',uid).eq('booking_id',id).select('booking_id').single(),uid);}
+ async list(uid){
+  const households=await request(uid,()=>client.from('budget_households').select('id,owner_id,title'));
+  const invites=await request(uid,()=>client.from('budget_household_invites').select('household_id,owner_id,invitee_id,accepted'));
+  const shares=await request(uid,()=>client.from('budget_household_shares').select('household_id,author_id,booking_id,title,booking_date,cents'));
+  return {households,invites,shares};
+ },
+ async create(uid,title){title=String(title).trim();if(!title||title.length>120)throw Error('title');return request(uid,()=>client.from('budget_households').insert({owner_id:uid,title}).select('id').single());},
+ async invite(uid,household,invitee){return request(uid,()=>client.from('budget_household_invites').insert({household_id:uuid(household),owner_id:uid,invitee_id:uuid(invitee)}).select('household_id').single());},
+ async accept(uid,household){return request(uid,()=>client.from('budget_household_invites').update({accepted:true}).eq('household_id',uuid(household)).eq('invitee_id',uid).select('household_id').single());},
+ async revokeMember(uid,household,invitee){return request(uid,()=>client.from('budget_household_invites').delete().eq('household_id',uuid(household)).eq('invitee_id',uuid(invitee)).select('household_id').single());},
+ async share(uid,household,booking){return request(uid,()=>client.from('budget_household_shares').insert(sharedBooking(household,uid,booking)).select('booking_id').single());},
+ async revokeShare(uid,household,id){return request(uid,()=>client.from('budget_household_shares').delete().eq('household_id',uuid(household)).eq('author_id',uid).eq('booking_id',id).select('booking_id').single());}
  };
 }

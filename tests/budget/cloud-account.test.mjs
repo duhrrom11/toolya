@@ -21,3 +21,35 @@ test('cloud snapshot rejects malformed entry and goal rows',()=>{
  for(const field of ['entries','goals'])for(const value of [null,1,'bad',[]])assert.throws(()=>validateBudgetSnapshot({...base,[field]:[value]}));
  assert.deepEqual(validateBudgetSnapshot({...base,entries:[{id:1}],goals:[{id:2}]}),{...base,entries:[{id:1}],goals:[{id:2}]});
 });
+
+import {createHouseholdApi} from '../../tools/budget/budget-household.mjs';
+test('household requests retain the verified account token during a session switch',async()=>{
+ const owner='10000000-0000-4000-8000-000000000001';
+ const member='10000000-0000-4000-8000-000000000002';
+ const household='10000000-0000-4000-8000-000000000003';
+ let active=owner,authorization;
+ const actorTokens=[];
+ const client={
+  auth:{
+   async getSession(){return {data:{session:{access_token:active}},error:null};},
+   async getUser(token){return {data:{user:{id:token??active,is_anonymous:false}},error:null};}
+  },
+  from(){
+   const query={
+    delete(){return query;},eq(){return query;},select(){return query;},single(){return query;},
+    setHeader(name,value){assert.equal(name,'Authorization');authorization=value;return query;},
+    then(resolve,reject){
+     active=member;
+     actorTokens.push(authorization??'Bearer '+active);
+     return Promise.resolve({data:{household_id:household},error:null}).then(resolve,reject);
+    }
+   };
+   return query;
+  }
+ };
+ const api=createHouseholdApi(client);
+ await assert.rejects(api.revokeMember(owner,household,member),/account changed/);
+ assert.deepEqual(actorTokens,['Bearer '+owner]);
+ await assert.rejects(api.revokeMember(owner,household,member),/account changed/);
+ assert.deepEqual(actorTokens,['Bearer '+owner]);
+});
