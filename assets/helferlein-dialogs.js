@@ -40,7 +40,7 @@
   const original=String(message??'').trim();
   const cleaned=original.replace(/^[\s✅✔☑🎉]+/u,'').trim();
   // Only shorten clear success notices. Never mask errors, partial saves or warnings.
-  if(/^(?:erfolgreich (?:gespeichert|synchronisiert)|(?:einstellungen|daten|eintrag|kontakt|pflanze|tarife|gegenstand|parkplatz|rezepte|buchung|notizen|vertrauenspersonen).{0,65}(?:erfolgreich )?gespeichert[!.]?|(?:lokal und (?:in der )?(?:cloud|online|supabase) gespeichert)|(?:mit der cloud synchronisiert)|(?:synchronisierung abgeschlossen))[!.]?$/i.test(cleaned))return noticeLanguage()==='en'?'Saved':'Gespeichert';
+  if(/^(?:erfolgreich (?:gespeichert|synchronisiert)|(?:einstellungen|daten|eintrag|kontakt|pflanze|tarife|gegenstand|parkplatz|rezepte|buchung|notizen|vertrauenspersonen) (?:wurde(?:n)? )?(?:erfolgreich )?gespeichert[!.]?|(?:lokal und (?:in der )?(?:cloud|online|supabase) gespeichert)|(?:mit der cloud synchronisiert)|(?:synchronisierung abgeschlossen))[!.]?$/i.test(cleaned))return noticeLanguage()==='en'?'Saved':'Gespeichert';
   return original;
  }
  window.alert=(message)=>{const normalized=friendlyNotice(message);if(!normalized)return;queue.push(normalized);next();};

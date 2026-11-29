@@ -47,7 +47,7 @@ function fixture(){
  let revision=1, writes=0, fail=false;
  const snapshot=structuredClone(loans);
  const client={
-  auth:{async getUser(){return {data:{user},error:null};}},
+  auth:{async getSession(){return {data:{session:{access_token:'fixture-token:'+user.id}},error:null};},async getUser(token){if(token!==undefined&&token!=='fixture-token:'+user.id)return {data:{user:null},error:{message:'invalid token'}};return {data:{user},error:null};}},
   from(table){
    assert.equal(table,'user_data');
    const q={select(){return q;},eq(){return q;},async maybeSingle(){
@@ -55,14 +55,15 @@ function fixture(){
    }};
    return q;
   },
-  async rpc(name,args){
+  rpc(name,args){return {setHeader:async(header,value)=>{
+      assert.equal(header,'Authorization');assert.equal(value,'Bearer fixture-token:'+user.id);
    assert.equal(name,'toolya_save_snapshot');
    assert.equal(args.p_tool,'verliehene-gegenstaende-verwalten');
    writes++;
    if(fail||args.p_expected_revision!==revision)return {data:null,error:{code:'40001',message:'conflict'}};
    Object.assign(snapshot,structuredClone(args.p_data));revision++;
    return {data:[{data:structuredClone(snapshot),revision}],error:null};
-  }
+  }};}
  };
  return {client,snapshot,setUser:id=>user.id=id,setFail:v=>fail=v,counts:()=>writes};
 }

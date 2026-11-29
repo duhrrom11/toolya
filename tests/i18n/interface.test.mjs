@@ -2647,6 +2647,7 @@ test('seven PDF export paths render EN and DE without mutating records (isolated
    const rows=JSON.parse(JSON.stringify(fixtures[tool])),before=JSON.stringify(rows),texts=[],filenames=[];
    const pdfStub={setFont(){},setFontSize(){},text(value){texts.push(String(value))},splitTextToSize(value){return [String(value)]},addPage(){},save(name){filenames.push(String(name))}};
    const context={window:{__toolyaUILocale:lang},getData:()=>rows,pdfStub,parseReceiptDate:date=>new Date(date)};
+   if(tool==='budget')context.window.toolyaBudgetMoney={...await import('../../tools/budget/budget-domain.mjs'),...await import('../../tools/budget/budget-relations.mjs')};
    const parkingDates=tool==='parking'?html.slice(html.indexOf('function displayLegacyDate('),html.indexOf('// PDF Report Export via jsPDF')):'';
    await runInNewContext(meterLabels+vehicleLabels+budgetLabels+parkingDates+code+';'+func+'()',context);
    assert.equal(JSON.stringify(rows),before,'source data mutated: '+tool);
@@ -2966,7 +2967,7 @@ test('budget locale-change refresh keeps unsaved budget inputs and record keys s
  const {document}=parseHTML('<div id="budgetProgressList"><span data-budget-category="Wohnen">Wohnen</span></div><div id="budgetInputList"><label for="budget-amount-0">Lebensmittel:</label><input id="budget-amount-0" data-cat="Lebensmittel" value="150"></div>');
  const input=document.getElementById('budget-amount-0');
  input.value='175';
- let savingsRefresh=0,receiptRefresh=0,chartRefresh=0,axisRefresh=0,stickerRefresh=0,photoPreviewRefresh=0;
+ let savingsRefresh=0,receiptRefresh=0,chartRefresh=0,axisRefresh=0,stickerRefresh=0,photoPreviewRefresh=0,amountRefresh=0,dialogRefresh=0;
  const context={
   window:{__toolyaUILocale:'en'},document,toolyaCloudReady:true,
   renderSavingsGoals:()=>{savingsRefresh++;},
@@ -2974,7 +2975,9 @@ test('budget locale-change refresh keeps unsaved budget inputs and record keys s
   refreshBudgetChartSummaries:()=>{chartRefresh++;},
   refreshBudgetChartLabels:()=>{axisRefresh++;},
   refreshBudgetStickerLabels:()=>{stickerRefresh++;},
-  refreshBudgetPhotoPreviewLocale:()=>{photoPreviewRefresh++;}
+  refreshBudgetPhotoPreviewLocale:()=>{photoPreviewRefresh++;},
+  refreshBudgetAmountLabels:()=>{amountRefresh++;},
+  refreshBudgetDialogLabels:()=>{dialogRefresh++;}
  };
  createContext(context);
  runInContext(dictionary[0]+'\n'+formatter[0]+'\n'+source.slice(start,end),context);
@@ -2994,6 +2997,8 @@ test('budget locale-change refresh keeps unsaved budget inputs and record keys s
  assert.equal(axisRefresh,2,'visual chart labels refreshed without touching data');
  assert.equal(stickerRefresh,2,'sticker labels refreshed without changing a draft');
  assert.equal(photoPreviewRefresh,2,'photo preview accessible names refreshed without rebuilding drafts');
+ assert.equal(amountRefresh,2,'amount display refreshes in both languages');
+ assert.equal(dialogRefresh,2,'open dialog labels refresh in both languages');
  context.toolyaCloudReady=false;
  context.window.__toolyaUILocale='en';
  runInContext('refreshBudgetDynamicLocale()',context);
@@ -3004,6 +3009,8 @@ test('budget locale-change refresh keeps unsaved budget inputs and record keys s
  assert.equal(axisRefresh,2,'cloud gate prevents visual chart updates');
  assert.equal(stickerRefresh,2,'cloud gate prevents sticker updates');
  assert.equal(photoPreviewRefresh,2,'cloud gate prevents preview updates');
+ assert.equal(amountRefresh,2,'cloud gate prevents amount updates');
+ assert.equal(dialogRefresh,2,'cloud gate prevents dialog updates');
  assert.ok(!source.slice(start,end).includes('saveBudgets('),'locale refresh never persists budgets');
  assert.ok(!source.slice(start,end).includes('localStorage.setItem('),'locale refresh never writes storage');
 });
@@ -3047,9 +3054,43 @@ test('budget accessible chart summaries switch DE/EN using read-only computed va
  assert.match(source,/income: totalIncome, expense: totalExpense/,'snapshot retains calculated totals');
  const refresh=source.slice(source.indexOf('function refreshBudgetChartSummaries()'),end);
  assert.ok(!refresh.includes('saveBudgets(') && !refresh.includes('localStorage.setItem('),'summary refresh has no writes');
- assert.match(source,/refreshBudgetChartSummaries\(\);\s*refreshBudgetChartLabels\(\);\s*refreshBudgetStickerLabels\(\);\s*refreshBudgetPhotoPreviewLocale\(\);\s*\}\s*document\.addEventListener\('toolya:locale-change', refreshBudgetDynamicLocale\)/,'locale change refreshes accessible summaries, chart labels, sticker and photo preview display');
+ assert.match(source,/refreshBudgetChartSummaries\(\);\s*refreshBudgetChartLabels\(\);\s*refreshBudgetStickerLabels\(\);\s*refreshBudgetPhotoPreviewLocale\(\);\s*refreshBudgetAmountLabels\(\);\s*refreshBudgetDialogLabels\(\);\s*\}\s*document\.addEventListener\('toolya:locale-change', refreshBudgetDynamicLocale\)/,'locale change refreshes accessible summaries, chart labels, sticker and photo preview display');
 });
 
+
+test('budget monetary and open dialog labels round trip without modifying private input or photo bytes', async () => {
+ const {readFileSync}=await import('node:fs');
+ const {fileURLToPath}=await import('node:url');
+ const {resolve,dirname}=await import('node:path');
+ const {createContext,runInContext}=await import('node:vm');
+ const source=readFileSync(resolve(dirname(fileURLToPath(import.meta.url)),'../../tools/budget/index.html'),'utf8');
+ const begin=source.indexOf('let budgetAmountDisplaySnapshot = null;');
+ const end=source.indexOf('function refreshBudgetChartSummaries()',begin);
+ assert.ok(begin>0 && end>begin);
+ const {document}=parseHTML('<div id="statIncome"></div><div id="budgetProgressList"><span data-budget-display-amount="25.5"></span></div><h2 id="formTitle"></h2><button id="saveBtn"></button><input id="receiptTitle" value="Unsaved draft"><h3 id="galleryTitle"></h3><div id="galleryContainer"><img src="data:image/png;base64,AAAA"><span data-gallery-page></span></div>');
+ // Linkedom exposes a getter-only innerText; model the browser setter on these fixture nodes.
+ for(const id of ['statIncome','formTitle','saveBtn','galleryTitle']){
+  const node=document.getElementById(id);
+  Object.defineProperty(node,'innerText',{configurable:true,get(){return this.textContent;},set(value){this.textContent=String(value);}});
+ }
+ const context={document,window:{__toolyaUILocale:'en'}};
+ createContext(context);
+ runInContext(source.slice(begin,end),context);
+ runInContext("budgetAmountDisplaySnapshot={statIncome:1234.5};budgetEditDisplayTitle='Private Löschen';budgetGalleryDisplayTitle='Private Löschen';",context);
+ for(const lang of ['en','de','en']){
+  context.window.__toolyaUILocale=lang;
+  runInContext('refreshBudgetAmountLabels();refreshBudgetDialogLabels();',context);
+  assert.equal(document.getElementById('statIncome').innerText,lang==='en'?'1234.50 €':'1234,50 €');
+  assert.equal(document.querySelector('[data-budget-display-amount]').textContent,lang==='en'?'25.50 €':'25,50 €');
+  assert.equal(document.getElementById('formTitle').innerText,(lang==='en'?'✏️ Edit transaction: ':'✏️ Buchung bearbeiten: ')+'Private Löschen');
+  assert.equal(document.getElementById('saveBtn').innerText,lang==='en'?'💾 Save changes':'💾 Änderungen speichern');
+  assert.equal(document.getElementById('galleryTitle').innerText,(lang==='en'?'🖼️ Gallery: ':'🖼️ Galerie: ')+'Private Löschen');
+  assert.equal(document.querySelector('[data-gallery-page]').textContent,lang==='en'?'Page 1 of 1':'Seite 1 von 1');
+  assert.equal(document.querySelector('#galleryContainer img').getAttribute('alt'),lang==='en'?'Receipt photo 1 for transaction':'Belegfoto 1 zur Buchung');
+  assert.equal(document.querySelector('#galleryContainer img').getAttribute('src'),'data:image/png;base64,AAAA');
+  assert.equal(document.getElementById('receiptTitle').value,'Unsaved draft');
+ }
+});
 
 test('budget payment methods translate only known display values and retain saved IDs', async () => {
  const {readFileSync}=await import('node:fs');

@@ -1,5 +1,12 @@
 /* Source-exact Toolya Wishes interface labels. No translation of user data. */
 export const WISHES_COPY=Object.freeze({
+"Diesen Wunsch wirklich entfernen?": "Remove this wish?",
+"Suche fehlgeschlagen.": "Search failed.",
+"Wünsche ansehen": "View wishes",
+"Geprüfte Dashboard-Sicherung dauerhaft wiederherstellen? Aktuelle Anzeigeeinstellungen und alle gespeicherten Layout-Vorlagen werden ersetzt. Ein neuer Verlaufseintrag dokumentiert die Änderung.": "Permanently restore the verified dashboard backup? Current display settings and all saved layout templates will be replaced. A new history entry will record the change.",
+"Sammlung öffentlich freigeben? Jeder mit dem Link kann Titel, Beschreibung und alle zugeordneten Wünsche einschließlich Notizen sehen.": "Make this collection public? Anyone with the link can see its title, description and all assigned wishes, including notes.",
+"Öffentlicher Wunsch aus der Community · Preis nicht verfügbar": "Public community wish · Price unavailable",
+
  "Vorschau": "Preview",
 "Hinzugefügt: ": "Added: ",
 "Hinzufügen zu ": "Add to ",

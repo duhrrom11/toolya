@@ -13,14 +13,15 @@ test('loans snapshot requires all three object arrays',()=>{
 test('loans cloud saves only confirmed revisions and invalidates on conflicts',async()=>{
   let row=null,fail=false,writes=0,signedIn=true;
   const client={
-    auth:{async getUser(){return {data:{user:signedIn?{id:'fixture-user',is_anonymous:false}:null},error:null}}},
+    auth:{async getSession(){return {data:{session:signedIn?{access_token:'fixture-token:fixture-user'}:null},error:null};},async getUser(token){if(token!==undefined&&token!=='fixture-token:fixture-user')return {data:{user:null},error:{message:'invalid token'}};return {data:{user:signedIn?{id:'fixture-user',is_anonymous:false}:null},error:null}}},
     from(){return {select(){return this},eq(){return this},async maybeSingle(){return {data:row,error:null}}}},
-    async rpc(name,args){
+    rpc(name,args){return {async setHeader(header,value){
+      assert.equal(header,'Authorization');assert.equal(value,'Bearer fixture-token:fixture-user');
       assert.equal(name,'toolya_save_snapshot');
       if(fail)return {data:null,error:{code:'40001',message:'conflict'}};
       row={user_id:'fixture-user',tool:'verliehene-gegenstaende-verwalten',data:args.p_data,revision:++writes};
       return {data:[row],error:null};
-    }
+    }};}
   };
   const adapter=await prepareCloudTool({client,tool:'verliehene-gegenstaende-verwalten',storage:{getItem(){return null}}});
   assert.deepEqual(adapter.controller.snapshot(),empty);

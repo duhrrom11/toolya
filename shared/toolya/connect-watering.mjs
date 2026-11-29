@@ -67,8 +67,7 @@ export function applyWatering(snapshot,plantId,today=todayLocal()) {
   return true;
 }
 export function createWateringConnect(client) {
-  const repository=createCloudRepository(client,PLANTS_TOOL);
-  let owner=null,reading=false;
+
   async function checkedUser() {
     const {data,error}=await client.auth.getUser();
     if(error||!data?.user?.id||data.user.is_anonymous)throw Error('Angemeldetes Toolya-Konto erforderlich.');
@@ -76,6 +75,7 @@ export function createWateringConnect(client) {
   }
   async function read() {
     const uid=await checkedUser();
+    const repository=createCloudRepository(client,PLANTS_TOOL);
     const result=await repository.read();
     if((await checkedUser())!==uid)throw Error('Konto während des Lesens gewechselt.');
     if(!result.exists)return {userId:uid,revision:null,tasks:[],plants:[],exists:false};
@@ -85,6 +85,7 @@ export function createWateringConnect(client) {
   }
   async function mutate(plantId,action,date) {
     const uid=await checkedUser();
+    const repository=createCloudRepository(client,PLANTS_TOOL);
     const result=await repository.read();
     if(!result.exists)throw Error('Noch kein Gießplan in Toolya Cloud vorhanden.');
     const snapshot=validatePlantsSnapshot(result.data);

@@ -13,7 +13,7 @@ function mount(){
   button.addEventListener('click',()=>apply(lang,true));bar.append(button);
  }
  header.append(bar);header.after(notice);
- const nodes=['state','healthStatus','result','progress','fileStatus','configuration','selection','pageLabel','ranking-diagnostic','tool-ranking']
+ const nodes=['state','healthStatus','result','progress','fileStatus','configuration','selection','pageLabel','ranking-diagnostic','tool-ranking','managedStatus']
   .map(id=>document.getElementById(id)).filter(Boolean);
  // Only exact catalogue matches change live status text; dynamic data is untouched.
  const statusSources=new WeakMap();

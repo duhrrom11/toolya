@@ -123,6 +123,7 @@ const assert = require('node:assert/strict');
     assert.equal(calls.filter(call => call.action === 'dismiss').length,1);
     await page.locator('#filter').selectOption('dismissed');
     await page.getByRole('button', {name:'Fund wieder anzeigen: Isolierter Verein'}).click();
+    await page.waitForFunction(() => document.getElementById('result').textContent === 'Fund wieder zu den neuen Funden verschoben.');
     await page.locator('#filter').selectOption('new');
     await page.locator('.finder-row').waitFor({state:'visible'});
     assert.equal(calls.filter(call => call.action === 'restore').length,1);
@@ -151,12 +152,17 @@ const assert = require('node:assert/strict');
     assert.equal(calls.length,exportCalls);
     console.log('Admin CSV/JSON actual downloads passed in DE/EN with stable schema and no API calls.');
 
-    page.once('dialog', async dialog => {
-      assert.match(dialog.message(), /Namens-\/Organisationszuordnung/);
-      await dialog.accept();
-    });
-    await page.locator('#publish').click();
-    await page.waitForFunction(() => document.getElementById('result').textContent.includes('1 Wunschlisten veröffentlicht'));
+    await page.locator('[data-admin-locale="en"]').click();
+    const confirmation = page.waitForEvent('dialog');
+    const publicationClick = page.locator('#publish').click();
+    const publication = await confirmation;
+    assert.match(publication.message(), /for all 1 selected findings\?\n\nA source page heading/);
+    await publication.accept();
+    await publicationClick;
+    await page.waitForFunction(() => document.getElementById('result').textContent ===
+      '1 wish lists published; 0 existing entries skipped. Open the public wish list directory to see the entries.');
+    await page.locator('[data-admin-locale="de"]').click();
+    assert.match(await page.locator('#result').innerText(), /1 Wunschlisten veröffentlicht/);
     assert.equal(calls.filter(call => call.action === 'publish').length, 1);
     assert.equal(await page.locator('#publish').isDisabled(), false);
     await page.locator('#publish').click();
