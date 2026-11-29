@@ -1,0 +1,45 @@
+# Budget release acceptance — reconstructed evidence matrix
+
+PR #360; evidence baseline `5105dd8717d37ea393743eebafdea035e04b4f44`.
+
+This is a reconstructed checklist, NOT the original 28 requirements. Original wording unavailable after prior-context and PR/issue search. No owner acceptance asserted. Domain tests prove isolated behavior, not full production or UI coverage. No translation work, gate modifications, migration, merge or deployment authorized by this document.
+
+| # | Functional check | Evidence scope |
+|---|---|---|
+| 1 | Centgenaue Beträge und Summen | Domain |
+| 2 | Datumsvalidierung | Domain |
+| 3 | CSV-Parser inkl. BOM und Quotes | Domain |
+| 4 | Bankdatei-Encoding | Domain |
+| 5 | Bankimport-Vorschau und Spaltenmapping | Domain |
+| 6 | Bank-ID und Quellenscope | Domain |
+| 7 | Wiederholungsimport ohne Bank-ID | Domain |
+| 8 | Geschütztes Import-Undo | Domain |
+| 9 | Bankprofile speichern/umbenennen/löschen | Domain |
+| 10 | Kategorienregeln und manuelle Overrides | Domain |
+| 11 | Sammelbearbeitung und Prüfstatus | Domain |
+| 12 | Buchungsaufteilungen | Domain |
+| 13 | Mehrfache Erstattungen | Domain |
+| 14 | Umbuchungen aus Geldfluss ausschließen | Domain |
+| 15 | Historische Korrekturen und CSV-Geldfluss | Domain + Browser |
+| 16 | Wiederkehrende Zahlungen und Preisänderungen | Domain |
+| 17 | Zahltag, Übertrag und Rücklagen | Domain |
+| 18 | Prognose und Zahlungszuordnung | Domain |
+| 19 | Vertrags-/Zahlungsstatus | Domain |
+| 20 | Zählerkosten und Tarifbezug | Domain |
+| 21 | Autokostenimport mit Bestätigung | Domain |
+| 22 | Belegerfassung, OCR und Spracheingabe | Domain (Hilfsfunktionen, keine reale OCR-Abnahme) |
+| 23 | Belegstapel und Sitzungswechsel | Domain |
+| 24 | Belegübernahme und ZIP-Export | Domain |
+| 25 | Backup-Roundtrip und Sitzungswechsel | Domain + Browser |
+| 26 | Konkurrierende Revisionen | Domain |
+| 27 | Verlorene Schreibbestätigung und Reload | Domain |
+| 28 | Haushaltsfreigaben und RLS | Isolierte RLS + Browser |
+
+## Evidence
+- [Domain: 37 passed, 0 failed](https://github.com/duhrrom11/toolya/actions/runs/46206732872)
+- [Isolated browser: passed](https://github.com/duhrrom11/toolya/actions/runs/46206732663)
+- [Isolated RLS: passed](https://github.com/duhrrom11/toolya/actions/runs/46206733159)
+- [Connect: passed](https://github.com/duhrrom11/toolya/actions/runs/46206732662)
+
+## Decision: NO-GO
+Original requirements unavailable; full end-to-end/owner acceptance not established; strict candidate failed and strict release gate skipped. Platform and DE-EN workflows still running at evidence capture. Feature freeze and all gates unchanged. Production untouched.
