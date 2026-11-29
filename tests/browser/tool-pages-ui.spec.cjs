@@ -2898,7 +2898,7 @@ test('i18n runtime: home login and registration validation in both public locale
 });
 
 test('i18n runtime catalogue: budget duplicate transaction cancellation preserves synthetic snapshot in both locales',async({page},testInfo)=>{
- testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'saveReceiptInternal',kind:'confirm',line:1258,de:'Eine Buchung mit gleichem Datum, Titel, Betrag und Typ existiert bereits.\n\nTrotzdem erneut speichern?',en:'A transaction with the same date, title, amount and type already exists.\n\nSave another copy anyway?'})});
+ testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'saveReceiptInternal',kind:'confirm',line:1294,de:'Eine Buchung mit gleichem Datum, Titel, Betrag und Typ existiert bereits.\n\nTrotzdem erneut speichern?',en:'A transaction with the same date, title, amount and type already exists.\n\nSave another copy anyway?'})});
  await isolated(page,true);
  await page.goto(origin+'/tools/budget/index.html?lang=de');
  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
@@ -4254,7 +4254,7 @@ for(const fixture of [
 
 test('i18n runtime catalogue: budget missing edited transaction in DE and EN',async({page},testInfo)=>{
  const de='Diese Buchung ist nicht mehr vorhanden. Die Änderungen wurden nicht gespeichert.',en='This transaction no longer exists. Your changes were not saved.';
- testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'saveReceiptInternal',kind:'alert',line:1240,de,en})});
+ testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'saveReceiptInternal',kind:'alert',line:1276,de,en})});
  await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
  await page.goto(origin+'/tools/budget/index.html?lang=de');
  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
@@ -4276,7 +4276,7 @@ test('i18n runtime catalogue: budget missing edited transaction in DE and EN',as
 
 test('i18n runtime catalogue: budget backup import success in DE and EN',async({page},testInfo)=>{
  const de='Backup in Toolya Cloud gespeichert.',en='Backup saved in Toolya Cloud.';
- testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'importBackup',kind:'alert',line:2103,de,en})});
+ testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'importBackup',kind:'alert',line:2140,de,en})});
  await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
  await page.goto(origin+'/tools/budget/index.html?lang=de');
  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
@@ -4307,7 +4307,7 @@ test('i18n runtime catalogue: budget backup import success in DE and EN',async({
 });
 test('i18n runtime catalogue: budget backup import invalid format in DE and EN',async({page},testInfo)=>{
  const de='Cloud-Import fehlgeschlagen: Dies ist kein Haushaltsbuch-Backup.',en='Cloud import failed: This is not a household budget backup.';
- testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'importBackup',kind:'alert',line:2104,de,en})});
+ testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'importBackup',kind:'alert',line:2141,de,en})});
  await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
  await page.goto(origin+'/tools/budget/index.html?lang=de');
  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
