@@ -44,6 +44,21 @@ const pairs=new Map([
  ['legal.html','en/legal.html'],
  ['privacy.html','en/privacy.html']
 ]);
+// Magazine pairs must exist, declare the correct language and link reciprocally.
+const magazine=JSON.parse(read('docs/magazine/routes.json'));
+const magazinePaths=edition=>[edition.hub,edition.author,edition.reading,...edition.articles];
+const deMagazine=magazinePaths(magazine.editions.de),enMagazine=magazinePaths(magazine.editions.en);
+const intentionalNoindex=new Set();
+for(let i=0;i<deMagazine.length;i++){
+ const de=deMagazine[i],en=enMagazine[i],a=de.slice(1)+'index.html',b=en.slice(1)+'index.html';
+ if(!fileSet.has(a)||!fileSet.has(b))continue;
+ const left=parseHTML(read(a)).document,right=parseHTML(read(b)).document;
+ const href=(d,lang)=>d.querySelector('link[rel="alternate"][hreflang="'+lang+'"]')?.getAttribute('href');
+ const canonical=d=>d.querySelector('link[rel="canonical"]')?.getAttribute('href');
+ if(left.documentElement.lang!=='de'||right.documentElement.lang!=='en'||canonical(left)!==magazine.origin+de||canonical(right)!==magazine.origin+en||href(left,'de')!==magazine.origin+de||href(left,'en')!==magazine.origin+en||href(right,'de')!==magazine.origin+de||href(right,'en')!==magazine.origin+en)continue;
+ pairs.set(a,b);
+ if(de===magazine.editions.de.reading&&en===magazine.editions.en.reading&&[left,right].every(d=>d.querySelector('meta[name="robots"]')?.getAttribute('content')==='noindex,follow'&&d.querySelectorAll('main article').length===9))intentionalNoindex.add(b);
+}
 const bilingualPages=new Set(['404.html','offline.html']);
 const bilingualApps=new Map([['tools/moving/helper/index.html','helper-client.mjs']]);
 const redirectPages=new Set(['tools/wishes/index.html']);
@@ -161,13 +176,17 @@ try{changedSinceApproval=execFileSync('git',['diff','--name-only',approval.accep
 const allowedReleaseFiles=new Set([...publicEnglish.map(p=>p.file),'sitemap.xml','scripts/i18n-quality.cjs','tests/i18n/quality-browser.cjs','tests/i18n/seo-reciprocity.test.mjs','tests/i18n/home-parity.test.mjs','tests/i18n/marketing.test.mjs','tests/platform/sitemap-indexing.test.mjs','.github/workflows/i18n-quality.yml','scripts/i18n-coverage-audit.mjs','.github/workflows/international-release-gate.yml','docs/i18n/english-release-approval.json']);
 const approvalCurrent=approval.ownerAcceptedTranslation===true&&Array.isArray(changedSinceApproval)&&changedSinceApproval.every(f=>allowedReleaseFiles.has(f));
 const sitemap=read('sitemap.xml');
-const missingEnglishSitemap=publicEnglish.filter(p=>!sitemap.includes('<loc>https://toolya.app/'+p.file.replace(/index\.html$/,'')+'</loc>'));
-const technicalBlockers=Boolean(absent.length||htmlLangNotSet||publicEnglish.some(p=>p.noindex)||germanUi.length||missingEnglishSitemap.length||!approvalCurrent);
+const indexableEnglish=publicEnglish.filter(p=>!intentionalNoindex.has(p.file));
+const missingEnglishSitemap=indexableEnglish.filter(p=>!sitemap.includes('<loc>https://toolya.app/'+p.file.replace(/index\.html$/,'')+'</loc>'));
+const unexpectedNoindex=indexableEnglish.filter(p=>p.noindex);
+const readingSitemapConflict=publicEnglish.filter(p=>intentionalNoindex.has(p.file)&&sitemap.includes('<loc>https://toolya.app/'+p.file.replace(/index\.html$/,'')+'</loc>'));
+const technicalBlockers=Boolean(absent.length||htmlLangNotSet||unexpectedNoindex.length||readingSitemapConflict.length||germanUi.length||missingEnglishSitemap.length||!approvalCurrent);
 const blockers=[
  `${absent.length} HTML pages without an English counterpart or a supported EN switch`,
  `${toolPartial.length} language-switch application views; owner acceptance recorded: ${approvalCurrent}`,
  htmlLangNotSet?'At least one application entrypoint lacks a document language assignment':'All five entrypoints assign document language; browser verification remains required',
- `${publicEnglish.filter(x=>x.noindex).length} of ${publicEnglish.length} English public pages have noindex`,
+ `${unexpectedNoindex.length} of ${indexableEnglish.length} indexable English public pages have unexpected noindex`,
+ `${intentionalNoindex.size} verified duplicate reading views intentionally excluded from indexing; ${readingSitemapConflict.length} sitemap conflicts`,
  `${germanUi.reduce((n,x)=>n+x.samples.length,0)} sampled suspicious German texts in English HTML (some may be intended)`,
  `${dynamic.length} source files with German dialog or DOM message literals (review runtime coverage)`
 ];
@@ -236,7 +255,7 @@ const auditJSON={
  totals:{htmlPages:html.length,jsFiles:js.length,englishPages:publicEnglish.length,
   incompleteAppViews:approvalCurrent?0:toolPartial.length,
   ownerAcceptedAppViews:approvalCurrent?toolPartial.length:0,dynamicCandidateFiles:dynamic.length,
-  incompleteEnglishIndexing:publicEnglish.filter(x=>x.noindex).length,
+  incompleteEnglishIndexing:unexpectedNoindex.length,intentionalNoindex: [...intentionalNoindex],
   publicGermanCandidates:germanUi.length,missingRoutes:absent.length},
  releaseReady:!technicalBlockers,
  ownerApproval:{...approval,current:approvalCurrent},
@@ -246,7 +265,7 @@ const auditJSON={
  verifiedRuntime,
  blockers,
  viewTasks,runtimeTasks,
- seoGate:{noindexRetained:publicEnglish.some(p=>p.noindex),englishPagesAwaitingIndexApproval:publicEnglish.filter(x=>x.noindex).map(x=>x.file)}
+ seoGate:{noindexRetained:publicEnglish.some(p=>p.noindex),englishPagesAwaitingIndexApproval:unexpectedNoindex.map(x=>x.file),intentionalNoindex:[...intentionalNoindex],readingSitemapConflict:readingSitemapConflict.map(x=>x.file)}
 };
 fs.writeFileSync('i18n-coverage-report.json',JSON.stringify(auditJSON,null,2)+'\n');
 output.push('## Machine-readable review queue','',

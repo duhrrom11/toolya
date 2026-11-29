@@ -168,43 +168,43 @@ const server=http.createServer((req,res)=>{
  assert.equal(await cr.getByRole('textbox',{name:'Title and amount, e.g. Groceries 12.50'}).count(),0);
  assert.equal(await page.evaluate(()=>window.captureRace.writes()),0);
  await page.evaluate(()=>{window.captureRace.restore();document.querySelector('#captureRace').remove();});
- // Bank panel static labels use the German source in this isolated fixture (no global i18n entrypoint).
+ // Bank labels are generated in the active locale, even without the global translator.
  // Bank profile lifecycle through the actual import panel, with isolated cloud persistence.
  const bank=page.locator('#bank');
  const bankField=(label,tag)=>bank.locator('label').filter({has:page.getByText(label,{exact:true})}).locator(tag);
  await bank.locator('summary').first().click();
- await bank.getByText('Bankprofile und Kategorienregeln',{exact:true}).click();
- await bankField('Importquelle (eindeutig pro Konto)','input').fill('Test account');
- await bankField('CSV-Datei','input').setInputFiles({name:'bank.csv',mimeType:'text/csv',buffer:Buffer.from('Date;Title;Amount\n28.11.2026;Market;-12,34')});
- await bank.getByRole('button',{name:'Datei lesen',exact:true}).click();
- await bankField('Datum','select').selectOption('0');
- await bankField('Buchungstext','select').selectOption('1');
- await bankField('Betrag','select').selectOption('2');
- await bankField('Profilname','input').fill('Initial profile');
- await bank.getByRole('button',{name:'Profil speichern',exact:true}).click();
+ await bank.getByText('Bank profiles and category rules',{exact:true}).click();
+ await bankField('Import source (unique per account)','input').fill('Test account');
+ await bankField('CSV file','input').setInputFiles({name:'bank.csv',mimeType:'text/csv',buffer:Buffer.from('Date;Title;Amount\n28.11.2026;Market;-12,34')});
+ await bank.getByRole('button',{name:'Read file',exact:true}).click();
+ await bankField('Date','select').selectOption('0');
+ await bankField('Description','select').selectOption('1');
+ await bankField('Amount','select').selectOption('2');
+ await bankField('Profile name','input').fill('Initial profile');
+ await bank.getByRole('button',{name:'Save profile',exact:true}).click();
  await page.waitForFunction(()=>window.fixture.preferences().profiles.length===1);
  const saved=await page.evaluate(()=>window.fixture.preferences().profiles[0]);
- assert.equal(await bankField('Bankprofil','select').inputValue(),saved.id);
- await bank.getByRole('button',{name:'Profil speichern',exact:true}).click();
+ assert.equal(await bankField('Bank profile','select').inputValue(),saved.id);
+ await bank.getByRole('button',{name:'Save profile',exact:true}).click();
  await bank.getByRole('status').filter({hasText:'Settings saved.'}).waitFor();
  assert.equal((await page.evaluate(()=>window.fixture.preferences())).profiles.length,1);
  // Selecting a saved profile clears the CSV mapping controls. Rename without rereading a file.
- await bankField('Bankprofil','select').selectOption('');
- await bankField('Bankprofil','select').selectOption(saved.id);
- await bankField('Profilname','input').fill('Renamed profile');
- await bank.getByRole('button',{name:'Profil speichern',exact:true}).click();
+ await bankField('Bank profile','select').selectOption('');
+ await bankField('Bank profile','select').selectOption(saved.id);
+ await bankField('Profile name','input').fill('Renamed profile');
+ await bank.getByRole('button',{name:'Save profile',exact:true}).click();
  await page.waitForFunction(()=>window.fixture.preferences().profiles[0]?.name==='Renamed profile');
  const renamed=await page.evaluate(()=>window.fixture.preferences().profiles);
  assert.deepEqual(renamed,[{...saved,name:'Renamed profile'}]);
  await page.evaluate(()=>window.fixture.failPreferences(true));
- page.once('dialog',d=>d.accept());await bank.getByRole('button',{name:'Profil löschen',exact:true}).click();
+ page.once('dialog',d=>d.accept());await bank.getByRole('button',{name:'Delete profile',exact:true}).click();
  await bank.getByRole('status').filter({hasText:'Settings not saved.'}).waitFor();
- assert.equal(await bankField('Bankprofil','select').inputValue(),saved.id);
+ assert.equal(await bankField('Bank profile','select').inputValue(),saved.id);
  assert.deepEqual(await page.evaluate(()=>window.fixture.preferences().profiles),renamed);
  await page.evaluate(()=>window.fixture.failPreferences(false));
- page.once('dialog',d=>d.accept());await bank.getByRole('button',{name:'Profil löschen',exact:true}).click();
+ page.once('dialog',d=>d.accept());await bank.getByRole('button',{name:'Delete profile',exact:true}).click();
  await page.waitForFunction(()=>window.fixture.preferences().profiles.length===0);
- assert.equal(await bankField('Bankprofil','select').inputValue(),'');
+ assert.equal(await bankField('Bank profile','select').inputValue(),'');
  // Bank replay and protected undo in separate isolated view; original shared fixture untouched.
  await page.evaluate(async()=>{
   const {mountBankImport}=await import('/tools/budget/bank-import-ui.mjs');
@@ -218,15 +218,34 @@ const server=http.createServer((req,res)=>{
  await br.locator('summary').first().click();
  const bf=(label,tag)=>br.locator('label').filter({has:page.getByText(label,{exact:true})}).locator(tag);
  const readBank=async()=>{
-  await bf('Importquelle (eindeutig pro Konto)','input').fill('Fixture account');
-  await bf('CSV-Datei','input').setInputFiles({name:'fixture.csv',mimeType:'text/csv',buffer:Buffer.from('Date;Title;Amount\n28.11.2026;Market;-12,34\n29.11.2026;Bus;-3,00')});
-  await br.getByRole('button',{name:'Datei lesen',exact:true}).click();
-  await bf('Datum','select').selectOption('0');
-  await bf('Buchungstext','select').selectOption('1');
-  await bf('Betrag','select').selectOption('2');
-  await br.getByRole('button',{name:'Vorschau öffnen',exact:true}).click();
+  await bf('Import source (unique per account)','input').fill('Fixture account');
+  await bf('CSV file','input').setInputFiles({name:'fixture.csv',mimeType:'text/csv',buffer:Buffer.from('Date;Title;Amount\n28.11.2026;Market;-12,34\n29.11.2026;Bus;-3,00')});
+  await br.getByRole('button',{name:'Read file',exact:true}).click();
+  await bf('Date','select').selectOption('0');
+  await bf('Description','select').selectOption('1');
+  await bf('Amount','select').selectOption('2');
+  await br.getByRole('button',{name:'Open preview',exact:true}).click();
  };
  await readBank();
+ // Language roundtrip keeps the selected local file, mapping, category override and row choices.
+ await br.getByRole('combobox',{name:'Category for row 2'}).selectOption('Auto');
+ await br.getByRole('checkbox').nth(1).uncheck();
+ await page.evaluate(()=>{window.__toolyaUILocale='de';document.dispatchEvent(new Event('toolya:locale-change'));});
+ assert.equal(await br.getByRole('combobox',{name:'Kategorie für Zeile 2'}).inputValue(),'Auto');
+ assert.equal(await br.getByRole('checkbox').nth(1).isChecked(),false);
+ assert.equal(await bf('Importquelle (eindeutig pro Konto)','input').inputValue(),'Fixture account');
+ assert.equal(await bf('Datum','select').inputValue(),'0');
+ assert.equal(await bf('CSV-Datei','input').evaluate(n=>n.files[0].name),'fixture.csv');
+ await br.getByRole('button',{name:'1 Buchungen übernehmen',exact:true}).waitFor();
+ await page.evaluate(()=>{window.__toolyaUILocale='en';document.dispatchEvent(new Event('toolya:locale-change'));});
+ assert.equal(await br.getByRole('combobox',{name:'Category for row 2'}).inputValue(),'Auto');
+ assert.equal(await br.getByRole('checkbox').nth(1).isChecked(),false);
+ await br.getByRole('button',{name:'Import 1 transactions',exact:true}).waitFor();
+ await br.getByRole('checkbox').nth(1).check();
+ // Verify the confirmation uses the active language, without writing on cancellation.
+ let prompt='';page.once('dialog',async d=>{prompt=d.message();await d.dismiss();});
+ await br.getByRole('button',{name:'Import 2 transactions',exact:true}).click();
+ assert.match(prompt,/Save 2 transactions/);assert.equal(await page.evaluate(()=>window.bankRace.writes()),0);
  page.once('dialog',d=>d.accept());await br.getByRole('button',{name:'Import 2 transactions',exact:true}).click();
  await page.waitForFunction(()=>window.bankRace.writes()===1);
  await readBank();
@@ -234,7 +253,7 @@ const server=http.createServer((req,res)=>{
  assert.equal(await br.getByRole('button',{name:'Import 0 transactions',exact:true}).isDisabled(),true);
  assert.equal(await page.evaluate(()=>window.bankRace.writes()),1);
  await page.evaluate(()=>window.bankRace.edit());
- page.once('dialog',d=>d.accept());await br.getByRole('button',{name:'Rücknahme prüfen',exact:true}).click();
+ page.once('dialog',d=>d.accept());await br.getByRole('button',{name:'Review undo',exact:true}).click();
  await page.waitForFunction(()=>window.bankRace.writes()===2);
  assert.equal((await page.evaluate(()=>window.bankRace.entries())).length,1);
  assert.equal((await page.evaluate(()=>window.bankRace.entries()))[0].note,'Keep');
