@@ -11,6 +11,7 @@ test('The homepage shortcut reaches the same social profiles in both Inside edit
   'https://www.youtube.com/channel/UC3CQK0GX5YpAIA7cQYneAuQ',
   'https://www.instagram.com/toolyaapp/',
   'https://www.instagram.com/toolyaapp.en/',
+  'https://bsky.app/profile/toolyaapp.bsky.social',
   'https://www.threads.com/@toolyaapp',
   'https://www.facebook.com/1438546129346167',
   'https://www.pinterest.com/toolyaapp/',
