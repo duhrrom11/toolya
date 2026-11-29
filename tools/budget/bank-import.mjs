@@ -19,7 +19,7 @@ export function bankPreview(text,config,entries=[]){
   if(!col('date')||!col('title')||!(config.mode==='split'?col('debit')&&col('credit')&&config.debit!==config.credit:col('amount')))throw Error('mapping');
   if(!norm(config.source))throw Error('source');
   const known=new Set(entries.filter(r=>r?.bankImport?.transactionId).map(r=>sourceKey(r.bankImport.source,r.bankImport.transactionId)));
-  const seen=new Set();
+  const seenIds=new Set(),seenFingerprints=new Set();
   const replayKeys=new Set(entries.map(r=>r?.bankImport?.replayKey).filter(Boolean));
   const similar=(date,title,cents)=>entries.some(r=>{
     try{return r.date===date&&norm(r.title)===norm(title)&&income(r)===(cents>0)&&legacyCents(r.price)===Math.abs(cents);}catch{return false;}
@@ -42,12 +42,12 @@ export function bankPreview(text,config,entries=[]){
       if(!cents||legacyCents(Number(decimalCents(Math.abs(cents))))!==Math.abs(cents))throw Error('amount');
       const transactionId=col('transactionId')?row[config.transactionId].trim():'';
       const key=transactionId?sourceKey(config.source,transactionId):null;
-      const duplicate=key&&(known.has(key)||seen.has(key));
+      const duplicate=key&&(known.has(key)||seenIds.has(key));
       const fingerprint=JSON.stringify([date,norm(title),cents]);
       const replayKey=config.fileDigest?JSON.stringify([norm(config.source),config.fileDigest,index+2]):null;
       const replay=!!replayKey&&replayKeys.has(replayKey);
-      const warning=!duplicate&&!replay&&(similar(date,title,cents)||seen.has(fingerprint));
-      if(key)seen.add(key);seen.add(fingerprint);
+      const warning=!duplicate&&!replay&&(similar(date,title,cents)||seenFingerprints.has(fingerprint));
+      if(key)seenIds.add(key);seenFingerprints.add(fingerprint);
       result.push({index:index+2,date,title,cents,transactionId,source:config.source.trim(),replayKey,suggestedCategory:cents<0?suggestCategory(title,config.rules||[]):null,status:duplicate||replay?'duplicate':warning?'review':'ready'});
     }catch{result.push({index:index+2,status:'invalid'});}
   }
