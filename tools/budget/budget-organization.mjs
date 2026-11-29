@@ -19,6 +19,8 @@ export function saveProfile(list,profile){
     mapping[key]=v??-1;
   }
   if(mapping.date<0||mapping.title<0||(profile.mode==='split'?(mapping.debit<0||mapping.credit<0||mapping.debit===mapping.credit):mapping.amount<0))throw Error('invalid-mapping');
+  const active=[mapping.date,mapping.title,...(profile.mode==='split'?[mapping.debit,mapping.credit]:[mapping.amount]),...(mapping.transactionId>=0?[mapping.transactionId]:[])];
+  if(new Set(active).size!==active.length)throw Error('invalid-mapping');
   return upsert(list,{id:profile.id,name,source,encoding:profile.encoding,delimiter:profile.delimiter,locale:profile.locale,dateFormat:profile.dateFormat,mode:profile.mode,mapping});
 }
 export function saveRule(list,rule){
