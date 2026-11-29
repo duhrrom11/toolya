@@ -134,6 +134,7 @@ export function validateBudgetSnapshot(data) {
       !Array.isArray(data.entries) || !Array.isArray(data.goals) ||
       !data.budgets || typeof data.budgets !== 'object' ||
       Array.isArray(data.budgets)) throw new Error('Ungültiger Haushaltsbuch-Datenstand.');
+  if ([...data.entries,...data.goals].some(r=>!r || typeof r !== 'object' || Array.isArray(r))) throw new Error('Ungültiger Haushaltsbuch-Datenstand.');
   if (data.entries.some(r=>r && (r.transferId!=null || r.refundOf!=null || r.splits?.length))) validateRelations(data.entries);
   if (Object.hasOwn(data,'planning')) validatePlanning(data.planning);
   if (Object.hasOwn(data,'capture')) validateCapture(data.capture);
