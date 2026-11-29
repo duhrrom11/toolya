@@ -218,6 +218,15 @@ const server=http.createServer((req,res)=>{
   return {messages,cleared,photos:run.photos()};
  },photoCode);
  assert.deepEqual(photoResults,{messages:['Bitte nur JPG-, PNG-, GIF- oder WebP-Bilder auswählen. Bereits vorhandene Belegbilder bleiben erhalten.','Die ausgewählten Belegbilder sind zusammen zu groß (maximal 4 MB). Bitte kleinere Fotos auswählen. Bereits vorhandene Belegbilder bleiben erhalten.','Select JPG, PNG, GIF or WebP images only. Existing receipt images will be kept.','The selected receipt images are too large together (maximum 4 MB). Choose smaller photos. Existing receipt images will be kept.'],cleared:['','','',''],photos:['existing']});
+ const composedBackupDialogs=await page.evaluate(async()=>{
+  const {translateToolDialog}=await import('/shared/toolya/i18n/interface.mjs');
+  const details=['Dies ist kein Haushaltsbuch-Backup.','Unbekanntes Backup-Format','Ungültiger Backup-Bereich: bankPreferences','Ungültige Einträge im Backup-Bereich: data','Private detail: 001'];
+  return ['de','en'].map(locale=>details.map(detail=>translateToolDialog('budget',locale,'Cloud-Import fehlgeschlagen: '+detail)));
+ });
+ assert.deepEqual(composedBackupDialogs,[
+  ['Dies ist kein Haushaltsbuch-Backup.','Unbekanntes Backup-Format','Ungültiger Backup-Bereich: bankPreferences','Ungültige Einträge im Backup-Bereich: data','Private detail: 001'].map(detail=>'Cloud-Import fehlgeschlagen: '+detail),
+  ['This is not a household budget backup.','Unknown backup format','Invalid backup section: bankPreferences','Invalid entries in backup section: data','Private detail: 001'].map(detail=>'Cloud import failed: '+detail)
+ ]);
  const backupCode=section('function exportBackup() {','async function exportPDF()');
  await page.evaluate(async code=>{
   const {validateCapture,bookingCapturePatch}=await import('/tools/budget/budget-capture.mjs');
