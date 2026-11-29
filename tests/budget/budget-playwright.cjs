@@ -128,12 +128,53 @@ const server=http.createServer((req,res)=>{
  assert.equal(archive.readUInt32LE(at),0x02014b50);
  assert.deepEqual(await page.evaluate(()=>window.fixture.state()),beforeArchive);
  // Test production batch OCR orchestration with deterministic local recognition.
- await page.route('**/shared/toolya/receipt-ocr.mjs',route=>route.fulfill({contentType:'text/javascript',body:"export async function loadOcrLibrary(){return {async createWorker(language){window.testOcrLanguage=language;return {async recognize(){return {data:{text:'Total 12.50'}}},async terminate(){window.testOcrTerminated=true}}}}}"}));
+ await page.route('**/shared/toolya/receipt-ocr.mjs',route=>route.fulfill({contentType:'text/javascript',body:"export async function loadOcrLibrary(){return {async createWorker(language){window.testOcrLanguage=language;return {async recognize(){if(window.deferOcr)await new Promise(resolve=>{window.releaseOcr=resolve});return {data:{text:'Total 12.50'}}},async terminate(){window.testOcrTerminated=true}}}}}"}));
  await page.getByRole('button',{name:'Review batch with OCR'}).click();
  await page.waitForFunction(()=>window.testOcrTerminated===true);
  assert.equal(await page.evaluate(()=>window.testOcrLanguage),'deu');
  assert.equal(await page.getByText('Total 12.50',{exact:true}).count(),2);
  assert.equal((await page.evaluate(()=>window.fixture.state())).entries.length,1);
+ // Delayed browser API callbacks must not affect a replacement view or account.
+ await page.evaluate(()=>{window.SpeechRecognition=class{start(){window.delayedSpeech=this;}};});
+ await page.getByRole('button',{name:'Start microphone'}).click();
+ await page.locator('#capture summary').click();
+ await page.locator('#capture summary').click();
+ const transcript=page.getByRole('textbox',{name:'Title and amount, e.g. Groceries 12.50'});
+ await transcript.fill('New form');
+ const captureStatus=page.locator('#capture [role=status]');
+ const priorStatus=await captureStatus.textContent();
+ await page.evaluate(()=>{window.delayedSpeech.onresult({results:[[{transcript:'STALE PRIVATE'}]]});window.delayedSpeech.onerror();});
+ assert.equal(await transcript.inputValue(),'New form');
+ assert.equal(await captureStatus.textContent(),priorStatus);
+ // Separate fixture for reversible session changes and worker-controlled OCR.
+ await page.evaluate(async()=>{
+  const {mountCapture}=await import('/tools/budget/budget-capture-ui.mjs');
+  const root=document.createElement('div');root.id='raceCapture';document.body.append(root);
+  let generation=1,writes=0;
+  const capture=window.fixture.state().state;
+  const api={context:()=>generation,sameContext:c=>c===generation,capture:()=>structuredClone(capture),entries:()=>[],saveCapture:async()=>{writes++;}};
+  const mounted=mountCapture(root,api);
+  window.captureRace={switch:()=>{generation++;mounted.render();},writes:()=>writes};
+ });
+ const race=page.locator('#raceCapture');
+ await race.locator('summary').click();
+ await race.getByRole('button',{name:'Start microphone'}).click();
+ await page.evaluate(()=>window.captureRace.switch());
+ await race.getByRole('textbox',{name:'Title and amount, e.g. Groceries 12.50'}).fill('New account');
+ await page.evaluate(()=>{window.delayedSpeech.onresult({results:[[{transcript:'OLD ACCOUNT'}]]});window.delayedSpeech.onerror();});
+ assert.equal(await race.getByRole('textbox',{name:'Title and amount, e.g. Groceries 12.50'}).inputValue(),'New account');
+ for(const change of ['view','session']){
+  await page.evaluate(()=>{window.testOcrTerminated=false;window.deferOcr=true;window.releaseOcr=null;});
+  await race.getByRole('button',{name:'Review batch with OCR'}).click();
+  await page.waitForFunction(()=>typeof window.releaseOcr==='function');
+  if(change==='view'){await race.locator('summary').click();await race.locator('summary').click();}
+  else await page.evaluate(()=>window.captureRace.switch());
+  await page.evaluate(()=>{window.deferOcr=false;window.releaseOcr();});
+  await page.waitForFunction(()=>window.testOcrTerminated===true);
+  assert.equal(await race.getByText('Total 12.50',{exact:true}).count(),0);
+  assert.equal(await page.evaluate(()=>window.captureRace.writes()),0);
+ }
+ await page.evaluate(()=>document.querySelector('#raceCapture').remove());
  await page.locator('#integrations summary').click();
  await page.getByRole('button',{name:'Load my meter readings'}).click();
  await page.getByText(/Meter A.*17.50/).waitFor();
