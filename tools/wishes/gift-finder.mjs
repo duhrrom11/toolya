@@ -73,6 +73,6 @@ function search(random=false){
 $('giftFinderForm').addEventListener('submit',event=>{event.preventDefault();search()});
 $('giftFinderSurprise').addEventListener('click',()=>search(true));
 $('giftFinderReset').addEventListener('click',()=>{
- setTimeout(()=>{$('giftFinderResults').replaceChildren();$('giftFinderStatus').textContent='Wähle deine Interessen und starte den Geschenkfinder.'},0);
+ $('giftFinderForm').reset();$('giftFinderResults').replaceChildren();$('giftFinderStatus').textContent='Wähle deine Interessen und starte den Geschenkfinder.';
 });
 $('giftFinderStatus').textContent='Wähle deine Interessen und starte den Geschenkfinder. Öffentliche Wünsche werden aus dem Community-Feed übernommen.';

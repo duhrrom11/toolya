@@ -1,8 +1,5 @@
 name: Production health (read only)
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
-    paths: ['tools/budget/**', 'dashboard/**', 'CNAME', 'tests/budget-live-health.cjs', 'tests/platform/dashboard-live-smoke.cjs', '.github/workflows/production-health.yml']
   push:
     branches: [main]
     paths: ['tools/budget/**', 'dashboard/**', 'CNAME', 'tests/budget-live-health.cjs', 'tests/platform/dashboard-live-smoke.cjs', '.github/workflows/production-health.yml']
@@ -11,6 +8,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   live-health:
     if: github.event_name != 'schedule'
