@@ -27,5 +27,6 @@ jobs:
           name: garden-catalogue-review
           path: |
             tools/plants/data/catalogue.json
+            tools/plants/data/search/
             /tmp/garden-source-sha256.txt
           if-no-files-found: error
