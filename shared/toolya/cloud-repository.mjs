@@ -44,8 +44,11 @@ function assertResponse(result) {
 export function createCloudRepository(client, tool) {
   assertTool(tool);
   if (!client?.from || !client?.rpc || !client?.auth?.getUser) throw new Error('Supabase nicht verfügbar.');
+  let boundUserId = null;
   async function currentUser() {
     const user = await requireVerifiedUser(client);
+    if (boundUserId !== null && boundUserId !== user.id) throw new Error('Konto gewechselt. Cloud neu laden.');
+    boundUserId = user.id;
     return user.id;
   }
   async function read() {
