@@ -5,7 +5,9 @@ const en=()=>window.__toolyaUILocale==='en';
 const tr=(de,english)=>en()?english:de;
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
 const name=p=>en()?p.en:p.de;
+let stopPlantCamera=()=>{};
 function build({type}={}){
+ stopPlantCamera();
  const previousSearch=type==='toolya:plants-cloud-reset'?'':searchRoot?.querySelector('input')?.value || '';
  const activeDialog=root.querySelector('dialog[open]');
  if(activeDialog)activeDialog.close();
@@ -213,24 +215,125 @@ function build({type}={}){
   },()=>{if(token===weatherRequest&&weather.isConnected)weatherOut.textContent=tr('Standort nicht freigegeben oder nicht verfügbar. Koordinaten manuell eingeben.','Location denied or unavailable. Enter coordinates manually.');},{enableHighAccuracy:false,timeout:10000,maximumAge:0});
  });
  const met=el('a','MET Norway · CC BY 4.0','underline text-xs');met.href='https://api.met.no/';met.target='_blank';met.rel='noopener noreferrer';weather.append(met);
- const scanner=panel('Pflanzenscanner','Plant scanner',discovery);
- const photo=el('input');photo.type='file';photo.accept='image/jpeg,image/png';photo.setAttribute('aria-label',tr('Pflanzenfoto','Plant photo'));scanner.append(photo);
- const scanOut=result(scanner);let scanRequest=0;
+ const scanner=panel('Pflanzenscanner','Plant scanner',discovery,'plants-scanner');
+ const photo=el('input');photo.type='file';photo.accept='image/jpeg,image/png';photo.id='plants-scan-file';photo.hidden=true;
+ const nativeCamera=el('input');nativeCamera.type='file';nativeCamera.accept='image/*';nativeCamera.setAttribute('capture','environment');nativeCamera.hidden=true;
+ const sources=el('div','','plants-action-row');
+ const openCamera=btn(sources,'Kamera öffnen','Open camera',startCamera);
+ const choosePhoto=btn(sources,'Foto auswählen','Choose photo',()=>{stopCamera();photo.click();});
+ choosePhoto.classList.add('b3-outline');
+ const fallback=btn(sources,'Handykamera verwenden','Use phone camera',()=>nativeCamera.click());
+ fallback.classList.add('b3-outline');fallback.hidden=true;
+ const cameraNotice=el('p','','plants-output');cameraNotice.setAttribute('aria-live','polite');
+ const cameraArea=el('div','','plants-camera-preview');cameraArea.hidden=true;
+ const video=el('video');video.autoplay=true;video.muted=true;video.playsInline=true;
+ video.setAttribute('aria-label',tr('Kameravorschau','Camera preview'));
+ const cameraActions=el('div','','plants-action-row');
+ const shutter=btn(cameraActions,'Foto aufnehmen','Take photo',takePhoto);shutter.disabled=true;
+ const cancel=btn(cameraActions,'Kamera schließen','Close camera',()=>{stopCamera();openCamera.focus();});
+ cancel.classList.add('b3-outline');
+ cameraArea.append(video,cameraActions);
+ scanner.append(sources,photo,nativeCamera,cameraArea,cameraNotice);
+ const scanOut=result(scanner);
+ let scanRequest=0, cameraRequest=0, selectedPhoto=null, selectedMessage='';
+
+ function setPhoto(image,message){
+  selectedPhoto=image;
+  selectedMessage=message;
+  scanRequest++;
+  scanConsent.checked=false;
+  scanOut.replaceChildren();
+  cameraNotice.textContent=message;
+ }
+
+ function stopCamera(){
+  cameraRequest++;
+  for(const track of video.srcObject?.getTracks()||[])track.stop();
+  video.srcObject=null;
+  cameraArea.hidden=true;
+  openCamera.disabled=false;
+  shutter.disabled=true;
+  scanButton.hidden=false;
+  cameraNotice.textContent=selectedMessage;
+ }
+ stopPlantCamera=stopCamera;
+ const scannerPanel=scanner.parentElement;
+ scannerPanel.addEventListener('toggle',()=>{if(!scannerPanel.open)stopCamera();});
+
+ function cameraFailed(){
+  stopCamera();
+  fallback.hidden=false;
+  cameraNotice.textContent=tr('Kamera nicht verfügbar. Nutze die Handykamera oder wähle ein Foto aus.','Camera unavailable. Use the phone camera or choose a photo.');
+ }
+
+ async function startCamera(){
+  if(!navigator.mediaDevices?.getUserMedia){
+   nativeCamera.click();
+   return;
+  }
+  const request=++cameraRequest;
+  openCamera.disabled=true;
+  shutter.disabled=true;
+  cameraArea.hidden=false;
+  scanButton.hidden=true;
+  scanRequest++;
+  scanConsent.checked=false;
+  scanOut.replaceChildren();
+  cameraNotice.textContent=tr('Bitte erlaube den Zugriff auf die Kamera.','Please allow camera access.');
+  try{
+   const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});
+   if(request!==cameraRequest||!scannerPanel.open||!scanner.isConnected){
+    for(const track of stream.getTracks())track.stop();
+    return;
+   }
+   video.srcObject=stream;
+   await video.play();
+   if(request!==cameraRequest)return;
+   fallback.hidden=true;
+   shutter.disabled=false;
+   cameraNotice.textContent='';
+   shutter.focus();
+  }catch{
+   if(request===cameraRequest){cameraFailed();openCamera.focus();}
+  }
+ }
+
+ async function takePhoto(){
+  const request=cameraRequest;
+  shutter.disabled=true;
+  try{
+   const {capturePlantPhoto}=await import('./plant-photo.mjs?v=20261129-camera');
+   if(request!==cameraRequest)return;
+   const image=await capturePlantPhoto(video);
+   if(request!==cameraRequest)return;
+   stopCamera();
+   setPhoto(image,tr('Foto aufgenommen. Du kannst es jetzt bestimmen lassen.','Photo taken. You can identify it now.'));
+   scanConsent.focus();
+  }catch{
+   if(request!==cameraRequest)return;
+   shutter.disabled=false;
+   cameraNotice.textContent=tr('Foto konnte nicht aufgenommen werden. Versuche es erneut.','Could not take the photo. Try again.');
+  }
+ }
+
+ for(const input of [photo,nativeCamera])input.addEventListener('change',()=>{
+  if(input.files[0])setPhoto(input.files[0],tr('Foto ausgewählt. Du kannst es jetzt bestimmen lassen.','Photo selected. You can identify it now.'));
+  input.value='';
+ });
  scanner.append(el('p',tr('Nur beim Klick auf Foto bestimmen wird eine lokal neu kodierte Kopie ohne ursprüngliche Metadaten über Toolya an Pl@ntNet gesendet. Keine Personen oder privaten Inhalte fotografieren. Toolya speichert das Foto nicht dauerhaft. Laut Pl@ntNet werden Fotos nur zur Identifizierung im Arbeitsspeicher verarbeitet; Anfragezeitpunkte und gegebenenfalls Bild-URLs werden protokolliert.','Only clicking Identify photo sends a locally re-encoded copy without original metadata through Toolya to Pl@ntNet. Avoid people and private content. Toolya does not permanently store the photo. Pl@ntNet states that images are processed in memory for identification; query times and any submitted image URLs are recorded.'),'text-xs'));
  const provider=el('a',tr('Erkennung basiert auf Pl@ntNet – Anbieterbedingungen','Identification powered by Pl@ntNet – provider terms'),'underline text-xs');provider.href='https://my.plantnet.org/terms_of_use';provider.target='_blank';provider.rel='noopener noreferrer';scanner.append(provider);
  const plantnetAttribution=el('a',tr('Pflanzenerkennung mit der regelmäßig aktualisierten Pl@ntNet-API','Plant identification uses the regularly updated Pl@ntNet API'),'underline text-xs');plantnetAttribution.href='https://my.plantnet.org/';plantnetAttribution.target='_blank';plantnetAttribution.rel='noopener noreferrer';scanner.append(plantnetAttribution);
  const logo=el('img');logo.alt='Powered by Pl@ntNet';logo.width=172;logo.height=47;logo.style.maxWidth='100%';logo.style.height='auto';logo.style.display='block';logo.loading='lazy';logo.decoding='async';plantnetAttribution.append(logo);logo.src=new URL('./assets/plantnet-logo.png',import.meta.url).href;
 
  scanner.append(el('p',tr('Treffer sind Vorschläge, keine sichere Bestimmung. Nicht zur Beurteilung von Essbarkeit oder Giftigkeit verwenden.','Matches are suggestions, not definitive identification. Do not use to determine edibility or toxicity.'),'text-xs'));
- photo.addEventListener('change',()=>{scanRequest++;scanConsent.checked=false;scanOut.replaceChildren();});
  const scannerPrivacy=el('a',tr('Datenschutz zur Fotoerkennung','Photo identification privacy notice'),'underline text-xs');scannerPrivacy.href=tr('/privacy.html#plants-photo-privacy','/en/privacy.html#plants-photo-privacy');scannerPrivacy.target='_blank';scannerPrivacy.rel='noopener noreferrer';scanner.append(scannerPrivacy);
  const consentLabel=el('label','','flex items-start gap-2 text-sm');const scanConsent=el('input');scanConsent.type='checkbox';consentLabel.append(scanConsent,el('span',tr('Ich willige ein, dass mein aufbereitetes Pflanzenfoto zur Artbestimmung an Pl@ntNet gesendet wird.','I consent to my prepared plant photo being sent to Pl@ntNet for species identification.')));scanner.append(consentLabel);
  const scanButton=btn(scanner,'Foto bestimmen','Identify photo',async()=>{
- const token=++scanRequest;const f=photo.files[0];if(!f||!['image/jpeg','image/png'].includes(f.type)||f.size>5000000||!f.size){scanOut.textContent=tr('JPEG oder PNG bis 5 MB wählen.','Choose JPEG or PNG up to 5 MB.');return;}
+ const token=++scanRequest;const f=selectedPhoto;if(!f||!['image/jpeg','image/png'].includes(f.type)||f.size>5000000||!f.size){scanOut.textContent=tr('JPEG oder PNG bis 5 MB wählen.','Choose JPEG or PNG up to 5 MB.');return;}
  if(!scanConsent.checked){scanOut.textContent=tr('Bitte zuerst der Fotoübertragung zustimmen.','Please consent to photo transmission first.');return;}
  scanConsent.checked=false;scanButton.disabled=true;scanOut.textContent=tr('Foto wird vorbereitet und bestimmt …','Preparing and identifying photo …');
  try{
- const {preparePlantPhoto}=await import('./plant-photo.mjs');const blob=await preparePlantPhoto(f);
+ const {preparePlantPhoto}=await import('./plant-photo.mjs?v=20261129-camera');const blob=await preparePlantPhoto(f);
  if(token!==scanRequest||!scanner.isConnected)return;
  const matches=await window.toolyaGardenCloud?.identify(blob,en()?'en':'de');if(token!==scanRequest||!scanner.isConnected)return;
  if(!Array.isArray(matches)||!matches.every(m=>m&&typeof m.name==='string'&&Number.isFinite(m.score)&&m.score>=0&&m.score<=1))throw Error('Unavailable');scanOut.replaceChildren();
@@ -260,4 +363,10 @@ function build({type}={}){
  btn(layout,'Beet speichern','Save bed',async()=>{if(!loaded)return;const ok=await window.toolyaGardenCloud?.saveLayout(draft,layoutRevision);if(ok)layoutRevision=window.toolyaGardenCloud?.revision();layoutOut.textContent=ok?tr('Cloud-Speicherung bestätigt.','Cloud save confirmed.'):tr('Speicherung nicht bestätigt.','Save not confirmed.');});
  const growth=panel('Wachstum & Fotovergleich','Growth & photo comparison',careGroup);const before=field(growth,'Vorher (cm)','Before (cm)','number');const after=field(growth,'Nachher (cm)','After (cm)','number');const growthOut=result(growth);btn(growth,'Wachstum berechnen','Calculate growth',()=>{const a=number(before),b=number(after);resultText(growthOut,'Wachstum','Growth',[a,b].every(v=>Number.isFinite(v)&&v>=0)?tr('Veränderung: ','Change: ')+(b-a).toLocaleString(en()?'en':'de',{maximumFractionDigits:2})+' cm':tr('Ungültige Messwerte.','Invalid measurements.'));});const photos=el('div','','plants-photo-grid');growth.append(photos);for(const label of [tr('Vorher','Before'),tr('Nachher','After')]){const wrap=el('label',label,'block text-sm');const file=el('input','','w-full');file.type='file';file.accept='image/jpeg,image/png,image/webp';const img=el('img');img.alt=label;img.hidden=true;img.className='w-full rounded-lg';file.addEventListener('change',()=>{img.removeAttribute('src');img.hidden=true;const f=file.files[0];if(!f||!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>10000000)return;const reader=new FileReader();reader.onload=()=>{if(file.files[0]!==f)return;img.src=String(reader.result);img.hidden=false;};reader.readAsDataURL(f);});wrap.append(file,img);photos.append(wrap);}const growthPlant=select(growth,'Pflanze für Messhistorie','Plant for measurement history',[]);const history=result(growth);function showHistory(){const data=window.toolyaGardenCloud?.read();const p=data?.plants.find(v=>String(v.id)===growthPlant.value);history.textContent=(p?.growthLog||[]).map(v=>new Date(v.date).toLocaleDateString(en()?'en':'de')+' · '+v.cm+' cm').join('\n')||tr('Keine Messungen.','No measurements.');}btn(growth,'Pflanzen aus Cloud laden','Load plants from cloud',()=>{const data=window.toolyaGardenCloud?.read();growthPlant.replaceChildren(new Option(tr('Pflanze wählen','Choose plant'),''));for(const p of data?.plants||[])growthPlant.add(new Option(p.name,String(p.id)));showHistory();});growthPlant.addEventListener('change',showHistory);btn(growth,'Messung speichern','Save measurement',async()=>{if(!growthPlant.value)return;const ok=await window.toolyaGardenCloud?.recordGrowth(Number(growthPlant.value),number(after));if(ok)showHistory();else history.textContent=tr('Speicherung nicht bestätigt.','Save not confirmed.');});growth.append(el('p',tr('Fotos bleiben im Browser und werden nicht gespeichert.','Photos stay in the browser and are not saved.'),'text-xs'));
 }
-if(root){build();document.addEventListener('toolya:locale-change',build);document.addEventListener('toolya:plants-cloud-reset',build);}
+if(root){
+ build();
+ document.addEventListener('toolya:locale-change',build);
+ document.addEventListener('toolya:plants-cloud-reset',build);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPlantCamera();});
+ window.addEventListener('pagehide',()=>stopPlantCamera());
+}

@@ -307,3 +307,15 @@ body.b3.b3-plants .b3-plant-card-actions {display:flex;flex-wrap:wrap}
  body.b3.b3-plants .b3-more-content {position:static;width:auto;margin-top:.35rem;box-shadow:none}
  body.b3.b3-plants .b3-nav-links {width:100%}
 }
+
+/* Keep the live camera preview within the scanner on small screens. */
+#plants-scanner [hidden] {display:none !important}
+.plants-camera-preview:not([hidden]) {display:grid;gap:.6rem}
+.plants-camera-preview video {
+ display:block;
+ width:100%;
+ max-height:50dvh;
+ object-fit:contain;
+ border-radius:12px;
+ background:#182832;
+}
