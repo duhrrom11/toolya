@@ -33,6 +33,7 @@ const assert = require('node:assert/strict');
     let allowAdmin = true;
     let searchConfigured=false;
     const searchRequests=[];
+    const discoveryActions=[];
     const row = {
       id: '00000000-0000-4000-8000-000000000001',
       name: 'Isolierter Verein',
@@ -71,11 +72,8 @@ const assert = require('node:assert/strict');
       if (url.pathname.endsWith('/admin-stats')) return route.fulfill({ headers, json: { sources: [], metrics: [] } });
       const body = JSON.parse(route.request().postData() || '{}');
       calls.push(body);
-      if (body.action === 'next') return route.fulfill({headers,json:{results:[],pending:0}});
-      if (body.action === 'search') {
-        searchRequests.push(body.restartCompleted);
-        return route.fulfill({headers,json:body.restartCompleted===true?{query:'Isolierter Suchplan',found:0}:{done:true,message:'Suchplan abgeschlossen. Es besteht keine Vollständigkeitsgarantie.'}});
-      }
+      if(body.action==='next'){discoveryActions.push('next');return route.fulfill({headers,json:{results:[],pending:0}})}
+      if(body.action==='search'){discoveryActions.push('search');searchRequests.push(body.restartCompleted);return route.fulfill({headers,json:body.restartCompleted===true?{query:'Isolierter Suchplan',found:0}:{done:true,message:'Suchplan abgeschlossen. Es besteht keine Vollständigkeitsgarantie.'}})}
       if (body.action === 'dismiss') {
         status = 'dismissed';
         return route.fulfill({ headers, json: { ok: true, dismissed: 1 } });
@@ -130,6 +128,7 @@ const assert = require('node:assert/strict');
     assert.equal(calls.filter(call => call.action === 'dismiss').length,1);
     await page.locator('#filter').selectOption('dismissed');
     await page.getByRole('button', {name:'Fund wieder anzeigen: Isolierter Verein'}).click();
+    await page.waitForFunction(() => document.getElementById('result').textContent === 'Fund wieder zu den neuen Funden verschoben.');
     await page.locator('#filter').selectOption('new');
     await page.locator('.finder-row').waitFor({state:'visible'});
     assert.equal(calls.filter(call => call.action === 'restore').length,1);
@@ -158,12 +157,17 @@ const assert = require('node:assert/strict');
     assert.equal(calls.length,exportCalls);
     console.log('Admin CSV/JSON actual downloads passed in DE/EN with stable schema and no API calls.');
 
-    page.once('dialog', async dialog => {
-      assert.match(dialog.message(), /Namens-\/Organisationszuordnung/);
-      await dialog.accept();
-    });
-    await page.locator('#publish').click();
-    await page.waitForFunction(() => document.getElementById('result').textContent.includes('1 Wunschlisten veröffentlicht'));
+    await page.locator('[data-admin-locale="en"]').click();
+    const confirmation = page.waitForEvent('dialog');
+    const publicationClick = page.locator('#publish').click();
+    const publication = await confirmation;
+    assert.match(publication.message(), /for all 1 selected findings\?\n\nA source page heading/);
+    await publication.accept();
+    await publicationClick;
+    await page.waitForFunction(() => document.getElementById('result').textContent ===
+      '1 wish lists published; 0 existing entries skipped. Open the public wish list directory to see the entries.');
+    await page.locator('[data-admin-locale="de"]').click();
+    assert.match(await page.locator('#result').innerText(), /1 Wunschlisten veröffentlicht/);
     assert.equal(calls.filter(call => call.action === 'publish').length, 1);
     assert.equal(await page.locator('#publish').isDisabled(), false);
     await page.locator('#publish').click();
@@ -178,9 +182,8 @@ const assert = require('node:assert/strict');
     await checkNavigation('← Mein Dashboard', 'stats-navigation');
     assert.match(await page.locator('#tool-ranking').innerText(), /Noch keine auswertbaren Tool-Starts/);
 
-    // A deliberate new start may restart an exhausted plan, never every request.
     searchConfigured=true;
-    await page.goto(origin + '/admin-stats-dashboard/wishlist-finder.html');
+    await page.goto(origin+'/admin-stats-dashboard/wishlist-finder.html?lang=de');
     await page.locator('#finder').waitFor({state:'visible'});
     for(let run=0;run<2;run++){
       await page.locator('#start').click();
@@ -188,9 +191,10 @@ const assert = require('node:assert/strict');
       await page.waitForFunction(()=>!document.getElementById('start').disabled);
     }
     assert.deepEqual(searchRequests,[true,false,true,false]);
-    console.log('PASS: only a new manual finder run requests restart; exhausted plans stop.');
+    assert.deepEqual(discoveryActions,['next','search','next','search','next','search','next','search']);
+    console.log('PASS: each deliberate run requests one restart, after pending drain.');
     allowAdmin = false;
-    await page.goto(origin + '/admin-stats-dashboard/index.html');
+    await page.goto(origin+'/admin-stats-dashboard/index.html');
     await page.reload();
     await page.getByText('Zugriff verweigert:', { exact: false }).waitFor();
     assert.equal(await page.locator('#panel').isVisible(), false);

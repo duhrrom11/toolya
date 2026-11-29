@@ -1594,15 +1594,16 @@ test('moving box form accessibility is reversible without mutating values or att
 test('moving inventory uses English display-only number and date formatting',async()=>{
  const {readFile}=await import('node:fs/promises');
  const html=await readFile(new URL('../../tools/moving/index.html',import.meta.url),'utf8');
- const englishFormat="toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })";
- assert.equal(html.split(englishFormat).length-1,5,'five inventory screen values use English formatting');
- for(const value of ['totalVal','locVal','tagVal','b.value || 0'])
-  assert.ok(html.includes('Number('+value+').'+englishFormat),'English formatting covers '+value);
- assert.ok(html.includes("b.expiry.split('-').reverse().join(window.__toolyaUILocale === 'en' ? '/' : '.')"),'expiry date uses the active language separator');
- assert.ok(html.includes("Number(item.value || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"),'English subitem preview uses locale formatting');
- assert.ok(html.includes(": Number(item.value || 0).toFixed(2)"),'German subitem preview keeps existing formatting');
- assert.equal((1234.5).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2}),'1,234.50');
- assert.equal((1234.5).toFixed(2).replace('.',','),'1234,50','German legacy presentation remains unchanged');
+ const {runInNewContext}=await import('node:vm');
+ const formatter=html.slice(html.indexOf('function movingDisplayDate('),html.indexOf('async function exportInventoryPDF('));
+ for(const value of ['totalVal','locVal','tagVal','b.value || 0','item.value || 0'])
+  assert.ok(html.includes('movingAmountFormatter(window.__toolyaUILocale).format(Number('+value+'))'),'locale formatting covers '+value);
+ assert.ok(html.includes('movingDisplayDate(b.expiry)'));
+ for(const [lang, amount, date] of [['en','1,234.50','05/12/2026'],['de','1.234,50','05.12.2026']]){
+  const context={window:{__toolyaUILocale:lang}};
+  assert.equal(runInNewContext(formatter+'movingAmountFormatter(window.__toolyaUILocale).format(1234.5)',context),amount);
+  assert.equal(runInNewContext(formatter+"movingDisplayDate('2026-12-05')",context),date);
+ }
 });
 
 
@@ -2144,7 +2145,7 @@ test('Sprint A moving tags translate display labels and options but retain the o
  assert.equal(boxChosen.hasAttribute('selected'),true);
  assert.ok(html.includes('refreshMovingSelectLabels();'),'language event updates existing selectors');
  assert.ok(html.includes('refreshMovingLocationPrompts();'),'location prompt translation does not rebuild selected choices');
- assert.ok(!html.slice(html.indexOf("document.addEventListener('toolya:locale-change'"),html.indexOf('async function exportInventoryPDF()')).includes('loadLocationsDropdown()'),'locale refresh never resets unsaved location selections');
+ assert.ok(!html.slice(html.indexOf('// Rebuild the visible card list'),html.indexOf('async function exportInventoryPDF()')).includes('loadLocationsDropdown()'),'locale refresh never resets unsaved location selections');
 });
 
 test('Sprint A household note and receipt titles change language without resetting draft fields',async()=>{
@@ -2226,7 +2227,7 @@ test('Sprint A moving location prompts change in place without losing unsaved se
  assert.equal(document.querySelector('#boxLocationSelect option[value=""]').textContent,'-- Standort wählen --');
  assert.equal(document.querySelector('#boxLocationSelect option[value="11"]'),chosen,'selected option node is unchanged');
  assert.equal(input.value,'Edited but unsaved');
- const listener=html.slice(html.indexOf("document.addEventListener('toolya:locale-change'"),html.indexOf('async function exportInventoryPDF()'));
+ const listener=html.slice(html.indexOf('// Rebuild the visible card list'),html.indexOf('async function exportInventoryPDF()'));
  assert.ok(listener.includes('refreshMovingLocationPrompts();'),'language switch refreshes placeholder');
  assert.ok(!listener.includes('loadLocationsDropdown()'),'language switch does not rebuild selected location options');
  assert.ok(!listener.includes('saveData('),'language switch does not persist any boxes');
@@ -2400,8 +2401,8 @@ test('Sprint A member access and pending cloud backup warnings localize without 
 test('Sprint A QR export uses only locale-specific filenames, never rewrites backup payloads',async()=>{
  const {readFile}=await import('node:fs/promises');
  const src=await readFile(new URL('../../tools/moving/index.html',import.meta.url),'utf8');
- assert.match(src,/doc\.save\(exportLanguage === 'en' \? "moving-box-qr-labels\.pdf" : "kisten-qr-etiketten\.pdf"\)/);
- assert.match(src,/homebox-backup-\$\{new Date\(\)\.toISOString\(\)\.split\('T'\)\[0\]\}\.json/);
+ assert.match(src,/filename = english \? 'moving-box-qr-labels\.pdf' : 'kisten-qr-etiketten\.pdf'/);
+ assert.match(src,/'toolya-moving-boxes-backup' : 'toolya-umzugskisten-sicherung'/);
  assert.match(src,/if \(!confirm\(window\.__toolyaUILocale === 'en' \? 'Import backup\? Existing data will be replaced\.' : 'Backup importieren\? Vorhandene Daten werden ersetzt\.'\)\) return;/);
  const invalid=src.indexOf("return alert(window.__toolyaUILocale === 'en' ? 'Invalid backup format.' : 'Ungültiges Backup-Format.');");
  const confirmation=src.indexOf("if (!confirm(window.__toolyaUILocale === 'en' ? 'Import backup? Existing data will be replaced.' : 'Backup importieren? Vorhandene Daten werden ersetzt.'))");
@@ -2442,11 +2443,10 @@ test('Sprint A successful protected-household sync toast uses the active UI loca
 test('Sprint A QR labels translate known UI category only; custom tags and QR payload are intact',async()=>{
  const {readFile}=await import('node:fs/promises');
  const src=await readFile(new URL('../../tools/moving/index.html',import.meta.url),'utf8');
- const block=src.slice(src.indexOf('async function exportQrLabelsPDF()'),src.indexOf('async function showQrCode('));
- assert.match(block,/formatMovingTagLabel\(b\.tag, exportLanguage\)/);
- assert.match(block,/\? 'Unknown' : 'Unbekannt'/);
- assert.match(block,/const deepLinkUrl = `\$\{window\.location\.origin\}\$\{window\.location\.pathname\}\?box=\$\{b\.id\}`/);
- assert.match(block,/doc\.save\(exportLanguage === 'en' \? "moving-box-qr-labels\.pdf"/);
+ const block=src.slice(src.indexOf("movingField('movingPrintSave').addEventListener"),src.indexOf('async function showQrCode('));
+ assert.match(block,/formatMovingTagLabel\(value \|\| 'Standard', exportLanguage\)/);
+ assert.match(block,/\?box=\$\{box\.id\}/);
+ assert.match(block,/filename = english \? 'moving-box-qr-labels\.pdf'/);
  assert.match(src,/try \{ reader\.readAsText\(file\); \}/);
  assert.match(src,/catch \(error\) \{\s*input\.value = '';\s*alert\(window\.__toolyaUILocale === 'en' \? 'Backup file could not be read\.' : 'Backup-Datei konnte nicht gelesen werden\.'\)/);
 });
@@ -2476,7 +2476,7 @@ test('Sprint A second backup-download acknowledgement is localized, not removed'
 test('Sprint A PDF export error captures the request-time language before async script load',async()=>{
  const {readFile}=await import('node:fs/promises');
  const source=await readFile(new URL('../../shared/toolya/pdf-export.mjs',import.meta.url),'utf8');
- assert.match(source,/const requestLanguage = window\.__toolyaUILocale === 'en' \? 'en' : 'de'/);
+ assert.match(source,/createExportPdf\(requestLanguage = window\.__toolyaUILocale === 'en' \? 'en' : 'de'/);
  assert.match(source,/window\.alert\(requestLanguage === 'en' \? 'Could not create the PDF/);
 });
 
@@ -2484,12 +2484,12 @@ test('Sprint A PDF export error captures the request-time language before async 
 test('Sprint A QR export captures request locale before async loading and prints numeric backup values safely',async()=>{
  const {readFile}=await import('node:fs/promises');
  const src=await readFile(new URL('../../tools/moving/index.html',import.meta.url),'utf8');
- const qr=src.slice(src.indexOf('async function exportQrLabelsPDF()'),src.indexOf('async function showQrCode('));
+ const qr=src.slice(src.indexOf("movingField('movingPrintSave').addEventListener"),src.indexOf('async function showQrCode('));
  assert.match(qr,/const exportLanguage = window\.__toolyaUILocale === 'en' \? 'en' : 'de'/);
- assert.match(qr,/amounts\.format\(b\.value \|\| 0\)/);
- assert.ok(!qr.slice(qr.indexOf('const QRCode = await loadQrGenerator()')).includes('window.__toolyaUILocale'),'export labels must use request-time language');
- assert.match(qr,/formatMovingTagLabel\(b\.tag, exportLanguage\)/);
- assert.match(qr,/const deepLinkUrl = `\$\{window\.location\.origin\}\$\{window\.location\.pathname\}\?box=\$\{b\.id\}`/);
+ assert.match(qr,/amounts\.format\(value \|\| 0\)/);
+ assert.ok(!qr.slice(qr.indexOf('await import')).includes('window.__toolyaUILocale'),'export labels must use request-time language');
+ assert.match(qr,/formatMovingTagLabel\(value \|\| 'Standard', exportLanguage\)/);
+ assert.match(qr,/\?box=\$\{box\.id\}/);
 });
 
 
@@ -2647,6 +2647,7 @@ test('seven PDF export paths render EN and DE without mutating records (isolated
    const rows=JSON.parse(JSON.stringify(fixtures[tool])),before=JSON.stringify(rows),texts=[],filenames=[];
    const pdfStub={setFont(){},setFontSize(){},text(value){texts.push(String(value))},splitTextToSize(value){return [String(value)]},addPage(){},save(name){filenames.push(String(name))}};
    const context={window:{__toolyaUILocale:lang},getData:()=>rows,pdfStub,parseReceiptDate:date=>new Date(date)};
+   if(tool==='budget')context.window.toolyaBudgetMoney={...await import('../../tools/budget/budget-domain.mjs'),...await import('../../tools/budget/budget-relations.mjs')};
    const parkingDates=tool==='parking'?html.slice(html.indexOf('function displayLegacyDate('),html.indexOf('// PDF Report Export via jsPDF')):'';
    await runInNewContext(meterLabels+vehicleLabels+budgetLabels+parkingDates+code+';'+func+'()',context);
    assert.equal(JSON.stringify(rows),before,'source data mutated: '+tool);
@@ -2714,7 +2715,8 @@ test('moving inventory renders literal names and labels the QR action in both la
  const source=[
   extract('function formatMovingTagLabel(', 'function refreshMovingSelectLabels('),
   extract('function escapeInventoryText(', 'async function saveBox('),
-  extract('function renderInventory()', '// Rebuild the visible card list')
+  extract('function renderInventory()', '// Rebuild the visible card list'),
+  extract('function movingDisplayDate(', 'async function exportInventoryPDF(')
  ].join('\n');
  const fields=['inventoryContainer','statBoxes','statLocs','statValue','locationValueStatsCard','locationValueStatsList','tagValueStatsCard','tagValueStatsList'];
  const {document}=parseHTML('<html><body>'+fields.map(id=>'<div id="'+id+'"></div>').join('')+
@@ -2965,7 +2967,7 @@ test('budget locale-change refresh keeps unsaved budget inputs and record keys s
  const {document}=parseHTML('<div id="budgetProgressList"><span data-budget-category="Wohnen">Wohnen</span></div><div id="budgetInputList"><label for="budget-amount-0">Lebensmittel:</label><input id="budget-amount-0" data-cat="Lebensmittel" value="150"></div>');
  const input=document.getElementById('budget-amount-0');
  input.value='175';
- let savingsRefresh=0,receiptRefresh=0,chartRefresh=0,axisRefresh=0,stickerRefresh=0,photoPreviewRefresh=0;
+ let savingsRefresh=0,receiptRefresh=0,chartRefresh=0,axisRefresh=0,stickerRefresh=0,photoPreviewRefresh=0,amountRefresh=0,dialogRefresh=0;
  const context={
   window:{__toolyaUILocale:'en'},document,toolyaCloudReady:true,
   renderSavingsGoals:()=>{savingsRefresh++;},
@@ -2973,7 +2975,9 @@ test('budget locale-change refresh keeps unsaved budget inputs and record keys s
   refreshBudgetChartSummaries:()=>{chartRefresh++;},
   refreshBudgetChartLabels:()=>{axisRefresh++;},
   refreshBudgetStickerLabels:()=>{stickerRefresh++;},
-  refreshBudgetPhotoPreviewLocale:()=>{photoPreviewRefresh++;}
+  refreshBudgetPhotoPreviewLocale:()=>{photoPreviewRefresh++;},
+  refreshBudgetAmountLabels:()=>{amountRefresh++;},
+  refreshBudgetDialogLabels:()=>{dialogRefresh++;}
  };
  createContext(context);
  runInContext(dictionary[0]+'\n'+formatter[0]+'\n'+source.slice(start,end),context);
@@ -2993,6 +2997,8 @@ test('budget locale-change refresh keeps unsaved budget inputs and record keys s
  assert.equal(axisRefresh,2,'visual chart labels refreshed without touching data');
  assert.equal(stickerRefresh,2,'sticker labels refreshed without changing a draft');
  assert.equal(photoPreviewRefresh,2,'photo preview accessible names refreshed without rebuilding drafts');
+ assert.equal(amountRefresh,2,'amount display refreshes in both languages');
+ assert.equal(dialogRefresh,2,'open dialog labels refresh in both languages');
  context.toolyaCloudReady=false;
  context.window.__toolyaUILocale='en';
  runInContext('refreshBudgetDynamicLocale()',context);
@@ -3003,6 +3009,8 @@ test('budget locale-change refresh keeps unsaved budget inputs and record keys s
  assert.equal(axisRefresh,2,'cloud gate prevents visual chart updates');
  assert.equal(stickerRefresh,2,'cloud gate prevents sticker updates');
  assert.equal(photoPreviewRefresh,2,'cloud gate prevents preview updates');
+ assert.equal(amountRefresh,2,'cloud gate prevents amount updates');
+ assert.equal(dialogRefresh,2,'cloud gate prevents dialog updates');
  assert.ok(!source.slice(start,end).includes('saveBudgets('),'locale refresh never persists budgets');
  assert.ok(!source.slice(start,end).includes('localStorage.setItem('),'locale refresh never writes storage');
 });
@@ -3046,9 +3054,43 @@ test('budget accessible chart summaries switch DE/EN using read-only computed va
  assert.match(source,/income: totalIncome, expense: totalExpense/,'snapshot retains calculated totals');
  const refresh=source.slice(source.indexOf('function refreshBudgetChartSummaries()'),end);
  assert.ok(!refresh.includes('saveBudgets(') && !refresh.includes('localStorage.setItem('),'summary refresh has no writes');
- assert.match(source,/refreshBudgetChartSummaries\(\);\s*refreshBudgetChartLabels\(\);\s*refreshBudgetStickerLabels\(\);\s*refreshBudgetPhotoPreviewLocale\(\);\s*\}\s*document\.addEventListener\('toolya:locale-change', refreshBudgetDynamicLocale\)/,'locale change refreshes accessible summaries, chart labels, sticker and photo preview display');
+ assert.match(source,/refreshBudgetChartSummaries\(\);\s*refreshBudgetChartLabels\(\);\s*refreshBudgetStickerLabels\(\);\s*refreshBudgetPhotoPreviewLocale\(\);\s*refreshBudgetAmountLabels\(\);\s*refreshBudgetDialogLabels\(\);\s*\}\s*document\.addEventListener\('toolya:locale-change', refreshBudgetDynamicLocale\)/,'locale change refreshes accessible summaries, chart labels, sticker and photo preview display');
 });
 
+
+test('budget monetary and open dialog labels round trip without modifying private input or photo bytes', async () => {
+ const {readFileSync}=await import('node:fs');
+ const {fileURLToPath}=await import('node:url');
+ const {resolve,dirname}=await import('node:path');
+ const {createContext,runInContext}=await import('node:vm');
+ const source=readFileSync(resolve(dirname(fileURLToPath(import.meta.url)),'../../tools/budget/index.html'),'utf8');
+ const begin=source.indexOf('let budgetAmountDisplaySnapshot = null;');
+ const end=source.indexOf('function refreshBudgetChartSummaries()',begin);
+ assert.ok(begin>0 && end>begin);
+ const {document}=parseHTML('<div id="statIncome"></div><div id="budgetProgressList"><span data-budget-display-amount="25.5"></span></div><h2 id="formTitle"></h2><button id="saveBtn"></button><input id="receiptTitle" value="Unsaved draft"><h3 id="galleryTitle"></h3><div id="galleryContainer"><img src="data:image/png;base64,AAAA"><span data-gallery-page></span></div>');
+ // Linkedom exposes a getter-only innerText; model the browser setter on these fixture nodes.
+ for(const id of ['statIncome','formTitle','saveBtn','galleryTitle']){
+  const node=document.getElementById(id);
+  Object.defineProperty(node,'innerText',{configurable:true,get(){return this.textContent;},set(value){this.textContent=String(value);}});
+ }
+ const context={document,window:{__toolyaUILocale:'en'}};
+ createContext(context);
+ runInContext(source.slice(begin,end),context);
+ runInContext("budgetAmountDisplaySnapshot={statIncome:1234.5};budgetEditDisplayTitle='Private Löschen';budgetGalleryDisplayTitle='Private Löschen';",context);
+ for(const lang of ['en','de','en']){
+  context.window.__toolyaUILocale=lang;
+  runInContext('refreshBudgetAmountLabels();refreshBudgetDialogLabels();',context);
+  assert.equal(document.getElementById('statIncome').innerText,lang==='en'?'1234.50 €':'1234,50 €');
+  assert.equal(document.querySelector('[data-budget-display-amount]').textContent,lang==='en'?'25.50 €':'25,50 €');
+  assert.equal(document.getElementById('formTitle').innerText,(lang==='en'?'✏️ Edit transaction: ':'✏️ Buchung bearbeiten: ')+'Private Löschen');
+  assert.equal(document.getElementById('saveBtn').innerText,lang==='en'?'💾 Save changes':'💾 Änderungen speichern');
+  assert.equal(document.getElementById('galleryTitle').innerText,(lang==='en'?'🖼️ Gallery: ':'🖼️ Galerie: ')+'Private Löschen');
+  assert.equal(document.querySelector('[data-gallery-page]').textContent,lang==='en'?'Page 1 of 1':'Seite 1 von 1');
+  assert.equal(document.querySelector('#galleryContainer img').getAttribute('alt'),lang==='en'?'Receipt photo 1 for transaction':'Belegfoto 1 zur Buchung');
+  assert.equal(document.querySelector('#galleryContainer img').getAttribute('src'),'data:image/png;base64,AAAA');
+  assert.equal(document.getElementById('receiptTitle').value,'Unsaved draft');
+ }
+});
 
 test('budget payment methods translate only known display values and retain saved IDs', async () => {
  const {readFileSync}=await import('node:fs');
@@ -3444,11 +3486,9 @@ test('moving planner dynamic dialogs translate DE/EN while backup and deletion g
   ['Dieser Standort enthält Kisten aus einem aktiven Umzug. Bitte den Umzug erst abschließen.','This location contains boxes from an active move. Complete the move first.'],
   ['⚠️ Möchtest du diesen Standort und ALLE Kisten darin wirklich löschen?','⚠️ Really delete this location and ALL boxes inside it?'],
   ['Bitte Standort und Kisten-Name angeben!','Please enter a location and box name!'],
-  ['Bild konnte nicht gelesen werden. Nichts gespeichert.','Image could not be read. Nothing was saved.'],
   ['Bitte Artikel-Name eingeben!','Please enter an item name!'],
   ['Diese Kiste ist einem aktiven Umzug zugeordnet. Bitte den Umzug erst abschließen.','This box is assigned to an active move. Complete the move first.'],
   ['⚠️ Möchtest du diese Kiste wirklich löschen?','⚠️ Really delete this box?'],
-  ['Keine Kisten vorhanden.','No boxes available.'],
   ['Der QR-Code konnte nicht geladen werden. Bitte versuche es erneut.','The QR code could not be loaded. Please try again.'],
   ['Backup zu groß (maximal 20 MB).','Backup is too large (maximum 20 MB).'],
   ['Ungültiges Backup-Format.','Invalid backup format.'],

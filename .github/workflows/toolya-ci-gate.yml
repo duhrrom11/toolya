@@ -1,0 +1,131 @@
+name: Toolya CI
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+permissions:
+  contents: read
+concurrency:
+  group: toolya-ci-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      ai-development: ${{ steps.paths.outputs.ai-development }}
+      amazon-scraper: ${{ steps.paths.outputs.amazon-scraper }}
+      browser-cloud-ci: ${{ steps.paths.outputs.browser-cloud-ci }}
+      budget-browser: ${{ steps.paths.outputs.budget-browser }}
+      budget-clever: ${{ steps.paths.outputs.budget-clever }}
+      budget-domain: ${{ steps.paths.outputs.budget-domain }}
+      budget-household-rls: ${{ steps.paths.outputs.budget-household-rls }}
+      budget-ocr-browser: ${{ steps.paths.outputs.budget-ocr-browser }}
+      budget-strict-i18n: ${{ steps.paths.outputs.budget-strict-i18n }}
+      connect-playwright: ${{ steps.paths.outputs.connect-playwright }}
+      dashboard-connect: ${{ steps.paths.outputs.dashboard-connect }}
+      ga4-consent: ${{ steps.paths.outputs.ga4-consent }}
+      i18n-ci: ${{ steps.paths.outputs.i18n-ci }}
+      mascot-release: ${{ steps.paths.outputs.mascot-release }}
+      moving-ci: ${{ steps.paths.outputs.moving-ci }}
+      performance-ci: ${{ steps.paths.outputs.performance-ci }}
+      seo-quality: ${{ steps.paths.outputs.seo-quality }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: paths
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 scripts/ci-gate-paths.py
+  ai-development:
+    needs: changes
+    if: needs.changes.outputs.ai-development == 'true'
+    uses: ./.github/workflows/ai-development.yml
+  amazon-scraper:
+    needs: changes
+    if: needs.changes.outputs.amazon-scraper == 'true'
+    uses: ./.github/workflows/amazon-scraper.yml
+  browser-cloud-ci:
+    needs: changes
+    if: needs.changes.outputs.browser-cloud-ci == 'true'
+    uses: ./.github/workflows/browser-cloud-ci.yml
+  budget-browser:
+    needs: changes
+    if: needs.changes.outputs.budget-browser == 'true'
+    uses: ./.github/workflows/budget-browser.yml
+  budget-clever:
+    needs: changes
+    if: needs.changes.outputs.budget-clever == 'true'
+    uses: ./.github/workflows/budget-clever.yml
+  budget-domain:
+    needs: changes
+    if: needs.changes.outputs.budget-domain == 'true'
+    uses: ./.github/workflows/budget-domain.yml
+  budget-household-rls:
+    needs: changes
+    if: needs.changes.outputs.budget-household-rls == 'true'
+    uses: ./.github/workflows/budget-household-rls.yml
+  budget-ocr-browser:
+    needs: changes
+    if: needs.changes.outputs.budget-ocr-browser == 'true'
+    uses: ./.github/workflows/budget-ocr-browser.yml
+  budget-strict-i18n:
+    needs: changes
+    if: needs.changes.outputs.budget-strict-i18n == 'true'
+    uses: ./.github/workflows/budget-strict-i18n.yml
+  connect-playwright:
+    needs: changes
+    if: needs.changes.outputs.connect-playwright == 'true'
+    uses: ./.github/workflows/connect-playwright.yml
+  dashboard-connect:
+    needs: changes
+    if: needs.changes.outputs.dashboard-connect == 'true'
+    uses: ./.github/workflows/dashboard-connect.yml
+  ga4-consent:
+    needs: changes
+    if: needs.changes.outputs.ga4-consent == 'true'
+    uses: ./.github/workflows/ga4-consent.yml
+  i18n-ci:
+    needs: changes
+    if: needs.changes.outputs.i18n-ci == 'true'
+    uses: ./.github/workflows/i18n-ci.yml
+  mascot-release:
+    needs: changes
+    if: needs.changes.outputs.mascot-release == 'true'
+    uses: ./.github/workflows/mascot-release.yml
+  moving-ci:
+    needs: changes
+    if: needs.changes.outputs.moving-ci == 'true'
+    uses: ./.github/workflows/moving-ci.yml
+  performance-ci:
+    needs: changes
+    if: needs.changes.outputs.performance-ci == 'true'
+    uses: ./.github/workflows/performance-ci.yml
+  seo-quality:
+    needs: changes
+    if: needs.changes.outputs.seo-quality == 'true'
+    uses: ./.github/workflows/seo-quality.yml
+  gate:
+    name: Toolya CI Gate
+    if: always()
+    needs: [changes, ai-development, amazon-scraper, browser-cloud-ci, budget-browser, budget-clever, budget-domain, budget-household-rls, budget-ocr-browser, budget-strict-i18n, connect-playwright, dashboard-connect, ga4-consent, i18n-ci, mascot-release, moving-ci, performance-ci, seo-quality]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all selected workflows to succeed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          needs = json.loads(os.environ['RESULTS'])
+          assert needs['changes']['result'] == 'success', 'Change detection failed'
+          outputs = needs['changes']['outputs']
+          for name, job in needs.items():
+              if name == 'changes': continue
+              selected = outputs.get(name)
+              assert selected in ('true','false'), f'Missing selection: {name}'
+              expected = 'success' if selected == 'true' else 'skipped'
+              assert job['result'] == expected, f'{name}: {job["result"]}, expected {expected}'
+          PY

@@ -1,20 +1,6 @@
 name: Toolya AI development foundation
 on:
-  pull_request:
-    paths:
-      - 'AGENTS.md'
-      - 'README.md'
-      - 'package.json'
-      - 'docs/ai/**'
-      - 'scripts/create-tool.cjs'
-      - 'scripts/tool-builder.cjs'
-      - 'scripts/preview-tool.cjs'
-      - 'scripts/create-tool-from-brief.cjs'
-      - 'scripts/build-tool-briefs.cjs'
-      - 'scripts/productivity.cjs'
-      - 'shared/toolya/tool-builder/**'
-      - 'tests/ai/**'
-      - '.github/workflows/ai-development.yml'
+  workflow_call:
   push:
     branches: [main]
     paths:

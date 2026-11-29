@@ -1,5 +1,6 @@
 import {buddy,notify} from '../../shared/toolya/platform.mjs';
 import {wishesText} from '../../shared/toolya/i18n/wishes-copy.mjs';
+import {bindDisplay,money,ui} from './display-format.mjs';
 const wishLanguage=()=>globalThis.__toolyaWishesLocale==='en'?'en':'de';
 const wishCopy=(de,en)=>wishLanguage()==='en'?en:de;
 const wishNotice=(type,message)=>notify(type,wishesText(message,wishLanguage()));
@@ -53,6 +54,13 @@ function fillWishExtras(owner,id){
  $('wishStatus').value=data.status||'open';
  updateWishExtrasPreview();
 }
+function wishExtrasDraft(){return JSON.stringify(['wishImageUrl','wishTargetPrice','wishQuantity','wishStatus'].map(id=>$(id).value))}
+function clearConfirmedWishExtras(submitted){
+ if(wishExtrasDraft()!==submitted)return false;
+ for(const id of ['wishImageUrl','wishTargetPrice','wishQuantity','wishStatus'])delete $(id).dataset.cloudEdited;
+ $('wishImageUrl').value='';$('wishTargetPrice').value='';$('wishQuantity').value='1';$('wishStatus').value='open';
+ updateWishExtrasPreview();return true;
+}
 function updateWishExtrasPreview(){
  const url=$('wishImageUrl').value.trim();
  const img=$('wishPreviewImage');
@@ -60,12 +68,13 @@ function updateWishExtrasPreview(){
  img.hidden=!valid;
  if(valid)img.src=url;else img.removeAttribute('src');
  const parts=[];
- if($('wishTargetPrice').value!=='')parts.push('Wunschpreis: '+$('wishTargetPrice').value+' €');
- parts.push('Menge: '+($('wishQuantity').value||1));
+ if($('wishTargetPrice').value!=='')parts.push(ui('Wunschpreis: ')+money($('wishTargetPrice').value));
+ parts.push(ui('Menge: ')+($('wishQuantity').value||1));
  const statuses={open:'Offen',planned:'Geplant',fulfilled:'Erfüllt'};
- parts.push(statuses[$('wishStatus').value]||'Offen');
- $('wishPreviewMeta').textContent=parts.join(' · ');
+ parts.push(ui(statuses[$('wishStatus').value]||'Offen'));
+ $('wishPreviewMeta').setAttribute('data-user-content','');$('wishPreviewMeta').textContent=parts.join(' · ');
 }
+document.addEventListener('toolya:wishes-locale-change',updateWishExtrasPreview);
 for(const id of ['wishImageUrl','wishTargetPrice','wishQuantity','wishStatus'])$(id).addEventListener('input',()=>{$(id).dataset.cloudEdited='true';updateWishExtrasPreview()});
 function appendWishExtras(card,wish,cloudExtras){
  if(wish.user_id!==user?.id)return;
@@ -75,11 +84,11 @@ function appendWishExtras(card,wish,cloudExtras){
  if(data.imageUrl){const img=document.createElement('img');img.className='wish-product-image';img.alt=wish.wishlist_products?.title||wish.title||'Zusätzlich gespeichertes Produktbild';img.loading='lazy';img.referrerPolicy='no-referrer';img.src=data.imageUrl;card.append(img)}
  const wrap=document.createElement('div');wrap.className='wish-product-extras';
  const labels=[];
- if(data.price!==null&&data.price!==undefined)labels.push('🎯 '+new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(data.price));
+ if(data.price!==null&&data.price!==undefined)labels.push(()=> '🎯 '+money(data.price));
  if(data.quantity>1)labels.push('× '+data.quantity);
  if(data.status==='planned')labels.push('📌 Geplant');
  if(data.status==='fulfilled')labels.push('✓ Erfüllt');
- for(const label of labels){const badge=document.createElement('span');badge.textContent=label;wrap.append(badge)}
+ for(const label of labels){const badge=document.createElement('span');bindDisplay(badge,typeof label==='function'?label:()=>ui(label));wrap.append(badge)}
  if(wrap.childElementCount)card.append(wrap);
 }
 
@@ -178,6 +187,7 @@ $('saveWishExtrasCloud').onclick=run(async()=>{
  const ownerId=requireUser(),wishId=editingWishId,revision=wishEditorRevision,operation=++wishExtrasCloudOperation;
  if(!wishId||!editingWishBaseline||editingWishBaseline.id!==wishId)throw Error('Bitte zuerst einen vorhandenen eigenen Wunsch zur Bearbeitung öffnen.');
  const feedback=$('wishExtrasCloudFeedback');
+ const submitted=wishExtrasDraft();
  let extras;try{extras=readValidatedWishExtras()}catch(error){feedback.textContent=wishlistErrorMessage(error);return}
  feedback.textContent='Private Cloud-Speicherung läuft …';
  const payload={wish_id:wishId,user_id:ownerId,image_url:extras.imageUrl||null,target_price:extras.price,quantity:extras.quantity,wish_status:extras.status};
@@ -188,6 +198,8 @@ $('saveWishExtrasCloud').onclick=run(async()=>{
   if(result.error.code==='23505'){feedback.textContent='Für diesen Wunsch existieren bereits Cloud-Daten. Sie wurden nicht überschrieben. Bitte zuerst den Cloud-Stand prüfen.';return}
   feedback.textContent='Cloud-Speicherung fehlgeschlagen. Lokale Zusatzdaten bleiben unverändert. '+wishlistErrorMessage(result.error);return;
  }
+ if(String(result.data?.wish_id)!==String(wishId)){feedback.textContent='Cloud-Speicherbestätigung fehlt. Bitte Cloud-Stand prüfen.';return}
+ clearConfirmedWishExtras(submitted);
  feedback.textContent='Zusatzdaten privat in der Cloud gespeichert. Andere Geräte können sie beim Öffnen dieses Wunsches laden.';
  report(feedback.textContent);
 });
@@ -195,6 +207,7 @@ $('updateWishExtrasCloud').onclick=run(async()=>{
  const ownerId=requireUser(),wishId=editingWishId,revision=wishEditorRevision,operation=++wishExtrasCloudOperation;
  if(!wishId||editingWishBaseline?.id!==wishId)throw Error('Bitte einen eigenen Wunsch zur Bearbeitung öffnen.');
  const feedback=$('wishExtrasCloudFeedback');
+ const submitted=wishExtrasDraft();
  let extras;try{extras=readValidatedWishExtras()}catch(error){feedback.textContent=wishlistErrorMessage(error);return}
  feedback.textContent='Aktueller Cloud-Stand wird geprüft …';
  let current;try{current=await db.from('wishlist_wish_extras').select('image_url,target_price,quantity,wish_status,version').eq('user_id',ownerId).eq('wish_id',wishId).maybeSingle()}catch(error){if(user?.id===ownerId&&editingWishId===wishId&&wishEditorRevision===revision&&operation===wishExtrasCloudOperation)feedback.textContent='Cloud-Stand wegen Netzwerkfehler nicht lesbar. Keine Aktualisierung gestartet. '+wishlistErrorMessage(error);return}
@@ -205,12 +218,14 @@ $('updateWishExtrasCloud').onclick=run(async()=>{
  const details=wishCopy('Cloud-Stand: Bild ','Cloud data: Image ')+(old.image_url||'–')+wishCopy(', Preis ',', price ')+(old.target_price??'–')+wishCopy(' €, Menge ',' €, quantity ')+old.quantity+wishCopy(', Status ',', status ')+old.wish_status+'.';
  if(!await buddy.confirm({title:wishCopy('Cloud-Daten überschreiben?','Overwrite cloud data?'),message:details+wishCopy('\nDiese Cloud-Daten jetzt durch die Eingaben im Editor ersetzen?','\nReplace this cloud data with the values currently in the editor?'),confirmLabel:wishCopy('Ersetzen','Replace'),cancelLabel:wishCopy('Abbrechen','Cancel'),danger:true})){feedback.textContent='Cloud-Aktualisierung abgebrochen. Keine Daten geändert.';return}
  if(user?.id!==ownerId||editingWishId!==wishId||wishEditorRevision!==revision||operation!==wishExtrasCloudOperation)return;
+ if(wishExtrasDraft()!==submitted){feedback.textContent='Eingaben wurden geändert. Bitte Cloud-Aktualisierung erneut starten.';return}
  feedback.textContent='Cloud-Daten werden mit Versionsprüfung aktualisiert …';
  const payload={image_url:extras.imageUrl||null,target_price:extras.price,quantity:extras.quantity,wish_status:extras.status};
  let changed;try{changed=await db.from('wishlist_wish_extras').update(payload).eq('user_id',ownerId).eq('wish_id',wishId).eq('version',old.version).select('wish_id,version')}catch(error){if(user?.id===ownerId&&editingWishId===wishId&&wishEditorRevision===revision&&operation===wishExtrasCloudOperation)feedback.textContent='Cloud-Aktualisierung durch Netzwerkfehler unterbrochen. Ob sie gespeichert wurde, ist unklar; bitte den Cloud-Stand erneut prüfen. '+wishlistErrorMessage(error);return}
  if(user?.id!==ownerId||editingWishId!==wishId||wishEditorRevision!==revision||operation!==wishExtrasCloudOperation)return;
  if(changed.error){feedback.textContent='Cloud-Aktualisierung fehlgeschlagen. Lokale Daten unverändert. '+wishlistErrorMessage(changed.error);return}
- if(changed.data?.length!==1){feedback.textContent='Konflikt: Cloud-Daten wurden inzwischen geändert oder entfernt. Nichts überschrieben; bitte erneut prüfen.';return}
+ if(changed.data?.length!==1||String(changed.data[0]?.wish_id)!==String(wishId)){feedback.textContent='Konflikt: Cloud-Daten wurden inzwischen geändert oder entfernt. Nichts überschrieben; bitte erneut prüfen.';return}
+ clearConfirmedWishExtras(submitted);
  feedback.textContent='Private Cloud-Zusatzdaten nach Bestätigung aktualisiert.';
  report(feedback.textContent);
 });

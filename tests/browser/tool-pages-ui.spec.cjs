@@ -19,11 +19,11 @@ async function isolated(page,authenticated,displayCss=false,initialSnapshot=null
             const m=window.__toolyaMock;
             return {
               auth:{
-                async getUser(){return {data:{user:m.signedIn?{id:'ui-fixture-user',email:'mock@example.invalid',is_anonymous:false}:null},error:null}},
-                async getSession(){return {data:{session:null},error:null}},
+                async getUser(token){if(token!==undefined&&token!=='ui-fixture-token:'+(m.userId||'ui-fixture-user'))throw Error('invalid token');return {data:{user:m.signedIn?{id:m.userId||'ui-fixture-user',email:'mock@example.invalid',is_anonymous:false}:null},error:null}},
+                async getSession(){return {data:{session:m.signedIn?{access_token:'ui-fixture-token:'+(m.userId||'ui-fixture-user'),user:{id:m.userId||'ui-fixture-user'}}:null},error:null}},
                 onAuthStateChange(listener){
                   if(m.fixture?.__recovery)(m.authListeners??=[]).push(listener);
-                   queueMicrotask(()=>listener('INITIAL_SESSION',m.signedIn?{access_token:'ui-fixture-token',user:{id:'ui-fixture-user'}}:null));
+                   queueMicrotask(()=>listener('INITIAL_SESSION',m.signedIn?{access_token:'ui-fixture-token:'+(m.userId||'ui-fixture-user'),user:{id:m.userId||'ui-fixture-user'}}:null));
                   return {data:{subscription:{unsubscribe(){}}}};
                 },
                 async signOut(){m.signedIn=false;return {error:null}},
@@ -50,12 +50,17 @@ async function isolated(page,authenticated,displayCss=false,initialSnapshot=null
                 if(table!=='user_data')throw Error('unexpected table '+table);
                 return {select(){return this},eq(key,value){if(key==='tool')this.tool=value;return this},async maybeSingle(){return {data:m.fixture&&!m.fixture.__dashboard?{id:1,user_id:'ui-fixture-user',tool:this.tool,data:m.fixture,revision:1}:null,error:null}}};
               },
-              async rpc(name,args){
+              rpc(name,args){return {async setHeader(header,value){
+                if(!m.signedIn||header!=='Authorization'||value!=='Bearer ui-fixture-token:'+(m.userId||'ui-fixture-user'))throw Error('invalid authorization');
                 if(name!=='toolya_save_snapshot')throw Error('unexpected RPC '+name);
                 console.log('[mock rpc]',name,JSON.stringify(args).slice(0,220));
+                // Mirror the revision compare-and-swap contract of the isolated cloud RPC.
+                const current=m.cloudRevision??(m.fixture&&!m.fixture.__dashboard?1:null);
+                if(args.p_expected_revision!==current)return {data:null,error:{code:'40001',message:'fixture revision conflict'}};
                 m.writes.push(JSON.parse(JSON.stringify(args)));
-                return {data:[{data:args.p_data,revision:m.writes.length}],error:null};
-              }
+                m.cloudRevision=(current??0)+1;
+                return {data:[{data:args.p_data,revision:m.cloudRevision}],error:null};
+              }};}
             };
           }};
         `});
@@ -94,7 +99,7 @@ for(const item of tools){
     await expect(page.locator('#toolya-cloud-gate')).toHaveCount(0);
     await page.evaluate(()=>{
       window.__toolyaMock.writes.length=0;
-      window.supabaseClient.rpc=async()=>({data:null,error:{code:'40001',message:'mock conflict'}});
+      window.supabaseClient.rpc=()=>({async setHeader(header,value){if(header!=='Authorization'||value!=='Bearer ui-fixture-token:'+(window.__toolyaMock.userId||'ui-fixture-user'))throw Error('invalid authorization');return {data:null,error:{code:'40001',message:'mock conflict'}};}});
     });
     page.on('dialog',dialog=>{console.log('[UI dialog]',dialog.message());return dialog.dismiss();});
     if(item.tool==='autokosten-reifenwechsel'){
@@ -208,7 +213,7 @@ test('umzugskisten-inventar: cloud-confirmed location save and blocked failure',
   expect(result.input).toBe('');
   page.on('dialog',dialog=>dialog.dismiss());
   await page.evaluate(async()=>{
-    window.supabaseClient.rpc=async()=>({data:null,error:{code:'40001',message:'mock conflict'}});
+    window.supabaseClient.rpc=()=>({async setHeader(header,value){if(header!=='Authorization'||value!=='Bearer ui-fixture-token:'+(window.__toolyaMock.userId||'ui-fixture-user'))throw Error('invalid authorization');return {data:null,error:{code:'40001',message:'mock conflict'}};}});
     document.querySelector('#locName').value='Dachboden';
     await saveLocation();
   });
@@ -228,21 +233,39 @@ test('umzugskisten-inventar: box photo waits for confirmed cloud write',async({p
     document.querySelector('#boxLocationSelect').value='1';
     document.querySelector('#boxName').value='Fotokiste';
   });
+  const photo=await page.evaluate(async()=>{
+    const canvas=document.createElement('canvas');canvas.width=1400;canvas.height=700;
+    const ctx=canvas.getContext('2d');ctx.fillStyle='#113355';ctx.fillRect(0,0,1400,700);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
   await page.locator('#boxPhotoInput').setInputFiles({
-    name:'kiste.png',mimeType:'image/png',buffer:Buffer.from([137,80,78,71,13,10,26,10])
+    name:'kiste.png',mimeType:'image/png',buffer:Buffer.from(photo,'base64')
   });
   const result=await page.evaluate(async()=>{
-    const OriginalReader=window.FileReader;
-    window.FileReader=class {
-      readAsDataURL(){setTimeout(()=>{this.result='data:image/png;base64,MOCK';this.onload?.()},15)}
+    const decode=window.createImageBitmap;
+    let resume,entered;
+    const waiting=new Promise(resolve=>{entered=resolve;});
+    window.createImageBitmap=async(...args)=>{
+      entered();
+      await new Promise(resolve=>{resume=resolve;});
+      return decode(...args);
     };
-    try {await saveBox()} finally {window.FileReader=OriginalReader}
-    return {writes:window.__toolyaMock.writes.length,
-      photo:window.__toolyaMock.writes.at(-1)?.p_data?.boxes?.[0]?.photo,
-      cleared:document.querySelector('#boxName').value===''};
+    try{
+      const saving=saveBox();
+      await waiting;
+      const before=window.__toolyaMock.writes.length;
+      resume();
+      await saving;
+      const photo=window.__toolyaMock.writes.at(-1)?.p_data?.boxes?.[0]?.photo;
+      const image=new Image();image.src=photo;await image.decode();
+      return {before,writes:window.__toolyaMock.writes.length,photo,width:image.width,height:image.height,
+        cleared:document.querySelector('#boxName').value===''};
+    }finally{window.createImageBitmap=decode;}
   });
+  expect(result.before).toBe(1);
   expect(result.writes).toBe(2);
-  expect(result.photo).toBe('data:image/png;base64,MOCK');
+  expect(result.photo).toMatch(/^data:image\/jpeg;base64,/);
+  expect([result.width,result.height]).toEqual([1200,600]);
   expect(result.cleared).toBe(true);
 });
 
@@ -271,7 +294,7 @@ test('verliehene-gegenstaende: contact saved only after cloud confirmation',asyn
   }));
   expect(state).toMatchObject({writes:1,contact:'Anna',cleared:true});
   await page.evaluate(async()=>{
-    supabaseClient.rpc=async()=>({data:null,error:{code:'40001',message:'mock conflict'}});
+    supabaseClient.rpc=()=>({async setHeader(header,value){if(header!=='Authorization'||value!=='Bearer ui-fixture-token:'+(window.__toolyaMock.userId||'ui-fixture-user'))throw Error('invalid authorization');return {data:null,error:{code:'40001',message:'mock conflict'}};}});
     document.querySelector('#contactName').value='Nicht gespeichert';
     await saveContact();
   });
@@ -321,7 +344,7 @@ test('zaehlerstaende-erfassen: cloud confirmed tariff and blocked conflict',asyn
   }));
   expect(result).toMatchObject({writes:1,price:0.32});
   await page.evaluate(async()=>{
-    supabaseClient.rpc=async()=>({data:null,error:{code:'40001',message:'mock conflict'}});
+    supabaseClient.rpc=()=>({async setHeader(header,value){if(header!=='Authorization'||value!=='Bearer ui-fixture-token:'+(window.__toolyaMock.userId||'ui-fixture-user'))throw Error('invalid authorization');return {data:null,error:{code:'40001',message:'mock conflict'}};}});
     document.querySelector('#tariffStromPriceHT').value='0.44';
     await saveTarifs();
   });
@@ -364,7 +387,7 @@ test('pflanzenpflege-giessplan: confirmed save and cloud conflict',async({page})
   });
   expect(result).toMatchObject({saved:true,writes:1,plant:'Rose'});
   await page.evaluate(async()=>{
-    supabaseClient.rpc=async()=>({data:null,error:{code:'40001',message:'conflict'}});
+    supabaseClient.rpc=()=>({async setHeader(header,value){if(header!=='Authorization'||value!=='Bearer ui-fixture-token:'+(window.__toolyaMock.userId||'ui-fixture-user'))throw Error('invalid authorization');return {data:null,error:{code:'40001',message:'conflict'}};}});
     await saveData({...getData(),plants:[]});
   });
   await expect(page.locator('#toolya-cloud-gate')).toContainText('Toolya konnte die Speicherung nicht bestätigen');
@@ -375,11 +398,27 @@ test('pflanzenpflege-giessplan: plant photo awaits compression before cloud writ
   await page.goto(origin+'/tools/plants/index.html');
   await expect.poll(()=>page.evaluate(()=>plantsCloudReady&&!!plantsCloudController?.ready)).toBe(true);
   await page.locator('#plantPhotoInput').setInputFiles({name:'plant.png',mimeType:'image/png',buffer:Buffer.from([137,80,78,71,13,10,26,10])});
-  const result=await page.evaluate(async()=>{
-    compressImage=(file,callback)=>setTimeout(()=>callback('data:mock/'+file.name),15);
+  await page.evaluate(()=>{
     document.querySelector('#plantName').value='Rose';
     document.querySelector('#plantLastWatered').value='2026-11-15';
     document.querySelector('#plantInterval').value='7';
+    compressImage=()=>{throw Error('Synthetic image processing failure');};
+  });
+  for(const [lang,message] of [
+    ['de','Pflanzenfoto konnte nicht verarbeitet werden. Nichts gespeichert.'],
+    ['en','The plant photo could not be processed. Nothing was saved.'],
+    ['de','Pflanzenfoto konnte nicht verarbeitet werden. Nichts gespeichert.']
+  ]){
+    await page.locator('[data-tool-locale="'+lang+'"]').click();
+    await page.evaluate(()=>savePlant());
+    const notice=page.getByRole('alertdialog',{name:'Toolya'});
+    await expect(notice.locator('#hl-alert-message')).toHaveText(message);
+    await notice.getByRole('button',{name:'OK'}).click();
+    await expect(page.locator('#plantName')).toHaveValue('Rose');
+    expect(await page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(0);
+  }
+  const result=await page.evaluate(async()=>{
+    compressImage=(file,callback)=>setTimeout(()=>callback('data:mock/'+file.name),15);
     await savePlant();
     return {writes:window.__toolyaMock.writes.length,photo:window.__toolyaMock.writes[0]?.p_data?.plants?.[0]?.photo};
   });
@@ -405,7 +444,7 @@ test('parkplatz-merker-parkschein-timer: confirmed parking save and blocked conf
   });
   expect(result).toMatchObject({saved:true,writes:1,desc:'Bahnhof'});
   await page.evaluate(async()=>{
-    supabaseClient.rpc=async()=>({data:null,error:{code:'40001',message:'conflict'}});
+    supabaseClient.rpc=()=>({async setHeader(header,value){if(header!=='Authorization'||value!=='Bearer ui-fixture-token:'+(window.__toolyaMock.userId||'ui-fixture-user'))throw Error('invalid authorization');return {data:null,error:{code:'40001',message:'conflict'}};}});
     await saveData({sessions:[]});
   });
   await expect(page.locator('#toolya-cloud-gate')).toContainText('Toolya konnte die Speicherung nicht bestätigen');
@@ -445,7 +484,7 @@ test('haustier-gesundheitspass: confirmed save and blocked conflict',async({page
   });
   expect(result).toMatchObject({saved:true,writes:1,name:'Milo'});
   await page.evaluate(async()=>{
-    supabaseClient.rpc=async()=>({data:null,error:{code:'40001',message:'conflict'}});
+    supabaseClient.rpc=()=>({async setHeader(header,value){if(header!=='Authorization'||value!=='Bearer ui-fixture-token:'+(window.__toolyaMock.userId||'ui-fixture-user'))throw Error('invalid authorization');return {data:null,error:{code:'40001',message:'conflict'}};}});
     await saveData({pets:[],events:[],meds:[]});
   });
   await expect(page.locator('#toolya-cloud-gate')).toContainText('Toolya konnte die Speicherung nicht bestätigen');
@@ -484,7 +523,7 @@ test('backform-umrechner: cloud recipe save and conflict lock',async({page})=>{
   });
   expect(result).toMatchObject({saved:true,writes:1,name:'Kuchen'});
   await page.evaluate(async()=>{
-    supabaseClient.rpc=async()=>({data:null,error:{code:'40001',message:'conflict'}});
+    supabaseClient.rpc=()=>({async setHeader(header,value){if(header!=='Authorization'||value!=='Bearer ui-fixture-token:'+(window.__toolyaMock.userId||'ui-fixture-user'))throw Error('invalid authorization');return {data:null,error:{code:'40001',message:'conflict'}};}});
     await persistRecipes([]);
   });
   await expect(page.locator('#toolya-cloud-gate')).toContainText('Toolya konnte die Speicherung nicht bestätigen');
@@ -516,12 +555,12 @@ async function isolatedWishlist(page,authenticated,profiles=[],detailError=false
      onAuthStateChange(listener){queueMicrotask(()=>listener('INITIAL_SESSION',m.user?{access_token:'wishlist-fixture-token',user:m.user}:null));return {data:{subscription:{unsubscribe(){}}}}},
      async signOut(){m.user=null;return {error:null}}
     },
-    rpc(name){if(name==='search_wishlist_directory'&&m.searchError)return Promise.resolve({data:null,error:{message:'Isolated unavailable'}});if(name==='search_wishlist_directory'&&m.empty)return Promise.resolve({data:[],error:null});return Promise.resolve({data:['search_wishlist_profiles','search_wishlist_directory'].includes(name)?${JSON.stringify(profiles)}:(name==='wishlist_directory_filters'?{countries:[],occasions:[],interests:[]}:[]),error:null})},
+    rpc(name){if(name==='get_wishlist_public_profile')return Promise.resolve(m.detailError?{data:null,error:{message:'Synthetic detail outage'}}:{data:${JSON.stringify(profiles[0]||null)},error:null});if(name==='search_wishlist_directory'&&m.searchError)return Promise.resolve({data:null,error:{message:'Isolated unavailable'}});if(name==='search_wishlist_directory'&&m.empty)return Promise.resolve({data:[],error:null});return Promise.resolve({data:['search_wishlist_profiles','search_wishlist_directory'].includes(name)?${JSON.stringify(profiles)}:(name==='wishlist_directory_filters'?{countries:[],occasions:[],interests:[]}:[]),error:null})},
     from(table){return {
-     select(){return this},eq(){return this},order(){return this},limit(){return Promise.resolve({data:table==='wishlist_directory'?${JSON.stringify(profiles)}:[],error:null})},
+     select(){return this},eq(){return this},order(){return this},then(resolve){return Promise.resolve({data:[],error:null}).then(resolve)},limit(){return Promise.resolve({data:table==='wishlist_directory'?${JSON.stringify(profiles)}:[],error:null})},
      async maybeSingle(){if(table==='wishlist_directory'&&m.detailError)return {data:null,error:{message:'Synthetic detail outage'}};return {data:table==='wishlist_directory'?${JSON.stringify(profiles[0]||null)}:null,error:null}},
      upsert(payload){m.writes.push({table,payload});return {select(){return this},async single(){return {data:{user_id:'owner'},error:null}}}},
-     insert(payload){m.writes.push({table,payload});return {select(){return this},async single(){return {data:{id:'new-id'},error:null}}}}
+     insert(payload){m.writes.push({table,payload});return {select(){return this},async single(){return {data:{id:'11111111-1111-4111-8111-111111111111',...payload},error:null}}}}
     }},
     functions:{async invoke(){return {data:{status:'failed'},error:null}}}
    }}};
@@ -532,7 +571,7 @@ async function isolatedWishlist(page,authenticated,profiles=[],detailError=false
 test('wishlist: public discovery works without authentication and no private writes',async({page})=>{
  await isolatedWishlist(page,false);
  await page.goto(origin+'/tools/wishes/public.html');
- await expect(page.locator('#profileStatus')).toHaveText('');
+ await expect(page.locator('#profile a[href*="wishes=add"]')).toBeVisible();
  expect(await page.evaluate(()=>window.__wishlistMock.writes.length)).toBe(0);
 });
 test('wishlist: published profiles can be paused and scrolled on mobile',async({page})=>{
@@ -575,56 +614,32 @@ test('wishlist: public profile retry distinguishes connection failure from an un
 });
 test('wishlist: account switch blocks profile write before network mutation',async({page})=>{
  await isolatedWishlist(page,true);
- await page.goto(origin+'/tools/wishes/public.html');
- await expect(page.locator('#profileForm')).toBeVisible();
- await page.locator('#firstName').fill('Anna');
- await page.locator('#lastName').fill('Muster');
- await page.locator('#country').fill('Deutschland');
- await page.locator('#listFields [name=name]').fill('Meine Wünsche');
- await page.locator('#amazonUrl').fill('https://www.amazon.de/hz/wishlist/ls/ABC123');
+ await page.goto(origin+'/dashboard/?wishes=add#wish-profiles');
+ const panel=page.locator('#wish-profiles');
+ await panel.locator('[name=first]').fill('Anna');
+ await panel.locator('[name=last]').fill('Muster');
+ await panel.locator('[name=country]').fill('Deutschland');
  await page.evaluate(()=>{window.__wishlistMock.user={id:'other',email:'other@example.invalid'}});
- await page.locator('#saveProfile').click();
- await expect(page.locator('#profileStatus')).toContainText('Konto gewechselt');
+ await panel.getByRole('button',{name:'Speichern',exact:true}).click();
+ await expect(panel.getByRole('status')).toContainText('Konto gewechselt');
  expect(await page.evaluate(()=>window.__wishlistMock.writes.length)).toBe(0);
 });
-test('wishlist: verified profile write uses cloud and no localStorage',async({page})=>{
+test('wishlist: verified profile is saved independently before the list form',async({page})=>{
  await isolatedWishlist(page,true);
- await page.goto(origin+'/tools/wishes/public.html');
- await expect(page.locator('#profileForm')).toBeVisible();
- await page.locator('#firstName').fill('Anna');
- await page.locator('#lastName').fill('Muster');
- await page.locator('#country').fill('Deutschland');
- await page.locator('#listFields [name=name]').fill('Meine Wünsche');
- await page.locator('#amazonUrl').fill('https://www.amazon.de/hz/wishlist/ls/ABC123');
- await page.locator('#saveProfile').click();
- await expect(page.locator('#profileStatus')).toContainText('Gespeichert');
- const result=await page.evaluate(()=>({writes:window.__wishlistMock.writes,keys:Object.keys(localStorage)}));
- expect(result.writes).toHaveLength(1);
- expect(result.writes[0].table).toBe('wishlist_public_profiles');
- expect(result.keys).toEqual([]);
+ await page.goto(origin+'/dashboard/?wishes=add#wish-profiles');
+ const panel=page.locator('#wish-profiles');
+ await expect(panel.getByRole('heading',{name:'Profil anlegen'})).toBeVisible();
+ await panel.locator('[name=first]').fill('Anna');
+ await panel.locator('[name=last]').fill('Muster');
+ await panel.locator('[name=country]').fill('Deutschland');
+ await panel.getByRole('button',{name:'Speichern',exact:true}).click();
+ await expect(panel.getByRole('heading',{name:'Amazon-Wunschliste hinzufügen'})).toBeVisible();
+ await expect(panel.getByRole('status')).toContainText('Gespeichert');
+ const result=await page.evaluate(()=>window.__wishlistMock.writes);
+ expect(result).toHaveLength(1);
+ expect(result[0].table).toBe('wishlist_directory_profiles');
+ expect(result[0].payload).not.toHaveProperty('lists');
 });
-
-
-test('wishlist: public preview, five named lists and affiliate attribution',async({page})=>{
- await isolatedWishlist(page,true);
- await page.goto(origin+'/tools/wishes/public.html');
- await expect(page.locator('#profileForm')).toBeVisible();
- await expect(page.locator('#profile .public-notice')).toContainText('Alle Angaben sind öffentlich sichtbar');
- await page.locator('#firstName').fill('Anna');
- await page.locator('#lastName').fill('Muster');
- await page.locator('#country').fill('Schweiz');
- await page.locator('#listFields [name=name]').fill('Meine Wünsche');
- await page.locator('#amazonUrl').fill('https://www.amazon.de/hz/wishlist/ls/ABC123?tag=other-21');
- await page.locator('#previewProfile').click();
- await expect(page.locator('#previewDialog')).toBeVisible();
- await expect(page.locator('#previewContent a')).toHaveAttribute('href','https://www.amazon.de/hz/wishlist/ls/ABC123?tag=duhrrom-21');
- expect(await page.evaluate(()=>window.__wishlistMock.writes.length)).toBe(0);
- await page.locator('#closePreview').click();
- for(let n=0;n<4;n++)await page.locator('#addList').click();
- await expect(page.locator('#listFields fieldset')).toHaveCount(5);
- await expect(page.locator('#addList')).toBeDisabled();
-});
-
 
 async function isolatedEstate(page,authenticated){
  await page.route('**/*',async route=>{
@@ -1326,24 +1341,6 @@ for(const kind of ['housemates','baking']){
  });
 }
 
-test('wishlist: removing and adding lists keeps numbers and the first URL unique',async({page})=>{
- await isolatedWishlist(page,true);await page.goto(origin+'/tools/wishes/public.html');
- await expect(page.locator('#profileForm')).toBeVisible();
- for(let n=0;n<4;n++)await page.locator('#addList').click();
- await expect(page.locator('#listFields fieldset').last().locator('[name=name]')).toBeFocused();
- await page.locator('#listFields fieldset').nth(1).getByRole('button',{name:'Diese Liste entfernen',exact:true}).click();
- await expect(page.locator('#listFields fieldset').nth(1).locator('[name=name]')).toBeFocused();
- await page.locator('#addList').click();
- await expect(page.locator('#listFields legend')).toHaveText(['Wunschliste 1','Wunschliste 2','Wunschliste 3','Wunschliste 4','Wunschliste 5']);
- await page.locator('#listFields fieldset').first().getByRole('button',{name:'Diese Liste entfernen',exact:true}).click();
- await expect(page.locator('#amazonUrl')).toHaveCount(1);
- await expect(page.locator('#listFields fieldset').first().locator('[name=url]')).toHaveAttribute('id','amazonUrl');
- for(let n=0;n<3;n++)await page.locator('#listFields fieldset').last().getByRole('button',{name:'Diese Liste entfernen',exact:true}).click();
- await page.locator('#listFields fieldset').first().getByRole('button',{name:'Diese Liste entfernen',exact:true}).click();
- await expect(page.locator('#listFields fieldset')).toHaveCount(1);
- await expect(page.locator('#profileStatus')).toContainText('mindestens eine');
- expect(await page.evaluate(()=>window.__wishlistMock.writes.length)).toBe(0);
-});
 // Read-only account layout acceptance; no credential submission or production access.
 for(const kind of ["car","budget","moving","loans","meters","plants","parking","pet-health","housemates","baking"]){
  test(kind+': account actions are consistent and usable at three widths',async({page},testInfo)=>{
@@ -1371,11 +1368,11 @@ for(const kind of ["car","budget","moving","loans","meters","plants","parking","
  });
 }
 
-test('wishlist: public cards and five-list form remain usable at three widths',async({page},testInfo)=>{
+test('wishlist: public cards and navigation remain usable at three widths',async({page},testInfo)=>{
  const profile={user_id:'11111111-1111-4111-8111-111111111111',display_name:'Isoliertes Wunschprofil mit langem Anzeigenamen',country:'Schweiz',city:'Isolierter Ort',bio:'Synthetische Prüfansicht für Bücher, Garten und gemeinsame Geschenkideen.',interests:['Bücher','Garten'],lists:[{name:'Geburtstagswünsche',url:'https://www.amazon.de/hz/wishlist/ls/ABC123',occasion:'Geburtstag'}]};
  await isolatedWishlist(page,true,[profile]);await page.emulateMedia({reducedMotion:'reduce'});
  await page.goto(origin+'/tools/wishes/public.html');
- await expect(page.locator('#profileForm')).toBeVisible();await page.locator('#search').fill('Isoliertes');await expect(page.locator('#results .profile-card')).toHaveCount(1);
+ await expect(page.locator('#profile a[href*="wishes=add"]')).toBeVisible();await page.locator('#search').fill('Isoliertes');await expect(page.locator('#results .profile-card')).toHaveCount(1);
  await page.locator('.toolya-signature-footer').waitFor();await page.getByRole('button',{name:'Ablehnen',exact:true}).click();
  const navigation=page.getByRole('navigation',{name:'Wunschlisten',exact:true});
  const discoverLink=navigation.locator('a[href="#discover"]');
@@ -1397,42 +1394,19 @@ test('wishlist: public cards and five-list form remain usable at three widths',a
  await expect(page).toHaveURL(/#profile$/);
  await discoverLink.click();
  await expect(page).toHaveURL(/#discover$/);
- await page.getByRole('radio',{name:'Organisation'}).check();
- await page.locator('#organizationName').fill(profile.display_name);await page.locator('#country').fill(profile.country);
- for(let i=0;i<4;i++)await page.locator('#addList').click();
- for(const [i,fs]of (await page.locator('#listFields fieldset').all()).entries()){
-  await fs.locator('[name=name]').fill('Isolierte Wunschliste '+(i+1));await fs.locator('[name=url]').fill('https://www.amazon.de/hz/wishlist/ls/ABC'+i);
- }
  for(const width of [320,768,1440]){
   await page.setViewportSize({width,height:1000});
   if(width<=600)expect(await page.locator('#results .profile-identity').evaluate(e=>{
    const hero=e.closest('.profile-hero'),style=getComputedStyle(hero);
    return e.getBoundingClientRect().width>=hero.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-1;
   })).toBe(true);
-  for(const [name,selector]of [['card','#results'],['form','#profileForm'],['actions','#profileForm .actions']]){
+  for(const [name,selector]of [['card','#results'],['actions','#profile .actions']]){
    const panel=page.locator(selector);await panel.evaluate(e=>e.scrollIntoView({block:'start'}));
    expect(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
    await page.screenshot({path:testInfo.outputPath('wishlist-'+name+'-'+width+'.png')});await reviewImage(page,'wishlist-'+name+'-'+width);
   }
  }
- await page.locator('#previewProfile').press('Enter');
- await expect(page.getByRole('dialog',{name:'Profilvorschau',exact:true})).toBeVisible();
- await expect(page.locator('#closePreview')).toBeFocused();
- await expect(page.locator('#previewContent .list-links a')).toHaveCount(5);
- for(const a of await page.locator('#previewContent .list-links a').all())expect(new URL(await a.getAttribute('href')).searchParams.get('tag')).toBe('duhrrom-21');
- for(const width of [320,768,1440]){
-  await page.setViewportSize({width,height:1000});const dialog=page.locator('#previewDialog');
-  expect(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
-  expect(await dialog.evaluate(e=>e.getBoundingClientRect().height<=innerHeight*.91)).toBe(true);
-  await dialog.evaluate(e=>e.scrollTop=0);await page.screenshot({path:testInfo.outputPath('wishlist-preview-'+width+'.png')});
-  await dialog.evaluate(e=>e.scrollTop=e.scrollHeight);await page.screenshot({path:testInfo.outputPath('wishlist-preview-bottom-'+width+'.png')});
- }
- await page.keyboard.press('Escape');
- await expect(page.locator('#previewDialog')).toBeHidden();
- await expect(page.locator('#previewProfile')).toBeFocused();
- await page.locator('#amazonUrl').fill('https://example.invalid/not-amazon');await page.locator('#previewProfile').click();
- await expect(page.locator('#profileStatus')).toContainText('gültige Amazon-Wunschlisten');await expect(page.locator('#previewDialog')).toBeHidden();
  expect(await page.evaluate(()=>window.__wishlistMock.writes.length)).toBe(0);
 });
 
@@ -1490,6 +1464,32 @@ test('dashboard: shared actions, task rows and account dialog at three widths',a
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  }
  expect(await page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(0);expect(errors).toEqual([]);
+});
+
+test('dashboard sign-in button follows the selected language during and after an auth failure',async({page})=>{
+ await isolated(page,false);
+ await page.goto(origin+'/dashboard/?lang=en');
+ await expect(page.locator('html')).toHaveAttribute('lang','en');
+ await page.getByRole('button',{name:'Reject',exact:true}).click();
+ await page.locator('#settingsBtn').click();
+ await page.locator('#loginEmail').fill('fixture@example.invalid');
+ await page.locator('#loginPassword').fill('synthetic-password');
+ await page.evaluate(()=>{
+  window.toolyaDashboardAuthClient.auth.signInWithPassword=()=>new Promise(resolve=>{
+   window.__toolyaMock.finishSignIn=()=>resolve({error:{code:'invalid_credentials'}});
+  });
+ });
+ const submit=page.locator('#loginSubmit');
+ await expect(submit).toHaveText('🔑 Sign in');
+ await submit.click();
+ await expect(submit).toHaveText('Signing in…');
+ await expect(submit).toBeDisabled();
+ await page.evaluate(()=>window.__toolyaMock.finishSignIn());
+ await expect(submit).toHaveText('🔑 Sign in');
+ await expect(submit).toBeEnabled();
+ await expect(page.locator('#loginMessage')).toHaveText('The email address or password is incorrect.');
+ await expect(page.locator('#loginPassword')).toHaveValue('');
+ expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
 });
 
 test('dashboard recovery keeps English and restores manual sign-out after an auth failure',async({page})=>{
@@ -1683,7 +1683,7 @@ for(const routeName of ['assistant','bookmarks','cockpit','collection','dashboar
 
 // Public detail, empty/error/recovery states; every backend request is intercepted.
 test('wishlist: public detail and search states stay usable without writes',async({page},testInfo)=>{
- const profile={user_id:'22222222-2222-4222-8222-222222222222',display_name:'Isoliertes öffentliches Wunschprofil mit langem Namen',country:'Schweiz',city:'Prüfort',bio:'Nur synthetische Browseransicht.',interests:['Bücher'],lists:[{name:'Isolierte Bücherwünsche',url:'https://www.amazon.de/hz/wishlist/ls/ABC123'}]};
+ const profile={user_id:'22222222-2222-4222-8222-222222222222',display_name:'Isoliertes öffentliches Wunschprofil mit langem Namen',country:'Schweiz',city:'Prüfort',bio:'Nur synthetische Browseransicht.',interests:['Bücher'],lists:[{id:'22222222-2222-4222-8222-222222222223',name:'Isolierte Bücherwünsche',url:'https://www.amazon.de/hz/wishlist/ls/ABC123'}]};
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await isolatedWishlist(page,false,[profile]);await page.emulateMedia({reducedMotion:'reduce'});
  await page.goto(origin+'/tools/wishes/public.html?profile='+profile.user_id);await expect(page.locator('#profileDetail .profile-card')).toHaveCount(1);
  await page.locator('.toolya-signature-footer').waitFor();if(await page.locator('#toolya-consent-panel').isVisible())await page.getByRole('button',{name:'Ablehnen',exact:true}).click();
@@ -1748,6 +1748,20 @@ test('moving boxes guide prints the sample QR label without the instructions', a
   expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
   expect(pdf.toString('latin1')).toMatch(/%%EOF\s*$/);
   await testInfo.attach('moving-sample-qr-print-a4',{body:pdf,contentType:'application/pdf'});
+});
+
+test('English moving boxes guide prints the sample and ships its localized CSV template',async({page})=>{
+ await isolated(page,false);
+ await page.goto('/en/moving-boxes/');
+ const section=page.locator('#sample-label');
+ await expect(section.getByRole('link',{name:'Download the box list template (CSV)'})).toHaveAttribute('href','./box-list.csv');
+ const image=section.getByRole('img',{name:'QR code for this public sample label'});
+ await expect(image).toHaveJSProperty('naturalWidth',328);
+ await page.emulateMedia({media:'print'});
+ await expect(section.getByRole('heading')).toBeHidden();
+ await expect(image).toBeVisible();
+ const pdf=await page.pdf({format:'A4'});
+ expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
 });
 
 for (const path of ['/backform-rechner/', '/toolya-dashboard/', '/amazon-wunschliste-veroeffentlichen/']) {
@@ -2386,9 +2400,12 @@ test('i18n Sprint A moving: malformed backup is rejected in isolated Chromium be
  await dialog.getByRole('button',{name:'OK'}).click();
  await expect(input).toHaveValue('');
  expect(await page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(0);
+ await input.setInputFiles({name:'invalid-backup.json',mimeType:'application/json',buffer:Buffer.from('not json')});
+ await expect(dialog.locator('#hl-alert-message')).toHaveText('Backup file could not be read.');
+ await dialog.getByRole('button',{name:'OK'}).click();
  await page.locator('[data-tool-locale="de"]').click();
  await input.setInputFiles({name:'invalid-backup.json',mimeType:'application/json',buffer:Buffer.from('not json')});
- await expect(dialog.locator('#hl-alert-message')).toHaveText('Fehler beim Lesen der Datei.');
+ await expect(dialog.locator('#hl-alert-message')).toHaveText('Backup-Datei konnte nicht gelesen werden.');
  await dialog.getByRole('button',{name:'OK'}).click();
  expect(await page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(0);
  expect(errors).toEqual([]);
@@ -2448,7 +2465,7 @@ test('i18n Sprint A moving: exported synthetic JSON matches stored snapshot byte
   const downloadPromise=page.waitForEvent('download');
   await page.evaluate(()=>exportBackup());
   const download=await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/^homebox-backup-\d{4}-\d{2}-\d{2}\.json$/);
+  expect(download.suggestedFilename()).toMatch(lang==='en'?/^toolya-moving-boxes-backup-\d{4}-\d{2}-\d{2}\.json$/:/^toolya-umzugskisten-sicherung-\d{4}-\d{2}-\d{2}\.json$/);
   const parts=[];for await(const chunk of await download.createReadStream())parts.push(chunk);
   const payload=JSON.parse(Buffer.concat(parts).toString('utf8'));
   expect(payload).toEqual(fixture);
@@ -2474,11 +2491,11 @@ test('i18n Sprint A moving: confirmed restore writes synthetic cloud snapshot on
  // compare-and-swap response contract (next revision must be 2).
  await page.evaluate(()=>{
   const base=window.supabaseClient.rpc.bind(window.supabaseClient);
-  window.supabaseClient.rpc=async(name,args)=>{
-   const result=await base(name,args);
+  window.supabaseClient.rpc=(name,args)=>({async setHeader(...header){
+   const result=await base(name,args).setHeader(...header);
    if(result.data?.[0]) result.data[0].revision=(args.p_expected_revision??0)+1;
    return result;
-  };
+  }});
  });
  const snapshot={locations:[{id:911,name:'Synthetic pantry',icon:'📍'}],boxes:[{id:912,locId:911,name:'Synthetic box',desc:'Only mocked',tag:'Standard',value:5,subItems:[]}]};
  const file=page.locator('input[type="file"][onchange="importBackup(event)"]');
@@ -2567,7 +2584,7 @@ test('i18n Sprint A moving: QR label export text and deep links stay stable acro
   window.QRCode=class{constructor(node,opts){window.__qrPdfSpy.urls.push(opts.text);const img=document.createElement('img');img.src='data:image/png;base64,iVBORw0KGgo=';node.append(img)}};
   window.jspdf={jsPDF:class{
    setFont(){return this}setFontSize(){return this}setDrawColor(){return this}
-   roundedRect(){return this}addPage(){return this}
+   rect(){return this}splitTextToSize(value){return [String(value)]}addPage(){return this}
    text(v){window.__qrPdfSpy.texts.push(String(v));return this}
    addImage(v){window.__qrPdfSpy.images.push(v);return this}
    save(v){window.__qrPdfSpy.files.push(v)}
@@ -2576,6 +2593,12 @@ test('i18n Sprint A moving: QR label export text and deep links stay stable acro
  for(const lang of ['en','de']){
   await page.locator('[data-tool-locale="'+lang+'"]').click();
   await page.evaluate(()=>{window.__qrPdfSpy.texts=[];window.__qrPdfSpy.images=[];window.__qrPdfSpy.urls=[];return exportQrLabelsPDF()});
+  const print=page.locator('#movingPrintDialog');
+  await expect(print.locator('#movingPrintPrivate')).not.toBeChecked();
+  await print.locator('#movingPrintPrivate').check();
+  await print.locator('#movingPrintSave').click();
+  await expect.poll(()=>page.evaluate(()=>window.__qrPdfSpy.files.length)).toBe(lang==='en'?1:2);
+  await print.locator('form button').click();
   const v=await page.evaluate(()=>({spy:window.__qrPdfSpy,snapshot:getData(),writes:window.__toolyaMock.writes.length}));
   expect(v.writes).toBe(0);
   expect(v.snapshot).toEqual(fixture);
@@ -2587,11 +2610,11 @@ test('i18n Sprint A moving: QR label export text and deep links stay stable acro
   if(lang==='en'){
    expect(v.spy.files.at(-1)).toBe('moving-box-qr-labels.pdf');
    expect(v.spy.texts.join(' ')).toContain('Fragile');
-   expect(v.spy.texts.join(' ')).toContain('Location');
+   expect(v.spy.texts.join(' ')).toContain('Destination room');
   }else{
    expect(v.spy.files.at(-1)).toBe('kisten-qr-etiketten.pdf');
    expect(v.spy.texts.join(' ')).toContain('Zerbrechlich');
-   expect(v.spy.texts.join(' ')).toContain('Ort');
+   expect(v.spy.texts.join(' ')).toContain('Zielraum');
   }
  }
 });
@@ -2604,6 +2627,7 @@ test('i18n Sprint A moving: missing QR library reports localized failure and doe
  for(const [lang,message] of [['en','The QR code could not be loaded. Please try again.'],['de','Der QR-Code konnte nicht geladen werden. Bitte versuche es erneut.']]){
   await page.locator('[data-tool-locale="'+lang+'"]').click();
   await page.evaluate(()=>{window.__movingQrExportForTest=exportQrLabelsPDF();});
+  await page.locator('#movingPrintSave').click();
   const dialog=page.getByRole('alertdialog',{name:'Toolya'});
   await expect(dialog.locator('#hl-alert-message')).toHaveText(message);
   await expect(dialog.getByRole('button',{name:'OK'})).toBeFocused();
@@ -2958,7 +2982,8 @@ test('i18n runtime: home login and registration validation in both public locale
  }
 });
 
-test('i18n runtime: duplicate budget transaction cancellation preserves synthetic snapshot in both locales',async({page})=>{
+test('i18n runtime catalogue: budget duplicate transaction cancellation preserves synthetic snapshot in both locales',async({page},testInfo)=>{
+ testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'saveReceiptInternal',kind:'confirm',line:1294,de:'Eine Buchung mit gleichem Datum, Titel, Betrag und Typ existiert bereits.\n\nTrotzdem erneut speichern?',en:'A transaction with the same date, title, amount and type already exists.\n\nSave another copy anyway?'})});
  await isolated(page,true);
  await page.goto(origin+'/tools/budget/index.html?lang=de');
  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
@@ -3016,7 +3041,7 @@ test('i18n runtime: isolated lists dashboard selection counters and private note
  await page.goto(origin+'/tools/wishes/__lists-fixture.html?lang=de');
  await page.evaluate(async ids=>{
   const root=document.createElement('section');root.id='listsDashboard';document.body.append(root);
-  const selects={listWishPriority:['all'],listWishCategory:['all'],listWishMarker:['all'],listWishAssignment:['assigned','global-unassigned','all'],listWishSort:['newest'],listsView:['active','all'],listsSort:['favorites'],listVisibility:['private'],editListVisibility:['private'],listTemplate:['custom'],wishListSelect:[''],bulkMoveTarget:[''],listQuickSwitch:[''],wishDetailCategory:[''],wishDetailSelect:[''],listIcon:['🎁'],editListIcon:['🎁'],listColor:['#123456'],editListColor:['#123456']};
+  const selects={listWishPriority:['all'],listWishCategory:['all'],listWishMarker:['all'],listWishAssignment:['assigned','global-unassigned','all'],listWishSort:['newest'],listsView:['active','all'],listsSort:['favorites'],listVisibility:['private'],editListVisibility:['private','public'],listTemplate:['custom'],wishListSelect:[''],bulkMoveTarget:[''],listQuickSwitch:[''],wishDetailCategory:[''],wishDetailSelect:[''],listIcon:['🎁'],editListIcon:['🎁'],listColor:['#123456'],editListColor:['#123456']};
   const fields=new Set(['listWishSearch','listsSearch','listTitle','listDescription','editListTitle','editListDescription','editListCoverUrl','editListId','url']);
   const containers=new Set(['listWishCards','listsContent','homeRecentContent','homeFavoritesContent','bulkHistoryList','bulkResultContext','bulkConfirmSample','wishDetailLists','bulkProgressDetails','listItemsFeedback','bulkProgressPanel','bulkResultPanel','homeProgress','editor']);
   for(const id of ids){
@@ -3028,6 +3053,8 @@ test('i18n runtime: isolated lists dashboard selection counters and private note
    if(id==='editListForm'||id==='bulkResultPanel')el.hidden=true;
    root.append(el);
   }
+  const editForm=document.getElementById('editListForm');
+  for(const id of ['editListId','editListTitle','editListDescription','editListCoverUrl','editListIcon','editListColor','editListVisibility','editListFeedback','cancelListEdit','saveListChanges'])editForm.append(document.getElementById(id));
   // Fixed application-owned controls, not private wish content.
   for(const id of ['wishSelectAssigned','wishSelectUnassigned','listsStatus'])document.getElementById(id).setAttribute('data-wish-copy','');
   const user={id:'isolated-owner'},list={id:'fixture-list',title:'Private Löschen',description:'Private Notiz',icon:'🎁',color:'#123456',visibility:'private',archived:false,created_at:'2026-01-01T00:00:00Z'};
@@ -3053,6 +3080,21 @@ test('i18n runtime: isolated lists dashboard selection counters and private note
   expect(await page.evaluate(()=>JSON.stringify(window.__listFixture.tables))).toBe(before);
   expect(await page.evaluate(()=>window.__listFixture.writes.length)).toBe(0);
  }
+ // Exercise the real edit handler with a private collection and cancel public disclosure.
+ await page.locator('#listsContent button').filter({hasText:/^Gestalten$/}).first().click();
+ await expect(page.locator('#editListForm')).toHaveJSProperty('hidden',false);
+ await expect(page.locator('#editListId')).toHaveValue('fixture-list');
+ for(const lang of ['de','en','de']){
+  await page.locator('[data-wishes-locale="'+lang+'"]').click();
+  await page.locator('#editListVisibility').selectOption('public');
+  const pending=page.waitForEvent('dialog');
+  const action=page.locator('#editListForm').evaluate(form=>form.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true})));
+  const dialog=await pending;const actual=dialog.message();await dialog.dismiss();await action;
+  expect(actual).toBe(lang==='en'?'Make this collection public? Anyone with the link can see its title, description and all assigned wishes, including notes.':'Sammlung öffentlich freigeben? Jeder mit dem Link kann Titel, Beschreibung und alle zugeordneten Wünsche einschließlich Notizen sehen.');
+  expect(await page.evaluate(()=>JSON.stringify(window.__listFixture.tables))).toBe(before);
+  expect(await page.evaluate(()=>window.__listFixture.writes)).toEqual([]);
+ }
+
 });
 
 test('i18n runtime: gift dashboard template overwrite cancellation preserves private slot label and preferences',async({page})=>{
@@ -3064,7 +3106,7 @@ test('i18n runtime: gift dashboard template overwrite cancellation preserves pri
   const selectOptions={homeTaskSort:['urgency','priority','due_date'],homeOccasionSort:['soonest','title'],homeLayoutSlot:['compact','daily','overview']};
   const checks=new Set(['homeShowMetrics','homeShowTasks','homeShowOccasions','homeShowProgress']);
   for(const id of ids){
-   const tag=Object.hasOwn(selectOptions,id)?'select':checks.has(id)||id==='homeBackupFile'||id==='homeCheckpointViewName'?'input':id==='homeGiftSettingsForm'?'form':id==='homeGiftProgress'?'progress':/Save$|^homeSaveLayout$|Undo$|ConfirmPreview$|RestoreDefaults$/.test(id)?'button':'div';
+   const tag=Object.hasOwn(selectOptions,id)?'select':checks.has(id)||id==='homeBackupFile'||id==='homeCheckpointViewName'?'input':id==='homeGiftSettingsForm'?'form':id==='homeGiftProgress'?'progress':/Save$|^homeSaveLayout$|Undo$|ConfirmPreview$|RestoreDefaults$|^homeBackup(?:Export|Preview|Apply|Cancel)$/.test(id)?'button':'div';
    const el=document.createElement(tag);el.id=id;
    if(tag==='button'){el.type='button';el.textContent=id}
    if(checks.has(id))el.type='checkbox';
@@ -3168,8 +3210,9 @@ test('i18n runtime: home backup password and wrong file type validation in DE an
 
 test('i18n runtime: cookie settings follow tool language without changing denied consent',async({page})=>{
  const outbound=await isolated(page,true);
- const key='toolya.analytics.consent.v1';
- await page.addInitScript(key=>localStorage.setItem(key,'no'),key);
+ const key='toolya.analytics.consent.v2';
+ // Legacy refusal must migrate, without enabling either analytics service.
+ await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
  await page.goto(origin+'/tools/car/index.html');
  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
  const link=page.locator('#toolya-consent-settings'),panel=page.locator('#toolya-consent-panel');
@@ -3192,7 +3235,7 @@ test('i18n runtime: cookie settings follow tool language without changing denied
   await expect(panel).toBeHidden();
   expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe('no');
  }
- expect(outbound.filter(url=>/googletagmanager|google-analytics|analytics\.google/.test(url))).toEqual([]);
+ expect(outbound.filter(url=>/googletagmanager|google-analytics|analytics\.google|metricool\.com/.test(url))).toEqual([]);
  expect(await page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(0);
 });
 
@@ -3226,11 +3269,23 @@ test('i18n runtime: homepage backup rejects invalid format and decryption withou
 
 test('i18n runtime: cookie settings follow tool language without changing granted consent',async({page})=>{
  const outbound=await isolated(page,true);
- const key='toolya.analytics.consent.v1';
- await page.addInitScript(key=>localStorage.setItem(key,'yes'),key);
+ const key='toolya.analytics.consent.v2';
+ // A previous GA-only approval must not authorize the additional Metricool service.
+ await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','yes'));
+ // Establish consent through the actual UI, then test the persisted opt-in
+ // on a fresh document. Do not rely on an injected storage write at startup.
  await page.goto(origin+'/tools/car/index.html');
  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
  const link=page.locator('#toolya-consent-settings'),panel=page.locator('#toolya-consent-panel');
+ await expect(panel).toBeVisible();
+ expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBeNull();
+ expect(outbound.some(url=>/googletagmanager|google-analytics|metricool\.com/.test(url))).toBe(false);
+ await panel.locator('.accept').click();
+ await expect(panel).toBeHidden();
+ expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe('yes');
+ await page.reload();
+ await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
+ expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe('yes');
  await expect(panel).toBeHidden();
  for(const lang of ['de','en','de']){
   await page.locator('[data-tool-locale="'+lang+'"]').click();
@@ -3251,6 +3306,7 @@ test('i18n runtime: cookie settings follow tool language without changing grante
   expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe('yes');
  }
  expect(outbound.some(url=>url.includes('www.googletagmanager.com/gtag/js'))).toBe(true);
+ expect(outbound.some(url=>url.includes('tracker.metricool.com/resources/be.js'))).toBe(true);
  // isolated() aborts every external analytics request, even after consent.
  expect(await page.evaluate(()=>window.dataLayer.filter(e=>e[0]==='consent'&&e[1]==='update'&&e[2].analytics_storage==='granted').length)).toBe(1);
  expect(await page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(0);
@@ -3468,18 +3524,19 @@ for(const fixture of [
  {"tool":"plants","handler":"updateCisternCapacity","fields":{"cisternMaxLiters":"0"},"de":"Bitte ein gültiges Fassungsvermögen größer als 0 eingeben.","en":"Enter a valid capacity greater than 0.","line":685},
  {"tool":"plants","handler":"addSeedItem","fields":{"seedName":"Private Löschen","seedYear":"1800"},"de":"Bitte ein gültiges Saatgutjahr eingeben.","en":"Enter a valid seed year.","line":741},
  {"tool":"plants","handler":"saveHarvest","fields":{"harvestPlantId":"1","harvestWeightGrams":"0"},"de":"Bitte eine gültige Erntemenge in ganzen Gramm eingeben.","en":"Enter a valid harvest amount in whole grams.","line":844},
- {"tool":"budget","handler":"saveReceipt","fields":{"receiptTitle":"Private Löschen","receiptDate":"2026-11-25","receiptPrice":"0","receiptNote":"Private Notiz"},"de":"Bitte Titel, gültiges Kaufdatum und einen positiven Betrag angeben!","en":"Enter a title, valid purchase date and positive amount.","line":1199},
- {"tool":"budget","handler":"saveSavingsGoal","fields":{"goalTitle":"Private Löschen","goalTarget":"0","goalCurrent":"2"},"de":"Bitte gültigen Titel, positiven Zielbetrag und Startbetrag ab 0 € eingeben!","en":"Enter a valid title, a positive target amount and a starting amount of at least €0.","line":1707},
+ {"tool":"budget","handler":"saveReceipt","fields":{"receiptTitle":"Private Löschen","receiptDate":"2026-11-25","receiptPrice":"0","receiptNote":"Private Notiz"},"de":"Bitte Titel, gültiges Kaufdatum und einen positiven Betrag angeben!","en":"Enter a title, valid purchase date and positive amount.","line":1261},
+ {"tool":"budget","handler":"saveSavingsGoal","fields":{"goalTitle":"Private Löschen","goalTarget":"0","goalCurrent":"2"},"de":"Bitte gültigen Titel, positiven Zielbetrag und Startbetrag ab 0 € eingeben!","en":"Enter a valid title, a positive target amount and a starting amount of at least €0.","line":1776},
  {"tool":"pet-health","handler":"saveEvent","fields":{"eventTitle":"Private Löschen","eventDate":"","eventCost":"12.5"},"de":"Bitte Haustier, Datum und Bezeichnung angeben!","en":"Please enter a pet, date and description!","line":664},
  {"tool":"plants","handler":"savePlant","fields":{"plantName":"","plantLastWatered":"2026-11-25","plantNote":"Private Löschen"},"de":"Bitte Name und gültiges Gießdatum angeben!","en":"Enter a name and valid watering date.","line":985},
  {"tool":"plants","handler":"savePlant","fields":{"plantName":"Private Löschen","plantLastWatered":"2026-11-25","plantInterval":"0","plantNote":"Private Notiz"},"de":"Bitte ein Gießintervall zwischen 1 und 3650 Tagen eingeben.","en":"Enter a watering interval between 1 and 3650 days.","line":986},
  {"tool":"plants","handler":"updatePlant","fields":{"editId":"invalid","editName":"Private Löschen"},"de":"Ungültige Pflanzen-ID. Die Änderungen wurden nicht gespeichert.","en":"Invalid plant ID. Changes were not saved.","line":1131},
+ {"tool":"plants","handler":"updatePlant","fields":{"editId":"999","editName":"Private Pflanze"},"de":"Pflanze nicht gefunden. Die Änderungen wurden nicht gespeichert.","en":"Plant not found. Changes were not saved.","line":1135},
  {"tool":"plants","handler":"saveDiaryEntry","fields":{"diaryPlantId":"invalid","diaryText":"Private Löschen"},"de":"Ungültige Pflanzen-ID.","en":"Invalid plant ID.","line":1088},
- {"tool":"budget","handler":"runOCR","fields":{"receiptTitle":"Private Löschen","receiptNote":"Private Notiz"},"de":"Bitte wähle zuerst ein Belegfoto aus!","en":"Select a receipt photo first.","line":1116},
- {"tool":"budget","handler":"saveReceipt","fields":{"receiptTitle":"Private Löschen","receiptDate":"2026-11-25","receiptPrice":"12.5","receiptWarranty":"-1","receiptReturnDays":"0","receiptLifespan":"5","receiptNote":"Private Notiz"},"de":"Bitte gültige Garantie-, Rückgabe- und Lebensdauerwerte angeben.","en":"Enter valid warranty, return period and useful-life values.","line":1204}
+ {"tool":"budget","handler":"runOCR","fields":{"receiptTitle":"Private Löschen","receiptNote":"Private Notiz"},"de":"Bitte wähle zuerst ein Belegfoto aus!","en":"Select a receipt photo first.","line":1170},
+ {"tool":"budget","handler":"saveReceipt","fields":{"receiptTitle":"Private Löschen","receiptDate":"2026-11-25","receiptPrice":"12.5","receiptWarranty":"-1","receiptReturnDays":"0","receiptLifespan":"5","receiptNote":"Private Notiz"},"de":"Bitte gültige Garantie-, Rückgabe- und Lebensdauerwerte angeben.","en":"Enter valid warranty, return period and useful-life values.","line":1266}
 ]){
  test('i18n runtime catalogue: '+fixture.tool+' '+fixture.handler+' line '+fixture.line+' preserves draft on validation in DE and EN',async({page},testInfo)=>{
-  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/'+fixture.tool+'/index.html',handler:fixture.handler,de:fixture.de,en:fixture.en,line:fixture.line||null})});
+  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/'+fixture.tool+'/index.html',handler:fixture.tool==='budget'&&fixture.handler==='saveReceipt'?'saveReceiptInternal':fixture.handler,de:fixture.de,en:fixture.en,line:fixture.line||null})});
   await isolated(page,true);
   await page.goto(origin+'/tools/'+fixture.tool+'/index.html');
   const state=()=>page.evaluate(tool=>{
@@ -3996,3 +4053,721 @@ for(const spec of qrCases)test(spec.tool+' QR DE/EN: stable private payload, can
  }
  expect(outbound.every(url=>!url.includes('Privat')&&!url.includes('Pass%'))).toBe(true);
 });
+
+for(const fixture of [
+ {handler:'deleteReceipt',id:82,de:'⚠️ Diese Buchung wirklich löschen?',en:'⚠️ Delete this transaction?',line:1426},
+ {handler:'deleteSavingsGoal',id:83,de:'Sparziel löschen?',en:'Delete this savings goal?',line:1803}
+]){
+ test('i18n runtime catalogue: budget '+fixture.handler+' cancels deletion in DE and EN',async({page},testInfo)=>{
+  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:fixture.handler,kind:'confirm',de:fixture.de,en:fixture.en,line:fixture.line})});
+  await isolated(page,true,false,{entries:[{id:82,title:'Private Buchung Öl',date:'2026-11-17',price:42,category:'Lebensmittel',photos:[]}],budgets:{},goals:[{id:83,title:'Privates Sparziel',target:100,current:20}]});
+  await page.goto(origin+'/tools/budget/index.html?lang=de');
+  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
+  const state=()=>page.evaluate(()=>({snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes}));
+  const before=await state();
+  expect(before.writes).toEqual([]);
+  expect(before.snapshot.entries.some(r=>r.id===82)).toBe(true);
+  expect(before.snapshot.goals.some(r=>r.id===83)).toBe(true);
+  for(const lang of ['de','en','de']){
+   await page.locator('[data-tool-locale="'+lang+'"]').click();
+   await expect(page.locator('html')).toHaveAttribute('lang',lang);
+   const pending=page.waitForEvent('dialog',{timeout:5000});
+   const action=page.evaluate(({handler,id})=>window[handler](id),fixture);
+   const dialog=await pending;
+   const actual={type:dialog.type(),message:dialog.message()};
+   await dialog.dismiss();await action;
+   expect(actual).toEqual({type:'confirm',message:fixture[lang]});
+   expect(await state()).toEqual(before);
+  }
+ });
+}
+
+for(const fixture of [
+ {handler:'loadPhotosToCanvas',selector:'#receiptPhotoInput',name:'invalid.txt',mime:'text/plain',size:1,line:965,de:'Bitte nur JPG-, PNG-, GIF- oder WebP-Bilder auswählen. Bereits vorhandene Belegbilder bleiben erhalten.',en:'Select JPG, PNG, GIF or WebP images only. Existing receipt images will be kept.'},
+ {handler:'loadPhotosToCanvas',selector:'#receiptPhotoInput',name:'oversize.png',mime:'image/png',size:4*1024*1024+1,line:974,de:'Die ausgewählten Belegbilder sind zusammen zu groß (maximal 4 MB). Bitte kleinere Fotos auswählen. Bereits vorhandene Belegbilder bleiben erhalten.',en:'The selected receipt images are too large together (maximum 4 MB). Choose smaller photos. Existing receipt images will be kept.'},
+ {handler:'importBackup',selector:'.b3-backup-input',name:'oversize.json',mime:'application/json',size:20*1024*1024+1,line:2118,de:'Backup zu groß (maximal 20 MB).',en:'Backup too large (maximum 20 MB).'},
+ {handler:'importBackup',selector:'.b3-backup-input',name:'unreadable.json',mime:'application/json',size:1,line:2144,readError:true,de:'Backup-Datei konnte nicht gelesen werden.',en:'The backup file could not be read.'}
+]){
+ test('i18n runtime catalogue: budget '+fixture.handler+' line '+fixture.line+' rejects invalid files in DE and EN',async({page},testInfo)=>{
+  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:fixture.handler,kind:'alert',line:fixture.line,de:fixture.de,en:fixture.en})});
+  await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
+  await page.goto(origin+'/tools/budget/index.html?lang=de');
+  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
+  await page.evaluate(()=>{currentUploadedPhotos=['data:image/png;base64,iVBORw0KGgo='];document.getElementById('receiptTitle').value='Private Buchung Öl';});
+  const state=()=>page.evaluate(()=>({snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes,photos:[...currentUploadedPhotos],title:document.getElementById('receiptTitle').value}));
+  const before=await state();
+  expect(before.writes).toEqual([]);
+  for(const lang of ['de','en','de']){
+   await page.locator('[data-tool-locale="'+lang+'"]').click();
+   await expect(page.locator('html')).toHaveAttribute('lang',lang);
+   if(fixture.readError)await page.evaluate(()=>{const original=FileReader.prototype.readAsText;FileReader.prototype.readAsText=function(){FileReader.prototype.readAsText=original;queueMicrotask(()=>this.dispatchEvent(new ProgressEvent('error')));};});
+   const input=page.locator(fixture.selector).first();
+   await input.setInputFiles({name:fixture.name,mimeType:fixture.mime,buffer:Buffer.alloc(fixture.size)});
+   const notice=page.getByRole('alertdialog',{name:'Toolya'});
+   await expect(notice.locator('#hl-alert-message')).toHaveText(fixture[lang]);
+   await notice.getByRole('button',{name:'OK'}).press('Enter');
+   await expect(notice).toBeHidden();
+   await expect(input).toHaveValue('');
+   expect(await state()).toEqual(before);
+  }
+ });
+}
+
+for(const existing of [false,true]){
+ test('i18n runtime catalogue: budget cloud migration '+(existing?'existing cloud':'new cloud')+' cancellation in DE and EN',async({page},testInfo)=>{
+  const de=existing?'Es gibt sowohl Cloud-Daten als auch Gerätedaten. Die Cloud bleibt maßgeblich; lokale Daten werden nicht zusammengeführt oder gelöscht. Lokale Daten jetzt sichern und ausschließlich die Cloud-Daten verwenden?':'Vorhandene Gerätedaten in dein Toolya-Konto übernehmen? Cloud-Daten werden niemals überschrieben. Auf gemeinsam genutzten Geräten bitte zuerst die Zugehörigkeit der Daten prüfen.';
+  const en=existing?'Both cloud and device data exist. Cloud data remains authoritative; local data will not be merged or deleted. Back up device data now and use cloud data only?':'Import existing device data into your Toolya account? Cloud data will never be overwritten. On shared devices, first check who owns the data.';
+  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'toolyaCloudBoot',kind:'confirm',line:existing?608:607,de,en})});
+  await isolated(page,true,false,existing?{entries:[],budgets:{},goals:[]}:null);
+  await page.goto(origin+'/tools/budget/index.html?lang=de');
+  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
+  for(const lang of ['de','en','de']){
+   await page.locator('[data-tool-locale="'+lang+'"]').click();
+   await expect(page.locator('html')).toHaveAttribute('lang',lang);
+   const before=await page.evaluate(()=>{const local=JSON.stringify([{id:94,title:'Private Altbuchung',date:'2026-01-01',price:12,category:'Lebensmittel',photos:[]}]);localStorage.setItem('kassenbon_data',local);return {local,writes:window.__toolyaMock.writes.length};});
+   const pending=page.waitForEvent('dialog',{timeout:5000});
+   const action=page.evaluate(()=>toolyaCloudBoot('haushaltsbuch-kassenbon'));
+   const dialog=await pending;
+   const actual={type:dialog.type(),message:dialog.message()};
+   await dialog.dismiss();await action;
+   expect(actual).toEqual({type:'confirm',message:lang==='en'?en:de});
+   expect(await page.evaluate(()=>({local:localStorage.getItem('kassenbon_data'),writes:window.__toolyaMock.writes.length}))).toEqual(before);
+   expect(await page.evaluate(()=>toolyaCloudReady)).toBe(false);
+   await page.evaluate(async()=>{localStorage.removeItem('kassenbon_data');await toolyaCloudBoot('haushaltsbuch-kassenbon');});
+   await expect.poll(()=>page.evaluate(()=>toolyaCloudReady)).toBe(true);
+  }
+ });
+}
+
+test('i18n runtime catalogue: budget backup download acknowledgement cancellation in DE and EN',async({page},testInfo)=>{
+ const de='Bitte bestätigen, dass die Cloud-Sicherung tatsächlich heruntergeladen und sicher gespeichert wurde.';
+ const en='Confirm that the cloud backup has been downloaded and stored safely.';
+ testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'toolyaSafeCloudImport',kind:'confirm',line:585,de,en})});
+ await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
+ await page.goto(origin+'/tools/budget/index.html?lang=de');
+ await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
+ const state=()=>page.evaluate(()=>({snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes}));
+ const before=await state();
+ for(const lang of ['de','en','de']){
+  await page.locator('[data-tool-locale="'+lang+'"]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang',lang);
+  const dialogs=[];
+  const onDialog=async dialog=>{dialogs.push({type:dialog.type(),message:dialog.message()});if(dialogs.length===1)await dialog.accept();else await dialog.dismiss();};
+  page.on('dialog',onDialog);
+  const downloaded=page.waitForEvent('download',{timeout:5000});
+  try{
+   const result=await page.evaluate(async()=>{try{await toolyaSafeCloudImport(toolyaCloudController.snapshot());return {rejected:false};}catch(e){return {rejected:true,message:e.message};}});
+   const download=await downloaded;
+   expect(download.suggestedFilename()).toBe('toolya-cloud-vor-import-haushaltsbuch.json');
+   expect(await download.failure()).toBeNull();
+   expect(result).toEqual({rejected:true,message:'Cloud-Sicherung nicht bestätigt. Import abgebrochen.'});
+   expect(dialogs).toEqual([{type:'confirm',message:lang==='en'?'Import replaces existing cloud data. Download a backup first?':'Import ersetzt vorhandene Cloud-Daten. Zuerst eine Sicherung herunterladen?'},{type:'confirm',message:lang==='en'?en:de}]);
+   expect(await state()).toEqual(before);
+  }finally{page.off('dialog',onDialog);}
+ }
+});
+
+for(const change of ['revision','sessionGeneration']){
+ test('i18n runtime: budget cloud replacement rejects changed '+change+' after backup',async({page})=>{
+  await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
+  await page.goto(origin+'/tools/budget/index.html?lang=de');
+  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
+  for(const lang of ['de','en','de']){
+   await page.locator('[data-tool-locale="'+lang+'"]').click();
+   await expect(page.locator('html')).toHaveAttribute('lang',lang);
+   const result=await page.evaluate(async change=>{
+    const {confirmCloudReplacement}=await import('/shared/toolya/cloud-backup.mjs');
+    const {validateBudgetSnapshot}=await import('/shared/toolya/cloud-controller.mjs');
+    const original=toolyaCloudController.snapshot(),before=JSON.stringify(original);
+    const controller={ready:true,revision:1,sessionGeneration:1,snapshot:()=>structuredClone(original),replace:async()=>{throw Error('Unexpected replacement');}};
+    const messages=[];let backupCount=0;
+    try{
+     await confirmCloudReplacement({controller,incoming:original,validate:validateBudgetSnapshot,confirm:async message=>{messages.push(message);return true;},exportBackup:async previous=>{if(JSON.stringify(previous)!==before)throw Error('Incorrect backup');backupCount++;controller[change]++;return true;}});
+     return {rejected:false};
+    }catch(error){return {rejected:true,message:error.message,messages,backupCount,unchanged:JSON.stringify(toolyaCloudController.snapshot())===before,writes:window.__toolyaMock.writes.length};}
+   },change);
+   expect(result).toEqual({rejected:true,message:'Cloud-Sitzung oder Datenstand hat sich geändert.',messages:['Import ersetzt vorhandene Cloud-Daten. Zuerst eine Sicherung herunterladen?','Sicherung kontrolliert? Vorhandene Cloud-Daten jetzt wirklich ersetzen?'],backupCount:1,unchanged:true,writes:0});
+  }
+ });
+}
+
+for(const fixture of [
+ {handler:'openQRModal',line:1864,de:'Der QR-Code konnte nicht geladen werden. Bitte versuche es erneut.',en:'The QR code could not be loaded. Try again.',qr:true,id:94},
+ {handler:'openGoogleCalendar',line:1903,de:'Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.',en:'This receipt lacks a valid purchase date or warranty duration.',id:94},
+ {handler:'downloadICS',line:1936,de:'Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.',en:'This receipt lacks a valid purchase date or warranty duration.',id:94},
+ {handler:'exportAllBookingsCSV',line:2011,de:'Keine Buchungen für den CSV-Export vorhanden.',en:'No transactions available for CSV export.'},
+ {handler:'exportSteuerCSV',line:2040,de:'Keine steuerrelevanten Buchungen gefunden!',en:'No tax-relevant transactions found.',id:94}
+]){
+ test('i18n runtime catalogue: budget '+fixture.handler+' rejects unavailable export in DE and EN',async({page},testInfo)=>{
+  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:fixture.handler,kind:'alert',line:fixture.line,de:fixture.de,en:fixture.en})});
+  await isolated(page,true,false,{entries:fixture.id?[{id:94,title:'Privater Beleg Öl',date:'2026-01-01',price:12,category:'Lebensmittel',warrantyMonths:0,photos:[]}]:[],budgets:{},goals:[]});
+  if(fixture.qr)await page.route('**/shared/toolya/qr-generator.mjs',route=>route.fulfill({contentType:'text/javascript',body:'export async function loadQrGenerator(){return null;}'}));
+  await page.goto(origin+'/tools/budget/index.html?lang=de');
+  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
+  const state=()=>page.evaluate(()=>({snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes}));
+  const before=await state();
+  const exports=[];page.on('download',()=>exports.push('download'));page.on('popup',()=>exports.push('popup'));
+  for(const lang of ['de','en','de']){
+   await page.locator('[data-tool-locale="'+lang+'"]').click();
+   await expect(page.locator('html')).toHaveAttribute('lang',lang);
+   await page.evaluate(({handler,id})=>window[handler](id),fixture);
+   const notice=page.getByRole('alertdialog',{name:'Toolya'});
+   await expect(notice.locator('#hl-alert-message')).toHaveText(fixture[lang]);
+   await notice.getByRole('button',{name:'OK'}).press('Enter');
+   await expect(notice).toBeHidden();
+   expect(await state()).toEqual(before);
+   expect(exports).toEqual([]);
+  }
+ });
+}
+
+for(const switchAccount of [false,true]){
+ test('i18n runtime catalogue: budget migration backup '+(switchAccount?'account switch':'refusal')+' in DE and EN',async({page},testInfo)=>{
+  const de='Sicherung wurde zum Download angeboten. Bitte erst nach erfolgreichem Speichern bestätigen.';
+  const en='The backup download was offered. Confirm only after it has been saved successfully.';
+  if(!switchAccount)testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'toolyaCloudBoot',kind:'confirm',line:614,de,en})});
+  await isolated(page,true,false,null);
+  await page.goto(origin+'/tools/budget/index.html?lang=de');
+  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
+  for(const lang of ['de','en','de']){
+   await page.locator('[data-tool-locale="'+lang+'"]').click();
+   await expect(page.locator('html')).toHaveAttribute('lang',lang);
+   const before=await page.evaluate(()=>{window.__toolyaMock.userId='ui-fixture-user';const local=JSON.stringify([{id:94,title:'Private Altbuchung',date:'2026-01-01',price:12,category:'Lebensmittel',photos:[]}]);localStorage.setItem('kassenbon_data',local);return {local,writes:window.__toolyaMock.writes.length};});
+   if(switchAccount)await page.evaluate(()=>{
+    const auth=window.supabaseClient.auth,original=auth.getUser.bind(auth);
+    auth.getUser=async(...args)=>{if(window.__migrationSwitchPending){window.__toolyaMock.userId='ui-fixture-user-second';window.__migrationSwitchPending=false;}return original(...args);};
+   });
+   const messages=[];
+   const onDialog=async dialog=>{messages.push({type:dialog.type(),message:dialog.message()});if(messages.length===1||switchAccount)await dialog.accept();else await dialog.dismiss();};
+   // Install a download hook before boot; change the mock identity only after the actual backup confirmation.
+   if(switchAccount)await page.evaluate(()=>{const original=window.confirm;window.confirm=function(message){const answer=original.call(window,message);if(answer&&(/Sicherung wurde zum Download angeboten|The backup download was offered/.test(message)))window.__migrationSwitchPending=true;return answer;};});
+   page.on('dialog',onDialog);
+   try{
+    const downloaded=page.waitForEvent('download',{timeout:5000});
+    await page.evaluate(()=>toolyaCloudBoot('haushaltsbuch-kassenbon'));
+    const download=await downloaded;
+    expect(download.suggestedFilename()).toBe('toolya-bestand-vor-cloud.json');
+    expect(await download.failure()).toBeNull();
+    expect(messages).toEqual([{type:'confirm',message:lang==='en'?'Import existing device data into your Toolya account? Cloud data will never be overwritten. On shared devices, first check who owns the data.':'Vorhandene Gerätedaten in dein Toolya-Konto übernehmen? Cloud-Daten werden niemals überschrieben. Auf gemeinsam genutzten Geräten bitte zuerst die Zugehörigkeit der Daten prüfen.'},{type:'confirm',message:lang==='en'?en:de}]);
+    expect(await page.evaluate(()=>({local:localStorage.getItem('kassenbon_data'),writes:window.__toolyaMock.writes.length}))).toEqual(before);
+    expect(await page.evaluate(()=>toolyaCloudReady)).toBe(false);
+    if(switchAccount)expect(await page.evaluate(()=>window.__toolyaMock.userId)).toBe('ui-fixture-user-second');
+   }finally{page.off('dialog',onDialog);}
+   await page.evaluate(async()=>{window.__toolyaMock.userId='ui-fixture-user';localStorage.removeItem('kassenbon_data');await toolyaCloudBoot('haushaltsbuch-kassenbon');});
+   await expect.poll(()=>page.evaluate(()=>toolyaCloudReady)).toBe(true);
+  }
+ });
+}
+
+for(const fixture of [
+ {fault:'constructor',line:996,de:'Der Browser konnte den Bildleser nicht starten. Bitte die Bildauswahl erneut versuchen.',en:'The browser could not start the image reader. Select the images again.'},
+ {fault:'invalid',line:1004,de:'Ein Belegbild hat ein ungültiges Format. Bitte die Bildauswahl erneut versuchen.',en:'A receipt image has an invalid format. Choose the images again.'},
+ {fault:'read-event',line:1054,de:'Ein Belegbild konnte nicht gelesen werden. Bitte die Bildauswahl erneut versuchen.',en:'A receipt image could not be read. Choose the images again.'},
+ {fault:'read-throw',line:1063,de:'Ein Belegbild konnte nicht geöffnet werden. Bitte die Bildauswahl erneut versuchen.',en:'A receipt image could not be opened. Choose the images again.'},
+ {fault:'image-event',line:1037,de:'Das erste Belegbild konnte nicht geöffnet werden. Bitte erneut auswählen.',en:'The first receipt image could not be opened. Select it again.'},
+ {fault:'image-throw',line:1046,de:'Das erste Belegbild konnte nicht geöffnet werden. Bitte erneut auswählen.',en:'The first receipt image could not be opened. Select it again.'},
+ {fault:'canvas',line:1028,de:'Das erste Belegbild konnte nicht verarbeitet werden. Bitte erneut auswählen.',en:'The first receipt image could not be processed. Select it again.'}
+]){
+ test('i18n runtime catalogue: budget photo failure '+fixture.line+' in DE and EN',async({page},testInfo)=>{
+  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'loadPhotosToCanvas',kind:'alert',line:fixture.line,de:fixture.de,en:fixture.en,fault:fixture.fault})});
+  await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
+  await page.goto(origin+'/tools/budget/index.html?lang=de');
+  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
+  const state=()=>page.evaluate(()=>({snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes}));
+  const before=await state();
+  for(const lang of ['de','en','de']){
+   await page.locator('[data-tool-locale="'+lang+'"]').click();
+   await expect(page.locator('html')).toHaveAttribute('lang',lang);
+   await page.evaluate(fault=>{
+    clearReceiptPhotos();
+    const Reader=window.FileReader,Img=window.Image,filter=window.applyCanvasFilter;
+    window.__restorePhotoFixture=()=>{window.FileReader=Reader;window.Image=Img;window.applyCanvasFilter=filter;};
+    if(fault==='constructor')window.FileReader=function(){throw Error('fixture constructor');};
+    else window.FileReader=class{
+     readAsDataURL(){
+      if(fault==='read-throw')throw Error('fixture read');
+      queueMicrotask(()=>fault==='read-event'?this.onerror():this.onload({target:{result:fault==='invalid'?'invalid':'data:image/png;base64,iVBORw0KGgo='}}));
+     }
+    };
+    if(['image-event','image-throw','canvas'].includes(fault)){
+     window.Image=class{
+      set src(value){if(fault==='image-throw')throw Error('fixture image');queueMicrotask(()=>fault==='image-event'?this.onerror():this.onload());}
+     };
+     if(fault==='canvas')window.applyCanvasFilter=()=>{throw Error('fixture canvas');};
+    }
+   },fixture.fault);
+   try{
+    await page.locator('#receiptPhotoInput').setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:Buffer.from([137,80,78,71,13,10,26,10])});
+    const notice=page.getByRole('alertdialog',{name:'Toolya'});
+    await expect(notice.locator('#hl-alert-message')).toHaveText(fixture[lang]);
+    await notice.getByRole('button',{name:'OK'}).press('Enter');
+    await expect(notice).toBeHidden();
+    expect(await page.evaluate(()=>({failed:photoReadFailed,pending:pendingPhotoReads}))).toEqual({failed:true,pending:0});
+    expect(await state()).toEqual(before);
+   }finally{await page.evaluate(()=>window.__restorePhotoFixture());}
+  }
+ });
+}
+for(const fixture of [
+ {line:1116,handler:'tryApplyCanvasFilter',fault:'filter',de:'Die Bildanpassung ist fehlgeschlagen. Bitte das Belegfoto erneut auswählen.',en:'Image adjustment failed. Select the receipt photo again.'},
+ {line:1236,handler:'saveReceiptInternal',fault:'failed',de:'Mindestens ein Belegbild konnte nicht geladen werden. Bitte Bilder erneut auswählen oder entfernen.',en:'At least one receipt image could not be loaded. Select or remove the images again.'},
+ {line:1240,handler:'saveReceiptInternal',fault:'pending',de:'Die Belegbilder werden noch geladen. Bitte kurz warten und erneut speichern.',en:'The receipt images are still loading. Try saving again.'}
+]){
+ test('i18n runtime catalogue: budget photo guard '+fixture.line+' in DE and EN',async({page},testInfo)=>{
+  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:fixture.handler,kind:'alert',line:fixture.line,de:fixture.de,en:fixture.en})});
+  await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
+  await page.goto(origin+'/tools/budget/index.html?lang=de');
+  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
+  const state=()=>page.evaluate(()=>({snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes,title:document.getElementById('receiptTitle').value}));
+  await page.evaluate(()=>{document.getElementById('receiptTitle').value='Private Buchung Öl';});
+  const before=await state();
+  for(const lang of ['de','en','de']){
+   await page.locator('[data-tool-locale="'+lang+'"]').click();
+   await expect(page.locator('html')).toHaveAttribute('lang',lang);
+   await page.evaluate(async fault=>{
+    photoReadFailed=false;pendingPhotoReads=0;
+    if(fault==='filter'){const original=window.applyCanvasFilter;try{window.applyCanvasFilter=()=>{throw Error('fixture filter');};tryApplyCanvasFilter();}finally{window.applyCanvasFilter=original;}}
+    else{photoReadFailed=fault==='failed';pendingPhotoReads=fault==='pending'?1:0;await saveReceipt();}
+   },fixture.fault);
+   const notice=page.getByRole('alertdialog',{name:'Toolya'});
+   await expect(notice.locator('#hl-alert-message')).toHaveText(fixture[lang]);
+   await notice.getByRole('button',{name:'OK'}).press('Enter');
+   await expect(notice).toBeHidden();
+   expect(await state()).toEqual(before);
+  }
+ });
+}
+
+test('i18n runtime catalogue: budget missing edited transaction in DE and EN',async({page},testInfo)=>{
+ const de='Diese Buchung ist nicht mehr vorhanden. Die Änderungen wurden nicht gespeichert.',en='This transaction no longer exists. Your changes were not saved.';
+ testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'saveReceiptInternal',kind:'alert',line:1276,de,en})});
+ await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
+ await page.goto(origin+'/tools/budget/index.html?lang=de');
+ await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
+ const state=()=>page.evaluate(()=>({snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes}));
+ const before=await state();
+ for(const lang of ['de','en','de']){
+  await page.locator('[data-tool-locale="'+lang+'"]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang',lang);
+  await page.evaluate(()=>{editingReceiptId=999;document.getElementById('receiptTitle').value='Private Buchung Öl';document.getElementById('receiptDate').value='2026-11-25';document.getElementById('receiptPrice').value='12.50';document.getElementById('receiptWarranty').value='0';document.getElementById('receiptReturnDays').value='0';document.getElementById('receiptLifespan').value='5';});
+  await page.evaluate(()=>saveReceipt());
+  const notice=page.getByRole('alertdialog',{name:'Toolya'});
+  await expect(notice.locator('#hl-alert-message')).toHaveText(lang==='en'?en:de);
+  await notice.getByRole('button',{name:'OK'}).press('Enter');
+  await expect(notice).toBeHidden();
+  expect(await state()).toEqual(before);
+  await expect(page.locator('#receiptTitle')).toHaveValue('Private Buchung Öl');
+ }
+});
+
+test('i18n runtime catalogue: budget backup import success in DE and EN',async({page},testInfo)=>{
+ const de='Backup in Toolya Cloud gespeichert.',en='Backup saved in Toolya Cloud.';
+ testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'importBackup',kind:'alert',line:2140,de,en})});
+ await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
+ await page.goto(origin+'/tools/budget/index.html?lang=de');
+ await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
+ for(const [index,lang] of ['de','en','de'].entries()){
+  await page.locator('[data-tool-locale="'+lang+'"]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang',lang);
+  const title='Private Buchung Öl '+index;
+  const before=await page.evaluate(()=>window.__toolyaMock.writes.length);
+  const prompts=[];
+  const onDialog=async dialog=>{prompts.push(dialog.message());if(dialog.type()==='confirm'&&prompts.length<=4)await dialog.accept();else await dialog.dismiss();};
+  page.on('dialog',onDialog);
+  try{
+   const downloaded=page.waitForEvent('download',{timeout:5000});
+   await page.locator('.b3-backup-input').first().setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'helferlein-haushaltsbuch',version:1,data:[{id:94,title,date:'2026-01-01',price:12,category:'Lebensmittel',photos:[]}]}))});
+   const download=await downloaded;
+   expect(download.suggestedFilename()).toBe('toolya-cloud-vor-import-haushaltsbuch.json');
+   expect(await download.failure()).toBeNull();
+   const notice=page.getByRole('alertdialog',{name:'Toolya'});
+   await expect(notice.locator('#hl-alert-message')).toHaveText(lang==='en'?en:de);
+   await notice.getByRole('button',{name:'OK'}).press('Enter');
+   await expect(notice).toBeHidden();
+   expect(prompts).toHaveLength(4);
+   expect(await page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(before+1);
+   expect(await page.evaluate(()=>toolyaCloudController.snapshot().entries.map(r=>r.title))).toEqual([title]);
+   await expect(page.locator('.b3-backup-input').first()).toHaveValue('');
+  }finally{page.off('dialog',onDialog);}
+ }
+});
+test('i18n runtime catalogue: budget backup import invalid format in DE and EN',async({page},testInfo)=>{
+ const de='Cloud-Import fehlgeschlagen: Dies ist kein Haushaltsbuch-Backup.',en='Cloud import failed: This is not a household budget backup.';
+ testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'importBackup',kind:'alert',line:2141,de,en})});
+ await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
+ await page.goto(origin+'/tools/budget/index.html?lang=de');
+ await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
+ const state=()=>page.evaluate(()=>({snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes}));
+ const before=await state();
+ const prompts=[],downloads=[];
+ page.on('dialog',async dialog=>{prompts.push(dialog.message());await dialog.dismiss();});
+ page.on('download',download=>downloads.push(download.suggestedFilename()));
+ for(const lang of ['de','en','de']){
+  await page.locator('[data-tool-locale="'+lang+'"]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang',lang);
+  await page.locator('.b3-backup-input').first().setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'unrelated-backup',data:[]}))});
+  const notice=page.getByRole('alertdialog',{name:'Toolya'});
+  await expect(notice.locator('#hl-alert-message')).toHaveText(lang==='en'?en:de);
+  await notice.getByRole('button',{name:'OK'}).press('Enter');
+  await expect(notice).toBeHidden();
+  expect(await state()).toEqual(before);
+  expect(prompts).toEqual([]);expect(downloads).toEqual([]);
+  await expect(page.locator('.b3-backup-input').first()).toHaveValue('');
+ }
+});
+
+for(const scenario of [
+ {name:'unknown format',payload:{},de:'Cloud-Import fehlgeschlagen: Unbekanntes Backup-Format',en:'Cloud import failed: Unknown backup format'},
+ {name:'invalid section',payload:{data:{}},de:'Cloud-Import fehlgeschlagen: Ungültiger Backup-Bereich: data',en:'Cloud import failed: Invalid backup section: data'},
+ {name:'invalid entries',payload:{data:[null]},de:'Cloud-Import fehlgeschlagen: Ungültige Einträge im Backup-Bereich: data',en:'Cloud import failed: Invalid entries in backup section: data'}
+]){
+test('i18n budget composed backup errors: '+scenario.name,async({page})=>{
+ const {de,en,payload}=scenario;
+ await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
+ await page.goto(origin+'/tools/budget/index.html?lang=de');
+ await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
+ const state=()=>page.evaluate(()=>({snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes}));
+ const before=await state();
+ const prompts=[],downloads=[];
+ page.on('dialog',async dialog=>{prompts.push(dialog.message());await dialog.dismiss();});
+ page.on('download',download=>downloads.push(download.suggestedFilename()));
+ for(const lang of ['de','en','de']){
+  await page.locator('[data-tool-locale="'+lang+'"]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang',lang);
+  await page.locator('.b3-backup-input').first().setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(payload))});
+  const notice=page.getByRole('alertdialog',{name:'Toolya'});
+  await expect(notice.locator('#hl-alert-message')).toHaveText(lang==='en'?en:de);
+  await notice.getByRole('button',{name:'OK'}).press('Enter');
+  await expect(notice).toBeHidden();
+  expect(await state()).toEqual(before);
+  expect(prompts).toEqual([]);expect(downloads).toEqual([]);
+  await expect(page.locator('.b3-backup-input').first()).toHaveValue('');
+ }
+});
+
+}
+
+test('i18n runtime catalogue: gift dashboard verified backup restoration cancellation preserves preferences', {annotation:{type:'toolya-runtime-message-v2',description:JSON.stringify({schemaVersion:2,id:'wishes.gift-backup.restore'})}},async({page})=>{
+ await isolated(page,false);
+ await page.route('**/tools/wishes/__gift-layout-fixture.html*',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="de"><head><title>Gift layout fixture</title></head><body><header></header></body></html>'}));
+ await page.goto(origin+'/tools/wishes/__gift-layout-fixture.html?lang=de');
+ await page.evaluate(async ids=>{
+  const root=document.createElement('main');document.body.append(root);
+  const selectOptions={homeTaskSort:['urgency','priority','due_date'],homeOccasionSort:['soonest','title'],homeLayoutSlot:['compact','daily','overview']};
+  const checks=new Set(['homeShowMetrics','homeShowTasks','homeShowOccasions','homeShowProgress']);
+  for(const id of ids){
+   const tag=Object.hasOwn(selectOptions,id)?'select':checks.has(id)||id==='homeBackupFile'||id==='homeCheckpointViewName'?'input':id==='homeGiftSettingsForm'?'form':id==='homeGiftProgress'?'progress':/Save$|^homeSaveLayout$|Undo$|ConfirmPreview$|RestoreDefaults$|^homeBackup(?:Export|Preview|Apply|Cancel)$/.test(id)?'button':'div';
+   const el=document.createElement(tag);el.id=id;
+   if(tag==='button'){el.type='button';el.textContent=id}
+   if(checks.has(id))el.type='checkbox';
+   if(id==='homeBackupFile')el.type='file';
+   if(tag==='select')for(const value of selectOptions[id]){
+    const option=document.createElement('option');option.value=value;
+    option.textContent=id==='homeLayoutSlot'&&value==='compact'?'Löschen':value;
+    if(id==='homeLayoutSlot')option.setAttribute('data-user-content','');
+    el.append(option);
+   }
+   root.append(el);
+  }
+  const preferences={show_metrics:true,show_tasks:true,show_occasions:true,show_progress:true,task_sort:'urgency',occasion_sort:'soonest',section_order:['metrics','tasks','occasions','progress'],metric_keys:['open'],quick_links:[],favorite_links:[],active_layout:'custom',saved_layouts:{compact:{show_metrics:true,show_tasks:false,show_occasions:true,show_progress:true,task_sort:'urgency',occasion_sort:'soonest',section_order:['metrics','tasks','occasions','progress'],metric_keys:['open'],quick_links:[],favorite_links:[]}}};
+  const writes=[];window.__giftLayoutFixture={preferences,writes};
+  const db={auth:{async getUser(){return {data:{user:{id:'isolated-owner'}},error:null}},onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}}},from(table){
+   const q={};for(const method of ['select','eq','order','range','limit','in','is'])q[method]=()=>q;
+   q.maybeSingle=async()=>({data:table==='wishlist_gift_home_preferences'?structuredClone(preferences):null,error:null});
+   for(const method of ['insert','update','upsert','delete'])q[method]=()=>{writes.push({table,method});throw Error('Unexpected fixture write')};
+   q.then=(resolve,reject)=>Promise.resolve({data:[],error:null}).then(resolve,reject);return q;
+  }};
+  window.supabase={createClient:()=>db};
+  await import('/shared/toolya/i18n/wishes-entry.mjs');
+  await import('/tools/wishes/gift-start.mjs');
+ },["homeMetricChoices","homeQuickChoices","homeFavoriteChoices","homeTaskSort","homeOccasionSort","homeSectionOrder","homeSettingsStatus","homeGiftSections","homeShowMetrics","homeShowTasks","homeShowOccasions","homeShowProgress","homeGiftSettingsForm","homeSettingsSave","homeGiftMetrics","homeGiftTasks","homeGiftOccasions","homeLayoutStatus","homeSaveLayout","homeConfirmPreview","homePreviewUndo","homeRestoreDefaults","homePreviewDraft","homeGiftSettings","homeLayoutSlot","homeCompareA","homeCompareB","homeCompareResult","homeCompareStatus","homeCompareShow","homeBackupDiff","homeBackupApply","homeBackupCancel","homeBackupStatus","homeBackupFile","homeBackupExport","homeBackupPreview","homeCheckpointCompare","homeCheckpointFrom","homeCheckpointTo","homeCheckpointField","homeCheckpointLayout","homeCheckpointViewSelect","homeCheckpointViewStatus","homeCheckpointViewPreview","homeCheckpointFavoriteStatus","homeCheckpointFavoritePreview","homeCheckpointFavoriteComparePanel","homeCheckpointFavoriteCompareA","homeCheckpointFavoriteCompareB","homeCheckpointFavoriteCompareResult","homeCheckpointFavoriteCompareRun","homeCheckpointFavoriteBar","homeCheckpointFavoriteNext","homeCheckpointFavoritePrevious","homeCheckpointFavoriteClear","homeCheckpointViewCards","homeCheckpointViewDetails","homeCheckpointViewSync","homeCheckpointViewSave","homeCheckpointViewName","homeCheckpointViewApply","homeCheckpointViewDelete","homeCheckpointViewImport","homeCheckpointViewRename","homeCheckpointViewDuplicate","homeCheckpointStats","homeCheckpointCategories","homeCheckpointMonthly","homeCheckpointEntries","homeCheckpointMonths","homeCheckpointSummary","homeCheckpointStatus","homeCheckpointActiveCategories","homeCheckpointCompareA","homeCheckpointCompareB","homeCheckpointCompareShow","homeCheckpointCompareStatus","homeCheckpointClear","homeCheckpointReload","homeGiftCheckpoints","homeHistoryStatus","homeHistoryEntries","homeHistoryReload","homeGiftHistory","homeGiftQuickLinks","homeGiftFavorites","homeGiftProgress","homeGiftProgressText","homeGiftStatus","homeGiftStart"]);
+ await expect(page.locator('#homeGiftStatus')).toHaveText('Privater Überblick – nur für dein angemeldetes Konto. Keine Daten verändert.');
+
+ const before=await page.evaluate(()=>JSON.stringify(window.__giftLayoutFixture.preferences));
+ for(const lang of ['de','en','de']){
+  await page.locator('[data-wishes-locale="'+lang+'"]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang',lang);
+  const downloaded=page.waitForEvent('download');
+  await page.locator('#homeBackupExport').click();
+  const download=await downloaded;
+  const file=await download.path();
+  await page.locator('#homeBackupFile').setInputFiles(file);
+  await page.locator('#homeBackupPreview').click();
+  await expect(page.locator('#homeBackupApply')).toBeEnabled();
+  const pending=page.waitForEvent('dialog',{timeout:5000});
+  const action=page.locator('#homeBackupApply').click();
+  const dialog=await pending;
+  const actual={type:dialog.type(),message:dialog.message()};
+  await dialog.dismiss();await action;
+  expect(actual).toEqual({type:'confirm',message:lang==='en'?'Permanently restore the verified dashboard backup? Current display settings and all saved layout templates will be replaced. A new history entry will record the change.':'Geprüfte Dashboard-Sicherung dauerhaft wiederherstellen? Aktuelle Anzeigeeinstellungen und alle gespeicherten Layout-Vorlagen werden ersetzt. Ein neuer Verlaufseintrag dokumentiert die Änderung.'});
+  expect(await page.evaluate(()=>JSON.stringify(window.__giftLayoutFixture.preferences))).toBe(before);
+  expect(await page.evaluate(()=>window.__giftLayoutFixture.writes)).toEqual([]);
+  await page.locator('#homeBackupCancel').click();
+  await expect(page.locator('#homeBackupApply')).toBeDisabled();
+ }
+});
+
+
+/* Isolated admin API: all non-loopback traffic is aborted except the synthetic
+   discovery endpoint, which is fulfilled locally and never forwarded. */
+async function isolatedAdminDirectory(page){
+ const calls=[];
+ const profiles=[{id:'fixture-profile',display_name:'Private Löschen',visibility:'private',wishlist_directory_lists:[{id:'fixture-list',name:'Private Liste',url:'https://example.invalid/list',visibility:'private'}]}];
+ await page.route('**/*',async route=>{
+  const url=new URL(route.request().url());
+  if(url.origin===origin){
+   if(/^\/assets\/vendor\/supabase-2\.(?:57\.0|119\.2)\.js$/.test(url.pathname))return route.fulfill({contentType:'text/javascript',body:"window.supabase={createClient(){return {auth:{async getSession(){return {data:{session:{access_token:'isolated-fixture'}},error:null}},onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}}}}}}"});
+   return route.continue();
+  }
+  if(url.pathname==='/functions/v1/wishlist-discovery'&&route.request().method()==='POST'){
+   const data=route.request().postDataJSON();calls.push(data);
+   let result;
+   switch(data.action){
+    case 'list':result={rows:[],configured:false,quota:{remaining:0}};break;
+    case 'directory_admin_list':result={profiles};break;
+    case 'directory_admin_save':Object.assign(profiles.find(p=>p.id===data.id),data.values);result={};break;
+    case 'directory_admin_list_delete':profiles[0].wishlist_directory_lists=profiles[0].wishlist_directory_lists.filter(l=>l.id!==data.id);result={};break;
+    case 'directory_admin_delete':profiles.splice(profiles.findIndex(p=>p.id===data.id),1);result={};break;
+    default:return route.fulfill({status:400,json:{error:'Unexpected fixture action'}});
+   }
+   return route.fulfill({json:result});
+  }
+  return route.abort();
+ });
+ await page.goto(origin+'/admin-stats-dashboard/wishlist-finder.html?lang=de');
+ await expect(page.locator('#finder')).toBeVisible();
+ await page.locator('#openManaged').click();
+ await expect(page.locator('#managedProfiles details').first()).toBeVisible();
+ return {calls,profiles};
+}
+test('i18n runtime catalogue: admin managed status persists across locale changes',async({page},testInfo)=>{
+ const de='Gespeichert.',en='Saved.';
+ const {calls,profiles}=await isolatedAdminDirectory(page);
+ const profile=page.locator('#managedProfiles > details').first();
+ await profile.locator('summary').first().click();
+ await profile.locator('form').first().locator('input[name=display_name]').fill('Private Löschen');
+ await profile.locator('form').first().locator('button').first().click();
+ await expect(page.locator('#managedStatus')).toHaveText(de);
+ const before=JSON.stringify(calls);
+ for(const lang of ['en','de']){
+  await page.locator('[data-admin-locale="'+lang+'"]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang',lang);
+  await expect(page.locator('#managedStatus')).toHaveText(lang==='en'?en:de);
+  expect(JSON.stringify(calls)).toBe(before);
+  expect(profiles[0].display_name).toBe('Private Löschen');
+ }
+ expect(calls.filter(c=>c.action==='directory_admin_save')).toHaveLength(1);
+});
+for(const fixture of [
+ {action:'directory_admin_list_delete',de:'Diese Liste endgültig löschen?',en:'Permanently delete this list?',list:true},
+ {action:'directory_admin_delete',de:'Profil samt Listen endgültig löschen?',en:'Permanently delete the profile and all its lists?',list:false}
+]){
+ test('i18n runtime catalogue: admin '+fixture.action+' cancellation and confirmation',async({page})=>{
+  const {calls,profiles}=await isolatedAdminDirectory(page);
+  const profile=page.locator('#managedProfiles > details').first();
+  await profile.locator('summary').first().click();
+  if(fixture.list)await profile.locator('details > summary').first().click();
+  const button=fixture.list?profile.locator('details').first().locator('button[type=button]').last():profile.locator(':scope > button[type=button]').last();
+  const before=JSON.stringify(profiles);
+  for(const lang of ['de','en','de']){
+   await page.locator('[data-admin-locale="'+lang+'"]').click();
+   await expect(page.locator('html')).toHaveAttribute('lang',lang);
+   const pending=page.waitForEvent('dialog');const click=button.click();const dialog=await pending;
+   const actual=dialog.message();await dialog.dismiss();await click;
+   expect(actual).toBe(lang==='en'?fixture.en:fixture.de);
+   expect(JSON.stringify(profiles)).toBe(before);
+   expect(calls.filter(c=>c.action===fixture.action)).toHaveLength(0);
+  }
+  const pending=page.waitForEvent('dialog');const click=button.click();const dialog=await pending;await dialog.accept();await click;
+  await expect.poll(()=>calls.filter(c=>c.action===fixture.action).length).toBe(1);
+  expect(calls.find(c=>c.action===fixture.action)).toMatchObject(fixture.list?{id:'fixture-list',profile_id:'fixture-profile'}:{id:'fixture-profile'});
+  await expect.poll(()=>fixture.list?profiles[0].wishlist_directory_lists.length:profiles.length).toBe(0);
+ });
+}
+
+test('i18n runtime catalogue: wish worlds product description preserves public title in DE and EN',async({page},testInfo)=>{
+ const de='Öffentlicher Wunsch aus der Community · Preis nicht verfügbar',en='Public community wish · Price unavailable';
+ testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/wishes/wish-worlds.mjs',handler:'render',kind:'textContent',line:59,de,en})});
+ await isolated(page,false);
+ await page.route('**/tools/wishes/__worlds-fixture.html*',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Worlds fixture</title></head><body><header></header><div id="feed"><div class="item"><strong>Private Löschen</strong><a href="https://www.amazon.de/dp/B000000001">Amazon</a></div></div><div id="wishWorldsTopics"></div><input id="wishWorldsSearch"><select id="wishWorldsSort"><option value="relevant">relevant</option></select><button id="wishWorldsShuffle"></button><div id="wishWorldsGrid"></div><p id="wishWorldsStatus"></p></body></html>'}));
+ await page.goto(origin+'/tools/wishes/__worlds-fixture.html?lang=de');
+ await page.evaluate(async()=>{await import('/tools/wishes/wish-worlds.mjs');await import('/shared/toolya/i18n/wishes-entry.mjs');});
+ const card=page.locator('#wishWorldsGrid .wish-world-card');
+ for(const lang of ['de','en','de']){
+  await page.locator('[data-wishes-locale="'+lang+'"]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang',lang);
+  await expect(card.locator('p')).toHaveText(lang==='en'?en:de);
+  await expect(card.locator('strong')).toHaveText('Private Löschen');
+  await expect(card.locator('a')).toHaveAttribute('href','https://www.amazon.de/dp/B000000001');
+ }
+});
+
+
+async function isolatedLegacyWishesApp(page){
+ const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'fixtures/wishes-app-legacy.html'),'utf8');
+ await page.route('**/*',async route=>{
+  const url=new URL(route.request().url());
+  if(url.origin!==origin)return route.abort();
+  if(url.pathname==='/tools/wishes/__app-fixture.html')return route.fulfill({contentType:'text/html',body:html});
+  return route.continue();
+ });
+ await page.goto(origin+'/tools/wishes/__app-fixture.html?lang=de');
+ await page.evaluate(async()=>{
+  for(const node of document.querySelectorAll('details'))node.open=true;
+  const owner={id:'fixture-owner',email:'owner@example.invalid'};
+  const other={user_id:'fixture-other',handle:'fixture_other',display_name:'Private Löschen',bio:'Private Notiz'};
+  const wish={id:'fixture-wish',user_id:owner.id,priority:2,created_at:'2026-01-01T00:00:00Z',visibility:'public',note:'Private Löschen',wishlist_products:{asin:'B000000001',marketplace:'amazon.de',title:'Private Wunsch'},wishlist_profiles:{display_name:'Fixture owner',handle:'fixture_owner'}};
+  const m=window.__appFixture={wishes:[wish],writes:[],reads:[],searchError:false};
+  const db={auth:{async getUser(){return {data:{user:owner},error:null}},async getSession(){return {data:{session:null},error:null}},onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}}},from(table){
+   let filters=[],search=false,method='select',range=null,limit=null;
+   const q={select(){return q},eq(k,v){filters.push([k,v]);return q},in(k,v){filters.push([k,v]);return q},is(k,v){filters.push([k,v]);return q},or(){search=true;return q},order(){return q},range(a,b){range=[a,b];return q},limit(n){limit=n;return q},delete(){method='delete';return q}};
+   for(const name of ['insert','update','upsert'])q[name]=()=>{m.writes.push({table,method:name});throw Error('Unexpected fixture write')};
+   const execute=()=>{
+    m.reads.push({table,filters:structuredClone(filters),search,method});
+    if(method==='delete'){
+     m.writes.push({table,method,filters:structuredClone(filters)});
+     if(table!=='wishlist_wishes'||!filters.some(([k,v])=>k==='user_id'&&v===owner.id)||!filters.some(([k,v])=>k==='id'&&v===wish.id))throw Error('Unexpected delete scope');
+     const found=m.wishes.filter(w=>w.id===wish.id);m.wishes=m.wishes.filter(w=>w.id!==wish.id);return {data:found.map(w=>({id:w.id})),error:null};
+    }
+    if(table==='wishlist_profiles'&&search&&m.searchError)return {data:null,error:{message:'Synthetic search failure'}};
+    let rows=table==='wishlist_wishes'?m.wishes:table==='wishlist_profiles'?(search?[other]:[{user_id:owner.id,handle:'fixture_owner',display_name:'Fixture owner'}]):[];
+    for(const [k,v] of filters)rows=rows.filter(row=>Array.isArray(v)?v.includes(row[k]):row[k]===v);
+    if(range)rows=rows.slice(range[0],range[1]+1);if(limit!==null)rows=rows.slice(0,limit);
+    return {data:structuredClone(rows),error:null};
+   };
+   q.then=(resolve,reject)=>Promise.resolve().then(execute).then(resolve,reject);
+   q.maybeSingle=async()=>{const r=execute();return {...r,data:r.data?.[0]??null}};
+   return q;
+  },rpc:async()=>({data:[],error:null})};
+  window.supabase={createClient:()=>db};
+  await import('/shared/toolya/i18n/wishes-entry.mjs');
+  await import('/tools/wishes/app.mjs');
+ });
+ await expect(page.locator('#feed .item')).toHaveCount(1);
+}
+test('i18n runtime catalogue: Wishes remove confirmation preserves owner data on cancellation',async({page},testInfo)=>{
+ const de='Diesen Wunsch wirklich entfernen?',en='Remove this wish?';
+ testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/wishes/app.mjs',handler:'feed',kind:'confirm',line:351,de,en})});
+ await isolatedLegacyWishesApp(page);
+ const button=page.locator('#feed button').filter({hasText:/^(Wunsch entfernen|Remove wish)$/});
+ for(const lang of ['de','en','de']){
+  await page.locator('[data-wishes-locale="'+lang+'"]').click();
+  const pending=page.waitForEvent('dialog');const click=button.click();const dialog=await pending;
+  const message=dialog.message();await dialog.dismiss();await click;
+  expect(message).toBe(lang==='en'?en:de);
+  expect(await page.evaluate(()=>window.__appFixture.writes)).toEqual([]);
+  await expect(page.locator('#feed .item')).toHaveCount(1);
+ }
+ const pending=page.waitForEvent('dialog');const click=button.click();const dialog=await pending;await dialog.accept();await click;
+ await expect(page.locator('#feed .item')).toHaveCount(0);
+ expect(await page.evaluate(()=>window.__appFixture.writes)).toEqual([{table:'wishlist_wishes',method:'delete',filters:[['id','fixture-wish'],['user_id','fixture-owner']]}]);
+});
+test('i18n runtime catalogue: Wishes profile search failure in DE and EN',async({page},testInfo)=>{
+ const de='Suche fehlgeschlagen.',en='Search failed.';
+ testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/wishes/app.mjs',handler:'searchPeople',kind:'textContent',line:361,de,en})});
+ await isolatedLegacyWishesApp(page);
+ await page.evaluate(()=>{window.__appFixture.searchError=true});
+ for(const lang of ['de','en','de']){
+  await page.locator('[data-wishes-locale="'+lang+'"]').click();
+  await page.locator('#peopleSearch').fill('fixture');
+  await page.locator('#searchPeople').click();
+  await expect(page.locator('#peopleSearchCount')).toHaveText(lang==='en'?en:de);
+  await expect(page.locator('#peopleResults')).not.toHaveAttribute('aria-busy','true');
+  expect(await page.evaluate(()=>window.__appFixture.writes)).toEqual([]);
+ }
+});
+test('i18n runtime catalogue: Wishes view profile wishes switches feed without writes',async({page},testInfo)=>{
+ const de='Wünsche ansehen',en='View wishes';
+ testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/wishes/app.mjs',handler:'searchPeople',kind:'textContent',line:368,de,en})});
+ await isolatedLegacyWishesApp(page);
+ await page.locator('#peopleSearch').fill('fixture');
+ await page.locator('#searchPeople').click();
+ const view=page.locator('#peopleResults button').first();
+ for(const lang of ['de','en','de']){
+  await page.locator('[data-wishes-locale="'+lang+'"]').click();
+  await expect(view).toHaveText(lang==='en'?en:de);
+  await expect(page.locator('#peopleResults strong')).toContainText('Private Löschen');
+ }
+ await view.click();
+ await expect(page.locator('#feedFilter')).toHaveValue('profile');
+ await expect(page.locator('#feed .item')).toHaveCount(0);
+ expect(await page.evaluate(()=>window.__appFixture.reads.some(r=>r.table==='wishlist_wishes'&&r.filters.some(([k,v])=>k==='user_id'&&Array.isArray(v)&&v.includes('fixture-other'))))).toBe(true);
+ expect(await page.evaluate(()=>window.__appFixture.writes)).toEqual([]);
+});
+
+
+// Required budget fault paths, using original functions and isolated account/cloud fixtures.
+for(const fixture of [
+ {name:'invalid linked save',handler:'saveData',de:'Ungültige Buchungsverknüpfung. Aufteilung prüfen oder zuerst Verknüpfung lösen.',en:'Invalid linked transaction. Review the split or unlink it first.'},
+ {name:'linked deletion',handler:'deleteReceipt',de:'Vor dem Löschen die Buchungsverknüpfung lösen.',en:'Unlink the transaction before deleting it.'},
+ {name:'inbox save failure',handler:'saveReceiptInternal',de:'Beleg nicht gespeichert. Bitte erneut aus dem Eingang öffnen.',en:'Receipt not saved. Reopen it from the inbox.'}
+]){
+ test('i18n runtime catalogue: budget '+fixture.name+' preserves snapshot and draft in DE and EN',async({page},testInfo)=>{
+  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:fixture.handler,kind:'alert',de:fixture.de,en:fixture.en})});
+  const photo='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=';
+  await isolated(page,true,false,{entries:[{id:81,title:'Private purchase',date:'2026-03-10',price:20,category:'Lebensmittel',entryType:'ausgabe',photos:[]},{id:82,title:'Private refund',date:'2026-03-11',price:5,category:'Einnahme',entryType:'einnahme',refundOf:81,photos:[]}],budgets:{},goals:[],capture:{inbox:[{id:'receipt-a',name:'receipt.png',photo}],templates:[],occasions:[]}});
+  await page.goto(origin+'/tools/budget/index.html?lang=de');
+  await expect.poll(()=>page.evaluate(()=>toolyaCloudReady&&!!toolyaCloudController?.ready&&!!window.toolyaBudgetMoney)).toBe(true);
+  await page.evaluate(photo=>{document.querySelector('#receiptTitle').value='Private draft';document.querySelector('#receiptDate').value='2026-03-12';document.querySelector('#receiptPrice').value='12.50';document.querySelector('#receiptLifespan').value='1';currentUploadedPhotos=[photo];},photo);
+  const state=()=>page.evaluate(()=>({snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes,title:document.querySelector('#receiptTitle').value,price:document.querySelector('#receiptPrice').value,photos:[...currentUploadedPhotos]}));
+  const before=await state();
+  expect(before.writes).toEqual([]);
+  for(const lang of ['de','en','de']){
+   await page.locator('[data-tool-locale="'+lang+'"]').click();await expect(page.locator('html')).toHaveAttribute('lang',lang);
+   if(fixture.handler==='deleteReceipt'){
+    const pending=page.waitForEvent('dialog');const action=page.evaluate(()=>deleteReceipt(81));const dialog=await pending;expect(dialog.type()).toBe('confirm');await dialog.accept();await action;
+   }else if(fixture.handler==='saveData'){
+    expect(await page.evaluate(()=>saveData(getData().filter(r=>r.id!==81)))).toBe(false);
+   }else{
+    await page.evaluate(async()=>{pendingInboxReceipt={id:'receipt-a',ctx:null};try{await saveReceipt();}finally{pendingInboxReceipt=null;}});
+   }
+   const notice=page.getByRole('alertdialog',{name:'Toolya'});await expect(notice.locator('#hl-alert-message')).toHaveText(fixture[lang]);
+   await notice.getByRole('button',{name:'OK'}).press('Enter');await expect(notice).toBeHidden();
+   expect(await state()).toEqual(before);
+  }
+ });
+}
+test('i18n runtime catalogue: budget inbox discard confirmation preserves unsaved draft',async({page},testInfo)=>{
+ const de='Ungespeicherte Formulareingaben verwerfen?',en='Discard unsaved form changes?';
+ const photo='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=';
+ await isolated(page,true,false,{entries:[],budgets:{},goals:[],capture:{inbox:[{id:'receipt-a',name:'receipt.png',photo}],templates:[],occasions:[]}});
+ await page.goto(origin+'/tools/budget/index.html?lang=de');
+ await expect.poll(()=>page.evaluate(()=>toolyaCloudReady&&!!toolyaCloudController?.ready&&!!window.toolyaBudgetCapture)).toBe(true);
+ await page.evaluate(()=>{document.querySelector('#receiptTitle').value='Private draft';document.querySelector('#receiptPrice').value='12.50';});
+ await page.locator('#budgetCapture summary').click();
+ const state=()=>page.evaluate(()=>({snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes,title:document.querySelector('#receiptTitle').value,price:document.querySelector('#receiptPrice').value,photos:[...currentUploadedPhotos]}));
+ const before=await state();
+ for(const lang of ['de','en','de']){
+  await page.locator('[data-tool-locale="'+lang+'"]').click();await expect(page.locator('html')).toHaveAttribute('lang',lang);
+  const pending=page.waitForEvent('dialog');
+  const action=page.getByRole('button',{name:lang==='en'?'Open in receipt form':'Im Belegformular öffnen',exact:true}).click();
+  const dialog=await pending;expect(dialog.type()).toBe('confirm');expect(dialog.message()).toBe(lang==='en'?en:de);await dialog.dismiss();await action;
+  expect(await state()).toEqual(before);
+ }
+});
+for(const fixture of [
+ {handler:'registerUser',method:'signUp',de:'Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.',en:'Registration failed. Check your entries and try again.'},
+ {handler:'loginUser',method:'signInWithPassword',de:'Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.',en:'Sign-in failed. Check your entries and try again.'}
+]){
+ test('i18n runtime catalogue: budget '+fixture.handler+' validation and provider rejection preserve private data',async({page},testInfo)=>{
+  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:fixture.handler,kind:'alert',de:fixture.de,en:fixture.en})});
+  await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
+  await page.goto(origin+'/tools/budget/index.html?lang=de');
+  await expect.poll(()=>page.evaluate(()=>toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
+  await page.evaluate(method=>{window.__authAttempts=[];const auth=window.supabaseClient.auth;auth[method]=async args=>{window.__authAttempts.push(args);return {error:{message:'PRIVATE_PROVIDER_DETAIL'}};};},fixture.method);
+  const before=await page.evaluate(()=>({snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes}));
+  for(const lang of ['de','en','de']){
+   await page.locator('[data-tool-locale="'+lang+'"]').click();await expect(page.locator('html')).toHaveAttribute('lang',lang);
+   const count=await page.evaluate(()=>window.__authAttempts.length);
+   for(const valid of [false,true]){
+    await page.evaluate(async({handler,valid})=>{document.querySelector('#loginEmail').value=valid?'test@example.invalid':'';document.querySelector('#loginPassword').value=valid?'synthetic-password':'';await window[handler]();},{handler:fixture.handler,valid});
+    const notice=page.getByRole('alertdialog',{name:'Toolya'});
+    await expect(notice.locator('#hl-alert-message')).toHaveText(valid?fixture[lang]:lang==='en'?'Please enter your email and password.':'Bitte E-Mail und Passwort eingeben.');
+    await notice.getByRole('button',{name:'OK'}).press('Enter');await expect(notice).toBeHidden();
+    expect(await page.evaluate(()=>window.__authAttempts.length)).toBe(count+(valid?1:0));
+    if(valid)expect(await page.evaluate(()=>window.__authAttempts.at(-1))).toEqual({email:'test@example.invalid',password:'synthetic-password'});
+    expect(await page.evaluate(()=>({snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes}))).toEqual(before);
+   }
+  }
+ });
+}

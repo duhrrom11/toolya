@@ -30,7 +30,7 @@ for (const [tool, empty, changed] of [
       let user = 'browser-fixture', row = null, revision = 0, writes = 0;
       const clone = value => JSON.parse(JSON.stringify(value));
       const client = {
-        auth: { async getUser() { return {data:{user:user?{id:user,is_anonymous:false}:null},error:null}; } },
+        auth: { async getSession(){return {data:{session:user?{access_token:'fixture-token:'+user}:null},error:null};}, async getUser(token) { if(token!==undefined&&token!=='fixture-token:'+user)throw Error('invalid token'); return {data:{user:user?{id:user,is_anonymous:false}:null},error:null}; } },
         from(table) {
           if (table !== 'user_data') throw Error('unexpected table');
           const filters = {};
@@ -42,14 +42,14 @@ for (const [tool, empty, changed] of [
             }
           };
         },
-        async rpc(name,args) {
+        rpc(name,args) {return {async setHeader(header,value){if(!user||header!=='Authorization'||value!=='Bearer fixture-token:'+user)throw Error('invalid authorization');
           if(name !== 'toolya_save_snapshot') throw Error('unexpected RPC');
           if(args.p_expected_revision !== (row ? revision : null))
             return {data:null,error:{code:'40001',message:'conflict'}};
           revision++;writes++;
           row={user_id:user,tool:args.p_tool,data:clone(args.p_data),revision};
           return {data:[{data:clone(row.data),revision}],error:null};
-        }
+        }};}
       };
       const storage={getItem(){return null;},key(){return null;},get length(){return 0;}};
       const prepared=await prepareCloudTool({client,tool,storage});
@@ -126,7 +126,7 @@ test('isolated Chromium: DE/EN dynamic failures preserve literal backend details
 
 test('Wishes cloud extras: real insert and update handlers retain uncertainty and diagnostic suffix after network rejection',async({page})=>{
  await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
- await page.route('**/tools/wishes/__network-fixture.html*',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="de"><body><header></header><button id="saveWishExtrasCloud">Save</button><button id="updateWishExtrasCloud">Update</button><output id="wishExtrasCloudFeedback" role="status" aria-live="polite"></output></body></html>'}));
+ await page.route('**/tools/wishes/__network-fixture.html*',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="de"><body><header></header><button id="saveWishExtrasCloud">Save</button><button id="updateWishExtrasCloud">Update</button><output id="wishExtrasCloudFeedback" role="status" aria-live="polite"></output><input id="wishImageUrl" value=""><input id="wishTargetPrice" value="15"><input id="wishQuantity" value="2"><input id="wishStatus" value="open"></body></html>'}));
  await page.goto(origin+'/tools/wishes/__network-fixture.html?lang=de');
  const result=await page.evaluate(async()=>{
   const response=await fetch('/tools/wishes/app.mjs');
@@ -150,8 +150,11 @@ test('Wishes cloud extras: real insert and update handlers retain uncertainty an
   const $=id=>document.getElementById(id);
   const run=fn=>fn,requireUser=()=>user.id,readValidatedWishExtras=()=>({imageUrl:'',price:15,quantity:2,status:'open'});
   const buddy={confirm:async()=>true},wishCopy=(de,en)=>document.documentElement.lang==='en'?en:de,report=value=>reports.push(value);
-  // Execute the unchanged source handlers with a narrow injected fixture, not the full account bootstrap.
-  new Function('$','run','requireUser','user','editingWishId','editingWishBaseline','wishEditorRevision','readValidatedWishExtras','db','wishlistErrorMessage','buddy','wishCopy','report',source.slice(start,end))($,run,requireUser,user,editingWishId,editingWishBaseline,wishEditorRevision,readValidatedWishExtras,db,wishlistErrorMessage,buddy,wishCopy,report);
+  const helperStart=source.indexOf('function wishExtrasDraft()'),helperEnd=source.indexOf('function updateWishExtrasPreview()',helperStart);
+  if(helperStart<0||helperEnd<=helperStart)throw Error('Cloud draft helper extraction markers changed');
+  const updateWishExtrasPreview=()=>{throw Error('Rejected write must not clear draft')};
+  // Execute real helpers and handlers with a narrow injected fixture, not the full account bootstrap.
+  new Function('$','run','requireUser','user','editingWishId','editingWishBaseline','wishEditorRevision','readValidatedWishExtras','db','wishlistErrorMessage','buddy','wishCopy','report','updateWishExtrasPreview',source.slice(helperStart,helperEnd)+'\n'+source.slice(start,end))($,run,requireUser,user,editingWishId,editingWishBaseline,wishEditorRevision,readValidatedWishExtras,db,wishlistErrorMessage,buddy,wishCopy,report,updateWishExtrasPreview);
   await import('/shared/toolya/i18n/wishes-entry.mjs');
   const messages=[];
   for(const lang of ['de','en','de']){

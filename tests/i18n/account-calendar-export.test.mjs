@@ -116,7 +116,7 @@ test('calendar output keeps user punctuation on a single unfolded field and fold
 });
 
 for (const name of ['car','pet-health','budget','meters']) {
- test(`${name}: DE/EN auth validation, registration and login preserve server errors`,async()=>{
+ test(`${name}: DE/EN auth validation, registration and login handle server errors without success side effects`,async()=>{
   const src=functionBody(await readTool(name),'async function registerUser() {','async function updateUserDisplay() {');
   const alerts=[],calls=[],fields={loginEmail:{value:''},loginPassword:{value:''}};
   let signupError=null,loginError=null;
@@ -145,12 +145,22 @@ for (const name of ['car','pet-health','budget','meters']) {
   assert.equal(calls[0][1].password,'synthetic-password');
   signupError={message:'unrecognized backend error'};
   await invoke('registerUser');
-  assert.equal(alerts.at(-1),'unrecognized backend error');
+  assert.equal(alerts.at(-1),name==='budget'?'Registration failed. Check your entries and try again.':'unrecognized backend error');
   assert.equal(calls.filter(([type])=>type==='refresh').length,1);
   loginError={message:'another backend error'};
   await invoke('loginUser');
-  assert.equal(alerts.at(-1),'another backend error');
+  assert.equal(alerts.at(-1),name==='budget'?'Sign-in failed. Check your entries and try again.':'another backend error');
   assert.equal(calls.filter(([type])=>type==='close').length,1);
+  if(name==='budget'){
+   window.__toolyaUILocale='de';
+   await invoke('registerUser');
+   assert.equal(alerts.at(-1),'Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
+   await invoke('loginUser');
+   assert.equal(alerts.at(-1),'Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
+   assert.equal(calls.filter(([type])=>type==='refresh').length,1);
+   assert.equal(calls.filter(([type])=>type==='close').length,1);
+   window.__toolyaUILocale='en';
+  }
   loginError=null;
   await invoke('loginUser');
   assert.deepEqual(calls.slice(-3).map(([type])=>type),['login','refresh','close']);

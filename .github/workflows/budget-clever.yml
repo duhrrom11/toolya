@@ -1,13 +1,6 @@
 name: Budget Clever sparen – Checks
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
-    paths:
-      - "tools/budget/**"
-      - "tests/budget-clever.test.mjs"
-      - "tests/budget-clever-browser.cjs"
-      - "tests/fixtures/budget-clever.html"
-      - ".github/workflows/budget-clever.yml"
+  workflow_call:
   push:
     branches: [main]
     paths:
@@ -28,7 +21,7 @@ concurrency:
 jobs:
   budget-clever:
     name: Preis-, Budget- und OCR-Berechnungen
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Quellcode laden
         uses: actions/checkout@v4
@@ -42,7 +35,7 @@ jobs:
   budget-browser:
     if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
     name: Clever sparen – Handy und Desktop
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - name: Quellcode laden

@@ -1,5 +1,9 @@
 /* Administrator interface translations. No role or publishing logic changes. */
 export const ADMIN_COPY=Object.freeze({
+"Gespeichert.": "Saved.",
+"Diese Liste endgültig löschen?": "Permanently delete this list?",
+"Profil samt Listen endgültig löschen?": "Permanently delete the profile and all its lists?",
+
 "Gezählt werden ausschließlich erfasste":"Only recorded",
 "-Ereignisse nach Analytics-Einwilligung. Voraussetzung: GA4-Ereignisdimension":" events after analytics consent are counted. The GA4 event dimension",
 "ist registriert.":"must be registered.",
@@ -139,11 +143,13 @@ const patterns=[
  [/^(\d+) neue Einträge gespeichert; (\d+) doppelte Einträge übersprungen\.$/,'$1 new entries saved; $2 duplicate entries skipped.'],
  [/^(\d+) Suchabfragen · (\d+) neue Funde in diesem Lauf\.$/,'$1 searches · $2 new findings in this run.'],
  [/^(\d+) Suchabfragen · (\d+) neue Funde · (.+)$/,'$1 searches · $2 new findings · $3'],
- [/^(\d+) Wunschlisten veröffentlicht; (\d+) bereits vorhandene übersprungen\.$/,'$1 wish lists published; $2 existing entries skipped.']
+ [/^(\d+) Wunschlisten veröffentlicht; (\d+) bereits vorhandene übersprungen\.$/,'$1 wish lists published; $2 existing entries skipped.'],
+ [/^(\d+) Wunschlisten veröffentlicht; (\d+) bereits vorhandene übersprungen\. Öffentliche Wunschlisten-Seite öffnen, um die Einträge zu sehen\.$/,'$1 wish lists published; $2 existing entries skipped. Open the public wish list directory to see the entries.'],
+ [/^(\d+) Wunschlisten veröffentlicht; (\d+) bereits vorhandene übersprungen\. Keine Einträge veröffentlicht\. Bitte Finderstatus prüfen\.$/,'$1 wish lists published; $2 existing entries skipped. No entries were published. Check the finder status.']
 ];
 if(lang==='en'){
- const publication=/^Hast du für alle (\d+) ausgewählten Funde die öffentliche Amazon-Liste und die korrekte Namens-\/Organisationszuordnung anhand der Quelle geprüft\?\\n\\nEine Quellseiten-Überschrift beweist allein nicht, wem die Amazon-Liste gehört\. Ungeprüfte Einträge bitte nicht veröffentlichen\.$/;
- if(publication.test(value))return value.replace(publication,'Have you verified the public Amazon list and the correct name or organisation attribution against the source for all $1 selected findings?\\n\\nA source page heading alone does not prove who owns the Amazon list. Do not publish unverified entries.');
+ const publication=/^Hast du für alle (\d+) ausgewählten Funde die öffentliche Amazon-Liste und die korrekte Namens-\/Organisationszuordnung anhand der Quelle geprüft\?\n\nEine Quellseiten-Überschrift beweist allein nicht, wem die Amazon-Liste gehört\. Ungeprüfte Einträge bitte nicht veröffentlichen\.$/;
+ if(publication.test(value))return value.replace(publication,'Have you verified the public Amazon list and the correct name or organisation attribution against the source for all $1 selected findings?\n\nA source page heading alone does not prove who owns the Amazon list. Do not publish unverified entries.');
 }
 if(lang==='en')for(const [pattern,copy] of patterns)if(pattern.test(value))return value.replace(pattern,copy);
 return value;}

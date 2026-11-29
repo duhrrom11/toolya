@@ -1,10 +1,11 @@
-import '../../assets/toolya-consent.js?v=20261116-local-debug';
+import '../../assets/toolya-consent.js?v=20261127-metricool';
 import {ToolyaBuddy} from './buddy.mjs';
 import {unifyToolSettings} from './settings-unify.mjs?v=20261126-shared-settings';
 import {readAppLocale} from './i18n/locale.mjs';
 const ASSETS=new URL('../../assets/toolya/',import.meta.url).href;
-const atlasURL=file=>ASSETS+file+'?v=20261115-alpha';
-for(const file of ['tokens.css','buddy.css','platform.css','footer.css','header.css','settings-accordion.css']){const l=document.createElement('link');l.rel='stylesheet';l.href=new URL(file,import.meta.url).href+(file==='header.css'?'?v=20261121-thematic-hero-v1':file==='settings-accordion.css'?'?v=20261126-shared-settings':'');document.head.append(l)}
+const OPTIMIZED_OUTFITS=new URL('../../assets/toolya/optimized/outfits-q85.13c6fa20b3f66c088f00efe43d7eb47a7cc436ed59b6dc57c44f202169a0518f.webp',import.meta.url).href;
+const atlasURL=file=>file==='outfits.webp'?OPTIMIZED_OUTFITS:ASSETS+file+'?v=20261115-alpha';
+for(const file of ['tokens.css','buddy.css','platform.css','footer.css','header.css','settings-accordion.css']){const l=document.createElement('link');l.rel='stylesheet';l.href=new URL(file,import.meta.url).href+(file==='header.css'?'?v=20261126-account-header-v2':file==='settings-accordion.css'?'?v=20261126-shared-settings':'');document.head.append(l)}
 export const EMOTIONS=['happy','proud','curious','thoughtful','surprised','concerned','sad','shy','cheeky','sleepy','laughing','grateful','motivated','puzzled','celebrating','affectionate'];
 export const TOOLS={wishes:{role:0,name:'Geschenkexperte',greeting:'Hier ist Platz für große und kleine Wünsche.'},budget:{role:1,name:'Buchhalter',greeting:'Deine Ausgaben gut im Blick.'},housemates:{role:2,name:'WG-Organisator',greeting:'Ein guter Plan macht den Alltag leichter.'},moving:{role:3,name:'Umzugshelfer',greeting:'Damit beim Umzug nichts verloren geht.'},estate:{role:4,name:'Vorsorgebegleiter',greeting:'In Ruhe das Wichtige ordnen.',serious:true},car:{role:5,name:'Mechaniker',greeting:'Dein Fahrzeug gut organisiert.'},'pet-health':{role:6,name:'Tierbegleiter',greeting:'Alles Wichtige für deine tierischen Freunde.',serious:true},parking:{role:7,name:'Parkhelfer',greeting:'Parkplatz und Parkzeit im Blick.'},loans:{role:8,name:'Verleih-Organisator',greeting:'Behalte verliehene Gegenstände im Blick.'},plants:{role:9,name:'Gärtner',greeting:'Ein guter Tag für deine grünen Freunde.'},meters:{role:10,name:'Energiehelfer',greeting:'Zählerstände einfach im Blick.'},baking:{role:11,name:'Backhelfer',greeting:'Die passende Form für deine Backidee.'},home:{role:12,name:'Alltagsbegleiter',greeting:'Was möchtest du heute erledigen?'}};
 const TOOL_SYMBOLS=['🎁','🧮','🏠','📦','🛡️','🔧','🐾','🅿️','📋','🪴','⚡','🧁','✨'];
@@ -40,14 +41,19 @@ const stockImage=buddy.image.bind(buddy);
 const pixel='data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
 const cache=new Map(), frames=new Set();
 let previousItem=null, sequence=0, currentEmotion='happy';
-function preload(file){if(!cache.has(file)){const i=new Image();const record={ready:false,failed:false,promise:null};record.promise=new Promise(resolve=>{i.onload=()=>{record.ready=true;resolve(true)};i.onerror=()=>{record.failed=true;resolve(false)};i.src=atlasURL(file)});cache.set(file,record)}return cache.get(file)}
+// The homepage hero is the LCP image. Keep the noncritical atlas out of its
+// fetch/decode path; tool routes still load their own mascot immediately.
+const homeHero=document.body.classList.contains('b3-home')&&document.querySelector('img.ty-hero-art');
+const heroReady=homeHero?homeHero.decode().catch(()=>{}):null;
+function preload(file){if(!cache.has(file)){const i=new Image();if(file==='outfits.webp')i.fetchPriority='low';const record={ready:false,failed:false,promise:null};record.promise=new Promise(resolve=>{i.onload=()=>{record.ready=true;resolve(true)};i.onerror=()=>{record.failed=true;resolve(false)};const start=()=>{i.src=atlasURL(file)};if(file==='outfits.webp'&&heroReady)heroReady.then(start);else start()});cache.set(file,record)}return cache.get(file)}
 function cell(index){return {x:(index%8)*100/7,y:Math.floor(index/8)*100/3}}
 function paint(record,file,index,alternate=index,animate=false){
  const a=cell(index),b=cell(alternate);record.frame.style.setProperty('--ty-a',a.x+'%');record.frame.style.setProperty('--ty-b',b.x+'%');record.frame.style.setProperty('--ty-y',a.y+'%');record.frame.style.backgroundPosition=a.x+'% '+a.y+'%';
  const loaded=preload(file);
  record.frame.hidden=!loaded.ready&&!loaded.failed;
  record.img.style.opacity=loaded.ready||loaded.failed?'0':'1';
- record.frame.style.backgroundImage=loaded.failed?'none':`url("${atlasURL(file)}")`;
+ record.frame.style.backgroundImage=loaded.ready?`url("${atlasURL(file)}")`:'none';
+ if(file==='outfits.webp')record.frame.style.mixBlendMode='normal';else record.frame.style.removeProperty('mix-blend-mode');
  if(record.epoch!==buddy.noticeEpoch){record.frame.classList.remove('ty-animated');void record.frame.offsetWidth;record.epoch=buddy.noticeEpoch;}
  record.frame.classList.toggle('ty-animated',loaded.ready&&animate);
  if(loaded.failed){
@@ -126,7 +132,7 @@ function mountPreferences(){
  let support=surface.querySelector('.ty-settings-kofi-button');
  if(!support){
   support=document.createElement('a');support.className='ty-settings-kofi-button';
-  support.href='https://ko-fi.com/duhrrom';support.target='_blank';support.rel='noopener noreferrer';
+  support.href='https://ko-fi.com/toolya';support.target='_blank';support.rel='noopener noreferrer';
   support.textContent=homeCopy('☕ Ko-fi ♥ Toolya unterstützen',"☕ Ko-fi ♥ Support Toolya");
   support.setAttribute('aria-label',homeCopy('Toolya freiwillig auf Ko-fi unterstützen (öffnet in neuem Tab)',"Support Toolya on Ko-fi (opens in a new tab)"));
  }
@@ -167,13 +173,13 @@ const donationCopy={en:["A coffee for my toolbox? ☕","My fluffy ears are worki
 let donationLines=donationCopy[englishHome?'en':'de'];
 let donationIndex=0;try{const n=Number(sessionStorage.getItem('toolya-donation-variant')||0);donationIndex=Number.isSafeInteger(n)&&n>=0?n%donationLines.length:0;sessionStorage.setItem('toolya-donation-variant',String((donationIndex+1)%donationLines.length))}catch{}
 function donations(){for(const mark of document.querySelectorAll('.b3-hub-logo-mark,.b3-brand-mark')){if(mark.dataset.toolyaNav)continue;mark.dataset.toolyaNav='true';mark.classList.add('ty-nav-mascot');const img=document.createElement('img');img.alt='';img.src=pixel;img.width=40;img.height=40;mark.replaceChildren(img);attach(img);}for(const panel of document.querySelectorAll('.hl-alert-panel')){if(panel.dataset.toolyaDecorated)continue;panel.dataset.toolyaDecorated='true';const img=document.createElement('img');img.alt='';img.src=pixel;img.width=84;img.height=84;panel.prepend(img);const rec=attach(img,'dialog');rec.emotion=panel.querySelector('#hl-alert-message')?.textContent==='Gespeichert'?'proud':'concerned';}for(const img of document.querySelectorAll('.tb-dialog-avatar'))attach(img,'dialog');refreshFrames()}
-function mountDonation(){const footer=document.querySelector('.toolya-signature-footer');if(!footer)return;let banner=document.querySelector('.ty-kofi-banner');if(!banner){banner=document.createElement('section');banner.className='ty-kofi-banner';banner.setAttribute('aria-label',homeCopy('Toolya auf Ko-fi unterstützen',"Support Toolya on Ko-fi"));const copy=document.createElement('div');copy.className='ty-kofi-copy';const title=document.createElement('h2');title.textContent=homeCopy('Toolya unterstützen',"Support Toolya");const line=document.createElement('p');line.className='ty-kofi-joke';line.textContent=donationLines[donationIndex];copy.append(title,line);const link=document.createElement('a');link.className='ty-kofi-action';link.href='https://ko-fi.com/duhrrom';link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label',homeCopy('Toolya auf Ko-fi unterstützen',"Support Toolya on Ko-fi"));
+function mountDonation(){const footer=document.querySelector('.toolya-signature-footer');if(!footer)return;let banner=document.querySelector('.ty-kofi-banner');if(!banner){banner=document.createElement('section');banner.className='ty-kofi-banner';banner.setAttribute('aria-label',homeCopy('Toolya auf Ko-fi unterstützen',"Support Toolya on Ko-fi"));const copy=document.createElement('div');copy.className='ty-kofi-copy';const title=document.createElement('h2');title.textContent=homeCopy('Toolya unterstützen',"Support Toolya");const line=document.createElement('p');line.className='ty-kofi-joke';line.textContent=donationLines[donationIndex];copy.append(title,line);const link=document.createElement('a');link.className='ty-kofi-action';link.href='https://ko-fi.com/toolya';link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label',homeCopy('Toolya auf Ko-fi unterstützen',"Support Toolya on Ko-fi"));
 const mini=document.createElement('img');mini.className='ty-kofi-button-mascot';mini.alt='';mini.width=48;mini.height=48;mini.loading='lazy';mini.src=pixel;
 const buttonCopy=document.createElement('span');buttonCopy.className='ty-kofi-button-label';buttonCopy.textContent='☕ Ko-fi';
 const hearts=document.createElement('span');hearts.className='ty-kofi-button-hearts';hearts.setAttribute('aria-hidden','true');
 for(let i=0;i<3;i++){const heart=document.createElement('span');heart.textContent='♥';hearts.append(heart)}
 link.append(mini,buttonCopy,hearts);banner.append(copy,link);banner.addEventListener('animationend',()=>{}, {once:true});}
-if(footer.previousElementSibling!==banner)footer.before(banner);const mascot=banner.querySelector('.ty-kofi-button-mascot');if(mascot){if(mascot.getAttribute('src')!==pixel)mascot.src=pixel;attach(mascot,'outfit',context.role);refreshFrames()}for(const old of document.querySelectorAll('footer.toolya-support'))old.remove();for(const a of document.querySelectorAll('#settingsModal a[href="https://ko-fi.com/duhrrom"],#settings-modal a[href="https://ko-fi.com/duhrrom"],.toolya-settings-dialog a[href="https://ko-fi.com/duhrrom"]')){if(!a.classList.contains('ty-settings-kofi-button')&&/kaffee|spend|unterstütz/i.test(a.textContent))a.remove()}}
+if(footer.previousElementSibling!==banner)footer.before(banner);const mascot=banner.querySelector('.ty-kofi-button-mascot');if(mascot){if(mascot.getAttribute('src')!==pixel)mascot.src=pixel;attach(mascot,'outfit',context.role);refreshFrames()}for(const old of document.querySelectorAll('footer.toolya-support'))old.remove();for(const a of document.querySelectorAll('#settingsModal a[href="https://ko-fi.com/toolya"],#settings-modal a[href="https://ko-fi.com/toolya"],.toolya-settings-dialog a[href="https://ko-fi.com/toolya"]')){if(!a.classList.contains('ty-settings-kofi-button')&&/kaffee|spend|unterstütz/i.test(a.textContent))a.remove()}}
 window.addEventListener('storage',event=>{if(event.key==='helferlein-toolya-preferences-v1')mountDonation()});
 window.setInterval(()=>{const joke=document.querySelector('.ty-kofi-joke');if(!joke||document.hidden)return;donationIndex=(donationIndex+1)%donationLines.length;joke.textContent=donationLines[donationIndex]},9000);
 let scheduled=false;const observer=new MutationObserver(()=>{if(scheduled)return;scheduled=true;queueMicrotask(()=>{scheduled=false;mountPreferences();donations()})});observer.observe(document.body,{childList:true,subtree:true});donations();
@@ -230,6 +236,8 @@ function mountToolHero(){
  const logo=document.createElement('a');logo.className='ty-tool-wordmark';logo.href=new URL(englishHome?'../../en/':'../../',import.meta.url).href;logo.setAttribute('aria-label',homeCopy('Toolya Startseite',"Toolya home"));
  const mark=document.createElement('span');mark.className='b3-hub-logo-mark';mark.textContent='✳';mark.setAttribute('aria-hidden','true');logo.append(mark,document.createTextNode(' Toolya'));
  const actions=document.createElement('div');actions.className='ty-tool-hero-actions';
+ const account=old.querySelector('#userInfo.b3-auth-status');
+ if(account){actions.append(account);hero.dataset.hasAccount='true';}
  const originalSettings=old.querySelector('.b3-settings-trigger,[aria-label="Einstellungen öffnen"],[aria-label="Open settings"]');
  if(originalSettings){
   // Preserve each tool's existing settings handler and modal; only normalize its icon.

@@ -1,0 +1,80 @@
+name: Production health (read only)
+on:
+  push:
+    branches: [main]
+    paths: ['tools/budget/**', 'dashboard/**', 'CNAME', 'tests/budget-live-health.cjs', 'tests/platform/dashboard-live-smoke.cjs', '.github/workflows/production-health.yml']
+  schedule:
+    - cron: '17 7 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  live-health:
+    if: github.event_name != 'schedule'
+    name: Echtes Haushaltsbuch online prüfen
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Referenz für die produktive Auslieferung laden
+        uses: actions/checkout@v4
+        with:
+          # PR code is tested by Budget Clever sparen – Checks. Compare the
+          # public site against the base revision while the PR is unreleased.
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.sha }}
+      - name: Node einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Öffentliches Haushaltsbuch und Assets vergleichen
+        run: node tests/budget-live-health.cjs
+        env:
+          TOOLYA_LIVE_RETRIES: "10"
+          TOOLYA_LIVE_RETRY_DELAY_MS: "12000"
+
+  dashboard-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check DNS, HTTPS, dashboard and static assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            echo "## Toolya dashboard live health"
+            echo ""
+            echo "Checked: https://toolya.app/dashboard/"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "DNS records:"
+          dig +time=3 +tries=2 +short toolya.app A | tee /tmp/toolya-dns.txt
+          if ! grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' /tmp/toolya-dns.txt; then
+            echo "::error::toolya.app has no resolvable IPv4 A record"
+            exit 1
+          fi
+          for resource in / /dashboard/ /dashboard/dashboard.js /dashboard/dashboard.css; do
+            url="https://toolya.app${resource}"
+            echo "Checking ${url}"
+            curl --fail --show-error --silent --location --retry 2 --retry-delay 2 --connect-timeout 10 --max-time 25 --output /tmp/toolya-response --write-out "HTTP %{http_code} URL %{url_effective}\n" "${url}"
+            if [[ "${resource}" == "/dashboard/" ]]; then
+              grep -q 'id="welcome-heading"' /tmp/toolya-response || { echo "::error::Dashboard response is not the expected page"; exit 1; }
+              grep -q 'dashboard.js' /tmp/toolya-response || { echo "::error::Dashboard JavaScript reference missing"; exit 1; }
+            fi
+            echo "- OK: ${resource}" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Check out browser smoke test
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked test dependencies
+        run: npm ci --ignore-scripts
+      - name: Verify live dashboard interactions without server writes
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node tests/platform/dashboard-live-smoke.cjs

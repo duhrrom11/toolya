@@ -5,7 +5,7 @@ import {createCloudRepository} from '../shared/toolya/cloud-repository.mjs';
 function fakeClient() {
   let row=null, version=0, identity='owner', calls=0;
   const client={
-    auth:{async getUser(){return {data:{user:{id:identity,is_anonymous:false}},error:null};}},
+    auth:{async getSession(){return {data:{session:{access_token:'fixture-token:'+identity}},error:null};},async getUser(token){if(token!==undefined&&token!=='fixture-token:'+identity)return {data:{user:null},error:{message:'invalid token'}};return {data:{user:{id:identity,is_anonymous:false}},error:null};}},
     from(table){
       assert.equal(table,'user_data');
       const filters={};
@@ -18,7 +18,8 @@ function fakeClient() {
         }
       };
     },
-    async rpc(name,args){
+    rpc(name,args){return {setHeader:async(header,value)=>{
+      assert.equal(header,'Authorization');assert.equal(value,'Bearer fixture-token:'+identity);
       assert.equal(name,'toolya_save_snapshot');calls++;
       if(args.p_expected_revision!==version && !(args.p_expected_revision===null && !row))
         return {data:null,error:{code:'40001',message:'conflict'}};
@@ -27,7 +28,7 @@ function fakeClient() {
       version++;row={id:'row',user_id:identity,tool:args.p_tool,
         data:structuredClone(args.p_data),revision:version};
       return {data:[{data:structuredClone(row.data),revision:version}],error:null};
-    }
+    }};}
   };
   return {client,setUser(id){identity=id;},get calls(){return calls;}};
 }
@@ -49,7 +50,7 @@ test('stale revision and duplicate insert are rejected',async()=>{
 test('account switch after write rejects confirmation',async()=>{
   const fake=fakeClient(),repo=createCloudRepository(fake.client,'autokosten-reifenwechsel');
   const rpc=fake.client.rpc.bind(fake.client);
-  fake.client.rpc=async(...args)=>{const result=await rpc(...args);fake.setUser('other');return result;};
+  fake.client.rpc=(...args)=>{const request=rpc(...args);return {async setHeader(...header){const result=await request.setHeader(...header);fake.setUser('other');return result;}};};
   await assert.rejects(repo.save({cars:[],events:[],tires:[]},null),/bestätigt/);
 });
 

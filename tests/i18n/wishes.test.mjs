@@ -572,8 +572,8 @@ test('remaining Wishes navigation and status copy is source-exact and reversible
 test('public wishlist editorial copy is complete and translated only when explicitly marked',()=>{
  const html=readFileSync(new URL('../../tools/wishes/public.html',import.meta.url),'utf8');
  const {document}=parseHTML(html);
- const fixed=[...document.querySelectorAll('p[data-wishes-copy],span[data-wishes-copy]')];
- assert.equal(fixed.length,28,'all selected author-owned editorial nodes must be marked');
+ const fixed=[...document.querySelectorAll('p[data-wishes-copy],span[data-wishes-copy]')].filter(el=>el.children.length===0);
+ assert.equal(fixed.length,23,'all selected author-owned editorial nodes must be marked');
  const original=fixed.map(el=>el.textContent.trim());
  for(const de of original){
   assert.ok(Object.hasOwn(WISHES_COPY,de),'Missing author-owned translation: '+de);
@@ -619,4 +619,109 @@ test('public wishlist title and privacy/affiliate statements have exact bilingua
   assert.equal(wishesText(target,'de'),source);
   assert.match(target,/Amazon|public|address|phone/i);
  }
+});
+
+test('public FAQ translates marked mixed-content answers and preserves links and affiliate ID',()=>{
+ const html=readFileSync(new URL('../../tools/wishes/public.html',import.meta.url),'utf8');
+ const {document}=parseHTML(html);
+ const faq=document.querySelector('.faq');
+ const answers=[...faq.querySelectorAll('details > p')];
+ const links=[...faq.querySelectorAll('a')];
+ const hrefs=links.map(a=>a.getAttribute('href'));
+ const original=answers.map(p=>p.textContent);
+ assert.equal(answers.length,5);
+ applyWishLocale(document,'en');
+ for(const i of [0,3,4]){
+  assert.notEqual(answers[i].textContent,original[i]);
+  if(i!==0)for(const node of answers[i].childNodes){
+   if(node.nodeType===3&&node.nodeValue.trim())assert.notEqual(wishesText(node.nodeValue.trim(),'de'),node.nodeValue.trim());
+  }
+ }
+ assert.equal(faq.querySelector('strong').textContent,'duhrrom-21');
+ assert.deepEqual(links.map(a=>a.getAttribute('href')),hrefs);
+ applyWishLocale(document,'de');
+ assert.deepEqual(answers.map(p=>p.textContent),original);
+});
+
+
+test('public wish list privacy disclosure, navigation and affiliate labels are bilingual without changing destinations',()=>{
+ const html=readFileSync(new URL('../../tools/wishes/public.html',import.meta.url),'utf8');
+ const {document}=parseHTML(html);
+ const selectors=[
+  ['a.skip','Skip to content'],
+  ['.wish-showcase-search','Search for a specific wish list ↗'],
+  ['.wish-creation-footer span[data-wish-copy]','Already created a list? Publish it on Toolya'],
+  ['#profile a[href="/amazon-wunschliste-veroeffentlichen/"]','Guide to publishing an Amazon wish list'],
+  ['#profile a[href*="wishes=add"]','Add an Amazon wish list'],
+  ['#profile a[href="/dashboard/#wish-profiles"]','My profiles'],
+  ['a[href="./public.html#discover"]',wishesText('← Alle Profile entdecken','en')]
+ ];
+ const nodes=selectors.map(([selector])=>{const el=document.querySelector(selector);assert.ok(el,selector);return el});
+ const originals=nodes.map(el=>el.textContent);
+ const links=[...document.querySelectorAll('a')],hrefs=links.map(el=>el.getAttribute('href'));
+ const buttons=[...document.querySelectorAll('.wish-creation-button')];
+ const labels=buttons.map(el=>el.getAttribute('aria-label'));
+ assert.equal(buttons.length,3);
+ applyWishLocale(document,'en');
+ for(let i=0;i<nodes.length;i++){
+  assert.equal(nodes[i].textContent.trim(),selectors[i][1],selectors[i][0]);
+  assert.notEqual(nodes[i].textContent,originals[i]);
+ }
+ for(const button of buttons){
+  assert.match(button.textContent,/Create one now/);
+  assert.match(button.getAttribute('aria-label'),/^Create a .* on Amazon \(affiliate link\)$/);
+  assert.match(button.getAttribute('href'),/tag=duhrrom-21/);
+  assert.equal(button.getAttribute('rel'),'sponsored noopener noreferrer');
+ }
+ assert.equal(document.querySelector('.public-wish-nav').getAttribute('aria-label'),'Wish lists');
+ assert.equal(document.querySelector('#wishPublicViewport').getAttribute('aria-label'),'Selection of public wish profiles');
+ assert.deepEqual(links.map(el=>el.getAttribute('href')),hrefs);
+ applyWishLocale(document,'de');
+ assert.deepEqual(nodes.map(el=>el.textContent),originals);
+ assert.deepEqual(buttons.map(el=>el.getAttribute('aria-label')),labels);
+ assert.deepEqual(links.map(el=>el.getAttribute('href')),hrefs);
+});
+
+test('gift planning cockpit and gift task navigation opt into bilingual copy',()=>{
+ for(const [file,selector,de,en] of [
+  ['cockpit.html','.eyebrow','Privat · Mein Überblick','Private · My overview'],
+  ['gift-tasks.html','header a[href="./index.html"]','← Wünsche','← Wishes']
+ ]){
+  const {document}=parseHTML(readFileSync(new URL('../../tools/wishes/'+file,import.meta.url),'utf8'));
+  const el=document.querySelector(selector);
+  assert.ok(el,file);
+  assert.equal(el.textContent,de);
+  applyWishLocale(document,'en');
+  assert.equal(el.textContent,en);
+  applyWishLocale(document,'de');
+  assert.equal(el.textContent,de);
+ }
+});
+
+
+test('public profile card labels, warnings and favourite actions have exact bilingual catalogue entries',()=>{
+ const pairs=[
+  ['Profil merken: ','Save profile: '],
+  ['Profil nicht mehr merken: ','Remove profile from favourites: '],
+  ['Öffentlich gefunden','Found publicly'],
+  ['Öffentliches Wunschprofil','Public wish profile'],
+  ['Name aus öffentlich verlinkter Quelle · Identität nicht von Toolya bestätigt.','Name from a publicly linked source · Identity not verified by Toolya.'],
+  ['Meine öffentlichen Wunschlisten','My public wish lists'],
+  ['Liste','List'],['Listen','Lists'],
+  ['öffentliche Wunschliste','public wish list'],['öffentliche Wunschlisten','public wish lists'],
+  ['Wunschprofil ansehen','View wish profile'],
+  ['Öffentliche Amazon-Wunschliste ansehen und Wünsche entdecken.','View the public Amazon wish list and discover wishes.'],
+  ['Noch keine veröffentlichten Wunschlisten vorhanden.','No published wish lists yet.']
+ ];
+ for(const [de,en] of pairs){
+  assert.equal(wishesText(de,'en'),en,de);
+  assert.equal(wishesText(en,'de'),de,en);
+ }
+ const source=readFileSync(new URL('../../tools/wishes/public-amazon.mjs',import.meta.url),'utf8');
+ assert.match(source,/const copyBindings=new WeakMap/);
+ assert.match(source,/document\.addEventListener\('toolya:wishes-locale-change',refreshPublicCopy\)/);
+ assert.match(source,/a\.setAttribute\('data-user-content',''\)/);
+ assert.match(source,/if\(p\.bio\)description\.textContent=p\.bio\.trim\(\)\.slice\(0,145\)/);
+ assert.match(source,/text\('strong',l\.name\)/);
+ assert.match(source,/amazonListUrl\(l\.url\)/);
 });
