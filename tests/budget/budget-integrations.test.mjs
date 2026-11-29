@@ -39,3 +39,15 @@ test('changed and missing sources require confirmation and retain private bookin
  const detached=applyCarReview(updated,missing,true,2);assert.equal(detached.length,1);assert.equal(detached[0].carSource,undefined);
  assert.throws(()=>applyCarReview([{...updated[0],transferId:3}],missing,true,2));
 });
+
+test('ambiguous reading identity or prior timestamp never yields a misleading estimate',()=>{
+ const tariffs={Strom:{priceHT:.35}};
+ for(const readings of [[reading(1,'2026-01-01',100),reading(1,'2026-02-01',150)],[reading(1,'2026-01-01',100),reading(2,'2026-01-01',110),reading(3,'2026-02-01',150)]])assert.deepEqual(meterEstimates({readings,tarifs:tariffs}),[]);
+});
+test('car updates reject ambiguous bookings, recurring-payment links and reassigned vehicle identities',()=>{
+ const rows=applyCarReview([],carReview([],carCandidates({events:[event]}))[0],true,1);
+ const [changed]=carReview(rows,carCandidates({events:[{...event,cost:50}]}));
+ assert.throws(()=>applyCarReview([...rows,{...rows[0],id:'1'}],changed,true,2));
+ assert.throws(()=>applyCarReview([{...rows[0],planOccurrence:'rent:2026-02-01'}],changed,true,2));
+ const [reassigned]=carReview(rows,carCandidates({events:[{...event,carId:2}]}));assert.equal(reassigned.kind,'changed');assert.throws(()=>applyCarReview(rows,reassigned,true,2));
+});
