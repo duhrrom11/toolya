@@ -596,6 +596,7 @@ async function toolyaSafeCloudImport(snapshot) {
 function toolyaCloudBlock(state) {
   window.toolyaBudgetHousehold?.clear();
   window.toolyaBudgetRelations?.clear();
+  window.toolyaBudgetBank?.clear();
   window.toolyaCloudPageStatus(state);
 }
 
@@ -2323,7 +2324,7 @@ const budgetOrganizationApi={
   }
 };
 window.toolyaBudgetCaptureContext=ctx=>budgetOrganizationApi.sameContext(ctx);
-mountBankImport(document.getElementById('budgetBankImport'),budgetOrganizationApi);
+window.toolyaBudgetBank=mountBankImport(document.getElementById('budgetBankImport'),budgetOrganizationApi);
 window.toolyaBudgetBulk=mountBulkEdit(document.getElementById('budgetBulkEdit'),budgetOrganizationApi);
 window.toolyaBudgetRelations=mountRelations(document.getElementById('budgetRelations'),budgetOrganizationApi);
 window.toolyaBudgetPlanning=mountPlanning(document.getElementById('budgetPlanning'),budgetOrganizationApi);
