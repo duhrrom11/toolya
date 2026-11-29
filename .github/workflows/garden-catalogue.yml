@@ -22,7 +22,12 @@ jobs:
           curl --fail --location --retry 2 --max-time 120 https://raw.githubusercontent.com/cwfrazier1/openplantdb/3f1ec7fb8c0e6c0c2527789093670161c9f56eb9/data/plants.json -o /tmp/plants.json
           curl --fail --location --retry 2 --max-time 120 https://raw.githubusercontent.com/bripatch/plant-variety-database/06c4ba1dab8dc3e65a4daf933da48da7dc1d1261/data/varieties.csv -o /tmp/varieties.csv
           sha256sum /tmp/plants.json /tmp/varieties.csv > /tmp/garden-source-sha256.txt
+          git ls-files tools/plants/data/search/ > /tmp/garden-tracked-files.txt
+          test -s /tmp/garden-tracked-files.txt
           node scripts/import-garden-data.mjs /tmp/plants.json /tmp/varieties.csv
+          git diff --exit-code -- tools/plants/data/search/
+          test -z "$(git ls-files --others --exclude-standard tools/plants/data/search/)"
+          node -e "const fs=require('node:fs');const m=JSON.parse(fs.readFileSync('tools/plants/data/search/manifest.json'));const expected=['manifest.json',...m.keys.map(k=>k+'.json')].sort();const actual=fs.readdirSync('tools/plants/data/search').sort();if(JSON.stringify(expected)!==JSON.stringify(actual))throw Error('Catalogue files do not match manifest');"
       - name: Install locked browser dependencies
         run: npm ci --ignore-scripts
       - name: Isolated browser search and transfer measurements
