@@ -3624,7 +3624,7 @@ test('icon-only tool actions have distinct accessible names in German and Englis
    ['deleteSavingsGoal', 'Sparziel löschen', 'Delete savings goal']
   ]],
   ['parking', 2, [['deleteSession', 'Parkvorgang löschen', 'Delete parking session']]],
-  ['plants', 6, [
+  ['plants', 5, [
    ['removeSeedItem', 'Saatgut entfernen', 'Remove seeds'],
    ['removeInventoryItem', 'Lagerartikel entfernen', 'Remove inventory item'],
    ['deletePlant', 'Pflanze löschen', 'Delete plant']
@@ -3660,6 +3660,10 @@ test('icon-only tool actions have distinct accessible names in German and Englis
   for (const [locale, expected] of [['en', 'Close'], ['de', 'Schließen']]) {
    applyToolInterfaceLocale(document, tool, locale);
    for (const button of closeButtons) assert.equal(button.getAttribute('aria-label'), expected);
+   if (tool==='plants') {
+    const settingsClose=document.querySelector('#settingsModal button[data-tool-en-aria-label="Close settings"]');
+    assert.equal(settingsClose?.getAttribute('aria-label'),locale==='en'?'Close settings':'Einstellungen schließen');
+   }
    for (const [action, german, english] of actions) {
     const marker = action.startsWith('data-') ? action : 'onclick="' + action + '(';
     const start = html.lastIndexOf('<button', html.indexOf(marker));
