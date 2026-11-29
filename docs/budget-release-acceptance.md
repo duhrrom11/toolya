@@ -46,3 +46,6 @@ Original requirements unavailable; full end-to-end/owner acceptance not establis
 
 ## OCR and speech follow-up
 Baseline `9687b54993f1187809d8ee0417683ee50c57610b`: [isolated browser passed](https://github.com/duhrrom11/toolya/actions/runs/46207435722), [domain passed](https://github.com/duhrrom11/toolya/actions/runs/46207435682). Delayed callbacks now check session and connected view. Commit `c7a3afd69658905a9bd2b2621d071d2ecf00360a` adds controlled speech/OCR callbacks for view and session changes, worker cleanup and zero writes; new CI evidence pending. Real microphone hardware and actual OCR engine accuracy remain unverified. Item 22 remains partial; NO-GO unchanged.
+
+## OCR evidence update
+Delayed speech/OCR browser regression passed on [c7a3afd](https://github.com/duhrrom11/toolya/actions/runs/46207693316) and [a2585ef](https://github.com/duhrrom11/toolya/actions/runs/46207702048). Native Tesseract 5.5.0 executed in an isolated local container against three generated receipt images (deu, eng, deu+eng): all 14 expected lines recognized, including exact totals. Reproducible optional smoke: `python tests/budget/ocr-native-smoke.py` (commit edc3b6f). Native OCR does not establish browser WASM/CDN integration or physical microphone acceptance. Item 22 remains partial. No release gate changes; NO-GO.
