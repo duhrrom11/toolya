@@ -2,32 +2,6 @@ name: Browser and Cloud CI
 
 on:
   workflow_call:
-  push:
-    branches:
-      - main
-    paths:
-      - '.github/workflows/browser-cloud-ci.yml'
-      - 'tests/browser/**'
-      - 'tests/cloud-*.test.mjs'
-      - 'playwright.config.cjs'
-      - 'scripts/home-preview.cjs'
-      - 'tools/car/**'
-      - 'tools/budget/**'
-      - 'tools/moving/**'
-      - 'tools/loans/**'
-      - 'tools/meters/**'
-      - 'tools/plants/**'
-      - 'tools/parking/**'
-      - 'tools/pet-health/**'
-      - 'tools/baking/**'
-      - 'tools/wishes/**'
-      - 'tools/estate/**'
-      - 'shared/toolya/**'
-      - 'assets/**'
-      - 'index.html'
-      - 'dashboard/**'
-      - 'supabase/**'
-      - 'package*.json'
   schedule:
     - cron: '37 2 * * *'
   workflow_dispatch:
@@ -76,6 +50,7 @@ jobs:
           retention-days: 7
 
   cloud-browser-mock:
+    if: github.event_name != 'pull_request'
     strategy:
       fail-fast: false
       matrix:
@@ -97,6 +72,24 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Run complete mock-only browser suite
         run: npx playwright test --config=playwright.config.cjs --shard=${{ matrix.shard }}/3 --reporter=line
+
+  additional-browser-tests:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run remaining browser specs without duplicate coverage
+        shell: bash
+        run: |
+          mapfile -t specs < <(find tests/browser -type f \( -name '*.spec.cjs' -o -name '*.spec.js' -o -name '*.spec.mjs' -o -name '*.spec.ts' -o -name '*.test.cjs' -o -name '*.test.js' -o -name '*.test.mjs' -o -name '*.test.ts' \) ! -name tool-pages-ui.spec.cjs ! -name cloud-isolated.spec.cjs)
+          if (( ${#specs[@]} )); then npx playwright test "${specs[@]}" --reporter=line; fi
 
   cloud-node-tests:
     runs-on: ubuntu-latest

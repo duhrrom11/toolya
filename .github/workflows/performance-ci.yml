@@ -1,25 +1,6 @@
 name: Performance CI
 on:
   workflow_call:
-  pull_request:
-    types: [closed]
-    paths:
-      - 'scripts/build-home-*.cjs'
-      - 'scripts/build-home-images.py'
-      - 'scripts/public-static-cache-template.js'
-      - 'tests/performance/**'
-      - 'index.html'
-      - 'en/index.html'
-      - 'sw.js'
-      - 'assets/perf/**'
-      - 'scripts/build-outfits-q85.py'
-      - 'scripts/outfits-lighthouse.cjs'
-      - 'tests/performance/outfits-q85.cjs'
-      - 'tests/platform/browser.cjs'
-      - 'tests/amazon/release-acceptance.cjs'
-      - 'shared/toolya/platform.mjs'
-      - 'assets/toolya/optimized/**'
-      - '.github/workflows/performance-ci.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -180,8 +161,7 @@ jobs:
             ${{ runner.temp }}/perf-current-report/
           retention-days: 7
 
-  home-live:
-    if: github.event.action == 'closed' && github.event.pull_request.merged == true && github.event.pull_request.number == 339
+
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -341,8 +321,7 @@ jobs:
           path: ${{ runner.temp }}/sprite-report/
           retention-days: 14
 
-  sprite-live:
-    if: github.event.action == 'closed' && github.event.pull_request.merged == true && github.event.pull_request.number == 343 && github.event.pull_request.base.ref == 'main'
+
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:

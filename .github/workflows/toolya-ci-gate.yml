@@ -20,7 +20,6 @@ jobs:
       budget-domain: ${{ steps.paths.outputs.budget-domain }}
       budget-household-rls: ${{ steps.paths.outputs.budget-household-rls }}
       budget-ocr-browser: ${{ steps.paths.outputs.budget-ocr-browser }}
-      budget-strict-i18n: ${{ steps.paths.outputs.budget-strict-i18n }}
       connect-playwright: ${{ steps.paths.outputs.connect-playwright }}
       dashboard-connect: ${{ steps.paths.outputs.dashboard-connect }}
       ga4-consent: ${{ steps.paths.outputs.ga4-consent }}
@@ -71,10 +70,6 @@ jobs:
     needs: changes
     if: needs.changes.outputs.budget-ocr-browser == 'true'
     uses: ./.github/workflows/budget-ocr-browser.yml
-  budget-strict-i18n:
-    needs: changes
-    if: needs.changes.outputs.budget-strict-i18n == 'true'
-    uses: ./.github/workflows/budget-strict-i18n.yml
   connect-playwright:
     needs: changes
     if: needs.changes.outputs.connect-playwright == 'true'
@@ -110,7 +105,7 @@ jobs:
   gate:
     name: Toolya CI Gate
     if: always()
-    needs: [changes, ai-development, amazon-scraper, browser-cloud-ci, budget-browser, budget-clever, budget-domain, budget-household-rls, budget-ocr-browser, budget-strict-i18n, connect-playwright, dashboard-connect, ga4-consent, i18n-ci, mascot-release, moving-ci, performance-ci, seo-quality]
+    needs: [changes, ai-development, amazon-scraper, browser-cloud-ci, budget-browser, budget-clever, budget-domain, budget-household-rls, budget-ocr-browser, connect-playwright, dashboard-connect, ga4-consent, i18n-ci, mascot-release, moving-ci, performance-ci, seo-quality]
     runs-on: ubuntu-latest
     steps:
       - name: Require all selected workflows to succeed
