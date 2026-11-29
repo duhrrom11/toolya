@@ -44,3 +44,15 @@ test('review status persists through validated snapshot and can be cleared witho
  assert.deepEqual(restored.entries[0],{...row,needsReview:false});
  assert.equal(row.needsReview,undefined);
 });
+
+test('bank mapping rejects overlapping active columns and permits unused fields',()=>{
+ const p={id:'p1',name:'Bank',source:'A',encoding:'utf-8',delimiter:';',locale:'de',dateFormat:'DMY',mode:'signed',mapping:{date:0,title:1,amount:2}};
+ assert.throws(()=>saveProfile([],{...p,mapping:{...p.mapping,transactionId:2}}));
+ assert.throws(()=>saveProfile([],{...p,mapping:{...p.mapping,title:0}}));
+ assert.equal(saveProfile([],{...p,mapping:{...p.mapping,debit:2}}).length,1);
+ const config={source:'A',delimiter:';',locale:'de',dateFormat:'DMY',mode:'signed',date:0,title:1,amount:2};
+ const csv='Date;Title;Amount\n28.11.2026;REWE;-10,00';
+ assert.throws(()=>bankPreview(csv,{...config,transactionId:2}));
+ assert.throws(()=>bankPreview(csv,{...config,title:0}));
+ assert.equal(bankPreview(csv,config)[0].status,'ready');
+});
