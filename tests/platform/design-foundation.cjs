@@ -24,6 +24,22 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
     await page.getByRole('button',{name:reject,exact:true}).click();
     const brand=await page.locator('.ty-footer-wordmark').evaluate(el=>({font:getComputedStyle(el).fontFamily,weight:getComputedStyle(el).fontWeight,text:el.textContent}));
     assert(brand.font.startsWith('Inter'),'shared existing brand font');assert.equal(brand.weight,'900');assert.equal(brand.text,'Toolya');
+    const ticket=page.locator('.toolya-signature-footer .ty-kofi-banner');
+    const cta=ticket.getByRole('link',{name:english?'Support on Ko-fi':'Auf Ko-fi unterstützen'});
+    assert.equal(await cta.getAttribute('href'),'https://ko-fi.com/toolya');
+    assert.equal(await ticket.locator('h2').textContent(),english?'A coffee for Toolya?':'Ein Kaffee für Toolya?');
+    const social=page.getByRole('navigation',{name:english?'Follow Toolya':'Toolya folgen'});
+    const channels=await social.getByRole('link').evaluateAll(links=>links.map(link=>link.getAttribute('aria-label')));
+    assert.deepEqual(channels,['YouTube','Instagram','Facebook','Pinterest','TikTok','Bluesky','Threads']);
+    assert.equal(await social.getByRole('link',{name:'Instagram'}).getAttribute('href'),english?'https://www.instagram.com/toolyaapp.en/':'https://www.instagram.com/toolyaapp/');
+    assert.equal(await social.getByRole('link',{name:'Bluesky'}).getAttribute('href'),'https://bsky.app/profile/toolyaapp.bsky.social');
+    const ticketBounds=await ticket.boundingBox();
+    assert(ticketBounds.x>=0&&ticketBounds.x+ticketBounds.width<=width+1,'ticket fits viewport');
+    const ctaBounds=await cta.boundingBox();
+    assert(ctaBounds.height>=44&&ctaBounds.x>=0&&ctaBounds.x+ctaBounds.width<=width+1,'Ko-fi touch target fits viewport');
+    await page.keyboard.press('Tab');
+    await cta.focus();
+    assert(await cta.evaluate(link=>getComputedStyle(link).outlineStyle!=='none'),'Ko-fi has visible keyboard focus');
     if(route==='/index.html'||english){
      assert.equal(await page.locator('.b3-hub-logo').evaluate(el=>getComputedStyle(el).fontFamily),brand.font,'home and footer font match');
      const dashboardCard=page.locator('.b3-dashboard-card');
@@ -88,7 +104,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
      await page.keyboard.press('Escape');
      assert(await modal.isHidden(),'Escape closes integrated settings');
      assert.equal(await opener.evaluate(e=>document.activeElement===e),true,'settings return keyboard focus');
-     assert.equal(await page.locator('.toolya-signature-footer img').count(),0,'selected mascot does not change footer branding');
+     assert.equal(await page.locator('.ty-footer-brand img').count(),0,'selected mascot does not change footer branding');
     }
     if(['/privacy.html','/legal.html'].includes(route)){
      assert.equal(await page.locator('.ty-info-header').count(),1,'shared information header');
@@ -233,7 +249,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
   for(const character of ['purple','turquoise']){
    await page.evaluate(character=>{localStorage.setItem('helferlein-toolya-preferences-v1',JSON.stringify({character}));},character);
    await page.reload();await page.locator('.toolya-signature-footer .ty-footer-wordmark').waitFor();
-   assert.equal(await page.locator('.toolya-signature-footer img').count(),0,'footer has no mascot regardless of '+character);
+   assert.equal(await page.locator('.ty-footer-brand img').count(),0,'footer wordmark has no mascot regardless of '+character);
    assert.equal(await page.evaluate(()=>toolyaBuddy.character),character,'selected companion still follows '+character);
   }
   assert.deepEqual(homeErrors,[],'both homepage settings have no runtime errors');
