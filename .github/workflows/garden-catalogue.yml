@@ -5,6 +5,7 @@ on:
       - 'scripts/import-garden-data.mjs'
       - '.github/workflows/garden-catalogue.yml'
       - 'tools/plants/**'
+      - 'tests/plants/**'
 permissions:
   contents: read
 jobs:
@@ -22,6 +23,12 @@ jobs:
           curl --fail --location --retry 2 --max-time 120 https://raw.githubusercontent.com/bripatch/plant-variety-database/main/data/varieties.csv -o /tmp/varieties.csv
           sha256sum /tmp/plants.json /tmp/varieties.csv > /tmp/garden-source-sha256.txt
           node scripts/import-garden-data.mjs /tmp/plants.json /tmp/varieties.csv
+      - name: Install locked browser dependencies
+        run: npm ci --ignore-scripts
+      - name: Isolated browser search and transfer measurements
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node tests/plants/catalogue-browser.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: garden-catalogue-review
