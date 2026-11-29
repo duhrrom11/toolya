@@ -2143,11 +2143,11 @@ async function toolyaCloudBoot(tool) {
        const warning=english?'Export a cloud backup first. Continue?':'Vorher Cloud-Backup exportieren. Fortsetzen?';
        if(!confirm([heading,...preview,warning].join('\n')))return;
        if(!await toolyaSafeCloudImport(snapshot))return;
-       renderApp();alert(window.__toolyaUILocale==='en'?'Backup saved to Toolya Cloud.':'Backup in Toolya Cloud gespeichert.');
-     }catch(error){console.error(error);alert(window.__toolyaUILocale==='en'?'Cloud import failed. Reload and check.':'Cloud-Import fehlgeschlagen. Bitte neu laden und prüfen.');}
+       renderApp();alert(window.__toolyaUILocale==='en'?'Backup saved in Toolya Cloud.':'Backup in Toolya Cloud gespeichert.');
+     }catch(error){console.error(error);const en=window.__toolyaUILocale==='en';const invalid=['This is not a household budget backup.','Dies ist kein Haushaltsbuch-Backup.'].includes(error.message);alert(invalid?(en?'Cloud import failed: This is not a household budget backup.':'Cloud-Import fehlgeschlagen: Dies ist kein Haushaltsbuch-Backup.'):(en?'Cloud import failed. Reload and check.':'Cloud-Import fehlgeschlagen. Bitte neu laden und prüfen.'));}
      finally{input.value='';}
    };
-   reader.onerror=()=>{input.value='';alert(window.__toolyaUILocale==='en'?'Could not read the backup file.':'Backup-Datei konnte nicht gelesen werden.');};
+   reader.onerror=()=>{input.value='';alert(window.__toolyaUILocale==='en'?'The backup file could not be read.':'Backup-Datei konnte nicht gelesen werden.');};
    reader.readAsText(file);
  }
 
