@@ -309,7 +309,7 @@ const server=http.createServer((req,res)=>{
   const toolyaSafeCloudImport=async next=>{snapshot=structuredClone(validateBudgetSnapshot(next));writes++;return true;};
   const renderApp=()=>{};
   const confirm=()=>allow,alert=()=>{};
-  const functions=Function('getData','getBudgets','getSavingsGoals','toolyaCloudSnapshot','toolyaSafeCloudImport','renderApp','confirm','alert',code+';return {exportBackup,importBackup};')(getData,getBudgets,getSavingsGoals,toolyaCloudSnapshot,toolyaSafeCloudImport,renderApp,confirm,alert);
+  const functions=Function('getData','getBudgets','getSavingsGoals','toolyaCloudSnapshot','toolyaSafeCloudImport','renderApp','confirm','alert','const toolyaCloudReady=true,toolyaCloudUserId="fixture",toolyaCloudController={ready:true,revision:1,sessionGeneration:1};'+code+';return {exportBackup,importBackup};')(getData,getBudgets,getSavingsGoals,toolyaCloudSnapshot,toolyaSafeCloudImport,renderApp,confirm,alert);
   const input=document.createElement('input');input.type='file';input.id='testBackupInput';input.addEventListener('change',functions.importBackup);document.body.append(input);
   window.backupFixture={export:()=>functions.exportBackup(),state:()=>structuredClone(snapshot),writes:()=>writes,replace:()=>{snapshot={entries:[],budgets:{},goals:[]}},allow:v=>{allow=v}};
   if(snapshot.capture.inbox.some(r=>r.id===row.id)||snapshot.entries.find(r=>r.id===999).inboxReceiptId!==row.id)throw Error('atomic patch');
