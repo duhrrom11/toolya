@@ -14,3 +14,10 @@ test('repository cannot reuse account A revision on account B',async()=>{
  assert.equal(writes,0);assert.equal(reads,1);
  assert.equal((await createCloudRepository(client,'budget').read()).revision,1);
 });
+
+import {validateBudgetSnapshot} from '../../shared/toolya/cloud-controller.mjs';
+test('cloud snapshot rejects malformed entry and goal rows',()=>{
+ const base={entries:[],goals:[],budgets:{}};
+ for(const field of ['entries','goals'])for(const value of [null,1,'bad',[]])assert.throws(()=>validateBudgetSnapshot({...base,[field]:[value]}));
+ assert.deepEqual(validateBudgetSnapshot({...base,entries:[{id:1}],goals:[{id:2}]}),{...base,entries:[{id:1}],goals:[{id:2}]});
+});
