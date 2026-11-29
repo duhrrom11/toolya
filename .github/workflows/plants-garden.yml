@@ -1,0 +1,84 @@
+name: Plants garden assistant
+on:
+  push:
+    branches: [main]
+    paths: ['tools/plants/**', 'privacy.html', 'en/privacy.html', 'tests/plants/**', '.github/workflows/plants-garden.yml']
+  pull_request:
+    paths:
+      - 'tools/plants/**'
+      - 'privacy.html'
+      - 'en/privacy.html'
+      - 'docs/PLANTNET-ACTIVATION.md'
+      - 'tests/plants/**'
+      - 'supabase/functions/plants-weather/**'
+      - 'supabase/functions/plants-identify/**'
+      - 'supabase/config.toml'
+      - '.github/workflows/plants-garden.yml'
+permissions:
+  contents: read
+jobs:
+  offline-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check tools/plants/garden-core.mjs && node --check tools/plants/garden-ui.mjs
+      - run: node --test tests/plants/garden-core.test.mjs tests/plants/weather.test.mjs tests/plants/privacy.test.mjs
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno check supabase/functions/plants-weather/index.ts
+      - run: deno test supabase/functions/plants-weather/handler.test.ts
+      - run: deno check supabase/functions/plants-identify/index.ts
+      - run: deno test supabase/functions/plants-identify/handler.test.ts
+      - name: Verify locally bundled Pl@ntNet logo
+        run: echo '2e5b33be097bb04e8fbe80a9b6a84a62ab1f655a3e9221b94c446c9f4260f0f3  tools/plants/assets/plantnet-logo.png' | sha256sum -c -
+      - run: npm ci --ignore-scripts
+      - name: Isolated browser weather tests
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node tests/plants/weather-browser.mjs
+      - name: Isolated bilingual plant scanner tests
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node tests/plants/scanner-browser.mjs
+  live-weather:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno run --allow-net=api.met.no supabase/functions/plants-weather/live-smoke.ts
+  deployment-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/plants/weather-deployment-smoke.mjs
+  scanner-deployment-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/plants/scanner-deployment-smoke.mjs
+  public-release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/plants/public-release-smoke.mjs

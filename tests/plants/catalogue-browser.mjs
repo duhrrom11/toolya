@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import {readFile,readdir,stat} from 'node:fs/promises';
+import {chromium} from 'playwright';
+import {performance} from 'node:perf_hooks';
+const base=new URL('../../tools/plants/',import.meta.url);
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,headless:true});
+try{
+ const manifest=JSON.parse(await readFile(new URL('data/search/manifest.json',base),'utf8'));
+ const files=await readdir(new URL('data/search/',base));
+ const totalBytes=(await Promise.all(files.map(f=>stat(new URL('data/search/'+f,base))))).reduce((a,b)=>a+b.size,0);
+ for(const width of [320,1440]){
+  const page=await browser.newPage({viewport:{width,height:900}});let requests=[],bytes=0,fail=true;
+  await page.route('**/*',async route=>{
+   const u=new URL(route.request().url());if(u.origin!=='https://garden.invalid')return route.abort();
+   if(u.pathname==='/'){return route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><input id="plantSpecies"><input id="plantLight"><input id="plantName"><main id="garden-v2"></main><script type="module" src="/garden-ui.mjs"></script>'});}
+   const file=u.pathname.slice(1);if(!/^(?:garden-(?:ui|core|catalogue)\.mjs|data\/search\/(?:manifest|[a-z]|other)\.json)$/.test(file))return route.abort();
+   if(file.startsWith('data/')){requests.push(file);if(fail)return route.fulfill({status:503,body:'offline'});}
+   try{const body=await readFile(new URL(file,base));if(file.startsWith('data/'))bytes+=body.length;return route.fulfill({body,contentType:file.endsWith('.mjs')?'text/javascript':'application/json'});}catch{return route.fulfill({status:404});}
+  });
+  await page.goto('https://garden.invalid/');
+  const lex=page.locator('details').filter({has:page.locator('summary',{hasText:'Erweitertes Pflanzenlexikon'})});
+  await lex.locator('summary').click();assert.equal(requests.length,0);
+  const local=page.locator('details').filter({has:page.locator('summary',{hasText:/^Pflanzenlexikon$/})});await local.locator('summary').click();assert.ok(await local.getByText('Tomate · Solanum lycopersicum',{exact:true}).isVisible());
+  const input=lex.getByRole('textbox');await input.fill('So');await lex.getByRole('button',{name:'Katalog durchsuchen'}).click();await lex.getByRole('status').getByText(/nicht verfügbar/).waitFor();
+  fail=false;requests=[];bytes=0;const start=performance.now();await lex.getByRole('button',{name:'Katalog durchsuchen'}).click();await lex.getByRole('status').getByText(/Treffer:/).waitFor();
+  assert.equal(requests.length,2);assert.ok(bytes<totalBytes);const firstMs=performance.now()-start;
+  assert.ok(await lex.getByRole('link',{name:'CC BY 4.0',exact:true}).isVisible());await lex.getByRole('button',{name:'Art übernehmen'}).first().click();assert.ok(await page.locator('#plantSpecies').inputValue());
+  const before=requests.length;await input.fill('Sol');await input.press('Enter');await lex.getByRole('status').getByText(/Treffer:/).waitFor();assert.equal(requests.length,before);
+  console.log('CATALOGUE_BROWSER',JSON.stringify({width,total:manifest.total,totalBytes,firstSearchBytes:bytes,firstSearchMs:Math.round(firstMs),requests:before}));
+  await page.close();
+ }
+}finally{await browser.close();}

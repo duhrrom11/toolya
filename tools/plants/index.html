@@ -181,6 +181,9 @@
             <p id="calendarTodoText" class="text-xs text-lime-800 leading-relaxed"></p>
         </div>
 
+        <section id="garden-v2" class="bg-white p-5 rounded-2xl shadow-sm border space-y-3" aria-label="Garden assistant"></section>
+        <script type="module" src="./garden-ui.mjs"></script>
+
         <!-- Erfassung: Neue Pflanze -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" data-b3-panel="create" data-b3-size="l" id="b3-create">
             <div class="flex justify-between items-center">
@@ -896,6 +899,7 @@
         let connectWateringDue=null;
         function plantsCloudBlock(state){
             plantsCloudReady=false;plantsCloudController?.invalidate();
+            document.dispatchEvent(new Event('toolya:plants-cloud-reset'));
             window.toolyaCloudPageStatus(state);
         }
         async function plantsCloudBoot(){
@@ -930,17 +934,61 @@
                 checkFrostSeason(month);await checkUserSession();
             }catch(error){console.error(error);plantsCloudBlock(error?.code === 'toolya_migration_paused' ? 'migration-paused' : 'load-failed');}
         }
+        // Explicit cloud bridge for garden assistant; no local persistence.
+        window.toolyaGardenCloud = Object.freeze({
+            async identify(blob, locale) {
+                const {data,error}=await supabaseClient.functions.invoke('plants-identify',{body:blob,headers:{'Content-Type':blob.type,'Accept-Language':locale}});
+                if(error){let code;try{code=(await error.context?.json())?.error;}catch{}throw Object.assign(Error('Identification unavailable'),{code});}
+                if(!Array.isArray(data?.matches))throw Error('Invalid response');
+                return data.matches;
+            },
+            async weather(lat, lon) {
+                const {data,error}=await supabaseClient.functions.invoke('plants-weather',{body:{lat,lon}});
+                if(error)throw error;
+                return data;
+            },
+            read() {
+                if (!plantsCloudReady || !plantsCloudController?.ready) return null;
+                return getData();
+            },
+            async recordGrowth(id, cm) {
+                if (!plantsCloudReady || !plantsCloudController?.ready || !Number.isSafeInteger(id) ||
+                    !Number.isFinite(cm) || cm < 0 || cm > 10000) return false;
+                const expectedRevision = plantsCloudController.revision;
+                const data = getData();
+                const p = data.plants.find(x => x.id === id);
+                if (!p) return false;
+                if (!Array.isArray(p.growthLog)) p.growthLog = [];
+                if (p.growthLog.length >= 1000) return false;
+                p.growthLog.push({date: new Date().toISOString(), cm});
+                if (!await saveData(data, expectedRevision)) return false;
+                renderApp();
+                return true;
+            },
+            revision() { return plantsCloudReady && plantsCloudController?.ready ? plantsCloudController.revision : null; },
+            async saveLayout(layout, expectedRevision) {
+                if (!plantsCloudReady || !plantsCloudController?.ready || expectedRevision !== plantsCloudController.revision || !Array.isArray(layout) || layout.length > 100) return false;
+                const data = getData();
+                if (layout.some(x => !x || !Number.isSafeInteger(x.id) || !data.plants.some(p => p.id === x.id) ||
+                    !Number.isInteger(x.x) || !Number.isInteger(x.y) || x.x < 0 || x.x > 9 || x.y < 0 || x.y > 9) ||
+                    new Set(layout.map(x => x.x + ':' + x.y)).size !== layout.length) return false;
+                data.gardenLayout = layout.map(({id,x,y}) => ({id,x,y}));
+                return await saveData(data, expectedRevision);
+            }
+        });
         function getData(){
             if(!plantsCloudReady||!plantsCloudController?.ready)return {plants:[],monthWaterLiters:0,totalHarvestGrams:0,
                 inventory:[],seeds:[],beetSlots:Array(16).fill(null),cisternMax:500,cisternCurrent:500};
             return plantsCloudController.snapshot();
         }
-        async function saveData(data){
+        async function saveData(data, expectedRevision){
             if(!plantsCloudReady||!plantsCloudController?.ready){plantsCloudBlock('load-failed');return false;}
+            const controller=plantsCloudController, uid=plantsCloudUserId;
+            const revision=expectedRevision===undefined?controller.revision:expectedRevision;
             try{
                 const {data:auth,error}=await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).getUser();
-                if(error||auth?.user?.id!==plantsCloudUserId||auth.user.is_anonymous)throw Error('Anmeldung nicht gültig.');
-                await plantsCloudController.replace(data);
+                if(error||auth?.user?.id!==uid||auth.user.is_anonymous||!plantsCloudReady||plantsCloudController!==controller||plantsCloudUserId!==uid)throw Error('Anmeldung nicht gültig.');
+                await controller.replace(data, {expectedRevision:revision});
                 window.toolyaNotice?.('success',window.__toolyaUILocale === 'en' ? 'Saved to Toolya Cloud.' : 'In Toolya Cloud gespeichert.');return true;
             }catch(error){console.error(error);plantsCloudBlock('save-unconfirmed');return false;}
         }
@@ -1105,6 +1153,7 @@
             if (!confirm("⚠️ Pflanze wirklich löschen?")) return;
             data.plants = data.plants.filter(item => !item || typeof item !== 'object' || item.id !== id);
             data.beetSlots = data.beetSlots.map(slotId => slotId === id ? null : slotId);
+            if (Array.isArray(data.gardenLayout)) data.gardenLayout = data.gardenLayout.filter(x => x.id !== id);
             if (!await saveData(data)) return;
             loadLocationDropdown(); renderApp();
         }
