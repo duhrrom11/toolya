@@ -12,6 +12,8 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     outputs:
+      estate-security: ${{ steps.paths.outputs.estate-security }}
+      budget-ocr: ${{ steps.paths.outputs.budget-ocr }}
       budget-ci: ${{ steps.paths.outputs.budget-ci }}
       ai-development: ${{ steps.paths.outputs.ai-development }}
       amazon-scraper: ${{ steps.paths.outputs.amazon-scraper }}
@@ -38,6 +40,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.budget-ci == 'true'
     uses: ./.github/workflows/budget-ci.yml
+    with:
+      budget-ocr: ${{ needs.changes.outputs.budget-ocr == 'true' }}
   ai-development:
     needs: changes
     if: needs.changes.outputs.ai-development == 'true'
@@ -70,6 +74,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.mascot-release == 'true'
     uses: ./.github/workflows/mascot-release.yml
+    with:
+      estate-security: ${{ needs.changes.outputs.estate-security == 'true' }}
   moving-ci:
     needs: changes
     if: needs.changes.outputs.moving-ci == 'true'
