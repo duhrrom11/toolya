@@ -1,5 +1,5 @@
 import {parseCents,decimalCents,legacyCents} from './budget-domain.mjs';
-import {validatePlanning,forecast,payPeriod,openingCarryover,reserveMonthly,assignOccurrence,assignBill,billStatus,billPaymentValid} from './budget-planning.mjs';
+import {validatePlanning,forecast,payPeriod,openingCarryover,reserveMonthly,assignOccurrence,assignBill,billStatus,billPaymentValid,occurrencePaymentValid} from './budget-planning.mjs';
 export function mountPlanning(root,api){
  const en=()=>window.__toolyaUILocale==='en',t=(de,english)=>en()?english:de;
  const el=(tag,txt)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;return n;};
@@ -8,19 +8,21 @@ export function mountPlanning(root,api){
  const details=el('details');details.className='border rounded-xl p-3 space-y-3';
  const heading=el('summary','Finanzplanung');heading.dataset.toolEn='Financial planning';details.append(heading);
  const body=el('div'),status=el('p');body.className='space-y-4';status.setAttribute('role','status');details.append(body,status);root.append(details);
- let busy=false;
+ let busy=false,generation=0;
  function render(){
-  body.replaceChildren();if(!details.open)return;
+  const view=++generation;
+  body.replaceChildren();status.textContent='';if(!details.open)return;
   try{
    const ctx=api.context(),p=validatePlanning(api.planning()),entries=api.entries(),now=today();
+   const current=()=>root.isConnected&&details.open&&view===generation&&api.sameContext(ctx);
    const field=(label,node)=>{const l=el('label');l.className='block space-y-1';node.className='w-full border rounded-lg p-2';l.append(el('span',label),node);return l;};
    const input=(type,value='')=>{const n=el('input');n.type=type;n.value=value;return n;};
    const select=options=>{const n=el('select');for(const [v,label] of options){const o=el('option',label);o.value=v;n.append(o);}return n;};
    const euroInput=c=>{const n=input('text',c==null?'':decimalCents(c).replace('.',en()?'.':','));n.inputMode='decimal';return n;};
    const cents=n=>parseCents(n.value,en()?'en':'de');
-   const button=(de,english,fn)=>{const n=el('button',t(de,english));n.type='button';n.className='border rounded-lg p-2';n.addEventListener('click',fn);return n;};
-   const run=async fn=>{if(busy||!api.sameContext(ctx))return;busy=true;try{await fn();status.textContent=t('Gespeichert.','Saved.');render();}catch{status.textContent=t('Nicht gespeichert. Eingaben oder Datenstand prüfen.','Not saved. Check entries or data version.');}finally{busy=false;}};
-   const save=transform=>run(()=>api.savePlanning(ctx,transform));
+   const button=(de,english,fn)=>{const n=el('button',t(de,english));n.type='button';n.className='border rounded-lg p-2';n.addEventListener('click',()=>{if(n.isConnected&&current())fn();});return n;};
+   const run=async fn=>{if(busy||!current())return;busy=true;try{await fn();if(!root.isConnected||!api.sameContext(ctx))return;render();status.textContent=t('Gespeichert.','Saved.');}catch{if(current())status.textContent=t('Nicht gespeichert. Eingaben oder Datenstand prüfen.','Not saved. Check entries or data version.');}finally{busy=false;}};
+   const save=transform=>run(()=>api.savePlanning(ctx,s=>{if(!current()||JSON.stringify(validatePlanning(s))!==JSON.stringify(p))throw Error('stale planning');return transform(s);}));
    const section=(de,english)=>{const n=el('section');n.className='border rounded-lg p-3 space-y-2';n.append(el('h4',t(de,english)));body.append(n);return n;};
    const upsert=(list,row)=>[...list.filter(x=>x.id!==row.id),row];
    const remove=(key,id)=>{if(confirm(t('Planungseintrag löschen? Buchungen bleiben erhalten.','Delete planning item? Transactions are retained.')))save(s=>({...s,[key]:s[key].filter(x=>x.id!==id)}));};
@@ -35,7 +37,7 @@ export function mountPlanning(root,api){
      const opening=openingCarryover(entries,p,from.value),f=forecast(entries,p,from.value,to.value,opening);
      for(const [label,value] of [[t('Übertrag','Opening balance'),opening],[t('Tatsächlicher Saldo','Actual balance'),f.actual.balance],[t('Erwartete Einnahmen','Expected income'),f.expectedIncome],[t('Erwartete Ausgaben','Expected expenses'),f.expectedExpense],[t('Rücklagenbedarf (monatlich)','Reserve requirement (monthly)'),f.reserve],[t('Prognostizierter verfügbarer Betrag','Projected available balance'),f.projected]])report.append(el('p',label+': '+money(value)));
      for(const o of f.pending){const row=el('div');row.className='border-t pt-2';row.append(el('p',o.date+' · '+o.title+' · '+money(o.direction==='income'?o.cents:-o.cents)));
-      const candidates=entries.filter(r=>{if(!o.planId){const bill=p.bills.find(b=>b.id===o.key.slice(5));return !!bill&&billPaymentValid(entries,bill,r.id,p.bills);}try{return !p.bills.some(b=>b.paidBookingId===r.id)&&r.transferId==null&&r.refundOf==null&&!r.planOccurrence&&legacyCents(r.price)===o.cents&&(r.entryType==='einnahme'||r.category==='Einnahme')===(o.direction==='income');}catch{return false;}});
+      const candidates=entries.filter(r=>{if(!o.planId){const bill=p.bills.find(b=>b.id===o.key.slice(5));return !!bill&&billPaymentValid(entries,bill,r.id,p.bills);}return !r.planOccurrence&&occurrencePaymentValid(entries,p,o,r.id);});
       if(candidates.length){const picker=select(candidates.map(r=>[String(r.id),r.date+' · '+r.title]));row.append(field(t('Vorhandene Zahlung','Existing payment'),picker),button('Zahlung zuordnen','Match payment',()=>{if(!confirm(t('Diese Zahlung zuordnen?','Match this payment?')))return;if(o.planId)run(()=>api.apply(ctx,items=>({entries:assignOccurrence(items,api.planning(),o.key,Number(picker.value)),changed:1})));else save(s=>assignBill(api.entries(),s,o.key.slice(5),Number(picker.value)));}));}
       report.append(row);
      }
@@ -72,5 +74,5 @@ export function mountPlanning(root,api){
   }catch{status.textContent=t('Cloud nicht bereit.','Cloud not ready.');}
  }
  details.addEventListener('toggle',render);document.addEventListener('toolya:locale-change',render);
- return {render};
+ return {render,clear(){generation++;body.replaceChildren();status.textContent='';}};
 }

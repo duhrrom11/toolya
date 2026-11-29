@@ -52,3 +52,15 @@ test('bill payment status and forecast agree after deletion, edits and invalid l
  assert.throws(()=>assignBill([row],{bills:[b,duplicate]},'bill',2));
  assert.equal(p.bills[0].paidBookingId,2,'read-only validation retains explicit link for review');
 });
+
+test('forecast reopens recurring payments after invalid edits, duplicates or competing bill links',()=>{
+ const row={id:1,date:'2026-03-31',price:110,entryType:'ausgabe'};
+ const linked=assignOccurrence([row],planning,'rent:2026-03-31',1);
+ const pending=(rows,p=planning)=>forecast(rows,p,'2026-03-01','2026-03-31').pending.some(x=>x.key==='rent:2026-03-31');
+ assert.equal(pending(linked),false);
+ for(const invalid of [{price:109},{entryType:'einnahme'},{date:'invalid'},{transferId:2},{refundOf:2}])assert.equal(pending([{...linked[0],...invalid}]),true);
+ assert.equal(pending([...linked,{...linked[0],id:2}]),true);
+ assert.equal(pending([...linked,{...row,id:'1'}]),true);
+ assert.equal(pending(linked,{...planning,bills:[{...bill,paidBookingId:1}]}),true);
+ assert.throws(()=>assignOccurrence([row,{...row,id:'1'}],planning,'rent:2026-03-31',1));
+});

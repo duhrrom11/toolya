@@ -60,10 +60,11 @@ export function validatePlanning(value={}){
 // A payment is valid only while its unique source booking still matches the bill.
 export function billPaymentValid(entries,bill,bookingId=bill.paidBookingId,bills=[]){
  if(bookingId==null||bills.some(b=>b.id!==bill.id&&b.paidBookingId===bookingId))return false;
- const matches=entries.filter(r=>r?.id===bookingId);
- if(matches.length!==1)return false;
+ if(!Number.isSafeInteger(bookingId))return false;
+ const matches=entries.filter(r=>r&&String(r.id)===String(bookingId));
+ if(matches.length!==1||matches[0].id!==bookingId)return false;
  const r=matches[0];
- try{return r.transferId==null&&r.refundOf==null&&!r.planOccurrence&&r.entryType!=='einnahme'&&r.category!=='Einnahme'&&legacyCents(r.price)===bill.cents;}catch{return false;}
+ try{date(r.date);return r.transferId==null&&r.refundOf==null&&!r.planOccurrence&&r.entryType!=='einnahme'&&r.category!=='Einnahme'&&legacyCents(r.price)===bill.cents;}catch{return false;}
 }
 export function billStatus(entries,bill,today,bills=[]){
  date(today);
@@ -73,8 +74,7 @@ export function forecast(entries,planning,from,to,openingCents=0){
  const p=validatePlanning(planning);date(from);date(to);if(to<from)throw Error('invalid-range');
  if(!Number.isSafeInteger(openingCents))throw Error('invalid-opening');
  const actual=cashflow(entries,from,to);
- const fulfilled=new Set(entries.filter(r=>r?.planOccurrence&&r.transferId==null&&r.refundOf==null).map(r=>r.planOccurrence));
- const pending=p.plans.flatMap(plan=>occurrences(plan,from,to)).filter(o=>!fulfilled.has(o.key));
+ const pending=p.plans.flatMap(plan=>occurrences(plan,from,to)).filter(o=>!occurrencePaymentValid(entries,p,o));
  for(const b of p.bills){
   if(b.due<from||b.due>to)continue;
   if(!billPaymentValid(entries,b,b.paidBookingId,p.bills))pending.push({key:'bill:'+b.id,title:b.title,date:b.due,direction:'expense',cents:b.cents});
@@ -91,16 +91,21 @@ export function openingCarryover(entries,planning,start){
  return cashflow(entries,'0001-01-01',prior.toISOString().slice(0,10)).balance;
 }
 
+export function occurrencePaymentValid(entries,planning,occurrence,bookingId){
+ const matches=bookingId===undefined?entries.filter(r=>r?.planOccurrence===occurrence.key):entries.filter(r=>r&&String(r.id)===String(bookingId));
+ if(matches.length!==1)return false;
+ const r=matches[0];
+ if(!Number.isSafeInteger(r.id)||entries.filter(x=>x&&String(x.id)===String(r.id)).length!==1||bookingId!==undefined&&r.id!==bookingId)return false;
+ if(r.transferId!=null||r.refundOf!=null||r.planOccurrence&&r.planOccurrence!==occurrence.key||planning.bills.some(b=>b.paidBookingId===r.id)||entries.some(x=>x!==r&&x?.planOccurrence===occurrence.key))return false;
+ try{date(r.date);return legacyCents(r.price)===occurrence.cents&&(r.entryType==='einnahme'||r.category==='Einnahme')===(occurrence.direction==='income');}catch{return false;}
+}
 export function assignOccurrence(entries,planning,key,bookingId){
  const p=validatePlanning(planning);
  const [planId,due]=String(key).split(':');
  const plan=p.plans.find(x=>x.id===planId);
  const occurrence=plan&&occurrences(plan,due,due).find(x=>x.key===key);
  if(!occurrence)throw Error('unknown-occurrence');
- const booking=entries.find(x=>x?.id===bookingId);
- if(!booking||booking.transferId!=null||booking.refundOf!=null||legacyCents(booking.price)!==occurrence.cents||
-  (booking.entryType==='einnahme'||booking.category==='Einnahme')!==(occurrence.direction==='income'))throw Error('invalid-booking');
- if(booking.planOccurrence&&booking.planOccurrence!==key||entries.some(x=>x?.id!==bookingId&&x?.planOccurrence===key)||p.bills.some(b=>b.paidBookingId===bookingId))throw Error('already-assigned');
+ if(!Number.isSafeInteger(bookingId)||!occurrencePaymentValid(entries,p,occurrence,bookingId))throw Error('invalid-booking');
  return entries.map(x=>x?.id===bookingId?{...x,planOccurrence:key}:x);
 }
 export function assignBill(entries,planning,billId,bookingId){
