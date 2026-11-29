@@ -126,7 +126,7 @@ test('isolated Chromium: DE/EN dynamic failures preserve literal backend details
 
 test('Wishes cloud extras: real insert and update handlers retain uncertainty and diagnostic suffix after network rejection',async({page})=>{
  await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
- await page.route('**/tools/wishes/__network-fixture.html*',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="de"><body><header></header><button id="saveWishExtrasCloud">Save</button><button id="updateWishExtrasCloud">Update</button><output id="wishExtrasCloudFeedback" role="status" aria-live="polite"></output></body></html>'}));
+ await page.route('**/tools/wishes/__network-fixture.html*',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="de"><body><header></header><button id="saveWishExtrasCloud">Save</button><button id="updateWishExtrasCloud">Update</button><output id="wishExtrasCloudFeedback" role="status" aria-live="polite"></output><input id="wishImageUrl" value=""><input id="wishTargetPrice" value="15"><input id="wishQuantity" value="2"><input id="wishStatus" value="open"></body></html>'}));
  await page.goto(origin+'/tools/wishes/__network-fixture.html?lang=de');
  const result=await page.evaluate(async()=>{
   const response=await fetch('/tools/wishes/app.mjs');
@@ -150,8 +150,11 @@ test('Wishes cloud extras: real insert and update handlers retain uncertainty an
   const $=id=>document.getElementById(id);
   const run=fn=>fn,requireUser=()=>user.id,readValidatedWishExtras=()=>({imageUrl:'',price:15,quantity:2,status:'open'});
   const buddy={confirm:async()=>true},wishCopy=(de,en)=>document.documentElement.lang==='en'?en:de,report=value=>reports.push(value);
-  // Execute the unchanged source handlers with a narrow injected fixture, not the full account bootstrap.
-  new Function('$','run','requireUser','user','editingWishId','editingWishBaseline','wishEditorRevision','readValidatedWishExtras','db','wishlistErrorMessage','buddy','wishCopy','report',source.slice(start,end))($,run,requireUser,user,editingWishId,editingWishBaseline,wishEditorRevision,readValidatedWishExtras,db,wishlistErrorMessage,buddy,wishCopy,report);
+  const helperStart=source.indexOf('function wishExtrasDraft()'),helperEnd=source.indexOf('function updateWishExtrasPreview()',helperStart);
+  if(helperStart<0||helperEnd<=helperStart)throw Error('Cloud draft helper extraction markers changed');
+  const updateWishExtrasPreview=()=>{throw Error('Rejected write must not clear draft')};
+  // Execute real helpers and handlers with a narrow injected fixture, not the full account bootstrap.
+  new Function('$','run','requireUser','user','editingWishId','editingWishBaseline','wishEditorRevision','readValidatedWishExtras','db','wishlistErrorMessage','buddy','wishCopy','report','updateWishExtrasPreview',source.slice(helperStart,helperEnd)+'\n'+source.slice(start,end))($,run,requireUser,user,editingWishId,editingWishBaseline,wishEditorRevision,readValidatedWishExtras,db,wishlistErrorMessage,buddy,wishCopy,report,updateWishExtrasPreview);
   await import('/shared/toolya/i18n/wishes-entry.mjs');
   const messages=[];
   for(const lang of ['de','en','de']){
