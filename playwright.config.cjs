@@ -4,6 +4,7 @@ module.exports = defineConfig({
   testDir: './tests/browser',
   timeout: 30_000,
   workers: 1,
+  fullyParallel: process.env.TOOLYA_CI_SHARD === '1',
   use: {
     baseURL: 'http://127.0.0.1:4173',
     browserName: 'chromium',
