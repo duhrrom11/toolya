@@ -195,6 +195,18 @@ const server=http.createServer((req,res)=>{
  },csvCode);
  assert.deepEqual(csvDialogs,['Keine Buchungen für den CSV-Export vorhanden.','Keine steuerrelevanten Buchungen gefunden!','No transactions available for CSV export.','No tax-relevant transactions found.']);
  // Exercise both warranty reminder handlers in Chromium without external navigation.
+ const cashflowCsv=await page.evaluate(async code=>{
+  const {signedBookingCents}=await import('/tools/budget/budget-relations.mjs');
+  const {decimalCents,parseCSV}=await import('/tools/budget/budget-domain.mjs');
+  window.toolyaBudgetMoney={signedBookingCents,decimalCents};
+  const rows=[{id:1,price:-12.5,entryType:'ausgabe'},{id:2,price:12.5,entryType:'ausgabe'},{id:3,price:-2,entryType:'einnahme'},{id:4,price:'invalid',entryType:'ausgabe'},{id:5,price:5,transferId:6}];
+  let blob;
+  const fakeDocument={createElement:()=>({click(){}})};
+  const fakeURL={createObjectURL:value=>{blob=value;return 'blob:fixture';},revokeObjectURL(){}};
+  Function('getData','sortCsvBookings','steuerCsvFeld','document','URL','setTimeout',code+';exportAllBookingsCSV();')(()=>rows,()=>{},value=>'"'+String(value??'').replaceAll('"','""')+'"',fakeDocument,fakeURL,()=>{});
+  return parseCSV(await blob.text(),';').slice(1).map(row=>row[20]);
+ },csvCode);
+ assert.deepEqual(cashflowCsv,['12.50','-12.50','-2.00','','0.00']);
  const warrantyCode=section('function openGoogleCalendar(id) {','/* --- Export & Import --- */');
  const warrantyDialogs=await page.evaluate(async code=>{
   const {translateToolDialog}=await import('/shared/toolya/i18n/interface.mjs');
