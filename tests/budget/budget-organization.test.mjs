@@ -56,3 +56,14 @@ test('bank mapping rejects overlapping active columns and permits unused fields'
  assert.throws(()=>bankPreview(csv,{...config,title:0}));
  assert.equal(bankPreview(csv,config)[0].status,'ready');
 });
+
+test('bulk category edit rejects linked transfers, refunds and ambiguous IDs atomically',()=>{
+ const rows=[{id:1,category:'Auto'},{id:2,category:'Auto',transferId:3},{id:3,category:'Einnahme',transferId:2},{id:4,category:'Auto',refundOf:1}];
+ for(const id of [2,3,4])assert.throws(()=>bulkEdit(rows,[1,id],[1,id],{category:'Wohnen'}),/protected/);
+ assert.throws(()=>bulkEdit([...rows,{id:'1'}],[1],[1],{needsReview:true}),/ambiguous/);
+ assert.equal(rows[0].category,'Auto');
+ assert.equal(bulkEdit(rows,[2],[2],{needsReview:true}).entries[1].needsReview,true);
+});
+test('category suggestions ignore malformed stored rules',()=>{
+ assert.equal(suggestCategory('Market',[null,{id:'bad id',match:'Market',category:'Auto'},{id:'valid',match:'Market',category:'Lebensmittel'}]),'Lebensmittel');
+});

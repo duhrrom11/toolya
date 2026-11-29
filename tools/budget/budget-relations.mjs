@@ -4,7 +4,7 @@ export const isIncome=r=>r.entryType==='einnahme'||r.category==='Einnahme';
 export const centsOf=r=>legacyCents(r.price);
 // Historical corrections may be negative; new bookings still require positive amounts.
 export function signedBookingCents(r){const raw=String(r?.price??'').trim();if(!/^-?\d+(?:\.\d{1,2})?$/.test(raw))throw Error('invalid-amount');return parseCents(raw,'en');}
-const find=(entries,id)=>{const r=entries.find(x=>x?.id===id);if(!r)throw Error('missing-booking');return r;};
+const find=(entries,id)=>{if(!Number.isSafeInteger(id))throw Error('invalid-id');const matches=entries.filter(x=>x&&String(x.id)===String(id));if(matches.length!==1||matches[0].id!==id)throw Error('missing-or-ambiguous-booking');return matches[0];};
 const linked=r=>r.transferId!=null||r.refundOf!=null;
 export function validateRelations(entries){
   const ids=new Map();
@@ -30,16 +30,19 @@ export function validateRelations(entries){
 }
 export function setSplits(entries,id,parts){
   find(entries,id);
-  const next=entries.map(r=>r.id===id?{...r,splits:parts}:r);
+  if(!Array.isArray(parts))throw Error('invalid-split');
+  const next=entries.map(r=>r.id===id?{...r,splits:structuredClone(parts)}:r);
   return validateRelations(next);
 }
 export function linkRefund(entries,refundId,purchaseId){
-  find(entries,refundId);find(entries,purchaseId);
+  const refund=find(entries,refundId);find(entries,purchaseId);
+  if(linked(refund))throw Error('already-linked');
   return validateRelations(entries.map(r=>r.id===refundId?{...r,refundOf:purchaseId}:r));
 }
 export function linkTransfer(entries,a,b,accountA,accountB){
   find(entries,a);find(entries,b);
   if(a===b||linked(find(entries,a))||linked(find(entries,b)))throw Error('already-linked');
+  if(!transferCandidates(entries,a).some(r=>r.id===b))throw Error('invalid-transfer-candidate');
   const label=v=>{const s=String(v??'').trim();if(!s||s.length>120)throw Error('account');return s;};
   return validateRelations(entries.map(r=>r.id===a?{...r,transferId:b,accountLabel:label(accountA)}:r.id===b?{...r,transferId:a,accountLabel:label(accountB)}:r));
 }

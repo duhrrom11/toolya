@@ -31,7 +31,7 @@ export function saveRule(list,rule){
 // Longest matching literal wins; equal lengths use explicit stable ID order.
 export function suggestCategory(title,rules){
   const value=normalize(title);
-  return rules.filter(r=>normalize(r.match)&&categories.includes(r.category)&&value.includes(normalize(r.match)))
+  return rules.filter(r=>r&&validId(r.id)&&typeof r.match==='string'&&normalize(r.match)&&categories.includes(r.category)&&value.includes(normalize(r.match)))
     .sort((a,b)=>normalize(b.match).length-normalize(a.match).length||(a.id<b.id?-1:a.id>b.id?1:0))[0]?.category??null;
 }
 export function removePreference(list,id){return list.filter(x=>x.id!==id);}
@@ -41,10 +41,11 @@ export function bulkEdit(entries,selectedIds,visibleIds,patch){
   if(!Object.keys(patch).length||Object.keys(patch).some(k=>!['category','needsReview'].includes(k)))throw Error('invalid-patch');
   if('category'in patch&&!categories.includes(patch.category))throw Error('invalid-category');
   if('needsReview'in patch&&typeof patch.needsReview!=='boolean')throw Error('invalid-status');
+  if([...ids].some(id=>!Number.isSafeInteger(id)||entries.filter(r=>r&&String(r.id)===String(id)).length!==1))throw Error('ambiguous-selection');
   let changed=0;
   const next=entries.map(r=>{
     if(!ids.has(r.id))return r;
-    if('category'in patch&&(r.entryType==='einnahme'||r.category==='Einnahme'||r.splits?.length))throw Error('category-protected');
+    if('category'in patch&&(r.entryType==='einnahme'||r.category==='Einnahme'||r.splits?.length||r.transferId!=null||r.refundOf!=null))throw Error('category-protected');
     changed++;return {...r,...patch};
   });
   if(changed!==ids.size)throw Error('missing-booking');

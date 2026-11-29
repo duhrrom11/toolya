@@ -43,6 +43,62 @@ const server=http.createServer((req,res)=>{
   mountPlanning(document.querySelector('#planning'),api);
   window.fixture={preferences:()=>structuredClone(preferences),failPreferences:v=>{failPreferences=v;},state:()=>structuredClone({state,entries,shares,invites,planning}),lock:()=>{active=false;household.clear();bankMount.clear();}};
  });
+ // Isolated real bulk panel: visible-only edits, cancellation and stale view protection.
+ await page.evaluate(async()=>{
+  const {mountBulkEdit}=await import('/tools/budget/budget-bulk-ui.mjs');
+  const root=document.createElement('div');root.id='bulkRace';document.body.append(root);
+  let generation=1,writes=0,rows=[{id:1,date:'2026-01-01',title:'Visible',price:12,category:'Auto'},{id:2,date:'2026-01-02',title:'Hidden',price:3,category:'Auto'}];
+  const api={context:()=>generation,sameContext:c=>c===generation,categoryLabel:k=>k,apply:async(c,fn)=>{if(c!==generation)throw Error('session');const result=fn(structuredClone(rows));rows=result.entries;writes++;return result;}};
+  const panel=mountBulkEdit(root,api);panel.render([rows[0]]);
+  window.bulkRace={rows:()=>structuredClone(rows),writes:()=>writes,rerender:()=>panel.render([rows[1]]),lock:()=>{generation++;panel.clear();}};
+ });
+ const bulk=page.locator('#bulkRace');await bulk.locator('summary').click();
+ await bulk.getByRole('button',{name:'Select all visible'}).click();
+ page.once('dialog',d=>d.dismiss());await bulk.getByRole('button',{name:'Mark for review'}).click();
+ assert.equal(await page.evaluate(()=>window.bulkRace.writes()),0);
+ page.once('dialog',d=>d.accept());await bulk.getByRole('button',{name:'Mark for review'}).click();
+ await page.waitForFunction(()=>window.bulkRace.writes()===1);
+ assert.deepEqual(await page.evaluate(()=>window.bulkRace.rows().map(r=>r.needsReview===true)),[true,false]);
+ await page.evaluate(()=>window.bulkRace.rerender());
+ assert.equal(await bulk.getByRole('button',{name:'Mark for review'}).isDisabled(),true);
+ await bulk.getByRole('checkbox').check();
+ await page.evaluate(()=>window.bulkRace.lock());
+ assert.equal(await bulk.getByRole('checkbox').count(),0);
+ assert.equal(await page.evaluate(()=>window.bulkRace.writes()),1);
+ await page.evaluate(()=>document.querySelector('#bulkRace').remove());
+ // Isolated relation panel: splits, refunds, transfers and stale view rejection.
+ await page.evaluate(async()=>{
+  const {mountRelations}=await import('/tools/budget/budget-relations-ui.mjs');
+  const root=document.createElement('div');root.id='relationRace';document.body.append(root);
+  let generation=1,writes=0,rows=[{id:1,title:'Purchase',date:'2026-01-01',price:10,category:'Auto'},{id:2,title:'Refund',date:'2026-01-02',price:2,category:'Einnahme'},{id:3,title:'Debit',date:'2026-01-01',price:5,category:'Auto'},{id:4,title:'Credit',date:'2026-01-02',price:5,category:'Einnahme'}];
+  const api={context:()=>generation,sameContext:c=>c===generation,entries:()=>structuredClone(rows),categoryLabel:k=>k,apply:async(c,fn)=>{if(c!==generation)throw Error('session');const result=fn(structuredClone(rows));rows=result.entries;writes++;return result;}};
+  const panel=mountRelations(root,api);
+  window.relationRace={rows:()=>structuredClone(rows),writes:()=>writes,edit:()=>{rows[0].title='Changed';},lock:()=>{generation++;panel.clear();}};
+ });
+ const rel=page.locator('#relationRace');await rel.locator('summary').click();
+ await rel.getByRole('textbox',{name:'Split amount'}).nth(0).fill('4.00');
+ await rel.getByRole('textbox',{name:'Split amount'}).nth(1).fill('6.00');
+ await rel.getByRole('button',{name:'Save split'}).click();
+ await page.waitForFunction(()=>window.relationRace.writes()===1);
+ assert.deepEqual(await page.evaluate(()=>window.relationRace.rows()[0].splits.map(p=>p.cents)),[400,600]);
+ await rel.getByRole('combobox',{name:'Transaction',exact:true}).selectOption('2');
+ await rel.getByRole('combobox',{name:'Original purchase'}).selectOption('1');
+ await rel.getByRole('button',{name:'Link refund'}).click();
+ await page.waitForFunction(()=>window.relationRace.writes()===2);
+ assert.equal(await page.evaluate(()=>window.relationRace.rows()[1].refundOf),1);
+ await rel.getByRole('combobox',{name:'Transaction',exact:true}).selectOption('3');
+ await rel.getByRole('combobox',{name:'Matching transaction'}).selectOption('4');
+ await rel.getByLabel('This account',{exact:true}).fill('A');await rel.getByLabel('Other account',{exact:true}).fill('B');
+ await rel.getByRole('button',{name:'Link transfer'}).click();
+ await page.waitForFunction(()=>window.relationRace.writes()===3);
+ assert.deepEqual(await page.evaluate(()=>window.relationRace.rows().slice(2).map(r=>r.transferId)),[4,3]);
+ await page.evaluate(()=>window.relationRace.edit());
+ await rel.getByRole('button',{name:'Remove split'}).click();
+ await rel.getByRole('status').filter({hasText:'Change not saved.'}).waitFor();
+ assert.equal(await page.evaluate(()=>window.relationRace.writes()),3);
+ await page.evaluate(()=>window.relationRace.lock());
+ assert.equal(await rel.getByRole('combobox',{name:'Transaction',exact:true}).count(),0);
+ await page.evaluate(()=>document.querySelector('#relationRace').remove());
  // Isolated meter and car source review with delayed reads and concurrent booking changes.
  await page.evaluate(async()=>{
   const {mountIntegrations}=await import('/tools/budget/budget-integrations-ui.mjs');
