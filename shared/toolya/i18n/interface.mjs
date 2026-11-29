@@ -48,7 +48,7 @@ const toolTranslations = {
  ],
  plants: [
   ['#toolya-auth-title strong','Plant care tracker'],
-  ['#settingsModal h3','⚙️ Settings and account'],
+  ['#plants-settings-title','Settings'],
   ['label[for="plantLight"]','Light requirements:'],
   ['label[for="plantPotSize"]','Pot size (Ø):'],
   ['label[for="plantInterval"]','Watering interval (days):'],

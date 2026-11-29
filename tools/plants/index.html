@@ -30,8 +30,8 @@
 <script src="../../shared/toolya/auth-page-gate.js"></script>
 <script src="../../shared/toolya/cloud-page-status.js"></script>
     <link rel="stylesheet" href="../../assets/helferlein-b3.css">
-    <link rel="stylesheet" href="../../assets/helferlein-b3-pflanzen.css">
-    <script defer src="../../assets/helferlein-b3.js"></script>
+    <link rel="stylesheet" href="../../assets/helferlein-b3-pflanzen.css?v=20261129-plants-ui">
+    <script defer src="../../assets/helferlein-b3.js?v=20261129-plants-ui"></script>
     <link rel="stylesheet" href="../../assets/helferlein-accessibility.css?v=20261112-3">
     <script src="../../assets/helferlein-accessibility.js?v=20261112-3" defer></script>
 <script defer src="../../assets/helferlein-dialogs.js"></script>
@@ -58,7 +58,7 @@
           <h1 data-tool-en="Plant care with watering schedule">Pflanzenpflege-App mit Gießplan</h1>
           <p>Gießplan, Pflegenotizen und Fotos für Zimmerpflanzen und Garten</p>
         </div>
-        <button type="button" class="b3-settings-trigger" aria-label="Einstellungen öffnen" title="Einstellungen" onclick="toggleSettingsModal()" data-tool-en-aria-label="Open settings">⚙</button>
+        <button type="button" class="b3-settings-trigger" aria-label="Einstellungen öffnen" aria-haspopup="dialog" aria-controls="settingsModal" title="Einstellungen" onclick="toggleSettingsModal()" data-tool-en-aria-label="Open settings">⚙</button>
       </div>
     </header>
 
@@ -66,8 +66,8 @@
     <div id="settingsModal" class="b3-tool-dialog fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 hidden z-50" onclick="toggleSettingsModal()">
         <div class="bg-white p-6 rounded-2xl max-w-md w-full space-y-4 shadow-2xl text-gray-800" onclick="event.stopPropagation()">
             <div class="flex justify-between items-center">
-                <h3 class="font-bold text-lg text-lime-900">⚙️ Einstellungen und Konto</h3>
-                <button onclick="toggleSettingsModal()" aria-label="Schließen" data-tool-en-aria-label="Close" class="text-gray-400 font-bold hover:text-gray-600">✕</button>
+                <h3 id="plants-settings-title" class="font-bold text-lg" data-tool-en="Settings">Einstellungen</h3>
+                <button onclick="toggleSettingsModal()" aria-label="Einstellungen schließen" data-tool-en-aria-label="Close settings" class="b3-action b3-outline">✕</button>
             </div>
             
             <div id="header-user-badge" class="hidden text-xs font-semibold mb-2" aria-live="polite">
@@ -93,7 +93,7 @@
                 </div>
                 <button onclick="supabaseLogout()" id="btn-logout" class="hidden w-full py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold rounded-xl transition">Abmelden</button>
             </div>
-            <button onclick="toggleSettingsModal()" class="w-full py-2 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold" data-tool-en="Close">Schließen</button>
+            <div class="b3-hub-settings-footer"><button type="button" onclick="toggleSettingsModal()" class="b3-action b3-outline w-full" data-tool-en="Close">Schließen</button></div>
         </div>
     </div>
 
@@ -132,6 +132,8 @@
     <!-- Main Content -->
     <main id="main-content" tabindex="-1" class="flex-grow container mx-auto p-4 max-w-6xl space-y-6 mt-2">
                 
+        <section id="plants-search" aria-labelledby="plants-search-title"></section>
+
         <!-- Frost-Alarm Banner -->
         <div id="frostBanner" class="hidden bg-red-600 text-white p-4 rounded-2xl shadow-md flex justify-between items-center">
             <div class="flex items-center space-x-3">
@@ -181,8 +183,8 @@
             <p id="calendarTodoText" class="text-xs text-lime-800 leading-relaxed"></p>
         </div>
 
-        <section id="garden-v2" class="bg-white p-5 rounded-2xl shadow-sm border space-y-3" aria-label="Garden assistant"></section>
-        <script type="module" src="./garden-ui.mjs"></script>
+        <section id="garden-v2" aria-labelledby="plants-assistant-title"></section>
+        <script type="module" src="./garden-ui.mjs?v=20261129-plants-ui"></script>
 
         <!-- Erfassung: Neue Pflanze -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" data-b3-panel="create" data-b3-size="l" id="b3-create">
@@ -610,8 +612,9 @@
             if(!speciesName) { box.classList.add('hidden'); return; }
             const key = speciesName.toLowerCase().trim();
             const speciesAliases = {
-                tomate: ['tomate', 'tomato'], karotte: ['karotte', 'carrot'],
-                erdbeere: ['erdbeere', 'strawberry']
+                tomate: ['tomate', 'tomato', 'solanum lycopersicum'],
+                karotte: ['karotte', 'carrot', 'daucus carota'],
+                erdbeere: ['erdbeere', 'strawberry', 'fragaria']
             };
             const matchedKey = Object.keys(speciesAliases).find(k => speciesAliases[k].some(alias => key.includes(alias)));
             const match = matchedKey ? mischkulturDb[matchedKey] : null;

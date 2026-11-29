@@ -315,6 +315,46 @@ for(const kind of ['meters','plants']){
  });
 }
 
+test('plants: search cards, weather link and shared settings fit on the real page',async({page})=>{
+ test.setTimeout(60000);
+ await isolated(page,true,true);
+ await page.goto(origin+'/tools/plants/index.html?lang=de');
+ await expect.poll(()=>page.evaluate(()=>typeof plantsCloudReady!=='undefined'&&plantsCloudReady)).toBe(true);
+ if(await page.locator('#toolya-consent-panel').isVisible())await page.getByRole('button',{name:'Ablehnen',exact:true}).click();
+
+ for(const [width,lang] of [[320,'de'],[768,'en'],[1440,'de']]){
+  await page.setViewportSize({width,height:900});
+  const english=lang==='en';
+  await page.locator('[data-tool-locale="'+lang+'"]').click();
+  const search=page.locator('#plants-search');
+  const query=search.getByRole('searchbox');
+  await query.fill(english?'Tomato':'Tomate');
+  await query.press('Enter');
+  const results=page.getByRole('dialog',{name:english?'Search results':'Suchergebnisse'});
+  await expect(results.getByRole('heading',{name:english?'Tomato':'Tomate',exact:true})).toBeVisible();
+  await expect(results).toHaveCSS('display','grid');
+  expect(await results.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(query).toBeFocused();
+
+  await search.getByRole('link',{name:english?'Go to garden weather':'Zum Gartenwetter'}).click();
+  await expect(page.locator('#plants-weather')).toHaveAttribute('open','');
+  await expect(page.locator('#plants-weather .plants-button').first()).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+
+  const settings=page.locator('#settingsModal');
+  await page.locator('.ty-tool-hero .b3-settings-trigger').click();
+  await expect(settings).toBeVisible();
+  for(const [section,de,en] of [['account','Toolya-Konto','Toolya account'],['backup','Datensicherung','Backup'],['extra','Weitere Einstellungen','More settings']]){
+   await expect(settings.locator('[data-settings-section="'+section+'"] > summary')).toHaveText(english?en:de);
+  }
+  await expect(settings.locator('.ty-settings-kofi-button')).toHaveCount(1);
+  await expect(settings.locator('.b3-kofi-link,.b3-home-link')).toHaveCount(0);
+  await settings.getByRole('button',{name:english?'Close settings':'Einstellungen schließen',exact:true}).click();
+ }
+ expect(await page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(0);
+});
+
 // P1 parking/pet design fixtures: real HTML and read-only synthetic cloud snapshots.
 for(const kind of ['parking','pet-health']){
  test(kind+': coherent actions and responsive forms at three widths',async({page},testInfo)=>{
