@@ -1,0 +1,4630 @@
+{
+  "head": "1ca0a99a83c5a541532603cf641594d272ef4a82",
+  "run": 46271630744,
+  "counts": {
+    "classify-caller-context": 51,
+    "possible-existing-test-match-review": 64,
+    "review-existing-tests-before-new-test": 339,
+    "review-dynamic-variants": 48,
+    "covered-isolated-394": 36,
+    "existing-specific-test-reconcile": 13
+  },
+  "inventory": [
+    {
+      "file": "index.html",
+      "count": 39,
+      "category": "Platform and auth",
+      "occurrences": [
+        {
+          "line": 414,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Bitte E-Mail und Passwort eingeben.",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 419,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Bitte eine gültige E-Mail-Adresse eingeben.",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 423,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Das Passwort muss mindestens 6 Zeichen lang sein.",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 429,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Registrierung momentan nicht erreichbar.",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 447,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Bitte E-Mail und Passwort eingeben.",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 452,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Bitte eine gültige E-Mail-Adresse eingeben.",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 461,
+          "kind": "textContent",
+          "catalogueState": "shared-context-review",
+          "sample": "Anmeldung wird geprüft …",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 462,
+          "kind": "textContent",
+          "catalogueState": "shared-context-review",
+          "sample": "Die Anmeldung dauert länger. Bitte schließe ältere Toolya-Tabs und lade diese Seite neu, falls sie hängen blei",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 478,
+          "kind": "textContent",
+          "catalogueState": "shared-context-review",
+          "sample": "🔑 Anmelden",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 510,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Bitte zuerst eine gültige E-Mail-Adresse eingeben.",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 521,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Falls ein Konto für diese E-Mail-Adresse existiert, erhältst du einen Link zum Zurücksetzen des Passworts.",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 523,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Die Anfrage konnte gerade nicht verarbeitet werden. Bitte versuche es später erneut.",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 581,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Abmeldung momentan nicht erreichbar.",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 582,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Abmeldung fehlgeschlagen:",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 842,
+          "kind": "textContent",
+          "catalogueState": "shared-context-review",
+          "sample": "Abbrechen",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 846,
+          "kind": "textContent",
+          "catalogueState": "shared-context-review",
+          "sample": "Bestätigen",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 860,
+          "kind": "textContent",
+          "catalogueState": "shared-context-review",
+          "sample": "Bitte mindestens 12 Zeichen verwenden.",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 864,
+          "kind": "textContent",
+          "catalogueState": "shared-context-review",
+          "sample": "Die Passwörter stimmen nicht überein.",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 907,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Keine Daten zum Sichern vorhanden.",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 911,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Die Nachlass-Tresordaten enthalten möglicherweise Entschlüsselungsschlüssel. Bitte dafür ausschließlich „Versc",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 923,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Verschlüsselung ist in diesem Browser nicht verfügbar.",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 951,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Die Sicherung ist größer als 20 MB und kann derzeit nicht wiederhergestellt werden. Export abgebrochen; Ihre l",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 963,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Backup konnte nicht erstellt werden",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 971,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Bitte eine JSON-Backupdatei auswählen.",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 972,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Backup ist größer als 20 MB.",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 981,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Dieses verschlüsselte Backup-Format wird nicht unterstützt.",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 997,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Der entschlüsselte Inhalt überschreitet die maximale Backup-Größe.",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 1002,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Entschlüsselung fehlgeschlagen. Passwort oder Sicherungsdatei ist ungültig.",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 1007,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Ungültiges Toolya Backup",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 1010,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Diese Backup-Version wird nicht unterstützt.",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 1011,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Das Backup enthält kein gültiges Sicherungsdatum.",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 1014,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Backup enthält zu viele oder zu große Dateneinträge. Es wurden keine Daten verändert.",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 1018,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Backup enthält ungültige Einträge",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 1024,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Das Backup enthält keine unterstützten Toolya-Daten. Es wurden keine Daten verändert.",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 1042,
+          "kind": "confirm",
+          "catalogueState": "shared-context-review",
+          "sample": "ACHTUNG: Der bestehende digitale Nachlass-Tresor auf diesem Gerät unterscheidet sich von der Sicherung. Wenn d",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 1077,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "${count} Einträge wurden wiederhergestellt, aber die Anzeige konnte nicht aktualisiert werden. Bitte die Seite",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 1080,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "${count} Einträge erfolgreich wiederhergestellt.${rejected.length ? \" \" + rejected.length + \" nicht unterstütz",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 1081,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Fehler beim Import des Backups",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 1083,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Backupdatei konnte nicht gelesen werden.",
+          "disposition": "classify-caller-context"
+        }
+      ]
+    },
+    {
+      "file": "tools/baking/index.html",
+      "count": 7,
+      "category": "Household",
+      "occurrences": [
+        {
+          "line": 688,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte E-Mail und Passwort eingeben.",
+          "english": "Please enter your email and password.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 702,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte E-Mail und Passwort eingeben.",
+          "english": "Please enter your email and password.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 1008,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Lokale Rezepte nach Sicherung in die Cloud übernehmen?",
+          "english": "Back up local recipes and then import them into the cloud?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1009,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Cloud- und Gerätedaten vorhanden. Cloud-Bestand behalten und lokale Daten separat sichern?",
+          "english": "Cloud and device data both exist. Keep cloud data and back up local data separately?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1015,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte bestätigen, dass die Sicherung heruntergeladen wurde.",
+          "english": "Confirm that the backup was downloaded.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1073,
+          "kind": "innerHTML",
+          "catalogueState": "composite-source-review",
+          "sample": "<p class=\"text-xs text-slate-500\">${window.__toolyaUILocale === 'en' ? 'No saved recipes yet.' : 'Noch keine R",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 1136,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Gespeichert",
+          "english": "Saved",
+          "disposition": "possible-existing-test-match-review"
+        }
+      ]
+    },
+    {
+      "file": "tools/budget/index.html",
+      "count": 36,
+      "category": "Household",
+      "occurrences": [
+        {
+          "line": 589,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte bestätigen, dass die Cloud-Sicherung tatsächlich heruntergeladen und sicher gespeichert wurde.",
+          "english": "Confirm that the cloud backup has been downloaded and stored safely.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 618,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Vorhandene Gerätedaten in dein Toolya-Konto übernehmen? Cloud-Daten werden niemals überschrieben. Auf gemeinsa",
+          "english": "Import existing device data into your Toolya account? Cloud data will never be overwritten. On shared devices, first check who owns the data.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 619,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Es gibt sowohl Cloud-Daten als auch Gerätedaten. Die Cloud bleibt maßgeblich; lokale Daten werden nicht zusamm",
+          "english": "Both cloud and device data exist. Cloud data remains authoritative; local data will not be merged or deleted. Back up device data now and use cloud data only?",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 625,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Sicherung wurde zum Download angeboten. Bitte erst nach erfolgreichem Speichern bestätigen.",
+          "english": "The backup download was offered. Confirm only after it has been saved successfully.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 658,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte E-Mail und Passwort eingeben.",
+          "english": "Please enter your email and password.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 664,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.",
+          "english": "Registration failed. Check your entries and try again.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 678,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte E-Mail und Passwort eingeben.",
+          "english": "Please enter your email and password.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 684,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.",
+          "english": "Sign-in failed. Check your entries and try again.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 976,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte nur JPG-, PNG-, GIF- oder WebP-Bilder auswählen. Bereits vorhandene Belegbilder bleiben erhalten.",
+          "english": "Select JPG, PNG, GIF or WebP images only. Existing receipt images will be kept.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 985,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Die ausgewählten Belegbilder sind zusammen zu groß (maximal 4 MB). Bitte kleinere Fotos auswählen. Bereits vor",
+          "english": "The selected receipt images are too large together (maximum 4 MB). Choose smaller photos. Existing receipt images will be kept.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 1007,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Der Browser konnte den Bildleser nicht starten. Bitte die Bildauswahl erneut versuchen.",
+          "english": "The browser could not start the image reader. Select the images again.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 1015,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Ein Belegbild hat ein ungültiges Format. Bitte die Bildauswahl erneut versuchen.",
+          "english": "A receipt image has an invalid format. Choose the images again.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 1039,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Das erste Belegbild konnte nicht verarbeitet werden. Bitte erneut auswählen.",
+          "english": "The first receipt image could not be processed. Select it again.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 1048,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Das erste Belegbild konnte nicht geöffnet werden. Bitte erneut auswählen.",
+          "english": "The first receipt image could not be opened. Select it again.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 1057,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Das erste Belegbild konnte nicht geöffnet werden. Bitte erneut auswählen.",
+          "english": "The first receipt image could not be opened. Select it again.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 1065,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Ein Belegbild konnte nicht gelesen werden. Bitte die Bildauswahl erneut versuchen.",
+          "english": "A receipt image could not be read. Choose the images again.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 1074,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Ein Belegbild konnte nicht geöffnet werden. Bitte die Bildauswahl erneut versuchen.",
+          "english": "A receipt image could not be opened. Choose the images again.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 1127,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Die Bildanpassung ist fehlgeschlagen. Bitte das Belegfoto erneut auswählen.",
+          "english": "Image adjustment failed. Select the receipt photo again.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 1181,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte wähle zuerst ein Belegfoto aus!",
+          "english": "Select a receipt photo first.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 1247,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Mindestens ein Belegbild konnte nicht geladen werden. Bitte Bilder erneut auswählen oder entfernen.",
+          "english": "At least one receipt image could not be loaded. Select or remove the images again.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 1251,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Die Belegbilder werden noch geladen. Bitte kurz warten und erneut speichern.",
+          "english": "The receipt images are still loading. Try saving again.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 1272,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte Titel, gültiges Kaufdatum und einen positiven Betrag angeben!",
+          "english": "Enter a title, valid purchase date and positive amount.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 1277,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte gültige Garantie-, Rückgabe- und Lebensdauerwerte angeben.",
+          "english": "Enter valid warranty, return period and useful-life values.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 1287,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Diese Buchung ist nicht mehr vorhanden. Die Änderungen wurden nicht gespeichert.",
+          "english": "This transaction no longer exists. Your changes were not saved.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 1305,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Eine Buchung mit gleichem Datum, Titel, Betrag und Typ existiert bereits.\\n\\nTrotzdem erneut speichern?",
+          "english": "A transaction with the same date, title, amount and type already exists.\n\nSave another copy anyway?",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 1329,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Beleg nicht gespeichert. Bitte erneut aus dem Eingang öffnen.",
+          "english": "Receipt not saved. Reopen it from the inbox.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 1437,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "⚠️ Diese Buchung wirklich löschen?",
+          "english": "⚠️ Delete this transaction?",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 1439,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Vor dem Löschen die Buchungsverknüpfung lösen.",
+          "english": "Unlink the transaction before deleting it.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 1658,
+          "kind": "innerHTML",
+          "catalogueState": "composite-source-review",
+          "sample": "<p class=\"text-sm text-gray-400 text-center py-4\">${window.__toolyaUILocale === 'en' ? 'No matching transactio",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 1787,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte gültigen Titel, positiven Zielbetrag und Startbetrag ab 0 € eingeben!",
+          "english": "Enter a valid title, a positive target amount and a starting amount of at least €0.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 1814,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Sparziel löschen?",
+          "english": "Delete this savings goal?",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 1875,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Der QR-Code konnte nicht geladen werden. Bitte versuche es erneut.",
+          "english": "The QR code could not be loaded. Try again.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 1914,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.",
+          "english": "This receipt lacks a valid purchase date or warranty duration.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 1947,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.",
+          "english": "This receipt lacks a valid purchase date or warranty duration.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 2022,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Keine Buchungen für den CSV-Export vorhanden.",
+          "english": "No transactions available for CSV export.",
+          "disposition": "covered-isolated-394"
+        },
+        {
+          "line": 2051,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Keine steuerrelevanten Buchungen gefunden!",
+          "english": "No tax-relevant transactions found.",
+          "disposition": "covered-isolated-394"
+        }
+      ]
+    },
+    {
+      "file": "tools/car/index.html",
+      "count": 24,
+      "category": "Vehicles and meters",
+      "occurrences": [
+        {
+          "line": 414,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte bestätigen, dass die Cloud-Sicherung tatsächlich heruntergeladen und sicher gespeichert wurde.",
+          "english": "Confirm that the cloud backup has been downloaded and stored safely.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 435,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Vorhandene Gerätedaten in dein Toolya-Konto übernehmen? Cloud-Daten werden niemals überschrieben. Auf gemeinsa",
+          "english": "Import existing device data into your Toolya account? Cloud data will never be overwritten. On shared devices, first check who owns the data.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 436,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Es gibt sowohl Cloud-Daten als auch Gerätedaten. Die Cloud bleibt maßgeblich; lokale Daten werden nicht zusamm",
+          "english": "Both cloud and device data exist. Cloud data remains authoritative; local data will not be merged or deleted. Back up device data now and use cloud data only?",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 442,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Sicherung wurde zum Download angeboten. Bitte erst nach erfolgreichem Speichern bestätigen.",
+          "english": "The backup download was offered. Confirm only after it has been saved successfully.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 481,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte E-Mail und Passwort eingeben.",
+          "english": "Please enter your email and password.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 501,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte E-Mail und Passwort eingeben.",
+          "english": "Please enter your email and password.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 626,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte einen Fahrzeugnamen eingeben!",
+          "english": "Enter a vehicle name.",
+          "disposition": "existing-specific-test-reconcile"
+        },
+        {
+          "line": 670,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bild konnte nicht verarbeitet werden.",
+          "english": "The image could not be processed.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 703,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "⚠️ Möchtest du dieses Fahrzeug und alle zugehörigen Einträge wirklich unwiderruflich löschen?",
+          "english": "⚠️ Permanently delete this vehicle and all associated entries?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 720,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte ein Fahrzeug wählen!",
+          "english": "Select a vehicle.",
+          "disposition": "existing-specific-test-reconcile"
+        },
+        {
+          "line": 754,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte Fahrzeug, Datum und Bezeichnung angeben!",
+          "english": "Enter a vehicle, date and description.",
+          "disposition": "existing-specific-test-reconcile"
+        },
+        {
+          "line": 778,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Eintrag nicht bestätigt. Bitte den Cloud-Datenstand prüfen, bevor du es erneut versuchst.",
+          "english": "Entry not confirmed. Check the cloud data before trying again.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 790,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Beleg konnte nicht verarbeitet werden. Bitte eine andere Bilddatei wählen oder ohne Beleg speichern.",
+          "english": "The receipt could not be processed. Choose a different image or save without a receipt.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 795,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Beleg konnte nicht verarbeitet werden. Bitte erneut versuchen.",
+          "english": "The receipt could not be processed. Try again.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 853,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte Bezeichnung und Datum eingeben!",
+          "english": "Enter a description and date.",
+          "disposition": "existing-specific-test-reconcile"
+        },
+        {
+          "line": 870,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "⚠️ Diesen Eintrag wirklich löschen?",
+          "english": "⚠️ Delete this entry?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 955,
+          "kind": "innerHTML = `<p class=\"text-xs text-gray-400 text-center\">${label",
+          "catalogueState": "composite-source-review",
+          "sample": "<p class=\"text-xs text-gray-400 text-center\">${label('Keine Reifensätze.','No tyre sets.')}</p>",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 1009,
+          "kind": "innerHTML = `<p class=\"text-xs text-gray-400 text-center italic py-2\">${label",
+          "catalogueState": "composite-source-review",
+          "sample": "<p class=\"text-xs text-gray-400 text-center italic py-2\">${label('Noch keine Reifensätze hinterlegt.','No tyre",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 1083,
+          "kind": "innerHTML = `<p class=\"text-sm text-gray-400 text-center py-4\">${label",
+          "catalogueState": "composite-source-review",
+          "sample": "<p class=\"text-sm text-gray-400 text-center py-4\">${label('Keine Einträge für diesen Filter erfasst.','No entr",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 1249,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Backup zu groß (maximal 20 MB).",
+          "english": "Backup too large (maximum 20 MB).",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 1260,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Ungültiges Backup-Format.",
+          "english": "Invalid backup format.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 1263,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Ungültige Reifendaten im Backup.",
+          "english": "Invalid tyre data in the backup.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1269,
+          "kind": "alert",
+          "catalogueState": "composite-source-review",
+          "sample": "Cloud-Import fehlgeschlagen:",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 1274,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Backup-Datei konnte nicht gelesen werden.",
+          "english": "The backup file could not be read.",
+          "disposition": "possible-existing-test-match-review"
+        }
+      ]
+    },
+    {
+      "file": "tools/housemates/index.html",
+      "count": 40,
+      "category": "Organisation",
+      "occurrences": [
+        {
+          "line": 918,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Ungültige WG-ID im Link.",
+          "english": "Invalid household ID in the link.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 951,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte E-Mail und Passwort eingeben.",
+          "english": "Enter your email address and password.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 958,
+          "kind": "alert",
+          "catalogueState": "composite-source-review",
+          "sample": "Registrierung fehlgeschlagen:",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 964,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Anfrage verarbeitet. Falls eine Bestätigung erforderlich ist, prüfe dein E-Mail-Postfach und bestätige die Adr",
+          "english": "Request processed. If confirmation is required, check your inbox and verify your email address, then sign in.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 972,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte E-Mail und Passwort eingeben.",
+          "english": "Enter your email address and password.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 988,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Abmeldung angehalten: Deine Änderungen sind noch nicht online gesichert. Bitte speichere sie, bevor du dich ab",
+          "english": "Sign-out paused: your changes have not been saved online. Save them before signing out.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 993,
+          "kind": "alert",
+          "catalogueState": "composite-source-review",
+          "sample": "Abmeldung fehlgeschlagen:",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 1059,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Migration ist nur für eine ältere WG verfügbar.",
+          "english": "Migration is only available for an older household.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1090,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Die Cloud-Daten der alten WG wurden gelesen. Jetzt eine private Kopie für dein Konto erstellen?",
+          "english": "The old household cloud data was read. Create a private copy for your account now?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1102,
+          "kind": "alert",
+          "catalogueState": "composite-source-review",
+          "sample": "Migration fehlgeschlagen:",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 1111,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Mitgliederverwaltung ist nur für geschützte WGs verfügbar.",
+          "english": "Member management is only available for protected households.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1119,
+          "kind": "prompt",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Deine Benutzer-ID zum Freigeben durch den WG-Eigentümer:",
+          "english": "Your user ID for approval by the household owner:",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1240,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Speicherkonflikt: Die WG wurde andernorts geändert. Lokale Änderungen bleiben erhalten; bitte vor dem Neuladen",
+          "english": "Save conflict: The household was changed elsewhere. Local changes are kept; back them up before reloading.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1247,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Deine Änderungen sind auf diesem Gerät gespeichert. Die Online-Sicherung steht noch aus.",
+          "english": "Your changes are saved on this device. Online backup is still pending.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1251,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Cloud-Daten neu laden? Nicht synchronisierte lokale Änderungen können verloren gehen.",
+          "english": "Reload cloud data? Unsynced local changes may be lost.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1256,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Deine WG-Daten wurden neu geladen.",
+          "english": "Your household data was reloaded.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1258,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Die WG-Daten konnten gerade nicht neu geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+          "english": "Household data could not be reloaded. Check your connection and try again.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1519,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Keine gültige WG-ID vorhanden.",
+          "english": "No valid household ID available.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1551,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Hinweis: Diese ältere WG verwendet einen ungeschützten Link-Speicher. Wer die WG-ID kennt, kann die Daten mögl",
+          "english": "Notice: This older household uses unprotected link-based storage. Anyone who knows the household ID may be able to read or change the data. Protected account storage is available for new households.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1577,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "WG-Cloud nicht erreichbar. Lokale Daten dieser WG werden angezeigt; Änderungen können derzeit nicht zuverlässi",
+          "english": "Household cloud unavailable. Local household data is shown; changes cannot currently be synced reliably.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1907,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte mindestens einen Titel angeben!",
+          "english": "Please enter at least a title!",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1960,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte Titel und Datum angeben!",
+          "english": "Please enter a title and date!",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 2000,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte Pflichtfelder ausfüllen!",
+          "english": "Please fill in the required fields!",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 2108,
+          "kind": "innerHTML",
+          "catalogueState": "composite-source-review",
+          "sample": "<p class=\"text-xs text-gray-400 text-center py-4\">${window.__toolyaUILocale === 'en' ? 'No matching bookings.'",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 2132,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte Belegfoto auswählen!",
+          "english": "Please select a receipt photo!",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 2169,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte mindestens Titel, Datum und Betrag angeben!",
+          "english": "Please enter at least a title, date and amount!",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 2209,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Der automatische Schuldenausgleich ist vorübergehend deaktiviert, damit keine Buchungen gelöscht werden. Bitte",
+          "english": "Automatic debt settlement is temporarily disabled to prevent transactions from being deleted. Make the suggested transfers manually and keep the records for documentation.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 2233,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte Titel und Zielbetrag angeben!",
+          "english": "Please enter a title and target amount!",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 2261,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte zuerst ein WG-Mitglied anlegen.",
+          "english": "Please add a household member first.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 2270,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte Aufgabe angeben!",
+          "english": "Please enter a task!",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 2296,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte Bezeichnung eingeben!",
+          "english": "Please enter a description!",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 2373,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Zutaten übernommen!",
+          "english": "Ingredients added!",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 2379,
+          "kind": "innerHTML",
+          "catalogueState": "composite-source-review",
+          "sample": "<p class=\"text-xs text-gray-400 text-center py-4\">${window.__toolyaUILocale === 'en' ? 'No contracts added.' :",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 2394,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte Name und gültige Kosten angeben!",
+          "english": "Please enter a name and valid costs!",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 2425,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Der QR-Code konnte nicht geladen werden. Bitte versuche es erneut.",
+          "english": "The QR code could not be loaded. Please try again.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 2434,
+          "kind": "prompt",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "WLAN-Passwort (wird nicht gespeichert):",
+          "english": "Wi-Fi password (not saved):",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 2482,
+          "kind": "innerHTML",
+          "catalogueState": "composite-source-review",
+          "sample": "<p class=\"text-xs text-gray-400 text-center py-4\">${window.__toolyaUILocale === 'en' ? 'No members yet.' : 'Ke",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 2513,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte mindestens einen Vornamen angeben!",
+          "english": "Please enter at least a first name!",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 2612,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Import abgebrochen oder von diesem Browser auf dem Gerät eingeschränkt.",
+          "english": "Import cancelled or restricted by this browser on this device.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 2615,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "ℹ️ Der direkte Handy-Kontakte-Zugriff wird von deinem aktuellen Browser/Gerät nicht direkt unterstützt (wird m",
+          "english": "ℹ️ Direct access to phone contacts is not supported by this browser or device. You can add contacts manually using the form.",
+          "disposition": "review-existing-tests-before-new-test"
+        }
+      ]
+    },
+    {
+      "file": "tools/loans/index.html",
+      "count": 16,
+      "category": "Organisation",
+      "occurrences": [
+        {
+          "line": 376,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte E-Mail und Passwort eingeben.",
+          "english": "Please enter your email and password.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 385,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte E-Mail und Passwort eingeben.",
+          "english": "Please enter your email and password.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 457,
+          "kind": "confirm",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte bestätigen, dass die Sicherung heruntergeladen wurde.",
+          "english": "Please confirm that you downloaded the backup.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 490,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte einen Namen eingeben!",
+          "english": "Please enter a name!",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 500,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Gespeichert",
+          "english": "Saved",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 509,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte eine Bezeichnung für den Gegenstand angeben!",
+          "english": "Please enter an item description!",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 521,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Gespeichert",
+          "english": "Saved",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 525,
+          "kind": "confirm",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Diesen Stamm-Gegenstand wirklich löschen?",
+          "english": "Really delete this inventory item?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 632,
+          "kind": "prompt",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte Namen des Gegenstands eingeben:",
+          "english": "Enter the item's name:",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 646,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte Person und Ausleihdatum angeben!",
+          "english": "Please enter a person and loan date!",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 655,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bild konnte nicht verarbeitet werden. Nichts gespeichert.",
+          "english": "The image could not be processed. Nothing was saved.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 731,
+          "kind": "confirm",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "⚠️ Diesen Eintrag wirklich löschen?",
+          "english": "⚠️ Really delete this record?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 767,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte Gegenstand, Person und Ausleihdatum angeben!",
+          "english": "Please enter an item, person and loan date!",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 789,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Der QR-Code konnte nicht geladen werden. Bitte versuche es erneut.",
+          "english": "The QR code could not be loaded. Please try again.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 849,
+          "kind": "innerHTML",
+          "catalogueState": "composite-source-review",
+          "sample": "<p class=\"text-xs text-gray-400 italic\">${window.__toolyaUILocale === 'en' ? 'No inventory items recorded yet.",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 936,
+          "kind": "innerHTML = `<p class=\"text-sm text-gray-400 text-center py-4\">${label",
+          "catalogueState": "composite-source-review",
+          "sample": "<p class=\"text-sm text-gray-400 text-center py-4\">${label('Keine Gegenstände für diesen Filter gefunden.','No ",
+          "disposition": "review-dynamic-variants"
+        }
+      ]
+    },
+    {
+      "file": "tools/meters/index.html",
+      "count": 18,
+      "category": "Vehicles and meters",
+      "occurrences": [
+        {
+          "line": 431,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte E-Mail und Passwort eingeben.",
+          "english": "Please enter your email and password.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 451,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte E-Mail und Passwort eingeben.",
+          "english": "Please enter your email and password.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 566,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bestehende Zählerstände nach Sicherung in Toolya Cloud übernehmen?",
+          "english": "After backing up, import existing meter readings into Toolya Cloud?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 567,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Cloud- und Gerätedaten vorhanden. Cloud-Bestand behalten und lokale Daten separat sichern?",
+          "english": "Cloud and device data both exist. Keep cloud data and back up local data separately?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 573,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte bestätigen, dass die Sicherung heruntergeladen wurde.",
+          "english": "Confirm that the backup was downloaded.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 638,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte gültige, nichtnegative Tarife und einen positiven Gasfaktor eingeben.",
+          "english": "Enter valid non-negative tariffs and a positive gas factor.",
+          "disposition": "existing-specific-test-reconcile"
+        },
+        {
+          "line": 643,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Gespeichert",
+          "english": "Saved",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 662,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte gültiges Ablesedatum und Zählerstand eingeben!",
+          "english": "Enter a valid reading date and meter value.",
+          "disposition": "existing-specific-test-reconcile"
+        },
+        {
+          "line": 685,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "⚠️ Achtung: Der Verbrauch seit der letzten Ablesung ist ungewöhnlich hoch (+50% über Schnitt)! Trotzdem speich",
+          "english": "⚠️ Consumption since the last reading is unusually high (50% above average). Save anyway?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 699,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Zählerfoto konnte nicht verarbeitet werden. Nichts gespeichert.",
+          "english": "Meter photo could not be processed. Nothing was saved.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 728,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Das Zählerfoto konnte nicht verarbeitet werden. Bitte ein anderes Bild auswählen.",
+          "english": "The meter photo could not be processed. Choose another image.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 731,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Das Zählerfoto konnte nicht geöffnet werden.",
+          "english": "The meter photo could not be opened.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 734,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Das Zählerfoto konnte nicht gelesen werden.",
+          "english": "The meter photo could not be read.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 773,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "⚠️ Diesen Zählerstand wirklich löschen?",
+          "english": "⚠️ Delete this meter reading?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 879,
+          "kind": "innerHTML",
+          "catalogueState": "composite-source-review",
+          "sample": "<p class=\"text-sm text-gray-400 text-center py-4\">${window.__toolyaUILocale === 'en' ? 'No entries found.' : '",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 1145,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Backup importieren? Vorhandene Zählerstände und Tarife werden ersetzt.",
+          "english": "Import backup? Existing meter readings and tariffs will be replaced.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1151,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Fehler beim Importieren der Datei.",
+          "english": "Error importing the file.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1156,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Backup-Datei konnte nicht gelesen werden.",
+          "english": "The backup file could not be read.",
+          "disposition": "possible-existing-test-match-review"
+        }
+      ]
+    },
+    {
+      "file": "tools/moving/index.html",
+      "count": 14,
+      "category": "Organisation",
+      "occurrences": [
+        {
+          "line": 557,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte E-Mail und Passwort eingeben.",
+          "english": "Please enter your email and password.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 589,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte E-Mail und Passwort eingeben.",
+          "english": "Please enter your email and password.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 761,
+          "kind": "confirm",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte bestätigen, dass die Sicherung tatsächlich heruntergeladen wurde.",
+          "english": "Please confirm that the backup was downloaded successfully.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 839,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte Standort eingeben!",
+          "english": "Please enter a location!",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 865,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Dieser Standort enthält Kisten aus einem aktiven Umzug. Bitte den Umzug erst abschließen.",
+          "english": "This location contains boxes from an active move. Complete the move first.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 868,
+          "kind": "confirm",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "⚠️ Möchtest du diesen Standort und ALLE Kisten darin wirklich löschen?",
+          "english": "⚠️ Really delete this location and ALL boxes inside it?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 937,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte Standort und Kisten-Name angeben!",
+          "english": "Please enter a location and box name!",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 1414,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte Artikel-Name eingeben!",
+          "english": "Please enter an item name!",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 1445,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte Standort und Kisten-Name angeben!",
+          "english": "Please enter a location and box name!",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 1504,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Diese Kiste ist einem aktiven Umzug zugeordnet. Bitte den Umzug erst abschließen.",
+          "english": "This box is assigned to an active move. Complete the move first.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1507,
+          "kind": "confirm",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "⚠️ Möchtest du diese Kiste wirklich löschen?",
+          "english": "⚠️ Really delete this box?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1934,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Der QR-Code konnte nicht geladen werden. Bitte versuche es erneut.",
+          "english": "The QR code could not be loaded. Please try again.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 2002,
+          "kind": "confirm",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Vor dem Import bitte eine aktuelle Sicherung herunterladen und überprüfen.",
+          "english": "Before importing, download and check a current backup.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 2040,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Der QR-Scanner konnte nicht geladen werden. Bitte versuche es erneut.",
+          "english": "The QR scanner could not be loaded. Please try again.",
+          "disposition": "review-existing-tests-before-new-test"
+        }
+      ]
+    },
+    {
+      "file": "tools/parking/index.html",
+      "count": 11,
+      "category": "Vehicles and meters",
+      "occurrences": [
+        {
+          "line": 318,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte E-Mail und Passwort eingeben.",
+          "english": "Please enter your email and password.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 327,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte E-Mail und Passwort eingeben.",
+          "english": "Please enter your email and password.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 395,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Lokale Parkplatzdaten nach Sicherung in die Cloud übernehmen?",
+          "english": "After backing up, import local parking data into the cloud?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 396,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Cloud- und Gerätedaten vorhanden. Cloud-Bestand behalten und lokale Daten separat sichern?",
+          "english": "Cloud and device data both exist. Keep cloud data and back up local data separately?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 402,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte bestätigen, dass die Sicherung heruntergeladen wurde.",
+          "english": "Confirm that the backup was downloaded.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 440,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Browser-Benachrichtigungen erlaubt. Lass diese Seite für den Timer geöffnet.",
+          "english": "Browser notifications allowed. Keep this page open for the timer.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 443,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Dein Browser unterstützt keine Benachrichtigungen.",
+          "english": "Your browser does not support notifications.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 470,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Parkscheibe gestellt auf nächste halbe Stunde + 2 Stunden Parkzeit!",
+          "english": "Parking disc set to the next half-hour plus two hours of parking time.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 558,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Speichern nicht bestätigt. Cloud-Datenstand prüfen.",
+          "english": "Save not confirmed. Check the cloud data.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 608,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Möchtest du diesen Eintrag wirklich löschen?",
+          "english": "Delete this entry?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 659,
+          "kind": "innerHTML",
+          "catalogueState": "composite-source-review",
+          "sample": "<p class=\"text-sm text-gray-400 text-center py-4\">${english ? 'No parking sessions saved for this period.' : '",
+          "disposition": "review-dynamic-variants"
+        }
+      ]
+    },
+    {
+      "file": "tools/pet-health/index.html",
+      "count": 11,
+      "category": "Pet health",
+      "occurrences": [
+        {
+          "line": 366,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte E-Mail und Passwort eingeben.",
+          "english": "Please enter your email and password.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 386,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte E-Mail und Passwort eingeben.",
+          "english": "Please enter your email and password.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 482,
+          "kind": "confirm",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte bestätigen, dass die Sicherung heruntergeladen wurde.",
+          "english": "Please confirm that you downloaded the backup.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 554,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte einen Namen für das Haustier eingeben!",
+          "english": "Please enter a pet name!",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 589,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bild konnte nicht verarbeitet werden. Nichts gespeichert.",
+          "english": "The image could not be processed. Nothing was saved.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 622,
+          "kind": "confirm",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "⚠️ Möchtest du dieses Haustier und alle zugehörigen Einträge wirklich löschen?",
+          "english": "⚠️ Delete this pet and all associated records?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 634,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte Medikamenten-Namen angeben!",
+          "english": "Please enter a medication name!",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 664,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte Haustier, Datum und Bezeichnung angeben!",
+          "english": "Please enter a pet, date and description!",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 699,
+          "kind": "confirm",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "⚠️ Diesen Eintrag wirklich löschen?",
+          "english": "⚠️ Really delete this record?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 856,
+          "kind": "innerHTML = `<p class=\"text-sm text-gray-400 text-center py-4\">${label",
+          "catalogueState": "composite-source-review",
+          "sample": "<p class=\"text-sm text-gray-400 text-center py-4\">${label('Keine Termine für diesen Filter erfasst.','No appoi",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 1036,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Fehler beim Lesen der Datei.",
+          "english": "Error reading the file.",
+          "disposition": "review-existing-tests-before-new-test"
+        }
+      ]
+    },
+    {
+      "file": "tools/plants/index.html",
+      "count": 34,
+      "category": "Household",
+      "occurrences": [
+        {
+          "line": 454,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte E-Mail und Passwort eingeben.",
+          "english": "Please enter your email and password.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 468,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Bitte E-Mail und Passwort eingeben.",
+          "english": "Please enter your email and password.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 685,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte ein gültiges Fassungsvermögen größer als 0 eingeben.",
+          "english": "Enter a valid capacity greater than 0.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 701,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Regentonne / Zisterne vollständig aufgefüllt!",
+          "english": "Rainwater tank filled completely!",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 741,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte ein gültiges Saatgutjahr eingeben.",
+          "english": "Enter a valid seed year.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 786,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Mehrere Pflanzen gefunden. Bitte die eindeutige Pflanzen-ID eingeben.",
+          "english": "Multiple plants found. Enter the unique plant ID.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 787,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Nicht gefunden.",
+          "english": "Not found.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 840,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Ungültige Pflanzen-ID.",
+          "english": "Invalid plant ID.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 844,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte eine gültige Erntemenge in ganzen Gramm eingeben.",
+          "english": "Enter a valid harvest amount in whole grams.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 853,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Die gesamte Erntemenge überschreitet den unterstützten Zahlenbereich.",
+          "english": "The total harvest amount exceeds the supported numeric range.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 876,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Ungültige Pflanzen-ID.",
+          "english": "Invalid plant ID.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 910,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Lokale Pflanzendaten nach Sicherung in die Cloud übernehmen?",
+          "english": "Back up local plant data and then import it into the cloud?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 911,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Cloud- und Gerätedaten vorhanden. Cloud-Bestand behalten und lokale Daten separat sichern?",
+          "english": "Cloud and device data exist. Keep cloud data and back up local data separately?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 917,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte bestätigen, dass die Sicherung heruntergeladen wurde.",
+          "english": "Please confirm that the backup was downloaded.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 985,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte Name und gültiges Gießdatum angeben!",
+          "english": "Enter a name and valid watering date.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 986,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte ein Gießintervall zwischen 1 und 3650 Tagen eingeben.",
+          "english": "Enter a watering interval between 1 and 3650 days.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 987,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte ein gültiges Vermehrungsdatum eingeben.",
+          "english": "Enter a valid propagation date.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 994,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Pflanzenfoto konnte nicht verarbeitet werden. Nichts gespeichert.",
+          "english": "The plant photo could not be processed. Nothing was saved.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1017,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Das Foto konnte nicht verarbeitet werden. Bitte ein anderes Bild auswählen.",
+          "english": "The photo could not be processed. Select a different image.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1020,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Das Foto konnte nicht geöffnet werden. Bitte ein gültiges Bild auswählen.",
+          "english": "The photo could not be opened. Select a valid image.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1023,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Das Foto konnte nicht gelesen werden.",
+          "english": "Could not read the photo.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1031,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Es konnte keine gültige Pflanzen-ID erzeugt werden.",
+          "english": "A valid plant ID could not be generated.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1034,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Es konnte keine eindeutige Pflanzen-ID erzeugt werden.",
+          "english": "Could not generate a unique plant ID.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1052,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Gespeichert",
+          "english": "Saved.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 1088,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Ungültige Pflanzen-ID.",
+          "english": "Invalid plant ID.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 1103,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Pflanze nicht gefunden. Es wurde nichts gelöscht.",
+          "english": "Plant not found. Nothing was deleted.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1105,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "⚠️ Pflanze wirklich löschen?",
+          "english": "⚠️ Delete this plant?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1131,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Ungültige Pflanzen-ID. Die Änderungen wurden nicht gespeichert.",
+          "english": "Invalid plant ID. Changes were not saved.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 1135,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Pflanze nicht gefunden. Die Änderungen wurden nicht gespeichert.",
+          "english": "Plant not found. Changes were not saved.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 1137,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte einen Pflanzennamen eingeben.",
+          "english": "Enter a plant name.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1139,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte ein Gießintervall zwischen 1 und 3650 Tagen eingeben.",
+          "english": "Enter a watering interval between 1 and 3650 days.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 1141,
+          "kind": "alert",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte ein gültiges Gießdatum eingeben.",
+          "english": "Enter a valid watering date.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 1168,
+          "kind": "alert",
+          "catalogueState": "explicit-branch-runtime-unverified",
+          "sample": "Der QR-Code konnte nicht geladen werden. Bitte versuche es erneut.",
+          "english": "The QR code could not be loaded. Please try again.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 1233,
+          "kind": "innerHTML",
+          "catalogueState": "composite-source-review",
+          "sample": "<p class=\"text-sm text-gray-400 text-center py-4\">${window.__toolyaUILocale === 'en' ? 'No plants added yet.' ",
+          "disposition": "review-dynamic-variants"
+        }
+      ]
+    },
+    {
+      "file": "admin-stats-dashboard/wishlist-finder.mjs",
+      "count": 17,
+      "category": "Platform and auth",
+      "occurrences": [
+        {
+          "line": 9,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Zugriff verweigert. Bitte mit dem Administratorkonto anmelden.",
+          "english": "Access denied. Sign in with an administrator account.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 38,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Diese öffentliche Wunschliste wirklich zurücknehmen? Änderungen am Eintrag werden aus Sicherheitsgründen nicht",
+          "english": "Withdraw this public wish list? For security reasons, changes to the entry will not be overwritten.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 38,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Veröffentlichung zurückgenommen.",
+          "english": "Publication withdrawn.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 42,
+          "kind": "textContent",
+          "catalogueState": "composite-source-review",
+          "sample": "Linkprüfung:",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 45,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Quellseiten werden geprüft …",
+          "english": "Checking source pages…",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 46,
+          "kind": "textContent",
+          "catalogueState": "composite-source-review",
+          "sample": "Lese Einträge",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 48,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Wird nach dem laufenden Schritt gestoppt. Suchfortschritt bleibt gespeichert.",
+          "english": "Will stop after the current step. Search progress is preserved.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 50,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte zuerst die laufende Suche stoppen und das Ende des aktuellen Suchschritts abwarten.",
+          "english": "First stop the running search and wait for the current step to finish.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 50,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Noch keine Wunschlisten ausgewählt. Markiere die Checkboxen bei den neuen Funden oder klicke auf „Alle neuen d",
+          "english": "No wish lists selected. Tick the boxes for new findings or choose “Select all new on this page”.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 50,
+          "kind": "confirm",
+          "catalogueState": "composite-source-review",
+          "sample": "Hast du für alle",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 50,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Veröffentlichung abgebrochen. Bitte Namen, Quellen und Amazon-Links einzeln prüfen.",
+          "english": "Publication cancelled. Review names, sources and Amazon links individually.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 50,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Veröffentlichung wird geprüft …",
+          "english": "Checking publication…",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 51,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte zuerst mindestens einen neuen Fund auswählen.",
+          "english": "Select at least one new finding first.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 54,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte mit dem Administratorkonto anmelden.",
+          "english": "Sign in with an administrator account.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 63,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Gespeichert.",
+          "english": "Saved.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 73,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Diese Liste endgültig löschen?",
+          "english": "Permanently delete this list?",
+          "disposition": "existing-specific-test-reconcile"
+        },
+        {
+          "line": 81,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Profil samt Listen endgültig löschen?",
+          "english": "Permanently delete the profile and all its lists?",
+          "disposition": "existing-specific-test-reconcile"
+        }
+      ]
+    },
+    {
+      "file": "assets/estate-owner.js",
+      "count": 5,
+      "category": "Shared or secondary",
+      "occurrences": [
+        {
+          "line": 93,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Auf diesem Gerät verschlüsselt gespeichert. Die Online-Sicherung steht noch aus.",
+          "english": "Saved encrypted on this device. The online backup is still pending.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 146,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Anhang wird beim Speichern entfernt.",
+          "english": "The attachment will be removed when you save.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 155,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Änderungen speichern",
+          "english": "Save changes",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 156,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Vertrauensperson hinzufügen",
+          "english": "Add trusted contact",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 156,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Vertrauensperson hinzufügen",
+          "english": "Add trusted contact",
+          "disposition": "review-existing-tests-before-new-test"
+        }
+      ]
+    },
+    {
+      "file": "assets/helferlein-b3-backform.js",
+      "count": 1,
+      "category": "Shared or secondary",
+      "occurrences": [
+        {
+          "line": 70,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Layout konnte nicht gespeichert werden.",
+          "disposition": "classify-caller-context"
+        }
+      ]
+    },
+    {
+      "file": "assets/helferlein-b3-core.js",
+      "count": 1,
+      "category": "Shared or secondary",
+      "occurrences": [
+        {
+          "line": 82,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Layout konnte nicht gespeichert werden.",
+          "disposition": "classify-caller-context"
+        }
+      ]
+    },
+    {
+      "file": "assets/helferlein-b3.js",
+      "count": 1,
+      "category": "Shared or secondary",
+      "occurrences": [
+        {
+          "line": 80,
+          "kind": "alert",
+          "catalogueState": "shared-context-review",
+          "sample": "Layout konnte nicht gespeichert werden. Bitte Browser-Speicher prüfen.",
+          "disposition": "classify-caller-context"
+        }
+      ]
+    },
+    {
+      "file": "assets/toolya-consent.js",
+      "count": 2,
+      "category": "Shared or secondary",
+      "occurrences": [
+        {
+          "line": 152,
+          "kind": "innerHTML",
+          "catalogueState": "shared-context-review",
+          "sample": "<strong>Statistik bei Toolya</strong><p>Dürfen wir mit Google Analytics und Metricool Nutzungsstatistiken erst",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 173,
+          "kind": "textContent",
+          "catalogueState": "shared-context-review",
+          "sample": "Cookie-Einstellungen",
+          "disposition": "classify-caller-context"
+        }
+      ]
+    },
+    {
+      "file": "dashboard/account-settings.js",
+      "count": 1,
+      "category": "Platform and auth",
+      "occurrences": [
+        {
+          "line": 107,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "🔑 Anmelden",
+          "english": "🔑 Sign in",
+          "disposition": "possible-existing-test-match-review"
+        }
+      ]
+    },
+    {
+      "file": "dashboard/dashboard.js",
+      "count": 12,
+      "category": "Platform and auth",
+      "occurrences": [
+        {
+          "line": 180,
+          "kind": "textContent",
+          "catalogueState": "composite-source-review",
+          "sample": "Einkaufslisten nicht vollständig verfügbar:",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 191,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Änderung in Toolya Cloud bestätigt.",
+          "english": "Change confirmed in Toolya Cloud.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 193,
+          "kind": "textContent",
+          "catalogueState": "composite-source-review",
+          "sample": "Änderung nicht bestätigt:",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 206,
+          "kind": "textContent",
+          "catalogueState": "composite-source-review",
+          "sample": "Entfernen nicht bestätigt:",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 220,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Artikel in Toolya Cloud gespeichert.",
+          "english": "Item saved in Toolya Cloud.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 222,
+          "kind": "textContent",
+          "catalogueState": "composite-source-review",
+          "sample": "Artikel nicht gespeichert:",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 320,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Gießvorgang im Pflanzen-Tool gespeichert.",
+          "english": "Watering saved in the plant-care tool.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 322,
+          "kind": "textContent",
+          "catalogueState": "composite-source-review",
+          "sample": "Gießvorgang nicht bestätigt:",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 350,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Gießplan wird geladen …",
+          "english": "Loading watering plan…",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 368,
+          "kind": "textContent",
+          "catalogueState": "composite-source-review",
+          "sample": "Gießplan nicht verfügbar:",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 382,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Gießaufgabe im Pflanzen-Tool eingeplant.",
+          "english": "Watering scheduled in the plant-care tool.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 384,
+          "kind": "textContent",
+          "catalogueState": "composite-source-review",
+          "sample": "Planung nicht gespeichert:",
+          "disposition": "review-dynamic-variants"
+        }
+      ]
+    },
+    {
+      "file": "shared/toolya/buddy.mjs",
+      "count": 1,
+      "category": "Shared or secondary",
+      "occurrences": [
+        {
+          "line": 10,
+          "kind": "innerHTML",
+          "catalogueState": "shared-context-review",
+          "sample": "<div class=\"tb-message-box\" hidden><img class=\"tb-avatar\" alt=\"\" aria-hidden=\"true\"><div class=\"tb-text\"><stro",
+          "disposition": "classify-caller-context"
+        }
+      ]
+    },
+    {
+      "file": "shared/toolya/cloud-backup.mjs",
+      "count": 2,
+      "category": "Shared or secondary",
+      "occurrences": [
+        {
+          "line": 50,
+          "kind": "confirm",
+          "catalogueState": "shared-context-review",
+          "sample": "Import ersetzt vorhandene Cloud-Daten. Zuerst eine Sicherung herunterladen?",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 56,
+          "kind": "confirm",
+          "catalogueState": "shared-context-review",
+          "sample": "Sicherung kontrolliert? Vorhandene Cloud-Daten jetzt wirklich ersetzen?",
+          "disposition": "classify-caller-context"
+        }
+      ]
+    },
+    {
+      "file": "shared/toolya/connect-car-budget.mjs",
+      "count": 1,
+      "category": "Shared or secondary",
+      "occurrences": [
+        {
+          "line": 69,
+          "kind": "confirm",
+          "catalogueState": "shared-context-review",
+          "sample": "Ausgabe auch ins Haushaltsbuch übertragen?\\n\\n",
+          "disposition": "classify-caller-context"
+        }
+      ]
+    },
+    {
+      "file": "shared/toolya/connect-expense-budget.mjs",
+      "count": 1,
+      "category": "Shared or secondary",
+      "occurrences": [
+        {
+          "line": 64,
+          "kind": "confirm",
+          "catalogueState": "shared-context-review",
+          "sample": "Ausgabe ins Haushaltsbuch übernehmen?\\n\\n",
+          "disposition": "classify-caller-context"
+        }
+      ]
+    },
+    {
+      "file": "shared/toolya/connect-panel.mjs",
+      "count": 2,
+      "category": "Shared or secondary",
+      "occurrences": [
+        {
+          "line": 10,
+          "kind": "textContent",
+          "catalogueState": "shared-context-review",
+          "sample": "Cloud-Stand noch nicht geprüft.",
+          "disposition": "classify-caller-context"
+        },
+        {
+          "line": 11,
+          "kind": "textContent",
+          "catalogueState": "shared-context-review",
+          "sample": "Cloud-Stand prüfen",
+          "disposition": "classify-caller-context"
+        }
+      ]
+    },
+    {
+      "file": "tools/baking/backstudio-layout.js",
+      "count": 2,
+      "category": "Household",
+      "occurrences": [
+        {
+          "line": 119,
+          "kind": "innerHTML",
+          "catalogueState": "composite-source-review",
+          "sample": "<div><p class=\"bsui-section-eyebrow\">Einfach backen</p><h2 class=\"bsui-title\">Welche Backform brauchst du?</h2",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 126,
+          "kind": "innerHTML",
+          "catalogueState": "composite-source-review",
+          "sample": "<summary>Kuchenhöhe ändern</summary>",
+          "disposition": "review-dynamic-variants"
+        }
+      ]
+    },
+    {
+      "file": "tools/baking/backstudio.js",
+      "count": 1,
+      "category": "Household",
+      "occurrences": [
+        {
+          "line": 187,
+          "kind": "innerHTML",
+          "catalogueState": "composite-source-review",
+          "sample": "<h2>🍰 Toolya Backstudio</h2><p>Alles für deinen Kuchen auf einen Blick.</p><div class=\"bs-grid\">",
+          "disposition": "review-dynamic-variants"
+        }
+      ]
+    },
+    {
+      "file": "tools/wishes/amazon-bulk-import.mjs",
+      "count": 1,
+      "category": "Wishes",
+      "occurrences": [
+        {
+          "line": 11,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "22 öffentlich geteilte Amazon.de-Links. Jede erfolgreich ausgelesene Wunschliste wird als eigene private Samml",
+          "english": "22 publicly shared Amazon.de links. Each successfully retrieved wish list is saved as its own private collection with a source link. Previously imported sources are skipped.",
+          "disposition": "review-existing-tests-before-new-test"
+        }
+      ]
+    },
+    {
+      "file": "tools/wishes/amazon-import.mjs",
+      "count": 5,
+      "category": "Wishes",
+      "occurrences": [
+        {
+          "line": 18,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Sichtbarkeit neuer Wünsche",
+          "english": "Visibility of new wishes",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 27,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte zuerst anmelden.",
+          "english": "Sign in first.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 36,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte einen Listennamen eingeben.",
+          "english": "Enter a list name.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 36,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Wünsche werden gespeichert …",
+          "english": "Saving wishes…",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 38,
+          "kind": "textContent",
+          "catalogueState": "composite-source-review",
+          "sample": "Speicherstatus unklar. Du kannst mit demselben Knopf sicher erneut prüfen; die Liste wird nicht doppelt angele",
+          "disposition": "review-dynamic-variants"
+        }
+      ]
+    },
+    {
+      "file": "tools/wishes/app.mjs",
+      "count": 60,
+      "category": "Wishes",
+      "occurrences": [
+        {
+          "line": 19,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Wünsche werden geladen …",
+          "english": "Loading wishes…",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 95,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Wunsch speichern",
+          "english": "Save wish",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 121,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Import abgebrochen. Es wurde nichts übertragen.",
+          "english": "Import cancelled. Nothing was transferred.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 127,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Eigene Wünsche und vorhandene Cloud-Einträge werden geprüft …",
+          "english": "Checking your wishes and existing cloud records…",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 129,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Lokaler Speicher nicht lesbar. Kein Import.",
+          "english": "Local storage could not be read. Nothing was imported.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 130,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Lokale Zusatzdaten sind beschädigt. Es wurde nichts übertragen.",
+          "english": "Local supplemental data is corrupted. Nothing was transferred.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 136,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Eigene Wünsche konnten nicht vollständig geprüft werden. Kein Import.",
+          "english": "Your wishes could not be fully verified. Nothing was imported.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 143,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Cloud-Konflikte konnten nicht vollständig geprüft werden. Kein Import.",
+          "english": "Cloud conflicts could not be fully checked. Nothing was imported.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 158,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Nur Vorschau: Noch keine Daten übertragen.",
+          "english": "Preview only: No data has been transferred.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 159,
+          "kind": "textContent",
+          "catalogueState": "composite-source-review",
+          "sample": "Importvorschau wegen Verbindungs- oder Lesefehler fehlgeschlagen. Kein Import.",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 164,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Importvorschau abgelaufen. Bitte neu prüfen.",
+          "english": "Import preview expired. Check again.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 165,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Lokaler Speicher nicht lesbar. Kein Import.",
+          "english": "Local storage could not be read. Nothing was imported.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 166,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Lokale Daten wurden seit der Vorschau geändert. Bitte erneut prüfen.",
+          "english": "Local data has changed since the preview. Review again.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 176,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Import wegen Kontowechsel abgebrochen. Bereits übertragene Einträge bleiben bestehen.",
+          "english": "Import cancelled because the account changed. Previously transferred entries remain.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 177,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Lokale Daten haben sich geändert. Import gestoppt. Bereits übertragene Einträge bleiben bestehen.",
+          "english": "Local data changed. Import stopped. Previously transferred entries remain.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 192,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Private Cloud-Speicherung läuft …",
+          "english": "Saving privately to the cloud…",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 195,
+          "kind": "textContent",
+          "catalogueState": "composite-source-review",
+          "sample": "Cloud-Speicherung wegen Netzwerkfehler fehlgeschlagen. Ob die Anfrage den Server erreicht hat, ist unklar; bit",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 198,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Für diesen Wunsch existieren bereits Cloud-Daten. Sie wurden nicht überschrieben. Bitte zuerst den Cloud-Stand",
+          "english": "Cloud data already exists for this wish. It was not overwritten. Check the cloud version first.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 199,
+          "kind": "textContent",
+          "catalogueState": "composite-source-review",
+          "sample": "Cloud-Speicherung fehlgeschlagen. Lokale Zusatzdaten bleiben unverändert.",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 201,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Cloud-Speicherbestätigung fehlt. Bitte Cloud-Stand prüfen.",
+          "english": "Cloud save confirmation is missing. Check the cloud data.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 203,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Zusatzdaten privat in der Cloud gespeichert. Andere Geräte können sie beim Öffnen dieses Wunsches laden.",
+          "english": "Additional data saved privately to the cloud. Other devices can load it when opening this wish.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 212,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Aktueller Cloud-Stand wird geprüft …",
+          "english": "Checking the latest cloud version…",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 213,
+          "kind": "textContent",
+          "catalogueState": "composite-source-review",
+          "sample": "Cloud-Stand wegen Netzwerkfehler nicht lesbar. Keine Aktualisierung gestartet.",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 215,
+          "kind": "textContent",
+          "catalogueState": "composite-source-review",
+          "sample": "Cloud-Daten konnten nicht geprüft werden. Es wurde nichts geändert.",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 216,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Noch keine Cloud-Daten vorhanden. Bitte zuerst die separate Aktion zum erstmaligen Cloud-Speichern verwenden.",
+          "english": "No cloud data exists yet. Use the separate first-time cloud save action.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 219,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Cloud-Aktualisierung abgebrochen. Keine Daten geändert.",
+          "english": "Cloud update cancelled. No data was changed.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 221,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Eingaben wurden geändert. Bitte Cloud-Aktualisierung erneut starten.",
+          "english": "Inputs changed. Start the cloud update again.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 222,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Cloud-Daten werden mit Versionsprüfung aktualisiert …",
+          "english": "Updating cloud data with version checks…",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 224,
+          "kind": "textContent",
+          "catalogueState": "composite-source-review",
+          "sample": "Cloud-Aktualisierung durch Netzwerkfehler unterbrochen. Ob sie gespeichert wurde, ist unklar; bitte den Cloud-",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 226,
+          "kind": "textContent",
+          "catalogueState": "composite-source-review",
+          "sample": "Cloud-Aktualisierung fehlgeschlagen. Lokale Daten unverändert.",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 227,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Konflikt: Cloud-Daten wurden inzwischen geändert oder entfernt. Nichts überschrieben; bitte erneut prüfen.",
+          "english": "Conflict: Cloud data was changed or removed in the meantime. Nothing was overwritten; check again.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 229,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Private Cloud-Zusatzdaten nach Bestätigung aktualisiert.",
+          "english": "Private cloud supplemental data updated after confirmation.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 287,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Export fehlgeschlagen. Bitte erneut versuchen.",
+          "english": "Export failed. Try again.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 302,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Sicherung wird lokal geprüft …",
+          "english": "Checking the backup locally…",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 314,
+          "kind": "textContent='Wünsche in der Sicherung",
+          "catalogueState": "composite-source-review",
+          "sample": "Wünsche in der Sicherung (",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 327,
+          "kind": "textContent",
+          "catalogueState": "composite-source-review",
+          "sample": "Sicherung gültig:",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 329,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Prüfung fehlgeschlagen. Es wurden keine Daten gespeichert.",
+          "english": "Validation failed. No data was saved.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 334,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Kein gültiges Profil ausgewählt.",
+          "english": "No valid profile selected.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 334,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte anmelden.",
+          "english": "Please sign in.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 334,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte anmelden.",
+          "english": "Please sign in.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 349,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Für mich ausblenden",
+          "english": "Hide for me",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 349,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Alle bisher geladenen Wünsche sind ausgeblendet. Du kannst die Ausblendungen oben zurücksetzen.",
+          "english": "All currently loaded wishes are hidden. You can reset hidden items above.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 349,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Profil für mich ausblenden",
+          "english": "Hide profile for me",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 349,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Änderungen speichern",
+          "english": "Save changes",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 364,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Diesen Wunsch wirklich entfernen?",
+          "english": "Remove this wish?",
+          "disposition": "existing-specific-test-reconcile"
+        },
+        {
+          "line": 364,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Noch keine Wünsche.",
+          "english": "No wishes yet.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 364,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Laden fehlgeschlagen.",
+          "english": "Loading failed.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 364,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Wünsche konnten nicht geladen werden. Mit „Erneut laden“ kannst du es noch einmal versuchen.",
+          "english": "Wishes could not be loaded. Select 'Reload' to try again.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 371,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Suche läuft …",
+          "english": "Searching…",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 371,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Suche läuft …",
+          "english": "Searching…",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 374,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Suche fehlgeschlagen. Bitte erneut versuchen.",
+          "english": "Search failed. Try again.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 374,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Suche fehlgeschlagen.",
+          "english": "Search failed.",
+          "disposition": "existing-specific-test-reconcile"
+        },
+        {
+          "line": 376,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Abonnements konnten nicht geladen werden.",
+          "english": "Followed profiles could not be loaded.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 376,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Abonnements konnten nicht geladen werden.",
+          "english": "Followed profiles could not be loaded.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 378,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Keine Profile gefunden.",
+          "english": "No profiles found.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 381,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Wünsche ansehen",
+          "english": "View wishes",
+          "disposition": "existing-specific-test-reconcile"
+        },
+        {
+          "line": 381,
+          "kind": "textContent",
+          "catalogueState": "composite-source-review",
+          "sample": "Wünsche von",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 405,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Profil konnte nicht geladen werden.",
+          "english": "Could not load the profile.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 405,
+          "kind": "textContent",
+          "catalogueState": "composite-source-review",
+          "sample": "Wünsche von",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 405,
+          "kind": "textContent",
+          "catalogueState": "composite-source-review",
+          "sample": "Profil nicht gefunden: @",
+          "disposition": "review-dynamic-variants"
+        }
+      ]
+    },
+    {
+      "file": "tools/wishes/bookmarks.mjs",
+      "count": 3,
+      "category": "Wishes",
+      "occurrences": [
+        {
+          "line": 21,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Sammlung öffnen ↗",
+          "english": "Open collection ↗",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 26,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Noch keine passenden gespeicherten Sammlungen. Entdecke öffentliche Wunschwelten und tippe auf „Merken“.",
+          "english": "No matching saved collections yet. Discover public wish worlds and tap Bookmark.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 46,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Merkliste konnte nicht geladen werden. Bitte später erneut versuchen.",
+          "english": "Bookmarks could not be loaded. Please try again later.",
+          "disposition": "review-existing-tests-before-new-test"
+        }
+      ]
+    },
+    {
+      "file": "tools/wishes/collection.mjs",
+      "count": 9,
+      "category": "Wishes",
+      "occurrences": [
+        {
+          "line": 13,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Ungültiger Sammlungslink.",
+          "english": "Invalid collection link.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 16,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Diese Sammlung ist nicht öffentlich verfügbar oder wurde archiviert.",
+          "english": "This collection is not publicly available or has been archived.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 58,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Aktion fehlgeschlagen. Bitte erneut versuchen.",
+          "english": "Action failed. Please try again.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 60,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "🎀 Reservierungen werden dir als Wunscheigentümer nicht angezeigt.",
+          "english": "🎀 As the wish owner, you cannot see reservations.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 61,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Zum Reservieren bitte anmelden.",
+          "english": "Sign in to reserve.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 64,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Diese Sammlung enthält noch keine sichtbaren Wünsche.",
+          "english": "This collection has no visible wishes yet.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 68,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Likes und Merkliste sind gerade nicht verfügbar.",
+          "english": "Likes and bookmarks are currently unavailable.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 72,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Teilen nicht möglich.",
+          "english": "Unable to share.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 75,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Sammlung konnte nicht geladen werden. Bitte später erneut versuchen.",
+          "english": "Collection could not be loaded. Try again later.",
+          "disposition": "review-existing-tests-before-new-test"
+        }
+      ]
+    },
+    {
+      "file": "tools/wishes/discover.mjs",
+      "count": 2,
+      "category": "Wishes",
+      "occurrences": [
+        {
+          "line": 36,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Keine passenden Sammlungen gefunden. Probiere einen anderen Suchbegriff.",
+          "english": "No matching collections found. Try another search term.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 60,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Sammlungen konnten nicht geladen werden. Bitte später erneut versuchen.",
+          "english": "Collections could not be loaded. Please try again later.",
+          "disposition": "review-existing-tests-before-new-test"
+        }
+      ]
+    },
+    {
+      "file": "tools/wishes/gift-finder.mjs",
+      "count": 4,
+      "category": "Wishes",
+      "occurrences": [
+        {
+          "line": 49,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Öffentlich geteilter Wunsch · Preis und Verfügbarkeit nicht geprüft",
+          "english": "Publicly shared wish · Price and availability not verified",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 58,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Noch keine öffentlichen Wünsche geladen. Lade den Community-Feed unten und versuche es erneut.",
+          "english": "No public wishes loaded yet. Load the community feed below and try again.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 76,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Wähle deine Interessen und starte den Geschenkfinder.",
+          "english": "Choose your interests and start the gift finder.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 78,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Wähle deine Interessen und starte den Geschenkfinder. Öffentliche Wünsche werden aus dem Community-Feed überno",
+          "english": "Choose your interests and start the gift finder. Public wishes are taken from the community feed.",
+          "disposition": "review-existing-tests-before-new-test"
+        }
+      ]
+    },
+    {
+      "file": "tools/wishes/gift-planner.mjs",
+      "count": 29,
+      "category": "Wishes",
+      "occurrences": [
+        {
+          "line": 19,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "➕ Geschenk hinzufügen",
+          "english": "➕ Add gift",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 19,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Geschenk speichern",
+          "english": "Save gift",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 39,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "📦 Produkt verknüpft",
+          "english": "📦 Linked product",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 39,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "🌈 Verknüpfte Wunschwelt ↗",
+          "english": "🌈 Linked wish world ↗",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 42,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Änderungen speichern",
+          "english": "Save changes",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 43,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "🗑️ Löschen",
+          "english": "🗑️ Delete",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 43,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Dieses Geschenk dauerhaft löschen?",
+          "english": "Permanently delete this gift?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 43,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Löschen fehlgeschlagen.",
+          "english": "Deletion failed.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 43,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Geschenk gelöscht.",
+          "english": "Gift deleted.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 47,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Geschenk als verschenkt markieren und DEINE Reservierung gleichzeitig freigeben?\\nOK = verschenkt und Reservie",
+          "english": "Mark this gift as given and release YOUR reservation at the same time?\nOK = mark as given and release reservation.\nCancel = only change status.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 49,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Statuswechsel fehlgeschlagen.",
+          "english": "Status update failed.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 58,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte anmelden.",
+          "english": "Please sign in.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 104,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Merke dir öffentliche Wunschwelten, um hier kostenlose Geschenkideen zu erhalten.",
+          "english": "Save public wish worlds to find gift ideas here.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 105,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Als Geschenkidee übernehmen",
+          "english": "Use as gift idea",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 105,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte zuerst einen Anlass anlegen.",
+          "english": "Create an occasion first.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 105,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Vorschlag übernommen – zum Speichern bitte Geschenk prüfen.",
+          "english": "Suggestion added – review the gift before saving.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 117,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Reservierungsabgleich nicht verfügbar.",
+          "english": "Reservation lookup is unavailable.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 120,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Reservierungsabgleich nicht verfügbar.",
+          "english": "Reservation lookup is unavailable.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 128,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Reservierter Wunsch konnte nicht übernommen werden. Bitte prüfe Anmeldung, Öffentlichkeit und Anlässe.",
+          "english": "Reserved wish could not be imported. Check sign-in, public visibility and occasions.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 135,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Reservierten Wunsch als Geschenkentwurf übernommen. Bitte Anlass auswählen und speichern.",
+          "english": "Reserved wish imported as a gift draft. Choose an occasion and save.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 147,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte mindestens zwei Zeichen eingeben.",
+          "english": "Enter at least two characters.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 148,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte zuerst anmelden.",
+          "english": "Sign in first.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 149,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Suche läuft …",
+          "english": "Searching…",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 162,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Keine passenden Produkte gefunden.",
+          "english": "No matching products found.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 168,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Als Geschenk übernehmen",
+          "english": "Use as gift",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 170,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte zuerst einen Anlass anlegen.",
+          "english": "Create an occasion first.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 173,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Produkt als Entwurf übernommen. Bitte Geschenk prüfen und speichern.",
+          "english": "Product imported as draft. Review and save the gift.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 179,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Suche fehlgeschlagen. Bitte erneut versuchen.",
+          "english": "Search failed. Try again.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 185,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Geschenkplanung konnte nicht geladen werden. Bitte später erneut versuchen.",
+          "english": "Gift planning could not be loaded. Try again later.",
+          "disposition": "review-existing-tests-before-new-test"
+        }
+      ]
+    },
+    {
+      "file": "tools/wishes/gift-start.mjs",
+      "count": 58,
+      "category": "Wishes",
+      "occurrences": [
+        {
+          "line": 18,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte den laufenden Dashboard-Speichervorgang zuerst abschließen.",
+          "english": "Complete the current dashboard save operation first.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 18,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte gültige Einstellungen und mindestens eine Kennzahl auswählen.",
+          "english": "Choose valid settings and at least one metric.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 24,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Diese persönlichen Dashboard-Einstellungen dauerhaft speichern?",
+          "english": "Save these personal dashboard settings permanently?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 24,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Einstellungen werden gespeichert …",
+          "english": "Saving settings…",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 24,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Deine persönlichen Anzeigeeinstellungen wurden gespeichert.",
+          "english": "Your personal display settings have been saved.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 24,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
+          "english": "Saving failed. Try again.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 39,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte den laufenden Dashboard-Speichervorgang zuerst abschließen.",
+          "english": "Complete the current dashboard save operation first.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 39,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Layout wird sicher gespeichert …",
+          "english": "Saving layout securely…",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 52,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte den laufenden Dashboard-Speichervorgang zuerst abschließen.",
+          "english": "Complete the current dashboard save operation first.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 52,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Ungültige Layout-Vorschau. Bitte die Einstellungen prüfen.",
+          "english": "Invalid layout preview. Check the settings.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 56,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte den laufenden Dashboard-Speichervorgang zuerst abschließen.",
+          "english": "Complete the current dashboard save operation first.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 57,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte den laufenden Dashboard-Speichervorgang zuerst abschließen.",
+          "english": "Complete the current dashboard save operation first.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 57,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Diese Vorschau dauerhaft als aktive Dashboard-Ansicht speichern?",
+          "english": "Save this preview permanently as your active dashboard view?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 58,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Standardeinstellungen zunächst als unverbindliche Vorschau anzeigen? Gespeicherte Vorlagen bleiben erhalten.",
+          "english": "Show default settings as a non-binding preview? Saved templates will remain.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 59,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte den laufenden Dashboard-Speichervorgang zuerst abschließen.",
+          "english": "Complete the current dashboard save operation first.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 59,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte die Vorschau zuerst übernehmen oder rückgängig machen, bevor du eine Vorlage speicherst.",
+          "english": "Apply or cancel the preview before saving a template.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 59,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte gültige Einstellungen und mindestens eine Kennzahl auswählen.",
+          "english": "Choose valid settings and at least one metric.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 59,
+          "kind": "confirm",
+          "catalogueState": "composite-source-review",
+          "sample": "Aktuelle Einstellungen im Vorlagenplatz „",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 64,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Diese Konfiguration ist nicht vollständig wiederherstellbar.",
+          "english": "This configuration cannot be fully restored.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 65,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte zwei unterschiedliche historische Versionen auswählen.",
+          "english": "Select two different historical versions.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 83,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Aktuelle Einstellungen konnten nicht sicher exportiert werden.",
+          "english": "Current settings could not be exported safely.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 85,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "JSON-Sicherung lokal heruntergeladen. Keine Daten hochgeladen.",
+          "english": "JSON backup downloaded locally. No data was uploaded.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 88,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte zuerst eine JSON-Datei auswählen.",
+          "english": "Select a JSON file first.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 89,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Datei muss zwischen 1 Byte und 64 KB groß sein.",
+          "english": "File size must be between 1 byte and 64 KB.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 90,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Import wird lokal geprüft …",
+          "english": "Validating import locally…",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 101,
+          "kind": "textContent",
+          "catalogueState": "composite-source-review",
+          "sample": "Import gültig:",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 107,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Geprüfte Dashboard-Sicherung dauerhaft wiederherstellen? Aktuelle Anzeigeeinstellungen und alle gespeicherten ",
+          "english": "Permanently restore the verified dashboard backup? Current display settings and all saved layout templates will be replaced. A new history entry will record the change.",
+          "disposition": "existing-specific-test-reconcile"
+        },
+        {
+          "line": 114,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Import konnte nicht gespeichert werden. Bitte Einstellungen erneut laden.",
+          "english": "Import could not be saved. Reload the settings.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 148,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Monatsvorschau geschlossen. Aktive Filter unverändert.",
+          "english": "Monthly preview closed. Active filters are unchanged.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 149,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Favoritenstatus konnte nicht gespeichert werden.",
+          "english": "Favourite status could not be saved.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 153,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Private Cloud-Ansichten werden geladen …",
+          "english": "Loading private cloud views…",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 153,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Cloud-Ansichten konnten nicht geladen werden. Lokale Ansichten wurden nicht verändert.",
+          "english": "Cloud views could not be loaded. Local views were not changed.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 155,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte einen Namen mit höchstens 40 Zeichen eingeben.",
+          "english": "Enter a name of no more than 40 characters.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 155,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte zuerst die Cloud-Ansichten aktualisieren.",
+          "english": "Refresh the cloud views first.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 155,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Maximal fünf Cloud-Ansichten möglich.",
+          "english": "A maximum of five cloud views is allowed.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 155,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Ansicht privat in der Cloud gespeichert.",
+          "english": "View saved privately in the cloud.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 155,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Cloud-Speicherung fehlgeschlagen; bestehende Ansichten bleiben erhalten.",
+          "english": "Cloud saving failed; existing views are preserved.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 157,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Cloud-Ansicht gelöscht. Lokale Ansichten bleiben erhalten.",
+          "english": "Cloud view deleted. Local views are preserved.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 157,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Löschen fehlgeschlagen.",
+          "english": "Deletion failed.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 158,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Keine neuen lokalen Ansichten für den Import vorhanden. Gleichnamige Cloud-Ansichten werden nicht überschriebe",
+          "english": "No new local views to import. Cloud views with matching names will not be overwritten.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 158,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Import fehlgeschlagen; lokale Ansichten bleiben erhalten. Bitte Cloud aktualisieren.",
+          "english": "Import failed; local views remain available. Refresh the cloud.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 159,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Eine Cloud-Ansicht auswählen und einen anderen gültigen Namen eingeben.",
+          "english": "Select a cloud view and enter another valid name.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 159,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Umbenennen fehlgeschlagen. Bitte Ansichten aktualisieren.",
+          "english": "Renaming failed. Refresh the views.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 160,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Quelle auswählen und einen neuen, noch freien Namen eingeben.",
+          "english": "Select a source and enter a new, unused name.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 160,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Maximal fünf Cloud-Ansichten möglich.",
+          "english": "A maximum of five cloud views is allowed.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 160,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Duplizieren fehlgeschlagen. Bitte Ansichten aktualisieren.",
+          "english": "Duplication failed. Refresh the views.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 195,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Änderungsdetails anzeigen",
+          "english": "Show change details",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 209,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte zwei unterschiedliche Sicherungspunkte auswählen.",
+          "english": "Select two different checkpoints.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 209,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Mindestens eine Konfiguration ist nicht vollständig gültig.",
+          "english": "At least one configuration is not fully valid.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 210,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Sicherungspunkte werden geladen …",
+          "english": "Loading checkpoints…",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 214,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Keine Sicherungspunkte vorhanden.",
+          "english": "No checkpoints available.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 216,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Sicherungspunkte konnten nicht geladen werden.",
+          "english": "Checkpoints could not be loaded.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 224,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Gespeicherte Änderungen werden geladen …",
+          "english": "Loading saved changes…",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 224,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Keine Einträge.",
+          "english": "No entries.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 224,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Der private Verlauf konnte nicht geladen werden.",
+          "english": "The private history could not be loaded.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 237,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Privater Überblick – nur für dein angemeldetes Konto. Keine Daten verändert.",
+          "english": "Private overview – only for your signed-in account. No data changed.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 240,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Dein privater Geschenk-Überblick wird geladen …",
+          "english": "Loading your private gift overview…",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 240,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Privater Überblick derzeit nicht verfügbar. Öffne das Geschenk-Planungscockpit für Details.",
+          "english": "Private overview currently unavailable. Open the gift planning cockpit for details.",
+          "disposition": "review-existing-tests-before-new-test"
+        }
+      ]
+    },
+    {
+      "file": "tools/wishes/gift-task-report.mjs",
+      "count": 1,
+      "category": "Wishes",
+      "occurrences": [
+        {
+          "line": 63,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte anmelden.",
+          "english": "Please sign in.",
+          "disposition": "possible-existing-test-match-review"
+        }
+      ]
+    },
+    {
+      "file": "tools/wishes/gift-tasks.mjs",
+      "count": 19,
+      "category": "Wishes",
+      "occurrences": [
+        {
+          "line": 20,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "➕ Aufgabe hinzufügen",
+          "english": "➕ Add task",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 20,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Aufgabe speichern",
+          "english": "Save task",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 34,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Änderungen speichern",
+          "english": "Save changes",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 35,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Statuswechsel fehlgeschlagen.",
+          "english": "Status update failed.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 36,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Aufgabe wirklich löschen?",
+          "english": "Delete this task?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 36,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Löschen fehlgeschlagen.",
+          "english": "Deletion failed.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 36,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Aufgabe gelöscht.",
+          "english": "Task deleted.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 44,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte Aufgabe eingeben.",
+          "english": "Enter a task.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 47,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Aufgabe gespeichert.",
+          "english": "Task saved.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 47,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Aufgabe konnte nicht gespeichert werden.",
+          "english": "The task could not be saved.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 50,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte anmelden.",
+          "english": "Please sign in.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 136,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte zuerst einen Anlass wählen.",
+          "english": "Choose an occasion first.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 140,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Jahresarchiv konnte nicht geändert werden.",
+          "english": "The annual archive could not be updated.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 143,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte zuerst einen Anlass auswählen.",
+          "english": "Select an occasion first.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 145,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Aufgabenpaket für den gewählten Anlass erstellen? Vorhandene Aufgaben desselben Pakets bleiben erhalten.",
+          "english": "Create a task bundle for this occasion? Existing tasks from the same bundle will be preserved.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 149,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Aufgabenpaket konnte nicht erstellt werden.",
+          "english": "The task bundle could not be created.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 176,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte Anlass und mindestens eine Aufgabe auswählen.",
+          "english": "Select an occasion and at least one task.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 181,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Übernahme fehlgeschlagen. Bitte Auswahl und Jahr prüfen.",
+          "english": "Copy failed. Check the selection and year.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 183,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Aufgaben konnten nicht geladen werden.",
+          "english": "Tasks could not be loaded.",
+          "disposition": "review-existing-tests-before-new-test"
+        }
+      ]
+    },
+    {
+      "file": "tools/wishes/lists-dashboard.mjs",
+      "count": 28,
+      "category": "Wishes",
+      "occurrences": [
+        {
+          "line": 51,
+          "kind": "textContent",
+          "catalogueState": "composite-source-review",
+          "sample": "Priorität:",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 55,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Öffne eine Liste, damit sie hier erscheint.",
+          "english": "Open a list to see it here.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 62,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Markiere deine Lieblingslisten mit ★, um sie hier schnell zu öffnen. Favoriten werden nur in diesem Browser ge",
+          "english": "Mark your favourite lists with ★ to access them here. Favourites are stored only in this browser.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 64,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Ohne Liste speichern",
+          "english": "Save without a list",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 127,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Keine Listen für diese Auswahl. Ändere die Filter.",
+          "english": "No lists match this selection. Change the filters.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 219,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Zielliste wählen",
+          "english": "Choose destination list",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 227,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Liste geöffnet. Bitte die ausstehenden Änderungen erneut prüfen.",
+          "english": "List opened. Review any pending changes again.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 229,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Keine ausstehenden Änderungen mehr vorhanden.",
+          "english": "No pending changes remain.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 233,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Alle ausgewählten Wünsche haben bereits den gewünschten Zustand.",
+          "english": "All selected wishes already have the requested status.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 234,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte eine aktive Liste wählen.",
+          "english": "Choose an active list.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 239,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Eine andere Änderung läuft. Bitte die Sammelaktion anschließend erneut prüfen.",
+          "english": "Another change is in progress. Check the batch action again afterwards.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 239,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Ein ausgewählter Wunsch wird gerade bearbeitet. Bitte danach erneut bestätigen.",
+          "english": "A selected wish is currently being edited. Confirm again afterwards.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 242,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Die Daten oder das Benutzerkonto wurden zwischen Auswahl und Bestätigung gewechselt. Bitte Sammelaktion erneut",
+          "english": "The data or account changed between selection and confirmation. Review the batch action again.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 242,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Die Liste ist nicht mehr aktuell. Bitte die Sammelaktion erneut vorbereiten.",
+          "english": "The list is outdated. Prepare the batch action again.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 243,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Die Listenzuordnung hat sich geändert. Bitte Auswahl und Aktion erneut prüfen.",
+          "english": "List assignment changed. Review the selection and action again.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 265,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Sammelaktion beendet. Details stehen in der Ergebnisübersicht.",
+          "english": "Batch action finished. Details are shown in the results overview.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 282,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Listendaten oder Auswahl haben sich geändert. Bitte Verschieben erneut prüfen.",
+          "english": "List data or selection changed. Review the move again.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 405,
+          "kind": "textContent='Zugeordnete auswählen",
+          "catalogueState": "composite-source-review",
+          "sample": "Zugeordnete auswählen (",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 405,
+          "kind": "textContent='Ohne Liste auswählen",
+          "catalogueState": "composite-source-review",
+          "sample": "Ohne Liste auswählen (",
+          "disposition": "review-dynamic-variants"
+        },
+        {
+          "line": 413,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Für Mehrfachaktion auswählen",
+          "english": "Select for multiple actions",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 457,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Zielliste wählen",
+          "english": "Choose destination list",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 474,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Liste wählen",
+          "english": "Choose a list",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 498,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Wähle eine aktive Liste aus.",
+          "english": "Select an active list.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 529,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Stoppe nach der laufenden Änderung …",
+          "english": "Stopping after the current change…",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 530,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte zuerst eine Kategorie auswählen.",
+          "english": "Choose a category first.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 530,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Angezeigte Wünsche dieser Kategorie ausgewählt.",
+          "english": "Visible wishes in this category selected.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 580,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Sammlung öffentlich freigeben? Jeder mit dem Link kann Titel, Beschreibung und alle zugeordneten Wünsche einsc",
+          "english": "Make this collection public? Anyone with the link can see its title, description and all assigned wishes, including notes.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 580,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Änderungen werden gespeichert …",
+          "english": "Saving changes…",
+          "disposition": "review-existing-tests-before-new-test"
+        }
+      ]
+    },
+    {
+      "file": "tools/wishes/my-reservations.mjs",
+      "count": 6,
+      "category": "Wishes",
+      "occurrences": [
+        {
+          "line": 25,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Reservierung wirklich aufheben? Der Wunsch wird wieder frei.",
+          "english": "Cancel this reservation? The wish will become available again.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 27,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Reservierung konnte nicht aufgehoben werden.",
+          "english": "The reservation could not be cancelled.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 35,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Du hast aktuell keine Geschenkreservierungen. Entdecke öffentliche Wunschwelten und reserviere einen Wunsch.",
+          "english": "You have no gift reservations at present. Discover public wish worlds and reserve a wish.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 48,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Reservierungen konnten nicht geladen werden. Bitte erneut versuchen.",
+          "english": "Reservations could not be loaded. Please try again.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 54,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte anmelden.",
+          "english": "Please sign in.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 58,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Reservierungen konnten nicht geladen werden.",
+          "english": "Reservations could not be loaded.",
+          "disposition": "review-existing-tests-before-new-test"
+        }
+      ]
+    },
+    {
+      "file": "tools/wishes/occasions.mjs",
+      "count": 12,
+      "category": "Wishes",
+      "occurrences": [
+        {
+          "line": 21,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "➕ Anlass hinzufügen",
+          "english": "➕ Add occasion",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 21,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Anlass speichern",
+          "english": "Save occasion",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 39,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Änderungen speichern",
+          "english": "Save changes",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 40,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "🗑️ Löschen",
+          "english": "🗑️ Delete",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 40,
+          "kind": "confirm",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Diesen Anlass dauerhaft löschen?",
+          "english": "Permanently delete this occasion?",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 40,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Löschen fehlgeschlagen.",
+          "english": "Deletion failed.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 40,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Anlass gelöscht.",
+          "english": "Occasion deleted.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 46,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte anmelden.",
+          "english": "Please sign in.",
+          "disposition": "possible-existing-test-match-review"
+        },
+        {
+          "line": 54,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Bitte Titel und Datum angeben.",
+          "english": "Enter a title and date.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 60,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Anlass dauerhaft gespeichert.",
+          "english": "Occasion saved permanently.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 61,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Speichern fehlgeschlagen. Bitte Angaben prüfen.",
+          "english": "Save failed. Check the details.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 67,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Anlässe konnten nicht geladen werden. Bitte später erneut versuchen.",
+          "english": "Occasions could not be loaded. Try again later.",
+          "disposition": "review-existing-tests-before-new-test"
+        }
+      ]
+    },
+    {
+      "file": "tools/wishes/profile.mjs",
+      "count": 5,
+      "category": "Wishes",
+      "occurrences": [
+        {
+          "line": 10,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Ungültiger Profil-Link.",
+          "english": "Invalid profile link.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 13,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Dieses Profil wurde nicht gefunden.",
+          "english": "This profile was not found.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 39,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Dieses Profil hat noch keine öffentlichen Sammlungen.",
+          "english": "This profile has no public collections yet.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 40,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Teilen nicht möglich.",
+          "english": "Unable to share.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 43,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Profil konnte nicht geladen werden. Bitte später erneut versuchen.",
+          "english": "Profile could not be loaded. Try again later.",
+          "disposition": "review-existing-tests-before-new-test"
+        }
+      ]
+    },
+    {
+      "file": "tools/wishes/social-dashboard.mjs",
+      "count": 4,
+      "category": "Wishes",
+      "occurrences": [
+        {
+          "line": 61,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Auf diesem Gerät als gesehen markiert.",
+          "english": "Marked as seen on this device.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 61,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Lokales Speichern ist in diesem Browser nicht verfügbar.",
+          "english": "Local storage is unavailable in this browser.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 62,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Dein Social-Überblick ist aktuell.",
+          "english": "Your social overview is up to date.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 64,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Dashboard konnte nicht geladen werden. Bitte später erneut versuchen.",
+          "english": "Dashboard could not be loaded. Try again later.",
+          "disposition": "review-existing-tests-before-new-test"
+        }
+      ]
+    },
+    {
+      "file": "tools/wishes/wish-worlds.mjs",
+      "count": 1,
+      "category": "Wishes",
+      "occurrences": [
+        {
+          "line": 59,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Öffentlicher Wunsch aus der Community · Preis nicht verfügbar",
+          "english": "Public community wish · Price unavailable",
+          "disposition": "existing-specific-test-reconcile"
+        }
+      ]
+    },
+    {
+      "file": "tools/wishes/workspace.mjs",
+      "count": 4,
+      "category": "Wishes",
+      "occurrences": [
+        {
+          "line": 31,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Daten sichern und Sicherung prüfen",
+          "english": "Back up data and check backup",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 36,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Melde dich über „Konto“ oben an. Du kannst auch ohne Anmeldung öffentliche Wünsche entdecken.",
+          "english": "Sign in using Account above. You can discover public wishes without signing in.",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 36,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Anmelden / Registrieren",
+          "english": "Sign in / Register",
+          "disposition": "review-existing-tests-before-new-test"
+        },
+        {
+          "line": 46,
+          "kind": "textContent",
+          "catalogueState": "catalogue-match-runtime-unverified",
+          "sample": "Persönlichen Geschenk-Überblick anpassen",
+          "english": "Customise your personal gift overview",
+          "disposition": "review-existing-tests-before-new-test"
+        }
+      ]
+    }
+  ]
+}
