@@ -1,10 +1,8 @@
 name: Toolya Amazon scraper
 on:
+  workflow_call:
   push:
     branches: [main]
-    paths: ['supabase/**', 'tools/wishes/**', 'amazon-wunschliste-veroeffentlichen/**', 'en/publish-amazon-wishlist/**', 'scripts/wishlist-fixed-links.cjs', 'shared/toolya/**', 'assets/**', 'tests/amazon/**', 'package*.json', '.github/workflows/amazon-scraper.yml']
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     paths: ['supabase/**', 'tools/wishes/**', 'amazon-wunschliste-veroeffentlichen/**', 'en/publish-amazon-wishlist/**', 'scripts/wishlist-fixed-links.cjs', 'shared/toolya/**', 'assets/**', 'tests/amazon/**', 'package*.json', '.github/workflows/amazon-scraper.yml']
   workflow_dispatch:
 concurrency:

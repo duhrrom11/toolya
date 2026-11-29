@@ -1,7 +1,8 @@
 name: Performance CI
 on:
+  workflow_call:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, closed]
+    types: [closed]
     paths:
       - 'scripts/build-home-*.cjs'
       - 'scripts/build-home-images.py'

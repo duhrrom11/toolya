@@ -1,5 +1,6 @@
 name: Toolya Connect isolated browser CI
 on:
+  workflow_call:
   push:
     branches: [main, feature/i18n-de-en-foundation-20261121]
     paths:
@@ -31,41 +32,11 @@ on:
       - 'tools/baking/index.html'
       - 'package.json'
       - 'package-lock.json'
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
-    paths:
-      - '.github/workflows/connect-playwright.yml'
-      - 'tests/platform/connect-playwright.cjs'
-      - 'tests/platform/connect-tool-integration.cjs'
-      - 'tests/platform/connect-car-budget.cjs'
-      - 'tests/platform/connect-expense-budget.cjs'
-      - 'shared/toolya/connect-expense-budget.mjs'
-      - 'supabase/migrations/20261120180200_toolya_connect_expense_sources.sql'
-      - 'shared/toolya/connect-car-budget.mjs'
-      - 'supabase/migrations/20261117180000_toolya_connect_car_budget.sql'
-      - 'tools/car/index.html'
-      - 'tools/budget/index.html'
-      - 'tools/moving/index.html'
-      - 'tools/loans/index.html'
-      - 'shared/toolya/cloud-controller.mjs'
-      - 'shared/toolya/connect-panel.mjs'
-      - 'shared/toolya/auth-page-gate.js'
-      - 'index.html'
-      - 'tools/wishes/index.html'
-      - 'tools/plants/index.html'
-      - 'tools/housemates/index.html'
-      - 'tools/estate/index.html'
-      - 'tools/pet-health/index.html'
-      - 'tools/parking/index.html'
-      - 'tools/meters/index.html'
-      - 'tools/baking/index.html'
-      - 'package.json'
-      - 'package-lock.json'
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  group: connect-playwright-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:

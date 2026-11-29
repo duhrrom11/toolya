@@ -1,10 +1,6 @@
 name: Budget domain regression
 on:
-  pull_request:
-    paths:
-      - 'tools/budget/**'
-      - 'tests/budget/**'
-      - '.github/workflows/budget-domain.yml'
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read

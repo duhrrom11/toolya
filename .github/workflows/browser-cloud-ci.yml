@@ -1,31 +1,7 @@
 name: Browser and Cloud CI
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
-    paths:
-      - '.github/workflows/browser-cloud-ci.yml'
-      - 'tests/browser/**'
-      - 'tests/cloud-*.test.mjs'
-      - 'playwright.config.cjs'
-      - 'scripts/home-preview.cjs'
-      - 'tools/car/**'
-      - 'tools/budget/**'
-      - 'tools/moving/**'
-      - 'tools/loans/**'
-      - 'tools/meters/**'
-      - 'tools/plants/**'
-      - 'tools/parking/**'
-      - 'tools/pet-health/**'
-      - 'tools/baking/**'
-      - 'tools/wishes/**'
-      - 'tools/estate/**'
-      - 'shared/toolya/**'
-      - 'assets/**'
-      - 'index.html'
-      - 'dashboard/**'
-      - 'supabase/**'
-      - 'package*.json'
+  workflow_call:
   push:
     branches:
       - main

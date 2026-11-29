@@ -1,8 +1,6 @@
 name: Moving CI
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
-    paths: ['tools/moving/**', 'supabase/migrations/*moving*', 'supabase/functions/moving-helper/**', 'tests/moving-*', 'tests/browser/moving-*', 'tests/cloud-*.test.mjs', 'shared/toolya/cloud-controller.mjs', '.github/workflows/moving-ci.yml']
+  workflow_call:
   push:
     branches: [main, feature/moving-helper-release2-20261121, feature/moving-incidents-20261121, feature/moving-planner-release1-20261121, feature/i18n-de-en-foundation-20261121]
     paths: ['tools/moving/**', 'supabase/migrations/*moving*', 'supabase/functions/moving-helper/**', 'tests/moving-*', 'tests/browser/moving-*', 'tests/cloud-*.test.mjs', 'shared/toolya/cloud-controller.mjs', '.github/workflows/moving-ci.yml']

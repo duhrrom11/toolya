@@ -1,8 +1,10 @@
 name: Internationalization CI
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
-    paths: ['en/**', 'shared/toolya/i18n/**', 'tests/i18n/**', 'scripts/i18n-*', 'tools/**', 'dashboard/**', 'admin-stats-dashboard/**', '*.html', 'docs/i18n/**', 'package*.json', '.github/workflows/i18n-ci.yml']
+  workflow_call:
+    inputs:
+      release_gate:
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ['en/**', 'shared/toolya/i18n/**', 'tests/i18n/**', 'scripts/i18n-*', 'tools/**', 'dashboard/**', 'admin-stats-dashboard/**', '*.html', 'docs/i18n/**', 'package*.json', '.github/workflows/i18n-ci.yml']
@@ -15,7 +17,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  group: i18n-ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

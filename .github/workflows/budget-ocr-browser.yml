@@ -1,11 +1,6 @@
 name: Budget real browser OCR
 on:
-  pull_request:
-    paths:
-      - 'tools/budget/**'
-      - 'shared/toolya/receipt-ocr.mjs'
-      - 'tests/budget/**'
-      - '.github/workflows/budget-ocr-browser.yml'
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read
