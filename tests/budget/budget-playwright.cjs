@@ -43,6 +43,29 @@ const server=http.createServer((req,res)=>{
   mountPlanning(document.querySelector('#planning'),api);
   window.fixture={preferences:()=>structuredClone(preferences),failPreferences:v=>{failPreferences=v;},state:()=>structuredClone({state,entries,shares,invites,planning}),lock:()=>{active=false;household.clear();}};
  });
+ // Isolated real bulk panel: visible-only edits, cancellation and stale view protection.
+ await page.evaluate(async()=>{
+  const {mountBulkEdit}=await import('/tools/budget/budget-bulk-ui.mjs');
+  const root=document.createElement('div');root.id='bulkRace';document.body.append(root);
+  let generation=1,writes=0,rows=[{id:1,date:'2026-01-01',title:'Visible',price:12,category:'Auto'},{id:2,date:'2026-01-02',title:'Hidden',price:3,category:'Auto'}];
+  const api={context:()=>generation,sameContext:c=>c===generation,categoryLabel:k=>k,apply:async(c,fn)=>{if(c!==generation)throw Error('session');const result=fn(structuredClone(rows));rows=result.entries;writes++;return result;}};
+  const panel=mountBulkEdit(root,api);panel.render([rows[0]]);
+  window.bulkRace={rows:()=>structuredClone(rows),writes:()=>writes,rerender:()=>panel.render([rows[1]]),lock:()=>{generation++;panel.clear();}};
+ });
+ const bulk=page.locator('#bulkRace');await bulk.locator('summary').click();
+ await bulk.getByRole('button',{name:'Select all visible'}).click();
+ page.once('dialog',d=>d.dismiss());await bulk.getByRole('button',{name:'Mark for review'}).click();
+ assert.equal(await page.evaluate(()=>window.bulkRace.writes()),0);
+ page.once('dialog',d=>d.accept());await bulk.getByRole('button',{name:'Mark for review'}).click();
+ await page.waitForFunction(()=>window.bulkRace.writes()===1);
+ assert.deepEqual(await page.evaluate(()=>window.bulkRace.rows().map(r=>r.needsReview===true)),[true,false]);
+ await page.evaluate(()=>window.bulkRace.rerender());
+ assert.equal(await bulk.getByRole('button',{name:'Mark for review'}).isDisabled(),true);
+ await bulk.getByRole('checkbox').check();
+ await page.evaluate(()=>window.bulkRace.lock());
+ assert.equal(await bulk.getByRole('checkbox').count(),0);
+ assert.equal(await page.evaluate(()=>window.bulkRace.writes()),1);
+ await page.evaluate(()=>document.querySelector('#bulkRace').remove());
  // Bank panel static labels use the German source in this isolated fixture (no global i18n entrypoint).
  // Bank profile lifecycle through the actual import panel, with isolated cloud persistence.
  const bank=page.locator('#bank');
