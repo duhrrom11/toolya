@@ -27,3 +27,13 @@ test('paired transfer is excluded from flow and unlink restores both',()=>{
  assert.throws(()=>linkTransfer([purchase,other],1,4,'Checking','checking'));
  const unlinked=unlinkBooking(rows,1);assert.equal(cashflow(unlinked).expense,1001);assert.equal(cashflow(unlinked).income,1001);
 });
+
+test('reject ambiguous identity, existing refund relink and out-of-window transfer',()=>{
+ assert.throws(()=>setSplits([purchase,{...purchase,id:'1'}],1,[]),/ambiguous/);
+ const linked=linkRefund([purchase,refund,{...purchase,id:5}],2,1);
+ assert.throws(()=>linkRefund(linked,2,5),/already-linked/);
+ assert.throws(()=>linkTransfer([purchase,{...refund,id:4,price:10.01,date:'2027-01-01'}],1,4,'A','B'),/candidate/);
+});
+test('split draft is copied before persistence',()=>{
+ const parts=[{category:'Auto',cents:500},{category:'Haustiere',cents:501}];const rows=setSplits([purchase],1,parts);parts[0].cents=1;assert.equal(rows[0].splits[0].cents,500);
+});
