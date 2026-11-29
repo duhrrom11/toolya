@@ -103,7 +103,7 @@
 .ty-kofi-stamp {
   box-sizing: content-box;
   width: clamp(32px, 4.5vw, 72px);
-  height: auto;
+  height: clamp(32px, 4.5vw, 72px);
   padding-right: clamp(12px, 2vw, 24px);
   border-right: 3px dotted var(--ticket-ink);
   fill: var(--ticket-violet);

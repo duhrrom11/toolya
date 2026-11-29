@@ -33,6 +33,8 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
     assert.deepEqual(channels,['YouTube','Instagram','Facebook','Pinterest','TikTok','Bluesky','Threads']);
     assert.equal(await social.getByRole('link',{name:'Instagram'}).getAttribute('href'),english?'https://www.instagram.com/toolyaapp.en/':'https://www.instagram.com/toolyaapp/');
     assert.equal(await social.getByRole('link',{name:'Bluesky'}).getAttribute('href'),'https://bsky.app/profile/toolyaapp.bsky.social');
+    const stampBounds=await ticket.locator('.ty-kofi-stamp').boundingBox();
+    assert(stampBounds.height<=72,'Ko-fi icon does not add excess vertical space');
     const ticketBounds=await ticket.boundingBox();
     assert(ticketBounds.x>=0&&ticketBounds.x+ticketBounds.width<=width+1,'ticket fits viewport');
     const ctaBounds=await cta.boundingBox();

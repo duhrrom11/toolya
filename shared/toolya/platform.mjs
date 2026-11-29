@@ -137,6 +137,7 @@ function mountPreferences(){
   support.setAttribute('aria-label',homeCopy('Toolya freiwillig auf Ko-fi unterstützen (öffnet in neuem Tab)',"Support Toolya on Ko-fi (opens in a new tab)"));
  }
  if(surface.lastElementChild!==support)surface.append(support);
+ for(const legacy of surface.querySelectorAll('a.b3-kofi-link[href="https://ko-fi.com/toolya"]'))legacy.remove();
  // Convert legacy controls before adding the independent installation section.
  if(tool!=='home')unifyToolSettings(modal||fallbackDialog);
  if(!surface.querySelector('.ty-pwa-settings')){
