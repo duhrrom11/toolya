@@ -380,11 +380,27 @@ test('pflanzenpflege-giessplan: plant photo awaits compression before cloud writ
   await page.goto(origin+'/tools/plants/index.html');
   await expect.poll(()=>page.evaluate(()=>plantsCloudReady&&!!plantsCloudController?.ready)).toBe(true);
   await page.locator('#plantPhotoInput').setInputFiles({name:'plant.png',mimeType:'image/png',buffer:Buffer.from([137,80,78,71,13,10,26,10])});
-  const result=await page.evaluate(async()=>{
-    compressImage=(file,callback)=>setTimeout(()=>callback('data:mock/'+file.name),15);
+  await page.evaluate(()=>{
     document.querySelector('#plantName').value='Rose';
     document.querySelector('#plantLastWatered').value='2026-11-15';
     document.querySelector('#plantInterval').value='7';
+    compressImage=()=>{throw Error('Synthetic image processing failure');};
+  });
+  for(const [lang,message] of [
+    ['de','Pflanzenfoto konnte nicht verarbeitet werden. Nichts gespeichert.'],
+    ['en','The plant photo could not be processed. Nothing was saved.'],
+    ['de','Pflanzenfoto konnte nicht verarbeitet werden. Nichts gespeichert.']
+  ]){
+    await page.locator('[data-tool-locale="'+lang+'"]').click();
+    await page.evaluate(()=>savePlant());
+    const notice=page.getByRole('alertdialog',{name:'Toolya'});
+    await expect(notice.locator('#hl-alert-message')).toHaveText(message);
+    await notice.getByRole('button',{name:'OK'}).click();
+    await expect(page.locator('#plantName')).toHaveValue('Rose');
+    expect(await page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(0);
+  }
+  const result=await page.evaluate(async()=>{
+    compressImage=(file,callback)=>setTimeout(()=>callback('data:mock/'+file.name),15);
     await savePlant();
     return {writes:window.__toolyaMock.writes.length,photo:window.__toolyaMock.writes[0]?.p_data?.plants?.[0]?.photo};
   });
@@ -3472,6 +3488,7 @@ for(const fixture of [
  {"tool":"plants","handler":"savePlant","fields":{"plantName":"","plantLastWatered":"2026-11-25","plantNote":"Private Löschen"},"de":"Bitte Name und gültiges Gießdatum angeben!","en":"Enter a name and valid watering date.","line":985},
  {"tool":"plants","handler":"savePlant","fields":{"plantName":"Private Löschen","plantLastWatered":"2026-11-25","plantInterval":"0","plantNote":"Private Notiz"},"de":"Bitte ein Gießintervall zwischen 1 und 3650 Tagen eingeben.","en":"Enter a watering interval between 1 and 3650 days.","line":986},
  {"tool":"plants","handler":"updatePlant","fields":{"editId":"invalid","editName":"Private Löschen"},"de":"Ungültige Pflanzen-ID. Die Änderungen wurden nicht gespeichert.","en":"Invalid plant ID. Changes were not saved.","line":1131},
+ {"tool":"plants","handler":"updatePlant","fields":{"editId":"999","editName":"Private Pflanze"},"de":"Pflanze nicht gefunden. Die Änderungen wurden nicht gespeichert.","en":"Plant not found. Changes were not saved.","line":1135},
  {"tool":"plants","handler":"saveDiaryEntry","fields":{"diaryPlantId":"invalid","diaryText":"Private Löschen"},"de":"Ungültige Pflanzen-ID.","en":"Invalid plant ID.","line":1088},
  {"tool":"budget","handler":"runOCR","fields":{"receiptTitle":"Private Löschen","receiptNote":"Private Notiz"},"de":"Bitte wähle zuerst ein Belegfoto aus!","en":"Select a receipt photo first.","line":1170},
  {"tool":"budget","handler":"saveReceipt","fields":{"receiptTitle":"Private Löschen","receiptDate":"2026-11-25","receiptPrice":"12.5","receiptWarranty":"-1","receiptReturnDays":"0","receiptLifespan":"5","receiptNote":"Private Notiz"},"de":"Bitte gültige Garantie-, Rückgabe- und Lebensdauerwerte angeben.","en":"Enter valid warranty, return period and useful-life values.","line":1266}
