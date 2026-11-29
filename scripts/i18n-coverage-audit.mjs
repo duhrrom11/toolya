@@ -46,7 +46,7 @@ const pairs=new Map([
 ]);
 // Magazine pairs must exist, declare the correct language and link reciprocally.
 const magazine=JSON.parse(read('docs/magazine/routes.json'));
-const magazinePaths=edition=>[edition.hub,edition.author,edition.reading,...edition.articles];
+const magazinePaths=edition=>[edition.hub,edition.author,edition.reading,...edition.articles,...(edition.sections??[])];
 const deMagazine=magazinePaths(magazine.editions.de),enMagazine=magazinePaths(magazine.editions.en);
 const intentionalNoindex=new Set();
 for(let i=0;i<deMagazine.length;i++){
