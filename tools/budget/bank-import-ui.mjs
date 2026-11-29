@@ -117,8 +117,8 @@ export function mountBankImport(root,api){
         const plan=undoBankImport(entries,id);const line=el('div');line.append(el('p',name+' · '+t(plan.removable.length+' entfernbar, '+plan.protectedIds.length+' geschützt',plan.removable.length+' removable, '+plan.protectedIds.length+' protected')));
         const action=button('Rücknahme prüfen','Review undo',async()=>{
           if(busy||!action.isConnected||!current(ctx))return;
-          const current=api.entries(),p=undoBankImport(current,id);
-          const labels=current.filter(r=>p.removable.includes(r.id)).map(r=>r.date+' · '+r.title+' · '+r.price+' €');
+          const currentEntries=api.entries(),p=undoBankImport(currentEntries,id);
+          const labels=currentEntries.filter(r=>p.removable.includes(r.id)).map(r=>r.date+' · '+r.title+' · '+r.price+' €');
           if(!labels.length||!confirm(t('Diese Buchungen entfernen? Bearbeitete bleiben erhalten.','Remove these transactions? Edited ones remain.')+'\n'+labels.join('\n')))return;
           if(!action.isConnected||!current(ctx))return;
           busy=true;action.disabled=true;

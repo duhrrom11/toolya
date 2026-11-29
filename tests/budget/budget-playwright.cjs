@@ -333,6 +333,13 @@ const server=http.createServer((req,res)=>{
  },safeImportCode);
  assert.deepEqual(sessionRace,{rejected:true,writes:0,confirmations:0});
  const backupCode=section('function exportBackup() {','async function exportPDF()');
+ const delayedBackup=await page.evaluate(async code=>{
+  let callback,writes=0,confirmations=0,alerts=0;
+  const reader=class {readAsText(){callback=()=>this.onload({target:{result:'{}'}});}};
+  const fixture=Function('FileReader','toolyaSafeCloudImport','confirm','alert','let toolyaCloudReady=true,toolyaCloudUserId="A",toolyaCloudController={ready:true,revision:1,sessionGeneration:1};'+code+';return {start:()=>importBackup({target:{files:[{size:2}],value:"file"}}),switchAccount:()=>{toolyaCloudUserId="B";toolyaCloudController={ready:true,revision:1,sessionGeneration:1};}};')(reader,async()=>{writes++;return true;},()=>{confirmations++;return true;},()=>{alerts++;});
+  fixture.start();fixture.switchAccount();await callback();return {writes,confirmations,alerts};
+ },backupCode);
+ assert.deepEqual(delayedBackup,{writes:0,confirmations:0,alerts:1});
  await page.evaluate(async code=>{
   const {validateCapture,bookingCapturePatch}=await import('/tools/budget/budget-capture.mjs');
   const {validatePlanning}=await import('/tools/budget/budget-planning.mjs');

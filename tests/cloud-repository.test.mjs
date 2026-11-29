@@ -74,3 +74,17 @@ test('cyclic and BigInt snapshots fail cleanly without contacting RPC',async()=>
   await assert.rejects(repo.save({cars:[],events:[],tires:[],count:1n},null),/Cloud-Datenformat/);
   assert.equal(fake.calls,0);
 });
+
+test('account switch between token verification and RPC creation never writes into the new account',async()=>{
+ const fake=fakeClient(),repo=createCloudRepository(fake.client,'haushaltsbuch-kassenbon');
+ const getUser=fake.client.auth.getUser;
+ fake.client.auth.getUser=async token=>{const result=await getUser(token);if(token)fake.setUser('other');return result;};
+ await assert.rejects(repo.save({entries:[],budgets:{},goals:[]},null),/Konto gewechselt/);
+ assert.equal(fake.calls,0);
+});
+test('RPC dispatch uses the captured token even when active session changes at dispatch',async()=>{
+ const actors=[];let uid='A';
+ const client={auth:{getUser:async token=>({data:{user:{id:token||uid,is_anonymous:false}},error:null}),getSession:async()=>({data:{session:{access_token:uid}},error:null})},from(){throw Error('unexpected read');},rpc(){return {async setHeader(name,value){uid='B';actors.push([name,value]);return {data:[{revision:1,data:{entries:[]}}]};}}}};
+ await assert.rejects(createCloudRepository(client,'haushaltsbuch-kassenbon').save({entries:[]},null),/bestätigt/);
+ assert.deepEqual(actors,[['Authorization','Bearer A']]);
+});

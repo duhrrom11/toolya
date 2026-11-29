@@ -30,3 +30,14 @@ test('lost acknowledgement blocks blind retry and reload reveals committed state
  await assert.rejects(c.replace(snapshot(3)));assert.equal(f.state().writes,1);
  assert.deepEqual(await c.load(),snapshot(2));assert.equal(c.revision,2);
 });
+
+test('switch during first backup confirmation prevents even exporting old-account data',async()=>{
+ const f=fixture(),c=createBudgetCloudController(f.repository);await c.load();let current=true,exports=0;
+ await assert.rejects(confirmCloudReplacement({controller:c,incoming:snapshot(2),validate:x=>x,isCurrent:()=>current,confirm:async()=>{current=false;return true;},exportBackup:async()=>{exports++;return true;}}),/Sitzung/);
+ assert.equal(exports,0);assert.equal(f.state().writes,0);
+});
+test('switch during backup export prevents the second confirmation and write',async()=>{
+ const f=fixture(),c=createBudgetCloudController(f.repository);await c.load();let current=true,confirms=0;
+ await assert.rejects(confirmCloudReplacement({controller:c,incoming:snapshot(2),validate:x=>x,isCurrent:()=>current,confirm:async()=>{confirms++;return true;},exportBackup:async()=>{current=false;return true;}}),/Sitzung/);
+ assert.equal(confirms,1);assert.equal(f.state().writes,0);
+});
