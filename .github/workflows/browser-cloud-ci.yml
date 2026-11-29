@@ -1,4 +1,4 @@
-name: Isolated Toolya browser tests
+name: Browser and Cloud CI
 
 on:
   pull_request:
@@ -9,7 +9,7 @@ on:
       - feature/toolya-connect-phase-b
       - feature/i18n-de-en-foundation-20261121
     paths:
-      - '.github/workflows/toolya-browser-tests.yml'
+      - '.github/workflows/browser-cloud-ci.yml'
       - 'tests/browser/**'
       - 'tests/cloud-*.test.mjs'
       - 'playwright.config.cjs'
@@ -34,7 +34,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: toolya-browser-tests.yml-${{ github.event_name }}-${{ github.ref }}
+  group: browser-cloud-ci.yml-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
