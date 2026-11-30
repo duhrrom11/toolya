@@ -103,12 +103,28 @@ export function individualCare({scientific,soil='unknown',phase='unknown',recent
  return {known:!!traits,water,feed,warnings};
 }
 
+// Only reviewed food crops can be selected in the crop-care interface.
+const cropProfiles = profiles.filter(profile => profile.spacing !== null);
+const normalizeCrop = value => String(value ?? '').normalize('NFD').replace(/\p{M}/gu,'')
+ .toLowerCase().trim().replace(/\s+/g,' ');
+export function resolveCrop(species) {
+ const query = normalizeCrop(species);
+ if (!query) return null;
+ const matches = cropProfiles.flatMap(profile => [profile.de,profile.en,profile.scientific]
+  .map(normalizeCrop).filter(name => query === name || query.startsWith(name+' '))
+  .map(name => ({profile,length:name.length})));
+ matches.sort((a,b)=>b.length-a.length);
+ return matches[0]?.profile ?? null;
+}
+export function searchCrops(query) {
+ return searchProfiles(query).filter(profile => profile.spacing !== null);
+}
+
 // Planning defaults are deliberately approximate. Use soil moisture and the
 // fertilizer label to decide whether to carry out each scheduled task.
 // General guidance: https://www.rhs.org.uk/plants/types/houseplants/growing-guide
-export function calculateCarePlan({species, light, setting, potSize, size}) {
- const key = String(species ?? '').trim().toLowerCase();
- const profile = profiles.find(p => [p.de, p.en, p.scientific].some(name => name.toLowerCase() === key));
+export function calculateCarePlan({species, light, setting, potSize, size, growth = 'active'}) {
+ const profile = resolveCrop(species);
  const diameter = Number(potSize);
  if (!profile || diameter < 5 || diameter > 100 || !Number.isFinite(diameter)) return null;
 
@@ -124,7 +140,7 @@ export function calculateCarePlan({species, light, setting, potSize, size}) {
   ({even: 1.1, surface: .9, almostDry: .85, dry: .65}[moisture]) / 25) * 25);
  return {
   interval, waterMl, moisture, preferredLight: profile.light,
-  feedDays: {high: 14, moderate: 28, low: 42}[appetite],
+  feedDays: growth === 'active' && appetite !== 'low' ? {high: 14, moderate: 28}[appetite] : null,
   fertilizer: profile.family === 'Solanaceae' && appetite === 'high' ? 'tomato' :
    moisture === 'dry' ? 'succulent' : profile.spacing ? 'vegetable' : 'houseplant'
  };

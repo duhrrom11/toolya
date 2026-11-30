@@ -5,7 +5,7 @@
   const LAYOUT_KEY = 'helferlein_ui_layout_pflanzen_v1';
   const definitions = [
     {id:'stats',name:'Pflanzen-Statistiken',size:'l'},
-    {id:'calendar',name:'Garten-Saisonkalender',size:'m'},
+    {id:'calendar',name:'Pflegekalender',size:'m'},
     {id:'create',name:'Pflanze erfassen',size:'l'},
     {id:'plants',name:'Pflanzenliste & Filter',size:'l'},
     {id:'recommendations',name:'Empfehlungen',size:'m'}
@@ -129,11 +129,6 @@
     more.append(moreTitle);
     const moreContent=create('div',{class:'b3-more-content'});
     [
-      ['💰 Garten-ROI','openRoiModal()'],
-      ['🌧️ Zisterne','openCisternModal()'],
-      ['🌰 Saatgut','openSeedsModal()'],
-      ['📦 Lager & Nachbestellen','openInventoryModal()'],
-      ['🌿 Beet','openBeetModal()'],
       ['📄 PDF exportieren','exportPDF()']
     ].forEach(([label,handler])=>{
       const b=create('button',{type:'button',class:'b3-more-item'},label);

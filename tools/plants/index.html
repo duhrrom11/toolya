@@ -31,7 +31,7 @@
 <script src="../../shared/toolya/cloud-page-status.js"></script>
     <link rel="stylesheet" href="../../assets/helferlein-b3.css">
     <link rel="stylesheet" href="../../assets/helferlein-b3-pflanzen.css?v=20261129-camera">
-    <script defer src="../../assets/helferlein-b3.js?v=20261129-plants-ui"></script>
+    <script defer src="../../assets/helferlein-b3.js?v=crop-care"></script>
     <link rel="stylesheet" href="../../assets/helferlein-accessibility.css?v=20261112-3">
     <script src="../../assets/helferlein-accessibility.js?v=20261112-3" defer></script>
 <script defer src="../../assets/helferlein-dialogs.js"></script>
@@ -56,7 +56,7 @@
         <span class="b3-tool-icon" aria-hidden="true">🌿</span>
         <div class="b3-tool-title">
           <h1 data-tool-en="Plant care with watering schedule">Pflanzenpflege-App mit Gießplan</h1>
-          <p>Gießplan, Pflegenotizen und Fotos für Zimmerpflanzen und Garten</p>
+          <p>Gieß- und Düngeplan für Gemüse, Kräuter und andere Nutzpflanzen</p>
         </div>
         <button type="button" class="b3-settings-trigger" aria-label="Einstellungen öffnen" aria-haspopup="dialog" aria-controls="settingsModal" title="Einstellungen" onclick="toggleSettingsModal()" data-tool-en-aria-label="Open settings">⚙</button>
       </div>
@@ -108,14 +108,12 @@
                 <details class="bg-gray-50 border rounded-xl p-3">
                     <summary class="font-bold cursor-pointer text-lime-700">Wie erfasse und verwalte ich meine Pflanzen?</summary>
                     <p class="mt-2 text-gray-600 leading-relaxed">
-                        Gib den Pflanzennamen, die Sorte und den Standort ein. Die App berechnet anhand der Topfgröße automatisch die empfohlene Gießmenge in Millilitern. Über den „💧 Gießen“-Button aktualisierst du den Rhythmus und ziehst Wasser von deiner Zisterne ab.
+                        Wähle deine Nutzpflanze aus der Suche. Gib Licht, Standort, Topfgröße und Wachstumsphase an. Toolya erstellt daraus den Pflegeplan. Trage Gießen und Düngen auf der Pflanzenkarte ein.
                     </p>
                 </details>
                 <details class="bg-gray-50 border rounded-xl p-3">
-                    <summary class="font-bold cursor-pointer text-lime-700">Wie nutze ich den Zisternen- & ROI-Rechner?</summary>
-                    <p class="mt-2 text-gray-600 leading-relaxed">
-                        Im Zisternen-Manager kannst du dein Fassungsvermögen festlegen und den Wasserstand bei jedem Gießen automatisch reduzieren. Der Garten-ROI-Rechner vergleicht deine Ausgaben mit dem Marktwert der geernteten Früchte (in kg).
-                    </p>
+                    <summary class="font-bold cursor-pointer text-lime-700" data-tool-en="When should I feed my plant?">Wann soll ich düngen?</summary>
+                    <p data-tool-en="Toolya schedules feeding for crops that need it during active growth. Update the growth stage when your plant stops growing.">Toolya plant Düngetermine für Nutzpflanzen mit Düngebedarf während des aktiven Wachstums. Passe die Wachstumsphase an, wenn die Pflanze gerade nicht wächst.</p>
                 </details>
                 <details class="bg-gray-50 border rounded-xl p-3">
                     <summary class="font-bold cursor-pointer text-lime-700">Wie erstelle ich einen PDF-Report?</summary>
@@ -164,7 +162,7 @@
                 <div class="p-3 bg-sky-50 text-sky-700 rounded-xl font-bold">🚿</div>
                 <div><p class="text-[11px] text-gray-500" data-tool-en="Water needed today">Heutiger Bedarf</p><h3 id="statWaterNeeded" class="text-base font-bold">0 ml</h3></div>
             </div>
-            <div class="bg-white p-4 rounded-2xl shadow-sm border flex items-center space-x-3">
+            <div class="hidden" hidden>
                 <div class="p-3 bg-blue-50 text-blue-700 rounded-xl font-bold">🌧️</div>
                 <div><p class="text-[11px] text-gray-500" data-tool-en="Water tank level">Zisternen-Stand</p><h3 id="statCistern" class="text-base font-bold">500 L</h3></div>
             </div>
@@ -175,7 +173,7 @@
         </div>
 
         <!-- 📅 MONATLICHER GARTEN-KALENDER -->
-        <div class="bg-gradient-to-r from-lime-50 to-emerald-50 p-5 rounded-2xl shadow-sm border border-lime-200 space-y-2" data-b3-panel="calendar" data-b3-size="m" id="b3-calendar">
+        <div class="bg-gradient-to-r from-lime-50 to-emerald-50 p-5 rounded-2xl shadow-sm border border-lime-200 space-y-2" hidden id="legacy-garden-calendar">
             <div class="flex justify-between items-center">
                 <h3 id="calendarMonthTitle" class="font-bold text-sm text-lime-900 flex items-center gap-2">📅 Garten-Saisonkalender (Monatstipp)</h3>
                 <span class="text-[10px] bg-lime-200 text-lime-800 font-bold px-2.5 py-0.5 rounded-full" data-tool-en="Guide">Leitfaden</span>
@@ -184,19 +182,19 @@
         </div>
 
         <section id="garden-v2" aria-labelledby="plants-assistant-title"></section>
-        <script type="module" src="./garden-ui.mjs?v=care-plan"></script>
+        <script type="module" src="./garden-ui.mjs?v=crop-care"></script>
 
         <!-- Erfassung: Neue Pflanze -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" data-b3-panel="create" data-b3-size="l" id="b3-create">
             <div class="flex justify-between items-center">
                 <h2 class="text-lg font-bold" data-tool-en="🌿 Add plant / sowing">🌿 Neue Pflanze / Aussaat erfassen</h2>
-                <a href="https://www.amazon.de/s?k=blumenerde+dünger+gartenzubehör&tag=duhrrom-21" target="_blank" rel="noopener noreferrer" class="text-xs bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold px-3 py-1.5 rounded-xl transition-colors">🛒 Gartenbedarf auf Amazon</a>
+
             </div>
             
             <div class="b3-plant-identity-grid grid grid-cols-1 md:grid-cols-3 gap-3">
                 <label class="helferlein-field" for="plantName"><span class="helferlein-field-label">Name</span><input type="text" id="plantName" placeholder="Name (z.B. Tomate Harzfeuer)" class="p-3 border rounded-xl text-sm" aria-label="Name (z.B. Tomate Harzfeuer)" data-tool-en-placeholder="Name (e.g. tomato)"></label>
                 <label class="helferlein-field" for="plantSpecies"><span class="helferlein-field-label">Art / Sorte</span><input type="text" id="plantSpecies" placeholder="Art / Sorte (z.B. Tomate)" class="p-3 border rounded-xl text-sm" onblur="checkCompanionPlanting(this.value)" aria-label="Art / Sorte (z.B. Tomate)"></label>
-                <label class="helferlein-field" for="plantLocation"><span class="helferlein-field-label">Standort / Beet</span><input type="text" id="plantLocation" placeholder="Standort / Beet (z.B. Gewächshaus)" class="p-3 border rounded-xl text-sm" aria-label="Standort / Beet (z.B. Gewächshaus)" data-tool-en-placeholder="Location / bed (e.g. greenhouse)" data-tool-en-aria-label="Location / bed (e.g. greenhouse)"></label>
+                <label class="helferlein-field" for="plantLocation"><span class="helferlein-field-label">Standort</span><input type="text" id="plantLocation" placeholder="Standort (z.B. Gewächshaus)" class="p-3 border rounded-xl text-sm" aria-label="Standort (z.B. Gewächshaus)" data-tool-en-placeholder="Location (e.g. greenhouse)" data-tool-en-aria-label="Location (e.g. greenhouse)"></label>
             </div>
 
             <div id="companionAlertBox" class="hidden text-xs bg-amber-50 p-3 rounded-xl border border-amber-200 text-amber-900"></div>
@@ -211,7 +209,7 @@
                     </select>
                 </div>
                 <div>
-                    <label for="plantPotSize" class="block text-xs font-semibold text-gray-600 mb-1" data-tool-en="Pot size (diameter):">Topf-Größe (Ø):</label>
+                    <label for="plantPotSize" class="block text-xs font-semibold text-gray-600 mb-1" data-tool-en="Pot size (diameter):">Topfdurchmesser (cm):</label>
                     <input id="plantPotSize" type="number" min="5" max="100" value="15" class="w-full p-3 border rounded-xl" aria-label="Topfdurchmesser in Zentimetern" data-tool-en-aria-label="Pot diameter in centimetres">
                 </div>
                 <div>
@@ -227,6 +225,14 @@
                         <option value="small" data-tool-en="Small / young">Klein / jung</option>
                         <option value="medium" selected data-tool-en="Medium">Mittel</option>
                         <option value="large" data-tool-en="Large">Groß</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="plantGrowth" class="block text-xs font-semibold" data-tool-en="Growth stage">Wachstumsphase</label>
+                    <select id="plantGrowth" class="w-full p-3 border rounded-xl">
+                        <option value="active" data-tool-en="Actively growing">Wächst aktiv</option>
+                        <option value="young" data-tool-en="Seedling">Keimling</option>
+                        <option value="rest" data-tool-en="Resting / not growing">Wächst gerade nicht</option>
                     </select>
                 </div>
                 <div>
@@ -272,6 +278,10 @@
             <button onclick="savePlant()" class="b3-action w-full bg-lime-600 hover:bg-lime-700 text-white font-medium py-3 rounded-xl text-sm shadow-sm">Pflanze speichern</button>
         </div>
 
+            <section aria-labelledby="plant-care-calendar-title" class="border rounded-xl p-3" id="b3-calendar" data-b3-panel="calendar" data-b3-size="m">
+                <h3 id="plant-care-calendar-title" class="font-bold" data-tool-en="Care calendar">Pflegekalender</h3>
+                <div id="plantCareCalendar"></div>
+            </section>
         <!-- Pflanzen-Liste mit Filter -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" data-b3-panel="plants" data-b3-size="l" id="b3-plants">
             <div class="flex flex-col sm:flex-row justify-between items-center gap-3">
@@ -280,35 +290,15 @@
                     <option value="" data-tool-en="All locations / rooms">Alle Standorte / Räume</option>
                 </select></label>
             </div>
-            <section aria-labelledby="plant-care-calendar-title" class="border rounded-xl p-3">
-                <h3 id="plant-care-calendar-title" class="font-bold" data-tool-en="Care calendar">Pflegekalender</h3>
-                <div id="plantCareCalendar"></div>
-            </section>
             <div id="plantsList" class="space-y-3">
                 <p class="text-sm text-gray-400 text-center py-4">Keine Pflanzen erfasst.</p>
             </div>
         </div>
 
-        <!-- Amazon Affiliate Empfehlungen mit ID duhrrom-21 -->
-        <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3" data-b3-panel="recommendations" data-b3-size="m" id="b3-recommendations">
-            <h4 class="font-bold text-sm text-gray-700">🛒 Empfohlenes Garten-Zubehör auf Amazon</h4>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <a href="https://www.amazon.de/s?k=blumenerde+dünger+gartenzubehör&tag=duhrrom-21" target="_blank" rel="noopener noreferrer" class="p-3 bg-gray-50 hover:bg-gray-100 border rounded-xl flex items-center space-x-3 transition">
-                    <span class="text-2xl">🌱</span>
-                    <div>
-                        <p class="font-bold text-gray-800">Erde & Bio-Dünger</p>
-                        <p class="text-[10px] text-lime-700">Für ein gesundes Pflanzenwachstum →</p>
-                    </div>
-                </a>
-                <a href="https://www.amazon.de/s?k=gewächshaus+frühbeet+zubehör&tag=duhrrom-21" target="_blank" rel="noopener noreferrer" class="p-3 bg-gray-50 hover:bg-gray-100 border rounded-xl flex items-center space-x-3 transition">
-                    <span class="text-2xl">🏠</span>
-                    <div>
-                        <p class="font-bold text-gray-800">Gewächshäuser & Frühbeete</p>
-                        <p class="text-[10px] text-lime-700">Optimal für Aussaat & Zucht →</p>
-                    </div>
-                </a>
-            </div>
-        </div>
+        <section class="bg-white p-6 rounded-2xl shadow-sm border" data-b3-panel="recommendations" data-b3-size="m" id="b3-recommendations">
+            <h4 class="font-bold" data-tool-en="How to use your care plan">So nutzt du deinen Pflegeplan</h4>
+            <p data-tool-en="Check the soil before watering. If it is still moist, wait. Change the growth stage in the plant settings when it changes.">Prüfe die Erde vor dem Gießen. Ist sie noch feucht, warte. Passe die Wachstumsphase unter „Bearbeiten“ an, wenn sie sich ändert.</p>
+        </section>
 
     </main>
 
@@ -428,6 +418,8 @@
                 <label data-tool-en="Pot diameter (cm)" for="editPotSize">Topfdurchmesser (cm)</label><input id="editPotSize" type="number" min="5" max="100">
                 <label data-tool-en="Plant size" for="editSize">Pflanzengröße</label>
                 <select id="editSize"><option value="small" data-tool-en="Small / young">Klein / jung</option><option value="medium" data-tool-en="Medium">Mittel</option><option value="large" data-tool-en="Large">Groß</option></select>
+                <label for="editGrowth" data-tool-en="Growth stage">Wachstumsphase</label>
+                <select id="editGrowth"><option value="active" data-tool-en="Actively growing">Wächst aktiv</option><option value="young" data-tool-en="Seedling">Keimling</option><option value="rest" data-tool-en="Resting / not growing">Wächst gerade nicht</option></select>
                 <label data-tool-en="Last fed (optional)" for="editLastFertilized">Zuletzt gedüngt (optional)</label><input id="editLastFertilized" type="date">
                 <label><input id="editAutomatic" type="checkbox"> <span data-tool-en="Calculate the care plan automatically">Pflegeplan automatisch berechnen</span></label>
             </div>
@@ -668,7 +660,7 @@
             return [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
         };
         const careForm = () => Object.fromEntries(
-            ['species','light','potSize','setting','size'].map(key =>
+            ['species','light','potSize','setting','size','growth'].map(key =>
                 [key,document.getElementById('plant'+key[0].toUpperCase()+key.slice(1)).value.trim()])
         );
         function waterAmountLabel(ml) {
@@ -682,9 +674,13 @@
                 succulent: careText('Kakteen- und Sukkulentendünger','cactus and succulent fertilizer'),
                 houseplant: careText('Grünpflanzendünger','houseplant fertilizer')
             };
+            const feeding = plan.feedDays
+                ? careText(`In der Wachstumszeit alle ${plan.feedDays} Tage düngen · ${fertilizers[plan.fertilizer]}.`,
+                           `Feed every ${plan.feedDays} days during growth · ${fertilizers[plan.fertilizer]}.`)
+                : careText('Derzeit kein fester Düngetermin.', 'No regular feeding scheduled.');
             return careText(
-                `Etwa alle ${plan.interval} Tage gießen · ca. ${waterAmountLabel(plan.waterMl)}. In der Wachstumszeit alle ${plan.feedDays} Tage düngen · ${fertilizers[plan.fertilizer]}.`,
-                `Water about every ${plan.interval} days · approx. ${waterAmountLabel(plan.waterMl)}. Feed every ${plan.feedDays} days during growth · ${fertilizers[plan.fertilizer]}.`);
+                `Etwa alle ${plan.interval} Tage gießen · ca. ${waterAmountLabel(plan.waterMl)}. ${feeding}`,
+                `Water about every ${plan.interval} days · approx. ${waterAmountLabel(plan.waterMl)}. ${feeding}`);
         }
         function careTip(plan,light) {
             const moisture = {
@@ -709,7 +705,7 @@
                 : careText('Für einen automatischen Plan wähle eine Art mit Toolya-Pflegeprofil und gib den Topfdurchmesser in cm an.',
                     'For an automatic plan, choose a species with a Toolya care profile and enter the pot diameter in cm.');
         }
-        for (const id of ['plantSpecies','plantLight','plantPotSize','plantSetting','plantSize']) {
+        for (const id of ['plantSpecies','plantLight','plantPotSize','plantSetting','plantSize','plantGrowth']) {
             document.getElementById(id).addEventListener('input',calculateWaterAmount);
         }
 
@@ -1178,7 +1174,7 @@
                 id: newId, 
                 name, species, location, light, potSize, interval, lastWatered, propagation, propDate, note, photo,
                 galleryPhotos: photo ? [photo] : [],
-                ...(carePlan ? {carePlan, careSetting: inputs.setting, careSize: inputs.size, planStarted: careToday(), lastFertilized} : {}),
+                ...(carePlan ? {carePlan, careSetting: inputs.setting, careSize: inputs.size, careGrowth: inputs.growth, planStarted: careToday(), lastFertilized} : {}),
                 waterHistory: lastWatered ? [lastWatered] : [], diary: [], harvestLog: []
             });
             if (!await saveData(data)) return;
@@ -1273,6 +1269,7 @@
             document.getElementById('editLight').value = p.light || 'half';
             document.getElementById('editSetting').value = p.careSetting || 'indoors';
             document.getElementById('editPotSize').value = p.potSize || 15;
+            document.getElementById('editGrowth').value = p.careGrowth || 'active';
             document.getElementById('editSize').value = p.careSize || 'medium';
             document.getElementById('editLastFertilized').value = p.lastFertilized || '';
             document.getElementById('editLastWatered').value = p.lastWatered;
@@ -1308,14 +1305,16 @@
                 const potSize = document.getElementById('editPotSize').value;
                 const setting = document.getElementById('editSetting').value;
                 const size = document.getElementById('editSize').value;
+                const growth = document.getElementById('editGrowth').value;
                 if (automatic) {
                     const {calculateCarePlan} = await careModule;
-                    const updated = calculateCarePlan({species:editedSpecies,light,setting,potSize,size});
+                    const updated = calculateCarePlan({species:editedSpecies,light,setting,potSize,size,growth});
                     if (!updated) return alert(careText('Für diese Angaben ist kein Pflegeplan verfügbar.','No care plan is available for these details.'));
                     p.carePlan = updated;
                     p.planStarted ||= careToday();
                     p.careSetting = setting;
                     p.careSize = size;
+                    p.careGrowth = growth;
                 } else {
                     delete p.carePlan;
                     delete p.planStarted;
@@ -1548,7 +1547,7 @@
             const plants = data.plants.filter(p => p && typeof p === 'object' && !Array.isArray(p));
             doc.setFont("helvetica", "bold");
             doc.setFontSize(18);
-            doc.text(exportEnglish ? "Plant and Garden Report" : "Pflanzen- & Garten-Pass Report", 14, 20);
+            doc.text(exportEnglish ? "Crop Care Report" : "Nutzpflanzen-Pflegebericht", 14, 20);
             doc.setFont("helvetica", "normal");
             doc.setFontSize(10);
             doc.text(`${exportEnglish ? 'Created on' : 'Erstellt am'}: ${new Date().toLocaleDateString(exportEnglish ? 'en-GB' : 'de-DE')} | ${exportEnglish ? 'Plants' : 'Pflanzen'}: ${plants.length}`, 14, 28);

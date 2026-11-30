@@ -748,14 +748,12 @@ const formCopy = Object.freeze({
  plants: {
   // Source-exact help and workflow headings; never change stored records.
 "Wie erfasse und verwalte ich meine Pflanzen?": "How do I add and manage my plants?",
-  "Wie nutze ich den Zisternen- & ROI-Rechner?": "How do I use the rainwater tank and ROI calculators?",
   "Wie erstelle ich einen PDF-Report?": "How do I create a PDF report?",
   // Additional source-exact static labels, never translated in stored objects.
   "📖 Hilfe & Anleitungen": "📖 Help and guides",
   "Groß (20 cm ~ 600ml)": "Large (20 cm ~ 600 ml)",
   "Sehr groß (30+ cm ~ 1.5L)": "Very large (30+ cm ~ 1.5 L)",
   "Alle Standorte / Räume": "All locations / rooms",
-  "🛒 Empfohlenes Garten-Zubehör auf Amazon": "🛒 Recommended garden supplies on Amazon",
   '📅 Garten-Saisonkalender (Monatstipp)':'📅 Seasonal garden calendar (monthly tip)',
   '🌿 Neue Pflanze / Aussaat erfassen':'🌿 Add plant / sowing',
   'Name':'Name','Art / Sorte':'Species / variety','Standort / Beet':'Location / bed',
@@ -1074,7 +1072,7 @@ const b3EditorPanels=Object.freeze({
  },
  plants:{
   'Pflanzen-Statistiken':'Plant statistics',
-  'Garten-Saisonkalender':'Seasonal garden calendar',
+  'Pflegekalender':'Care calendar',
   'Pflanze erfassen':'Add plant',
   'Pflanzenliste & Filter':'Plant list and filters',
   'Empfehlungen':'Recommendations'
@@ -1217,8 +1215,7 @@ const toolHelpBodyCopy=Object.freeze({
   'Schritt-für-Schritt-Anleitung zum WG-Organisator':'Step-by-step roommate organizer guide'
  },
  plants:{
-  'Gib den Pflanzennamen, die Sorte und den Standort ein. Die App berechnet anhand der Topfgröße automatisch die empfohlene Gießmenge in Millilitern. Über den „💧 Gießen“-Button aktualisierst du den Rhythmus und ziehst Wasser von deiner Zisterne ab.':'Enter the plant name, variety and location. The app estimates the recommended watering amount in millilitres from the pot size. Use “💧 Water” to update the schedule and subtract water from your rainwater tank.',
-  'Im Zisternen-Manager kannst du dein Fassungsvermögen festlegen und den Wasserstand bei jedem Gießen automatisch reduzieren. Der Garten-ROI-Rechner vergleicht deine Ausgaben mit dem Marktwert der geernteten Früchte (in kg).':'Set the tank capacity and reduce the water level automatically whenever you water. The garden ROI calculator compares expenses with the estimated market value of harvested produce (in kg).',
+  'Wähle deine Nutzpflanze aus der Suche. Gib Licht, Standort, Topfgröße und Wachstumsphase an. Toolya erstellt daraus den Pflegeplan. Trage Gießen und Düngen auf der Pflanzenkarte ein.':'Choose your crop in the search. Enter the light, location, pot size and growth stage. Toolya creates a care plan. Log watering and feeding on the plant card.',
   'Nutze den Button „📄 PDF“, um jederzeit einen kompakten Report aller erfassten Pflanzen und Daten als Dokument zu generieren.':'Use “📄 PDF” to generate a compact report of your recorded plants and data at any time.',
   'Schritt-für-Schritt-Anleitung zur Pflanzenpflege':'Step-by-step plant care guide'
  }
@@ -1274,12 +1271,8 @@ const toolParagraphCopy=Object.freeze({
     "Neue WG-Daten werden geschützt in deinem angemeldeten Konto gespeichert. Zugriff hat zunächst nur der Ersteller; gemeinsames Bearbeiten erfordert eine spätere Mitgliederfreigabe.": "New household data is stored securely in your signed-in account. Initially only the creator has access; sharing edits requires granting members access."
   },
   "plants": {
-    "Gießplan, Pflegenotizen und Fotos für Zimmerpflanzen und Garten": "Watering schedule, care notes and photos for houseplants and gardens",
+    "Gieß- und Düngeplan für Gemüse, Kräuter und andere Nutzpflanzen": "Watering and feeding schedules for vegetables, herbs and other crops",
     "Keine Pflanzen erfasst.": "No plants recorded.",
-    "Erde & Bio-Dünger": "Soil and organic fertilizer",
-    "Für ein gesundes Pflanzenwachstum →": "For healthy plant growth →",
-    "Gewächshäuser & Frühbeete": "Greenhouses and cold frames",
-    "Optimal für Aussaat & Zucht →": "Ideal for sowing and propagation →",
     "Verwalte dein Schuppen-Inventar. Nutze den Nachbestell-Button, um Artikel direkt über deine Partner-ID bei Amazon zu ordern:": "Manage your shed inventory. Use the reorder button to find items on Amazon through your affiliate link:"
   },
   "baking": {
@@ -1683,8 +1676,8 @@ const toolAccessibilityCopy=Object.freeze({
     ],
     [
       "aria-label",
-      "Standort / Beet (z.B. Gewächshaus)",
-      "Location / bed (e.g. greenhouse)"
+      "Standort (z.B. Gewächshaus)",
+      "Location (e.g. greenhouse)"
     ],
     [
       "aria-label",
