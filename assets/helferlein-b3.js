@@ -7,8 +7,7 @@
     {id:'stats',name:'Pflanzen-Statistiken',size:'l',locked:true},
     {id:'create',name:'Pflanze anlegen',size:'l',locked:true},
     {id:'calendar',name:'Pflegekalender',size:'m'},
-    {id:'plants',name:'Pflanzenliste & Filter',size:'l'},
-    {id:'recommendations',name:'Empfehlungen',size:'m'}
+    {id:'plants',name:'Pflanzenliste & Filter',size:'l'}
   ];
   const clone = x => JSON.parse(JSON.stringify(x));
   const defaults = () => definitions.map((d,i)=>({id:d.id,visible:true,size:d.size,order:i}));
@@ -105,8 +104,7 @@
       stats:main.querySelector('[data-b3-panel="stats"]'),
       calendar:main.querySelector('[data-b3-panel="calendar"]'),
       create:main.querySelector('[data-b3-panel="create"]'),
-      plants:main.querySelector('[data-b3-panel="plants"]'),
-      recommendations:main.querySelector('[data-b3-panel="recommendations"]')
+      plants:main.querySelector('[data-b3-panel="plants"]')
     };
     if(Object.values(targets).some(v=>!v)){console.warn('B3: Layout-Abschnitte unvollständig; Editor nicht gestartet');return}
     const shell=create('div',{class:'b3-shell'});

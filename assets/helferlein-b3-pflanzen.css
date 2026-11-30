@@ -3,16 +3,8 @@
 body.b3.b3-plants .b3-plant-identity-grid,body.b3.b3-plants .b3-plant-care-grid{grid-template-columns:minmax(0,1fr)}
 body.b3.b3-plants :is(.b3-plant-identity-grid,.b3-plant-care-grid)>*{min-width:0;display:grid;grid-template-rows:1fr auto}
 body.b3.b3-plants #b3-create>div:first-child{flex-wrap:wrap;gap:.75rem}
-body.b3.b3-plants .b3-plant-card-identity{min-width:0;max-width:100%;align-items:flex-start}
-body.b3.b3-plants .b3-plant-card-identity>img,body.b3.b3-plants .b3-plant-card-identity>div:first-child{flex-shrink:0}
-body.b3.b3-plants .b3-plant-card-identity>div:last-child{min-width:0;overflow-wrap:anywhere}
-body.b3.b3-plants .b3-plant-card-actions{max-width:100%;gap:.5rem}
 body.b3.b3-plants :is(#inventoryModal,#seedsModal) label{min-width:0}
 body.b3.b3-plants .b3-tool-dialog :is(input,select,textarea){max-width:100%;min-width:0}
-@media(max-width:1279px){
- body.b3.b3-plants .b3-plant-card{flex-direction:column;align-items:stretch}
- body.b3.b3-plants .b3-plant-card-actions{align-self:flex-start}
-}
 @media(min-width:768px){
  body.b3.b3-plants :is(.b3-plant-identity-grid,.b3-plant-care-grid){grid-template-columns:repeat(2,minmax(0,1fr))}
  body.b3.b3-plants .b3-plant-identity-grid>:last-child{grid-column:1/-1}
@@ -114,7 +106,7 @@ body.b3.b3-plants #plants-search {
  gap:.9rem;
  margin:0;
 }
-#garden-v2 > .plants-section-title {padding-inline:.15rem}
+#garden-v2[data-indoor-care] {display: contents}
 .plants-group {
  padding:clamp(.75rem,2vw,1.15rem);
  border:1px solid var(--plants-line);
@@ -308,7 +300,6 @@ body.b3 .b3-action.plants-button {min-height:44px;white-space:normal}
 }
 body.b3.b3-plants #settingsModal .b3-hub-settings-footer {margin-top:.75rem}
 body.b3.b3-plants :is(#settingsModal,.b3-tool-dialog)>div {overscroll-behavior:contain}
-body.b3.b3-plants .b3-plant-card-actions {display:flex;flex-wrap:wrap}
 
 @media(max-width:767px) {
  body.b3.b3-plants .b3-nav {display:grid;gap:.4rem}
@@ -399,4 +390,112 @@ body.b3.b3-plants .b3-plant-card-actions {display:flex;flex-wrap:wrap}
  #plants-search > :not(form, #plants-scanner) {grid-column: 1 / -1}
  #plants-search #plants-scanner {align-self: end}
  #plants-search #plants-scanner[open] {grid-column: 1 / -1}
+}
+
+#plantsList {
+ display: grid;
+ gap: 1rem;
+}
+
+.b3-plant-card {
+ container-type: inline-size;
+ min-width: 0;
+ padding: clamp(.8rem, 2vw, 1.65rem);
+ border: 1px solid #cce4e8;
+ border-radius: 20px;
+ background: #fff;
+ color: #163745;
+ box-shadow: 0 5px 18px #15394a0d;
+ overflow-wrap: anywhere;
+}
+
+.b3-plant-card-identity {
+ display: grid;
+ grid-template-columns: auto minmax(0, 1fr);
+ align-items: center;
+ gap: clamp(.6rem, 2vw, 1.15rem);
+}
+
+.b3-plant-card-photo {
+ display: grid;
+ place-items: center;
+ width: clamp(50px, 10vw, 104px);
+ aspect-ratio: 1;
+ overflow: hidden;
+ border: 1px solid #c4e7e7;
+ border-radius: 16px;
+ background: #e8f7f6;
+ font-size: clamp(1.5rem, 4vw, 2.4rem);
+ cursor: pointer;
+}
+
+.b3-plant-card-photo img {
+ width: 100%;
+ height: 100%;
+ object-fit: cover;
+}
+
+.b3-plant-card-photo:focus-visible {
+ outline: 3px solid #007e9f;
+ outline-offset: 3px;
+}
+
+.b3-plant-card-name h4 {
+ margin: 0 0 .2rem;
+ font-size: clamp(1.12rem, 2vw, 1.68rem);
+ font-weight: 800;
+ line-height: 1.15;
+}
+
+.b3-plant-card-species,
+.b3-plant-card-location {
+ margin: .25rem 0;
+ color: #3a5d6b;
+ font-size: .85rem;
+}
+
+.b3-plant-card-species {font-style: italic}
+.b3-plant-card-badges {display: flex;flex-wrap: wrap;gap: .35rem;margin-top: .5rem}
+
+.b3-plant-card-content {
+ display: grid;
+ gap: .75rem;
+ margin-block: 1rem;
+}
+
+.b3-plant-card-plan,
+.b3-plant-card-notes {
+ min-width: 0;
+ padding: .85rem;
+ border: 1px solid #d8ebee;
+ border-radius: 14px;
+ background: #f2fafb;
+ font-size: .92rem;
+ line-height: 1.55;
+}
+
+.b3-plant-card-notes {background: #f9f8ff;border-color: #e7e0f2}
+.b3-plant-card-content h5 {margin: 0 0 .3rem;font-size: .95rem;font-weight: 800}
+.b3-plant-card-note {white-space: pre-wrap}
+
+.b3-plant-card-actions,
+.b3-plant-card-primary,
+.b3-plant-card-tools {
+ display: flex;
+ flex-wrap: wrap;
+ align-items: center;
+ gap: .5rem;
+}
+
+.b3-plant-card-actions {
+ justify-content: space-between;
+ padding-top: .85rem;
+ border-top: 1px solid #e0edef;
+ gap: .8rem;
+}
+
+@container (min-width: 530px) {
+ .b3-plant-card-content:has(.b3-plant-card-notes) {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+ }
 }
