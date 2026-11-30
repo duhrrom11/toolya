@@ -1,3 +1,4 @@
+import {approvedSources,readApprovedEvents,pushSources} from './calendar-source-adapter.mjs';
 import {newToken,tokenHash,tokenPattern,reminderEvents,safeSubscription} from './calendar-delivery.mjs';
 import {serializeCalendar} from './calendar-ics.mjs';
 export function createCalendarHandler({db,env}){
@@ -12,15 +13,16 @@ return async req=>{
    const token=new URL(req.url).searchParams.get('token')||'';
    if(!tokenPattern.test(token))return fail();
    const hash=await tokenHash(token);
-   const {data:feed,error}=await db.from('dashboard_calendar_feeds').select('user_id').eq('token_hash',hash).maybeSingle();
+   const {data:feed,error}=await db.from('dashboard_calendar_feeds').select('user_id,sources,locale').eq('token_hash',hash).maybeSingle();
    if(error)return json(503,{error:'unavailable'});
    if(!feed)return fail();
    const {data:rows,error:readError}=await db.from('dashboard_reminders').select('id,user_id,title,due_at,deleted_at').eq('user_id',feed.user_id).is('deleted_at',null).order('due_at').limit(1001);
    if(readError||!rows||rows.length>1000)return json(503,{error:'unavailable'});
-   const {data:still,error:checkError}=await db.from('dashboard_calendar_feeds').select('user_id').eq('token_hash',hash).maybeSingle();
+   const connected=await readApprovedEvents(db,feed.user_id,feed.sources,feed.locale);
+   const {data:still,error:checkError}=await db.from('dashboard_calendar_feeds').select('user_id,sources,locale').eq('token_hash',hash).maybeSingle();
    if(checkError)return json(503,{error:'unavailable'});
-   if(still?.user_id!==feed.user_id)return fail();
-   return new Response(serializeCalendar(reminderEvents(rows,feed.user_id)),{headers:{...headers,'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'inline; filename="toolya.ics"','X-Robots-Tag':'noindex, nofollow'}});
+   if(still?.user_id!==feed.user_id||JSON.stringify(still.sources)!==JSON.stringify(feed.sources))return fail();
+   return new Response(serializeCalendar([...reminderEvents(rows,feed.user_id),...connected]),{headers:{...headers,'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'inline; filename="toolya.ics"','X-Robots-Tag':'noindex, nofollow'}});
   }
   if(req.method!=='POST'||req.headers.get('Origin')!==origin)return json(403,{error:'forbidden'});
   const jwt=/^Bearer (\S+)$/.exec(req.headers.get('Authorization')||'')?.[1];
@@ -32,7 +34,7 @@ return async req=>{
   const body=JSON.parse(raw);
   if(body.action==='rotate'){
    const token=newToken(),token_hash=await tokenHash(token);
-   const {error}=await db.from('dashboard_calendar_feeds').upsert({user_id:uid,token_hash,created_at:new Date().toISOString()},{onConflict:'user_id'});
+   const {error}=await db.from('dashboard_calendar_feeds').upsert({user_id:uid,token_hash,sources:approvedSources(body.sources),locale:body.locale==='en'?'en':'de',created_at:new Date().toISOString()},{onConflict:'user_id'});
    if(error)return json(503,{error:'unavailable'});
    return json(200,{token});
   }
@@ -49,7 +51,7 @@ return async req=>{
    const {data:existing,error:lookup}=await db.from('dashboard_push_subscriptions').select('id,user_id').eq('endpoint',sub.endpoint).maybeSingle();
    if(lookup)return json(503,{error:'unavailable'});
    if(existing&&existing.user_id!==uid)return json(409,{error:'subscription_conflict'});
-   const row={user_id:uid,...sub,locale:body.locale==='en'?'en':'de'};
+   const row={user_id:uid,...sub,sources:pushSources(body.sources),locale:body.locale==='en'?'en':'de'};
    const result=existing?await db.from('dashboard_push_subscriptions').update(row).eq('id',existing.id).eq('user_id',uid):await db.from('dashboard_push_subscriptions').insert(row);
    return result.error?json(409,{error:'subscription_unavailable'}):json(200,{ok:true});
   }
