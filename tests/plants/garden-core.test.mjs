@@ -50,11 +50,24 @@ test('automatic care plans distinguish species, growing conditions and unknown p
  const baseline = calculateCarePlan(inputs);
  assert.ok(baseline.interval > 0 && baseline.waterMl > 0);
  assert.equal(calculateCarePlan({...inputs, species:'Solanum lycopersicum'}).interval,baseline.interval);
- assert.equal(calculateCarePlan({...inputs, species:'Bogenhanf'}),null);
+ assert.ok(calculateCarePlan({...inputs, species:'Bogenhanf'}).interval > baseline.interval);
  assert.equal(calculateCarePlan({...inputs, growth:'young'}).feedDays,null);
  assert.equal(calculateCarePlan({...inputs, species:'Erbse'}).feedDays,null);
  assert.ok(calculateCarePlan({...inputs, light:'sun', setting:'outdoors'}).interval < baseline.interval);
  assert.ok(calculateCarePlan({...inputs, potSize:30, size:'large'}).waterMl > baseline.waterMl);
  assert.equal(calculateCarePlan({...inputs, species:'Unknown plant'}),null);
  assert.equal(calculateCarePlan({...inputs, potSize:''}),null);
+});
+
+test('houseplant presets resolve aliases, indoor bonsai, flowering plants and edible crops',async()=>{
+ const {searchCarePlants,resolveCarePlant,calculateCarePlan}=await import('../../tools/plants/garden-core.mjs');
+ assert.ok(searchCarePlants().length>=100);
+ assert.ok(searchCarePlants('Bonsai').some(p=>p.scientific==='Ficus microcarpa'));
+ assert.equal(resolveCarePlant('Sansevieria trifasciata').scientific,'Dracaena trifasciata');
+ assert.equal(resolveCarePlant('Monstera deliciosa Thai Constellation').de,'Köstliches Fensterblatt Thai Constellation');
+ const plan = (species) => calculateCarePlan({species,potSize:15,light:'half',setting:'indoors',size:'medium'});
+ assert.equal(plan('Phalaenopsis').fertilizer,'orchid');
+ assert.equal(plan('Ficus Ginseng').fertilizer,'bonsai');
+ assert.equal(plan('Basilikum').fertilizer,'vegetable');
+ assert.equal(plan('unlisted species'),null);
 });

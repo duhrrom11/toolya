@@ -1,4 +1,4 @@
-import {searchCrops,resolveCrop,individualCare,careWarnings,symptomAdvice} from './garden-core.mjs';
+import {searchCarePlants,resolveCarePlant,isSearchablePlant,individualCare,careWarnings,symptomAdvice} from './garden-core.mjs?v=indoor-care';
 const root=document.getElementById('garden-v2');
 const searchRoot=document.getElementById('plants-search');
 const en=()=>window.__toolyaUILocale==='en';
@@ -16,7 +16,7 @@ function build({type}={}){
  if(activeDialog)activeDialog.close();
  searchRoot?.replaceChildren();
  root.replaceChildren();
- const heading=el('h2',tr('Nutzpflanzen-Assistent','Crop care assistant'),'plants-section-title');
+ const heading=el('h2',tr('Zimmerpflanzen-Assistent','Indoor plant care assistant'),'plants-section-title');
  heading.id='plants-assistant-title';root.append(heading);
 
  function group(de,eng,kind){
@@ -67,7 +67,7 @@ function build({type}={}){
    const {createCatalogue}=await import('./garden-catalogue.mjs');
    client??=createCatalogue();
   }
-  return client.search(query, row=>Boolean(resolveCrop(row.scientific)));
+  return client.search(query, row=>isSearchablePlant(row.scientific));
  }
  function useSpecies(scientific, common){
   const species=document.getElementById('plantSpecies');
@@ -85,15 +85,6 @@ function build({type}={}){
   document.getElementById('plantName')?.focus();
  }
 
- const shortcut=el('a',tr('Zum Standortwetter','Go to local weather'),'plants-weather-shortcut');
- shortcut.href='#plants-weather';
- shortcut.addEventListener('click',()=>{
-  const weatherPanel=document.getElementById('plants-weather');
-  weatherPanel.open=true;
-  weatherPanel.querySelector('summary').focus({preventScroll:true});
- });
- heading.after(shortcut);
-
  if(searchRoot){
   const title=el('h3',tr('Pflanze suchen','Find your plant'),'plants-section-title');
   title.id='plants-search-title';
@@ -102,7 +93,7 @@ function build({type}={}){
   const query=el('input');
   query.type='search';
   query.id='plants-search-query';
-  query.placeholder=tr('z. B. Tomate oder Basilikum','e.g. tomato or basil');
+  query.placeholder=tr('z. B. Monstera, Orchidee oder Bonsai','e.g. monstera, orchid or bonsai');
   query.value=previousSearch;
   const label=el('label',tr('Name, Sorte oder botanischer Name','Common name, variety or scientific name'));
   label.htmlFor=query.id;
@@ -151,9 +142,9 @@ function build({type}={}){
     return;
    }
 
-   const local=searchCrops(term);
-   const resolved=resolveCrop(term);
-   if(resolved&&!local.includes(resolved))local.push(resolved);
+   const local=searchCarePlants(term);
+   const resolved=resolveCarePlant(term);
+   if(resolved&&isSearchablePlant(resolved.scientific)&&!local.includes(resolved))local.push(resolved);
    for(const p of local){
     const common=name(p);
     addChoice(tr(`${common} – Sorte unbekannt`,`${common} – variety unknown`),p.scientific,common,p.scientific);
@@ -167,13 +158,23 @@ function build({type}={}){
     for(const p of matches){
      if(displayed.has(p.name.toLowerCase()))continue;
      displayed.add(p.name.toLowerCase());
-     const scientific=resolveCrop(p.scientific)?.scientific===p.scientific
+     const scientific=resolveCarePlant(p.scientific)?.scientific===p.scientific
       ? `${p.scientific} (${p.name})` : p.scientific;
      addChoice(p.name,scientific,p.name,p.source+' · '+p.license);
     }
     feedback.textContent=cards.childElementCount
      ? tr(`${cards.childElementCount} Treffer`,`${cards.childElementCount} results`)+(total>matches.length?tr(' · Suche für weitere Sorten genauer.',' · Refine your search to find more varieties.'):'')
      : tr('Keine Treffer. Versuche einen kürzeren oder botanischen Namen.','No results. Try a shorter or scientific name.');
+    if(!cards.childElementCount && document.getElementById('plantManualCare')){
+     const choice=el('li');
+     btn(choice,'Pflanze manuell anlegen','Add plant manually',()=>{
+      useSpecies(term,term);
+      const manual=document.getElementById('plantManualCare');
+      manual.hidden=false;
+      manual.open=true;
+     });
+     cards.append(choice);
+    }
    }catch{
     if(token!==searchRequest||!cards.isConnected)return;
     feedback.textContent=tr('Der erweiterte Katalog ist gerade nicht erreichbar. Du kannst es erneut versuchen.','The extended catalogue is currently unavailable. You can try again.');
@@ -183,7 +184,7 @@ function build({type}={}){
 
  const number=i=>i.value.trim()===''?NaN:Number(i.value);
  const lex=panel('Pflanzenlexikon','Plant encyclopedia',discovery);const q=field(lex,'Art suchen','Find species');const light=select(lex,'Lichtbedarf','Light requirements',[['all','Alle','All'],['sun','Sonne','Sun'],['half','Halbschatten / hell indirekt','Partial shade / bright indirect']]);const count=result(lex);const list=el('div','','space-y-2');lex.append(list);
- function search(){list.replaceChildren();const matches=searchCrops(q.value).filter(p=>light.value==='all'||p.light===light.value);count.textContent=matches.length+' '+tr('Treffer','matches');if(!matches.length)list.append(el('p',tr('Keine Treffer','No matches')));for(const p of matches){const item=el('div','','border rounded-lg p-2');item.append(el('strong',name(p)+' · '+p.scientific));item.append(el('p',tr('Licht: ','Light: ')+(p.light==='sun'?tr('Sonne','Sun'):tr('Halbschatten / hell indirekt','Partial shade / bright indirect'))+(p.spacing?' · '+p.spacing+' cm':''),'text-sm'));btn(item,'In Pflanzenformular übernehmen','Use in plant form',()=>{useSpecies(p.scientific,name(p));});list.append(item);}}
+ function search(){list.replaceChildren();const matches=searchCarePlants(q.value).filter(p=>light.value==='all'||p.light===light.value);count.textContent=matches.length+' '+tr('Treffer','matches');if(!matches.length)list.append(el('p',tr('Keine Treffer','No matches')));for(const p of matches){const item=el('div','','border rounded-lg p-2');item.append(el('strong',name(p)+' · '+p.scientific));item.append(el('p',tr('Licht: ','Light: ')+(p.light==='sun'?tr('Sonne','Sun'):tr('Halbschatten / hell indirekt','Partial shade / bright indirect'))+(p.spacing?' · '+p.spacing+' cm':''),'text-sm'));btn(item,'In Pflanzenformular übernehmen','Use in plant form',()=>{useSpecies(p.scientific,name(p));});list.append(item);}}
  q.addEventListener('input',search);light.addEventListener('change',search);search();
  const external=panel('Erweitertes Pflanzenlexikon','Extended plant encyclopedia',discovery);
  external.append(el('p',tr('Namensanfang eingeben (mindestens zwei Zeichen). Externe Daten werden erst bei der Suche geladen.','Enter the beginning of a name (at least two characters). External data loads only on search.'),'text-sm'));
@@ -193,71 +194,77 @@ function build({type}={}){
  extQuery.addEventListener('input',()=>{request++;extList.replaceChildren();extStatus.textContent='';});
  async function externalSearch(){const token=++request;const query=extQuery.value.trim();extList.replaceChildren();if(query.length<2){extStatus.textContent=tr('Mindestens zwei Zeichen eingeben.','Enter at least two characters.');return;}extStatus.textContent=tr('Katalog wird geladen …','Loading catalogue …');try{const {matches,total}=await searchCatalogue(query);if(token!==request||!external.isConnected)return;extStatus.textContent=total?tr('Treffer: ','Matches: ')+total+(total>30?tr(' (erste 30; Suche verfeinern)',' (first 30; refine search)'):''):tr('Keine Treffer.','No matches.');for(const p of matches){const item=el('div','','border rounded-lg p-2');item.append(el('strong',p.name+' · '+p.scientific),el('p',p.source+' · '+p.license,'text-xs'));btn(item,'Art übernehmen','Use species',()=>{useSpecies(p.scientific,p.name);});extList.append(item);}}catch{if(token===request&&external.isConnected)extStatus.textContent=tr('Externer Katalog nicht verfügbar. Das lokale Lexikon bleibt nutzbar. Erneut versuchen.','External catalogue unavailable. The local encyclopedia remains usable. Try again.');}}
  btn(external,'Katalog durchsuchen','Search catalogue',externalSearch);extQuery.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();externalSearch();}});
- const care=panel('Individuelle Pflanzenpflege','Individual plant care',careGroup,'plants-care');const careSpecies=select(care,'Pflanzenart','Species',[['','Unbekannt / nicht gelistet','Unknown / not listed'],...searchCrops().map(p=>[p.scientific,p.de,p.en])]);const phase=select(care,'Wachstumsphase','Growth stage',[['unknown','Unbekannt','Unknown'],['active','Aktives Wachstum','Active growth'],['seedling','Keimling / Jungpflanze','Seedling / young plant'],['rest','Ruhephase','Dormancy'],['stressed','Gestresst / krank','Stressed / unhealthy']]);const nutrients=select(care,'Nährstoffversorgung','Nutrient availability',[['unknown','Unbekannt','Unknown'],['low','Gering (z. B. ausgelaugtes Substrat)','Low (e.g. depleted potting mix)'],['rich','Gut versorgt / frisch umgetopft','Well supplied / freshly repotted']]);const fed=select(care,'Kürzlich gedüngt?','Recently fertilized?',[['unknown','Unbekannt','Unknown'],['yes','Ja','Yes'],['no','Nein','No']]);const place=select(care,'Standort','Location',[['indoor','Innen','Indoor'],['outdoor','Außen','Outdoor']]);const rain=field(care,'Erwarteter Regen (mm)','Expected rain (mm)','number');const temp=field(care,'Tiefsttemperatur (°C)','Minimum temperature (°C)','number');temp.removeAttribute('min');const maximum=field(care,'Höchsttemperatur (°C)','Maximum temperature (°C)','number');maximum.removeAttribute('min');const container=select(care,'Anbau','Growing method',[['bed','Beet / Boden','Bed / ground'],['pot','Topf / Kübel','Pot / container']]);const soil=select(care,'Bodenfeuchtigkeit','Soil moisture',[['unknown','Unbekannt','Unknown'],['dry','Trocken','Dry'],['wet','Feucht / nass','Moist / wet']]);const careOut=result(care);
+ const care=panel('Individuelle Pflanzenpflege','Individual plant care',careGroup,'plants-care');const careSpecies=select(care,'Pflanzenart','Species',[['','Unbekannt / nicht gelistet','Unknown / not listed'],...searchCarePlants().map(p=>[p.scientific,p.de,p.en])]);const phase=select(care,'Wachstumsphase','Growth stage',[['unknown','Unbekannt','Unknown'],['active','Aktives Wachstum','Active growth'],['seedling','Keimling / Jungpflanze','Seedling / young plant'],['rest','Ruhephase','Dormancy'],['stressed','Gestresst / krank','Stressed / unhealthy']]);const nutrients=select(care,'Nährstoffversorgung','Nutrient availability',[['unknown','Unbekannt','Unknown'],['low','Gering (z. B. ausgelaugtes Substrat)','Low (e.g. depleted potting mix)'],['rich','Gut versorgt / frisch umgetopft','Well supplied / freshly repotted']]);const fed=select(care,'Kürzlich gedüngt?','Recently fertilized?',[['unknown','Unbekannt','Unknown'],['yes','Ja','Yes'],['no','Nein','No']]);const place=select(care,'Standort','Location',[['indoor','Innen','Indoor'],['outdoor','Außen','Outdoor']]);const rain=field(care,'Erwarteter Regen (mm)','Expected rain (mm)','number');const temp=field(care,'Tiefsttemperatur (°C)','Minimum temperature (°C)','number');temp.removeAttribute('min');const maximum=field(care,'Höchsttemperatur (°C)','Maximum temperature (°C)','number');maximum.removeAttribute('min');const container=select(care,'Anbau','Growing method',[['bed','Beet / Boden','Bed / ground'],['pot','Topf / Kübel','Pot / container']]);const soil=select(care,'Bodenfeuchtigkeit','Soil moisture',[['unknown','Unbekannt','Unknown'],['dry','Trocken','Dry'],['wet','Feucht / nass','Moist / wet']]);const careOut=result(care);
+ if(root.hasAttribute('data-indoor-care')){
+  for(const input of [place,rain,temp,maximum,container])input.closest('label').remove();
+  container.value='pot';
+ }
  btn(care,'Empfehlung berechnen','Calculate advice',()=>{const advice=individualCare({scientific:careSpecies.value,phase:phase.value,nutrients:nutrients.value,recentFeed:fed.value!=='no',outdoor:place.value==='outdoor',rain:number(rain),temperature:number(temp),maximum:number(maximum),soil:soil.value,container:container.value==='pot'});const warnings=advice.warnings;const labels={wet:tr('Nicht zusätzlich gießen; Staunässe vermeiden.','Avoid additional watering and waterlogging.'),dry:tr('Wasserbedarf prüfen und bei Bedarf gießen; bei Frost vorsichtig sein.','Check water needs and water if appropriate; be cautious in frost.'),frost:tr('Frostschutz prüfen.','Check frost protection.'),rain:tr('Regen abwarten und Boden erneut prüfen.','Wait for rain and recheck soil.'),check:tr('Boden prüfen; Gießplan bleibt unverändert.','Check soil; watering schedule remains unchanged.'),heat:tr('Hitzestress prüfen; bei Bedarf vor starker Mittagssonne schützen.','Check heat stress; protect from intense midday sun if needed.'),container:tr('Topfsubstrat und Ablauf prüfen; Regen erreicht Kübel nicht immer.','Check potting mix and drainage; rain may not reach containers.')};const water={avoid:tr('Nicht gießen; Ablauf prüfen.','Do not water; check drainage.'),checkRootZone:tr('Feuchtigkeit im Wurzelbereich prüfen.','Check moisture in the root zone.'),check:tr('Substrat prüfen.','Check substrate.'),dryThoroughly:tr('Substrat gründlich abtrocknen lassen.','Allow the substrate to dry thoroughly.'),almostDry:tr('Substrat fast austrocknen lassen.','Let the substrate nearly dry out.'),checkSurface:tr('Oberste Substratschicht vor dem Gießen prüfen.','Check the top layer before watering.'),evenMoisture:tr('Gleichmäßige Feuchtigkeit anstreben, keine Staunässe.','Aim for consistent moisture without waterlogging.'),frostCheck:tr('Bei Frost zuerst Schutz und Boden prüfen.','In frost, check protection and soil first.')};const feed={unknown:tr('Bedarf zunächst anhand Boden und Pflanzenzustand klären.','Establish need from soil and plant condition first.'),hold:tr('Vorerst nicht zusätzlich düngen.','Do not add fertilizer for now.'),low:tr('Geringer Zusatzbedarf: nur bei nachgewiesenem Bedarf düngen.','Low supplementary need: feed only when needed.'),moderate:tr('Bei Bedarf geeigneten Dünger nach Etikett verwenden.','If needed, use suitable fertilizer according to its label.'),high:tr('Nährstoffbedarf prüfen; bei Bedarf geeigneten Dünger nach Etikett verwenden.','Check nutrient needs; if needed, use suitable fertilizer according to its label.'),seedling:tr('Jungpflanzensubstrat und geeignete Produkte prüfen; keine pauschale Dosis.','Check seedling compost and suitable products; no generic dose.')};resultText(careOut,'Pflegeempfehlung','Care advice',[advice.known?tr('Artspezifische Orientierung','Species-specific guidance'):tr('Nur allgemeine Orientierung: kein artspezifisches Profil.','General guidance only: no species profile.'),tr('Gießen: ','Watering: ')+water[advice.water],tr('Düngen: ','Feeding: ')+feed[advice.feed],...warnings.filter(k=>['frost','heat','rain','container'].includes(k)).map(k=>labels[k])].join('\n'));});
  const careSource=el('a',tr('Fachliche Orientierung: RHS – Pflanzen düngen','Reference: RHS – feeding plants'),'underline text-xs');careSource.href='https://www.rhs.org.uk/garden-jobs/nutrition-feeding-plants';careSource.target='_blank';careSource.rel='noopener noreferrer';care.append(careSource,el('p',tr('Keine feste Gießmenge oder Düngerdosis. Bedarf und Produktetikett prüfen.','No fixed watering amount or fertilizer dose. Check needs and product label.'),'text-xs'));
- const weather=panel('Wettervorhersage','Weather forecast',careGroup,'plants-weather');
- careGroup.prepend(weather.parentElement);
- const weatherActions=el('div','','plants-action-row');
- const weatherOut=result(weather);
- weather.prepend(weatherActions);
- const manual=el('details','','plants-weather-manual');
- manual.append(el('summary',tr('Koordinaten manuell eingeben','Enter coordinates manually')));
- const coordinates=el('div','','plants-coordinate-fields');manual.append(coordinates);weather.append(manual);
- const lat=field(coordinates,'Breitengrad (gerundet)','Latitude (rounded)','number');lat.removeAttribute('min');
- const lon=field(coordinates,'Längengrad (gerundet)','Longitude (rounded)','number');lon.removeAttribute('min');
- weather.append(el('p',tr('Nur auf Wunsch: Der Browser fragt nach Standortfreigabe. Alternativ Koordinaten eingeben. Nur auf zwei Dezimalstellen gerundete Koordinaten werden über Toolya an MET Norway übertragen; keine dauerhafte Speicherung durch Toolya.','On request only: the browser asks for location permission. Alternatively enter coordinates. Only coordinates rounded to two decimal places are sent through Toolya to MET Norway; no permanent storage by Toolya.'),'text-xs'));
- const weatherPrivacy=el('a',tr('Datenschutz zur Wettervorhersage','Weather forecast privacy notice'),'underline text-xs');weatherPrivacy.href=tr('/privacy.html#plants-weather-privacy','/en/privacy.html#plants-weather-privacy');weatherPrivacy.target='_blank';weatherPrivacy.rel='noopener noreferrer';weather.append(weatherPrivacy);
- let weatherRequest=0;
- for(const input of [lat,lon])input.addEventListener('input',()=>{weatherRequest++;weatherOut.textContent='';});
- async function loadWeather(a,b,token){
-  if(!Number.isFinite(a)||!Number.isFinite(b)||Math.abs(a)>90||Math.abs(b)>180){weatherOut.textContent=tr('Ungültige Koordinaten.','Invalid coordinates.');return;}
-  weatherOut.textContent=tr('Wetter wird geladen …','Loading weather …');
-  try{
-   const data=await window.toolyaGardenCloud?.weather(Math.round(a*100)/100,Math.round(b*100)/100);
-   if(token!==weatherRequest||!weather.isConnected)return;
-   if(!data||![data.rain,data.temperature,data.maximum].every(Number.isFinite)||data.rain<0||data.maximum<data.temperature||!Number.isFinite(Date.parse(data.from))||Date.parse(data.to)-Date.parse(data.from)!==86400000)throw Error('Unavailable');
-   rain.value=String(data.rain);temp.value=String(data.temperature);maximum.value=String(data.maximum);
-   const locale=en()?'en':'de';
-   const format=new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeStyle:'short'});
-   const stats=el('dl','','plants-weather-stats');
-   for(const [kind,label,value,unit] of [
-    ['low',tr('Tiefstwert','Low'),data.temperature,'°C'],
-    ['high',tr('Höchstwert','High'),data.maximum,'°C'],
-    ['rain',tr('Niederschlag','Precipitation'),data.rain,'mm']
-   ]){
-    const tile=el('div','','plants-weather-tile');tile.dataset.weather=kind;
-    tile.append(el('dt',label),el('dd',value.toLocaleString(locale)+' '+unit));stats.append(tile);
-   }
-   const warnings=careWarnings({...data,outdoor:true});
-   const labels={frost:tr('Frost möglich','Frost possible'),heat:tr('Hitze ab 30 °C','Heat at or above 30 °C'),rain:tr('Ab 5 mm Niederschlag','At least 5 mm of precipitation')};
-   const alerts=el('ul','','plants-weather-alerts');
-   for(const key of warnings){
-    if(!labels[key])continue;
-    const item=el('li',labels[key]);item.dataset.weather=key;alerts.append(item);
-   }
-   const period=el('p',format.formatRange(new Date(data.from),new Date(data.to)),'plants-weather-period');
-   weatherOut.replaceChildren(el('h4',tr('Die nächsten 24 Stunden','The next 24 hours')),period,stats);
-   if(alerts.childElementCount)weatherOut.append(alerts);
-   weatherOut.append(el('p',tr('Wetterwerte in die Pflege übernommen.','Weather values copied to care.')));
-   const openCare=btn(weatherOut,'Zur Pflege für draußen','Open outdoor care',()=>{
-    care.parentElement.open=true;place.value='outdoor';place.focus();
-   });
-   openCare.classList.add('b3-outline');
-  }catch{if(token===weatherRequest&&weather.isConnected)weatherOut.textContent=tr('Wetterdienst nicht verfügbar. Manuelle Pflegewerte bleiben nutzbar.','Weather unavailable. Manual care values remain usable.');}
+ if(!root.hasAttribute('data-indoor-care')){
+  const weather=panel('Wettervorhersage','Weather forecast',careGroup,'plants-weather');
+  careGroup.prepend(weather.parentElement);
+  const weatherActions=el('div','','plants-action-row');
+  const weatherOut=result(weather);
+  weather.prepend(weatherActions);
+  const manual=el('details','','plants-weather-manual');
+  manual.append(el('summary',tr('Koordinaten manuell eingeben','Enter coordinates manually')));
+  const coordinates=el('div','','plants-coordinate-fields');manual.append(coordinates);weather.append(manual);
+  const lat=field(coordinates,'Breitengrad (gerundet)','Latitude (rounded)','number');lat.removeAttribute('min');
+  const lon=field(coordinates,'Längengrad (gerundet)','Longitude (rounded)','number');lon.removeAttribute('min');
+  weather.append(el('p',tr('Nur auf Wunsch: Der Browser fragt nach Standortfreigabe. Alternativ Koordinaten eingeben. Nur auf zwei Dezimalstellen gerundete Koordinaten werden über Toolya an MET Norway übertragen; keine dauerhafte Speicherung durch Toolya.','On request only: the browser asks for location permission. Alternatively enter coordinates. Only coordinates rounded to two decimal places are sent through Toolya to MET Norway; no permanent storage by Toolya.'),'text-xs'));
+  const weatherPrivacy=el('a',tr('Datenschutz zur Wettervorhersage','Weather forecast privacy notice'),'underline text-xs');weatherPrivacy.href=tr('/privacy.html#plants-weather-privacy','/en/privacy.html#plants-weather-privacy');weatherPrivacy.target='_blank';weatherPrivacy.rel='noopener noreferrer';weather.append(weatherPrivacy);
+  let weatherRequest=0;
+  for(const input of [lat,lon])input.addEventListener('input',()=>{weatherRequest++;weatherOut.textContent='';});
+  async function loadWeather(a,b,token){
+   if(!Number.isFinite(a)||!Number.isFinite(b)||Math.abs(a)>90||Math.abs(b)>180){weatherOut.textContent=tr('Ungültige Koordinaten.','Invalid coordinates.');return;}
+   weatherOut.textContent=tr('Wetter wird geladen …','Loading weather …');
+   try{
+    const data=await window.toolyaGardenCloud?.weather(Math.round(a*100)/100,Math.round(b*100)/100);
+    if(token!==weatherRequest||!weather.isConnected)return;
+    if(!data||![data.rain,data.temperature,data.maximum].every(Number.isFinite)||data.rain<0||data.maximum<data.temperature||!Number.isFinite(Date.parse(data.from))||Date.parse(data.to)-Date.parse(data.from)!==86400000)throw Error('Unavailable');
+    rain.value=String(data.rain);temp.value=String(data.temperature);maximum.value=String(data.maximum);
+    const locale=en()?'en':'de';
+    const format=new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeStyle:'short'});
+    const stats=el('dl','','plants-weather-stats');
+    for(const [kind,label,value,unit] of [
+     ['low',tr('Tiefstwert','Low'),data.temperature,'°C'],
+     ['high',tr('Höchstwert','High'),data.maximum,'°C'],
+     ['rain',tr('Niederschlag','Precipitation'),data.rain,'mm']
+    ]){
+     const tile=el('div','','plants-weather-tile');tile.dataset.weather=kind;
+     tile.append(el('dt',label),el('dd',value.toLocaleString(locale)+' '+unit));stats.append(tile);
+    }
+    const warnings=careWarnings({...data,outdoor:true});
+    const labels={frost:tr('Frost möglich','Frost possible'),heat:tr('Hitze ab 30 °C','Heat at or above 30 °C'),rain:tr('Ab 5 mm Niederschlag','At least 5 mm of precipitation')};
+    const alerts=el('ul','','plants-weather-alerts');
+    for(const key of warnings){
+     if(!labels[key])continue;
+     const item=el('li',labels[key]);item.dataset.weather=key;alerts.append(item);
+    }
+    const period=el('p',format.formatRange(new Date(data.from),new Date(data.to)),'plants-weather-period');
+    weatherOut.replaceChildren(el('h4',tr('Die nächsten 24 Stunden','The next 24 hours')),period,stats);
+    if(alerts.childElementCount)weatherOut.append(alerts);
+    weatherOut.append(el('p',tr('Wetterwerte in die Pflege übernommen.','Weather values copied to care.')));
+    const openCare=btn(weatherOut,'Zur Pflege für draußen','Open outdoor care',()=>{
+     care.parentElement.open=true;place.value='outdoor';place.focus();
+    });
+    openCare.classList.add('b3-outline');
+   }catch{if(token===weatherRequest&&weather.isConnected)weatherOut.textContent=tr('Wetterdienst nicht verfügbar. Manuelle Pflegewerte bleiben nutzbar.','Weather unavailable. Manual care values remain usable.');}
+  }
+  btn(manual,'Wetter abrufen','Fetch weather',()=>loadWeather(number(lat),number(lon),++weatherRequest));
+  btn(weatherActions,'Standort verwenden & Wetter abrufen','Use location & fetch weather',()=>{
+   const token=++weatherRequest;
+   if(!navigator.geolocation){weatherOut.textContent=tr('Standort nicht verfügbar. Koordinaten manuell eingeben.','Location unavailable. Enter coordinates manually.');return;}
+   weatherOut.textContent=tr('Standortfreigabe abwarten …','Waiting for location permission …');
+   navigator.geolocation.getCurrentPosition(({coords})=>{
+    if(token!==weatherRequest||!weather.isConnected)return;
+    lat.value=String(Math.round(coords.latitude*100)/100);lon.value=String(Math.round(coords.longitude*100)/100);
+    loadWeather(number(lat),number(lon),token);
+   },()=>{if(token===weatherRequest&&weather.isConnected)weatherOut.textContent=tr('Standort nicht freigegeben oder nicht verfügbar. Koordinaten manuell eingeben.','Location denied or unavailable. Enter coordinates manually.');},{enableHighAccuracy:false,timeout:10000,maximumAge:0});
+  });
+  const met=el('a','MET Norway · CC BY 4.0','underline text-xs');met.href='https://api.met.no/';met.target='_blank';met.rel='noopener noreferrer';weather.append(met);
  }
- btn(manual,'Wetter abrufen','Fetch weather',()=>loadWeather(number(lat),number(lon),++weatherRequest));
- btn(weatherActions,'Standort verwenden & Wetter abrufen','Use location & fetch weather',()=>{
-  const token=++weatherRequest;
-  if(!navigator.geolocation){weatherOut.textContent=tr('Standort nicht verfügbar. Koordinaten manuell eingeben.','Location unavailable. Enter coordinates manually.');return;}
-  weatherOut.textContent=tr('Standortfreigabe abwarten …','Waiting for location permission …');
-  navigator.geolocation.getCurrentPosition(({coords})=>{
-   if(token!==weatherRequest||!weather.isConnected)return;
-   lat.value=String(Math.round(coords.latitude*100)/100);lon.value=String(Math.round(coords.longitude*100)/100);
-   loadWeather(number(lat),number(lon),token);
-  },()=>{if(token===weatherRequest&&weather.isConnected)weatherOut.textContent=tr('Standort nicht freigegeben oder nicht verfügbar. Koordinaten manuell eingeben.','Location denied or unavailable. Enter coordinates manually.');},{enableHighAccuracy:false,timeout:10000,maximumAge:0});
- });
- const met=el('a','MET Norway · CC BY 4.0','underline text-xs');met.href='https://api.met.no/';met.target='_blank';met.rel='noopener noreferrer';weather.append(met);
  const scanner=panel('Pflanzenscanner','Plant scanner',discovery,'plants-scanner');
  const photo=el('input');photo.type='file';photo.accept='image/jpeg,image/png';photo.id='plants-scan-file';photo.hidden=true;
  const nativeCamera=el('input');nativeCamera.type='file';nativeCamera.accept='image/*';nativeCamera.setAttribute('capture','environment');nativeCamera.hidden=true;
@@ -380,10 +387,10 @@ function build({type}={}){
  if(token!==scanRequest||!scanner.isConnected)return;
  const matches=await window.toolyaGardenCloud?.identify(blob,en()?'en':'de');if(token!==scanRequest||!scanner.isConnected)return;
  if(!Array.isArray(matches)||!matches.every(m=>m&&typeof m.name==='string'&&Number.isFinite(m.score)&&m.score>=0&&m.score<=1))throw Error('Unavailable');scanOut.replaceChildren();
- const crops=matches.filter(match=>resolveCrop(match.name));
- if(!crops.length){scanOut.textContent=tr('Keine unterstützte Nutzpflanze erkannt. Versuche ein anderes Foto.','No supported crop found. Try another photo.');return;}
+ const indoorMatches=matches.filter(match=>isSearchablePlant(match.name));
+ if(!indoorMatches.length){scanOut.textContent=tr('Keine unterstützte Zimmerpflanze erkannt. Versuche ein anderes Foto.','No supported indoor plant found. Try another photo.');return;}
  function scannerCards(target){
-  for(const m of crops.slice(0,5)){
+  for(const m of indoorMatches.slice(0,5)){
    const card=el('div','','plants-result-card');
    card.append(el('h3',m.common||m.name),el('p',m.name+' · '+Math.round(m.score*100)+' %'));
    btn(card,'Art übernehmen','Use species',()=>useSpecies(m.name,m.common));

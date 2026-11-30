@@ -322,6 +322,7 @@ test('pflanzenpflege-giessplan: plant photo awaits compression before cloud writ
     document.querySelector('#plantName').value='Rose';
     document.querySelector('#plantLastWatered').value='2026-11-15';
     document.querySelector('#plantInterval').value='7';
+    document.querySelector('#plantWaterMl').value='150';
     compressImage=()=>{throw Error('Synthetic image processing failure');};
   });
   for(const [lang,message] of [

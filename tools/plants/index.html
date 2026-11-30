@@ -56,7 +56,7 @@
         <span class="b3-tool-icon" aria-hidden="true">🌿</span>
         <div class="b3-tool-title">
           <h1 data-tool-en="Plant care with watering schedule">Pflanzenpflege-App mit Gießplan</h1>
-          <p>Gieß- und Düngeplan für Gemüse, Kräuter und andere Nutzpflanzen</p>
+          <p>Gieß-, Pflege- und Düngeplan für Zimmerpflanzen und Kräuter auf der Fensterbank</p>
         </div>
         <button type="button" class="b3-settings-trigger" aria-label="Einstellungen öffnen" aria-haspopup="dialog" aria-controls="settingsModal" title="Einstellungen" onclick="toggleSettingsModal()" data-tool-en-aria-label="Open settings">⚙</button>
       </div>
@@ -108,12 +108,12 @@
                 <details class="bg-gray-50 border rounded-xl p-3">
                     <summary class="font-bold cursor-pointer text-lime-700">Wie erfasse und verwalte ich meine Pflanzen?</summary>
                     <p class="mt-2 text-gray-600 leading-relaxed">
-                        Wähle deine Nutzpflanze aus der Suche. Gib Licht, Standort, Topfgröße und Wachstumsphase an. Toolya erstellt daraus den Pflegeplan. Trage Gießen und Düngen auf der Pflanzenkarte ein.
+                        Wähle deine Zimmerpflanze aus der Suche. Gib Licht, Standort, Topfgröße und Wachstumsphase an. Toolya erstellt daraus den Pflegeplan. Trage Gießen und Düngen auf der Pflanzenkarte ein.
                     </p>
                 </details>
                 <details class="bg-gray-50 border rounded-xl p-3">
                     <summary class="font-bold cursor-pointer text-lime-700" data-tool-en="When should I feed my plant?">Wann soll ich düngen?</summary>
-                    <p data-tool-en="Toolya schedules feeding for crops that need it during active growth. Update the growth stage when your plant stops growing.">Toolya plant Düngetermine für Nutzpflanzen mit Düngebedarf während des aktiven Wachstums. Passe die Wachstumsphase an, wenn die Pflanze gerade nicht wächst.</p>
+                    <p data-tool-en="Toolya schedules feeding for plants that need it during active growth. Update the growth stage when your plant stops growing.">Toolya plant Düngetermine für Pflanzen mit Düngebedarf während des aktiven Wachstums. Passe die Wachstumsphase an, wenn die Pflanze gerade nicht wächst.</p>
                 </details>
                 <details class="bg-gray-50 border rounded-xl p-3">
                     <summary class="font-bold cursor-pointer text-lime-700">Wie erstelle ich einen PDF-Report?</summary>
@@ -190,9 +190,9 @@
             <section id="plants-search" aria-labelledby="plants-search-title"></section>
 
             <div class="b3-plant-identity-grid grid grid-cols-1 md:grid-cols-3 gap-3">
-                <label class="helferlein-field" for="plantName"><span class="helferlein-field-label">Name</span><input type="text" id="plantName" placeholder="Name (z.B. Tomate Harzfeuer)" class="p-3 border rounded-xl text-sm" aria-label="Name (z.B. Tomate Harzfeuer)" data-tool-en-placeholder="Name (e.g. tomato)"></label>
-                <label class="helferlein-field" for="plantSpecies"><span class="helferlein-field-label">Art / Sorte</span><input type="text" id="plantSpecies" placeholder="Art / Sorte (z.B. Tomate)" class="p-3 border rounded-xl text-sm" onblur="checkCompanionPlanting(this.value)" aria-label="Art / Sorte (z.B. Tomate)"></label>
-                <label class="helferlein-field" for="plantLocation"><span class="helferlein-field-label">Standort</span><input type="text" id="plantLocation" placeholder="Standort (z.B. Gewächshaus)" class="p-3 border rounded-xl text-sm" aria-label="Standort (z.B. Gewächshaus)" data-tool-en-placeholder="Location (e.g. greenhouse)" data-tool-en-aria-label="Location (e.g. greenhouse)"></label>
+                <label class="helferlein-field" for="plantName"><span class="helferlein-field-label">Name</span><input type="text" id="plantName" placeholder="Name (z. B. meine Monstera)" class="p-3 border rounded-xl text-sm" aria-label="Name (z. B. meine Monstera)" data-tool-en-placeholder="Name (e.g. my monstera)"></label>
+                <label class="helferlein-field" for="plantSpecies"><span class="helferlein-field-label">Art / Sorte</span><input type="text" id="plantSpecies" placeholder="Art / Sorte (z. B. Monstera)" class="p-3 border rounded-xl text-sm" onblur="checkCompanionPlanting(this.value)" aria-label="Art / Sorte (z. B. Monstera)"></label>
+                <label class="helferlein-field" for="plantLocation"><span class="helferlein-field-label">Standort</span><input type="text" id="plantLocation" placeholder="Standort (z. B. Wohnzimmer)" class="p-3 border rounded-xl text-sm" aria-label="Standort (z. B. Wohnzimmer)" data-tool-en-placeholder="Location (e.g. living room)" data-tool-en-aria-label="Location (e.g. living room)"></label>
             </div>
 
             <div id="companionAlertBox" class="hidden text-xs bg-amber-50 p-3 rounded-xl border border-amber-200 text-amber-900"></div>
@@ -201,22 +201,16 @@
                 <div>
                     <label for="plantLight" class="block text-xs font-semibold text-gray-600 mb-1">Licht am aktuellen Standort:</label>
                     <select id="plantLight" class="w-full p-3 border rounded-xl text-sm bg-white">
-                        <option value="sun">☀️ Volle Sonne (ca. 7-8 Std.)</option>
-                        <option value="half" selected>⛅ Halbschatten (ca. 4-5 Std.)</option>
-                        <option value="shade">🌥️ Schatten (kaum direkte Sonne)</option>
+                        <option value="sun" data-tool-en="☀️ Sunny window with direct sun">☀️ Sonniges Fenster mit direkter Sonne</option>
+                        <option value="half" selected data-tool-en="⛅ Bright indirect light">⛅ Helles, indirektes Licht</option>
+                        <option value="shade" data-tool-en="🌥️ Low daylight">🌥️ Wenig Tageslicht</option>
                     </select>
                 </div>
                 <div>
                     <label for="plantPotSize" class="block text-xs font-semibold text-gray-600 mb-1" data-tool-en="Pot size (diameter):">Topfdurchmesser (cm):</label>
-                    <input id="plantPotSize" type="number" min="5" max="100" value="15" class="w-full p-3 border rounded-xl" aria-label="Topfdurchmesser in Zentimetern" data-tool-en-aria-label="Pot diameter in centimetres">
+                    <input id="plantPotSize" type="number" min="5" max="100" placeholder="15" class="w-full p-3 border rounded-xl" aria-label="Topfdurchmesser in Zentimetern" data-tool-en-aria-label="Pot diameter in centimetres">
                 </div>
-                <div>
-                    <label for="plantSetting" class="block text-xs font-semibold" data-tool-en="Where does it grow?">Wo wächst die Pflanze?</label>
-                    <select id="plantSetting" class="w-full p-3 border rounded-xl">
-                        <option value="indoors" data-tool-en="Indoors / sheltered">Drinnen / geschützt</option>
-                        <option value="outdoors" data-tool-en="Outdoors">Draußen</option>
-                    </select>
-                </div>
+                <input id="plantSetting" type="hidden" value="indoors">
                 <div>
                     <label for="plantSize" class="block text-xs font-semibold" data-tool-en="Plant size">Pflanzengröße</label>
                     <select id="plantSize" class="w-full p-3 border rounded-xl">
@@ -262,10 +256,16 @@
                 <h3 id="plant-plan-preview" class="font-bold" data-tool-en="Your watering and feeding plan">Dein Gieß- und Düngeplan</h3>
                 <p id="waterMlHint" role="status" class="text-sm"></p>
             </section>
-            <details>
-                <summary data-tool-en="Set a schedule manually if no care profile is available">Intervall selbst festlegen, falls ein Pflegeprofil fehlt</summary>
-                <label for="plantInterval" data-tool-en="Watering interval in days (optional)">Gießintervall in Tagen (optional)</label>
-                <input type="number" id="plantInterval" min="1" max="3650" class="p-3 border rounded-xl">
+            <details id="plantManualCare" hidden>
+                <summary data-tool-en="Enter your own care plan">Eigenen Pflegeplan eintragen</summary>
+                <label for="plantInterval" data-tool-en="Days between watering">Gießabstand in Tagen</label>
+                <input type="number" id="plantInterval" min="1" max="3650" class="p-3 border rounded-xl w-full">
+                <label for="plantWaterMl" data-tool-en="Water per watering (ml)">Wasser je Gießen (ml)</label>
+                <input id="plantWaterMl" class="p-3 border rounded-xl w-full" type="number" min="1" max="100000">
+                <label for="plantFeedDays" data-tool-en="Days between feeding (optional)">Düngeabstand in Tagen (optional)</label>
+                <input id="plantFeedDays" class="p-3 border rounded-xl w-full" type="number" min="1" max="3650">
+                <label for="plantFertilizer" data-tool-en="Fertilizer type (optional)">Düngerart (optional)</label>
+                <input id="plantFertilizer" class="p-3 border rounded-xl w-full" type="text" maxlength="120">
             </details>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -301,8 +301,8 @@
             <p data-tool-en="Check the soil before watering. If it is still moist, wait. Change the growth stage in the plant settings when it changes.">Prüfe die Erde vor dem Gießen. Ist sie noch feucht, warte. Passe die Wachstumsphase unter „Bearbeiten“ an, wenn sie sich ändert.</p>
         </section>
 
-        <section id="garden-v2" aria-labelledby="plants-assistant-title"></section>
-        <script type="module" src="./garden-ui.mjs?v=plant-setup"></script>
+        <section id="garden-v2" data-indoor-care aria-labelledby="plants-assistant-title"></section>
+        <script type="module" src="./garden-ui.mjs?v=indoor-care"></script>
 
     </main>
 
@@ -426,6 +426,14 @@
                 <select id="editGrowth"><option value="active" data-tool-en="Actively growing">Wächst aktiv</option><option value="young" data-tool-en="Seedling">Keimling</option><option value="rest" data-tool-en="Resting / not growing">Wächst gerade nicht</option></select>
                 <label data-tool-en="Last fed (optional)" for="editLastFertilized">Zuletzt gedüngt (optional)</label><input id="editLastFertilized" type="date">
                 <label><input id="editAutomatic" type="checkbox"> <span data-tool-en="Calculate the care plan automatically">Pflegeplan automatisch berechnen</span></label>
+                <div id="editManualCare" class="grid gap-2" hidden>
+                <label for="editWaterMl" data-tool-en="Water per watering (ml)">Wasser je Gießen (ml)</label>
+                <input id="editWaterMl" class="p-3 border rounded-xl w-full" type="number" min="1" max="100000">
+                <label for="editFeedDays" data-tool-en="Days between feeding (optional)">Düngeabstand in Tagen (optional)</label>
+                <input id="editFeedDays" class="p-3 border rounded-xl w-full" type="number" min="1" max="3650">
+                <label for="editFertilizer" data-tool-en="Fertilizer type (optional)">Düngerart (optional)</label>
+                <input id="editFertilizer" class="p-3 border rounded-xl w-full" type="text" maxlength="120">
+                </div>
             </div>
             <div><label for="editNote" class="block text-xs font-semibold text-gray-600 mb-1">Anmerkungen:</label><textarea id="editNote" class="w-full p-3 border rounded-xl text-sm h-20 resize-none"></textarea></div>
             <div class="b3-dialog-actions flex justify-end space-x-2 pt-2"><button onclick="closeEditModal()" class="b3-action b3-outline px-4 py-2 bg-gray-100 rounded-xl text-sm">Abbrechen</button><button onclick="updatePlant()" class="b3-action px-5 py-2 bg-lime-600 text-white rounded-xl text-sm font-bold" data-tool-en="Save">Speichern</button></div>
@@ -657,7 +665,7 @@
             } else { box.classList.add('hidden'); }
         }
 
-        const careModule = import('./garden-core.mjs');
+        const careModule = import('./garden-core.mjs?v=indoor-care');
         const careText = (de,en) => window.__toolyaUILocale === 'en' ? en : de;
         const careToday = () => {
             const now = new Date();
@@ -676,17 +684,24 @@
                 tomato: careText('Tomatendünger','tomato fertilizer'),
                 vegetable: careText('Gemüsedünger','vegetable fertilizer'),
                 succulent: careText('Kakteen- und Sukkulentendünger','cactus and succulent fertilizer'),
-                houseplant: careText('Grünpflanzendünger','houseplant fertilizer')
+                houseplant: careText('Grünpflanzendünger','houseplant fertilizer'),
+                flower: careText('Blühpflanzendünger','flowering plant fertilizer'),
+                orchid: careText('Orchideendünger','orchid fertilizer'),
+                bonsai: careText('Bonsaidünger','bonsai fertilizer'),
+                citrus: careText('Zitrusdünger','citrus fertilizer'),
+                acid: careText('Azaleendünger','azalea fertilizer')
             };
+            const fertilizer = plan.manual ? plan.fertilizer : fertilizers[plan.fertilizer];
             const feeding = plan.feedDays
-                ? careText(`In der Wachstumszeit alle ${plan.feedDays} Tage düngen · ${fertilizers[plan.fertilizer]}.`,
-                           `Feed every ${plan.feedDays} days during growth · ${fertilizers[plan.fertilizer]}.`)
+                ? careText(`In der Wachstumszeit alle ${plan.feedDays} Tage düngen · ${fertilizer}.`,
+                           `Feed every ${plan.feedDays} days during growth · ${fertilizer}.`)
                 : careText('Derzeit kein fester Düngetermin.', 'No regular feeding scheduled.');
             return careText(
                 `Etwa alle ${plan.interval} Tage gießen · ca. ${waterAmountLabel(plan.waterMl)}. ${feeding}`,
                 `Water about every ${plan.interval} days · approx. ${waterAmountLabel(plan.waterMl)}. ${feeding}`);
         }
         function careTip(plan,light) {
+            if (plan.manual) return careText('Eigener Pflegeplan.','Custom care plan.');
             const moisture = {
                 even: careText('Erde leicht feucht halten.','Keep the soil slightly moist.'),
                 surface: careText('Gieß erst, wenn die Oberfläche trocken ist.','Water once the surface feels dry.'),
@@ -697,13 +712,23 @@
                 ? careText(' Helles Licht ohne starke direkte Sonne ist besser.',' Bright light without strong direct sun is better.')
                 : plan.preferredLight === 'sun' && light !== 'sun'
                     ? careText(' Wenn möglich, stell die Pflanze sonniger.',' Move it to a sunnier spot if possible.') : '';
-            return moisture[plan.moisture]+site+careText(' Keine Staunässe. Dünger nach Packungsangabe dosieren und bei Wachstumsruhe aussetzen.',
+            const special = {
+                orchid: careText(' Gießwasser gut ablaufen lassen. Kein Wasser im Blattherz stehen lassen.',
+                                  ' Let water drain freely. Avoid water sitting in the crown.'),
+                bonsai: careText(' Flache Bonsaischalen trocknen schneller. Prüfe die Erde auch zwischen den Terminen.',
+                                  ' Shallow bonsai pots dry faster. Check the mix between reminders.'),
+                succulent: careText(' Ein Topf mit Ablaufloch hilft, Staunässe zu vermeiden.',
+                                     ' Use a pot with a drainage hole to prevent waterlogging.')
+            };
+            return moisture[plan.moisture]+site+(special[plan.fertilizer] ?? '')+careText(' Keine Staunässe. Dünger nach Packungsangabe dosieren und bei Wachstumsruhe aussetzen.',
                 ' Avoid standing water. Follow the fertilizer label and skip feeding when growth stops.');
         }
         async function calculateWaterAmount() {
-            const {calculateCarePlan} = await careModule;
+            const {calculateCarePlan,resolveCarePlant} = await careModule;
             const input = careForm();
             const plan = calculateCarePlan(input);
+            const manualPanel = document.getElementById('plantManualCare');
+            if (manualPanel) manualPanel.hidden = Boolean(resolveCarePlant(input.species));
             document.getElementById('waterMlHint').textContent = plan
                 ? careSummary(plan)+' '+careTip(plan,input.light)
                 : careText('Wähle oben deine Pflanze und gib den Topfdurchmesser an. Hier erscheint dein Gieß- und Düngeplan.',
@@ -1011,9 +1036,8 @@
                 document.getElementById('toolya-cloud-gate')?.remove();
                 const month=new Date().getMonth();
                 renderGardenCalendar(month);
-                calculateWaterAmount();
                 calculateWaterAmount();loadLocationDropdown();renderApp();updateCisternDisplay();
-                checkFrostSeason(month);await checkUserSession();
+                await checkUserSession();
             }catch(error){console.error(error);plantsCloudBlock(error?.code === 'toolya_migration_paused' ? 'migration-paused' : 'load-failed');}
         }
         // Explicit cloud bridge for garden assistant; no local persistence.
@@ -1099,18 +1123,31 @@
             return Number.isSafeInteger(value) && value >= 1 && value <= 3650 ? value : null;
         }
 
+        function readManualCare(prefix, interval) {
+            const waterInput = document.getElementById(prefix+'WaterMl').value.trim();
+            const feedInput = document.getElementById(prefix+'FeedDays').value.trim();
+            const fertilizer = document.getElementById(prefix+'Fertilizer').value.trim();
+            const waterMl = Number(waterInput);
+            const feedDays = feedInput ? readWateringInterval(prefix+'FeedDays') : null;
+            if (!Number.isInteger(waterMl) || waterMl < 1 || waterMl > 100000 ||
+                (feedInput && (!feedDays || !fertilizer)) || fertilizer.length > 120) return null;
+            return {manual:true,interval,waterMl,feedDays,fertilizer};
+        }
+
         async function savePlant() {
             const name = document.getElementById('plantName').value.trim();
             const species = document.getElementById('plantSpecies').value.trim();
             const location = document.getElementById('plantLocation').value.trim();
             const light = document.getElementById('plantLight').value;
             const potSize = document.getElementById('plantPotSize').value;
-            const {calculateCarePlan} = await careModule;
+            const {calculateCarePlan,resolveCarePlant} = await careModule;
             const inputs = careForm();
             const carePlan = calculateCarePlan(inputs);
+            if (!carePlan && resolveCarePlant(inputs.species)) return alert(careText(
+                'Gib einen Topfdurchmesser zwischen 5 und 100 cm an.', 'Enter a pot diameter between 5 and 100 cm.'));
             const manual = document.getElementById('plantInterval').value.trim();
-            const interval = manual ? readWateringInterval('plantInterval') : carePlan?.interval ?? null;
-            const automatic = manual ? null : carePlan;
+            const interval = carePlan?.interval ?? (manual ? readWateringInterval('plantInterval') : null);
+            const plan = carePlan ?? (interval ? readManualCare('plant',interval) : null);
             const lastWatered = document.getElementById('plantLastWatered').value;
             const lastFertilized = document.getElementById('plantLastFertilized').value;
             if (lastFertilized && (!isValidCalendarDate(lastFertilized) || lastFertilized > careToday())) {
@@ -1121,10 +1158,11 @@
             const note = document.getElementById('plantNote').value.trim();
             const photoInput = document.getElementById('plantPhotoInput');
 
-            if (!name || (lastWatered && (!isValidCalendarDate(lastWatered) || lastWatered > careToday())) || (!automatic && !lastWatered)) return alert("Bitte Name und gültiges Gießdatum angeben!");
-            if (!manual && !automatic) return alert(careText('Für diese Angaben fehlt ein automatischer Pflegeplan. Wähle ein Pflegeprofil oder öffne die manuelle Planung.',
-                'No automatic care plan is available for these details. Choose a care profile or open manual scheduling.'));
+            if (!name || (lastWatered && (!isValidCalendarDate(lastWatered) || lastWatered > careToday())) || (!plan && !lastWatered)) return alert("Bitte Name und gültiges Gießdatum angeben!");
+
             if (interval === null) return alert('Bitte ein Gießintervall zwischen 1 und 3650 Tagen eingeben.');
+            if (!plan) return alert(careText('Gib beim eigenen Pflegeplan die Wassermenge an. Für Düngetermine brauchst du zusätzlich Düngeabstand und Düngerart.',
+                'For a custom plan, enter the water amount. Feeding reminders also require a feeding interval and fertilizer type.'));
             if (propDate && !isValidCalendarDate(propDate)) return alert('Bitte ein gültiges Vermehrungsdatum eingeben.');
 
             let photo='';
@@ -1134,7 +1172,7 @@
                     compressImage(photoInput.files[0],value=>{clearTimeout(timeout);resolve(value);});
                 });}catch(error){alert('Pflanzenfoto konnte nicht verarbeitet werden. Nichts gespeichert.');return;}
             }
-            await storePlant(name,species,location,light,potSize,interval,lastWatered,propagation,propDate,note,photo,automatic,inputs,lastFertilized);
+            await storePlant(name,species,location,light,potSize,interval,lastWatered,propagation,propDate,note,photo,plan,inputs,lastFertilized);
         }
 
         function compressImage(file, callback) {
@@ -1186,9 +1224,10 @@
             document.getElementById('plantSpecies').value = "";
             document.getElementById('plants-search').dispatchEvent(new Event('toolya:plant-created'));
             document.getElementById('plantLocation').value = "";
-            document.getElementById('plantInterval').value = "";
+            for (const key of ['Interval','WaterMl','FeedDays','Fertilizer']) document.getElementById('plant'+key).value = '';
             document.getElementById('plantLastWatered').value = "";
             document.getElementById('plantLastFertilized').value = "";
+            document.getElementById('plantManualCare').open = false;
             document.getElementById('plantPhotoInput').value = '';
             calculateWaterAmount();
             document.getElementById('plantPropDate').value = "";
@@ -1266,10 +1305,16 @@
             document.getElementById('editSpecies').value = p.species || "";
             document.getElementById('editLocation').value = p.location || "";
             document.getElementById('editInterval').value = p.interval;
-            document.getElementById('editInterval').readOnly = Boolean(p.carePlan);
-            document.getElementById('editAutomatic').checked = Boolean(p.carePlan);
+            const automatic = Boolean(p.carePlan && !p.carePlan.manual);
+            document.getElementById('editInterval').readOnly = automatic;
+            document.getElementById('editAutomatic').checked = automatic;
+            document.getElementById('editManualCare').hidden = automatic;
+            document.getElementById('editWaterMl').value = p.carePlan?.waterMl ?? '';
+            document.getElementById('editFeedDays').value = p.carePlan?.manual ? p.carePlan.feedDays ?? '' : '';
+            document.getElementById('editFertilizer').value = p.carePlan?.manual ? p.carePlan.fertilizer : '';
             document.getElementById('editAutomatic').onchange = (event) => {
                 document.getElementById('editInterval').readOnly = event.target.checked;
+                document.getElementById('editManualCare').hidden = event.target.checked;
             };
             document.getElementById('editLight').value = p.light || 'half';
             document.getElementById('editSetting').value = p.careSetting || 'indoors';
@@ -1298,7 +1343,7 @@
                 const interval = readWateringInterval('editInterval');
                 if (!automatic && interval === null) return alert('Bitte ein Gießintervall zwischen 1 und 3650 Tagen eingeben.');
                 const editedLastWatered = document.getElementById('editLastWatered').value;
-                if ((!automatic || editedLastWatered) && (!isValidCalendarDate(editedLastWatered) || editedLastWatered > careToday())) {
+                if ((editedLastWatered || (!automatic && !p.carePlan && !document.getElementById('editWaterMl').value)) && (!isValidCalendarDate(editedLastWatered) || editedLastWatered > careToday())) {
                     return alert('Bitte ein gültiges Gießdatum eingeben.');
                 }
                 const lastFertilized = document.getElementById('editLastFertilized').value;
@@ -1320,9 +1365,12 @@
                     p.careSetting = setting;
                     p.careSize = size;
                     p.careGrowth = growth;
-                } else {
-                    delete p.carePlan;
-                    delete p.planStarted;
+                } else if (p.carePlan || document.getElementById('editWaterMl').value) {
+                    const updated = readManualCare('edit',interval);
+                    if (!updated) return alert(careText('Prüfe Wassermenge, Düngeabstand und Düngerart.',
+                        'Check the water amount, feeding interval and fertilizer type.'));
+                    p.carePlan = updated;
+                    p.planStarted ||= careToday();
                 }
                 p.lastFertilized = lastFertilized;
                 p.light = light;
@@ -1552,7 +1600,7 @@
             const plants = data.plants.filter(p => p && typeof p === 'object' && !Array.isArray(p));
             doc.setFont("helvetica", "bold");
             doc.setFontSize(18);
-            doc.text(exportEnglish ? "Crop Care Report" : "Nutzpflanzen-Pflegebericht", 14, 20);
+            doc.text(exportEnglish ? "Indoor Plant Care Report" : "Zimmerpflanzen-Pflegebericht", 14, 20);
             doc.setFont("helvetica", "normal");
             doc.setFontSize(10);
             doc.text(`${exportEnglish ? 'Created on' : 'Erstellt am'}: ${new Date().toLocaleDateString(exportEnglish ? 'en-GB' : 'de-DE')} | ${exportEnglish ? 'Plants' : 'Pflanzen'}: ${plants.length}`, 14, 28);

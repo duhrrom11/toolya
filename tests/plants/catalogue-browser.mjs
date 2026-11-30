@@ -13,7 +13,7 @@ try{
   await page.route('**/*',async route=>{
    const u=new URL(route.request().url());if(u.origin!=='https://garden.invalid')return route.abort();
    if(u.pathname==='/'){return route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><input id="plantSpecies"><input id="plantLight"><input id="plantName"><section id="plants-search"></section><main id="garden-v2"></main><script type="module" src="/garden-ui.mjs"></script>'});}
-   const file=u.pathname.slice(1);if(!/^(?:garden-(?:ui|core|catalogue)\.mjs|data\/search\/(?:manifest|[a-z]|other)\.json)$/.test(file))return route.abort();
+   const file=u.pathname.slice(1);if(!/^(?:(?:garden-(?:ui|core|catalogue)|indoor-profiles)\.mjs|data\/search\/(?:manifest|[a-z]|other)\.json)$/.test(file))return route.abort();
    if(file.startsWith('data/')){requests.push(file);if(fail)return route.fulfill({status:503,body:'offline'});}
    try{const body=await readFile(new URL(file,base));if(file.startsWith('data/'))bytes+=body.length;return route.fulfill({body,contentType:file.endsWith('.mjs')?'text/javascript':'application/json'});}catch{return route.fulfill({status:404});}
   });

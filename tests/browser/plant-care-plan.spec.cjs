@@ -44,3 +44,32 @@ test('automatic plant care saves a plan and reschedules after watering and feedi
  await expect(calendar).toContainText('Feed if the plant is growing');
  await expect.poll(()=>page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(3);
 });
+
+test('houseplant search fills the species and an unknown plant can use a custom plan',async({page})=>{
+ await isolated(page,true,true);
+ await page.goto(origin+'/tools/plants/index.html?lang=de');
+ await expect.poll(()=>page.evaluate(()=>plantsCloudReady)).toBe(true);
+ if(await page.locator('#toolya-consent-panel').isVisible())
+  await page.getByRole('button',{name:'Ablehnen',exact:true}).click();
+ const search=page.locator('#plants-search').getByRole('searchbox');
+ await search.fill('Orchidee');
+ await search.press('Enter');
+ await page.getByRole('button',{name:'Schmetterlingsorchidee – Sorte unbekannt',exact:true}).click();
+ await expect(page.locator('#plantSpecies')).toHaveValue('Phalaenopsis');
+ await expect(page.locator('#plantName')).toHaveValue('Schmetterlingsorchidee');
+ await expect(page.locator('#plantManualCare')).toBeHidden();
+ await page.locator('#plantPotSize').fill('12');
+ await expect(page.locator('#waterMlHint')).toContainText('Orchideendünger');
+ await search.fill('Unbekannte Testpflanze');
+ await search.press('Enter');
+ await page.getByRole('button',{name:'Pflanze manuell anlegen'}).click();
+ await expect(page.locator('#plantSpecies')).toHaveValue('Unbekannte Testpflanze');
+ await page.locator('#plantInterval').fill('7');
+ await page.locator('#plantWaterMl').fill('125');
+ await page.locator('#plantFeedDays').fill('21');
+ await page.locator('#plantFertilizer').fill('Eigener Flüssigdünger');
+ await page.locator('button[onclick="savePlant()"]').click();
+ await expect(page.locator('#plantsList')).toContainText('Eigener Flüssigdünger');
+ await expect(page.locator('#plantCareCalendar time')).toHaveCount(2);
+ await expect.poll(()=>page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(1);
+});
