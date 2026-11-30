@@ -322,7 +322,7 @@ function renderItems() {
     ...history.map(e=>({...e,title:dashboardLocale()==='en'?e.titleEn:e.titleDe,source:dashboardLocale()==='en'?e.sourceEn:e.sourceDe})),
     ...reminders.map(r=>({id:'own:'+r.id,date:calendarDate(new Date(r.due)),due:r.due,title:r.text,source:'Toolya',done:r.done,action:()=>mutation('reminders','toggle',r,!r.done),remove:()=>mutation('reminders','delete',r)})),
     ...waterTasks.map(t=>({id:'plant:'+t.id,date:t.due,title:t.name,source:tx('Pflanzenpflege'),done:!!t.done,url:'../tools/plants/',action:t.done?null:()=>completeWatering(t)})),
-    ...calendarTasks.filter(t=>t.due&&/^\d{4}-\d{2}-\d{2}$/.test(t.due)).map(t=>({id:t.id,date:t.due,title:formatDueTaskDisplay(t,dashboardLocale()),source:tx(t.origin),done:t.done,url:t.url,action:t.readonly?null:()=>changeConnected(t,!t.done)}))
+    ...calendarTasks.filter(t=>t.due&&/^\d{4}-\d{2}-\d{2}$/.test(t.due)).map(t=>({id:t.id,date:t.due,title:formatDueTaskDisplay(t,dashboardLocale()),source:tx(t.origin),time:t.time,done:t.done,url:t.url,action:t.readonly?null:()=>changeConnected(t,!t.done)}))
   ]);
 }
 // Watering tasks are projections of the authoritative plants snapshot, not duplicate todos.
