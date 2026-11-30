@@ -193,3 +193,12 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(-
 
 /* Calendar controls retain the shared minimum touch target. */
 .calendar-day-label{min-height:44px}
+
+/* Calendar delivery consent: native accessible controls, compact responsive layout. */
+#calendar-delivery fieldset{min-width:0;margin:12px 0;padding:12px;border:1px solid #d5e7e8;border-radius:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:4px 12px}
+#calendar-delivery legend{font-weight:700;font-size:13px;padding:0 6px;color:#245763}
+#calendar-delivery fieldset label{display:flex;align-items:center;gap:9px;min-height:44px;min-width:0;cursor:pointer;font-size:13px;overflow-wrap:anywhere}
+#calendar-delivery input[type=checkbox]{width:19px;height:19px;min-width:19px;padding:0;margin:0;flex:none;accent-color:#087b85}
+#calendar-delivery input[hidden]{display:none!important}
+#calendar-delivery .sync-actions button{min-height:44px}
+#calendar-delivery button:disabled{opacity:.55;cursor:wait}
