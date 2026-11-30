@@ -226,6 +226,23 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
   const dashboard = await context.newPage();
   await dashboard.setViewportSize({width:320,height:900});
   await dashboard.goto(origin+'/dashboard/');
+  await dashboard.waitForFunction(()=>window.toolyaGuestAccess?.isGuest()&&document.documentElement.dataset.dashboardSync==='local');
+  assert.equal(await dashboard.locator('#favorites a').count(),0,'guest dashboard does not expose stored favorites');
+  assert.equal(await dashboard.locator('#fav-count').textContent(),'0');
+  // Only this dashboard page receives an isolated verified SDK; all network blocks remain active.
+  await dashboard.route('**/assets/vendor/supabase-2.119.2.js*',route=>route.fulfill({contentType:'text/javascript',body:`
+   window.supabase={createClient(){
+    const user={id:'design-fixture-user',email:'design@example.invalid',is_anonymous:false};
+    return {auth:{getUser:async()=>({data:{user},error:null}),getSession:async()=>({data:{session:null},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
+     from(table){
+      if(!['dashboard_tasks','dashboard_reminders','user_data'].includes(table))throw Error('Unexpected fixture table '+table);
+      const q={select(){return this},eq(){return this},is(){return this},order(){return this},limit(){return this},maybeSingle:async()=>({data:null,error:null}),then(resolve,reject){return Promise.resolve({data:[],error:null}).then(resolve,reject)}};return q;
+     },rpc(){throw Error('Unexpected fixture RPC')}
+    };
+   }};
+  `}));
+  await dashboard.reload();
+  await dashboard.waitForFunction(()=>window.toolyaGuestAccess?.isVerified()&&document.documentElement.dataset.dashboardSync==='cloud');
   await dashboard.locator('#favorites a').waitFor();
   assert.match(await dashboard.locator('#favorites').textContent(), /Amazon-Wunschlisten finden/);
   assert.equal(await dashboard.locator('#fav-count').textContent(), '1');
