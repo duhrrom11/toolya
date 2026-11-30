@@ -37,7 +37,7 @@ jobs:
           node --check shared/toolya/connect-watering.mjs
           node --check shared/toolya/connect-wg-lists.mjs
           node --check shared/toolya/connect-source-registry.mjs
-          node --test tests/connect-calendar-history.test.mjs tests/connect-gift-tasks.test.mjs tests/connect-due-sources.test.mjs tests/connect-shopping.test.mjs tests/connect-watering.test.mjs tests/cloud-plants.test.mjs tests/dashboard-cloud.test.mjs
+          node --test tests/connect-calendar-private.test.mjs tests/connect-calendar-history.test.mjs tests/connect-gift-tasks.test.mjs tests/connect-due-sources.test.mjs tests/connect-shopping.test.mjs tests/connect-watering.test.mjs tests/cloud-plants.test.mjs tests/dashboard-cloud.test.mjs
       - name: Local browser regression
         run: |
           npm ci --ignore-scripts
