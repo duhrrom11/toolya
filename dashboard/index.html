@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="/shared/toolya/i18n/dashboard-choice.css">
 <link rel="stylesheet" href="/tools/wishes/directory-workspace.css">
 <script type="module" src="/tools/wishes/directory-dashboard.mjs"></script>
-</head>
+<link rel="stylesheet" href="/shared/toolya/auth-page-gate.css"><script defer src="/shared/toolya/auth-page-gate.js" data-scope="selected"></script></head>
 <body>
 <a class="skip" href="#main">Direkt zum Inhalt</a>
 <header class="b3-hub-header">
@@ -54,13 +54,13 @@
 <div class="columns">
 <section class="panel" aria-labelledby="tasks-heading">
 <div class="panel-head"><h2 id="tasks-heading">✓ Meine Aufgaben</h2><span class="hint">Lokal oder im angemeldeten Konto</span></div>
-<form id="task-form" class="entry"><label class="sr" for="task-text">Neue Aufgabe</label><input id="task-text" maxlength="160" autocomplete="off" placeholder="Was möchtest du erledigen?" required><button type="submit">Hinzufügen</button></form>
+<form id="task-form" data-toolya-auth-required class="entry"><label class="sr" for="task-text">Neue Aufgabe</label><input id="task-text" maxlength="160" autocomplete="off" placeholder="Was möchtest du erledigen?" required><button type="submit">Hinzufügen</button></form>
 <ul id="tasks" class="items"></ul>
 </section>
 <section class="panel" aria-labelledby="reminders-heading">
 <div class="panel-head"><h2 id="reminders-heading">◷ Erinnerungen</h2><span class="hint">Noch keine Push-Nachrichten</span></div>
 <p class="hint">Fällige Termine erscheinen hier, sobald du dein Dashboard öffnest. Es werden noch keine automatischen Benachrichtigungen versendet.</p>
-<form id="reminder-form" class="reminder-form">
+<form id="reminder-form" data-toolya-auth-required class="reminder-form">
 <label>Woran möchtest du denken?<input id="reminder-text" maxlength="160" required placeholder="z. B. Pflanzen gießen"></label>
 <label>Datum und Uhrzeit<input id="reminder-date" type="datetime-local" required></label>
 <button type="submit">Erinnerung speichern</button>

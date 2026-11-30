@@ -1,7 +1,8 @@
 // Check the account before exposing the private tool UI.
 (() => {
   const root = document.documentElement;
-  const home = '../../index.html?auth=required';
+  const scope = document.currentScript?.dataset.scope || 'all';
+  let verified = false;
   let guest = false, auth, dialog, reloading = false;
   const en = () => {
     const lang = new URLSearchParams(location.search).get('lang');
@@ -28,6 +29,12 @@
     dialog.setAttribute('aria-labelledby','toolya-soft-auth-title');
     dialog.innerHTML='<form class="toolya-soft-auth-form"><button type="button" data-close>×</button><h2 id="toolya-soft-auth-title"></h2><p data-intro></p><label for="toolya-soft-email" data-email></label><input id="toolya-soft-email" type="email" autocomplete="email" required><label for="toolya-soft-password" data-password></label><input id="toolya-soft-password" type="password" autocomplete="current-password" required><p data-status role="status" aria-live="polite"></p><button type="submit" data-login></button><button type="button" data-register></button><a data-recovery></a><button type="button" data-browse></button></form>';
     const q=s=>dialog.querySelector(s);
+    const mascot=document.createElement('img');
+    let character='turquoise';
+    try{if(JSON.parse(localStorage.getItem('helferlein-toolya-preferences-v1')||'{}').character==='purple')character='purple';}catch{}
+    mascot.src='/assets/toolya/headers/toolya_wishlist_'+character+'_welcome_400.webp';
+    mascot.alt='';mascot.className='toolya-soft-auth-mascot';
+    q('h2').before(mascot);
     q('[data-close]').setAttribute('aria-label',t('Schließen','Close'));
     q('h2').textContent=t('Bereit, loszuwerkeln?','Ready to get started?');
     q('[data-intro]').textContent=t('Erstelle dein kostenloses Toolya-Konto oder melde dich an, um dieses Tool zu nutzen.','Create your free Toolya account or sign in to use this tool.');
@@ -65,14 +72,16 @@
     dialog.addEventListener('close',()=>{password.value='';});
     document.body.append(dialog);dialog.showModal();
   }
-  window.toolyaGuestAccess=Object.freeze({isGuest:()=>guest,open});
+  window.toolyaGuestAccess=Object.freeze({isGuest:()=>guest,isVerified:()=>verified,open});
   const controls='input,textarea,select,button,[contenteditable]:not([contenteditable="false"]),[role="button"],[role="switch"],[onclick],a[download],a[href^="javascript:"],form';
   function intercept(e){
-    if(!guest)return;
+    if(verified)return;
     const target=e.target?.closest?.(controls);
     if(!target||target.closest('.toolya-soft-auth-dialog,[data-toolya-guest-allow]'))return;
+    if(scope==='selected'&&!target.closest('[data-toolya-auth-required]'))return;
+    if(scope==='all'&&!guest)return;
     if(e.type==='keydown'&&['Tab','Escape','Shift','Control','Alt','Meta'].includes(e.key))return;
-    e.preventDefault();e.stopImmediatePropagation();if(e.isTrusted)open();
+    e.preventDefault();e.stopImmediatePropagation();if(e.isTrusted&&guest)open();
   }
   for(const name of ['pointerdown','click','keydown','beforeinput','paste','drop','change','submit'])window.addEventListener(name,intercept,true);
   const unavailable = () => root.classList.add('toolya-auth-unavailable');
@@ -110,6 +119,7 @@
       return;
     }
 
+    verified=true;
     root.classList.remove('toolya-auth-pending');
     window.dispatchEvent(new Event('toolya-auth-verified'));
   }).catch(() => {
@@ -125,7 +135,7 @@
     }
     if (event === 'SIGNED_OUT') {
       // Never expose previously authenticated DOM to a guest.
-      if (!guest) reload();
+      if (verified) reload();
     }
   });
 })();
