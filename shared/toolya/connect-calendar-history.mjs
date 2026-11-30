@@ -30,7 +30,7 @@ export function addMonths(day,n){
  d.setUTCDate(Math.min(original,last.getUTCDate()));return d.toISOString().slice(0,10);
 }
 const localDay=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
-const types={'TÜV / HU':'Vehicle inspection',Inspektion:'Service',Versicherung:'Insurance','Kfz-Steuer':'Vehicle tax',Impfung:'Vaccination',Entwurmung:'Deworming',Reparatur:'Repair',Tankfüllung:'Refuelling',Tierarzt:'Vet visit',Gewicht:'Weight',Medikament:'Medication',Sonstiges:'Other'};
+const types=Object.assign(Object.create(null),{'TÜV / HU':'Vehicle inspection',Inspektion:'Service',Versicherung:'Insurance','Kfz-Steuer':'Vehicle tax',Impfung:'Vaccination',Entwurmung:'Deworming',Reparatur:'Repair',Tankfüllung:'Refuelling',Tierarzt:'Vet visit',Gewicht:'Weight',Medikament:'Medication',Sonstiges:'Other'});
 export function projectCalendarHistory(source,snapshot){
  const config=sources[source];if(!config)throw Error('Unknown source');
  config[3](snapshot);const result=new Map();
