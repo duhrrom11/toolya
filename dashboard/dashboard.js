@@ -1,3 +1,4 @@
+import { renderCalendar, calendarDate } from './calendar.mjs';
 import { dashboardText,dashboardDateLocale,dashboardLocale } from '../shared/toolya/i18n/dashboard-copy.mjs';
 import { formatDueTaskDisplay } from '../shared/toolya/i18n/connect-due-display.mjs';
 const tx=value=>dashboardText(value,dashboardLocale());
@@ -55,11 +56,11 @@ function listTools(id,items,empty) {
 }
 function recordRecent(id) {
   const items=read(keys.recent).filter(x=>typeof x==='string'&&x!==id&&byId.has(x));
-  items.unshift(id);save(keys.recent,items.slice(0,8));
+  items.unshift(id);save(keys.recent,items.slice(0,5));
 }
 function renderTools() {
-  const fav=[...new Set(read(keys.favorites))].map(id=>byId.get(id)).filter(Boolean);
-  const recent=[...new Set(read(keys.recent))].map(id=>byId.get(id)).filter(Boolean);
+  const fav=[...new Set(read(keys.favorites))].map(id=>byId.get(id)).filter(Boolean).slice(0,5);
+  const recent=[...new Set(read(keys.recent))].map(id=>byId.get(id)).filter(Boolean).slice(0,5);
   $('fav-count').textContent=fav.length;$('recent-count').textContent=recent.length;
   listTools('favorites',fav,tx('Du hast noch keine Favoriten. Markiere deine Lieblings-Tools auf der Startseite mit einem Stern.'));
   listTools('recent',recent,tx('Noch keine letzten Tools gespeichert. Öffne ein Tool über die Startseite oder hier im Dashboard.'));
@@ -234,7 +235,7 @@ function renderItems() {
   const tasks=activeItems('tasks');
   const reminders=activeItems('reminders').filter(x=>typeof x.due==='string'&&!Number.isNaN(Date.parse(x.due))).sort((a,b)=>a.due.localeCompare(b.due));
   const waterTasks=upcomingWateringTasks();
-  const extraTasks=status==='cloud'&&connectedOwner===cloud.userId?connectedTasks.filter(t=>!t.done):[];
+  const extraTasks=status==='cloud'&&connectedOwner===cloud.userId?connectedTasks:[];
   $('task-count').textContent=tasks.filter(t=>!t.done).length+waterTasks.length+extraTasks.length;
   $('reminder-count').textContent=reminders.filter(r=>!r.done).length;
   const taskHost=$('tasks');taskHost.replaceChildren();
@@ -298,6 +299,7 @@ function renderItems() {
     li.append(cb,txt,del);remindHost.append(li);
   }
   renderControls();
+  renderCalendar([...reminders.map(r=>({date:calendarDate(new Date(r.due)),title:r.text,source:'Toolya',done:r.done})), ...waterTasks.map(t=>({date:t.due,title:t.name,source:'Pflanzenpflege',url:'../tools/plants/'})), ...extraTasks.filter(t=>t.due&&/^\d{4}-\d{2}-\d{2}$/.test(t.due)).map(t=>({date:t.due,title:formatDueTaskDisplay(t,dashboardLocale()),source:tx(t.origin),done:t.done,url:t.url}))]);
 }
 // Watering tasks are projections of the authoritative plants snapshot, not duplicate todos.
 let watering=null, wateringTasks=[], wateringUserId=null, wateringBusy=false, wateringLoadGeneration=0;
@@ -326,7 +328,7 @@ async function completeWatering(item) {
 function upcomingWateringTasks() {
   if(status!=='cloud'||!watering||wateringUserId!==cloud.userId)return [];
   const today=todayLocal();
-  return wateringTasks.filter(task=>task.due<=today).slice(0,60);
+  return wateringTasks;
 }
 function renderWatering() {
   renderItems();
