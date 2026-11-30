@@ -11,7 +11,11 @@ test('automatic plant care saves a plan and reschedules after watering and feedi
 
  await page.locator('#plantName').fill('Balkontomate');
  await expect(page.locator('.b3-more-content')).not.toContainText(/Zisterne|Garten-ROI|Saatgut/);
- await page.locator('#plantSpecies').fill('Tomate Harzfeuer');
+ const search=page.locator('#plants-search');
+ await search.getByRole('searchbox').fill('Tomate');
+ await search.getByRole('button',{name:'Suchen',exact:true}).click();
+ await search.getByRole('button',{name:'Tomate – Sorte unbekannt',exact:true}).click();
+ await expect(page.locator('#plantSpecies')).toHaveValue('Solanum lycopersicum');
  await page.locator('#plantPotSize').fill('18');
  await expect(page.locator('#waterMlHint')).toContainText('Etwa alle 3 Tage gießen');
  await page.locator('#plantGrowth').selectOption('young');
@@ -26,6 +30,7 @@ test('automatic plant care saves a plan and reschedules after watering and feedi
  const card=page.locator('#plantsList');
  const calendar=page.locator('#plantCareCalendar');
  await expect(card).toContainText('0,475 L');
+ await expect(search.getByRole('searchbox')).toHaveValue('');
  await expect(calendar).toContainText('Noch keine Einträge.');
  await expect(calendar.locator('time')).toHaveCount(2);
  await page.locator(".hl-alert-overlay button").click();

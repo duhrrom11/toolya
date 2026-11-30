@@ -330,14 +330,13 @@ test('plants: search cards, weather link and shared settings fit on the real pag
   const query=search.getByRole('searchbox');
   await query.fill(english?'Tomato':'Tomate');
   await query.press('Enter');
-  const results=page.getByRole('dialog',{name:english?'Search results':'Suchergebnisse'});
-  await expect(results.getByRole('heading',{name:english?'Tomato':'Tomate',exact:true})).toBeVisible();
-  await expect(results).toHaveCSS('display','grid');
+  const results=search.locator('#plants-search-results');
+  await expect(results.getByRole('button',{name:english?'Tomato – variety unknown':'Tomate – Sorte unbekannt',exact:true})).toBeVisible();
   expect(await results.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
-  await page.keyboard.press('Escape');
-  await expect(query).toBeFocused();
-
-  await search.getByRole('link',{name:english?'Go to local weather':'Zum Standortwetter'}).click();
+  expect(await page.locator('#b3-create').evaluate(e=>e.contains(document.getElementById('plants-search')))).toBe(true);
+  const [stats,create]=await Promise.all(['#b3-stats','#b3-create'].map(selector=>page.locator(selector).boundingBox()));
+  expect(create.y).toBeGreaterThanOrEqual(stats.y+stats.height);
+  await page.locator('#garden-v2').getByRole('link',{name:english?'Go to local weather':'Zum Standortwetter'}).click();
   await expect(page.locator('#plants-weather')).toHaveAttribute('open','');
   await expect(page.locator('#plants-weather .plants-button').first()).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);

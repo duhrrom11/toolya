@@ -50,7 +50,6 @@ body.b3.b3-plants .b3-plant-card-actions button{min-width:44px;min-height:44px}
  color:var(--plants-ink);
 }
 body.b3.b3-plants #plants-search {
- order:-1;
  margin:0;
  padding:clamp(1rem,3vw,1.65rem);
  border:1px solid #b8dbe4;
@@ -58,6 +57,15 @@ body.b3.b3-plants #plants-search {
  background:linear-gradient(130deg,#e9f7fb,#f8fcfe 70%);
  display:grid;
  gap:.85rem;
+}
+#plants-search-results:not(:empty) {
+ max-height: min(45vh, 24rem);
+ overflow: auto;
+ padding: .25rem;
+}
+#plants-search-results .plants-button {
+ text-align: start;
+ overflow-wrap: anywhere;
 }
 .plants-section-title {
  margin:0;
@@ -101,6 +109,7 @@ body.b3.b3-plants #plants-search {
  font-weight:700;
 }
 #garden-v2 {
+ order:10;
  display:grid;
  gap:.9rem;
  margin:0;
