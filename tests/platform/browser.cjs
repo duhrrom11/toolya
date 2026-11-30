@@ -13,6 +13,10 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
  // No Supabase request is ever sent; all snapshot reads are in-memory.
  if(u.origin===origin&&u.pathname==='/assets/vendor/supabase-2.119.2.js'&&(/\/tools\/(budget|moving|housemates|car|pet-health|parking|loans|plants|meters|baking)\//.test(r.request().frame()?.url()||'')||(dashboardVerifiedFixture&&new URL(r.request().frame().url()).pathname==='/dashboard/'))){
   return r.fulfill({status:200,contentType:'text/javascript',body:`
+   const dashboardTables=['dashboard_tasks','dashboard_reminders'];
+   const fixtureKey='mascot-dashboard-cloud-fixture';
+   const readRows=()=>JSON.parse(sessionStorage.getItem(fixtureKey)||'{"dashboard_tasks":[],"dashboard_reminders":[]}');
+   const writeRows=rows=>sessionStorage.setItem(fixtureKey,JSON.stringify(rows));
    window.supabase={createClient(){return {
     auth:{
      async getUser(){return {data:{user:{id:'mascot-fixture-user',is_anonymous:false}},error:null}},
@@ -20,7 +24,28 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
      onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}},
      async signOut(){return {error:null}}
     },
-    from(table){if(table!=='user_data')throw Error('Unexpected table');return {
+    from(table){
+     if(dashboardTables.includes(table)){
+      const filters=[];let action='read',values;
+      const query={
+       select(){return this},eq(k,v){filters.push(r=>r[k]===v);return this},
+       is(k,v){filters.push(r=>(r[k]??null)===v);return this},order(){return this},limit(){return this},
+       insert(v){action='insert';values=v;return this},update(v){action='update';values=v;return this},
+       async single(){const result=await this;return {data:result.data?.[0]??null,error:result.error}},
+       then(resolve,reject){return Promise.resolve().then(()=>{
+        const rows=readRows(),list=rows[table],uid='mascot-fixture-user';
+        if(action==='insert'){
+         if(values.user_id!==uid)throw Error('Unexpected fixture owner');
+         if(list.filter(r=>!r.deleted_at).length>=150)return {data:null,error:{message:'Maximal 150 '+(table==='dashboard_tasks'?'Aufgaben':'Erinnerungen')}};
+         const row={...values,id:crypto.randomUUID(),revision:1,deleted_at:null};list.push(row);writeRows(rows);return {data:[row],error:null};
+        }
+        const matched=list.filter(r=>r.user_id===uid&&filters.every(fn=>fn(r)));
+        if(action==='update'){matched.forEach(r=>Object.assign(r,values));writeRows(rows);}
+        return {data:matched,error:null};
+       }).then(resolve,reject)}
+      };return query;
+     }
+     if(table!=='user_data')throw Error('Unexpected table');return {
      select(){return this},eq(){return this},
      async maybeSingle(){return {data:null,error:null}}
     }},
@@ -283,7 +308,7 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  await page.waitForFunction(()=>document.activeElement.id==='settingsBtn');
  // Switch from the real signed-out settings check to isolated verified interactions.
  dashboardVerifiedFixture=true;
- await page.reload();await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified());
+ await page.reload();await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified()&&document.documentElement.dataset.dashboardSync==='cloud');
  // Real keyboard navigation must survive dashboard list rerenders.
  await page.locator('#task-text').fill('Tastaturfokus Aufgabe');
  await page.locator('#task-form button[type="submit"]').click();
@@ -316,24 +341,26 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  // Storage-limit regression: the 151st entry must be rejected with a visible message,
  // and the typed input must remain available. All data stays in this CI browser.
  await page.evaluate(()=>{
-  localStorage.setItem('toolya_dashboard_tasks_v1',JSON.stringify(Array.from({length:150},(_,i)=>({id:'task-'+i,text:'Aufgabe '+i,done:false}))));
-  localStorage.setItem('toolya_dashboard_reminders_v1',JSON.stringify(Array.from({length:150},(_,i)=>({id:'reminder-'+i,text:'Erinnerung '+i,due:'2099-01-01T12:00:00.000Z',done:false}))));
+  sessionStorage.setItem('mascot-dashboard-cloud-fixture',JSON.stringify({
+   dashboard_tasks:Array.from({length:150},(_,i)=>({id:'task-'+i,user_id:'mascot-fixture-user',title:'Aufgabe '+i,completed:false,revision:1,deleted_at:null})),
+   dashboard_reminders:Array.from({length:150},(_,i)=>({id:'reminder-'+i,user_id:'mascot-fixture-user',title:'Erinnerung '+i,due_at:'2099-01-01T12:00:00.000Z',completed:false,revision:1,deleted_at:null}))
+  }));
  });
- await page.reload();await page.locator('#task-count').waitFor();await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified());
+ await page.reload();await page.locator('#task-count').waitFor();await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified()&&document.documentElement.dataset.dashboardSync==='cloud');
  await page.locator('#task-text').fill('Wichtige neue Aufgabe');
  await page.locator('#task-form button[type=submit]').click();
  assert.match(await page.locator('#notice').textContent(),/Maximal 150 Aufgaben/,'task limit is explained');
  assert.equal(await page.locator('#task-text').inputValue(),'Wichtige neue Aufgabe','task text remains after rejection');
  assert.equal(await page.locator('#task-count').textContent(),'150');
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('toolya_dashboard_tasks_v1')).length),150);
+ assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('mascot-dashboard-cloud-fixture')).dashboard_tasks.length),150);
  await page.locator('#reminder-text').fill('Wichtige neue Erinnerung');
  await page.locator('#reminder-date').fill('2099-01-02T12:00');
  await page.locator('#reminder-form button[type=submit]').click();
  assert.match(await page.locator('#notice').textContent(),/Maximal 150 Erinnerungen/,'reminder limit is explained');
  assert.equal(await page.locator('#reminder-text').inputValue(),'Wichtige neue Erinnerung','reminder text remains after rejection');
  assert.equal(await page.locator('#reminder-count').textContent(),'150');
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('toolya_dashboard_reminders_v1')).length),150);
- await page.evaluate(()=>{localStorage.removeItem('toolya_dashboard_tasks_v1');localStorage.removeItem('toolya_dashboard_reminders_v1')});
+ assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('mascot-dashboard-cloud-fixture')).dashboard_reminders.length),150);
+ await page.evaluate(()=>{sessionStorage.removeItem('mascot-dashboard-cloud-fixture')});
  await page.reload();await page.locator('#welcome-heading').waitFor();
  await page.setViewportSize({width:390,height:844});
  await page.screenshot({path:'test-results/dashboard-ux-mobile.png',fullPage:true});
