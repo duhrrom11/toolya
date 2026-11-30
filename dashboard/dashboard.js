@@ -417,8 +417,7 @@ $('watering-connect-date').value=todayLocal();
 const cloud=createDashboardCloud(({status:next,message,userId})=>{
   status=next;
   if(next==='cloud'){void loadWatering();void loadUnified();void loadCalendarHistory();}
-  else clearCalendarHistory();
-  else {resetUnified(next==='local'?'Für die gemeinsame Einkaufsliste bitte anmelden.':'Einkaufslisten bis zur bestätigten Anmeldung gesperrt.');}
+  else {clearCalendarHistory();resetUnified(next==='local'?'Für die gemeinsame Einkaufsliste bitte anmelden.':'Einkaufslisten bis zur bestätigten Anmeldung gesperrt.');}
   if(next!=='cloud')clearWatering(next==='local'?'Für Gießaufgaben bitte anmelden.':'Gießplan bis zur bestätigten Anmeldung gesperrt.');
   document.documentElement.dataset.dashboardSync=next;
   $('sync-status').textContent=next==='cloud'?'☁ Kalender synchronisiert':next==='local'?'Nur auf diesem Gerät':next==='loading'?'Cloud wird geladen …':'Cloud nicht erreichbar';
