@@ -123,7 +123,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/perf-current-base" "$RUNNER_TEMP/perf-current-report"
           git archive "$BASE_SHA" | tar -x -C "$RUNNER_TEMP/perf-current-base"
           # Compare performance with the same approved editorial layout on both sides.
-          node scripts/replay-magazine-home.cjs "$RUNNER_TEMP/perf-current-base"
+          # Current base already contains the editorial layout or its approved replacement.
           # Apply the approved layout to the baseline before comparing optimization fidelity.
           # The live candidate itself must pass independent navigation, auth and guide layout tests.
           node scripts/replay-home-adventure.cjs "$RUNNER_TEMP/perf-current-base" --normalize-current

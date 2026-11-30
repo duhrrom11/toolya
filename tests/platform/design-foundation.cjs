@@ -63,11 +63,15 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
      assert(await inside.isVisible(),'Inside visible at '+width);
      const ib=await inside.boundingBox();assert(ib&&ib.x>=0&&ib.x+ib.width<=width+1&&ib.height>=44,'Inside fits viewport');
      assert.equal(await inside.getAttribute('href'),english?'/en/unplugged/':'/hautnah/');
-     assert.equal(await page.locator('.ty-inside-cta').getAttribute('href'),english?'/en/unplugged/':'/hautnah/');
+     assert.equal(await page.locator('.ty-inside-teaser').count(),0,'no duplicate Inside below tools');
      assert.equal(new URL(await page.locator('.ty-footer-inside').getAttribute('href')).pathname,english?'/en/unplugged/':'/hautnah/');
      const guides=page.locator('#toolsGrid .ty-card-guide');
      assert.equal(await guides.count(),12,'one public guide per original tool card');
-     assert.equal(await page.locator('#dashboard-anleitung a.ty-card-guide').count(),1,'separate Dashboard guide');
+     assert.equal(await page.locator('#dashboard-anleitung').count(),0,'no separate dashboard guide section');
+     const dashGuide=page.locator('.b3-dashboard-teaser .ty-dashboard-guide');
+     assert.equal(await dashGuide.getAttribute('href'),english?'/en/toolya-dashboard/':'/toolya-dashboard/');
+     assert.equal(await dashboardCard.locator('.ty-dashboard-guide').count(),0,'independent guide link, no nested anchors');
+     const dg=await dashGuide.boundingBox();assert(dg&&dg.x>=0&&dg.x+dg.width<=width+1&&dg.height>=44,'dashboard guide fits viewport');
      const expected=english?['/en/publish-amazon-wishlist/','/en/household-budget/','/en/moving-boxes/','/en/plant-care/','/en/roommate-organizer/','/en/digital-estate/','/en/vehicle-costs/','/en/pet-health/','/en/parking-spot/','/en/lent-items/','/en/meter-readings/','/en/cake-pan-calculator/']:['/amazon-wunschliste-veroeffentlichen/','/haushaltsbuch/','/umzugskisten/','/pflanzenpflege/','/wg-organisator/','/digitaler-nachlass/','/autokosten/','/tiergesundheit/','/parkplatz-merker/','/verliehene-dinge/','/zaehlerstaende/','/backform-rechner/'];
      assert.deepEqual(await guides.evaluateAll(links=>links.map(a=>a.getAttribute('href'))),expected,'direct locale-aware guide targets');
      const boxes=await guides.evaluateAll(links=>links.map(link=>{const r=link.getBoundingClientRect();return {left:r.left,right:r.right,height:r.height,card:!!link.closest('.ty-tool-card'),nested:!!link.closest('.ty-tool-link')};}));
@@ -75,6 +79,11 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
      await guides.first().focus();
      assert.equal(await guides.first().evaluate(link=>document.activeElement===link&&getComputedStyle(link).outlineStyle!=='none'),true,'guide links show keyboard focus');
      assert.equal(await page.locator('.ty-adventure-steps li').count(),3);
+     const answers=page.locator('.ty-home-answers');
+     assert.equal(await answers.locator('dt').count(),5);
+     assert.equal(await answers.locator('dd').count(),5);
+     for(const answer of await answers.locator('dl>div').all()){assert(await answer.isVisible());assert((await answer.locator('dd a[href]').count())>=1,'each answer has a relevant internal link');}
+     assert(await answers.evaluate(e=>e.getBoundingClientRect().right<=innerWidth+1),'answers fit viewport');
      assert.equal(await page.locator('.ty-adventure-recommend').count(),0);
      const feature=page.locator('.ty-adventure-panels .ty-inside-feature');
      assert.equal(await feature.locator('h2').textContent(),'Toolya Inside');

@@ -9,7 +9,7 @@ test('English home preserves German tool IDs and existing English guide routes',
  assert.equal(ids(de).length,12);
  assert.deepEqual(ids(en),ids(de));
  for(const id of ['settingsModal','loginEmail','loginPassword','passwordRecoveryPanel','datensicherung','favoriteFeedback','toolDiscovery'])assert.ok(en.getElementById(id),id);
- const guides=[...en.querySelectorAll('#toolsGrid .ty-card-guide,#dashboard-anleitung .ty-card-guide')];
+ const guides=[...en.querySelectorAll('#toolsGrid .ty-card-guide,.b3-dashboard-teaser .ty-dashboard-guide')];
  for(const d of [de,en])for(const card of d.querySelectorAll('#toolsGrid .tool-card')){assert.equal(card.querySelectorAll('.ty-card-guide').length,1);assert.equal(card.querySelector('.ty-tool-link .ty-card-guide'),null);}
  assert.equal(guides.length,13);
  assert.ok(!existsSync(new URL('../../mascots.html',import.meta.url)));

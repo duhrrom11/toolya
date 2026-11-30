@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {parseHTML} from 'linkedom';
 const read=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
-test('Inside is linked from header, after tools and fallback footer in both languages',()=>{for(const [path,target] of [['index.html','/hautnah/'],['en/index.html','/en/unplugged/']]){const d=parseHTML(read(path)).document;assert.equal(d.querySelector('.ty-inside-header').getAttribute('href'),target);const teaser=d.querySelector('.ty-inside-teaser');assert.equal(teaser.previousElementSibling.id,'toolsGrid');assert.equal(teaser.querySelector('a').getAttribute('href'),target);assert.ok(d.querySelector('footer a[href="'+target+'"]'));assert.equal(d.querySelectorAll('#toolsGrid .ty-tool-card').length,12);}});
+test('Inside is linked from header and prominent feature plus fallback footer in both languages',()=>{for(const [path,target] of [['index.html','/hautnah/'],['en/index.html','/en/unplugged/']]){const d=parseHTML(read(path)).document;assert.equal(d.querySelector('.ty-inside-header').getAttribute('href'),target);assert.equal(d.querySelector('.ty-inside-teaser'),null);const teaser=d.querySelector('header .ty-inside-feature');assert.equal(teaser.querySelector('.ty-inside-feature-link').getAttribute('href'),target);assert.ok(d.querySelector('footer a[href="'+target+'"]'));assert.equal(d.querySelectorAll('#toolsGrid .ty-tool-card').length,12);}});
 test('shared footer has locale-aware Inside link',()=>{const p=read('shared/toolya/platform.mjs');assert.ok(p.includes("inside.href=new URL(englishHome?'../../en/unplugged/':'../../hautnah/'"));assert.ok(p.includes("inside.href=new URL(next?'../../en/unplugged/':'../../hautnah/'"));});
 
 test('The homepage shortcut reaches the same social profiles in both Inside editions',()=>{
@@ -19,7 +19,7 @@ test('The homepage shortcut reaches the same social profiles in both Inside edit
  ];
  for(const [file,path,label] of [['index.html','/hautnah/','Toolya folgen'],['en/index.html','/en/unplugged/','Follow Toolya']]){
   const home=parseHTML(read(file)).document;
-  const shortcut=home.querySelector('.ty-inside-teaser a[href="'+path+'#toolya-folgen"]');
+  const shortcut=home.querySelector('.ty-inside-feature a[href="'+path+'#toolya-folgen"]');
   assert.equal(shortcut?.textContent,label);
   const inside=parseHTML(read(path.slice(1)+'index.html')).document;
   const section=inside.querySelector('main #toolya-folgen');

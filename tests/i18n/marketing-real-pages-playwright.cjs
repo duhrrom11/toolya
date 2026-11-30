@@ -41,7 +41,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('html').getAttribute('lang'),'en');
    assert.equal(await page.locator('#toolsGrid .tool-card').count(),12);
    assert.equal(await page.locator('#toolsGrid .ty-card-guide').count(),12);
-   assert.equal(await page.locator('#dashboard-anleitung .ty-card-guide').count(),1);
+   assert.equal(await page.locator('.b3-dashboard-teaser .ty-dashboard-guide').count(),1);
    assert.equal(await page.locator('#toolsGrid .ty-tool-link .ty-card-guide').count(),0);
    const guide=page.locator('#toolsGrid .tool-card[data-id="wishlist"] .ty-card-guide');
    assert.equal(await guide.getAttribute('href'),'/en/publish-amazon-wishlist/');
