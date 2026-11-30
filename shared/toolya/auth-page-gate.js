@@ -49,7 +49,7 @@
     let busy=false;
     async function submit(register) {
       if(busy||!form.reportValidity())return;
-      if(register&&password.value.length<6){status.textContent=t('Mindestens 6 Zeichen verwenden.','Use at least 6 characters.');return;}
+      if(register&&password.value.length<8){status.textContent=t('Mindestens 8 Zeichen verwenden.','Use at least 8 characters.');return;}
       busy=true;q('[data-login]').disabled=q('[data-register]').disabled=true;
       status.textContent=t('Bitte einen Moment …','Please wait …');
       try{
@@ -80,7 +80,8 @@
     if(!target||target.closest('.toolya-soft-auth-dialog,#settingsModal,#settingsBtn,#userInfo,[data-toolya-guest-allow]'))return;
     if(scope==='selected'&&!target.closest('[data-toolya-auth-required]'))return;
     if(target.id==='toolya-auth-retry')return;
-    if(scope==='all'&&!guest)return;
+    // Block protected interactions while identity is unresolved as well as for guests.
+    // Only confirmed guests receive the dialog; unavailable auth stays fail-closed.
     if(e.type==='keydown'&&['Tab','Escape','Shift','Control','Alt','Meta'].includes(e.key))return;
     e.preventDefault();e.stopImmediatePropagation();if(e.isTrusted&&guest)open();
   }
