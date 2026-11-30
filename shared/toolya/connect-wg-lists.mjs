@@ -31,7 +31,19 @@ function projectWgRow(row) {
   };
 }
 export function projectWgSnapshot(row){return projectWgRow(row)}
-export function createWgConnect(client) {
+export function projectWgCalendar(row){
+ const parsed=projectWgRow(row);if(!parsed)return [];
+ const items=Array.isArray(parsed.payload.events)?parsed.payload.events:[];
+ return items.filter(e=>e&&validItemId(e.id)&&clean(e.title)&&validCalendarDay(e.date)).map(e=>({
+ source:'wg',kind:'task',id:'wg:'+row.id+':event:'+e.id,itemId:String(e.id),groupId:row.id,
+ text:clean(e.title),due:e.date,done:false,readonly:true,calendarOnly:true,origin:'WG-Organisator',url:'/tools/housemates/?id=secure_'+row.id
+ }));
+}
+function validCalendarDay(value){
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+ const d=new Date(value+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value;
+}
+export function createWgConnect(client,{calendar=false}={}) {
   if (!client?.auth?.getUser || !client.from) throw TypeError('Toolya Cloud ist nicht verfügbar.');
   let owner=null, groups=new Map();
   async function verified(){
@@ -49,7 +61,7 @@ export function createWgConnect(client) {
     const parsed=(data||[]).map(projectWgRow).filter(Boolean);
     groups=new Map(parsed.map(row=>[row.id,row]));
     owner=uid;
-    return {shopping:parsed.flatMap(row=>row.shopping),tasks:parsed.flatMap(row=>row.tasks),
+    return {shopping:parsed.flatMap(row=>row.shopping),tasks:[...parsed.flatMap(row=>row.tasks),...(calendar?(data||[]).flatMap(projectWgCalendar):[])],
       truncated:(data||[]).length===100};
   }
   async function setDone(item,done) {
