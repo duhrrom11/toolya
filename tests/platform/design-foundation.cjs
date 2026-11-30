@@ -56,7 +56,8 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
        row:[...el.querySelectorAll('.b3-hub-logo,#userInfo,#settingsBtn')].map(node=>({top:node.getBoundingClientRect().top,bottom:node.getBoundingClientRect().bottom})),
        width:el.getBoundingClientRect().width
       }));
-      assert(Math.max(...topbar.row.map(x=>x.top))-Math.min(...topbar.row.map(x=>x.top))<19,'brand/account/settings stay on one row at '+width);
+      assert(topbar.width<=width+1,'header fits viewport '+width);
+      for(const control of await page.locator('.b3-hub-logo,#userInfo,#settingsBtn,.ty-adventure-nav summary').all()){const r=await control.boundingBox();assert(r&&r.x>=0&&r.x+r.width<=width+1,'all navigation controls fit mobile '+width);}
      }
      const inside=page.locator('.ty-inside-header');
      assert(await inside.isVisible(),'Inside visible at '+width);
@@ -64,20 +65,24 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
      assert.equal(await inside.getAttribute('href'),english?'/en/unplugged/':'/hautnah/');
      assert.equal(await page.locator('.ty-inside-cta').getAttribute('href'),english?'/en/unplugged/':'/hautnah/');
      assert.equal(new URL(await page.locator('.ty-footer-inside').getAttribute('href')).pathname,english?'/en/unplugged/':'/hautnah/');
-     const guides=page.locator('#anleitungen .ty-guide-card');
-     assert.equal(await guides.count(),13,'all public guides are visible as links');
-     const guideIds=await guides.evaluateAll(links=>links.map(a=>a.dataset.id));
-     const toolIds=await page.locator('#toolsGrid .tool-card').evaluateAll(cards=>cards.map(card=>card.dataset.id));
-     assert.deepEqual(guideIds,['dashboard',...toolIds],'guides follow tool cards and begin with Dashboard');
-     const boxes=await guides.evaluateAll(links=>links.map(link=>{
-      const bounds=link.getBoundingClientRect();
-      return {left:bounds.left,right:bounds.right,height:bounds.height};
-     }));
-     assert(boxes.every(box=>box.left>=0&&box.right<=width+1&&box.height>=44),'guide cards fit the viewport and have large tap targets');
-     assert.equal(boxes[0].left===boxes[1].left,width===320,'guide grid adapts to the viewport');
+     const guides=page.locator('#toolsGrid .ty-card-guide');
+     assert.equal(await guides.count(),12,'one public guide per original tool card');
+     assert.equal(await page.locator('#dashboard-anleitung a.ty-card-guide').count(),1,'separate Dashboard guide');
+     const expected=english?['/en/publish-amazon-wishlist/','/en/household-budget/','/en/moving-boxes/','/en/plant-care/','/en/roommate-organizer/','/en/digital-estate/','/en/vehicle-costs/','/en/pet-health/','/en/parking-spot/','/en/lent-items/','/en/meter-readings/','/en/cake-pan-calculator/']:['/amazon-wunschliste-veroeffentlichen/','/haushaltsbuch/','/umzugskisten/','/pflanzenpflege/','/wg-organisator/','/digitaler-nachlass/','/autokosten/','/tiergesundheit/','/parkplatz-merker/','/verliehene-dinge/','/zaehlerstaende/','/backform-rechner/'];
+     assert.deepEqual(await guides.evaluateAll(links=>links.map(a=>a.getAttribute('href'))),expected,'direct locale-aware guide targets');
+     const boxes=await guides.evaluateAll(links=>links.map(link=>{const r=link.getBoundingClientRect();return {left:r.left,right:r.right,height:r.height,card:!!link.closest('.ty-tool-card'),nested:!!link.closest('.ty-tool-link')};}));
+     assert(boxes.every(box=>box.left>=0&&box.right<=width+1&&box.height>=44&&box.card&&!box.nested),'guides fit original cards and are independent accessible links');
      await guides.first().focus();
-     await page.keyboard.press('Tab');
-     assert.equal(await guides.nth(1).evaluate(link=>document.activeElement===link&&getComputedStyle(link).outlineStyle!=='none'),true,'guide links show keyboard focus');
+     assert.equal(await guides.first().evaluate(link=>document.activeElement===link&&getComputedStyle(link).outlineStyle!=='none'),true,'guide links show keyboard focus');
+     assert.equal(await page.locator('.ty-adventure-steps li').count(),3);
+     assert.equal(await page.locator('.ty-adventure-recommend a').count(),4);
+     assert.equal(await page.locator('.ty-hero-art').getAttribute('src'),'/assets/toolya/home/hero-adventure-20261130.webp');
+     assert.equal(await page.locator('.ty-adventure-nav summary').count(),4);
+     const menu=page.locator('.ty-adventure-nav details').first();
+     await menu.locator('summary').focus();await page.keyboard.press('Enter');assert(await menu.evaluate(e=>e.open),'menu opens by keyboard');
+     await page.keyboard.press('Escape');assert(!await menu.evaluate(e=>e.open),'menu closes by keyboard');
+     assert.equal(await page.locator('#ty-connection').textContent(),'Online');
+
     }
     if(route==='/index.html'||english){
      await page.waitForFunction(()=>window.toolyaHomeReady===true&&!!window.toolyaBuddy);
