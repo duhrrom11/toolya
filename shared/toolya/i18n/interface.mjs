@@ -953,6 +953,7 @@ const b3NavigationCopy=Object.freeze({
   '📊 Statistiken':'📊 Statistics',
   '📅 Gießplan':'📅 Watering schedule',
   '➕ Pflanze erfassen':'➕ Add plant',
+  '➕ Pflanze anlegen':'➕ Add plant',
   '🪴 Meine Pflanzen':'🪴 My plants',
   '💰 Garten-ROI':'💰 Garden ROI',
   '🌧️ Zisterne':'🌧️ Rainwater tank',
@@ -1074,6 +1075,7 @@ const b3EditorPanels=Object.freeze({
   'Pflanzen-Statistiken':'Plant statistics',
   'Pflegekalender':'Care calendar',
   'Pflanze erfassen':'Add plant',
+  'Pflanze anlegen':'Add plant',
   'Pflanzenliste & Filter':'Plant list and filters',
   'Empfehlungen':'Recommendations'
  },

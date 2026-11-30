@@ -6,8 +6,11 @@ const tr=(de,english)=>en()?english:de;
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
 const name=p=>en()?p.en:p.de;
 let stopPlantCamera=()=>{};
+let searchLifecycle;
 function build({type}={}){
  stopPlantCamera();
+ searchLifecycle?.abort();
+ searchLifecycle=new AbortController();
  const previousSearch=type==='toolya:plants-cloud-reset'?'':searchRoot?.querySelector('input')?.value || '';
  const activeDialog=root.querySelector('dialog[open]');
  if(activeDialog)activeDialog.close();
@@ -73,65 +76,106 @@ function build({type}={}){
   species.closest('[data-b3-panel="create"]')?.removeAttribute('data-b3-hidden');
   species.value=scientific;
   const plantName=document.getElementById('plantName');
-  if(plantName&&!plantName.value.trim())plantName.value=common||scientific;
+  if(plantName&&(!plantName.value.trim()||plantName.value===plantName.dataset.selectedPlant)){
+   plantName.value=common||scientific;
+   plantName.dataset.selectedPlant=plantName.value;
+  }
   species.dispatchEvent(new Event('input',{bubbles:true}));
   species.dispatchEvent(new Event('blur'));
   document.getElementById('plantName')?.focus();
  }
 
+ const shortcut=el('a',tr('Zum Standortwetter','Go to local weather'),'plants-weather-shortcut');
+ shortcut.href='#plants-weather';
+ shortcut.addEventListener('click',()=>{
+  const weatherPanel=document.getElementById('plants-weather');
+  weatherPanel.open=true;
+  weatherPanel.querySelector('summary').focus({preventScroll:true});
+ });
+ heading.after(shortcut);
+
  if(searchRoot){
-  const title=el('h2',tr('Pflanzen suchen','Find a plant'),'plants-section-title');title.id='plants-search-title';
-  const form=el('form','','plants-search-form');form.setAttribute('role','search');
-  const query=el('input');query.type='search';query.id='plants-search-query';
-  query.placeholder=tr('z. B. Tomate, Basilikum oder Monstera','e.g. tomato, basil or Monstera');
+  const title=el('h3',tr('Pflanze suchen','Find your plant'),'plants-section-title');
+  title.id='plants-search-title';
+  const form=el('form','','plants-search-form');
+  form.setAttribute('role','search');
+  const query=el('input');
+  query.type='search';
+  query.id='plants-search-query';
+  query.placeholder=tr('z. B. Tomate oder Basilikum','e.g. tomato or basil');
   query.value=previousSearch;
-  const label=el('label',tr('Name oder botanischer Name','Common or scientific name'));label.htmlFor=query.id;
+  const label=el('label',tr('Name, Sorte oder botanischer Name','Common name, variety or scientific name'));
+  label.htmlFor=query.id;
   const controls=el('div','','plants-search-controls');
-  const submit=el('button',tr('Suchen','Search'),'plants-button b3-action');submit.type='submit';
-  controls.append(query,submit);form.append(label,controls);searchRoot.append(title,form);
-  const shortcut=el('a',tr('Zum Standortwetter','Go to local weather'),'plants-weather-shortcut');
-  shortcut.href='#plants-weather';
-  shortcut.addEventListener('click',()=>{const weatherPanel=document.getElementById('plants-weather');weatherPanel.open=true;weatherPanel.querySelector('summary').focus({preventScroll:true});});
-  searchRoot.append(shortcut);
+  const submit=el('button',tr('Suchen','Search'),'plants-button b3-action');
+  submit.type='submit';
+  const feedback=el('p','','plants-output');
+  feedback.setAttribute('role','status');
+  const cards=el('ul','','plants-result-list');
+  cards.id='plants-search-results';
+  controls.append(query,submit);
+  form.append(label,controls);
+  searchRoot.append(title,form,feedback,cards);
+
   let searchRequest=0;
-   form.addEventListener('submit',async event=>{
+  function clearResults(){
+   searchRequest++;
+   cards.replaceChildren();
+   feedback.textContent='';
+  }
+  query.addEventListener('input',clearResults);
+  searchRoot.addEventListener('toolya:plant-created',()=>{
+   query.value='';
+   clearResults();
+  },{signal:searchLifecycle.signal});
+
+  function addChoice(label,scientific,common,detail){
+   const card=el('li','','plants-result-card');
+   btn(card,label,label,()=>{
+    useSpecies(scientific,common);
+    query.value=common;
+    clearResults();
+    feedback.textContent=tr(`Ausgewählt: ${label}`,`Selected: ${label}`);
+   });
+   if(detail)card.append(el('p',detail,'plants-scientific'));
+   cards.append(card);
+  }
+
+  form.addEventListener('submit',async event=>{
    event.preventDefault();
-   const token=++searchRequest;
+   clearResults();
+   const token=searchRequest;
    const term=query.value.trim().replace(/\s+/g,' ');
-   const feedback=el('p','','plants-output');feedback.setAttribute('role','status');
-   const cards=el('ul','','plants-result-list');
-   const content=el('div','','plants-search-results');
-   content.append(feedback,cards);
-   showResult(tr('Suchergebnisse','Search results'),content);
    if(term.length<2){
     feedback.textContent=tr('Gib mindestens zwei Zeichen ein.','Enter at least two characters.');
     return;
    }
 
-   function addCard(common,scientific,note,light){
-    const card=el('li','','plants-result-card');
-    card.append(el('h3',common||scientific));
-    if(common&&common!==scientific)card.append(el('p',scientific,'plants-scientific'));
-    card.append(el('p',note));
-    btn(card,'Art übernehmen','Use species',()=>useSpecies(scientific,common));
-    cards.append(card);
-   }
-
    const local=searchCrops(term);
-   for(const p of local)addCard(name(p),p.scientific,tr('Toolya-Pflegeprofil','Toolya care profile'),p.light);
+   const resolved=resolveCrop(term);
+   if(resolved&&!local.includes(resolved))local.push(resolved);
+   for(const p of local){
+    const common=name(p);
+    addChoice(tr(`${common} – Sorte unbekannt`,`${common} – variety unknown`),p.scientific,common,p.scientific);
+   }
+   const generic=local.find(p=>[p.de,p.en,p.scientific].some(n=>n.toLowerCase()===term.toLowerCase()));
    feedback.textContent=tr('Katalog wird durchsucht …','Searching catalogue …');
    try{
-    const {matches,total}=await searchCatalogue(term);
-    if(token!==searchRequest||!dialog.isConnected||!dialog.open)return;
-    const known=new Set(local.map(p=>p.scientific.toLowerCase()));
-    const more=matches.filter(p=>!known.has(p.scientific.toLowerCase()));
-    for(const p of more)addCard(p.name,p.scientific,p.source+' · '+p.license);
-    const shown=local.length+more.length;
-    feedback.textContent=shown
-     ? tr(`${shown} Treffer`,`${shown} results`)+(total>matches.length?tr(' · Für weitere Treffer genauer suchen.',' · Refine your search to see more results.'):'')
+    const {matches,total}=await searchCatalogue(generic?.scientific??term);
+    if(token!==searchRequest||!cards.isConnected)return;
+    const displayed=new Set(local.map(p=>name(p).toLowerCase()));
+    for(const p of matches){
+     if(displayed.has(p.name.toLowerCase()))continue;
+     displayed.add(p.name.toLowerCase());
+     const scientific=resolveCrop(p.scientific)?.scientific===p.scientific
+      ? `${p.scientific} (${p.name})` : p.scientific;
+     addChoice(p.name,scientific,p.name,p.source+' · '+p.license);
+    }
+    feedback.textContent=cards.childElementCount
+     ? tr(`${cards.childElementCount} Treffer`,`${cards.childElementCount} results`)+(total>matches.length?tr(' · Suche für weitere Sorten genauer.',' · Refine your search to find more varieties.'):'')
      : tr('Keine Treffer. Versuche einen kürzeren oder botanischen Namen.','No results. Try a shorter or scientific name.');
    }catch{
-    if(token!==searchRequest||!dialog.isConnected||!dialog.open)return;
+    if(token!==searchRequest||!cards.isConnected)return;
     feedback.textContent=tr('Der erweiterte Katalog ist gerade nicht erreichbar. Du kannst es erneut versuchen.','The extended catalogue is currently unavailable. You can try again.');
    }
   });

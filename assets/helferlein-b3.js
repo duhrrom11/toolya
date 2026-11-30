@@ -4,9 +4,9 @@
   const THEME_KEY = 'helferlein_ui_theme_v1';
   const LAYOUT_KEY = 'helferlein_ui_layout_pflanzen_v1';
   const definitions = [
-    {id:'stats',name:'Pflanzen-Statistiken',size:'l'},
+    {id:'stats',name:'Pflanzen-Statistiken',size:'l',locked:true},
+    {id:'create',name:'Pflanze anlegen',size:'l',locked:true},
     {id:'calendar',name:'Pflegekalender',size:'m'},
-    {id:'create',name:'Pflanze erfassen',size:'l'},
     {id:'plants',name:'Pflanzenliste & Filter',size:'l'},
     {id:'recommendations',name:'Empfehlungen',size:'m'}
   ];
@@ -26,7 +26,7 @@
       return defaults().map((d,i)=>{
         const saved=byId.get(d.id)||{};
         const spec=definitions[i];
-        return {id:d.id,visible:spec.locked?true:saved.visible!==false,size:['s','m','l'].includes(saved.size)?saved.size:d.size,order:Number.isInteger(saved.order)&&saved.order>=0&&saved.order<100? saved.order:i};
+        return {id:d.id,visible:spec.locked?true:saved.visible!==false,size:!spec.locked&&['s','m','l'].includes(saved.size)?saved.size:d.size,order:spec.locked?i-2:Number.isInteger(saved.order)&&saved.order>=0&&saved.order<100?saved.order:i};
       }).sort((a,b)=>a.order-b.order).map((x,i)=>({...x,order:i}));
     }catch{return defaults()}
   }
@@ -59,8 +59,8 @@
       const spec=definitions.find(d=>d.id===entry.id);
       const row=create('div',{class:'b3-editor-row'});
       row.append(create('strong',{},spec.name));
-      const up=button('↑',()=>move(i,-1),true);up.disabled=i===0;up.setAttribute('aria-label',spec.name+' nach oben');
-      const down=button('↓',()=>move(i,1),true);down.disabled=i===draft.length-1;down.setAttribute('aria-label',spec.name+' nach unten');
+      const up=button('↑',()=>move(i,-1),true);up.disabled=i<=2;up.setAttribute('aria-label',spec.name+' nach oben');
+      const down=button('↓',()=>move(i,1),true);down.disabled=i<2||i===draft.length-1;down.setAttribute('aria-label',spec.name+' nach unten');
       row.append(up,down);
       const vis=create('label');
       const check=create('input',{type:'checkbox','aria-label':spec.name+' sichtbar'});
@@ -71,7 +71,7 @@
       for(const val of ['s','m','l']){
         const opt=create('option',{value:val},val.toUpperCase());size.append(opt);
       }
-      size.value=entry.size;size.addEventListener('change',()=>{entry.size=size.value;renderLayout(draft)});
+      size.disabled=!!spec.locked;size.value=entry.size;size.addEventListener('change',()=>{entry.size=size.value;renderLayout(draft)});
       row.append(size);list.append(row);
     });
     host.append(list);
@@ -87,7 +87,7 @@
     document.dispatchEvent(new Event('toolya:b3-editor-rendered'));
   }
   function move(i,delta){
-    const j=i+delta;if(j<0||j>=draft.length)return;
+    const j=i+delta;if(i<2||j<2||j>=draft.length)return;
     [draft[i],draft[j]]=[draft[j],draft[i]];
     draft.forEach((x,k)=>x.order=k);
     renderLayout(draft);editorRender(document.getElementById('b3-editor'));
@@ -114,8 +114,8 @@
     const links=[
       ['🌱','Übersicht','#main-content'],
       ['📊','Statistiken','#b3-stats'],
+      ['➕','Pflanze anlegen','#b3-create'],
       ['📅','Gießplan','#b3-calendar'],
-      ['➕','Pflanze erfassen','#b3-create'],
       ['🪴','Meine Pflanzen','#b3-plants']
     ];
     const navLinks=create('div',{class:'b3-nav-links'});
