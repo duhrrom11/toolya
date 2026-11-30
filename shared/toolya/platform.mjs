@@ -178,6 +178,10 @@ function footerIcon(name){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
  svg.setAttribute('aria-hidden','true');
  svg.setAttribute('focusable','false');
+ // Keep intrinsic dimensions safe before the asynchronously loaded footer CSS applies.
+ // CSS still controls the larger Ko-fi stamp and the final responsive layout.
+ svg.setAttribute('width','21');
+ svg.setAttribute('height','21');
  const use=document.createElementNS(svg.namespaceURI,'use');
  use.setAttribute('href',footerIconSprite+'#'+name);
  svg.append(use);
