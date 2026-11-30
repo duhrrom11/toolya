@@ -94,8 +94,7 @@ function build({type}={}){
   shortcut.addEventListener('click',()=>{const weatherPanel=document.getElementById('plants-weather');weatherPanel.open=true;weatherPanel.querySelector('summary').focus({preventScroll:true});});
   searchRoot.append(shortcut);
   let searchRequest=0;
-  dialog.addEventListener('close',()=>{searchRequest++;});
-  form.addEventListener('submit',async event=>{
+   form.addEventListener('submit',async event=>{
    event.preventDefault();
    const token=++searchRequest;
    const term=query.value.trim().replace(/\s+/g,' ');
