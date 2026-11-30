@@ -10,7 +10,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
  const guard=r=>{const u=new URL(r.request().url());
  // Isolated registered user for protected tool interactions.
  // No Supabase request is ever sent; all snapshot reads are in-memory.
- if(u.origin===origin&&u.pathname==='/assets/vendor/supabase-2.119.2.js'&&/\/tools\/(budget|moving|housemates|car|pet-health|parking|loans|plants|meters|baking)\//.test(r.request().frame()?.url()||'')){
+ if(u.origin===origin&&u.pathname==='/assets/vendor/supabase-2.119.2.js'&&/\/(?:dashboard\/|tools\/(?:budget|moving|housemates|car|pet-health|parking|loans|plants|meters|baking)\/)/.test(r.request().frame()?.url()||'')){
   return r.fulfill({status:200,contentType:'text/javascript',body:`
    window.supabase={createClient(){return {
     auth:{
@@ -266,7 +266,7 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
   if(await page.locator('#settingsModal[aria-modal="true"]').isVisible().catch(()=>false))await page.keyboard.press('Escape');
   await page.getByRole('button',{name:'Einstellungen öffnen',exact:true}).click();await page.locator('details.toolya-appearance').evaluate(e=>{e.open=true});await page.getByLabel('Begleiter',{exact:true}).waitFor({state:'visible'});assert.equal(await page.locator('.toolya-preferences').count(),1,route+' single preferences panel');await page.keyboard.press('Escape');await page.screenshot({path:'test-results/mascot-'+route+'-mobile.png',fullPage:true});assert.equal(await page.locator('.toolya-idle').isVisible(),false,route+' redundant strip hidden');if(await page.locator('.ty-tool-hero-inner>.ty-sprite-wrap').count())await page.locator('.ty-tool-hero-inner>.ty-sprite-wrap').screenshot({path:'test-results/mascot-'+route+'-detail.png'});
  }
- await page.goto(origin+'/dashboard/');await page.locator('#welcome-heading').waitFor();
+ await page.goto(origin+'/dashboard/');await page.locator('#welcome-heading').waitFor();await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified());
  assert.equal(await page.locator('.buddy-panel').count(),0,'dashboard has no duplicate companion card');
  assert.equal(await page.locator('.b3-hub-header .b3-hub-nav #settingsBtn').count(),1,'dashboard shares homepage header settings layout');
  assert.equal(await page.locator('#settingsModal #loginSubmit').count(),1,'dashboard has account sign-in inside settings');
@@ -315,7 +315,7 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
   localStorage.setItem('toolya_dashboard_tasks_v1',JSON.stringify(Array.from({length:150},(_,i)=>({id:'task-'+i,text:'Aufgabe '+i,done:false}))));
   localStorage.setItem('toolya_dashboard_reminders_v1',JSON.stringify(Array.from({length:150},(_,i)=>({id:'reminder-'+i,text:'Erinnerung '+i,due:'2099-01-01T12:00:00.000Z',done:false}))));
  });
- await page.reload();await page.locator('#task-count').waitFor();
+ await page.reload();await page.locator('#task-count').waitFor();await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified());
  await page.locator('#task-text').fill('Wichtige neue Aufgabe');
  await page.locator('#task-form button[type=submit]').click();
  assert.match(await page.locator('#notice').textContent(),/Maximal 150 Aufgaben/,'task limit is explained');
