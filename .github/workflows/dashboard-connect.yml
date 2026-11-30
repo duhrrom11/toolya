@@ -71,3 +71,26 @@ jobs:
           deno-version: v2.x
       - run: deno check --config supabase/functions/dashboard-delivery-deno.json supabase/functions/dashboard-calendar/index.ts supabase/functions/dashboard-push-dispatch/index.ts
       - run: node --check dashboard/modules/calendar-delivery.mjs && node --check sw.js
+  calendar-edge-bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Build calendar Edge packages
+        run: node scripts/build-calendar-edge.mjs
+      - name: Check both standalone packages
+        run: |
+          deno check --config dist/calendar-edge/dashboard-calendar/deno.json dist/calendar-edge/dashboard-calendar/index.ts
+          deno check --config dist/calendar-edge/dashboard-push-dispatch/deno.json dist/calendar-edge/dashboard-push-dispatch/index.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: calendar-edge-bundles
+          path: dist/calendar-edge/
+          if-no-files-found: error
+          retention-days: 3
