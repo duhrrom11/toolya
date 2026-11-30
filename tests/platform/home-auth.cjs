@@ -40,20 +40,20 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
  await page.waitForTimeout(200);
  assert(await page.evaluate(()=>window.__signedOutEvents<3),'guest status must not create a SIGNED_OUT loop');
  await page.goto(origin+'/tools/parking/');
- // The homepage consumes auth=required when opening settings, then removes the query via replaceState.
- await page.waitForURL(url=>url.origin===origin&&url.pathname==='/index.html', {waitUntil:'commit'});
- await page.locator('#toolAccessHelp').waitFor({state:'visible'});
- assert.match(await page.locator('#toolAccessHelp').textContent(),/Melde dich bei Toolya an/);
- await page.keyboard.press('Escape');
- await page.locator('#userInfo').click();
- assert(await page.locator('#toolAccessHelp').isHidden(),'routine settings omit the tool access prompt');
- assert(await page.locator('#logoutSubmit').isHidden(),'guests see no sign-out action');
- const backup=page.locator('#datensicherung');
- await backup.locator('summary').click();
- assert(await backup.locator('input[type=file]').isVisible(),'backup options expand');
- await backup.locator('summary').click();
- await page.locator('#loginEmail').fill(user.email);await page.locator('#loginPassword').fill('synthetic-only-password');
- await page.locator('#loginSubmit').click();
+ // Guests stay on the tool preview; protected input opens the soft login wall.
+ await page.waitForFunction(()=>window.toolyaGuestAccess?.isGuest());
+ assert.equal(page.url(),origin+'/tools/parking/');
+ await page.locator('#parkDesc').click();
+ const soft=page.locator('.toolya-soft-auth-dialog');
+ await soft.waitFor();
+ await soft.getByRole('button',{name:'Erst einmal weiter umschauen'}).click();
+ assert(await soft.isHidden(),'guest can dismiss the login wall');
+ await page.locator('#parkDesc').click();
+ await soft.locator('#toolya-soft-email').fill(user.email);
+ await soft.locator('#toolya-soft-password').fill('synthetic-only-password');
+ await soft.locator('[data-login]').click();
+ await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified());
+ await page.goto(origin);
  await page.waitForFunction(()=>document.querySelector('#settingsModal').classList.contains('hidden'),{},{timeout:5000});
  await page.waitForFunction(()=>document.querySelector('#userInfo').textContent==='Mein Dashboard',{},{timeout:5000});
  await page.reload();await page.waitForFunction(()=>document.querySelector('#userInfo').textContent==='Mein Dashboard',{},{timeout:5000});
