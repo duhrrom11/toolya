@@ -199,7 +199,7 @@ body.b3 .b3-action.plants-button {min-height:44px;white-space:normal}
  border-radius:12px;
 }
 .plants-weather-manual > .plants-button {margin:.65rem}
-.plants-coordinate-fields,.plants-photo-grid {
+.plants-coordinate-fields {
  display:grid;
  grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));
  gap:.6rem;
@@ -387,7 +387,12 @@ body.b3.b3-plants .b3-plant-card-actions {display:flex;flex-wrap:wrap}
 .plant-calendar-status[data-overdue="true"] {background: #fff0e6;color: #7a3517}
 
 #plants-search #plants-scanner {margin-block: 0 .35rem}
-[data-plant-care-action] {padding: .35rem .65rem;font-size: .8rem}
+.b3-plant-card-actions .b3-plant-feed {
+ --b3-control-accent: #684192;
+}
+.b3-plant-card-actions .b3-plant-feed:hover {
+ --b3-control-accent: #542e7a;
+}
 
 @media (min-width: 900px) {
  body.b3.b3-plants #plants-search {grid-template-columns: minmax(0, 2fr) minmax(0, 1fr)}

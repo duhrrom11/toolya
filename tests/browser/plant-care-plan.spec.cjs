@@ -65,7 +65,9 @@ test('automatic plant care saves a plan and reschedules after watering and feedi
  await expect(calendar.locator('.plant-calendar-day').first()).toBeVisible();
  await page.locator('#plantsList button[onclick^="waterPlant("]').click();
  await expect(calendar.locator('.plant-calendar-day li')).toHaveCount(3);
- await card.getByRole('button',{name:'Düngung eintragen'}).click();
+ const feed=card.getByRole('button',{name:'Düngen',exact:true});
+ await expect(feed).toHaveCSS('background-color','rgb(104, 65, 146)');
+ await feed.click();
  await expect(calendar.locator('.plant-calendar-day li')).toHaveCount(4);
  await expect.poll(()=>page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(3);
  await page.locator('[data-tool-locale="en"]').evaluate(button=>button.click());
@@ -85,15 +87,9 @@ test('automatic plant care saves a plan and reschedules after watering and feedi
  await page.locator('button[onclick="saveDiaryEntry()"]').click();
  await expect(card).toContainText('Observation: Yellow leaves');
 
- await card.getByRole('button',{name:'Growth comparison',exact:true}).click();
- const growth=page.getByRole('dialog',{name:'Growth comparison · Balkontomate'});
- await growth.getByLabel('Before (cm)').fill('10');
- await growth.getByLabel('Now (cm)').fill('13');
- await growth.getByRole('button',{name:'Calculate growth'}).click();
- await expect(growth.getByText('Change: 3 cm')).toBeVisible();
- await growth.getByRole('button',{name:'Save measurement'}).click();
- await expect(growth.getByText(/ · 13 cm/)).toBeVisible();
- await expect.poll(()=>page.evaluate(()=>window.__toolyaMock.writes[4].p_data.plants[0].growthLog.at(-1).cm)).toBe(13);
+ await expect(card.getByRole('button',{name:'Growth comparison',exact:true})).toHaveCount(0);
+ await expect(card.getByTitle('Gallery',{exact:true})).toBeVisible();
+ await expect(card.getByRole('button',{name:'Feed',exact:true})).toBeVisible();
 });
 
 test('houseplant search fills the species and an unknown plant can use a custom plan',async({page})=>{
