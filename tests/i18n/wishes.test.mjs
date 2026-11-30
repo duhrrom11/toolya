@@ -8,7 +8,7 @@ test('legacy Wishes locale buttons remain outside the intentionally hidden origi
  const css=readFileSync(new URL('../../tools/wishes/legacy-design.css',import.meta.url),'utf8');
  const controls=readFileSync(new URL('../../shared/toolya/i18n/wishes-choice.css',import.meta.url),'utf8');
  assert.match(css,/body\[data-toolya-legacy-wishes\]>header\{display:none\}/);
- assert.match(entry,/header\.matches\('body\[data-toolya-legacy-wishes\] > header'\)\)header\.after\(nav,notice\)/);
+ assert.match(entry,/header\.matches\('body\[data-toolya-legacy-wishes\] > header'\)\)header\.after\(nav\)/);
  assert.match(controls,/body\[data-toolya-legacy-wishes\]>\.ty-wishes-language\{display:flex/);
  for(const name of ['assistant','report','social']){
   const html=readFileSync(new URL('../../tools/wishes/'+name+'.html',import.meta.url),'utf8');
