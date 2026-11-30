@@ -277,6 +277,8 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  await page.locator('#settingsModal').waitFor({state:'hidden'});
  await page.waitForFunction(()=>document.activeElement.id==='settingsBtn');
  // Real keyboard navigation must survive dashboard list rerenders.
+ await page.locator('#calendar-legacy > summary').click();
+ await page.locator('#calendar-create > summary').click();
  await page.locator('#task-text').fill('Tastaturfokus Aufgabe');
  await page.locator('#task-form button[type="submit"]').click();
  const taskCheckbox=page.getByRole('checkbox',{name:'Aufgabe Tastaturfokus Aufgabe erledigt'});
@@ -311,7 +313,10 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
   localStorage.setItem('toolya_dashboard_tasks_v1',JSON.stringify(Array.from({length:150},(_,i)=>({id:'task-'+i,text:'Aufgabe '+i,done:false}))));
   localStorage.setItem('toolya_dashboard_reminders_v1',JSON.stringify(Array.from({length:150},(_,i)=>({id:'reminder-'+i,text:'Erinnerung '+i,due:'2099-01-01T12:00:00.000Z',done:false}))));
  });
- await page.reload();await page.locator('#task-count').waitFor();
+ await page.reload();await page.locator('#task-count').waitFor({state:'attached'});
+ await page.locator('#calendar-legacy > summary').click();
+ await page.locator('#calendar-create > summary').click();
+ 
  await page.locator('#task-text').fill('Wichtige neue Aufgabe');
  await page.locator('#task-form button[type=submit]').click();
  assert.match(await page.locator('#notice').textContent(),/Maximal 150 Aufgaben/,'task limit is explained');
