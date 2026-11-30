@@ -8,9 +8,9 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
   const origin='http://127.0.0.1:'+server.address().port,context=await browser.newContext({viewport:{width:375,height:812}});
   await context.route('**/*',route=>{const url=route.request().url();if(url.startsWith(origin)&&url.endsWith('/assets/vendor/supabase-2.119.2.js'))return route.fulfill({body:'',contentType:'text/javascript'});return url.startsWith(origin)?route.continue():route.fulfill({body:'',contentType:'text/javascript'});});
   await context.addInitScript(()=>{
-   const user={id:'offline-user',email:'offline@example.invalid'};let loggedIn=false;window.__authCalls=[];
+   const user={id:'offline-user',email:'offline@example.invalid'};let loggedIn=sessionStorage.getItem('offline-auth')==='1';window.__authCalls=[];
    const rows=[{user_id:'11111111-1111-4111-8111-111111111111',display_name:'Ada Muster',country:'Schweiz',city:'Zürich',bio:'Bücher und Garten',interests:['Bücher'],lists:[{name:'Meine Wünsche',url:'https://www.amazon.de/hz/wishlist/ls/ABC123?tag=duhrrom-21',occasion:'Geburtstag'}]}];
-   const db={auth:{getUser:async()=>({data:{user:loggedIn?user:null}}),onAuthStateChange:callback=>{queueMicrotask(()=>callback('INITIAL_SESSION',null));return {data:{subscription:{unsubscribe(){}}}}},signInWithPassword:async()=>{loggedIn=true;window.__authCalls.push('login');return {data:{user,session:{user,access_token:'offline-token'}},error:null}},signUp:async()=>{window.__authCalls.push('signup');return {data:{session:null},error:null}},signOut:async()=>{loggedIn=false;window.__authCalls.push('logout');return {error:null}}},rpc:async(name)=>({data:name==='wishlist_profile_filters'?{countries:['Schweiz'],interests:['Bücher'],occasions:['Geburtstag']}:rows,error:null}),from:table=>{let q;q=new Proxy({}, {get(_t,k){if(k==='then')return resolve=>Promise.resolve({data:table==='wishlist_directory'?rows:table==='wishlist_amazon_publication_products'?[{publication_id:'offline-list',title:'Beispielprodukt',description:'Produktbeschreibung',image_url:'https://m.media-amazon.com/fixture.jpg',product_url:'https://www.amazon.de/dp/B012345678'}]:[],count:table==='wishlist_directory'?rows.length:0,error:null}).then(resolve);if(k==='maybeSingle')return ()=>Promise.resolve({data:null,error:null});return ()=>q}});return q}};
+   const db={auth:{getUser:async()=>({data:{user:loggedIn?user:null}}),onAuthStateChange:callback=>{queueMicrotask(()=>callback('INITIAL_SESSION',null));return {data:{subscription:{unsubscribe(){}}}}},signInWithPassword:async()=>{loggedIn=true;sessionStorage.setItem('offline-auth','1');window.__authCalls.push('login');return {data:{user,session:{user,access_token:'offline-token'}},error:null}},signUp:async()=>{window.__authCalls.push('signup');return {data:{session:null},error:null}},signOut:async()=>{loggedIn=false;sessionStorage.removeItem('offline-auth');window.__authCalls.push('logout');return {error:null}}},rpc:async(name)=>({data:name==='wishlist_profile_filters'?{countries:['Schweiz'],interests:['Bücher'],occasions:['Geburtstag']}:rows,error:null}),from:table=>{let q;q=new Proxy({}, {get(_t,k){if(k==='then')return resolve=>Promise.resolve({data:table==='wishlist_directory'?rows:table==='wishlist_amazon_publication_products'?[{publication_id:'offline-list',title:'Beispielprodukt',description:'Produktbeschreibung',image_url:'https://m.media-amazon.com/fixture.jpg',product_url:'https://www.amazon.de/dp/B012345678'}]:[],count:table==='wishlist_directory'?rows.length:0,error:null}).then(resolve);if(k==='maybeSingle')return ()=>Promise.resolve({data:null,error:null});return ()=>q}});return q}};
    window.__publicClientCount=0;
    window.supabase={createClient:(_url,_key,options)=>{
     if(options?.accessToken){
@@ -112,6 +112,23 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
    },character);
    await verifyOutfit(character);
   }
+  await page.waitForFunction(()=>window.toolyaGuestAccess?.isGuest());
+  for(const character of ['turquoise','purple']){
+   await page.evaluate(character=>{const key='helferlein-toolya-preferences-v1';localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage.getItem(key)||'{}'),character}));},character);
+   await page.locator('#search').click();
+   const gate=page.locator('.toolya-soft-auth-dialog');
+   await gate.waitFor({state:'visible'});
+   assert.match(await gate.locator('img').getAttribute('src'),new RegExp('_'+character+'_'));
+   await page.waitForFunction(()=>{const img=document.querySelector('.toolya-soft-auth-dialog img');return img?.complete&&img.naturalWidth>0;});
+   assert.equal(await page.locator('#results .profile-card').count(),0,'guest cannot initiate protected search');
+   await gate.locator('[data-browse]').click();
+   await gate.waitFor({state:'hidden'});
+  }
+  await page.locator('#search').click();
+  await page.locator('#toolya-soft-email').fill('offline@example.invalid');
+  await page.locator('#toolya-soft-password').fill('offline-password');
+  await page.locator('.toolya-soft-auth-dialog [data-login]').click();
+  await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified());
   await page.locator('#search').fill('Ada');await page.locator('#results .profile-card').waitFor();
   assert.equal(await page.locator('#results .profile-card').count(),1);
   await page.locator('#resetFilters').click();await page.locator('#wishPublicTrack .wish-public-card').waitFor();
