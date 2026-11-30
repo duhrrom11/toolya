@@ -55,10 +55,16 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
  await page.locator('#loginEmail').fill(user.email);await page.locator('#loginPassword').fill('synthetic-only-password');
  await page.locator('#loginSubmit').click();
  await page.waitForFunction(()=>document.querySelector('#settingsModal').classList.contains('hidden'),{},{timeout:5000});
- await page.waitForFunction(()=>document.querySelector('#userInfo').textContent==='Mein Profil',{},{timeout:5000});
- await page.reload();await page.waitForFunction(()=>document.querySelector('#userInfo').textContent==='Mein Profil',{},{timeout:5000});
- await page.getByRole('button',{name:'Angemeldet. Kontoeinstellungen öffnen',exact:true}).waitFor();
+ await page.waitForFunction(()=>document.querySelector('#userInfo').textContent==='Mein Dashboard',{},{timeout:5000});
+ await page.reload();await page.waitForFunction(()=>document.querySelector('#userInfo').textContent==='Mein Dashboard',{},{timeout:5000});
+ await page.getByRole('button',{name:'Angemeldet. Mein Dashboard öffnen',exact:true}).waitFor();
+ assert.equal(await page.locator('#userInfo').getAttribute('aria-haspopup'),null);
  await page.locator('#userInfo').click();
+ await page.waitForURL(origin+'/dashboard/');
+ await page.locator('#welcome-heading').waitFor();
+ await page.goto(origin);
+ await page.waitForFunction(()=>document.querySelector('#userInfo').textContent==='Mein Dashboard',{},{timeout:5000});
+ await page.locator('#settingsBtn').click();
  assert(await page.locator('#loginEmail').isHidden(),'signed-in users see no login form');
  assert(await page.locator('#logoutSubmit').isVisible(),'signed-in users get a sign-out button');
  await page.keyboard.press('Escape');
@@ -137,11 +143,11 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
   await page.waitForFunction(tool=>tool==='wishes'?location.pathname.endsWith('/tools/wishes/public.html')&&!!document.querySelector('#search'):document.querySelector('#account-label')?.textContent.includes('@'),tool,{timeout:7000});
  }
  await page.goto(origin);
- await page.waitForFunction(()=>document.querySelector('#userInfo').textContent==='Mein Profil',{},{timeout:5000});
+ await page.waitForFunction(()=>document.querySelector('#userInfo').textContent==='Mein Dashboard',{},{timeout:5000});
  // Expired persisted sessions must refresh without losing the shared identity.
  await page.evaluate(()=>{const key='sb-yheogmeaosuigyaxkwth-auth-token';const session=JSON.parse(localStorage.getItem(key));session.expires_at=Math.floor(Date.now()/1000)-60;localStorage.setItem(key,JSON.stringify(session));});
  await page.reload();
- await page.waitForFunction(()=>document.querySelector('#userInfo').textContent==='Mein Profil',{},{timeout:5000});
+ await page.waitForFunction(()=>document.querySelector('#userInfo').textContent==='Mein Dashboard',{},{timeout:5000});
  assert(refreshes>0,'expired persisted session must use the refresh endpoint');
 
  await page.evaluate(()=>{window.__signedOutEvents=0;supabaseClient.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')window.__signedOutEvents++});window.__logoutDone=false;logoutUser().then(()=>window.__logoutDone=true)});
