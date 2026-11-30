@@ -40,7 +40,13 @@ const server=http.createServer((req,res)=>{
    await page.waitForURL(base+'/en/');
    assert.equal(await page.locator('html').getAttribute('lang'),'en');
    assert.equal(await page.locator('#toolsGrid .tool-card').count(),12);
-   assert.equal(await page.locator('.ty-guide-card').count(),13);
+   assert.equal(await page.locator('#toolsGrid .ty-card-guide').count(),12);
+   assert.equal(await page.locator('#dashboard-anleitung .ty-card-guide').count(),1);
+   assert.equal(await page.locator('#toolsGrid .ty-tool-link .ty-card-guide').count(),0);
+   const guide=page.locator('#toolsGrid .tool-card[data-id="wishlist"] .ty-card-guide');
+   assert.equal(await guide.getAttribute('href'),'/en/publish-amazon-wishlist/');
+   await guide.click();await page.waitForURL(base+'/en/publish-amazon-wishlist/');
+   await page.goto(base+'/en/',{waitUntil:'load'});
    assert.equal(await page.locator('#toolsGrid .tool-card h3').first().textContent(),'Find Amazon wish lists');
    // Current homepage deliberately exposes all tools without search/category controls.
    assert.equal(await page.locator('[data-b3-category-filter],#toolSearch,#b3-reset-filters').count(),0);

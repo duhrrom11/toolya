@@ -80,12 +80,14 @@ jobs:
           cp "$RUNNER_TEMP/perf-candidate/assets/perf/manifest.json" "$RUNNER_TEMP/perf-report/manifest.json"
           if test -f assets/perf/manifest.json; then
             node scripts/replay-magazine-home.cjs "$RUNNER_TEMP/perf-candidate"
+            node scripts/replay-home-adventure.cjs "$RUNNER_TEMP/perf-candidate"
             cmp index.html "$RUNNER_TEMP/perf-candidate/index.html"
             cmp en/index.html "$RUNNER_TEMP/perf-candidate/en/index.html"
             cmp sw.js "$RUNNER_TEMP/perf-candidate/sw.js"
             diff -r assets/perf "$RUNNER_TEMP/perf-candidate/assets/perf"
             echo "PROMOTED_FILES_BYTE_IDENTICAL"
             # Compare the original historical performance candidate without the new editorial sections.
+            node scripts/replay-home-adventure.cjs "$RUNNER_TEMP/perf-candidate" --reverse
             node scripts/replay-magazine-home.cjs "$RUNNER_TEMP/perf-candidate" --reverse
             # Keep the historical candidate for the original visual quality gate.
             # Current release is checked independently against the PR base below.
@@ -122,6 +124,11 @@ jobs:
           git archive "$BASE_SHA" | tar -x -C "$RUNNER_TEMP/perf-current-base"
           # Compare performance with the same approved editorial layout on both sides.
           node scripts/replay-magazine-home.cjs "$RUNNER_TEMP/perf-current-base"
+          # Apply the approved layout to the baseline before comparing optimization fidelity.
+          # The live candidate itself must pass independent navigation, auth and guide layout tests.
+          node scripts/replay-home-adventure.cjs "$RUNNER_TEMP/perf-current-base"
+          mkdir -p "$RUNNER_TEMP/perf-current-base/assets/toolya/home"
+          cp assets/toolya/home/hero-adventure-20261130.webp "$RUNNER_TEMP/perf-current-base/assets/toolya/home/"
           rm -rf "$RUNNER_TEMP/perf-candidate"
           mkdir -p "$RUNNER_TEMP/perf-candidate"
           git archive HEAD | tar -x -C "$RUNNER_TEMP/perf-candidate"
