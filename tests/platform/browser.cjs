@@ -8,9 +8,9 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox']});fs.mkdirSync('test-results',{recursive:true});
  try{const context=await browser.newContext({viewport:{width:320,height:812},isMobile:true,hasTouch:true});let blockedWrites=0;const blockedWriteUrls=[];
  const guard=r=>{const u=new URL(r.request().url());
- // Isolated registered user for the plant-page mascot interaction only.
+ // Isolated registered user for protected tool interactions.
  // No Supabase request is ever sent; all snapshot reads are in-memory.
- if(u.origin===origin&&u.pathname==='/assets/vendor/supabase-2.119.2.js'&&r.request().frame()?.url().includes('/tools/plants/')){
+ if(u.origin===origin&&u.pathname==='/assets/vendor/supabase-2.119.2.js'&&/\/tools\/(budget|moving|housemates|car|pet-health|parking|loans|plants|meters|baking)\//.test(r.request().frame()?.url()||'')){
   return r.fulfill({status:200,contentType:'text/javascript',body:`
    window.supabase={createClient(){return {
     auth:{
@@ -202,7 +202,7 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  await desktop.locator('.ty-tool-card[data-id="wishlist"]').hover();
  await desktop.screenshot({path:'test-results/mascot-home-hover.png'});await desktopContext.close();
 
- for(const route of routes){await page.goto(origin+'/tools/'+route+'/');await page.waitForFunction(()=>window.toolyaBuddy);await verifyClipboard('tools/'+route);await page.locator('.toolya-signature-footer .ty-footer-wordmark').waitFor();assert.equal(await page.locator('.ty-footer-brand img').count(),0,route+' no mascot in the wordmark');assert.equal(await page.locator('.toolya-buddy').count(),1,route);await page.evaluate(()=>toolyaBuddy.dismiss());await page.waitForFunction(()=>{const f=document.querySelector('.toolya-idle .ty-frame');return f&&!f.hidden});
+ for(const route of routes){await page.goto(origin+'/tools/'+route+'/');await page.waitForFunction(()=>window.toolyaBuddy);if(await page.evaluate(()=>!!window.toolyaGuestAccess))await page.waitForFunction(()=>window.toolyaGuestAccess.isVerified());await verifyClipboard('tools/'+route);await page.locator('.toolya-signature-footer .ty-footer-wordmark').waitFor();assert.equal(await page.locator('.ty-footer-brand img').count(),0,route+' no mascot in the wordmark');assert.equal(await page.locator('.toolya-buddy').count(),1,route);await page.evaluate(()=>toolyaBuddy.dismiss());await page.waitForFunction(()=>{const f=document.querySelector('.toolya-idle .ty-frame');return f&&!f.hidden});
   const measurement=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:innerWidth,overflow:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();if(r.right<=321||r.width===0)return false;for(let p=e.parentElement;p;p=p.parentElement){if(/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowX)&&p.getBoundingClientRect().right<=321)return false}return true}).slice(0,20).map(e=>({tag:e.tagName,id:e.id,class:e.className,right:e.getBoundingClientRect().right}))}));
   if(route==='wishes')await page.screenshot({path:'test-results/mascot-wishes-mobile.png',fullPage:true});
   assert(measurement.scroll<=322,route+' overflow '+JSON.stringify(measurement));assert.equal(await page.evaluate(()=>toolyaBuddy.character),'purple');
