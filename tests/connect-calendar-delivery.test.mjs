@@ -7,7 +7,7 @@ const a='owner-a',b='owner-b',now=new Date().toISOString();
 const endpoint='https://fcm.googleapis.com/fcm/send/fixture';
 const keys={p256dh:'B'+'A'.repeat(86),auth:'A'.repeat(22)};
 function fakeDb(){
- const tables={dashboard_calendar_feeds:[],dashboard_reminders:[{id:'a',user_id:a,title:'private A',due_at:now,completed:false,deleted_at:null},{id:'b',user_id:b,title:'private B',due_at:now,completed:false,deleted_at:null}],dashboard_push_subscriptions:[],dashboard_push_deliveries:[]};
+ const tables={user_data:[],wishlist_occasions:[],wishlist_gift_tasks:[],wg_spaces:[],dashboard_calendar_feeds:[],dashboard_reminders:[{id:'a',user_id:a,title:'private A',due_at:now,completed:false,deleted_at:null},{id:'b',user_id:b,title:'private B',due_at:now,completed:false,deleted_at:null}],dashboard_push_subscriptions:[],dashboard_push_deliveries:[]};
  const db={tables,auth:{getUser:async token=>({data:{user:[a,b].includes(token)?{id:token,email_confirmed_at:now}:null}})},from(name){
   let filters=[],op='select',value,limit=Infinity;
   const q={select(){return q},eq(k,v){filters.push(r=>r[k]===v);return q},is(k,v){return q.eq(k,v)},gt(k,v){filters.push(r=>r[k]>v);return q},lte(k,v){filters.push(r=>r[k]<=v);return q},order(){return q},limit(n){limit=n;return q},insert(v){op='insert';value=v;return q},upsert(v){op='upsert';value=v;return q},update(v){op='update';value=v;return q},delete(){op='delete';return q},maybeSingle(){return Promise.resolve(execute()).then(r=>({...r,data:r.data?.[0]||null}))},then(ok,err){return Promise.resolve().then(execute).then(ok,err)}};
@@ -47,4 +47,39 @@ test('real handlers reject endpoint takeover and deduplicate scheduled delivery'
  assert.equal((await dispatch(request(secret))).status,200);
  assert.equal(calls.length,1);assert.deepEqual(calls[0],{kind:'toolya-reminder',locale:'de'});
  await handler(post('push-revoke',a,{endpoint}));assert.equal(db.tables.dashboard_push_subscriptions.length,0);
+});
+
+test('explicit consent exports annual occasions only for the owner and never estate data',async()=>{
+ const db=fakeDb(),handler=createCalendarHandler({db,env:()=>undefined});
+ const id='12345678-1234-4234-8234-123456789abc';
+ db.tables.wishlist_occasions.push({id,user_id:a,title:'Leap birthday',occasion_date:'2024-02-29',repeats_yearly:true},{id,user_id:b,title:'Foreign secret',occasion_date:'2024-02-29',repeats_yearly:true});
+ db.tables.user_data.push({user_id:a,tool:'digitaler-nachlass',data:{secret:'VAULT_SECRET'}});
+ const base=(await(await handler(post('rotate'))).json()).token;
+ assert.doesNotMatch(await(await handler(get(base))).text(),/Leap birthday/);
+ const token=(await(await handler(post('rotate',a,{sources:['wishes','estate','digitaler-nachlass'],locale:'en'}))).json()).token;
+ assert.deepEqual(db.tables.dashboard_calendar_feeds[0].sources,['wishes']);
+ const ics=await(await handler(get(token))).text();
+ assert.match(ics,/Occasion · Leap birthday/);assert.match(ics,/RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1/);
+ assert.doesNotMatch(ics,/Foreign secret|VAULT_SECRET/);
+ assert.equal((await handler(get(base))).status,404);
+});
+test('connected push requires explicit consent and deduplicates recurring occasions',async()=>{
+ const db=fakeDb(),handler=createCalendarHandler({db,env:()=>undefined});
+ db.tables.dashboard_reminders=[];
+ const day=new Date(Date.now()-86400000).toISOString().slice(0,10);
+ const today=new Date().toISOString().slice(0,10);
+ const date=new Date().getUTCHours()>=9?today:day;
+ db.tables.wishlist_occasions.push({id:'12345678-1234-4234-8234-123456789abc',user_id:a,title:'Private occasion',occasion_date:date,repeats_yearly:true},{id:'22345678-1234-4234-8234-123456789abc',user_id:b,title:'Foreign occasion',occasion_date:date});
+ const secret='x'.repeat(32),calls=[];
+ const dispatch=createPushHandler({db,env:k=>k==='DASHBOARD_PUSH_JOB_SECRET'?secret:'fixture',webpush:{setVapidDetails(){},sendNotification:async(s,p)=>calls.push(JSON.parse(p))}});
+ const request=()=>new Request('https://fixture.invalid',{method:'POST',headers:{Authorization:'Bearer '+secret}});
+ await handler(post('push-register',a,{subscription:{endpoint,keys}}));
+ await dispatch(request());assert.equal(calls.length,0);
+ await handler(post('push-register',a,{subscription:{endpoint,keys},sources:['wishes','estate','parking']}));
+ assert.deepEqual(db.tables.dashboard_push_subscriptions[0].sources,['wishes']);
+ assert.equal((await dispatch(request())).status,200);
+ assert.equal((await dispatch(request())).status,200);
+ assert.equal(calls.length,1);assert.deepEqual(calls[0],{kind:'toolya-reminder',locale:'de'});
+ await handler(post('push-register',a,{subscription:{endpoint,keys},sources:[]}));
+ db.tables.dashboard_push_deliveries=[];await dispatch(request());assert.equal(calls.length,1);
 });
