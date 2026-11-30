@@ -126,7 +126,7 @@ jobs:
           node scripts/replay-magazine-home.cjs "$RUNNER_TEMP/perf-current-base"
           # Apply the approved layout to the baseline before comparing optimization fidelity.
           # The live candidate itself must pass independent navigation, auth and guide layout tests.
-          node scripts/replay-home-adventure.cjs "$RUNNER_TEMP/perf-current-base"
+          node scripts/replay-home-adventure.cjs "$RUNNER_TEMP/perf-current-base" --normalize-current
           mkdir -p "$RUNNER_TEMP/perf-current-base/assets/toolya/home"
           cp assets/toolya/home/hero-adventure-20261130.webp "$RUNNER_TEMP/perf-current-base/assets/toolya/home/"
           rm -rf "$RUNNER_TEMP/perf-candidate"
