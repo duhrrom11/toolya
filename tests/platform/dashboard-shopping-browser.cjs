@@ -107,13 +107,15 @@ const {chromium}=require('playwright');
   });
   const response=await page.goto(origin+'/dashboard/',{waitUntil:'domcontentloaded'});
   assert.equal(response.status(),200);
+ await page.locator('#calendar-legacy > summary').click();
+ 
   await page.waitForFunction(()=>document.querySelector('#shopping-items')?.querySelectorAll('li.shopping-entry').length===3,{timeout:15000});
   assert.equal(await page.locator('#shopping-items .shopping-entry').count(),3);
   await page.waitForFunction(()=>document.querySelectorAll('#tasks li.connect-task').length===4,{timeout:15000});
   assert.equal(await page.locator('#tasks li.connect-task').count(),4);
   assert.equal(await page.getByRole('checkbox',{name:/Verliehene Dinge.*Rückgabe: Bohrmaschine/}).count(),1);
-  assert.equal(await page.getByText(/Kombi.*TÜV/).count(),1);
-  assert.equal(await page.getByText(/Milo.*Impfung auffrischen/).count(),1);
+  assert.equal(await page.locator('#tasks').getByText(/Kombi.*TÜV/).count(),1);
+  assert.equal(await page.locator('#tasks').getByText(/Milo.*Impfung auffrischen/).count(),1);
   assert.equal(await page.locator('#shopping-print').isEnabled(),true);
   await page.getByRole('checkbox',{name:'Hafermilch gekauft'}).click();
   await page.waitForFunction(()=>document.querySelector('#shopping-items').querySelectorAll('li.shopping-entry').length===2);
