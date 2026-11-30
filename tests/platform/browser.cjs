@@ -7,10 +7,11 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
  const origin='http://127.0.0.1:'+server.address().port,staticHosts=new Set(['cdn.tailwindcss.com','unpkg.com','cdn.jsdelivr.net','cdnjs.cloudflare.com','www.gstatic.com','fonts.googleapis.com','fonts.gstatic.com']);
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox']});fs.mkdirSync('test-results',{recursive:true});
  try{const context=await browser.newContext({viewport:{width:320,height:812},isMobile:true,hasTouch:true});let blockedWrites=0;const blockedWriteUrls=[];
+ let dashboardVerifiedFixture=false;
  const guard=r=>{const u=new URL(r.request().url());
  // Isolated registered user for protected tool interactions.
  // No Supabase request is ever sent; all snapshot reads are in-memory.
- if(u.origin===origin&&u.pathname==='/assets/vendor/supabase-2.119.2.js'&&/\/(?:dashboard\/|tools\/(?:budget|moving|housemates|car|pet-health|parking|loans|plants|meters|baking)\/)/.test(r.request().frame()?.url()||'')){
+ if(u.origin===origin&&u.pathname==='/assets/vendor/supabase-2.119.2.js'&&(/\/tools\/(budget|moving|housemates|car|pet-health|parking|loans|plants|meters|baking)\//.test(r.request().frame()?.url()||'')||(dashboardVerifiedFixture&&new URL(r.request().frame().url()).pathname==='/dashboard/'))){
   return r.fulfill({status:200,contentType:'text/javascript',body:`
    window.supabase={createClient(){return {
     auth:{
@@ -266,7 +267,7 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
   if(await page.locator('#settingsModal[aria-modal="true"]').isVisible().catch(()=>false))await page.keyboard.press('Escape');
   await page.getByRole('button',{name:'Einstellungen öffnen',exact:true}).click();await page.locator('details.toolya-appearance').evaluate(e=>{e.open=true});await page.getByLabel('Begleiter',{exact:true}).waitFor({state:'visible'});assert.equal(await page.locator('.toolya-preferences').count(),1,route+' single preferences panel');await page.keyboard.press('Escape');await page.screenshot({path:'test-results/mascot-'+route+'-mobile.png',fullPage:true});assert.equal(await page.locator('.toolya-idle').isVisible(),false,route+' redundant strip hidden');if(await page.locator('.ty-tool-hero-inner>.ty-sprite-wrap').count())await page.locator('.ty-tool-hero-inner>.ty-sprite-wrap').screenshot({path:'test-results/mascot-'+route+'-detail.png'});
  }
- await page.goto(origin+'/dashboard/');await page.locator('#welcome-heading').waitFor();await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified());
+ await page.goto(origin+'/dashboard/');await page.locator('#welcome-heading').waitFor();await page.waitForFunction(()=>window.toolyaGuestAccess?.isGuest());
  assert.equal(await page.locator('.buddy-panel').count(),0,'dashboard has no duplicate companion card');
  assert.equal(await page.locator('.b3-hub-header .b3-hub-nav #settingsBtn').count(),1,'dashboard shares homepage header settings layout');
  assert.equal(await page.locator('#settingsModal #loginSubmit').count(),1,'dashboard has account sign-in inside settings');
@@ -280,6 +281,9 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  await page.keyboard.press('Escape');
  await page.locator('#settingsModal').waitFor({state:'hidden'});
  await page.waitForFunction(()=>document.activeElement.id==='settingsBtn');
+ // Switch from the real signed-out settings check to isolated verified interactions.
+ dashboardVerifiedFixture=true;
+ await page.reload();await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified());
  // Real keyboard navigation must survive dashboard list rerenders.
  await page.locator('#task-text').fill('Tastaturfokus Aufgabe');
  await page.locator('#task-form button[type="submit"]').click();
