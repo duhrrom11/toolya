@@ -312,6 +312,23 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
    assert.equal(await page.locator('.ty-footer-brand img').count(),0,'footer wordmark has no mascot regardless of '+character);
    assert.equal(await page.evaluate(()=>toolyaBuddy.character),character,'selected companion still follows '+character);
   }
+  // Magazine uses the very same shared footer, not a duplicate social section.
+  for(const [route,home,lang] of [['/hautnah/','/','de'],['/en/unplugged/','/en/','en'],['/hautnah/ueber-romi/','/','de'],['/en/unplugged/about-romi/','/en/','en']]){
+   for(const width of [320,1440]){
+    await page.setViewportSize({width,height:900});await page.goto(origin+route);
+    const footer=page.locator('footer.toolya-signature-footer');await footer.waitFor();
+    assert.equal(await page.locator('footer').count(),1);
+    assert.equal(await page.locator('main .inside-social,.toolya-buddy,.toolya-settings-trigger').count(),0);
+    assert.equal(await page.locator('header .brand').getAttribute('href'),home);
+    assert.equal(await footer.locator('.ty-footer-wordmark').evaluate(a=>new URL(a.href).pathname),home);
+    assert.equal(await footer.locator('.ty-footer-social a').count(),7);
+    assert.equal(await footer.locator('.ty-footer-social [data-channel="instagram"]').getAttribute('href'),lang==='en'?'https://www.instagram.com/toolyaapp.en/':'https://www.instagram.com/toolyaapp/');
+    assert.equal(await footer.locator('a[data-toolya-footer-extra]').count(),2);
+    await footer.locator('#toolya-consent-settings').waitFor();
+    if(route==='/hautnah/'||route==='/en/unplugged/')assert.equal(await footer.getAttribute('id'),'toolya-folgen');
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'magazine footer fits viewport '+route);
+   }
+  }
   assert.deepEqual(homeErrors,[],'both homepage settings have no runtime errors');
   console.log('Design foundation: 7 routes × 3 widths; bilingual integrated mascot settings, both consent initialization orders; both characters passed. Production application/analytics requests blocked.');
  }finally{await browser?.close();await new Promise(r=>server.close(r));}
