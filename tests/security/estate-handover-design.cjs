@@ -10,6 +10,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    '/assets/toolya/headers/toolya_wishlist_'+c+'_welcome_400.webp',
    ...['welcome','error','tip','success'].map(p=>'/assets/toolya/originals/toolya_wishlist_'+c+'_'+p+'_1024.png')
  ]),
+  '/shared/toolya/footer-icons.svg',
   '/shared/toolya/i18n/estate-choice.css',
   '/shared/toolya/i18n/locale.mjs',
   '/shared/toolya/i18n/estate-entry.mjs',
