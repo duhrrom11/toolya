@@ -43,6 +43,7 @@ test('language selection works in an isolated document without changing mascot p
    assert.equal(heading.lang,'en');
    assert.equal(document.documentElement.lang,'en','document language follows the primary interface, not release readiness');
    assert.equal(document.querySelector('.ty-tool-language-notice').hidden,false);
+   assert.equal(document.querySelector('.ty-tool-language-notice').textContent,'Read the English guide');
    const de=document.querySelector('[data-tool-locale="de"]');
    de.click();
    assert.equal(heading.textContent,'🌿Pflanzenpflege-App mit Gießplan');

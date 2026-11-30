@@ -1,6 +1,6 @@
 /* Opt-in language presentation for existing authenticated tools.
    Stays strictly outside business logic, data, auth gates and maskot state.
-   Incomplete translation is explicitly disclosed; account and tool workflows still need end-to-end verification. */
+   Account and tool workflows still need end-to-end verification. */
 import {normalizeLocale,readAppLocale,persistAppLocale} from './locale.mjs';
 import {createToolyaI18nextAdapter} from './i18next-runtime-adapter.mjs';
 import {initializeToolyaI18next} from './i18next-singleton.mjs';
@@ -174,7 +174,7 @@ function mountToolLanguage(){
  guide.href=settings.guide;
  guide.lang='en';
  guide.textContent='Read the English guide';
- notice.append('The English interface is still being completed. Some features and account workflows may appear in German. ',guide);
+ notice.append(guide);
  function syncHeader(lang){
    const hero=document.querySelector('.ty-tool-hero');
    const titleContainer=hero?.querySelector('.ty-tool-hero-copy') || header?.querySelector('.b3-tool-title');

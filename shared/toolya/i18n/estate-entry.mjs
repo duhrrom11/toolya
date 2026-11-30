@@ -25,12 +25,10 @@ function mount(){
  const print=location.pathname.endsWith('/print-key.html');
  const originalTitle=document.title;
  let lang=saved();
- let nav=null,notice=null;
+ let nav=null;
  const header=document.querySelector('body > header');
  if(!print&&header){
   nav=document.createElement('nav');nav.className='ty-estate-locale';nav.setAttribute('aria-label','Language / Sprache');
-  notice=document.createElement('p');notice.className='ty-estate-locale-notice';notice.setAttribute('role','status');notice.lang='en';
-  notice.textContent='English translation is being completed; some security and account messages remain in German.';
   for(const target of ['de','en']){
    const b=document.createElement('button');b.type='button';b.textContent=target.toUpperCase();b.lang=target;b.dataset.estateLocale=target;
    b.addEventListener('click',()=>apply(target,true));nav.append(b);
@@ -39,7 +37,6 @@ function mount(){
    const hero=document.querySelector('.ty-tool-hero');
    const host=hero?.querySelector('.ty-tool-hero-copy')||header;
    host.append(nav);
-   header.after(notice);
   }
   mountLanguageControls();
   document.addEventListener('toolya:tool-hero-ready',()=>{
@@ -63,7 +60,6 @@ function mount(){
    const label=target==='de'?(lang==='en'?'Switch to German':'Deutsch auswählen'):(lang==='en'?'English selected':'Englisch auswählen');
    b.lang=lang;b.setAttribute('aria-label',label);b.setAttribute('title',label);
   }
-  if(notice)notice.hidden=lang!=='en';
   document.dispatchEvent(new Event('toolya:estate-locale-change'));
  }
  observeEstateStatuses(()=>lang);
