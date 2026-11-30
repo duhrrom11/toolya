@@ -1,0 +1,30 @@
+# Dashboard calendar delivery — release runbook (inactive)
+ 
+Status: branch-only preparation. No secrets, scheduled jobs, migrations or functions are activated by this document.
+
+## Configuration
+Set the following **server-side Edge Function secrets** in an authorized target environment only after release approval:
+- DASHBOARD_VAPID_PUBLIC_KEY: base64url uncompressed P-256 public key.
+- DASHBOARD_VAPID_PRIVATE_KEY: corresponding private key, never exposed to clients.
+- DASHBOARD_VAPID_SUBJECT: monitored mailto: contact or HTTPS URL.
+- DASHBOARD_PUSH_JOB_SECRET: random secret of at least 32 characters (recommend 32 random bytes encoded as hex).
+Use a distinct key pair and job secret for staging and production. Keep VAPID keys stable across deployments; rotation requires a subscription migration/re-subscription plan. Do not log secrets or the calendar feed query string. The public key is returned only by the authenticated push-key action.
+
+## Inactive scheduler specification
+- Target: POST https://<approved-project-ref>.supabase.co/functions/v1/dashboard-push-dispatch
+- Authorization: Bearer <DASHBOARD_PUSH_JOB_SECRET> (stored in a server-side vault).
+- Body: empty JSON object.
+- Proposed cadence: once per minute, after measuring staging end-to-end throughput and duration. No cron job is created by this runbook.
+- Do not use the service-role key as the scheduler bearer. Keep the existing function-level secret check.
+- Treat non-2xx as a failed run. Monitor sent, failed, retry, queued and claimed aggregate counters; never log endpoints, event titles, raw feed tokens or owner IDs.
+- The worker discovers 10 subscriptions and claims 12 jobs per invocation, sending at most 3 concurrently. At one invocation/minute, the nominal ceiling is 600 subscriptions scanned/hour and 720 claimed jobs/hour; these are arithmetic upper bounds, not measured provider throughput. A full scan must finish comfortably inside the 24-hour due window. Increase capacity only after staging measurements and a review of database and Edge limits.
+- A 429 is retried with bounded backoff; unknown provider outcomes and expired leases terminate rather than risk a second send.
+
+## Approval checklist
+1. Confirm all CI checks for the exact release commit, including real PostgreSQL parallel claims, retention and DE/EN responsive browser tests.
+2. In isolated staging, apply migrations in timestamp order and verify RLS, RPC execute grants, and the actual dashboard_reminders schema and service-role access. Confirm the Edge bundle can import shared projection modules outside the functions directory.
+3. Configure staging-only secrets and test a consenting staging account/device; verify ICS rotation/revocation in real calendar clients and push consent revocation, completion and account switching.
+4. Measure full dispatch duration, provider acceptance, backlog age, errors, 429 backoff, scan coverage and cleanup; set alerts for oldest pending job, stalled cursor and failed runs. Database claim throughput alone is not delivery throughput.
+5. Confirm access/log retention and privacy notices, especially that imported calendar copies cannot be recalled.
+6. Only after explicit release approval: apply production migrations, deploy functions and web assets, then configure production secrets and activate the scheduler last.
+7. Rollback: disable scheduler first, disable push registration/dispatch if necessary, retain queue/ledger and consent rows for deduplication; do not drop tables or revert migrations destructively. Revoke exposed feed tokens and rotate leaked secrets as needed.
