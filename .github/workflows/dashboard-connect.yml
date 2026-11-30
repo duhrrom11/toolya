@@ -68,5 +68,5 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno check supabase/functions/dashboard-calendar/index.ts supabase/functions/dashboard-push-dispatch/index.ts
+      - run: deno check --config supabase/functions/dashboard-delivery-deno.json supabase/functions/dashboard-calendar/index.ts supabase/functions/dashboard-push-dispatch/index.ts
       - run: node --check dashboard/modules/calendar-delivery.mjs && node --check sw.js
