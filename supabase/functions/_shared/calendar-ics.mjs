@@ -17,7 +17,10 @@ export function serializeCalendar(events,{stamp=new Date(),name='Toolya'}={}){
   if(typeof event.id!=='string'||!event.id||event.id.length>255||/[\r\n\x00-\x1f]/.test(event.id)||seen.has(event.id)||!validDay(event.date)||typeof event.title!=='string'||!event.title.trim())continue;
   const timed=typeof event.due==='string'&&Number.isFinite(Date.parse(event.due))&&/(Z|[+-]\d{2}:\d{2})$/i.test(event.due);
   seen.add(event.id);
-  lines.push('BEGIN:VEVENT','UID:'+escapeText(event.id)+'@toolya.app','DTSTAMP:'+utc(stamp),timed?'DTSTART:'+utc(event.due):'DTSTART;VALUE=DATE:'+event.date.replace(/-/g,''),'SUMMARY:'+escapeText(event.title),'DESCRIPTION:'+escapeText(event.source||'Toolya'),'END:VEVENT');
+  lines.push('BEGIN:VEVENT','UID:'+escapeText(event.id)+'@toolya.app','DTSTAMP:'+utc(stamp),timed?'DTSTART:'+utc(event.due):'DTSTART;VALUE=DATE:'+event.date.replace(/-/g,''),'SUMMARY:'+escapeText(event.title),'DESCRIPTION:'+escapeText(event.source||'Toolya'),'CLASS:PRIVATE');
+  if(!timed&&event.repeatYearly===true)lines.push(event.date.endsWith('-02-29')?'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1':'RRULE:FREQ=YEARLY');
+  else if(!timed&&Number.isSafeInteger(event.repeatDays)&&event.repeatDays>=1&&event.repeatDays<=3650&&!event.done)lines.push('RRULE:FREQ=DAILY;INTERVAL='+event.repeatDays);
+  lines.push('END:VEVENT');
  }
  lines.push('END:VCALENDAR');return lines.map(foldLine).join('\r\n')+'\r\n';
 }
