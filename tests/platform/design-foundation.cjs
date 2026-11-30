@@ -80,10 +80,16 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
      assert.equal(await guides.first().evaluate(link=>document.activeElement===link&&getComputedStyle(link).outlineStyle!=='none'),true,'guide links show keyboard focus');
      assert.equal(await page.locator('.ty-adventure-steps li').count(),3);
      const answers=page.locator('.ty-home-answers');
-     assert.equal(await answers.locator('dt').count(),5);
-     assert.equal(await answers.locator('dd').count(),5);
-     for(const answer of await answers.locator('dl>div').all()){assert(await answer.isVisible());assert((await answer.locator('dd a[href]').count())>=1,'each answer has a relevant internal link');}
-     assert(await answers.evaluate(e=>e.getBoundingClientRect().right<=innerWidth+1),'answers fit viewport');
+     const questions=answers.locator('.ty-question-cloud li a');
+     assert.equal(await questions.count(),24);
+     const questionData=await questions.evaluateAll(links=>links.map(a=>{const r=a.getBoundingClientRect();return {text:a.textContent.trim(),href:a.getAttribute('href').split('#')[0],tool:a.parentElement.dataset.questionTool,left:r.left,right:r.right,height:r.height};}));
+     assert.equal(new Set(questionData.map(q=>q.text)).size,24,'unique natural questions');
+     assert.deepEqual([...new Set(questionData.map(q=>q.href))].sort(),[...expected].sort(),'only the twelve verified public guide routes');
+     assert(expected.every(href=>questionData.filter(q=>q.href===href).length===2),'two questions per tool');
+     assert(questionData.every(q=>q.left>=0&&q.right<=width+1&&q.height>=44&&q.text.endsWith('?')),'cloud questions fit and have accessible touch targets');
+     assert(questionData.every((q,i)=>!i||q.tool!==questionData[i-1].tool),'mixed question order');
+     await questions.first().focus();
+     assert(await questions.first().evaluate(a=>document.activeElement===a&&getComputedStyle(a).outlineStyle!=='none'),'visible keyboard focus');
      assert.equal(await page.locator('.ty-adventure-recommend').count(),0);
      const feature=page.locator('.ty-adventure-panels .ty-inside-feature');
      assert.equal(await feature.locator('h2').textContent(),'Toolya Inside');

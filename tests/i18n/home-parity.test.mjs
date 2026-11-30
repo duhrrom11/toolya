@@ -12,6 +12,13 @@ test('English home preserves German tool IDs and existing English guide routes',
  const guides=[...en.querySelectorAll('#toolsGrid .ty-card-guide,.b3-dashboard-teaser .ty-dashboard-guide')];
  for(const d of [de,en])for(const card of d.querySelectorAll('#toolsGrid .tool-card')){assert.equal(card.querySelectorAll('.ty-card-guide').length,1);assert.equal(card.querySelector('.ty-tool-link .ty-card-guide'),null);}
  assert.equal(guides.length,13);
+ for(const d of [de,en]){
+  const cloud=[...d.querySelectorAll('.ty-question-cloud a')];
+  assert.equal(cloud.length,24);
+  const routes=[...d.querySelectorAll('#toolsGrid .ty-card-guide')].map(a=>a.getAttribute('href'));
+  for(const route of routes)assert.equal(cloud.filter(a=>a.getAttribute('href').split('#')[0]===route).length,2,route);
+  for(const a of cloud){const [url,fragment]=a.getAttribute('href').split('#');const target=new URL('../..'+url+'index.html',import.meta.url);assert.ok(existsSync(target),url);if(fragment)assert.ok(parseHTML(readFileSync(target,'utf8')).document.getElementById(fragment),url+'#'+fragment);}
+ }
  assert.ok(!existsSync(new URL('../../mascots.html',import.meta.url)));
  assert.ok(!existsSync(new URL('../../en/mascots.html',import.meta.url)));
  for(const a of guides){const url=a.getAttribute('href');assert.ok(url.startsWith('/en/'));assert.ok(existsSync(new URL('../..'+url+(url.endsWith('/')?'index.html':''),import.meta.url)),url);}
