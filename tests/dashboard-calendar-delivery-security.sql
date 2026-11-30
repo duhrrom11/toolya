@@ -7,11 +7,15 @@ create table auth.users(id uuid primary key);
 insert into auth.users values ('11111111-1111-4111-8111-111111111111'),('22222222-2222-4222-8222-222222222222');
 \ir ../supabase/migrations/20261130180000_dashboard_calendar_delivery.sql
 \ir ../supabase/migrations/20261130190000_dashboard_calendar_source_consent.sql
+create table public.dashboard_reminders(id uuid primary key,user_id uuid not null,due_at timestamptz not null,completed boolean not null default false,deleted_at timestamptz);
+grant select on public.dashboard_reminders to service_role;
+\ir ../supabase/migrations/20261130200000_dashboard_push_queue.sql
+\ir ../supabase/migrations/20261130201000_dashboard_push_discovery.sql
 begin;
 do $$
 declare t text; r text;
 begin
- foreach t in array array['dashboard_calendar_feeds','dashboard_push_subscriptions','dashboard_push_deliveries'] loop
+ foreach t in array array['dashboard_calendar_feeds','dashboard_push_subscriptions','dashboard_push_deliveries','dashboard_push_queue','dashboard_push_scan_state'] loop
   if not (select relrowsecurity from pg_class where oid=('public.'||t)::regclass) then raise exception 'missing RLS %',t;end if;
   foreach r in array array['anon','authenticated'] loop
    if has_table_privilege(r,'public.'||t,'SELECT,INSERT,UPDATE,DELETE') then raise exception 'unexpected access % %',r,t;end if;
@@ -48,6 +52,29 @@ do $$begin
  raise exception 'duplicate accepted';
  exception when unique_violation then null;end;
 end$$;
+
+reset role;
+do $$begin
+ if has_function_privilege('authenticated','public.dashboard_push_claim(integer)','EXECUTE') or has_function_privilege('anon','public.dashboard_push_enqueue_own(uuid)','EXECUTE') then raise exception 'queue RPC exposed';end if;
+end$$;
+insert into public.dashboard_reminders(id,user_id,due_at)
+select gen_random_uuid(),'11111111-1111-4111-8111-111111111111',now()-interval '1 minute' from generate_series(1,250);
+insert into public.dashboard_reminders(id,user_id,due_at) values(gen_random_uuid(),'22222222-2222-4222-8222-222222222222',now()-interval '1 minute');
+set local role service_role;
+do $$declare n integer; j public.dashboard_push_queue; begin
+ if public.dashboard_push_enqueue_own('33333333-3333-4333-8333-333333333333')<>200 then raise exception 'first batch wrong';end if;
+ if public.dashboard_push_enqueue_own('33333333-3333-4333-8333-333333333333')<>50 then raise exception 'second batch wrong';end if;
+ if public.dashboard_push_enqueue_own('33333333-3333-4333-8333-333333333333')<>0 then raise exception 'duplicate enqueue';end if;
+ select count(*) into n from public.dashboard_push_claim(100);if n<>50 then raise exception 'claim limit wrong';end if;
+ select count(*) into n from public.dashboard_push_claim(50);if n<>50 then raise exception 'second claim wrong';end if;
+ select * into j from public.dashboard_push_queue where state='leased' limit 1;
+ if public.dashboard_push_finish(j.id,gen_random_uuid(),'sent') then raise exception 'foreign lease accepted';end if;
+ if not public.dashboard_push_finish(j.id,j.lease_token,'retry') then raise exception 'retry failed';end if;
+ if not exists(select from public.dashboard_push_queue where id=j.id and state='pending' and available_at>now()) then raise exception 'retry delay missing';end if;
+ if public.dashboard_push_enqueue_connected('33333333-3333-4333-8333-333333333333','22222222-2222-4222-8222-222222222222',array['wishes'],'[]')<>0 then raise exception 'wrong owner accepted';end if;
+ if not public.dashboard_push_advance_cursor(null,'33333333-3333-4333-8333-333333333333') or public.dashboard_push_advance_cursor(null,null) then raise exception 'cursor CAS wrong';end if;
+end$$;
+
 delete from public.dashboard_push_subscriptions where id='33333333-3333-4333-8333-333333333333';
 do $$begin if exists(select from public.dashboard_push_deliveries) then raise exception 'delivery rows not removed';end if;end$$;
 rollback;
