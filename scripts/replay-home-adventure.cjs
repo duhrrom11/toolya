@@ -142,8 +142,27 @@ const root=path.resolve(process.argv[2]||'');
 assert.ok(process.argv[2]&&root!==process.cwd(),'isolated snapshot required');
 function apply(source,ops,reverse=false){
  const lines=source.split('\n');
- for(const op of [...ops].reverse()){
-  let start=reverse?op.target:op.start;
+ // Resolve all anchors before mutating the snapshot; empty hunks inherit the
+ // displacement of the nearest following exact anchor (or preceding anchor).
+ const positions=ops.map(op=>{
+  const start=reverse?op.target:op.start;
+  const before=reverse?op.after:op.before;
+  if(!before.length)return null;
+  if(before.every((line,i)=>lines[start+i]===line))return start;
+  const matches=[];
+  for(let i=0;i<=lines.length-before.length;i++)if(before.every((line,j)=>lines[i+j]===line))matches.push(i);
+  assert.equal(matches.length,1,'missing or ambiguous redesign source at '+start);
+  return matches[0];
+ });
+ for(let i=0;i<ops.length;i++)if(positions[i]===null){
+  const start=reverse?ops[i].target:ops[i].start;
+  let anchor=ops.findIndex((op,j)=>j>i&&(reverse?op.after:op.before).length);
+  if(anchor<0)for(let j=i-1;j>=0;j--)if((reverse?ops[j].after:ops[j].before).length){anchor=j;break;}
+  positions[i]=anchor<0?start:start+positions[anchor]-(reverse?ops[anchor].target:ops[anchor].start);
+ }
+ for(let index=ops.length-1;index>=0;index--){
+  const op=ops[index];
+  let start=positions[index];
   const before=reverse?op.after:op.before,after=reverse?op.before:op.after;
   // Allow unrelated inserted lines only when the exact historical block is unique.
   if(before.length && !before.every((line,i)=>lines[start+i]===line)){
