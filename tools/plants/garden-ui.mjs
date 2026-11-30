@@ -17,8 +17,6 @@ function build({type}={}){
  if(activeDialog)activeDialog.close();
  searchRoot?.replaceChildren();
  root.replaceChildren();
- const heading=el('h2',tr('Zimmerpflanzen-Assistent','Indoor plant care assistant'),'plants-section-title');
- heading.id='plants-assistant-title';root.append(heading);
 
  function group(de,eng,kind){
   const section=el('section','','plants-group');

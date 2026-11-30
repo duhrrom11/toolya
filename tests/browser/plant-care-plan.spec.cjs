@@ -90,6 +90,20 @@ test('automatic plant care saves a plan and reschedules after watering and feedi
  await expect(card.getByRole('button',{name:'Growth comparison',exact:true})).toHaveCount(0);
  await expect(card.getByTitle('Gallery',{exact:true})).toBeVisible();
  await expect(card.getByRole('button',{name:'Feed',exact:true})).toBeVisible();
+ await expect(page.locator('#b3-recommendations, #plants-assistant-title')).toHaveCount(0);
+ const article=card.getByRole('article',{name:'Balkontomate'});
+ await expect(article.getByRole('heading',{name:'Care plan'})).toBeVisible();
+ for(const width of [320,1440]){
+  await page.setViewportSize({width,height:860});
+  expect(await article.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  const notes=article.locator('.b3-plant-card-notes');
+  const plan=article.locator('.b3-plant-card-plan');
+  const [notesBox,planBox]=await Promise.all([notes.boundingBox(),plan.boundingBox()]);
+  if(width===320)expect(notesBox.y).toBeGreaterThan(planBox.y);
+  else expect(notesBox.x).toBeGreaterThan(planBox.x);
+ }
+ await article.getByRole('button',{name:'Open gallery',exact:true}).click();
+ await expect(page.locator('#galleryModal')).toBeVisible();
 });
 
 test('houseplant search fills the species and an unknown plant can use a custom plan',async({page})=>{

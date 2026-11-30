@@ -30,8 +30,8 @@
 <script src="../../shared/toolya/auth-page-gate.js"></script>
 <script src="../../shared/toolya/cloud-page-status.js"></script>
     <link rel="stylesheet" href="../../assets/helferlein-b3.css">
-    <link rel="stylesheet" href="../../assets/helferlein-b3-pflanzen.css?v=plant-card-actions">
-    <script defer src="../../assets/helferlein-b3.js?v=plant-setup"></script>
+    <link rel="stylesheet" href="../../assets/helferlein-b3-pflanzen.css?v=plant-card-layout">
+    <script defer src="../../assets/helferlein-b3.js?v=plant-card-layout"></script>
     <link rel="stylesheet" href="../../assets/helferlein-accessibility.css?v=20261112-3">
     <script src="../../assets/helferlein-accessibility.js?v=20261112-3" defer></script>
 <script defer src="../../assets/helferlein-dialogs.js"></script>
@@ -296,18 +296,13 @@
                     <option value="" data-tool-en="All locations / rooms">Alle Standorte / Räume</option>
                 </select></label>
             </div>
-            <div id="plantsList" class="space-y-3">
+            <div id="plantsList">
                 <p class="text-sm text-gray-400 text-center py-4">Keine Pflanzen erfasst.</p>
             </div>
         </div>
 
-        <section class="bg-white p-6 rounded-2xl shadow-sm border" data-b3-panel="recommendations" data-b3-size="m" id="b3-recommendations">
-            <h4 class="font-bold" data-tool-en="How to use your care plan">So nutzt du deinen Pflegeplan</h4>
-            <p data-tool-en="Check the soil before watering. If it is still moist, wait. Change the growth stage in the plant settings when it changes.">Prüfe die Erde vor dem Gießen. Ist sie noch feucht, warte. Passe die Wachstumsphase unter „Bearbeiten“ an, wenn sie sich ändert.</p>
-        </section>
-
-        <section id="garden-v2" data-indoor-care aria-labelledby="plants-assistant-title"></section>
-        <script type="module" src="./garden-ui.mjs?v=plant-card-actions"></script>
+        <div id="garden-v2" data-indoor-care></div>
+        <script type="module" src="./garden-ui.mjs?v=plant-card-layout"></script>
 
     </main>
 
@@ -1605,37 +1600,45 @@
                         p.diary.filter(d => d && typeof d === 'object').map(d => `<div class="text-[10px] text-gray-600"><span class="font-semibold">${escapeHtml(displayLegacyDate(d.date))}:</span> ${escapeHtml(d.text)}</div>`).join('') + `</div>` : '';
 
                     return `
-                        <div class="b3-plant-card p-4 bg-gray-50 border rounded-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
-                            <div class="b3-plant-card-identity flex items-center space-x-3">
-                                ${typeof p.photo === 'string' && /^data:image\/(?:jpeg|png|webp);base64,/.test(p.photo) ? `<img src="${escapeHtml(p.photo)}" alt="${window.__toolyaUILocale === 'en' ? 'Photo of plant' : 'Foto der Pflanze'} ${escapeHtml(p.name)}" class="w-12 h-12 object-cover rounded-xl border shadow-sm cursor-pointer" onclick="openGalleryModal(${p.id})">` : `<div onclick="openGalleryModal(${p.id})" class="w-12 h-12 bg-lime-100 text-lime-700 rounded-xl flex items-center justify-center font-bold text-xs cursor-pointer">📸</div>`}
-                                <div>
-                                    <div class="flex items-center space-x-2 flex-wrap gap-1">
-                                        <span class="text-xs font-bold text-gray-800">${escapeHtml(p.name)}</span>
-                                        ${p.species ? `<span class="text-xs text-lime-700 font-semibold">(${escapeHtml(p.species)})</span>` : ''}
-                                        ${badge}
-                                        ${propBadge}
-                                        ${harvestBadge}
-                                    </div>
-                                    <p class="text-xs text-gray-500 mt-1">
-                                        ${p.location ? '📍 ' + escapeHtml(p.location) + ' | ' : ''}
-                                        ${p.carePlan ? escapeHtml(careSummary(p.carePlan)) : `${window.__toolyaUILocale === 'en' ? 'Water every' : 'Gießen: alle'} ${escapeHtml(p.interval)}${window.__toolyaUILocale === 'en' ? 'd' : 'T'} (~${waterMlForPlant(p)} ml)`}${connectWateringDue?.(p) && p.connectDue ? ' · 📅 Toolya Connect: ' + escapeHtml(displayLegacyDate(p.connectDue)) : ''}
-                                    </p>
-                                    ${renderCatalogueNote(p)}
-                                    ${p.note ? `<p class="text-[11px] text-gray-400 mt-0.5">${escapeHtml(p.note)}</p>` : ''}
-                                    ${diaryHtml}
+                        <article class="b3-plant-card" aria-labelledby="plant-card-title-${p.id}">
+                            <header class="b3-plant-card-identity">
+                                <button type="button" class="b3-plant-card-photo" onclick="openGalleryModal(${p.id})" aria-label="${careText('Galerie öffnen','Open gallery')}">
+                                    ${typeof p.photo === 'string' && /^data:image\/(?:jpeg|png|webp);base64,/.test(p.photo) ? `<img src="${escapeHtml(p.photo)}" alt="${window.__toolyaUILocale === 'en' ? 'Photo of plant' : 'Foto der Pflanze'} ${escapeHtml(p.name)}">` : '<span aria-hidden="true">🪴</span>'}
+                                </button>
+                                <div class="b3-plant-card-name">
+                                    <h4 id="plant-card-title-${p.id}">${escapeHtml(p.name)}</h4>
+                                    ${p.species ? `<p class="b3-plant-card-species">${escapeHtml(p.species)}</p>` : ''}
+                                    ${p.location ? `<p class="b3-plant-card-location">📍 ${escapeHtml(p.location)}</p>` : ''}
+                                    <div class="b3-plant-card-badges">${badge}${propBadge}${harvestBadge}</div>
                                 </div>
+                            </header>
+                            <div class="b3-plant-card-content">
+                                <section class="b3-plant-card-plan">
+                                    <h5>${careText('Pflegeplan','Care plan')}</h5>
+                                    <p>${p.carePlan ? escapeHtml(careSummary(p.carePlan)) : `${window.__toolyaUILocale === 'en' ? 'Water every' : 'Gießen: alle'} ${escapeHtml(p.interval)}${window.__toolyaUILocale === 'en' ? 'd' : 'T'} (~${waterMlForPlant(p)} ml)`}</p>
+                                    ${connectWateringDue?.(p) && p.connectDue ? `<p class="b3-plant-card-location">📅 Toolya Connect: ${escapeHtml(displayLegacyDate(p.connectDue))}</p>` : ''}
+                                    ${renderCatalogueNote(p)}
+                                </section>
+                                ${p.note || diaryHtml ? `<section class="b3-plant-card-notes">
+                                    ${p.note ? `<h5>${careText('Notiz','Note')}</h5><p class="b3-plant-card-note">${escapeHtml(p.note)}</p>` : ''}
+                                    ${diaryHtml}
+                                </section>` : ''}
                             </div>
-                            <div class="b3-plant-card-actions flex items-center gap-2 self-end md:self-center flex-wrap">
+                            <footer class="b3-plant-card-actions">
+                              <div class="b3-plant-card-primary">
                                 <button onclick="waterPlant(${p.id})" class="b3-action px-3 py-1.5 bg-lime-600 hover:bg-lime-700 text-white rounded-xl text-xs font-semibold">${window.__toolyaUILocale === 'en' ? '💧 Water' : '💧 Gießen'}</button>
                                 ${p.carePlan ? `<button type="button" onclick="fertilizePlant(${p.id})" class="b3-action b3-plant-feed"><span aria-hidden="true">🌱</span> ${careText('Düngen','Feed')}</button>` : ''}
+                              </div>
+                              <div class="b3-plant-card-tools">
                                 <button type="button" data-plant-care-action="doctor" data-plant-id="${p.id}" class="b3-action b3-outline" aria-label="${careText('Pflanzendoktor','Plant doctor')}" title="${careText('Pflanzendoktor','Plant doctor')}"><span aria-hidden="true">🩺</span></button>
                                 <button onclick="openGalleryModal(${p.id})" class="b3-action b3-outline px-2.5 py-1.5 bg-sky-50 text-sky-700 hover:bg-sky-100 rounded-xl text-xs font-semibold" title="${window.__toolyaUILocale === 'en' ? 'Gallery' : 'Galerie'}">📸</button>
                                 <button onclick="openDiaryModal(${p.id})" class="b3-action b3-outline px-2.5 py-1.5 bg-amber-50 text-amber-700 hover:bg-amber-100 rounded-xl text-xs font-semibold" title="${window.__toolyaUILocale === 'en' ? 'Diary' : 'Tagebuch'}">📖</button>
                                 <button onclick="showQrCodeForPlant(${p.id})" class="b3-action b3-outline px-2.5 py-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-xl text-xs font-semibold" title="QR-Code">📱</button>
                                 <button onclick="openEditModal(${p.id})" class="b3-action b3-outline px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold" title="${window.__toolyaUILocale === 'en' ? 'Edit' : 'Bearbeiten'}">✏️</button>
                                 <button aria-label="${window.__toolyaUILocale === 'en' ? 'Delete plant' : 'Pflanze löschen'}" onclick="deletePlant(${p.id})" class="px-2.5 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-xl text-xs font-semibold">✕</button>
-                            </div>
-                        </div>
+                              </div>
+                            </footer>
+                        </article>
                     `;
                 }).join('');
             }
