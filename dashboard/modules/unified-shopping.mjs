@@ -20,7 +20,7 @@ export function projectDashboardShopping(rows,userId) {
 }
 export function createUnifiedShopping(client) {
   if(!client?.auth?.getUser || !client.from)throw TypeError('Supabase nicht verfügbar.');
-  const wg=createWgConnect(client);
+  const wg=createWgConnect(client,{calendar:true});
   const gift=createGiftTasksConnect(client);
   const dueSources=['loans','car','pet'].map(id=>{
     let adapter=null;
