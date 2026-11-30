@@ -235,7 +235,8 @@ function renderItems() {
   const tasks=activeItems('tasks');
   const reminders=activeItems('reminders').filter(x=>typeof x.due==='string'&&!Number.isNaN(Date.parse(x.due))).sort((a,b)=>a.due.localeCompare(b.due));
   const waterTasks=upcomingWateringTasks();
-  const extraTasks=status==='cloud'&&connectedOwner===cloud.userId?connectedTasks:[];
+  const calendarTasks=status==='cloud'&&connectedOwner===cloud.userId?connectedTasks:[];
+  const extraTasks=calendarTasks.filter(t=>!t.done);
   $('task-count').textContent=tasks.filter(t=>!t.done).length+waterTasks.length+extraTasks.length;
   $('reminder-count').textContent=reminders.filter(r=>!r.done).length;
   const taskHost=$('tasks');taskHost.replaceChildren();
@@ -302,7 +303,7 @@ function renderItems() {
   renderCalendar([
     ...reminders.map(r=>({id:'own:'+r.id,date:calendarDate(new Date(r.due)),due:r.due,title:r.text,source:'Toolya',done:r.done,action:()=>mutation('reminders','toggle',r,!r.done),remove:()=>mutation('reminders','delete',r)})),
     ...waterTasks.map(t=>({id:'plant:'+t.id,date:t.due,title:t.name,source:'Pflanzenpflege',done:!!t.done,url:'../tools/plants/',action:t.done?null:()=>completeWatering(t)})),
-    ...extraTasks.filter(t=>t.due&&/^\d{4}-\d{2}-\d{2}$/.test(t.due)).map(t=>({id:t.id,date:t.due,title:formatDueTaskDisplay(t,dashboardLocale()),source:tx(t.origin),done:t.done,url:t.url,action:t.readonly?null:()=>changeConnected(t,!t.done)}))
+    ...calendarTasks.filter(t=>t.due&&/^\d{4}-\d{2}-\d{2}$/.test(t.due)).map(t=>({id:t.id,date:t.due,title:formatDueTaskDisplay(t,dashboardLocale()),source:tx(t.origin),done:t.done,url:t.url,action:t.readonly?null:()=>changeConnected(t,!t.done)}))
   ]);
 }
 // Watering tasks are projections of the authoritative plants snapshot, not duplicate todos.
