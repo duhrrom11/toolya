@@ -1217,7 +1217,7 @@ const toolHelpBodyCopy=Object.freeze({
   'Schritt-für-Schritt-Anleitung zum WG-Organisator':'Step-by-step roommate organizer guide'
  },
  plants:{
-  'Wähle deine Nutzpflanze aus der Suche. Gib Licht, Standort, Topfgröße und Wachstumsphase an. Toolya erstellt daraus den Pflegeplan. Trage Gießen und Düngen auf der Pflanzenkarte ein.':'Choose your crop in the search. Enter the light, location, pot size and growth stage. Toolya creates a care plan. Log watering and feeding on the plant card.',
+  'Wähle deine Zimmerpflanze aus der Suche. Gib Licht, Standort, Topfgröße und Wachstumsphase an. Toolya erstellt daraus den Pflegeplan. Trage Gießen und Düngen auf der Pflanzenkarte ein.':'Choose your houseplant in the search. Enter the light, location, pot size and growth stage. Toolya creates a care plan. Log watering and feeding on the plant card.',
   'Nutze den Button „📄 PDF“, um jederzeit einen kompakten Report aller erfassten Pflanzen und Daten als Dokument zu generieren.':'Use “📄 PDF” to generate a compact report of your recorded plants and data at any time.',
   'Schritt-für-Schritt-Anleitung zur Pflanzenpflege':'Step-by-step plant care guide'
  }
@@ -1273,7 +1273,7 @@ const toolParagraphCopy=Object.freeze({
     "Neue WG-Daten werden geschützt in deinem angemeldeten Konto gespeichert. Zugriff hat zunächst nur der Ersteller; gemeinsames Bearbeiten erfordert eine spätere Mitgliederfreigabe.": "New household data is stored securely in your signed-in account. Initially only the creator has access; sharing edits requires granting members access."
   },
   "plants": {
-    "Gieß- und Düngeplan für Gemüse, Kräuter und andere Nutzpflanzen": "Watering and feeding schedules for vegetables, herbs and other crops",
+    "Gieß-, Pflege- und Düngeplan für Zimmerpflanzen und Kräuter auf der Fensterbank": "Watering, care and feeding plans for houseplants and windowsill herbs",
     "Keine Pflanzen erfasst.": "No plants recorded.",
     "Verwalte dein Schuppen-Inventar. Nutze den Nachbestell-Button, um Artikel direkt über deine Partner-ID bei Amazon zu ordern:": "Manage your shed inventory. Use the reorder button to find items on Amazon through your affiliate link:"
   },
@@ -1668,18 +1668,18 @@ const toolAccessibilityCopy=Object.freeze({
   "plants": [
     [
       "aria-label",
-      "Name (z.B. Tomate Harzfeuer)",
-      "Plant name (e.g. Harzfeuer tomato)"
+      "Name (z. B. meine Monstera)",
+      "Plant name (e.g. my monstera)"
     ],
     [
       "aria-label",
-      "Art / Sorte (z.B. Tomate)",
-      "Species / variety (e.g. tomato)"
+      "Art / Sorte (z. B. Monstera)",
+      "Species / variety (e.g. monstera)"
     ],
     [
       "aria-label",
-      "Standort (z.B. Gewächshaus)",
-      "Location (e.g. greenhouse)"
+      "Standort (z. B. Wohnzimmer)",
+      "Location (e.g. living room)"
     ],
     [
       "aria-label",

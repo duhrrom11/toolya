@@ -1479,7 +1479,7 @@ test('source-owned accessibility labels reverse DE/EN without altering form data
  const cases=[
   ['moving','aria-label','Inventar nach Kennzeichnung filtern','Filter inventory by label'],
   ['housemates','aria-label','Diagramm: WG-Ausgaben nach Kategorie','Chart: household expenses by category'],
-  ['plants','aria-label','Name (z.B. Tomate Harzfeuer)','Plant name (e.g. Harzfeuer tomato)'],
+  ['plants','aria-label','Name (z. B. meine Monstera)','Plant name (e.g. my monstera)'],
   ['baking','aria-label','Zutaten des Rezepts','Recipe ingredients']
  ];
  for(const [tool,attribute,de,en] of cases){
@@ -1525,7 +1525,7 @@ test('plant water amount refreshes in selected language without mutating the pot
  const attrs={waterMlHint:{textContent:''}};
  const input={species:'Tomate',potSize:'18',light:'half',setting:'indoors',size:'medium'};
  const ctx={document:{getElementById:id=>attrs[id]},window:{__toolyaUILocale:'en'},
-  careModule:Promise.resolve({calculateCarePlan}),careForm:()=>input};
+  careModule:Promise.resolve({calculateCarePlan,resolveCarePlant:()=>null}),careForm:()=>input};
  createContext(ctx);runInContext(html.slice(html.indexOf('        const careText'),html.indexOf('        const careForm'))+
   html.slice(html.indexOf('        function waterAmountLabel'),html.indexOf("        for (const id of ['plantSpecies'")),ctx);
  await runInContext('calculateWaterAmount()',ctx);

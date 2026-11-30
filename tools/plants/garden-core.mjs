@@ -1,3 +1,5 @@
+import {indoorProfiles} from './indoor-profiles.mjs?v=1';
+
 // Pure, network-free gardening calculations. Approximate temperate-climate guidance.
 export const profiles = [
   ['Tomate','Tomato','Solanum lycopersicum','sun',50,3,5,7,10,'Solanaceae'],
@@ -88,7 +90,7 @@ const careTraits=new Map([
  ['Pisum sativum',['even','low']],['Phaseolus vulgaris',['even','low']]
 ]);
 export function individualCare({scientific,soil='unknown',phase='unknown',recentFeed=false,nutrients='unknown',outdoor=false,rain,temperature,maximum,container=false}={}){
- const traits=careTraits.get(scientific);
+ const traits=traitsFor(resolveCarePlant(scientific));
  const warnings=careWarnings({outdoor,rain,temperature,maximum,soil,container});
  let water=soil==='wet'?'avoid':soil==='dry'?'checkRootZone':'check';
  if(soil!=='wet'&&traits?.[0]==='dry')water='dryThoroughly';
@@ -103,37 +105,60 @@ export function individualCare({scientific,soil='unknown',phase='unknown',recent
  return {known:!!traits,water,feed,warnings};
 }
 
-// Only reviewed food crops can be selected in the crop-care interface.
-const cropProfiles = profiles.filter(profile => profile.spacing !== null);
-const normalizeCrop = value => String(value ?? '').normalize('NFD').replace(/\p{M}/gu,'')
- .toLowerCase().trim().replace(/\s+/g,' ');
-export function resolveCrop(species) {
- const query = normalizeCrop(species);
+const indoorCropNames = new Set([
+ 'Solanum lycopersicum','Capsicum annuum','Cucumis sativus','Raphanus sativus','Lactuca sativa',
+ 'Ocimum basilicum','Fragaria × ananassa','Spinacia oleracea','Petroselinum crispum',
+ 'Anethum graveolens','Allium schoenoprasum','Beta vulgaris subsp. vulgaris'
+]);
+const careProfiles = [...indoorProfiles,...profiles.filter(p=>indoorCropNames.has(p.scientific))];
+const normalize = value => String(value ?? '').normalize('NFD').replace(/\p{M}/gu,'')
+ .toLowerCase().trim().replace(/\s+/g,' ').replace(/ß/g,'ss');
+const indexedCare = careProfiles.map(profile=>({
+ profile,
+ names:[profile.de,profile.en,profile.scientific,...(profile.aliases?.split('|')??[])].map(normalize)
+}));
+const byScientific = new Map(profiles.map(p=>[normalize(p.scientific),p]));
+export function resolveCarePlant(species) {
+ const query = normalize(species);
  if (!query) return null;
- const matches = cropProfiles.flatMap(profile => [profile.de,profile.en,profile.scientific]
-  .map(normalizeCrop).filter(name => query === name || query.startsWith(name+' '))
-  .map(name => ({profile,length:name.length})));
- matches.sort((a,b)=>b.length-a.length);
- return matches[0]?.profile ?? null;
+ let best = null;
+ let length = 0;
+ for (const {profile,names} of indexedCare) {
+  for (const name of names) {
+   if (name.length>length && (query===name||query.startsWith(name+' '))) {
+    best=profile;
+    length=name.length;
+   }
+  }
+ }
+ return best ?? byScientific.get(query) ?? profiles.find(p=>[p.de,p.en].some(name=>normalize(name)===query)) ?? null;
 }
-export function searchCrops(query) {
- return searchProfiles(query).filter(profile => profile.spacing !== null);
+export function isSearchablePlant(species) {
+ return careProfiles.includes(resolveCarePlant(species));
+}
+export function searchCarePlants(query='') {
+ const term = normalize(query);
+ return indexedCare.filter(({names})=>names.some(n=>n.includes(term))).map(({profile})=>profile);
+}
+function traitsFor(profile) {
+ if (!profile) return null;
+ return profile.moisture ? [profile.moisture,profile.appetite] : careTraits.get(profile.scientific);
 }
 
 // Planning defaults are deliberately approximate. Use soil moisture and the
 // fertilizer label to decide whether to carry out each scheduled task.
 // General guidance: https://www.rhs.org.uk/plants/types/houseplants/growing-guide
 export function calculateCarePlan({species, light, setting, potSize, size, growth = 'active'}) {
- const profile = resolveCrop(species);
+ const profile = resolveCarePlant(species);
  const diameter = Number(potSize);
  if (!profile || diameter < 5 || diameter > 100 || !Number.isFinite(diameter)) return null;
 
- const [moisture, appetite] = careTraits.get(profile.scientific) ??
+ const [moisture, appetite] = traitsFor(profile) ??
   (profile.spacing ? ['even', 'moderate'] : ['surface', 'low']);
  const baseDays = {even: 3, surface: 6, almostDry: 8, dry: 18}[moisture];
- const lightFactor = {sun: .75, half: 1, shade: 1.35}[light] ?? 1;
+ const lightFactor = light === 'sun' ? .75 : light === 'shade' ? 1.35 : 1;
  const settingFactor = setting === 'outdoors' ? .8 : 1;
- const sizeFactor = {small: .8, medium: 1, large: 1.2}[size] ?? 1;
+ const sizeFactor = size === 'small' ? .8 : size === 'large' ? 1.2 : 1;
  const potFactor = Math.min(2, Math.max(.65, Math.sqrt(diameter / 15)));
  const interval = Math.max(1, Math.round(baseDays * lightFactor * settingFactor * potFactor / sizeFactor));
  const waterMl = Math.max(25, Math.round(300 * (diameter / 15) ** 2 * sizeFactor *
@@ -141,7 +166,7 @@ export function calculateCarePlan({species, light, setting, potSize, size, growt
  return {
   interval, waterMl, moisture, preferredLight: profile.light,
   feedDays: growth === 'active' && appetite !== 'low' ? {high: 14, moderate: 28}[appetite] : null,
-  fertilizer: profile.family === 'Solanaceae' && appetite === 'high' ? 'tomato' :
-   moisture === 'dry' ? 'succulent' : profile.spacing ? 'vegetable' : 'houseplant'
+  fertilizer: profile.fertilizer ?? (profile.family === 'Solanaceae' && appetite === 'high' ? 'tomato' :
+   moisture === 'dry' ? 'succulent' : profile.spacing ? 'vegetable' : 'houseplant')
  };
 }
