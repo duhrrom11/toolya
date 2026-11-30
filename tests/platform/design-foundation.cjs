@@ -59,10 +59,17 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
       assert(topbar.width<=width+1,'header fits viewport '+width);
       for(const control of await page.locator('.b3-hub-logo,#userInfo,#settingsBtn,.ty-adventure-nav summary').all()){const r=await control.boundingBox();assert(r&&r.x>=0&&r.x+r.width<=width+1,'all navigation controls fit mobile '+width);}
      }
-     const inside=page.locator('.ty-inside-header');
-     assert(await inside.isVisible(),'Inside visible at '+width);
-     const ib=await inside.boundingBox();assert(ib&&ib.x>=0&&ib.x+ib.width<=width+1&&ib.height>=44,'Inside fits viewport');
-     assert.equal(await inside.getAttribute('href'),english?'/en/unplugged/':'/hautnah/');
+     assert.equal(await page.locator('.ty-inside-header').count(),0,'no duplicate Inside button in top bar');
+     const faq=page.locator('.ty-home-faq');
+     assert.equal(await faq.locator('.ty-faq-group').count(),4);
+     assert.equal(await faq.locator('details').count(),20);
+     assert.equal(await faq.locator('details[open]').count(),1);
+     const faqSummary=faq.locator('#faq-why-account summary');
+     const fb=await faqSummary.boundingBox();assert(fb&&fb.x>=0&&fb.x+fb.width<=width+1&&fb.height>=44,'FAQ touch target fits viewport');
+     await faqSummary.focus();await page.keyboard.press('Enter');
+     assert(await faq.locator('#faq-why-account p').isVisible(),'FAQ opens by keyboard');
+     await faqSummary.focus();await page.keyboard.press('Enter');
+     assert(await faq.locator('#faq-why-account p').isHidden(),'FAQ collapses by keyboard');
      assert.equal(await page.locator('.ty-inside-teaser').count(),0,'no duplicate Inside below tools');
      assert.equal(new URL(await page.locator('.ty-footer-inside').getAttribute('href')).pathname,english?'/en/unplugged/':'/hautnah/');
      const guides=page.locator('#toolsGrid .ty-card-guide');
