@@ -27,11 +27,22 @@ function paint(){
  }
  for(const b of document.querySelectorAll('[data-calendar-view]'))b.setAttribute('aria-pressed',String(b.dataset.calendarView===view));
  const list=$('calendar-agenda');list.replaceChildren();
- const current=events.filter(e=>e.date===calendarDate(selected));
- for(const e of current){const item=make(e.url?'a':'div',e.title,'calendar-event');if(e.url)item.href=e.url;if(e.done)item.classList.add('completed');item.append(make('small',e.source));list.append(item)}
+ const current=events.filter(e=>e.date===calendarDate(selected)).sort((a,b)=>(a.due||'').localeCompare(b.due||''));
+ for(const e of current){
+ const item=make('div','','calendar-event agenda-event');if(e.done)item.classList.add('completed');
+ const title=make(e.url?'a':'strong',e.title);if(e.url)title.href=e.url;
+ item.append(title,make('small',e.source+(e.due?' · '+new Date(e.due).toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit'}):'')));
+ for(const [label,action] of [[e.done?(locale==='en'?'Reopen':'Wieder öffnen'):(locale==='en'?'Done':'Erledigt'),e.action],[locale==='en'?'Delete':'Entfernen',e.remove]]){
+ if(typeof action!=='function')continue;
+ const button=make('button',label);button.type='button';button.onclick=async()=>{if(action===e.remove&&!confirm(locale==='en'?'Delete this event?':'Diesen Termin entfernen?'))return;button.disabled=true;try{await action()}finally{button.disabled=false}};item.append(button);
+ }
+ list.append(item);
+ }
  if(!current.length)list.append(make('p',locale==='en'?'No dated events on this day.':'Keine datierten Termine an diesem Tag.','hint'));
 }
 export function renderCalendar(items){events=items.filter(e=>/^\d{4}-\d{2}-\d{2}$/.test(e.date));paint()}
 for(const b of document.querySelectorAll('[data-calendar-view]'))b.onclick=()=>{view=b.dataset.calendarView;paint()};
 for(const b of document.querySelectorAll('[data-calendar-move]'))b.onclick=()=>{const n=Number(b.dataset.calendarMove);selected=n===0?new Date():view==='month'?new Date(selected.getFullYear(),selected.getMonth()+n,1):add(selected,n*(view==='week'?7:1));paint()};
 document.addEventListener('toolya:dashboard-locale-change',paint);
+document.querySelector('a[href="#calendar-create"]')?.addEventListener('click',()=>{const details=$('calendar-create');details.open=true;const input=$('reminder-date');if(!input.value)input.value=calendarDate(selected)+'T09:00';$('reminder-text').focus()});
+
