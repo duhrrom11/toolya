@@ -144,7 +144,7 @@
         </div>
 
         <!-- Dashboard Statistiken -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-3" data-b3-panel="stats" data-b3-size="l" id="b3-stats">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3" data-b3-panel="stats" data-b3-size="l" id="b3-stats">
             <div class="bg-white p-4 rounded-2xl shadow-sm border flex items-center space-x-3">
                 <div class="p-3 bg-lime-50 text-lime-700 rounded-xl font-bold">🌱</div>
                 <div><p class="text-[11px] text-gray-500" data-tool-en="Stock">Bestand</p><h3 id="statPlants" class="text-base font-bold">0</h3></div>
@@ -164,10 +164,6 @@
             <div class="hidden" hidden>
                 <div class="p-3 bg-blue-50 text-blue-700 rounded-xl font-bold">🌧️</div>
                 <div><p class="text-[11px] text-gray-500" data-tool-en="Water tank level">Zisternen-Stand</p><h3 id="statCistern" class="text-base font-bold">500 L</h3></div>
-            </div>
-            <div class="bg-white p-4 rounded-2xl shadow-sm border flex items-center space-x-3">
-                <div class="p-3 bg-purple-50 text-purple-700 rounded-xl font-bold">🍅</div>
-                <div><p class="text-[11px] text-gray-500" data-tool-en="Harvest yield">Ernte-Ertrag</p><h3 id="statTotalHarvest" class="text-base font-bold">0 kg</h3></div>
             </div>
         </div>
 
@@ -302,7 +298,7 @@
         </section>
 
         <section id="garden-v2" data-indoor-care aria-labelledby="plants-assistant-title"></section>
-        <script type="module" src="./garden-ui.mjs?v=indoor-care"></script>
+        <script type="module" src="./garden-ui.mjs?v=catalogue-notes"></script>
 
     </main>
 
@@ -1123,6 +1119,31 @@
             return Number.isSafeInteger(value) && value >= 1 && value <= 3650 ? value : null;
         }
 
+        function makeCatalogueNote(profile, species, selection) {
+            if (!profile) return null;
+            const imported = selection?.species === species ? selection : null;
+            return {
+                de: profile.de,
+                en: profile.en,
+                scientific: profile.scientific,
+                ...(imported ? {name: imported.name, source: imported.source} : {})
+            };
+        }
+
+        function renderCatalogueNote(plant) {
+            const info = plant.catalogueNote;
+            const tip = plant.carePlan ? careTip(plant.carePlan,plant.light) : '';
+            if (!info) return tip ? `<p class="text-xs mt-1">${escapeHtml(tip)}</p>` : '';
+            const name = info.name || careText(info.de,info.en);
+            const source = info.source || 'Toolya';
+            return `<details class="text-xs mt-2">
+                <summary class="font-semibold">${careText('Pflanzenwissen','Plant information')}</summary>
+                <p>${escapeHtml(name)} · <i>${escapeHtml(info.scientific)}</i></p>
+                ${tip ? `<p>${escapeHtml(tip)}</p>` : ''}
+                <p>${careText('Artangaben','Species information')}: ${escapeHtml(source)}</p>
+            </details>`;
+        }
+
         function readManualCare(prefix, interval) {
             const waterInput = document.getElementById(prefix+'WaterMl').value.trim();
             const feedInput = document.getElementById(prefix+'FeedDays').value.trim();
@@ -1136,7 +1157,11 @@
 
         async function savePlant() {
             const name = document.getElementById('plantName').value.trim();
-            const species = document.getElementById('plantSpecies').value.trim();
+            const speciesInput = document.getElementById('plantSpecies');
+            const species = speciesInput.value.trim();
+            let selection;
+            try { selection = JSON.parse(speciesInput.dataset.catalogueSelection || 'null'); }
+            catch { selection = null; }
             const location = document.getElementById('plantLocation').value.trim();
             const light = document.getElementById('plantLight').value;
             const potSize = document.getElementById('plantPotSize').value;
@@ -1172,7 +1197,7 @@
                     compressImage(photoInput.files[0],value=>{clearTimeout(timeout);resolve(value);});
                 });}catch(error){alert('Pflanzenfoto konnte nicht verarbeitet werden. Nichts gespeichert.');return;}
             }
-            await storePlant(name,species,location,light,potSize,interval,lastWatered,propagation,propDate,note,photo,plan,inputs,lastFertilized);
+            await storePlant(name,species,location,light,potSize,interval,lastWatered,propagation,propDate,note,photo,plan,inputs,lastFertilized,makeCatalogueNote(resolveCarePlant(species),species,selection));
         }
 
         function compressImage(file, callback) {
@@ -1203,7 +1228,7 @@
             reader.readAsDataURL(file);
         }
 
-        async function storePlant(name, species, location, light, potSize, interval, lastWatered, propagation, propDate, note, photo, carePlan, inputs, lastFertilized) {
+        async function storePlant(name, species, location, light, potSize, interval, lastWatered, propagation, propDate, note, photo, carePlan, inputs, lastFertilized, catalogueNote) {
             let data = getData();
             const existingIds = new Set(data.plants.filter(item => item && typeof item === 'object').map(item => String(item.id)));
             let newId = Date.now() * 1000 + Math.floor(Math.random() * 1000);
@@ -1216,6 +1241,7 @@
                 id: newId, 
                 name, species, location, light, potSize, interval, lastWatered, propagation, propDate, note, photo,
                 galleryPhotos: photo ? [photo] : [],
+                ...(catalogueNote ? {catalogueNote} : {}),
                 ...(carePlan ? {carePlan, careSetting: inputs.setting, careSize: inputs.size, careGrowth: inputs.growth, planStarted: careToday(), lastFertilized} : {}),
                 waterHistory: lastWatered ? [lastWatered] : [], diary: [], harvestLog: []
             });
@@ -1356,8 +1382,8 @@
                 const setting = document.getElementById('editSetting').value;
                 const size = document.getElementById('editSize').value;
                 const growth = document.getElementById('editGrowth').value;
+                const {calculateCarePlan,resolveCarePlant} = await careModule;
                 if (automatic) {
-                    const {calculateCarePlan} = await careModule;
                     const updated = calculateCarePlan({species:editedSpecies,light,setting,potSize,size,growth});
                     if (!updated) return alert(careText('Für diese Angaben ist kein Pflegeplan verfügbar.','No care plan is available for these details.'));
                     p.carePlan = updated;
@@ -1376,7 +1402,12 @@
                 p.light = light;
                 p.potSize = potSize;
                 p.name = editedName;
-                p.species = document.getElementById('editSpecies').value.trim();
+                if (p.species !== editedSpecies || !p.catalogueNote) {
+                    const catalogueNote = makeCatalogueNote(resolveCarePlant(editedSpecies),editedSpecies);
+                    if (catalogueNote) p.catalogueNote = catalogueNote;
+                    else delete p.catalogueNote;
+                }
+                p.species = editedSpecies;
                 p.location = document.getElementById('editLocation').value.trim();
                 p.interval = p.carePlan?.interval ?? interval;
                 if (p.lastWatered !== editedLastWatered) {
@@ -1559,7 +1590,7 @@
                                         ${p.location ? '📍 ' + escapeHtml(p.location) + ' | ' : ''}
                                         ${p.carePlan ? escapeHtml(careSummary(p.carePlan)) : `${window.__toolyaUILocale === 'en' ? 'Water every' : 'Gießen: alle'} ${escapeHtml(p.interval)}${window.__toolyaUILocale === 'en' ? 'd' : 'T'} (~${waterMlForPlant(p)} ml)`}${connectWateringDue?.(p) && p.connectDue ? ' · 📅 Toolya Connect: ' + escapeHtml(displayLegacyDate(p.connectDue)) : ''}
                                     </p>
-                                    ${p.carePlan ? `<p class="text-xs mt-1">${escapeHtml(careTip(p.carePlan,p.light))}</p>` : ''}
+                                    ${renderCatalogueNote(p)}
                                     ${p.note ? `<p class="text-[11px] text-gray-400 mt-0.5">${escapeHtml(p.note)}</p>` : ''}
                                     ${diaryHtml}
                                 </div>
@@ -1583,10 +1614,7 @@
             document.getElementById('statDueSoon').innerText = dueSoonCount;
             document.getElementById('statOverdue').innerText = overdueCount;
             document.getElementById('statWaterNeeded').innerText = totalWaterTodayMl >= 1000 ? formatPlantDisplayNumber(totalWaterTodayMl / 1000, 1) + ' L' : formatPlantDisplayNumber(totalWaterTodayMl, 0) + ' ml';
-            const storedHarvest = Number(data.totalHarvestGrams);
-            const harvestGrams = Number.isFinite(storedHarvest) && storedHarvest >= 0 ? storedHarvest : 0;
-            let totalKg = harvestGrams / 1000;
-            document.getElementById('statTotalHarvest').innerText = totalKg >= 1 ? formatPlantDisplayNumber(totalKg, 1) + ' kg' : formatPlantDisplayNumber(harvestGrams, 0) + ' g';
+
         }
 
         async function exportPDF() {

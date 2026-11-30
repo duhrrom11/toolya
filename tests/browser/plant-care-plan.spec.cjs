@@ -17,6 +17,7 @@ test('automatic plant care saves a plan and reschedules after watering and feedi
  await search.getByRole('button',{name:'Tomate – Sorte unbekannt',exact:true}).click();
  await expect(page.locator('#plantSpecies')).toHaveValue('Solanum lycopersicum');
  await page.locator('#plantPotSize').fill('18');
+ await page.locator('#plantNote').fill('Eigene Notiz zur Balkontomate');
  await expect(page.locator('#waterMlHint')).toContainText('Etwa alle 3 Tage gießen');
  await page.locator('#plantGrowth').selectOption('young');
  await expect(page.locator('#waterMlHint')).toContainText('Derzeit kein fester Düngetermin.');
@@ -30,10 +31,17 @@ test('automatic plant care saves a plan and reschedules after watering and feedi
  const card=page.locator('#plantsList');
  const calendar=page.locator('#plantCareCalendar');
  await expect(card).toContainText('0,475 L');
+ await expect(page.locator('#statTotalHarvest')).toHaveCount(0);
+ await expect(card).toContainText('Eigene Notiz zur Balkontomate');
+ await page.locator(".hl-alert-overlay button").click();
+ const info=card.locator('details').filter({hasText:'Pflanzenwissen'});
+ await info.locator('summary').click();
+ await expect(info).toContainText('Solanum lycopersicum');
+ await expect(info).toContainText('Erde leicht feucht halten');
+ expect(await page.evaluate(()=>window.__toolyaMock.writes[0].p_data.plants[0].catalogueNote.scientific)).toBe('Solanum lycopersicum');
  await expect(search.getByRole('searchbox')).toHaveValue('');
  await expect(calendar).toContainText('Noch keine Einträge.');
  await expect(calendar.locator('time')).toHaveCount(2);
- await page.locator(".hl-alert-overlay button").click();
  await page.locator('#plantsList button[onclick^="waterPlant("]').click();
  await expect(calendar.locator('time')).toHaveCount(3);
  await card.getByRole('button',{name:'Düngung eintragen'}).click();
@@ -41,6 +49,7 @@ test('automatic plant care saves a plan and reschedules after watering and feedi
  await expect.poll(()=>page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(3);
  await page.locator('[data-tool-locale="en"]').evaluate(button=>button.click());
  await expect(card).toContainText('Water about every 3 days');
+ await expect(card.getByText('Plant information',{exact:true})).toBeVisible();
  await expect(calendar).toContainText('Feed if the plant is growing');
  await expect.poll(()=>page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(3);
 });
