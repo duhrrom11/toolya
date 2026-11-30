@@ -5,7 +5,7 @@ import {readAppLocale} from './i18n/locale.mjs';
 const ASSETS=new URL('../../assets/toolya/',import.meta.url).href;
 const OPTIMIZED_OUTFITS=new URL('../../assets/toolya/optimized/outfits-q85.13c6fa20b3f66c088f00efe43d7eb47a7cc436ed59b6dc57c44f202169a0518f.webp',import.meta.url).href;
 const atlasURL=file=>file==='outfits.webp'?OPTIMIZED_OUTFITS:ASSETS+file+'?v=20261115-alpha';
-for(const file of ['tokens.css','buddy.css','platform.css','footer.css','header.css','settings-accordion.css']){const l=document.createElement('link');l.rel='stylesheet';l.href=new URL(file,import.meta.url).href+(file==='header.css'?'?v=20261126-account-header-v2':file==='settings-accordion.css'?'?v=20261126-shared-settings':'');document.head.append(l)}
+for(const file of ['tokens.css','buddy.css','platform.css','footer.css','header.css','settings-accordion.css']){const l=document.createElement('link');l.rel='stylesheet';l.href=new URL(file,import.meta.url).href+(file==='footer.css'?'?v=footer-ticket':file==='header.css'?'?v=20261126-account-header-v2':file==='settings-accordion.css'?'?v=20261126-shared-settings':'');document.head.append(l)}
 export const EMOTIONS=['happy','proud','curious','thoughtful','surprised','concerned','sad','shy','cheeky','sleepy','laughing','grateful','motivated','puzzled','celebrating','affectionate'];
 export const TOOLS={wishes:{role:0,name:'Geschenkexperte',greeting:'Hier ist Platz für große und kleine Wünsche.'},budget:{role:1,name:'Buchhalter',greeting:'Deine Ausgaben gut im Blick.'},housemates:{role:2,name:'WG-Organisator',greeting:'Ein guter Plan macht den Alltag leichter.'},moving:{role:3,name:'Umzugshelfer',greeting:'Damit beim Umzug nichts verloren geht.'},estate:{role:4,name:'Vorsorgebegleiter',greeting:'In Ruhe das Wichtige ordnen.',serious:true},car:{role:5,name:'Mechaniker',greeting:'Dein Fahrzeug gut organisiert.'},'pet-health':{role:6,name:'Tierbegleiter',greeting:'Alles Wichtige für deine tierischen Freunde.',serious:true},parking:{role:7,name:'Parkhelfer',greeting:'Parkplatz und Parkzeit im Blick.'},loans:{role:8,name:'Verleih-Organisator',greeting:'Behalte verliehene Gegenstände im Blick.'},plants:{role:9,name:'Gärtner',greeting:'Ein guter Tag für deine grünen Freunde.'},meters:{role:10,name:'Energiehelfer',greeting:'Zählerstände einfach im Blick.'},baking:{role:11,name:'Backhelfer',greeting:'Die passende Form für deine Backidee.'},home:{role:12,name:'Alltagsbegleiter',greeting:'Was möchtest du heute erledigen?'}};
 const TOOL_SYMBOLS=['🎁','🧮','🏠','📦','🛡️','🔧','🐾','🅿️','📋','🪴','⚡','🧁','✨'];
@@ -87,7 +87,7 @@ const badge=document.createElement('span');badge.className='toolya-context';badg
 const idle=document.createElement('button');idle.type='button';idle.className='toolya-idle';idle.setAttribute('aria-label','Toolya · '+context.name);const idleImage=document.createElement('img');idleImage.alt='';idleImage.width=84;idleImage.height=84;idleImage.src=pixel;const idleLabel=document.createElement('span');idleLabel.textContent='Toolya · '+context.name;idle.append(idleImage,idleLabel);buddy.host.prepend(idle);attach(idleImage);idle.onclick=()=>{const keyboard=document.activeElement===idle;if(buddy.tickle()&&keyboard)buddy.host.querySelector('.tb-avatar').focus({preventScroll:true})};
 }
 function apply(){const p=read();buddy.setCharacter(['turquoise','purple'].includes(p.character)?p.character:'turquoise');buddy.setMotion(['off','calm','normal','lively'].includes(p.motion)?p.motion:'normal');buddy.setQuiet(p.quiet===true);buddy.setTips(p.tips!==false);buddy.setHidden(p.hidden===true);refreshFrames()}
-function persist(){try{localStorage.setItem(key,JSON.stringify({character:buddy.character,motion:buddy.motion,quiet:buddy.quiet,tips:buddy.tips,hidden:buddy.hidden}))}catch{}refreshFrames();mountDonation()}
+function persist(){try{localStorage.setItem(key,JSON.stringify({character:buddy.character,motion:buddy.motion,quiet:buddy.quiet,tips:buddy.tips,hidden:buddy.hidden}))}catch{}refreshFrames()}
 apply();
 const panel=document.createElement('fieldset');panel.className='tb-preferences toolya-preferences';const legend=document.createElement('legend');legend.textContent=homeCopy('Maskottchen',"Mascots");panel.append(legend);
 function select(label,values,current,change){const l=document.createElement('label');l.textContent=label;const control=document.createElement('select');control.setAttribute('aria-label',label);for(const [value,text] of values){const o=document.createElement('option');o.value=value;o.textContent=text;control.append(o)}control.value=current;control.onchange=()=>{change(control.value);persist()};l.append(control);panel.append(l)}
@@ -137,6 +137,7 @@ function mountPreferences(){
   support.setAttribute('aria-label',homeCopy('Toolya freiwillig auf Ko-fi unterstützen (öffnet in neuem Tab)',"Support Toolya on Ko-fi (opens in a new tab)"));
  }
  if(surface.lastElementChild!==support)surface.append(support);
+ for(const legacy of surface.querySelectorAll('a.b3-kofi-link[href="https://ko-fi.com/toolya"]'))legacy.remove();
  // Convert legacy controls before adding the independent installation section.
  if(tool!=='home')unifyToolSettings(modal||fallbackDialog);
  if(!surface.querySelector('.ty-pwa-settings')){
@@ -168,20 +169,82 @@ function mountPreferences(){
  if(modal&&fallbackDialog){fallbackDialog.remove();fallbackTrigger.remove();fallbackDialog=null;fallbackTrigger=null}
 }
 mountPreferences();window.addEventListener('storage',e=>{if(e.key===key||e.key===null)apply()});
-// Donation copy rotates on navigation, never claims a donation happened.
-const donationCopy={en:["A coffee for my toolbox? ☕","My fluffy ears are working overtime!","They don't pay me in biscuits. Outrageous!","One little coffee and I'll jump for joy!","My spanners urgently need caffeine!","Support us? I'll wag my tail extra hard!","Psst… my piggy bank is still hungry!","I work for applause. Coffee would be nice too!","Coffee for the humans behind Toolya? Thank you!","A coffee makes this fluffy creature happy!","My toolbox is thirsty. So am I!","One espresso and my spanner dances salsa!","Warning: too much fluff may cause happiness!","I've scared away three bugs today!","Coffee in, creative ideas out!","My tail wags to the coffee machine's rhythm!","For biscuits I'd even wallpaper the moon!","One sip of coffee, a hundred new ideas!","My hard hat is full of good ideas!","Small, fluffy and in need of caffeine!","Help, my screwdriver wants a holiday!","Coffee makes Monday feel almost like Friday!","My ears can even hear the kettle boiling!","I found the bug. It was shy!","Coffee keeps my curly tail spinning!","A coffee for the hardworking pixel pushers?","My tools are singing the coffee anthem!","Without coffee my ideas are still in pyjamas!","A heart for fluff and working tools!","I promise no coffee will end up in the database!"],de:['Ein Käffchen für meinen Werkzeugkasten? ☕','Meine flauschigen Ohren arbeiten heute Überstunden!','Ich werde nicht mit Keksen bezahlt. Skandal!','Ein kleiner Kaffee und ich hüpfe vor Freude!','Meine Schraubenschlüssel brauchen dringend Koffein!','Unterstützt du uns? Ich wedle auch extra mit dem Schwanz!','Pssst … mein Sparschwein ist noch ziemlich hungrig!','Ich arbeite für Applaus. Aber Kaffee wäre auch toll!','Ein Kaffee für die Menschen hinter Toolya? Ich sage Danke!','Mit einem Käffchen machst du dieses Flauschwesen glücklich!', 'Mein Werkzeugkasten hat Durst. Ich natürlich auch!','Ein Espresso und mein Schraubenschlüssel tanzt Salsa!','Achtung: Zu viel Flausch kann gute Laune auslösen!','Ich habe heute schon drei Bugs erschreckt!','Kaffee rein, kreative Ideen raus!','Mein Schwanz wedelt im Takt der Kaffeemaschine!','Für Kekse würde ich sogar den Mond tapezieren!','Ein Schluck Kaffee, hundert neue Einfälle!','Mein Schutzhelm ist voll mit guten Ideen!','Ich bin klein, flauschig und ziemlich koffeinbedürftig!','Hilfe, mein Schraubenzieher verlangt Urlaub!','Ein Kaffee macht aus Montag fast schon Freitag!','Meine Ohren hören sogar das Kaffeewasser kochen!','Ich habe den Fehler gefunden. Er war schüchtern!','Mit Kaffee läuft sogar mein Ringelschwanz rund!','Ein Käffchen für die fleißigen Pixel-Schubser?','Mein Werkzeug singt schon die Kaffeehymne!','Ohne Kaffee sind meine Ideen noch im Schlafanzug!','Ein Herz für Flausch und funktionierende Tools!','Ich verspreche: Kein Kaffee landet in der Datenbank!']};
-let donationLines=donationCopy[englishHome?'en':'de'];
-let donationIndex=0;try{const n=Number(sessionStorage.getItem('toolya-donation-variant')||0);donationIndex=Number.isSafeInteger(n)&&n>=0?n%donationLines.length:0;sessionStorage.setItem('toolya-donation-variant',String((donationIndex+1)%donationLines.length))}catch{}
 function donations(){for(const mark of document.querySelectorAll('.b3-hub-logo-mark,.b3-brand-mark')){if(mark.dataset.toolyaNav)continue;mark.dataset.toolyaNav='true';mark.classList.add('ty-nav-mascot');const img=document.createElement('img');img.alt='';img.src=pixel;img.width=40;img.height=40;mark.replaceChildren(img);attach(img);}for(const panel of document.querySelectorAll('.hl-alert-panel')){if(panel.dataset.toolyaDecorated)continue;panel.dataset.toolyaDecorated='true';const img=document.createElement('img');img.alt='';img.src=pixel;img.width=84;img.height=84;panel.prepend(img);const rec=attach(img,'dialog');rec.emotion=panel.querySelector('#hl-alert-message')?.textContent==='Gespeichert'?'proud':'concerned';}for(const img of document.querySelectorAll('.tb-dialog-avatar'))attach(img,'dialog');refreshFrames()}
-function mountDonation(){const footer=document.querySelector('.toolya-signature-footer');if(!footer)return;let banner=document.querySelector('.ty-kofi-banner');if(!banner){banner=document.createElement('section');banner.className='ty-kofi-banner';banner.setAttribute('aria-label',homeCopy('Toolya auf Ko-fi unterstützen',"Support Toolya on Ko-fi"));const copy=document.createElement('div');copy.className='ty-kofi-copy';const title=document.createElement('h2');title.textContent=homeCopy('Toolya unterstützen',"Support Toolya");const line=document.createElement('p');line.className='ty-kofi-joke';line.textContent=donationLines[donationIndex];copy.append(title,line);const link=document.createElement('a');link.className='ty-kofi-action';link.href='https://ko-fi.com/toolya';link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label',homeCopy('Toolya auf Ko-fi unterstützen',"Support Toolya on Ko-fi"));
-const mini=document.createElement('img');mini.className='ty-kofi-button-mascot';mini.alt='';mini.width=48;mini.height=48;mini.loading='lazy';mini.src=pixel;
-const buttonCopy=document.createElement('span');buttonCopy.className='ty-kofi-button-label';buttonCopy.textContent='☕ Ko-fi';
-const hearts=document.createElement('span');hearts.className='ty-kofi-button-hearts';hearts.setAttribute('aria-hidden','true');
-for(let i=0;i<3;i++){const heart=document.createElement('span');heart.textContent='♥';hearts.append(heart)}
-link.append(mini,buttonCopy,hearts);banner.append(copy,link);banner.addEventListener('animationend',()=>{}, {once:true});}
-if(footer.previousElementSibling!==banner)footer.before(banner);const mascot=banner.querySelector('.ty-kofi-button-mascot');if(mascot){if(mascot.getAttribute('src')!==pixel)mascot.src=pixel;attach(mascot,'outfit',context.role);refreshFrames()}for(const old of document.querySelectorAll('footer.toolya-support'))old.remove();for(const a of document.querySelectorAll('#settingsModal a[href="https://ko-fi.com/toolya"],#settings-modal a[href="https://ko-fi.com/toolya"],.toolya-settings-dialog a[href="https://ko-fi.com/toolya"]')){if(!a.classList.contains('ty-settings-kofi-button')&&/kaffee|spend|unterstütz/i.test(a.textContent))a.remove()}}
-window.addEventListener('storage',event=>{if(event.key==='helferlein-toolya-preferences-v1')mountDonation()});
-window.setInterval(()=>{const joke=document.querySelector('.ty-kofi-joke');if(!joke||document.hidden)return;donationIndex=(donationIndex+1)%donationLines.length;joke.textContent=donationLines[donationIndex]},9000);
+const footerIconSprite=new URL('./footer-icons.svg',import.meta.url).href;
+function footerIcon(name){
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('aria-hidden','true');
+ svg.setAttribute('focusable','false');
+ const use=document.createElementNS(svg.namespaceURI,'use');
+ use.setAttribute('href',footerIconSprite+'#'+name);
+ svg.append(use);
+ return svg;
+}
+
+function mountDonation(){
+ const ticket=document.createElement('section');
+ ticket.className='ty-kofi-banner';
+ const title=document.createElement('h2');
+ title.className='ty-kofi-title';
+ title.textContent=homeCopy('Ein Kaffee für Toolya?','A coffee for Toolya?');
+ const link=document.createElement('a');
+ link.className='ty-kofi-action';
+ link.href='https://ko-fi.com/toolya';
+ link.target='_blank';
+ link.rel='noopener noreferrer';
+ const mascot=document.createElement('img');
+ mascot.className='ty-kofi-button-mascot';
+ mascot.alt='';
+ mascot.width=32;
+ mascot.height=32;
+ mascot.src=pixel;
+ const label=document.createElement('span');
+ label.textContent=homeCopy('Auf Ko-fi unterstützen','Support on Ko-fi');
+ link.append(mascot,label);
+
+ const stamp=footerIcon('kofi');
+ stamp.classList.add('ty-kofi-stamp');
+ const copy=document.createElement('div');
+ copy.className='ty-kofi-copy';
+ copy.append(title,link);
+ ticket.append(stamp,copy);
+ attach(mascot,'outfit',context.role);
+ return ticket;
+}
+
+const footerSocials=[
+ ['YouTube','youtube','https://www.youtube.com/channel/UC3CQK0GX5YpAIA7cQYneAuQ'],
+ ['Instagram','instagram','https://www.instagram.com/toolyaapp/','https://www.instagram.com/toolyaapp.en/'],
+ ['Facebook','facebook','https://www.facebook.com/1438546129346167'],
+ ['Pinterest','pinterest','https://www.pinterest.com/toolyaapp/'],
+ ['TikTok','tiktok','https://www.tiktok.com/@toolya.free.online'],
+ ['Bluesky','bluesky','https://bsky.app/profile/toolyaapp.bsky.social'],
+ ['Threads','threads','https://www.threads.com/@toolyaapp'],
+];
+
+function mountFooterSocial(){
+ const nav=document.createElement('nav');
+ nav.className='ty-footer-social';
+ nav.setAttribute('aria-labelledby','ty-footer-social-title');
+ const title=document.createElement('h2');
+ title.id='ty-footer-social-title';
+ title.textContent=homeCopy('Toolya folgen','Follow Toolya');
+ const items=document.createElement('ul');
+ for(const [name,icon,de,en] of footerSocials){
+  const item=document.createElement('li');
+  const link=document.createElement('a');
+  link.dataset.channel=icon;
+  link.href=englishHome&&en?en:de;
+  link.setAttribute('aria-label',name);
+  link.title=name;
+  link.append(footerIcon(icon));
+  item.append(link);
+  items.append(item);
+ }
+ nav.append(title,items);
+ return nav;
+}
+
 let scheduled=false;const observer=new MutationObserver(()=>{if(scheduled)return;scheduled=true;queueMicrotask(()=>{scheduled=false;mountPreferences();donations()})});observer.observe(document.body,{childList:true,subtree:true});donations();
 document.addEventListener('invalid',e=>{if(e.target.validationMessage)notify('form-error',e.target.validationMessage)},true);
 // A small public, data-free way to inspect every approved emotion and outfit.
@@ -206,10 +269,17 @@ function mountFooter(){
  }
  const inside=document.createElement('a');inside.className='ty-footer-inside';inside.href=new URL(englishHome?'../../en/unplugged/':'../../hautnah/',import.meta.url).href;inside.textContent='Toolya Inside';links.append(inside);
  const top=document.createElement('button');top.className='ty-footer-top';top.type='button';top.textContent=homeCopy('↑ Nach oben',"↑ Back to top");top.addEventListener('click',()=>window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}));
+ const contact=document.createElement('a');
+ contact.href='mailto:info@toolya.app';
+ contact.textContent=homeCopy('Kontakt','Contact');
+ links.append(contact);
  const consentLink=document.getElementById('toolya-consent-settings');if(consentLink)links.append(consentLink);
- inner.append(brand,links,top);footer.append(inner);
+ const feature=document.createElement('div');feature.className='ty-footer-feature';
+ feature.append(brand,mountDonation(),mountFooterSocial());
+ inner.append(links,top);footer.append(feature,inner);
  if(old)old.replaceWith(footer);else if(support)support.before(footer);else document.body.append(footer);
- mountDonation();
+ if(support&&support!==old)support.remove();
+ refreshFrames();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountFooter,{once:true});else mountFooter();
 
@@ -283,7 +353,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 window.addEventListener('storage',e=>{if(e.key===key||e.key===null)refreshFrames()});
 
 // Refresh only platform-owned presentation nodes; never replace forms, inputs or user content.
-const platformCopy=Object.freeze({"Maskottchen":"Mascots","Begleiter":"Companion","Türkis":"Turquoise","Lila":"Purple","Aus":"Off","Ruhig":"Calm","Lebhaft":"Lively","Ruhemodus":"Quiet mode","Tipps anzeigen":"Show tips","Begleiter ausblenden":"Hide companion","Einstellungen":"Settings","Schließen":"Close","Einstellungen schließen":"Close settings","Einstellungen öffnen":"Open settings","☕ Ko-fi ♥ Toolya unterstützen":"☕ Ko-fi ♥ Support Toolya","Toolya freiwillig auf Ko-fi unterstützen (öffnet in neuem Tab)":"Support Toolya on Ko-fi (opens in a new tab)","App installieren":"Install app","TOOLYA FÜR DEIN GERÄT":"TOOLYA FOR YOUR DEVICE","Immer griffbereit":"Always within reach","Starte Toolya direkt vom Startbildschirm – ganz ohne App-Store.":"Launch Toolya directly from your home screen, without an app store.","Kostenlos · Direkt über deinen Browser":"Free · Right in your browser","Toolya auf Ko-fi unterstützen":"Support Toolya on Ko-fi","Toolya unterstützen":"Support Toolya","Toolya zeigt: ":"Toolya shows: ","Toolya Seitenabschluss":"Toolya footer","Toolya Startseite":"Toolya home"," Toolya · Dein smarter Tool-Begleiter":" Toolya · Your smart tool companion","Footer-Navigation":"Footer navigation","↑ Nach oben":"↑ Back to top","Toolya Themen-Header":"Toolya tool header","Dein ausgewählter Toolya-Begleiter":"Your selected Toolya companion","Toolya-Maskottchen kitzeln":"Tickle Toolya mascot","Animation":"Animation"});
+const platformCopy=Object.freeze({"Maskottchen":"Mascots","Begleiter":"Companion","Türkis":"Turquoise","Lila":"Purple","Aus":"Off","Ruhig":"Calm","Lebhaft":"Lively","Ruhemodus":"Quiet mode","Tipps anzeigen":"Show tips","Begleiter ausblenden":"Hide companion","Einstellungen":"Settings","Schließen":"Close","Einstellungen schließen":"Close settings","Einstellungen öffnen":"Open settings","☕ Ko-fi ♥ Toolya unterstützen":"☕ Ko-fi ♥ Support Toolya","Toolya freiwillig auf Ko-fi unterstützen (öffnet in neuem Tab)":"Support Toolya on Ko-fi (opens in a new tab)","App installieren":"Install app","TOOLYA FÜR DEIN GERÄT":"TOOLYA FOR YOUR DEVICE","Immer griffbereit":"Always within reach","Starte Toolya direkt vom Startbildschirm – ganz ohne App-Store.":"Launch Toolya directly from your home screen, without an app store.","Kostenlos · Direkt über deinen Browser":"Free · Right in your browser","Ein Kaffee für Toolya?":"A coffee for Toolya?","Auf Ko-fi unterstützen":"Support on Ko-fi","Toolya folgen":"Follow Toolya","Kontakt":"Contact","Toolya zeigt: ":"Toolya shows: ","Toolya Seitenabschluss":"Toolya footer","Toolya Startseite":"Toolya home"," Toolya · Dein smarter Tool-Begleiter":" Toolya · Your smart tool companion","Footer-Navigation":"Footer navigation","↑ Nach oben":"↑ Back to top","Toolya Themen-Header":"Toolya tool header","Dein ausgewählter Toolya-Begleiter":"Your selected Toolya companion","Toolya-Maskottchen kitzeln":"Tickle Toolya mascot","Animation":"Animation"});
 const platformReverse=Object.freeze(Object.fromEntries(Object.entries(platformCopy).map(([de,en])=>[en,de])));
 function refreshPlatformLanguage(){
  const next=platformLocale()==='en';
@@ -291,7 +361,7 @@ function refreshPlatformLanguage(){
  englishHome=next;localizeContext();buddy.setLocale(next?'en':'de');
  const table=next?platformCopy:platformReverse;
  const translate=value=>Object.hasOwn(table,value)?table[value]:value;
- const roots=document.querySelectorAll('.toolya-preferences,.toolya-appearance,.ty-pwa-settings,.ty-settings-kofi-button,.toolya-signature-footer,.ty-kofi-banner,#toolya-display-settings,.toolya-settings-trigger,.ty-tool-wordmark,.ty-tool-hero-settings,.ty-tool-hero-mascot,.ty-tool-hero');
+ const roots=document.querySelectorAll('.toolya-preferences,.toolya-appearance,.ty-pwa-settings,.ty-settings-kofi-button,.toolya-signature-footer,#toolya-display-settings,.toolya-settings-trigger,.ty-tool-wordmark,.ty-tool-hero-settings,.ty-tool-hero-mascot,.ty-tool-hero');
  for(const root of roots){
   const nodes=root.matches('.ty-tool-hero')?[root]:[root,...root.querySelectorAll('*')];
   for(const node of nodes){
@@ -307,7 +377,8 @@ function refreshPlatformLanguage(){
  const links=document.querySelector('.ty-footer-links');if(links){const labels=next?[['Home','en/'],['Tools','en/#toolDiscovery'],['Privacy','en/privacy.html'],['Legal notice','en/legal.html']]:[['Startseite','index.html'],['Tools','index.html#toolDiscovery'],['Datenschutz','privacy.html'],['Impressum','legal.html']];[...links.querySelectorAll('a')].filter(a=>a.id!=='toolya-consent-settings').slice(0,4).forEach((a,i)=>{a.textContent=labels[i][0];a.href=new URL('../../'+labels[i][1],import.meta.url).href})}
  const inside=document.querySelector('.ty-footer-inside');if(inside)inside.href=new URL(next?'../../en/unplugged/':'../../hautnah/',import.meta.url).href;
  const caption=document.querySelector('.ty-footer-brand small');if(caption)caption.textContent='© '+new Date().getFullYear()+homeCopy(' Toolya · Dein smarter Tool-Begleiter',' Toolya · Your smart tool companion');
- donationLines=donationCopy[next?'en':'de'];donationIndex%=donationLines.length;const joke=document.querySelector('.ty-kofi-joke');if(joke)joke.textContent=donationLines[donationIndex];
+ const instagram=document.querySelector('.ty-footer-social [data-channel="instagram"]');
+ if(instagram){const profile=footerSocials.find(([,icon])=>icon==='instagram');instagram.href=profile[next?3:2]}
  document.dispatchEvent(new Event('toolya:pwa-settings-mounted'));
 }
 for(const event of ['toolya:locale-change','toolya:wishes-locale-change','toolya:estate-locale-change','toolya:dashboard-locale-change','toolya:admin-locale-change'])document.addEventListener(event,refreshPlatformLanguage);

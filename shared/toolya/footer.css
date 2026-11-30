@@ -1,76 +1,290 @@
-/* Shared Toolya signature footer. Header and page content remain untouched. */
-.toolya-signature-footer{position:relative;isolation:isolate;margin:40px auto 0;padding:20px clamp(16px,3vw,40px);width:min(100% - 24px,1440px);border:1px solid #cce6e8;border-radius:24px;background:linear-gradient(125deg,#f8fcff 0%,#effbfc 55%,#e1f3fa 100%);box-shadow:0 8px 22px rgba(25,74,94,.10);color:#16374a;overflow:hidden}
-.toolya-signature-footer:after{content:"";position:absolute;inset:auto 0 0;height:24px;background:linear-gradient(90deg,#b4eeec,#e3f6fb,#a4e6e3);opacity:.6;z-index:-1}
-.ty-footer-inner{display:flex;align-items:center;gap:clamp(12px,2vw,28px);flex-wrap:wrap}
-
-.ty-footer-brand{display:flex;flex-direction:column;gap:4px;min-width:130px}
-.ty-footer-brand .ty-footer-wordmark{display:inline-flex;align-items:center;gap:6px;width:max-content;color:#076c75;text-decoration:none}
-.ty-footer-brand small{font-size:12px;color:#436474}
-.ty-footer-links{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;margin-left:auto}
-.ty-footer-links a{color:#19475a;font-size:14px;font-weight:600;text-decoration:none}
-.ty-footer-links a:hover,.ty-footer-links a:focus-visible{text-decoration:underline}
-.ty-footer-top{border:1px solid #a8dfe1;border-radius:30px;padding:9px 13px;background:#fff;color:#087a83;font:inherit;font-weight:700;cursor:pointer}
-.ty-footer-top:focus-visible{outline:3px solid #087a83;outline-offset:3px}
-@media(max-width:650px){.toolya-signature-footer{padding:14px;margin-top:24px}.ty-footer-inner{gap:12px}.ty-footer-links{order:4;width:100%;margin:0;gap:12px}.ty-footer-top{margin-left:auto}}
-
-/* Match the existing homepage wordmark typography on tool pages too. */
-.ty-footer-brand .ty-footer-wordmark{font-size:32px;font-weight:900;letter-spacing:-1.4px;line-height:1.1}
-
-/* Prevent narrow wishlist layouts from widening the document. */
-.toolya-signature-footer{box-sizing:border-box;max-width:calc(100% - 24px);min-width:0}
-.ty-footer-inner,.ty-footer-brand,.ty-footer-links{min-width:0}
-.ty-footer-links{overflow-wrap:anywhere}
-
 /* The Ko-fi entry in settings uses the same new visual language without duplicating the large footer strip. */
 .toolya-donation{background:linear-gradient(120deg,#065c6d,#069c9f)!important;color:#fff!important;border:2px solid #55eae2!important;border-radius:20px!important;box-shadow:0 4px 16px #007d8870!important;font-weight:750!important;text-decoration:none!important;transition:transform .2s,box-shadow .2s}
 .toolya-donation:hover{transform:translateY(-2px);box-shadow:0 8px 22px #007d8890!important}
 .toolya-donation:focus-visible{outline:3px solid #ffcc65!important;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.toolya-donation{transition:none}}
-/* Single donation-strip definition, preserving the active design. */
-.ty-kofi-banner{position:relative;isolation:isolate;display:flex;align-items:center;gap:clamp(12px,2.5vw,28px);box-sizing:border-box;width:min(100% - 24px,1440px);max-width:calc(100% - 24px);min-height:132px;margin:32px auto 0;padding:15px clamp(16px,3vw,34px);border:2px solid #3cf4e9;border-radius:30px;background:linear-gradient(115deg,#043e51,#047d89 56%,#034e60);color:white;box-shadow:0 0 0 3px #34e5e71f,0 8px 28px #0ba8b744;animation:ty-kofi-glow 3.8s ease-in-out infinite;overflow:hidden}
-.ty-kofi-banner:before{content:"";position:absolute;inset:-100% auto -100% -45%;width:35%;transform:rotate(24deg);background:linear-gradient(90deg,transparent,#ffffff30,transparent);animation:ty-kofi-shine 8s ease-in-out infinite;pointer-events:none}
-.ty-kofi-banner:after{content:'♥';position:absolute;right:22%;top:9px;font-size:20px;color:#ff91b7;opacity:.85;pointer-events:none;animation:ty-kofi-heart 4.4s ease-in-out infinite}
 
-.ty-kofi-copy{position:relative;z-index:1;display:flex;flex:1;min-width:0;flex-direction:column;gap:6px}.ty-kofi-copy h2{font-size:clamp(20px,2.5vw,31px);line-height:1.12;margin:0 0 8px;font-weight:900;color:white}.ty-kofi-joke{font-weight:600;min-height:2.7em;font-size:clamp(14px,1.5vw,18px);line-height:1.4;margin:0;color:#e5ffff}
-.ty-kofi-action{position:relative;z-index:2;display:inline-flex;justify-content:center;align-items:center;flex:none;min-height:58px;padding:10px 24px;border:2px solid #8cfff4;border-radius:999px;background:linear-gradient(130deg,#00a7b6,#005b70);box-shadow:0 0 18px #43f9e880;color:white!important;text-decoration:none!important;font-size:clamp(18px,2vw,24px);font-weight:900;white-space:nowrap;animation:ty-kofi-cta 3s ease-in-out infinite}
-.ty-kofi-action:hover{background:#007e8b;transform:translateY(-2px)}.ty-kofi-action:focus-visible{outline:3px solid #fff;outline-offset:4px}
-.ty-kofi-banner+.toolya-signature-footer{margin-top:12px}
-@keyframes ty-kofi-shine{0%,65%{left:-45%}95%,100%{left:130%}}
-@keyframes ty-kofi-glow{0%,100%{box-shadow:0 0 0 3px #34e5e71f,0 8px 28px #0ba8b744}50%{box-shadow:0 0 0 5px #34e5e74d,0 8px 38px #0be0dd88}}
-@keyframes ty-kofi-heart{0%,100%{transform:translateY(0);opacity:.2}45%{transform:translateY(-10px);opacity:1}}
-@keyframes ty-kofi-cta{0%,100%{box-shadow:0 0 10px #43f9e855}50%{box-shadow:0 0 23px #43f9e8bb}}
-@media(max-width:650px){.ty-kofi-banner{flex-wrap:wrap;gap:10px;padding:14px;min-height:0}.ty-kofi-copy{flex:1 1 100%}.ty-kofi-action{width:100%;min-height:48px;padding:8px}.ty-kofi-banner:after{right:18px}}
-@media(prefers-reduced-motion:reduce){.ty-kofi-banner,.ty-kofi-banner:before,.ty-kofi-banner:after,.ty-kofi-action{animation:none!important;transition:none!important}}
-@media(forced-colors:active){.ty-kofi-banner,.ty-kofi-action{border:2px solid CanvasText}}
-
-/* The compact selected companion also belongs in the signature footer. */
-.ty-kofi-banner+.toolya-signature-footer{margin-top:30px!important}
-
-/* Preserve consent navigation with either mounting order. */
-.ty-footer-links .toolya-consent-settings-link{margin:0;font:600 14px/1.5 var(--ty-font-brand);min-height:44px;display:inline-flex;align-items:center}
-
-
-/* The character lives INSIDE the Ko-fi action, never in the shared footer. */
-.ty-kofi-action{gap:9px;padding:6px 16px 6px 9px;overflow:visible}
-.ty-kofi-button-mascot{width:46px;height:46px;object-fit:contain;flex:0 0 46px;filter:drop-shadow(0 3px 5px #00182565)}
-.ty-kofi-button-label{white-space:nowrap}
-.ty-kofi-button-hearts{display:inline-flex;align-items:center;gap:1px;color:#ff9fbb;white-space:nowrap}
-.ty-kofi-button-hearts span{display:inline-block;font-size:18px;line-height:1;animation:ty-kofi-heartbeat 1.55s ease-in-out infinite}
-.ty-kofi-button-hearts span:nth-child(2){animation-delay:.23s}
-.ty-kofi-button-hearts span:nth-child(3){animation-delay:.46s}
-@keyframes ty-kofi-heartbeat{0%,35%,100%{opacity:.5;transform:scale(.85)}48%,68%{opacity:1;transform:scale(1.2)}}
-@media(max-width:650px){
- .ty-kofi-action{justify-content:center;gap:8px;padding:6px 12px}
- .ty-kofi-button-mascot{width:42px;height:42px;flex-basis:42px}
- .ty-kofi-button-hearts span{font-size:17px}
-}
-@media(prefers-reduced-motion:reduce){
- .ty-kofi-button-hearts span{animation:none!important;opacity:1;transform:none}
+.toolya-signature-footer {
+  --ticket-ink: #102b38;
+  --ticket-mint: #b4f2ee;
+  --ticket-violet: #54238a;
+  box-sizing: border-box;
+  width: min(calc(100% - 24px), 1440px);
+  min-width: 0;
+  margin: clamp(24px, 4vw, 52px) auto 0;
+  border: 1px solid #dfd2ef;
+  border-radius: 22px;
+  background: #fff;
+  color: var(--ticket-ink);
+  font-family: var(--ty-font-brand);
 }
 
-/* The Ko-fi companion wears the current tool's outfit, not a Wishlist costume. */
-.ty-kofi-action>.ty-sprite-wrap{width:46px;height:46px;flex:0 0 46px;border-radius:0}
-.ty-kofi-action>.ty-sprite-wrap>.ty-frame{border-radius:0;filter:drop-shadow(0 3px 5px #00182565)}
-@media(max-width:360px){
- .ty-kofi-action>.ty-sprite-wrap{width:42px;height:42px;flex-basis:42px}
+.ty-footer-feature {
+  display: grid;
+  grid-template-columns: minmax(0, .7fr) minmax(0, 2fr) minmax(0, 1.3fr);
+  align-items: center;
+  gap: clamp(18px, 3vw, 46px);
+  padding: clamp(24px, 4vw, 54px);
+  border-radius: 21px 21px 0 0;
+  background-color: #fcf8ff;
+  background-image:
+    linear-gradient(#eadbf7 1px, transparent 1px),
+    linear-gradient(90deg, #eadbf7 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.ty-footer-brand {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.ty-footer-brand .ty-footer-wordmark {
+  display: inline-block;
+  color: var(--ticket-ink);
+  font-size: clamp(32px, 4vw, 56px);
+  text-decoration: none;
+}
+
+.ty-footer-brand .ty-footer-wordmark::after {
+  content: "";
+  display: block;
+  width: 52%;
+  height: 7px;
+  margin-top: 4px;
+  border-radius: 100% 55% 60% 50%;
+  background: #18c8b7;
+  transform: rotate(-5deg);
+}
+
+.ty-footer-brand small {
+  font-size: 12px;
+  color: #375563;
+}
+
+.ty-kofi-banner {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(14px, 2vw, 26px);
+  padding: clamp(16px, 2.7vw, 36px);
+  border: 3px solid var(--ticket-ink);
+  border-radius: 20px;
+  background: var(--ticket-mint);
+  box-shadow: 5px 6px 0 var(--ticket-ink);
+  transform: rotate(-2deg);
+}
+
+.ty-kofi-banner::before,
+.ty-kofi-banner::after {
+  position: absolute;
+  top: 50%;
+  width: 13px;
+  height: 26px;
+  border: 3px solid var(--ticket-ink);
+  background: #fcf8ff;
+  transform: translateY(-50%);
+  content: "";
+}
+
+.ty-kofi-banner::before {
+  left: -3px;
+  border-left: 0;
+  border-radius: 0 20px 20px 0;
+}
+
+.ty-kofi-banner::after {
+  right: -3px;
+  border-right: 0;
+  border-radius: 20px 0 0 20px;
+}
+
+.ty-kofi-stamp {
+  box-sizing: content-box;
+  width: clamp(32px, 4.5vw, 72px);
+  height: clamp(32px, 4.5vw, 72px);
+  padding-right: clamp(12px, 2vw, 24px);
+  border-right: 3px dotted var(--ticket-ink);
+  fill: var(--ticket-violet);
+}
+
+.ty-kofi-copy h2 {
+  margin: 0 0 12px;
+  color: var(--ticket-ink);
+  font-size: clamp(22px, 3vw, 44px);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -.035em;
+}
+
+.ty-kofi-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 6px 14px 6px 8px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--ticket-violet);
+  color: #fff;
+  font-size: clamp(14px, 1.35vw, 19px);
+  font-weight: 800;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: transform .16s ease;
+}
+
+.ty-kofi-action:hover {
+  background: #3e176a;
+  color: #fff;
+  transform: translateY(-2px);
+}
+
+.ty-kofi-action>.ty-sprite-wrap {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border-radius: 0;
+}
+
+.ty-kofi-action>.ty-sprite-wrap>.ty-frame {
+  border-radius: 0;
+}
+
+.ty-footer-social h2 {
+  margin: 0 0 10px;
+  color: var(--ticket-ink);
+  font-size: 18px;
+  font-weight: 850;
+}
+
+.ty-footer-social ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ty-footer-social a {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid #dfd2ef;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ticket-ink);
+}
+
+.ty-footer-social a:hover {
+  border-color: var(--ticket-violet);
+  background: #f0dff9;
+  color: var(--ticket-violet);
+}
+
+.ty-footer-social svg {
+  width: 21px;
+  height: 21px;
+  fill: currentColor;
+}
+
+.ty-footer-inner,
+.ty-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  min-width: 0;
+}
+
+.ty-footer-inner {
+  justify-content: space-between;
+  padding: 10px clamp(14px, 3vw, 42px);
+  border-top: 2px solid #18c8b7;
+}
+
+.ty-footer-links a,
+.ty-footer-links .toolya-consent-settings-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  color: #19475a;
+  font: 600 14px/1.4 var(--ty-font-brand);
+  text-decoration: none;
+}
+
+.ty-footer-links a:hover {
+  text-decoration: underline;
+}
+
+.ty-footer-top {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #a8dfe1;
+  border-radius: 30px;
+  background: #fff;
+  color: #075e65;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ty-kofi-action:focus-visible,
+.ty-footer-social a:focus-visible,
+.ty-footer-top:focus-visible {
+  outline: 3px solid var(--ticket-ink);
+  outline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+  .ty-footer-feature {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .ty-kofi-banner {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 540px) {
+  .ty-footer-feature {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px 16px;
+  }
+
+  .ty-kofi-banner {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    padding: 16px;
+  }
+
+  .ty-kofi-stamp {
+    padding-right: 0;
+    border: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ty-kofi-action {
+    transition: none;
+  }
+
+  .ty-kofi-action:hover {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .ty-kofi-action,
+  .ty-footer-social a {
+    border-color: LinkText;
+  }
 }
