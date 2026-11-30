@@ -30,7 +30,7 @@
 <script src="../../shared/toolya/auth-page-gate.js"></script>
 <script src="../../shared/toolya/cloud-page-status.js"></script>
     <link rel="stylesheet" href="../../assets/helferlein-b3.css">
-    <link rel="stylesheet" href="../../assets/helferlein-b3-pflanzen.css?v=plant-workflow">
+    <link rel="stylesheet" href="../../assets/helferlein-b3-pflanzen.css?v=plant-card-actions">
     <script defer src="../../assets/helferlein-b3.js?v=plant-setup"></script>
     <link rel="stylesheet" href="../../assets/helferlein-accessibility.css?v=20261112-3">
     <script src="../../assets/helferlein-accessibility.js?v=20261112-3" defer></script>
@@ -307,7 +307,7 @@
         </section>
 
         <section id="garden-v2" data-indoor-care aria-labelledby="plants-assistant-title"></section>
-        <script type="module" src="./garden-ui.mjs?v=plant-workflow"></script>
+        <script type="module" src="./garden-ui.mjs?v=plant-card-actions"></script>
 
     </main>
 
@@ -1073,20 +1073,6 @@
                 if (!plantsCloudReady || !plantsCloudController?.ready) return null;
                 return getData();
             },
-            async recordGrowth(id, cm) {
-                if (!plantsCloudReady || !plantsCloudController?.ready || !Number.isSafeInteger(id) ||
-                    !Number.isFinite(cm) || cm < 0 || cm > 10000) return false;
-                const expectedRevision = plantsCloudController.revision;
-                const data = getData();
-                const p = data.plants.find(x => x.id === id);
-                if (!p) return false;
-                if (!Array.isArray(p.growthLog)) p.growthLog = [];
-                if (p.growthLog.length >= 1000) return false;
-                p.growthLog.push({date: new Date().toISOString(), cm});
-                if (!await saveData(data, expectedRevision)) return false;
-                renderApp();
-                return true;
-            },
             revision() { return plantsCloudReady && plantsCloudController?.ready ? plantsCloudController.revision : null; },
             async saveLayout(layout, expectedRevision) {
                 if (!plantsCloudReady || !plantsCloudController?.ready || expectedRevision !== plantsCloudController.revision || !Array.isArray(layout) || layout.length > 100) return false;
@@ -1641,9 +1627,8 @@
                             </div>
                             <div class="b3-plant-card-actions flex items-center gap-2 self-end md:self-center flex-wrap">
                                 <button onclick="waterPlant(${p.id})" class="b3-action px-3 py-1.5 bg-lime-600 hover:bg-lime-700 text-white rounded-xl text-xs font-semibold">${window.__toolyaUILocale === 'en' ? '💧 Water' : '💧 Gießen'}</button>
-                                ${p.carePlan ? `<button onclick="fertilizePlant(${p.id})" class="b3-action b3-outline px-3 py-1.5 rounded-xl text-xs">${careText('Düngung eintragen','Log feeding')}</button>` : ''}
-                                <button type="button" data-plant-care-action="doctor" data-plant-id="${p.id}" class="b3-action b3-outline">${careText('Pflanzendoktor','Plant doctor')}</button>
-                                <button type="button" data-plant-care-action="growth" data-plant-id="${p.id}" class="b3-action b3-outline">${careText('Wachstumsvergleich','Growth comparison')}</button>
+                                ${p.carePlan ? `<button type="button" onclick="fertilizePlant(${p.id})" class="b3-action b3-plant-feed"><span aria-hidden="true">🌱</span> ${careText('Düngen','Feed')}</button>` : ''}
+                                <button type="button" data-plant-care-action="doctor" data-plant-id="${p.id}" class="b3-action b3-outline" aria-label="${careText('Pflanzendoktor','Plant doctor')}" title="${careText('Pflanzendoktor','Plant doctor')}"><span aria-hidden="true">🩺</span></button>
                                 <button onclick="openGalleryModal(${p.id})" class="b3-action b3-outline px-2.5 py-1.5 bg-sky-50 text-sky-700 hover:bg-sky-100 rounded-xl text-xs font-semibold" title="${window.__toolyaUILocale === 'en' ? 'Gallery' : 'Galerie'}">📸</button>
                                 <button onclick="openDiaryModal(${p.id})" class="b3-action b3-outline px-2.5 py-1.5 bg-amber-50 text-amber-700 hover:bg-amber-100 rounded-xl text-xs font-semibold" title="${window.__toolyaUILocale === 'en' ? 'Diary' : 'Tagebuch'}">📖</button>
                                 <button onclick="showQrCodeForPlant(${p.id})" class="b3-action b3-outline px-2.5 py-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-xl text-xs font-semibold" title="QR-Code">📱</button>

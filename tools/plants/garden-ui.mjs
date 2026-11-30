@@ -454,64 +454,12 @@ function build({type}={}){
   showResult(tr('Pflanzendoktor','Plant doctor')+' · '+plant.name,content);
  }
 
- function openGrowth(plant){
-  const content=el('div','','plants-panel-content');
-  const before=field(content,'Vorher (cm)','Before (cm)','number',String(plant.growthLog?.at(-1)?.cm??''));
-  const after=field(content,'Jetzt (cm)','Now (cm)','number');
-  const output=result(content);
-  btn(content,'Wachstum berechnen','Calculate growth',()=>{
-   const values=[number(before),number(after)];
-   output.textContent=values.every(value=>Number.isFinite(value)&&value>=0&&value<=10000)
-    ? tr('Veränderung: ','Change: ')+(values[1]-values[0]).toLocaleString(en()?'en':'de',{maximumFractionDigits:2})+' cm'
-    : tr('Gib zwei gültige Messwerte ein.','Enter two valid measurements.');
-  });
-  const history=result(content);
-  function showHistory(){
-   const log=window.toolyaGardenCloud?.read()?.plants.find(p=>p.id===plant.id)?.growthLog;
-   history.textContent=(log||[]).slice(-10).reverse().map(v=>
-    new Date(v.date).toLocaleDateString(en()?'en':'de')+' · '+v.cm+' cm').join('\n')||
-    tr('Noch keine Messungen.','No measurements yet.');
-  }
-  const save=btn(content,'Messung speichern','Save measurement',async()=>{
-   const cm=number(after);
-   if(!Number.isFinite(cm)||cm<0||cm>10000){
-    output.textContent=tr('Gib eine gültige Höhe ein.','Enter a valid height.');
-    return;
-   }
-   save.disabled=true;
-   try{
-    if(await window.toolyaGardenCloud?.recordGrowth(plant.id,cm))showHistory();
-    else output.textContent=tr('Speicherung nicht bestätigt.','Save not confirmed.');
-   }finally{save.disabled=false;}
-  });
-  const photos=el('div','','plants-photo-grid');
-  for(const [de,english] of [['Vorher','Before'],['Nachher','After']]){
-   const label=el('label',tr(de,english),'block text-sm');
-   const file=el('input','','w-full');
-   file.type='file';file.accept='image/jpeg,image/png,image/webp';
-   const image=el('img');image.alt=tr(de,english);image.hidden=true;
-   image.className='w-full rounded-lg';
-   file.addEventListener('change',()=>{
-    image.removeAttribute('src');image.hidden=true;
-    const photo=file.files[0];
-    if(!photo||!['image/jpeg','image/png','image/webp'].includes(photo.type)||photo.size>10000000)return;
-    const reader=new FileReader();
-    reader.onload=()=>{if(file.files[0]===photo){image.src=String(reader.result);image.hidden=false;}};
-    reader.readAsDataURL(photo);
-   });
-   label.append(file,image);photos.append(label);
-  }
-  content.append(photos,el('p',tr('Vergleichsfotos bleiben im Browser.','Comparison photos stay in the browser.'),'text-xs'));
-  showHistory();
-  showResult(tr('Wachstumsvergleich','Growth comparison')+' · '+plant.name,content);
- }
  document.getElementById('plantsList')?.addEventListener('click',event=>{
-  const button=event.target.closest('button[data-plant-care-action]');
+  const button=event.target.closest('button[data-plant-care-action="doctor"]');
   if(!button)return;
   const plant=window.toolyaGardenCloud?.read()?.plants.find(p=>p?.id===Number(button.dataset.plantId));
   if(!plant)return;
-  if(button.dataset.plantCareAction==='doctor')openDoctor(plant);
-  else openGrowth(plant);
+  openDoctor(plant);
  },{signal:searchLifecycle.signal});
 
 }
