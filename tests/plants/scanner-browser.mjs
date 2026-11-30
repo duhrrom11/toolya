@@ -5,7 +5,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||und
 try{
  for(const locale of ['de','en']){
  const page=await browser.newPage({viewport:{width:locale==='de'?320:390,height:900},isMobile:true,hasTouch:true});
- await page.addInitScript(locale=>{window.__toolyaUILocale=locale;window.calls=[];window.toolyaGardenCloud={identify:async(blob,lang)=>{window.calls.push({type:blob.type,size:blob.size,lang,isFile:blob instanceof File});if(window.mode==='quota')throw Object.assign(Error(),{code:'provider_limit'});if(window.mode==='empty')return [];if(window.mode==='fail')throw Error();return [{name:'Monstera deliciosa',common:'Monstera',score:0.91}];}};},locale);
+ await page.addInitScript(locale=>{window.__toolyaUILocale=locale;window.calls=[];window.toolyaGardenCloud={identify:async(blob,lang)=>{window.calls.push({type:blob.type,size:blob.size,lang,isFile:blob instanceof File});if(window.mode==='quota')throw Object.assign(Error(),{code:'provider_limit'});if(window.mode==='empty')return [];if(window.mode==='fail')throw Error();return [{name:'Solanum lycopersicum',common:'Tomato',score:0.91}];}};},locale);
  await page.addInitScript(()=>{
   window.cameraCalls=[];
   const media=async options=>{
@@ -33,10 +33,10 @@ try{
  assert.equal(await page.evaluate(()=>window.calls.length),0);
  const privacyLink=scanner.getByRole('link',{name:locale==='de'?'Datenschutz zur Fotoerkennung':'Photo identification privacy notice'});assert.equal(await privacyLink.getAttribute('href'),(locale==='de'?'/privacy.html':'/en/privacy.html')+'#plants-photo-privacy');
  const consent=scanner.getByRole('checkbox');assert.equal(await consent.isChecked(),false);await button.click();await status.getByText(/zuerst der Fotoübertragung|consent to photo transmission/).waitFor();assert.equal(await page.evaluate(()=>window.calls.length),0);await consent.check();
- await button.click();await status.getByText(/Monstera deliciosa/).waitFor();assert.deepEqual(await page.evaluate(()=>window.calls.map(({type,lang,isFile})=>({type,lang,isFile}))),[{type:'image/jpeg',lang:locale,isFile:false}]);
- const dialog=page.getByRole('dialog');await dialog.getByText(/Monstera deliciosa/).waitFor();
- await dialog.getByRole('button',{name:locale==='de'?'Art übernehmen':'Use species'}).click();assert.equal(await page.locator('#plantSpecies').inputValue(),'Monstera deliciosa');
- for(const [mode,re] of [['empty',/Keine passenden|No matching/],['quota',/Tageskontingent|Daily quota/],['fail',/nicht verfügbar|unavailable/]]){await page.evaluate(m=>window.mode=m,mode);assert.equal(await consent.isChecked(),false);await consent.check();await button.click();await status.getByText(re).waitFor();}
+ await button.click();await status.getByText(/Solanum lycopersicum/).waitFor();assert.deepEqual(await page.evaluate(()=>window.calls.map(({type,lang,isFile})=>({type,lang,isFile}))),[{type:'image/jpeg',lang:locale,isFile:false}]);
+ const dialog=page.getByRole('dialog');await dialog.getByText(/Solanum lycopersicum/).waitFor();
+ await dialog.getByRole('button',{name:locale==='de'?'Art übernehmen':'Use species'}).click();assert.equal(await page.locator('#plantSpecies').inputValue(),'Solanum lycopersicum');
+ for(const [mode,re] of [['empty',/Keine unterstützte|No supported/],['quota',/Tageskontingent|Daily quota/],['fail',/nicht verfügbar|unavailable/]]){await page.evaluate(m=>window.mode=m,mode);assert.equal(await consent.isChecked(),false);await consent.check();await button.click();await status.getByText(re).waitFor();}
  await consent.check();await input.setInputFiles({name:'second.png',mimeType:'image/png',buffer:Buffer.from(bytes)});assert.equal(await consent.isChecked(),false);
  await page.evaluate(()=>document.dispatchEvent(new Event('toolya:plants-cloud-reset')));assert.equal(await scanner.evaluate(el=>el.open),false);await scanner.locator('summary').click();assert.equal(await input.evaluate(el=>el.files.length),0);assert.equal(await scanner.getByRole('checkbox').isChecked(),false);console.log('PLANTS_SESSION_RESET_OK',locale);
  const camera=scanner.getByRole('button',{name:locale==='de'?'Kamera öffnen':'Open camera',exact:true});
@@ -58,7 +58,7 @@ try{
  await button.click();await status.getByText(/zuerst der Fotoübertragung|consent to photo transmission/).waitFor();
  assert.equal(await page.evaluate(()=>window.calls.length),0);
  await consent.check();await button.click();
- await dialog.getByText(/Monstera deliciosa/).waitFor();
+ await dialog.getByText(/Solanum lycopersicum/).waitFor();
  assert.deepEqual(await page.evaluate(()=>window.calls.map(({type,lang})=>[type,lang])),[['image/jpeg',locale]]);
  await dialog.getByRole('button',{name:locale==='de'?'Schließen':'Close',exact:true}).click();
 

@@ -1198,7 +1198,7 @@ test('plant-care dashboard menu translates navigation, shortcuts and landmark wi
 
 test('plant care and baking dashboard editors translate dynamically but preserve sizes, controls and original IDs',()=>{
  for(const [tool,root,panel,english,description,translatedDescription,rowClass] of [
-  ['plants','b3-editor','Garten-Saisonkalender','Seasonal garden calendar',
+  ['plants','b3-editor','Pflegekalender','Care calendar',
    'Bereiche sortieren, ein- oder ausblenden und die Größe S / M / L wählen. Änderungen gelten nur für dieses Tool.',
    'Sort, show or hide sections and choose S / M / L sizes. Changes apply to this tool only.','b3-editor-row'],
   ['baking','b3-backform-editor','Formen-Finder','Pan finder',
@@ -1523,16 +1523,16 @@ test('plant water amount refreshes in selected language without mutating the pot
  assert.ok(a>0&&b>a);
  const {calculateCarePlan}=await import('../../tools/plants/garden-core.mjs');
  const attrs={waterMlHint:{textContent:''}};
- const input={species:'Monstera',potSize:'18',light:'half',setting:'indoors',size:'medium'};
+ const input={species:'Tomate',potSize:'18',light:'half',setting:'indoors',size:'medium'};
  const ctx={document:{getElementById:id=>attrs[id]},window:{__toolyaUILocale:'en'},
   careModule:Promise.resolve({calculateCarePlan}),careForm:()=>input};
  createContext(ctx);runInContext(html.slice(html.indexOf('        const careText'),html.indexOf('        const careForm'))+
   html.slice(html.indexOf('        function waterAmountLabel'),html.indexOf("        for (const id of ['plantSpecies'")),ctx);
  await runInContext('calculateWaterAmount()',ctx);
- assert.match(attrs.waterMlHint.textContent,/Water about every 9 days.*0\.375 L/);
+ assert.match(attrs.waterMlHint.textContent,/Water about every 3 days.*0\.475 L/);
  ctx.window.__toolyaUILocale='de';
  await runInContext('calculateWaterAmount()',ctx);
- assert.match(attrs.waterMlHint.textContent,/Etwa alle 9 Tage gießen.*0,375 L/);
+ assert.match(attrs.waterMlHint.textContent,/Etwa alle 3 Tage gießen.*0,475 L/);
  assert.equal(input.potSize,'18');
  assert.match(html,/document\.addEventListener\('toolya:locale-change',[\s\S]*?calculateWaterAmount\(\)/,'locale listener refreshes the visible estimate');
 });

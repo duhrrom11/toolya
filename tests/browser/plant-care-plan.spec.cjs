@@ -9,10 +9,15 @@ test('automatic plant care saves a plan and reschedules after watering and feedi
  if(await page.locator('#toolya-consent-panel').isVisible())
   await page.getByRole('button',{name:'Ablehnen',exact:true}).click();
 
- await page.locator('#plantName').fill('Fenster-Monstera');
- await page.locator('#plantSpecies').fill('Monstera deliciosa');
+ await page.locator('#plantName').fill('Balkontomate');
+ await expect(page.locator('.b3-more-content')).not.toContainText(/Zisterne|Garten-ROI|Saatgut/);
+ await page.locator('#plantSpecies').fill('Tomate Harzfeuer');
  await page.locator('#plantPotSize').fill('18');
- await expect(page.locator('#waterMlHint')).toContainText('Etwa alle 9 Tage gießen');
+ await expect(page.locator('#waterMlHint')).toContainText('Etwa alle 3 Tage gießen');
+ await page.locator('#plantGrowth').selectOption('young');
+ await expect(page.locator('#waterMlHint')).toContainText('Derzeit kein fester Düngetermin.');
+ await page.locator('#plantGrowth').selectOption('active');
+ await expect(page.locator('#waterMlHint')).toContainText('Tomatendünger');
  await expect(page.locator('#plantInterval')).toHaveValue('');
  await expect(page.locator('#plantLastWatered')).toHaveValue('');
  page.on('dialog',dialog=>dialog.accept());
@@ -20,7 +25,7 @@ test('automatic plant care saves a plan and reschedules after watering and feedi
 
  const card=page.locator('#plantsList');
  const calendar=page.locator('#plantCareCalendar');
- await expect(card).toContainText('0,375 L');
+ await expect(card).toContainText('0,475 L');
  await expect(calendar).toContainText('Noch keine Einträge.');
  await expect(calendar.locator('time')).toHaveCount(2);
  await page.locator(".hl-alert-overlay button").click();
@@ -30,7 +35,7 @@ test('automatic plant care saves a plan and reschedules after watering and feedi
  await expect(calendar.locator('time')).toHaveCount(4);
  await expect.poll(()=>page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(3);
  await page.locator('[data-tool-locale="en"]').evaluate(button=>button.click());
- await expect(card).toContainText('Water about every 9 days');
+ await expect(card).toContainText('Water about every 3 days');
  await expect(calendar).toContainText('Feed if the plant is growing');
  await expect.poll(()=>page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(3);
 });

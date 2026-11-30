@@ -42,11 +42,8 @@ try{
   fail=false;requests=[];
   await quick.fill('Mahonia trifoliolata');
   await page.locator('#plants-search').getByRole('button',{name:locale==='de'?'Suchen':'Search'}).click();
-  const card=dialog.getByRole('listitem').filter({hasText:'Mahonia trifoliolata'});
-  await card.first().getByRole('button',{name:locale==='de'?'Art übernehmen':'Use species'}).click();
-  await dialog.waitFor({state:'hidden'});
-  assert.equal(await page.locator('#plantSpecies').inputValue(),'Mahonia trifoliolata');
-  assert.equal(await page.locator('#plantName').evaluate(e=>e===document.activeElement),true);
+  await dialog.getByRole('status').getByText(/Keine Treffer|No results/).waitFor();
+  await dialog.getByRole('button',{name:locale==='de'?'Schließen':'Close'}).click();
   await quick.fill('zzzzzzz');
   await quick.press('Enter');
   await dialog.getByRole('status').getByText(/Keine Treffer|No results/).waitFor();
