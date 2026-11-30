@@ -11,6 +11,7 @@ import {calendarEventsForDay} from '../../../shared/toolya/calendar-recurrence.m
 export const toolKeys=Object.freeze({moving:'umzugskisten-inventar',budget:'haushaltsbuch-kassenbon',meters:'zaehlerstaende-erfassen',parking:'parkplatz-merker-parkschein-timer',baking:'backform-umrechner',plants:'pflanzenpflege-giessplan',car:'autokosten-reifenwechsel','pet-health':'haustier-gesundheitspass',loans:'verliehene-gegenstaende-verwalten'});
 export const allowedSources=Object.freeze([...Object.keys(toolKeys),'wishes','wg']);
 export function approvedSources(value){return Array.isArray(value)?allowedSources.filter(s=>value.includes(s)):[];}
+export function pushSources(value){return approvedSources(value).filter(s=>!['meters','parking','baking'].includes(s));}
 const labels={moving:['Umzugskisten','Moving boxes'],budget:['Haushaltsbuch','Household budget'],meters:['Zählerstände','Meter readings'],parking:['Parkplatz-Merker','Parking saver'],baking:['Backform-Rechner','Cake pan calculator'],plants:['Pflanzenpflege','Plant care'],car:['Autokosten','Vehicle costs'],'pet-health':['Tiergesundheit','Pet health'],loans:['Verliehene Dinge','Lent items'],wishes:['Geschenkeplaner','Gift planner'],wg:['WG-Organisator','Housemates']};
 const tasks=(rows,source,lang)=>rows.filter(t=>validDay(t.due)).map(t=>({id:t.id,date:t.due,title:formatDueTaskDisplay(t,lang),source:labels[source][lang==='en'?1:0],done:!!t.done,notify:!t.done,time:t.time||null}));
 export async function readApprovedEvents(db,uid,selection,lang='de'){
@@ -46,7 +47,7 @@ export async function readApprovedEvents(db,uid,selection,lang='de'){
 export function dueConnectedEvents(events,now=new Date()){
  // Date-only reminders are due at 09:00 UTC, not an invented appointment time.
  const day=now.toISOString().slice(0,10),previous=new Date(now.getTime()-86400000).toISOString().slice(0,10);
- return [previous,day].flatMap(date=>calendarEventsForDay(events,date)).filter(e=>e.notify===true&&!e.done).map(e=>({...e,dueAt:e.date+'T'+(e.time||'09:00')+':00Z'})).filter(e=>Date.parse(e.dueAt)<=now.getTime()&&Date.parse(e.dueAt)>now.getTime()-86400000);
+ return [previous,day].flatMap(date=>calendarEventsForDay(events,date)).filter(e=>e.notify===true&&!e.done).map(e=>({...e,dueAt:e.date+'T'+('09:00')+':00Z'})).filter(e=>Date.parse(e.dueAt)<=now.getTime()&&Date.parse(e.dueAt)>now.getTime()-86400000);
 }
 export async function connectedDeliveryId(id){
  const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('toolya-connected:'+id)));
