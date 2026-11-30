@@ -1,14 +1,24 @@
 const {test,expect}=require('playwright/test');
 const {origin,tools,isolated}=require('./tool-pages-fixtures.cjs');
+async function verifyGuestPreview(page,path){
+  await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
+  expect(new URL(page.url()).pathname).toBe(path);
+  const control=page.locator('main input:not([type=hidden]):visible:enabled, main button:visible:enabled, main select:visible:enabled, main textarea:visible:enabled, input:not([type=hidden]):visible:enabled').filter({hasNot:page.locator('#settingsModal')});
+  const target=await control.evaluateAll(nodes=>nodes.findIndex(n=>!n.closest('#settingsModal,#settingsBtn,#userInfo,[data-toolya-guest-allow]')));
+  expect(target).toBeGreaterThanOrEqual(0);
+  await control.nth(target).click();
+  const gate=page.locator('.toolya-soft-auth-dialog');
+  await expect(gate).toBeVisible();
+  expect(await page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(0);
+  await gate.locator('[data-browse]').click();
+  await expect(gate).not.toBeVisible();
+  expect(await page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(0);
+}
 for(const item of tools){
   test(item.tool+': unauthenticated UI remains blocked',async({page})=>{
     const outbound=await isolated(page,false);
     await page.goto(origin+item.path);
-    // The current verified-account gate redirects unauthenticated users home.
-    // Old inline #toolya-cloud-gate assertions predate auth-page-gate.js.
-    await expect(page).toHaveURL(/\/index\.html$/);
-  await expect(page.locator('#settingsModal')).toBeVisible();
-    await expect(page.locator(item.form)).toHaveCount(0);
+    await verifyGuestPreview(page,item.path);
     expect(outbound.every(u=>!u.startsWith(origin))).toBe(true);
   });
   test(item.tool+': cloud write failure blocks UI and never claims saved',async({page})=>{
@@ -110,9 +120,7 @@ test('autokosten-reifenwechsel: attached images await confirmed cloud save',asyn
 test('umzugskisten-inventar: unauthenticated browser cannot write',async({page})=>{
   await isolated(page,false);
   await page.goto(origin+'/tools/moving/index.html');
-  await expect(page).toHaveURL(/\/index\.html$/);
-  await expect(page.locator('#settingsModal')).toBeVisible();
-  // The protected tool has navigated away; no authenticated cloud UI is available.
+  await verifyGuestPreview(page,new URL(page.url()).pathname);
   await expect(page.locator('#toolya-cloud-gate')).toHaveCount(0);
 });
 test('umzugskisten-inventar: cloud-confirmed location save and blocked failure',async({page})=>{
@@ -193,9 +201,7 @@ test('umzugskisten-inventar: box photo waits for confirmed cloud write',async({p
 test('verliehene-gegenstaende: unauthenticated UI blocks writes',async({page})=>{
   await isolated(page,false);
   await page.goto(origin+'/tools/loans/index.html');
-  await expect(page).toHaveURL(/\/index\.html$/);
-  await expect(page.locator('#settingsModal')).toBeVisible();
-  // The protected tool has navigated away; no authenticated cloud UI is available.
+  await verifyGuestPreview(page,new URL(page.url()).pathname);
   await expect(page.locator('#toolya-cloud-gate')).toHaveCount(0);
 });
 test('verliehene-gegenstaende: contact saved only after cloud confirmation',async({page})=>{
@@ -244,9 +250,7 @@ test('verliehene-gegenstaende: photo compression awaited before write',async({pa
 test('zaehlerstaende-erfassen: unauthenticated browser cannot write',async({page})=>{
   await isolated(page,false);
   await page.goto(origin+'/tools/meters/index.html');
-  await expect(page).toHaveURL(/\/index\.html$/);
-  await expect(page.locator('#settingsModal')).toBeVisible();
-  // The protected tool has navigated away; no authenticated cloud UI is available.
+  await verifyGuestPreview(page,new URL(page.url()).pathname);
   await expect(page.locator('#toolya-cloud-gate')).toHaveCount(0);
 });
 test('zaehlerstaende-erfassen: cloud confirmed tariff and blocked conflict',async({page})=>{
@@ -291,9 +295,7 @@ test('zaehlerstaende-erfassen: photo processing precedes confirmed cloud write',
 test('pflanzenpflege-giessplan: unauthenticated browser blocks writes',async({page})=>{
   await isolated(page,false);
   await page.goto(origin+'/tools/plants/index.html');
-  await expect(page).toHaveURL(/\/index\.html$/);
-  await expect(page.locator('#settingsModal')).toBeVisible();
-  // The protected tool has navigated away; no authenticated cloud UI is available.
+  await verifyGuestPreview(page,new URL(page.url()).pathname);
   await expect(page.locator('#toolya-cloud-gate')).toHaveCount(0);
 });
 test('pflanzenpflege-giessplan: confirmed save and cloud conflict',async({page})=>{
@@ -350,9 +352,7 @@ test('pflanzenpflege-giessplan: plant photo awaits compression before cloud writ
 test('parkplatz-merker-parkschein-timer: unauthenticated browser cannot write',async({page})=>{
   await isolated(page,false);
   await page.goto(origin+'/tools/parking/index.html');
-  await expect(page).toHaveURL(/\/index\.html$/);
-  await expect(page.locator('#settingsModal')).toBeVisible();
-  // The protected tool has navigated away; no authenticated cloud UI is available.
+  await verifyGuestPreview(page,new URL(page.url()).pathname);
   await expect(page.locator('#toolya-cloud-gate')).toHaveCount(0);
 });
 test('parkplatz-merker-parkschein-timer: confirmed parking save and blocked conflict',async({page})=>{
@@ -390,9 +390,7 @@ test('parkplatz-merker-parkschein-timer: cloud-backed parking timer',async({page
 test('haustier-gesundheitspass: unauthenticated browser cannot write',async({page})=>{
   await isolated(page,false);
   await page.goto(origin+'/tools/pet-health/index.html');
-  await expect(page).toHaveURL(/\/index\.html$/);
-  await expect(page.locator('#settingsModal')).toBeVisible();
-  // The protected tool has navigated away; no authenticated cloud UI is available.
+  await verifyGuestPreview(page,new URL(page.url()).pathname);
   await expect(page.locator('#toolya-cloud-gate')).toHaveCount(0);
 });
 test('haustier-gesundheitspass: confirmed save and blocked conflict',async({page})=>{
@@ -429,9 +427,7 @@ test('haustier-gesundheitspass: photo processing precedes confirmed cloud write'
 test('backform-umrechner: unauthenticated browser blocks recipe writes',async({page})=>{
   await isolated(page,false);
   await page.goto(origin+'/tools/baking/index.html');
-  await expect(page).toHaveURL(/\/index\.html$/);
-  await expect(page.locator('#settingsModal')).toBeVisible();
-  // The protected tool has navigated away; no authenticated cloud UI is available.
+  await verifyGuestPreview(page,new URL(page.url()).pathname);
   await expect(page.locator('#toolya-cloud-gate')).toHaveCount(0);
 });
 test('backform-umrechner: cloud recipe save and conflict lock',async({page})=>{
