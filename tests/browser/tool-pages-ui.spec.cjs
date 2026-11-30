@@ -1348,7 +1348,13 @@ for (const [path,skipName] of [['/hautnah/','Zum Inhalt'],['/en/unplugged/','Ski
    const author=page.locator('.scene-home .note');await expect(author).toBeVisible();
    await page.locator('header .nav a').nth(1).click();await expect(page.locator('.chapter-grid article')).toHaveCount(9);
    await page.locator('.chapter-grid article').first().locator('a').click();await expect(page.locator('.original-portrait')).toBeVisible();expect(await page.locator('.original-portrait').evaluate(async img=>{await img.decode();return img.naturalWidth>0})).toBe(true);
-   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+   // The shared footer is mounted asynchronously and loads its own stylesheet.
+   await expect(page.locator('.toolya-signature-footer')).toBeVisible();
+   await page.waitForFunction(()=>Array.from(document.querySelectorAll('link[rel="stylesheet"]')).filter(l=>l.href.includes('/shared/toolya/')).every(l=>!!l.sheet));
+   await expect.poll(async()=>page.evaluate(()=>({
+     overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth-1),
+     offenders:document.documentElement.scrollWidth>innerWidth+1?Array.from(document.querySelectorAll('body *')).filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,12).map(e=>e.tagName+'.'+String(e.className)): []
+   })),{message:'Magazine must fit viewport after shared styles load'}).toEqual({overflow:0,offenders:[]});
   }
  });
 }
