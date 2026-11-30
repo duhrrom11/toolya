@@ -86,6 +86,15 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
      await guides.first().focus();
      assert.equal(await guides.first().evaluate(link=>document.activeElement===link&&getComputedStyle(link).outlineStyle!=='none'),true,'guide links show keyboard focus');
      assert.equal(await page.locator('.ty-adventure-steps li').count(),3);
+     const stepActions=page.locator('.ty-adventure-steps .ty-step-action');
+     assert.equal(await stepActions.count(),3);
+     assert.deepEqual(await stepActions.evaluateAll(links=>links.map(a=>a.getAttribute('href'))),['#toolDiscovery','#anleitungen',english?'/dashboard/?lang=en':'/dashboard/']);
+     const stepRects=await stepActions.evaluateAll(links=>links.map(a=>{const r=a.getBoundingClientRect();return {left:r.left,right:r.right,height:r.height,text:a.textContent.trim()};}));
+     assert(stepRects.every(r=>r.left>=0&&r.right<=width+1&&r.height>=44&&r.text.length>2),'all step actions fit and are accessible');
+     assert.equal(await page.locator('.ty-adventure-steps h3').count(),3);
+     await stepActions.first().focus();
+     assert(await stepActions.first().evaluate(a=>document.activeElement===a&&getComputedStyle(a).outlineStyle!=='none'),'step actions show keyboard focus');
+     assert.equal(await page.locator('.ty-how-note a').getAttribute('href'),'#faq-title');
      const answers=page.locator('.ty-home-answers');
      const questions=answers.locator('.ty-question-cloud li a');
      assert.equal(await questions.count(),24);

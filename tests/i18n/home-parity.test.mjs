@@ -36,6 +36,10 @@ test('English home preserves German tool IDs and existing English guide routes',
   }
   assert.equal(d.querySelector('.ty-inside-header'),null);
  }
+ for(const d of [de,en]){
+  assert.equal(d.querySelectorAll('.ty-how-panel .ty-adventure-steps li').length,3);
+  assert.deepEqual([...d.querySelectorAll('.ty-how-panel .ty-step-action')].map(a=>a.getAttribute('href')),['#toolDiscovery','#anleitungen',d===en?'/dashboard/?lang=en':'/dashboard/']);
+ }
  assert.ok(!existsSync(new URL('../../mascots.html',import.meta.url)));
  assert.ok(!existsSync(new URL('../../en/mascots.html',import.meta.url)));
  for(const a of guides){const url=a.getAttribute('href');assert.ok(url.startsWith('/en/'));assert.ok(existsSync(new URL('../..'+url+(url.endsWith('/')?'index.html':''),import.meta.url)),url);}
