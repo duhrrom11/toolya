@@ -316,7 +316,7 @@ test('plant card watering states and accessible controls localize without modify
   "'Due in' : 'Fällig in'", "'Diary' : 'Tagebuch'",
   "'Photo of plant' : 'Foto der Pflanze'",
   "'Water every' : 'Gießen: alle'", "'💧 Water' : '💧 Gießen'",
-  "'Harvest' : 'Ernte'", "'Gallery' : 'Galerie'", "'Edit' : 'Bearbeiten'"
+  "careText('Pflanzendoktor','Plant doctor')", "careText('Wachstumsvergleich','Growth comparison')", "'Gallery' : 'Galerie'", "'Edit' : 'Bearbeiten'"
  ])assert.ok(html.includes(text),'missing translated plant card: '+text);
  assert.match(html,/if \(plantsCloudReady\) \{ loadLocationDropdown\(\); renderApp\(\); \}/,'switching locale refreshes locations and cards only when cloud data is ready');
  assert.ok(html.includes('? `<span class="text-[10px] bg-gray-100'), 'missing-date label uses interpolated template');

@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm';
 
 const tools=[
  {name:'moving',start:'let movingSaveInProgress = false;',end:'function checkDeepLink()',call:'saveData(payload)',ready:'movingCloudReady',controller:'movingCloudController',user:'movingCloudUserId',client:'window'},
- {name:'plants',start:'async function saveData(data, expectedRevision){',end:'function loadLocationDropdown()',call:'saveData(payload, 7)',ready:'plantsCloudReady',controller:'plantsCloudController',user:'plantsCloudUserId',client:'global'},
+ {name:'plants',start:'async function saveData(data, expectedRevision, notify = true){',end:'function loadLocationDropdown()',call:'saveData(payload, 7)',ready:'plantsCloudReady',controller:'plantsCloudController',user:'plantsCloudUserId',client:'global'},
  {name:'baking',start:'async function persistRecipes(recipes){',end:'async function saveRecipeToStorage(',call:'persistRecipes(payload)',ready:'bakingCloudReady',controller:'bakingCloudController',user:'bakingCloudUserId',client:'global'}
 ];
 

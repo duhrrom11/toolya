@@ -328,3 +328,70 @@ body.b3.b3-plants .b3-plant-card-actions {display:flex;flex-wrap:wrap}
  border-radius:12px;
  background:#182832;
 }
+
+#b3-calendar {
+ background: #f5fcfd;
+ border-color: #c8e5e9;
+ padding: clamp(.85rem, 2vw, 1.3rem);
+}
+
+#plantCareCalendar {
+ display: grid;
+ gap: 1rem;
+ margin-top: .8rem;
+}
+
+#plantCareCalendar h4 {
+ font-weight: 750;
+ margin-bottom: .5rem;
+}
+
+.plant-calendar-day {
+ margin-bottom: .55rem;
+ border: 1px solid #cde5ea;
+ border-radius: 12px;
+ background: #fff;
+ overflow-wrap: anywhere;
+}
+
+.plant-calendar-day header {
+ display: flex;
+ flex-wrap: wrap;
+ align-items: center;
+ justify-content: space-between;
+ gap: .35rem;
+ background: #e4f4f6;
+ border-radius: 11px 11px 0 0;
+ color: #174653;
+ font-size: .86rem;
+ font-weight: 700;
+ padding: .45rem .65rem;
+}
+
+.plant-calendar-day ul {
+ margin: 0;
+ padding: 0 .65rem;
+ list-style: none;
+}
+
+.plant-calendar-day li {
+ display: flex;
+ align-items: baseline;
+ gap: .6rem;
+ padding: .45rem 0;
+}
+
+.plant-calendar-day li + li {border-top: 1px solid #e4eff1}
+.plant-calendar-day small {display: block;color: #365763}
+.plant-calendar-status {background: #fff;color: #174653;border-radius: 1rem;padding: .12rem .5rem}
+.plant-calendar-status[data-overdue="true"] {background: #fff0e6;color: #7a3517}
+
+#plants-search #plants-scanner {margin-block: 0 .35rem}
+[data-plant-care-action] {padding: .35rem .65rem;font-size: .8rem}
+
+@media (min-width: 900px) {
+ body.b3.b3-plants #plants-search {grid-template-columns: minmax(0, 2fr) minmax(0, 1fr)}
+ #plants-search > :not(form, #plants-scanner) {grid-column: 1 / -1}
+ #plants-search #plants-scanner {align-self: end}
+ #plants-search #plants-scanner[open] {grid-column: 1 / -1}
+}
