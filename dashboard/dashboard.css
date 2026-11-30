@@ -190,3 +190,6 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(-
 #calendar-legacy-slot .columns{margin-top:8px}
 .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:600px){.calendar-grid{gap:2px}.calendar-day{padding:2px;border-radius:6px;min-height:75px}.calendar-day-label{font-size:10px;padding:2px;min-height:44px}.calendar-event{font-size:10px;padding:3px;border-left-width:2px}.calendar-event small{display:none}.calendar-toolbar h3{order:-1;width:100%}.calendar-grid[data-view=week]{grid-template-columns:1fr}.calendar-grid[data-view=week] .calendar-event small,.calendar-grid[data-view=day] .calendar-event small{display:block}}
+
+/* Calendar controls retain the shared minimum touch target. */
+.calendar-day-label{min-height:44px}
