@@ -25,33 +25,52 @@ const {chromium}=require('playwright');
       if(new URL(request.url()).origin!==origin)return route.abort();
       return route.continue();
     });
+    const fixtures={
+      toolya_dashboard_tasks_v1:JSON.stringify([{id:'private-task',text:'Private offline task',done:false}]),
+      toolya_dashboard_reminders_v1:JSON.stringify([{id:'private-reminder',text:'Private offline reminder',date:'2026-11-25T12:00'}]),
+      hub_favorites:JSON.stringify(['kassenbon']),
+      toolya_recent_tools_v1:JSON.stringify(['pflanzen'])
+    };
+    await context.addInitScript(fixtures=>{
+      if(!sessionStorage.getItem('dashboard-fixtures')){
+        for(const [key,value] of Object.entries(fixtures))localStorage.setItem(key,value);
+        sessionStorage.setItem('dashboard-fixtures','1');
+      }
+    },fixtures);
     const page=await context.newPage();
     const response=await page.goto(origin+'/dashboard/',{waitUntil:'domcontentloaded'});
     assert.equal(response.status(),200);
-    await page.waitForFunction(()=>document.querySelector('#sync-status')?.textContent==='Nur auf diesem Gerät',{timeout:15000});
-    assert.equal(await page.locator('#import-local').isHidden(),true);
-    await page.locator('#task-text').fill('Isolierter Cloud-Sprint-Test');
-    await page.locator('#task-form button[type=submit]').click();
-    assert.equal(await page.locator('#task-count').innerText(),'1');
-    await page.getByRole('checkbox',{name:'Aufgabe Isolierter Cloud-Sprint-Test erledigt'}).check();
-    assert.equal(await page.locator('#task-count').innerText(),'0');
+    await page.waitForFunction(()=>document.querySelector('#sync-status')?.textContent==='Bitte anmelden',null,{timeout:15000});
+    await page.waitForFunction(()=>window.toolyaGuestAccess?.isGuest());
+    async function verifyPrivate(){
+      for(const id of ['task-count','reminder-count','fav-count','recent-count'])assert.equal(await page.locator('#'+id).innerText(),'0');
+      assert.equal(await page.getByText('Private offline task',{exact:true}).count(),0);
+      assert.equal(await page.getByText('Private offline reminder',{exact:true}).count(),0);
+      assert.equal(await page.locator('#import-local').isHidden(),true);
+      assert.deepEqual(await page.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),Object.keys(fixtures)),fixtures);
+    }
+    await verifyPrivate();
+    for(const selector of ['#task-text','#reminder-text']){
+      await page.locator(selector).click();
+      const gate=page.locator('.toolya-soft-auth-dialog');
+      await gate.waitFor({state:'visible'});
+      await gate.locator('[data-browse]').click();
+      await gate.waitFor({state:'hidden'});
+    }
+    await page.evaluate(()=>{
+      document.querySelector('#task-text').value='Blocked guest task';
+      document.querySelector('#task-form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+    });
+    await verifyPrivate();
     await page.reload({waitUntil:'domcontentloaded'});
-    await page.waitForFunction(()=>document.querySelector('#sync-status')?.textContent==='Nur auf diesem Gerät');
-    assert.equal(await page.getByRole('checkbox',{name:'Aufgabe Isolierter Cloud-Sprint-Test erledigt'}).isChecked(),true);
-    await page.getByRole('button',{name:'Aufgabe entfernen: Isolierter Cloud-Sprint-Test'}).click();
-    assert.equal(await page.locator('#task-count').innerText(),'0');
-    await page.locator('#reminder-text').fill('Lokale Erinnerung');
-    await page.locator('#reminder-date').fill('2026-11-25T12:00');
-    await page.locator('#reminder-form button[type=submit]').click();
-    assert.equal(await page.locator('#reminder-count').innerText(),'1');
-    await page.getByRole('button',{name:'Erinnerung entfernen: Lokale Erinnerung'}).click();
-    assert.equal(await page.locator('#reminder-count').innerText(),'0');
+    await page.waitForFunction(()=>window.toolyaGuestAccess?.isGuest());
+    await verifyPrivate();
     for(const width of [320,375,768,1280]){
       await page.setViewportSize({width,height:900});
       const scroll=await page.evaluate(()=>document.documentElement.scrollWidth);
       assert.ok(scroll<=width+1,'Horizontal overflow at '+width+': '+scroll);
     }
-    console.log('PASS: local dashboard guest lifecycle, persistence and responsive widths');
+    console.log('PASS: dashboard guest gate, private local data preserved, blocked mutations and responsive widths');
     await context.close();
   }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(err=>{console.error(err);process.exitCode=1});
