@@ -45,3 +45,12 @@ html[data-toolya-magazine] .ty-kofi-action {white-space:normal;overflow-wrap:any
   html[data-toolya-magazine] .article-nav .button{min-width:0;flex-wrap:wrap}
   html[data-toolya-magazine] .ty-footer-inner > *{max-width:100%}
 }
+
+/* A floated portrait must fit including its margins on narrow article pages. */
+@media(max-width:650px){
+ html[data-toolya-magazine] .article img{max-width:100%;height:auto}
+ html[data-toolya-magazine] .article .authorpic{float:none;margin:0 auto 15px}
+ html[data-toolya-magazine] header .brand{white-space:normal;flex-wrap:wrap;min-width:0}
+ html[data-toolya-magazine] header .brand span{max-width:100%;overflow-wrap:anywhere}
+ html[data-toolya-magazine] .top .nav{min-width:0;max-width:100%}
+}
