@@ -40,23 +40,232 @@
 
     <!-- Schema.org -->
     <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
     {
-      "@context": "https://schema.org",
-      "@graph": [
-        { "@type": "WebSite", "@id": "https://toolya.app/#website", "name": "Toolya", "url": "https://toolya.app/", "inLanguage": "de", "publisher": { "@id": "https://toolya.app/legal.html#betreiber" } },
-        { "@type": "Person", "@id": "https://toolya.app/legal.html#betreiber", "name": "Romain Duhr", "url": "https://toolya.app/legal.html#betreiber", "jobTitle": "Betreiber von Toolya" },
+      "@type": "WebSite",
+      "@id": "https://toolya.app/#website",
+      "name": "Toolya",
+      "url": "https://toolya.app/",
+      "inLanguage": "de",
+      "publisher": {
+        "@id": "https://toolya.app/legal.html#betreiber"
+      }
+    },
+    {
+      "@type": "Person",
+      "@id": "https://toolya.app/legal.html#betreiber",
+      "name": "Romain Duhr",
+      "url": "https://toolya.app/legal.html#betreiber",
+      "jobTitle": "Betreiber von Toolya"
+    },
+    {
+      "@type": "WebApplication",
+      "@id": "https://toolya.app/#webapp",
+      "name": "Toolya",
+      "operatingSystem": "Web Browser",
+      "applicationCategory": "UtilitiesApplication",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "EUR"
+      },
+      "description": "Toolya bietet zwölf kostenlose Tools für Haushalt, Finanzen und Organisation – vom Haushaltsbuch bis zu öffentlichen Amazon-Wunschlisten.",
+      "author": {
+        "@id": "https://toolya.app/legal.html#betreiber"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://toolya.app/#faq-title",
+      "url": "https://toolya.app/#faq-title",
+      "inLanguage": "de",
+      "mainEntity": [
         {
-          "@type": "WebApplication",
-          "@id": "https://toolya.app/#webapp",
-          "name": "Toolya",
-          "operatingSystem": "Web Browser",
-          "applicationCategory": "UtilitiesApplication",
-          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
-          "description": "Toolya bietet zwölf kostenlose Tools für Haushalt, Finanzen und Organisation – vom Haushaltsbuch bis zu öffentlichen Amazon-Wunschlisten.",
-          "author": { "@id": "https://toolya.app/legal.html#betreiber" }
+          "@type": "Question",
+          "@id": "https://toolya.app/#faq-access",
+          "name": "Kann ich Toolya ohne Anmeldung nutzen?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Ja. Die öffentlichen Anleitungen, Alltagsfragen und das Magazin Toolya Inside sind ohne Login frei zugänglich. Für persönliche Tool-Funktionen benötigst du in der Regel ein kostenloses Toolya-Konto. Ausnahmen sind das öffentliche Wunschlisten-Verzeichnis, die Basisrechnung in der Backform-Anleitung und lokale Dashboard-Funktionen. Zu den Anleitungen."
+          }
+        },
+        {
+          "@type": "Question",
+          "@id": "https://toolya.app/#faq-why-account",
+          "name": "Warum benötigen die Tools ein Toolya-Konto?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Das Konto ordnet persönliche Einträge ihrem Nutzer zu und ermöglicht je nach Tool Zugriffsschutz, Speicherung, Synchronisierung zwischen Geräten und verknüpfte Funktionen. Manche Tools benötigen zusätzliche Einrichtungen oder Berechtigungen. Nicht jede Funktion speichert oder synchronisiert Daten online."
+          }
+        },
+        {
+          "@type": "Question",
+          "@id": "https://toolya.app/#faq-cost",
+          "name": "Ist Toolya wirklich kostenlos?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Ja. Alle zwölf derzeit angebotenen Tools, die Anleitungen und das Toolya-Konto sind kostenlos. Freiwillige Unterstützung über Ko-fi ist möglich; einige Produktlinks sind Partnerlinks."
+          }
+        },
+        {
+          "@type": "Question",
+          "@id": "https://toolya.app/#faq-register",
+          "name": "Wie erstelle ich ein Toolya-Konto?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Öffne Login oder die Kontoeinstellungen, gib deine E-Mail-Adresse und ein Passwort ein und wähle Registrieren. Falls eine E-Mail-Bestätigung verlangt wird, folge dem Link in deinem Postfach. Kontoeinstellungen öffnen."
+          }
+        },
+        {
+          "@type": "Question",
+          "@id": "https://toolya.app/#faq-password",
+          "name": "Was mache ich, wenn ich mein Toolya-Passwort vergessen habe?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Gib deine E-Mail-Adresse in den Kontoeinstellungen ein und wähle Passwort vergessen. Wenn die Anfrage angenommen wurde, folge dem Link aus der E-Mail und lege ein neues Passwort fest. Kontoeinstellungen öffnen."
+          }
+        },
+        {
+          "@type": "Question",
+          "@id": "https://toolya.app/#faq-what",
+          "name": "Was ist Toolya und welche Online-Tools gibt es?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Toolya ist eine Sammlung von zwölf Browser-Tools für Haushaltsbuch, Wunschlisten, Umzug, Pflanzenpflege, WG-Organisation, digitalen Nachlass, Autokosten, Tiergesundheit, Parkplatz, verliehene Dinge, Zählerstände und Backen. Alle Tools entdecken."
+          }
+        },
+        {
+          "@type": "Question",
+          "@id": "https://toolya.app/#faq-guides",
+          "name": "Wo finde ich Anleitungen und Beispiele zu den Toolya-Tools?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Jede Toolkarte auf der Startseite hat einen eigenen Anleitungsbutton. Die öffentlichen Anleitungen erklären Funktionen, Abläufe und Beispiele, ohne dass du dich anmelden musst. Anleitungen entdecken."
+          }
+        },
+        {
+          "@type": "Question",
+          "@id": "https://toolya.app/#faq-devices",
+          "name": "Kann ich Toolya auf Handy, Tablet und Computer nutzen?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Ja. Toolya läuft direkt in einem modernen Browser auf allen drei Gerätetypen. Eine native App musst du nicht installieren. Für die Kontoprüfung und Online-Dienste brauchst du eine Internetverbindung. Zur Toolübersicht."
+          }
+        },
+        {
+          "@type": "Question",
+          "@id": "https://toolya.app/#faq-wishes",
+          "name": "Wie finde oder veröffentliche ich eine Amazon-Wunschliste?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Im öffentlichen Wunschlisten-Verzeichnis kannst du ohne Login suchen. Für das Eintragen und Verwalten deiner eigenen Liste benötigst du dein Toolya-Konto. Die Wunschlisten-Anleitung erklärt den Ablauf; die Originalliste bleibt bei Amazon."
+          }
+        },
+        {
+          "@type": "Question",
+          "@id": "https://toolya.app/#faq-baking",
+          "name": "Kann ich ein Backrezept ohne Anmeldung umrechnen?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Ja. Die öffentliche Backform-Anleitung enthält eine Basisrechnung und Umrechnungsbeispiele. Zum Speichern persönlicher Rezepte im Backstudio benötigst du ein Konto."
+          }
+        },
+        {
+          "@type": "Question",
+          "@id": "https://toolya.app/#faq-storage",
+          "name": "Wo werden meine Daten bei Toolya gespeichert?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Je nach Funktion im Browser und/oder bei Online-Diensten wie Supabase. Einzelne Funktionen nutzen weitere Dienste, darunter Firebase für Teile des digitalen Nachlasses. Details findest du in der Datenschutzerklärung."
+          }
+        },
+        {
+          "@type": "Question",
+          "@id": "https://toolya.app/#faq-sync",
+          "name": "Kann ich meine Toolya-Daten auf mehreren Geräten synchronisieren?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Kontogebundene Funktionen können unterstützte Einträge mit demselben Konto und Internetverbindung geräteübergreifend synchronisieren. Lokale Daten, etwa Dashboard-Favoriten und zuletzt verwendete Tools, bleiben im jeweiligen Browserprofil. Mehr in der Dashboard-Anleitung."
+          }
+        },
+        {
+          "@type": "Question",
+          "@id": "https://toolya.app/#faq-backup",
+          "name": "Wie kann ich meine Toolya-Daten sichern?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Nutze die Sicherungs- und Wiederherstellungsfunktionen in den Einstellungen unterstützter Tools. Die Startseiten-Sicherung enthält unterstützte lokale Browserdaten, aber keine vollständige Sicherung sämtlicher Cloud-Daten. Schütze vertrauliche Exporte und beachte die jeweilige Tool-Anleitung."
+          }
+        },
+        {
+          "@type": "Question",
+          "@id": "https://toolya.app/#faq-shared-device",
+          "name": "Was muss ich beachten, wenn mehrere Personen dasselbe Gerät nutzen?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Nutze dein eigenes Konto, melde dich nach der Nutzung ab und beachte, dass manche Informationen im Browserprofil verbleiben. Eine Abmeldung löscht nicht automatisch lokale Daten. Mehr in der Datenschutzerklärung."
+          }
+        },
+        {
+          "@type": "Question",
+          "@id": "https://toolya.app/#faq-connection",
+          "name": "Was tun, wenn Toolya mein Konto oder gespeicherte Daten nicht laden kann?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Prüfe deine Internetverbindung und nutze die Funktion Erneut versuchen, falls sie angezeigt wird. Gehe nicht davon aus, dass unbestätigte Änderungen in der Cloud angekommen sind. Beachte die Statusmeldung und die jeweilige Anleitung."
+          }
+        },
+        {
+          "@type": "Question",
+          "@id": "https://toolya.app/#faq-dashboard",
+          "name": "Was kann ich mit meinem Toolya-Dashboard machen?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Du kannst Lieblings-Tools öffnen, Aufgaben und Erinnerungen verwalten und unterstützte verknüpfte Funktionen nutzen. Lokale Aufgaben und Erinnerungen funktionieren auch ohne Anmeldung; Synchronisierung und gemeinsame Einkaufslisten benötigen ein Konto. Dashboard-Anleitung lesen."
+          }
+        },
+        {
+          "@type": "Question",
+          "@id": "https://toolya.app/#faq-favorites",
+          "name": "Wie speichere ich meine Lieblings-Tools als Favoriten?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Tippe auf den Stern einer Toolkarte. Deine Favoriten erscheinen im Dashboard und bleiben im jeweiligen Browserprofil gespeichert."
+          }
+        },
+        {
+          "@type": "Question",
+          "@id": "https://toolya.app/#faq-reminders",
+          "name": "Erinnert mich Toolya automatisch an meine Aufgaben?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Fällige Dashboard-Erinnerungen und Gießaufgaben erscheinen beim Öffnen des Dashboards. Automatische Benachrichtigungen im Hintergrund werden für diese Dashboard-Funktion derzeit nicht versendet. Erinnerungen im Dashboard verstehen."
+          }
+        },
+        {
+          "@type": "Question",
+          "@id": "https://toolya.app/#faq-settings",
+          "name": "Wie ändere ich Einstellungen oder wähle mein Toolya-Maskottchen?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Öffne das Zahnrad für Kontoeinstellungen, Datensicherung und Darstellung. Du kannst deinen Begleiter sowie Bewegungseinstellungen auswählen; einzelne Tools bieten zusätzliche Einstellungen."
+          }
+        },
+        {
+          "@type": "Question",
+          "@id": "https://toolya.app/#faq-inside",
+          "name": "Was ist Toolya Inside und wer steckt hinter Toolya?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Toolya Inside ist das öffentliche Magazin über die Menschen, Geschichten und die Entwicklung hinter Toolya. Du kannst es ohne Login lesen. Betreiber ist Romain Duhr; weitere Angaben findest du im Impressum."
+          }
         }
       ]
     }
+  ]
+}
     </script>
 
     <link rel="stylesheet" href="/assets/perf/home-utilities.de727db268f7b3c26a107ea38c25df9b26d43ef11e3bf1796c4d6e8cf4626853.css">
@@ -133,8 +342,8 @@ body.b3-home .ty-card-guide:hover{background:#e5f6f7;text-decoration:underline}
 body.b3-home .ty-card-guide:focus-visible{outline:3px solid #008b91;outline-offset:3px}
 body.b3-home.b3-dark .ty-card-guide{background:#273c48;border-color:#8ec4cf;color:#e3fcff!important}
 body.b3-home .ty-card-guide-intro{font-size:14px;color:var(--hub-ink);margin:8px 0}
-@media(max-width:680px){body.b3-home .ty-adventure .b3-hub-topbar{display:flex;flex-wrap:wrap!important}body.b3-home .ty-adventure .b3-hub-nav{flex:1 1 100%!important;justify-content:flex-start}body.b3-home .ty-adventure .b3-hub-nav>a.ty-inside-header{position:static;margin:0}body.b3-home .ty-adventure .ty-adventure-nav{order:3;flex:1 1 100%}}
-body.b3-home .ty-adventure .b3-hub-nav>a.ty-inside-header{position:static;margin:0}
+@media(max-width:680px){body.b3-home .ty-adventure .b3-hub-topbar{display:flex;flex-wrap:wrap!important}body.b3-home .ty-adventure .b3-hub-nav{flex:1 1 100%!important;justify-content:flex-start}body.b3-home .ty-adventure .ty-adventure-nav{order:3;flex:1 1 100%}}
+
 body.b3-home.b3-dark .ty-adventure{background:linear-gradient(120deg,#292139,#152f42);color:#f4efff}
 body.b3-home.b3-dark .ty-adventure .b3-hub-hero h1,body.b3-home.b3-dark .ty-adventure .ty-hero-copy>p{color:#f4efff!important}
 body.b3-home main .ty-home-answers{margin:24px 0 0;padding:clamp(16px,2.4vw,28px);border:1px solid #dce5f0;border-radius:22px;background:#fff;color:#17173f;box-shadow:0 6px 20px #26386b0d;min-width:0}
@@ -169,13 +378,31 @@ body.b3-home .ty-adventure .ty-dashboard-actions .ty-card-guide{flex:0 1 auto;ma
 @media(max-width:680px){body.b3-home .ty-adventure .b3-dashboard-teaser .ty-dashboard-actions{padding:4px 10px 10px;justify-content:flex-end}body.b3-home .ty-adventure .ty-dashboard-actions .b3-dashboard-card{flex-basis:100%}}
 body.b3-home.b3-dark .ty-adventure .b3-dashboard-teaser .ty-dashboard-actions{background:#283c50;border-color:#7896ac}
 body.b3-home.b3-dark .ty-adventure .ty-dashboard-actions .b3-dashboard-card-copy :is(strong,span,small){color:#f3f8ff!important}
+body.b3-home .ty-home-faq{margin:24px auto 0;padding:clamp(16px,3vw,30px);border:1px solid #dce5f0;border-radius:22px;background:#fff;color:#17173f;box-shadow:0 6px 20px #26386b0d;width:calc(100% - 32px);max-width:1280px}
+.ty-home-faq h2{font-size:clamp(22px,2.4vw,30px);line-height:1.2;font-weight:850;margin:0 0 8px}
+.ty-home-faq>p{margin:0 0 18px;font-size:14px;line-height:1.55;color:#46536d}
+.ty-faq-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.ty-faq-group{padding:14px;border:1px solid #e0e7f2;border-radius:16px;background:#f8faff;min-width:0}
+.ty-faq-group h3{margin:0 0 8px;font-size:17px;font-weight:800;color:#31516c}
+.ty-faq-group details{border-top:1px solid #dbe5ed;scroll-margin-top:16px}
+.ty-faq-group summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:10px 0;font-weight:700;font-size:14px;line-height:1.45;cursor:pointer;list-style:none;overflow-wrap:anywhere}
+.ty-faq-group summary::-webkit-details-marker{display:none}
+.ty-faq-group summary::after{content:"+";font-size:20px;line-height:1;color:#087f8c;flex-shrink:0}
+.ty-faq-group details[open] summary::after{content:"−"}
+.ty-faq-group details p{font-size:14px;line-height:1.6;margin:0 0 12px;color:#37445b}
+.ty-faq-group p a{font-weight:650;color:#075b68;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+.ty-faq-group :is(summary,a):focus-visible{outline:3px solid #008b91;outline-offset:3px}
+@media(max-width:680px){.ty-faq-grid{grid-template-columns:minmax(0,1fr)}.ty-faq-group{padding:12px}}
+body.b3-home.b3-dark .ty-home-faq{background:#283c50;border-color:#7896ac;color:#f3f8ff}
+body.b3-home.b3-dark .ty-faq-group{background:#233449;border-color:#7896ac}
+body.b3-home.b3-dark .ty-faq-group details{border-color:#526b80}
+body.b3-home.b3-dark .ty-home-faq>p,body.b3-home.b3-dark .ty-faq-group :is(h3,p){color:#e5edf8}
+body.b3-home.b3-dark .ty-faq-group p a,body.b3-home.b3-dark .ty-faq-group summary::after{color:#a7eff4}
 </style>
 <style>
-body.b3-home .b3-hub-nav > a.ty-inside-header{display:inline-flex!important;white-space:nowrap;min-height:44px;padding:.5rem .75rem;border-radius:12px;background:#e7f9fb!important;color:#076c75!important;border:1px solid #b6dfe6!important;text-decoration:none}
 body.b3-home .ty-inside-teaser{margin:24px 0;display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);align-items:center;gap:clamp(12px,3vw,28px);padding:clamp(16px,3vw,28px);border:1px solid #a5cfd2;border-radius:22px;background:#effbfa;color:#19475a}
-.ty-inside-teaser img{width:100%;height:auto;display:block;border-radius:14px}.ty-inside-teaser h2{font-size:clamp(1.3rem,3vw,1.8rem);font-weight:800;line-height:1.2;margin:.35rem 0}.ty-inside-kicker{font-size:.75rem;letter-spacing:.08em;font-weight:800;color:#076c75}.ty-inside-teaser p{margin:.5rem 0 1rem}.ty-inside-cta{display:inline-flex;align-items:center;min-height:44px;background:#076c75;color:#fff!important;padding:.65rem 1rem;border-radius:12px;text-decoration:none;font-weight:700}.ty-inside-cta:focus-visible,.ty-inside-header:focus-visible{outline:3px solid #076c75;outline-offset:3px}
-@media(max-width:680px){body.b3-home .b3-hub-topbar{position:relative;margin-bottom:52px}body.b3-home .b3-hub-nav > a.ty-inside-header{position:absolute;top:100%;right:12px;margin-top:4px}body.b3-home .ty-inside-teaser{grid-template-columns:minmax(0,1fr)}.ty-inside-teaser img{max-width:180px;margin:auto}}
-@media(prefers-reduced-motion:reduce){body.b3-home .b3-hub-nav>a.ty-inside-header{transition:none!important;transform:none!important}}
+.ty-inside-teaser img{width:100%;height:auto;display:block;border-radius:14px}.ty-inside-teaser h2{font-size:clamp(1.3rem,3vw,1.8rem);font-weight:800;line-height:1.2;margin:.35rem 0}.ty-inside-kicker{font-size:.75rem;letter-spacing:.08em;font-weight:800;color:#076c75}.ty-inside-teaser p{margin:.5rem 0 1rem}.ty-inside-cta{display:inline-flex;align-items:center;min-height:44px;background:#076c75;color:#fff!important;padding:.65rem 1rem;border-radius:12px;text-decoration:none;font-weight:700}.ty-inside-cta:focus-visible{outline:3px solid #076c75;outline-offset:3px}
+@media(max-width:680px){body.b3-home .b3-hub-topbar{position:relative;margin-bottom:52px}body.b3-home .ty-inside-teaser{grid-template-columns:minmax(0,1fr)}.ty-inside-teaser img{max-width:180px;margin:auto}}
 </style>
 </head>
 <body class="b3-home bg-gray-100 text-gray-900 min-h-full flex flex-col transition-colors duration-300">
@@ -192,7 +419,6 @@ body.b3-home .ty-inside-teaser{margin:24px 0;display:grid;grid-template-columns:
 </nav>
   <nav class="b3-hub-nav" aria-label="Konto und Einstellungen">
    <span id="ty-connection" class="ty-connection" role="status" aria-label="Internetverbindung wird geprüft">Verbindung prüfen</span>
-   <a class="ty-inside-header" href="/hautnah/" aria-label="Toolya Inside">Inside</a>
    <span class="ty-language-switcher" role="group" aria-label="Sprache wählen" style="display:inline-flex!important;align-items:center;justify-content:center;gap:4px;min-width:72px;flex:0 0 auto;white-space:nowrap;position:relative;z-index:5;background:#fff;color:#163c4a;border:1px solid #9bbec6;border-radius:999px;padding:8px 7px;font:700 13px/1.4 system-ui,sans-serif">
     <a href="/" lang="de" hreflang="de" data-set-locale="de" aria-current="page" aria-label="Deutsch ausgewählt" style="display:inline-block!important;visibility:visible!important;opacity:1!important;width:auto!important;min-width:19px!important;color:#163c4a!important;font:700 13px/1.4 system-ui,sans-serif!important;text-decoration:underline!important">DE</a>
     <span aria-hidden="true">|</span>
@@ -302,21 +528,38 @@ body.b3-home .ty-inside-teaser{margin:24px 0;display:grid;grid-template-columns:
         </main>
 
     <!-- FAQ-Sektion -->
-    <section class="b3-faq container mx-auto px-4 max-w-7xl mt-8 pt-8 border-t border-gray-200" aria-labelledby="faq-title">
-      <h2 id="faq-title" class="text-lg font-bold text-gray-800 mb-4">Häufig gestellte Fragen</h2>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-600">
-        <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-2"><h3 class="font-bold text-gray-900">Was kostet Toolya?</h3>
-          <p>Die derzeit angebotenen Tools kannst du kostenlos nutzen. Freiwillige Unterstützung über <a href="https://ko-fi.com/toolya" rel="noopener noreferrer" target="_blank" class="text-sky-700 underline">Ko-fi</a> ist möglich. Einige Produktlinks in der Wishlist sind Partnerlinks.</p></div>
-        <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-2"><h3 class="font-bold text-gray-900">Brauche ich ein Konto?</h3>
-          <p>Für die meisten Tools brauchst du ein Toolya-Konto. <a href="/tools/wishes/public.html" class="text-sky-700 underline">Öffentliche Wunschlisten</a> kannst du ohne Anmeldung durchsuchen.</p></div>
-        <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-2"><h3 class="font-bold text-gray-900">Wo werden meine Daten gespeichert?</h3>
-          <p>Je nach Tool im Browser auf deinem Gerät und/oder bei einem Onlinedienst wie Supabase. Manche Funktionen binden weitere externe Dienste ein. Einzelheiten stehen in der <a href="privacy.html" class="text-sky-700 underline">Datenschutzerklärung</a>.</p></div>
-        <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-2"><h3 class="font-bold text-gray-900">Wie sichere ich meine Daten?</h3>
-          <p>In den Einstellungen findest du je nach Tool Sicherungs- und Wiederherstellungsfunktionen. Die Sicherung der Hauptseite enthält nur unterstützte lokale Browserdaten, keine vollständige Sicherung aller Cloud-Daten. Vertrauliche Sicherungen solltest du verschlüsseln.</p></div>
-        <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-2"><h3 class="font-bold text-gray-900">Was macht das drehende Zahnrad?</h3>
-          <p>Es öffnet die Einstellungen. Gemeinsame Bereiche betreffen Konto, Datensicherung und Darstellung. Zusätzliche Einstellungen eines Tools bleiben dort verfügbar, wo sie gebraucht werden.</p></div>
-        <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-2"><h3 class="font-bold text-gray-900">Kann ich meine Tools schneller öffnen?</h3>
-          <p>Tippe auf den Stern einer Tool-Karte. Deine Lieblings-Tools findest du unter „Deine Favoriten“ im Dashboard.</p></div>
+    <section class="b3-faq ty-home-faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">Häufig gestellte Fragen zu Toolya</h2>
+      <p>Antworten zu kostenlosen Tools, öffentlichen Anleitungen, deinem Konto, Datenspeicherung und Dashboard.</p>
+      <div class="ty-faq-grid">
+        <div class="ty-faq-group"><h3>Zugang &amp; Konto</h3>
+          <details id="faq-access" open><summary>Kann ich Toolya ohne Anmeldung nutzen?</summary><p>Ja. Die öffentlichen Anleitungen, Alltagsfragen und das Magazin Toolya Inside sind ohne Login frei zugänglich. Für persönliche Tool-Funktionen benötigst du in der Regel ein kostenloses Toolya-Konto. Ausnahmen sind das öffentliche Wunschlisten-Verzeichnis, die Basisrechnung in der Backform-Anleitung und lokale Dashboard-Funktionen. <a href="#anleitungen">Zu den Anleitungen</a>.</p></details>
+          <details id="faq-why-account"><summary>Warum benötigen die Tools ein Toolya-Konto?</summary><p>Das Konto ordnet persönliche Einträge ihrem Nutzer zu und ermöglicht je nach Tool Zugriffsschutz, Speicherung, Synchronisierung zwischen Geräten und verknüpfte Funktionen. Manche Tools benötigen zusätzliche Einrichtungen oder Berechtigungen. Nicht jede Funktion speichert oder synchronisiert Daten online.</p></details>
+          <details id="faq-cost"><summary>Ist Toolya wirklich kostenlos?</summary><p>Ja. Alle zwölf derzeit angebotenen Tools, die Anleitungen und das Toolya-Konto sind kostenlos. Freiwillige Unterstützung über <a href="https://ko-fi.com/toolya" rel="noopener noreferrer" target="_blank">Ko-fi</a> ist möglich; einige Produktlinks sind Partnerlinks.</p></details>
+          <details id="faq-register"><summary>Wie erstelle ich ein Toolya-Konto?</summary><p>Öffne Login oder die Kontoeinstellungen, gib deine E-Mail-Adresse und ein Passwort ein und wähle Registrieren. Falls eine E-Mail-Bestätigung verlangt wird, folge dem Link in deinem Postfach. <a href="/?settings=1">Kontoeinstellungen öffnen</a>.</p></details>
+          <details id="faq-password"><summary>Was mache ich, wenn ich mein Toolya-Passwort vergessen habe?</summary><p>Gib deine E-Mail-Adresse in den Kontoeinstellungen ein und wähle Passwort vergessen. Wenn die Anfrage angenommen wurde, folge dem Link aus der E-Mail und lege ein neues Passwort fest. <a href="/?settings=1">Kontoeinstellungen öffnen</a>.</p></details>
+        </div>
+        <div class="ty-faq-group"><h3>Tools &amp; Anleitungen</h3>
+          <details id="faq-what"><summary>Was ist Toolya und welche Online-Tools gibt es?</summary><p>Toolya ist eine Sammlung von zwölf Browser-Tools für Haushaltsbuch, Wunschlisten, Umzug, Pflanzenpflege, WG-Organisation, digitalen Nachlass, Autokosten, Tiergesundheit, Parkplatz, verliehene Dinge, Zählerstände und Backen. <a href="#toolDiscovery">Alle Tools entdecken</a>.</p></details>
+          <details id="faq-guides"><summary>Wo finde ich Anleitungen und Beispiele zu den Toolya-Tools?</summary><p>Jede Toolkarte auf der Startseite hat einen eigenen Anleitungsbutton. Die öffentlichen Anleitungen erklären Funktionen, Abläufe und Beispiele, ohne dass du dich anmelden musst. <a href="#anleitungen">Anleitungen entdecken</a>.</p></details>
+          <details id="faq-devices"><summary>Kann ich Toolya auf Handy, Tablet und Computer nutzen?</summary><p>Ja. Toolya läuft direkt in einem modernen Browser auf allen drei Gerätetypen. Eine native App musst du nicht installieren. Für die Kontoprüfung und Online-Dienste brauchst du eine Internetverbindung. <a href="#toolDiscovery">Zur Toolübersicht</a>.</p></details>
+          <details id="faq-wishes"><summary>Wie finde oder veröffentliche ich eine Amazon-Wunschliste?</summary><p>Im <a href="/tools/wishes/public.html">öffentlichen Wunschlisten-Verzeichnis</a> kannst du ohne Login suchen. Für das Eintragen und Verwalten deiner eigenen Liste benötigst du dein Toolya-Konto. Die <a href="/amazon-wunschliste-veroeffentlichen/">Wunschlisten-Anleitung</a> erklärt den Ablauf; die Originalliste bleibt bei Amazon.</p></details>
+          <details id="faq-baking"><summary>Kann ich ein Backrezept ohne Anmeldung umrechnen?</summary><p>Ja. Die <a href="/backform-rechner/">öffentliche Backform-Anleitung</a> enthält eine Basisrechnung und Umrechnungsbeispiele. Zum Speichern persönlicher Rezepte im Backstudio benötigst du ein Konto.</p></details>
+        </div>
+        <div class="ty-faq-group"><h3>Speicherung, Datenschutz &amp; Synchronisierung</h3>
+          <details id="faq-storage"><summary>Wo werden meine Daten bei Toolya gespeichert?</summary><p>Je nach Funktion im Browser und/oder bei Online-Diensten wie Supabase. Einzelne Funktionen nutzen weitere Dienste, darunter Firebase für Teile des digitalen Nachlasses. Details findest du in der <a href="/privacy.html">Datenschutzerklärung</a>.</p></details>
+          <details id="faq-sync"><summary>Kann ich meine Toolya-Daten auf mehreren Geräten synchronisieren?</summary><p>Kontogebundene Funktionen können unterstützte Einträge mit demselben Konto und Internetverbindung geräteübergreifend synchronisieren. Lokale Daten, etwa Dashboard-Favoriten und zuletzt verwendete Tools, bleiben im jeweiligen Browserprofil. Mehr in der <a href="/toolya-dashboard/">Dashboard-Anleitung</a>.</p></details>
+          <details id="faq-backup"><summary>Wie kann ich meine Toolya-Daten sichern?</summary><p>Nutze die Sicherungs- und Wiederherstellungsfunktionen in den Einstellungen unterstützter Tools. Die Startseiten-Sicherung enthält unterstützte lokale Browserdaten, aber keine vollständige Sicherung sämtlicher Cloud-Daten. Schütze vertrauliche Exporte und beachte die jeweilige <a href="#anleitungen">Tool-Anleitung</a>.</p></details>
+          <details id="faq-shared-device"><summary>Was muss ich beachten, wenn mehrere Personen dasselbe Gerät nutzen?</summary><p>Nutze dein eigenes Konto, melde dich nach der Nutzung ab und beachte, dass manche Informationen im Browserprofil verbleiben. Eine Abmeldung löscht nicht automatisch lokale Daten. Mehr in der <a href="/privacy.html">Datenschutzerklärung</a>.</p></details>
+          <details id="faq-connection"><summary>Was tun, wenn Toolya mein Konto oder gespeicherte Daten nicht laden kann?</summary><p>Prüfe deine Internetverbindung und nutze die Funktion Erneut versuchen, falls sie angezeigt wird. Gehe nicht davon aus, dass unbestätigte Änderungen in der Cloud angekommen sind. Beachte die Statusmeldung und die jeweilige <a href="#anleitungen">Anleitung</a>.</p></details>
+        </div>
+        <div class="ty-faq-group"><h3>Dashboard, Einstellungen &amp; Toolya Inside</h3>
+          <details id="faq-dashboard"><summary>Was kann ich mit meinem Toolya-Dashboard machen?</summary><p>Du kannst Lieblings-Tools öffnen, Aufgaben und Erinnerungen verwalten und unterstützte verknüpfte Funktionen nutzen. Lokale Aufgaben und Erinnerungen funktionieren auch ohne Anmeldung; Synchronisierung und gemeinsame Einkaufslisten benötigen ein Konto. <a href="/toolya-dashboard/">Dashboard-Anleitung lesen</a>.</p></details>
+          <details id="faq-favorites"><summary>Wie speichere ich meine Lieblings-Tools als Favoriten?</summary><p>Tippe auf den Stern einer Toolkarte. Deine Favoriten erscheinen im <a href="/dashboard/">Dashboard</a> und bleiben im jeweiligen Browserprofil gespeichert.</p></details>
+          <details id="faq-reminders"><summary>Erinnert mich Toolya automatisch an meine Aufgaben?</summary><p>Fällige Dashboard-Erinnerungen und Gießaufgaben erscheinen beim Öffnen des Dashboards. Automatische Benachrichtigungen im Hintergrund werden für diese Dashboard-Funktion derzeit nicht versendet. <a href="/toolya-dashboard/">Erinnerungen im Dashboard verstehen</a>.</p></details>
+          <details id="faq-settings"><summary>Wie ändere ich Einstellungen oder wähle mein Toolya-Maskottchen?</summary><p>Öffne das Zahnrad für Kontoeinstellungen, Datensicherung und Darstellung. Du kannst deinen Begleiter sowie Bewegungseinstellungen auswählen; einzelne Tools bieten zusätzliche Einstellungen.</p></details>
+          <details id="faq-inside"><summary>Was ist Toolya Inside und wer steckt hinter Toolya?</summary><p><a href="/hautnah/">Toolya Inside</a> ist das öffentliche Magazin über die Menschen, Geschichten und die Entwicklung hinter Toolya. Du kannst es ohne Login lesen. Betreiber ist Romain Duhr; weitere Angaben findest du im <a href="/legal.html">Impressum</a>.</p></details>
+        </div>
       </div>
     </section>
 
