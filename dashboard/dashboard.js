@@ -1,4 +1,5 @@
 import { renderCalendar, calendarDate } from './calendar.mjs';
+import {readEstateCalendar,ESTATE_CALENDAR_PREFIX} from '../shared/toolya/connect-calendar-estate.mjs';
 import { readCalendarHistory } from '../shared/toolya/connect-calendar-history.mjs';
 let calendarHistory=[],historyOwner=null,historyGeneration=0,historyLoading=false,historyPartial=false,historyRead=0;
 async function loadCalendarHistory(force=false){
@@ -316,7 +317,7 @@ function renderItems() {
     li.append(cb,txt,del);remindHost.append(li);
   }
   renderControls();
-  const history=status==='cloud'&&historyOwner===cloud.userId?calendarHistory:[];
+  const history=status==='cloud'&&cloud.userId?[...(historyOwner===cloud.userId?calendarHistory:[]),...readEstateCalendar(localStorage,cloud.userId)]:[];
   $('calendar-source-status').textContent=tx(historyPartial?'Einige Kalenderquellen sind nicht verfügbar.':'');
   renderCalendar([
     ...history.map(e=>({...e,title:dashboardLocale()==='en'?e.titleEn:e.titleDe,source:dashboardLocale()==='en'?e.sourceEn:e.sourceDe})),
@@ -459,6 +460,7 @@ $('import-local').addEventListener('click',async()=>{
 });
 $('sync-retry').addEventListener('click',()=>{void cloud.start();});
 window.addEventListener('storage',e=>{
+  if(e.key?.startsWith(ESTATE_CALENDAR_PREFIX)&&status==='cloud')renderItems();
   if(Object.values(keys).includes(e.key)||e.key===null){
     renderTools();
     if(status==='local')renderItems();
