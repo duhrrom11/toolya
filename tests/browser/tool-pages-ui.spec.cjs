@@ -1341,7 +1341,18 @@ for (const [path,skipName] of [['/hautnah/','Zum Inhalt'],['/en/unplugged/','Ski
    const author=page.locator('.scene-home .note');await expect(author).toBeVisible();
    await page.locator('header .nav a').nth(1).click();await expect(page.locator('.chapter-grid article')).toHaveCount(9);
    await page.locator('.chapter-grid article').first().locator('a').click();await expect(page.locator('.original-portrait')).toBeVisible();expect(await page.locator('.original-portrait').evaluate(async img=>{await img.decode();return img.naturalWidth>0})).toBe(true);
-   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+   const layout=await page.evaluate(()=>{
+    const viewport=innerWidth,scrollWidth=document.documentElement.scrollWidth;
+    const offenders=Array.from(document.querySelectorAll('body *')).flatMap(el=>{
+     const rect=el.getBoundingClientRect(),style=getComputedStyle(el);
+     if(!rect.width||style.display==='none'||style.visibility==='hidden')return [];
+     if(rect.right<=viewport+1&&rect.left>=-1&&el.scrollWidth<=el.clientWidth+1)return [];
+     return [{tag:el.tagName,id:el.id,classes:el.getAttribute('class'),left:Math.round(rect.left),right:Math.round(rect.right),width:Math.round(rect.width),scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,display:style.display,position:style.position,whiteSpace:style.whiteSpace,minWidth:style.minWidth}];
+    }).slice(0,40);
+    return {viewport,scrollWidth,offenders,stylesheets:Array.from(document.styleSheets,s=>s.href).filter(Boolean)};
+   });
+   if(layout.scrollWidth>layout.viewport+1)console.log('TOOLYA_MAGAZINE_OVERFLOW '+JSON.stringify(layout));
+   expect(layout.scrollWidth,JSON.stringify(layout)).toBeLessThanOrEqual(layout.viewport+1);
   }
  });
 }
