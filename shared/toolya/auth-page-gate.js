@@ -1,7 +1,7 @@
 // Check the account before exposing the private tool UI.
 (() => {
   const root = document.documentElement;
-  const scope = document.currentScript?.dataset.scope || 'all';
+  const scope = document.currentScript?.dataset?.scope || 'all';
   let verified = false;
   let guest = false, auth, dialog, reloading = false;
   const en = () => {
@@ -77,13 +77,13 @@
   function intercept(e){
     if(verified)return;
     const target=e.target?.closest?.(controls);
-    if(!target||target.closest('.toolya-soft-auth-dialog,[data-toolya-guest-allow]'))return;
+    if(!target||target.closest('.toolya-soft-auth-dialog,#settingsModal,#settingsBtn,#userInfo,[data-toolya-guest-allow]'))return;
     if(scope==='selected'&&!target.closest('[data-toolya-auth-required]'))return;
     if(scope==='all'&&!guest)return;
     if(e.type==='keydown'&&['Tab','Escape','Shift','Control','Alt','Meta'].includes(e.key))return;
     e.preventDefault();e.stopImmediatePropagation();if(e.isTrusted&&guest)open();
   }
-  for(const name of ['pointerdown','click','keydown','beforeinput','paste','drop','change','submit'])window.addEventListener(name,intercept,true);
+  for(const name of ['pointerdown','click','keydown','beforeinput','paste','drop','change','submit'])document.addEventListener(name,intercept,true);
   const unavailable = () => root.classList.add('toolya-auth-unavailable');
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -135,7 +135,7 @@
     }
     if (event === 'SIGNED_OUT') {
       // Never expose previously authenticated DOM to a guest.
-      if (verified) reload();
+      if (verified) { verified=false; reload(); }
     }
   });
 })();
