@@ -1,3 +1,4 @@
+import {createCatalogue,sources as catalogueSources} from './garden-catalogue.mjs';
 import {searchCarePlants,resolveCarePlant,isSearchablePlant,individualCare,careWarnings,symptomAdvice} from './garden-core.mjs?v=indoor-care';
 const root=document.getElementById('garden-v2');
 const searchRoot=document.getElementById('plants-search');
@@ -61,20 +62,20 @@ function build({type}={}){
  function select(p,de,eng,opts){const label=el('label',tr(de,eng),'block text-sm');const s=el('select','','w-full border rounded-lg p-2');s.setAttribute('aria-label',tr(de,eng));for(const [v,a,b] of opts)s.add(new Option(tr(a,b),v));label.append(s);p.append(label);return s;}
  function result(p){const o=el('div','','plants-output text-sm whitespace-pre-line');o.setAttribute('role','status');p.append(o);return o;}
  function btn(p,de,eng,fn){const b=el('button',tr(de,eng),'plants-button b3-action');b.type='button';b.addEventListener('click',fn);p.append(b);return b;}
- let client;
- async function searchCatalogue(query){
-  if(!client){
-   const {createCatalogue}=await import('./garden-catalogue.mjs');
-   client??=createCatalogue();
-  }
-  return client.search(query, row=>isSearchablePlant(row.scientific));
+ const catalogue=createCatalogue();
+ function searchCatalogue(query){
+  return catalogue.search(query,row=>isSearchablePlant(row.scientific));
  }
- function useSpecies(scientific, common){
+ function useSpecies(scientific, common, source){
   const species=document.getElementById('plantSpecies');
   if(!species)return;
   if(dialog.open)dialog.close();
   species.closest('[data-b3-panel="create"]')?.removeAttribute('data-b3-hidden');
   species.value=scientific;
+  delete species.dataset.catalogueSelection;
+  if(Object.hasOwn(catalogueSources,source)){
+   species.dataset.catalogueSelection=JSON.stringify({species:scientific,name:common,source});
+  }
   const plantName=document.getElementById('plantName');
   if(plantName&&(!plantName.value.trim()||plantName.value===plantName.dataset.selectedPlant)){
    plantName.value=common||scientific;
@@ -108,6 +109,22 @@ function build({type}={}){
   form.append(label,controls);
   searchRoot.append(title,form,feedback,cards);
 
+  const attribution=el('details');
+  attribution.append(el('summary',tr('Quellen der Pflanzensuche','Plant search sources')));
+  const credits=el('ul');
+  for(const [source,{url,license,licenseUrl}] of Object.entries(catalogueSources)){
+   const item=el('li');
+   for(const [label,href] of [[source,url],[license,licenseUrl]]){
+    const link=el('a',label,'underline');
+    link.href=href;link.target='_blank';link.rel='noopener noreferrer';
+    if(item.childNodes.length)item.append(' · ');
+    item.append(link);
+   }
+   credits.append(item);
+  }
+  attribution.append(credits);
+  searchRoot.append(attribution);
+
   let searchRequest=0;
   function clearResults(){
    searchRequest++;
@@ -117,13 +134,14 @@ function build({type}={}){
   query.addEventListener('input',clearResults);
   searchRoot.addEventListener('toolya:plant-created',()=>{
    query.value='';
+   delete document.getElementById('plantSpecies')?.dataset.catalogueSelection;
    clearResults();
   },{signal:searchLifecycle.signal});
 
-  function addChoice(label,scientific,common,detail){
+  function addChoice(label,scientific,common,detail,source){
    const card=el('li','','plants-result-card');
    btn(card,label,label,()=>{
-    useSpecies(scientific,common);
+    useSpecies(scientific,common,source);
     query.value=common;
     clearResults();
     feedback.textContent=tr(`Ausgewählt: ${label}`,`Selected: ${label}`);
@@ -160,7 +178,7 @@ function build({type}={}){
      displayed.add(p.name.toLowerCase());
      const scientific=resolveCarePlant(p.scientific)?.scientific===p.scientific
       ? `${p.scientific} (${p.name})` : p.scientific;
-     addChoice(p.name,scientific,p.name,p.source+' · '+p.license);
+     addChoice(p.name,scientific,p.name,p.source+' · '+p.license,p.source);
     }
     feedback.textContent=cards.childElementCount
      ? tr(`${cards.childElementCount} Treffer`,`${cards.childElementCount} results`)+(total>matches.length?tr(' · Suche für weitere Sorten genauer.',' · Refine your search to find more varieties.'):'')
@@ -183,17 +201,6 @@ function build({type}={}){
  }
 
  const number=i=>i.value.trim()===''?NaN:Number(i.value);
- const lex=panel('Pflanzenlexikon','Plant encyclopedia',discovery);const q=field(lex,'Art suchen','Find species');const light=select(lex,'Lichtbedarf','Light requirements',[['all','Alle','All'],['sun','Sonne','Sun'],['half','Halbschatten / hell indirekt','Partial shade / bright indirect']]);const count=result(lex);const list=el('div','','space-y-2');lex.append(list);
- function search(){list.replaceChildren();const matches=searchCarePlants(q.value).filter(p=>light.value==='all'||p.light===light.value);count.textContent=matches.length+' '+tr('Treffer','matches');if(!matches.length)list.append(el('p',tr('Keine Treffer','No matches')));for(const p of matches){const item=el('div','','border rounded-lg p-2');item.append(el('strong',name(p)+' · '+p.scientific));item.append(el('p',tr('Licht: ','Light: ')+(p.light==='sun'?tr('Sonne','Sun'):tr('Halbschatten / hell indirekt','Partial shade / bright indirect'))+(p.spacing?' · '+p.spacing+' cm':''),'text-sm'));btn(item,'In Pflanzenformular übernehmen','Use in plant form',()=>{useSpecies(p.scientific,name(p));});list.append(item);}}
- q.addEventListener('input',search);light.addEventListener('change',search);search();
- const external=panel('Erweitertes Pflanzenlexikon','Extended plant encyclopedia',discovery);
- external.append(el('p',tr('Namensanfang eingeben (mindestens zwei Zeichen). Externe Daten werden erst bei der Suche geladen.','Enter the beginning of a name (at least two characters). External data loads only on search.'),'text-sm'));
- const extQuery=field(external,'Pflanzenname oder botanischer Name','Plant or scientific name');const extStatus=result(external);const extList=el('div','','space-y-2');external.append(extList);let request=0;
- const attribution=el('p',tr('Quellen: OpenPlantDB (CC0) und Wind River Greens (CC BY 4.0). Ausgewählte Felder; Dubletten zusammengeführt und kollidierende IDs geändert. Namen sind nicht vollständig übersetzt; keine regional geprüften Pflegeempfehlungen.','Sources: OpenPlantDB (CC0) and Wind River Greens (CC BY 4.0). Selected fields; duplicates merged and colliding IDs changed. Names are not fully translated; no regionally verified care advice.'),'text-xs');external.append(attribution);
- for(const [label,url] of [['OpenPlantDB','https://github.com/cwfrazier1/openplantdb'],['CC0','https://creativecommons.org/publicdomain/zero/1.0/'],['Wind River Greens','https://github.com/bripatch/plant-variety-database'],['CC BY 4.0','https://creativecommons.org/licenses/by/4.0/']]){const a=el('a',label,'underline text-xs');a.href=url;a.target='_blank';a.rel='noopener noreferrer';external.append(a,document.createTextNode(' '));}
- extQuery.addEventListener('input',()=>{request++;extList.replaceChildren();extStatus.textContent='';});
- async function externalSearch(){const token=++request;const query=extQuery.value.trim();extList.replaceChildren();if(query.length<2){extStatus.textContent=tr('Mindestens zwei Zeichen eingeben.','Enter at least two characters.');return;}extStatus.textContent=tr('Katalog wird geladen …','Loading catalogue …');try{const {matches,total}=await searchCatalogue(query);if(token!==request||!external.isConnected)return;extStatus.textContent=total?tr('Treffer: ','Matches: ')+total+(total>30?tr(' (erste 30; Suche verfeinern)',' (first 30; refine search)'):''):tr('Keine Treffer.','No matches.');for(const p of matches){const item=el('div','','border rounded-lg p-2');item.append(el('strong',p.name+' · '+p.scientific),el('p',p.source+' · '+p.license,'text-xs'));btn(item,'Art übernehmen','Use species',()=>{useSpecies(p.scientific,p.name);});extList.append(item);}}catch{if(token===request&&external.isConnected)extStatus.textContent=tr('Externer Katalog nicht verfügbar. Das lokale Lexikon bleibt nutzbar. Erneut versuchen.','External catalogue unavailable. The local encyclopedia remains usable. Try again.');}}
- btn(external,'Katalog durchsuchen','Search catalogue',externalSearch);extQuery.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();externalSearch();}});
  const care=panel('Individuelle Pflanzenpflege','Individual plant care',careGroup,'plants-care');const careSpecies=select(care,'Pflanzenart','Species',[['','Unbekannt / nicht gelistet','Unknown / not listed'],...searchCarePlants().map(p=>[p.scientific,p.de,p.en])]);const phase=select(care,'Wachstumsphase','Growth stage',[['unknown','Unbekannt','Unknown'],['active','Aktives Wachstum','Active growth'],['seedling','Keimling / Jungpflanze','Seedling / young plant'],['rest','Ruhephase','Dormancy'],['stressed','Gestresst / krank','Stressed / unhealthy']]);const nutrients=select(care,'Nährstoffversorgung','Nutrient availability',[['unknown','Unbekannt','Unknown'],['low','Gering (z. B. ausgelaugtes Substrat)','Low (e.g. depleted potting mix)'],['rich','Gut versorgt / frisch umgetopft','Well supplied / freshly repotted']]);const fed=select(care,'Kürzlich gedüngt?','Recently fertilized?',[['unknown','Unbekannt','Unknown'],['yes','Ja','Yes'],['no','Nein','No']]);const place=select(care,'Standort','Location',[['indoor','Innen','Indoor'],['outdoor','Außen','Outdoor']]);const rain=field(care,'Erwarteter Regen (mm)','Expected rain (mm)','number');const temp=field(care,'Tiefsttemperatur (°C)','Minimum temperature (°C)','number');temp.removeAttribute('min');const maximum=field(care,'Höchsttemperatur (°C)','Maximum temperature (°C)','number');maximum.removeAttribute('min');const container=select(care,'Anbau','Growing method',[['bed','Beet / Boden','Bed / ground'],['pot','Topf / Kübel','Pot / container']]);const soil=select(care,'Bodenfeuchtigkeit','Soil moisture',[['unknown','Unbekannt','Unknown'],['dry','Trocken','Dry'],['wet','Feucht / nass','Moist / wet']]);const careOut=result(care);
  if(root.hasAttribute('data-indoor-care')){
   for(const input of [place,rain,temp,maximum,container])input.closest('label').remove();

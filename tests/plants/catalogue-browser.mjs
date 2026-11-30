@@ -18,14 +18,11 @@ try{
    try{const body=await readFile(new URL(file,base));if(file.startsWith('data/'))bytes+=body.length;return route.fulfill({body,contentType:file.endsWith('.mjs')?'text/javascript':'application/json'});}catch{return route.fulfill({status:404});}
   });
   await page.goto('https://garden.invalid/');
-  const lex=page.locator('details').filter({has:page.locator('summary',{hasText:'Erweitertes Pflanzenlexikon'})});
-  await lex.locator('summary').click();assert.equal(requests.length,0);
-  const local=page.locator('details').filter({has:page.locator('summary',{hasText:/^Pflanzenlexikon$/})});await local.locator('summary').click();assert.ok(await local.getByText('Tomate · Solanum lycopersicum',{exact:true}).isVisible());
-  const input=lex.getByRole('textbox');await input.fill('So');await lex.getByRole('button',{name:'Katalog durchsuchen'}).click();await lex.getByRole('status').getByText(/nicht verfügbar/).waitFor();
-  fail=false;requests=[];bytes=0;const start=performance.now();await lex.getByRole('button',{name:'Katalog durchsuchen'}).click();await lex.getByRole('status').getByText(/Treffer:/).waitFor();
-  assert.equal(requests.length,2);assert.ok(bytes<totalBytes);const firstMs=performance.now()-start;
-  assert.ok(await lex.getByRole('link',{name:'CC BY 4.0',exact:true}).isVisible());await lex.getByRole('button',{name:'Art übernehmen'}).first().click();assert.ok(await page.locator('#plantSpecies').inputValue());
-  const firstSearchBytes=bytes;const before=requests.length;await input.fill('Sol');await input.press('Enter');await lex.getByRole('status').getByText(/Treffer:/).waitFor();assert.equal(requests.length,before);
+  assert.equal(requests.length,0);
+  assert.equal(await page.getByText('Erweitertes Pflanzenlexikon',{exact:true}).count(),0);
+  assert.equal(await page.getByText('Pflanzenlexikon',{exact:true}).count(),0);
+  await page.getByText('Quellen der Pflanzensuche',{exact:true}).click();
+  assert.ok(await page.getByRole('link',{name:'CC BY 4.0',exact:true}).isVisible());
   const locale=width===320?'de':'en';
   await page.evaluate(locale=>{window.__toolyaUILocale=locale;document.dispatchEvent(new Event('toolya:locale-change'));},locale);
   const quick=page.locator('#plants-search').getByRole('searchbox');
@@ -44,8 +41,15 @@ try{
   fail=false;requests=[];
   await quick.fill(locale==='de'?'Tomate':'Tomato');
   await quick.press('Enter');
+  const start=performance.now();
   const cultivar=search.getByRole('button',{name:'Ace 55 Bush Tomato',exact:true});
   await cultivar.click();
+  assert.equal(requests.length,2);
+  assert.ok(bytes<totalBytes);
+  const firstMs=performance.now()-start;
+  const firstSearchBytes=bytes;
+  const before=requests.length;
+  assert.equal(JSON.parse(await page.locator('#plantSpecies').getAttribute('data-catalogue-selection')).source,'OpenPlantDB');
   assert.match(await page.locator('#plantSpecies').inputValue(),/Solanum lycopersicum.*Ace 55 Bush Tomato/);
   await quick.fill('Mahonia trifoliolata');
   await quick.press('Enter');
