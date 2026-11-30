@@ -82,6 +82,17 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
      const answers=page.locator('.ty-home-answers');
      const questions=answers.locator('.ty-question-cloud li a');
      assert.equal(await questions.count(),24);
+     assert.equal(await page.locator('header .ty-home-answers').count(),0,'compact header without question list');
+     assert(await answers.evaluate(e=>document.getElementById('toolsGrid').compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING),'questions follow the original tool grid');
+     const more=answers.locator('.ty-question-more');
+     assert.equal(await more.evaluate(e=>e.open),false,'extra questions collapsed initially');
+     assert.equal(await answers.locator('.ty-question-cloud a:visible').count(),6);
+     assert.equal(await more.locator('.ty-question-cloud a').count(),18);
+     const summary=more.locator('summary');
+     const sb=await summary.boundingBox();assert(sb&&sb.height>=44&&sb.x>=0&&sb.x+sb.width<=width+1,'disclosure fits viewport');
+     await summary.focus();await page.keyboard.press('Enter');
+     assert.equal(await more.evaluate(e=>e.open),true);
+     assert.equal(await answers.locator('.ty-question-cloud a:visible').count(),24);
      const questionData=await questions.evaluateAll(links=>links.map(a=>{const r=a.getBoundingClientRect();return {text:a.textContent.trim(),href:a.getAttribute('href').split('#')[0],tool:a.parentElement.dataset.questionTool,left:r.left,right:r.right,height:r.height};}));
      assert.equal(new Set(questionData.map(q=>q.text)).size,24,'unique natural questions');
      assert.deepEqual([...new Set(questionData.map(q=>q.href))].sort(),[...expected].sort(),'only the twelve verified public guide routes');
@@ -90,6 +101,8 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
      assert(questionData.every((q,i)=>!i||q.tool!==questionData[i-1].tool),'mixed question order');
      await questions.first().focus();
      assert(await questions.first().evaluate(a=>document.activeElement===a&&getComputedStyle(a).outlineStyle!=='none'),'visible keyboard focus');
+     await summary.focus();await page.keyboard.press('Enter');
+     assert.equal(await answers.locator('.ty-question-cloud a:visible').count(),6,'questions collapse again by keyboard');
      assert.equal(await page.locator('.ty-adventure-recommend').count(),0);
      const feature=page.locator('.ty-adventure-panels .ty-inside-feature');
      assert.equal(await feature.locator('h2').textContent(),'Toolya Inside');

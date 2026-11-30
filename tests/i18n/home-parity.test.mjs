@@ -15,6 +15,10 @@ test('English home preserves German tool IDs and existing English guide routes',
  for(const d of [de,en]){
   const cloud=[...d.querySelectorAll('.ty-question-cloud a')];
   assert.equal(cloud.length,24);
+  assert.equal(d.querySelectorAll('header .ty-home-answers').length,0);
+  assert.equal(d.querySelectorAll('main .ty-home-answers > .ty-question-cloud a').length,6);
+  assert.equal(d.querySelectorAll('main .ty-question-more .ty-question-cloud a').length,18);
+  assert.equal(d.querySelector('.ty-question-more').hasAttribute('open'),false);
   const routes=[...d.querySelectorAll('#toolsGrid .ty-card-guide')].map(a=>a.getAttribute('href'));
   for(const route of routes)assert.equal(cloud.filter(a=>a.getAttribute('href').split('#')[0]===route).length,2,route);
   for(const a of cloud){const [url,fragment]=a.getAttribute('href').split('#');const target=new URL('../..'+url+'index.html',import.meta.url);assert.ok(existsSync(target),url);if(fragment)assert.ok(parseHTML(readFileSync(target,'utf8')).document.getElementById(fragment),url+'#'+fragment);}
