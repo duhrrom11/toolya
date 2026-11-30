@@ -1,19 +1,9 @@
+import {calendarEventsForDay} from '../shared/toolya/calendar-recurrence.mjs';
 export function calendarDate(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 let selected=new Date(),view='month',events=[];
 const $=id=>document.getElementById(id);
 const add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
 const make=(tag,text,cls)=>{const el=document.createElement(tag);el.textContent=text;if(cls)el.className=cls;return el};
-// Expand projections only for visible dates, without storing or completing predicted events.
-export function calendarEventsForDay(items,key){
- const target=Date.parse(key+'T00:00:00Z');
- return items.flatMap(e=>{
-  if(e.date===key)return [e];
-  if(!Number.isSafeInteger(e.repeatDays)||e.repeatDays<1||e.repeatDays>3650||e.done)return [];
-  const start=Date.parse(e.date+'T00:00:00Z'),delta=(target-start)/86400000;
-  if(!Number.isFinite(delta)||delta<=0||delta%e.repeatDays!==0)return [];
-  return [{...e,id:e.id+':'+key,date:key,due:null,action:null,remove:null}];
- });
-}
 function paint(){
  const host=$('calendar-grid');if(!host)return;
  const locale=document.documentElement.lang==='en'?'en':'de';
