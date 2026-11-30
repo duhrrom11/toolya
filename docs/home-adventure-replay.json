@@ -83,8 +83,7 @@
       "before": [],
       "after": [
         "  <nav class=\"ty-adventure-nav\" aria-label=\"Hauptnavigation\">",
-        "<details><summary>Tools</summary><div class=\"ty-adventure-dropdown\"><a href=\"#toolDiscovery\">Alle Online-Tools</a><a href=\"/dashboard/\">Mein Dashboard</a><a href=\"/tools/wishes/public.html\">Amazon-Wunschlisten</a></div></details>",
-        "<details><summary>Lösungen</summary><div class=\"ty-adventure-dropdown\"><a href=\"/haushaltsbuch/\">Haushalt und Finanzen</a><a href=\"/umzugskisten/\">Umzug organisieren</a><a href=\"/pflanzenpflege/\">Pflanzen pflegen</a><a href=\"/autokosten/\">Mobilität</a></div></details>",
+        "<details><summary>Tools</summary><div class=\"ty-adventure-dropdown\"><a href=\"#toolDiscovery\">Alle Online-Tools</a><a href=\"/dashboard/\">Mein Dashboard</a></div></details>",
         "<details><summary>Ressourcen</summary><div class=\"ty-adventure-dropdown\"><a href=\"#anleitungen\">Anleitungen</a><a href=\"#faq-title\">Häufige Fragen</a><a href=\"/toolya-dashboard/\">Dashboard erklärt</a></div></details>",
         "<details><summary>Über uns</summary><div class=\"ty-adventure-dropdown\"><a href=\"/hautnah/\">Toolya Inside</a><a href=\"/privacy.html\">Datenschutz</a><a href=\"/legal.html\">Impressum</a></div></details>",
         "</nav>"
@@ -92,7 +91,7 @@
     },
     {
       "start": 106,
-      "target": 152,
+      "target": 151,
       "before": [],
       "after": [
         "   <span id=\"ty-connection\" class=\"ty-connection\" role=\"status\" aria-label=\"Internetverbindung wird geprüft\">Verbindung prüfen</span>"
@@ -100,7 +99,7 @@
     },
     {
       "start": 118,
-      "target": 165,
+      "target": 164,
       "before": [
         "   <h1>Kostenlose Online-Tools <span>für den Alltag</span></h1>",
         "   <p>Praktische, kostenlose Online-Tools für Finanzen, Zuhause, Organisation und unterwegs.</p>"
@@ -112,7 +111,7 @@
     },
     {
       "start": 122,
-      "target": 169,
+      "target": 168,
       "before": [
         "   <img class=\"ty-hero-art\" src=\"/assets/perf/hero-duo.3e5c026125ac2aa9f03494e2cb7358ad7a6d329e15aedf45f0ebe920ca2df2b8.webp\"",
         "        srcset=\"/assets/perf/hero-duo-480.85ad9571e45ed983e03e47d06062fe4f96093292500c0f41d36e77690fac4d7b.webp 480w, /assets/perf/hero-duo-960.3c80d41aaef1aaf64baab98d459452a8771b943e8ff61708de8c08f061a7441a.webp 960w, /assets/perf/hero-duo.3e5c026125ac2aa9f03494e2cb7358ad7a6d329e15aedf45f0ebe920ca2df2b8.webp 1476w\"",
@@ -124,7 +123,7 @@
     },
     {
       "start": 131,
-      "target": 176,
+      "target": 175,
       "before": [],
       "after": [
         "<div class=\"ty-adventure-panels\">",
@@ -139,7 +138,7 @@
     },
     {
       "start": 146,
-      "target": 199,
+      "target": 198,
       "before": [
         "<section class=\"b3-discovery\" id=\"toolDiscovery\" aria-label=\"Werkzeugfinder\">"
       ],
@@ -149,7 +148,7 @@
     },
     {
       "start": 151,
-      "target": 204,
+      "target": 203,
       "before": [],
       "after": [
         " <p id=\"anleitungen\" class=\"ty-card-guide-intro\">Zu jedem Tool findest du die passende Anleitung direkt auf der Toolkarte.</p>"
@@ -157,7 +156,7 @@
     },
     {
       "start": 169,
-      "target": 223,
+      "target": 222,
       "before": [
         "            <div class=\"tool-card ty-tool-card\" data-id=\"wishlist\" data-category=\"organisation\" data-icon=\"bag-heart\"><a href=\"tools/wishes/public.html\" class=\"ty-tool-link\"><img src=\"/assets/perf/wishlist.ad492cebabf219685fdaf3d74960616675d569631d0ccd7965cbd925a38a40e9.webp\" alt=\"Illustration für die Suche nach öffentlichen Amazon-Wunschlisten\" width=\"100\" height=\"100\" class=\"ty-tool-art\" loading=\"lazy\" decoding=\"async\"><span class=\"ty-tool-copy\"><h3>Amazon-Wunschlisten finden</h3><p>Öffentliche Amazon-Wunschlisten nach Namen oder Organisation suchen – ohne nach dem Link zu fragen.</p></span></a><button type=\"button\" class=\"fav-btn\" data-id=\"wishlist\" onclick=\"toggleFavorite('wishlist', event)\" aria-label=\"Wishlist zu Favoriten hinzufügen\" aria-pressed=\"false\"><img src=\"assets/vendor/bootstrap-icons/star.svg\" alt=\"\" width=\"24\" height=\"24\"></button></div><div class=\"tool-card ty-tool-card\" data-id=\"kassenbon\" data-category=\"finanzen\" data-icon=\"coin\"><a href=\"tools/budget/index.html\" class=\"ty-tool-link\"><img src=\"/assets/perf/budget.d911cd5abbae235758a87d11310ede36f90e8ee64c1585d5918eea75d6a0814f.webp\" alt=\"Illustration für den Budgetplaner\" width=\"100\" height=\"100\" class=\"ty-tool-art\" loading=\"lazy\" decoding=\"async\"><span class=\"ty-tool-copy\"><h3 data-i18n-marketing=\"Haushaltsbuch\">Haushaltsbuch</h3><p>Einnahmen, Ausgaben und Belege einfach im Blick.</p></span></a><button type=\"button\" class=\"fav-btn\" data-id=\"kassenbon\" onclick=\"toggleFavorite('kassenbon', event)\" aria-label=\"Haushaltsbuch zu Favoriten hinzufügen\" aria-pressed=\"false\"><img src=\"assets/vendor/bootstrap-icons/star.svg\" alt=\"\" width=\"24\" height=\"24\"></button></div><div class=\"tool-card ty-tool-card\" data-id=\"kisten\" data-category=\"zuhause\" data-icon=\"box-seam\"><a href=\"tools/moving/index.html\" class=\"ty-tool-link\"><img src=\"/assets/perf/moving.a29e8c38b0bf6c732a8ed73c00b0e45b53fce77e3e28c6eb30f48b20b82519a0.webp\" alt=\"Illustration für den Umzugsplaner\" width=\"100\" height=\"100\" class=\"ty-tool-art\" loading=\"lazy\" decoding=\"async\"><span class=\"ty-tool-copy\"><h3 data-i18n-marketing=\"Umzugskisten\">Umzugskisten</h3><p>Kisten planen, beschriften und den Überblick behalten.</p></span></a><button type=\"button\" class=\"fav-btn\" data-id=\"kisten\" onclick=\"toggleFavorite('kisten', event)\" aria-label=\"Umzugskisten zu Favoriten hinzufügen\" aria-pressed=\"false\"><img src=\"assets/vendor/bootstrap-icons/star.svg\" alt=\"\" width=\"24\" height=\"24\"></button></div><div class=\"tool-card ty-tool-card\" data-id=\"pflanzen\" data-category=\"zuhause\" data-icon=\"flower2\"><a href=\"tools/plants/index.html\" class=\"ty-tool-link\"><img src=\"/assets/perf/plants.184bbdebd59d8d70f63f1b07a64dd0b032b2a0c408997019ccc3c0155bc9022b.webp\" alt=\"Illustration für die Pflanzenpflege\" width=\"100\" height=\"100\" class=\"ty-tool-art\" loading=\"lazy\" decoding=\"async\"><span class=\"ty-tool-copy\"><h3 data-i18n-marketing=\"Pflanzenpflege\">Pflanzenpflege</h3><p>Gießpläne erstellen, Pflanzen dokumentieren und fällige Termine sehen.</p></span></a><button type=\"button\" class=\"fav-btn\" data-id=\"pflanzen\" onclick=\"toggleFavorite('pflanzen', event)\" aria-label=\"Pflanzenpflege zu Favoriten hinzufügen\" aria-pressed=\"false\"><img src=\"assets/vendor/bootstrap-icons/star.svg\" alt=\"\" width=\"24\" height=\"24\"></button></div><div class=\"tool-card ty-tool-card\" data-id=\"wg-kasse\" data-category=\"finanzen\" data-icon=\"house-heart\"><a href=\"tools/housemates/index.html\" class=\"ty-tool-link\"><img src=\"/assets/perf/wg-organisator.e01b90f2b53ad46f446e6cc6a9ede0e3ad9f8d0d97e90dd3b135ec49c90c83e3.webp\" alt=\"Illustration für den WG-Organisator\" width=\"100\" height=\"100\" class=\"ty-tool-art\" loading=\"lazy\" decoding=\"async\"><span class=\"ty-tool-copy\"><h3 data-i18n-marketing=\"WG-Organisator\">WG-Organisator</h3><p>WG-Ausgaben aufteilen, Putzaufgaben verteilen und Einkäufe planen.</p></span></a><button type=\"button\" class=\"fav-btn\" data-id=\"wg-kasse\" onclick=\"toggleFavorite('wg-kasse', event)\" aria-label=\"WG-Organisator zu Favoriten hinzufügen\" aria-pressed=\"false\"><img src=\"assets/vendor/bootstrap-icons/star.svg\" alt=\"\" width=\"24\" height=\"24\"></button></div><div class=\"tool-card ty-tool-card\" data-id=\"notizen\" data-category=\"organisation\" data-icon=\"shield-lock\"><a href=\"tools/estate/index.html\" class=\"ty-tool-link\"><img src=\"/assets/perf/digitaler-nachlass.19cbc9f663af73cac36189fdb3faa5182ceaf116ec59a6e4afe19627167e2ad8.webp\" alt=\"Illustration für den digitalen Nachlass\" width=\"100\" height=\"100\" class=\"ty-tool-art\" loading=\"lazy\" decoding=\"async\"><span class=\"ty-tool-copy\"><h3>Digitaler Nachlass</h3><p>Wichtige Informationen für deine Angehörigen ordnen.</p></span></a><button type=\"button\" class=\"fav-btn\" data-id=\"notizen\" onclick=\"toggleFavorite('notizen', event)\" aria-label=\"Digitaler Nachlass zu Favoriten hinzufügen\" aria-pressed=\"false\"><img src=\"assets/vendor/bootstrap-icons/star.svg\" alt=\"\" width=\"24\" height=\"24\"></button></div><div class=\"tool-card ty-tool-card\" data-id=\"kfz\" data-category=\"unterwegs\" data-icon=\"car-front\"><a href=\"tools/car/index.html\" class=\"ty-tool-link\"><img src=\"/assets/perf/autokosten.a3e3a5fda08bcba2cdd2fffcfc66956f7491583b94734c5d4024d0f1d7c983aa.webp\" alt=\"Illustration für den Autokosten-Rechner\" width=\"100\" height=\"100\" class=\"ty-tool-art\" loading=\"lazy\" decoding=\"async\"><span class=\"ty-tool-copy\"><h3 data-i18n-marketing=\"Autokosten\">Autokosten</h3><p>Fahrzeugkosten, Wartung und Termine im Blick.</p></span></a><button type=\"button\" class=\"fav-btn\" data-id=\"kfz\" onclick=\"toggleFavorite('kfz', event)\" aria-label=\"Autokosten zu Favoriten hinzufügen\" aria-pressed=\"false\"><img src=\"assets/vendor/bootstrap-icons/star.svg\" alt=\"\" width=\"24\" height=\"24\"></button></div><div class=\"tool-card ty-tool-card\" data-id=\"haustier\" data-category=\"tiere\" data-icon=\"heart-pulse\"><a href=\"tools/pet-health/index.html\" class=\"ty-tool-link\"><img src=\"/assets/perf/tiergesundheit.f3d0bd2b68d1184d5c3261b16b117fdd593c0fcc54e86de86f5a97ccb7058e71.webp\" alt=\"Illustration für den Tiergesundheits-Manager\" width=\"100\" height=\"100\" class=\"ty-tool-art\" loading=\"lazy\" decoding=\"async\"><span class=\"ty-tool-copy\"><h3 data-i18n-marketing=\"Tiergesundheit\">Tiergesundheit</h3><p>Impfungen und Tierarztbesuche gut organisiert.</p></span></a><button type=\"button\" class=\"fav-btn\" data-id=\"haustier\" onclick=\"toggleFavorite('haustier', event)\" aria-label=\"Tiergesundheit zu Favoriten hinzufügen\" aria-pressed=\"false\"><img src=\"assets/vendor/bootstrap-icons/star.svg\" alt=\"\" width=\"24\" height=\"24\"></button></div><div class=\"tool-card ty-tool-card\" data-id=\"parken\" data-category=\"unterwegs\" data-icon=\"geo-alt\"><a href=\"tools/parking/index.html\" class=\"ty-tool-link\"><img src=\"/assets/perf/parkplatz-merker.075eda5aafef65057504a7e36bee354494c5ff7040f768cf144787a3710ed438.webp\" alt=\"Illustration für den Parkplatz-Merker\" width=\"100\" height=\"100\" class=\"ty-tool-art\" loading=\"lazy\" decoding=\"async\"><span class=\"ty-tool-copy\"><h3 data-i18n-marketing=\"Parkplatz-Merker\">Parkplatz-Merker</h3><p>Parkplatz speichern, Auto wiederfinden und Parkzeit im Blick behalten.</p></span></a><button type=\"button\" class=\"fav-btn\" data-id=\"parken\" onclick=\"toggleFavorite('parken', event)\" aria-label=\"Parkplatz-Merker zu Favoriten hinzufügen\" aria-pressed=\"false\"><img src=\"assets/vendor/bootstrap-icons/star.svg\" alt=\"\" width=\"24\" height=\"24\"></button></div><div class=\"tool-card ty-tool-card\" data-id=\"verleih\" data-category=\"organisation\" data-icon=\"arrow-left-right\"><a href=\"tools/loans/index.html\" class=\"ty-tool-link\"><img src=\"/assets/perf/verliehene-dinge.81bf5cfc131c732baf7fa8ca1b33ac8fc9bb09deca147c44d2ddc402b2ba8ff2.webp\" alt=\"Illustration für verliehene Gegenstände\" width=\"100\" height=\"100\" class=\"ty-tool-art\" loading=\"lazy\" decoding=\"async\"><span class=\"ty-tool-copy\"><h3 data-i18n-marketing=\"Verliehene Dinge\">Verliehene Dinge</h3><p>Leihgaben und Rückgaben im Blick behalten.</p></span></a><button type=\"button\" class=\"fav-btn\" data-id=\"verleih\" onclick=\"toggleFavorite('verleih', event)\" aria-label=\"Verliehene Dinge zu Favoriten hinzufügen\" aria-pressed=\"false\"><img src=\"assets/vendor/bootstrap-icons/star.svg\" alt=\"\" width=\"24\" height=\"24\"></button></div><div class=\"tool-card ty-tool-card\" data-id=\"energie\" data-category=\"finanzen\" data-icon=\"lightning-charge\"><a href=\"tools/meters/index.html\" class=\"ty-tool-link\"><img src=\"/assets/perf/zaehlerstaende.76d965f10a150372ca710fd6a4bb6d48c5ce30d398eaef57a704a89dadb09a4a.webp\" alt=\"Illustration für die Zählerstand-Erfassung\" width=\"100\" height=\"100\" class=\"ty-tool-art\" loading=\"lazy\" decoding=\"async\"><span class=\"ty-tool-copy\"><h3 data-i18n-marketing=\"Zählerstände\">Zählerstände</h3><p>Verbrauch von Strom, Gas und Wasser verfolgen.</p></span></a><button type=\"button\" class=\"fav-btn\" data-id=\"energie\" onclick=\"toggleFavorite('energie', event)\" aria-label=\"Zählerstände zu Favoriten hinzufügen\" aria-pressed=\"false\"><img src=\"assets/vendor/bootstrap-icons/star.svg\" alt=\"\" width=\"24\" height=\"24\"></button></div><div class=\"tool-card ty-tool-card\" data-id=\"backform\" data-category=\"zuhause\" data-icon=\"cake2\"><a href=\"tools/baking/index.html\" class=\"ty-tool-link\"><img src=\"/assets/perf/backform-rechner.7d31f1dd69b04236d96f3721b4fc150f3b0d81fa63061f09e17e4dc162c55485.webp\" alt=\"Illustration für den Backform-Rechner\" width=\"100\" height=\"100\" class=\"ty-tool-art\" loading=\"lazy\" decoding=\"async\"><span class=\"ty-tool-copy\"><h3 data-i18n-marketing=\"Backform-Rechner\">Backform-Rechner</h3><p>Zutaten für deine Backform einfach umrechnen.</p></span></a><button type=\"button\" class=\"fav-btn\" data-id=\"backform\" onclick=\"toggleFavorite('backform', event)\" aria-label=\"Backform-Rechner zu Favoriten hinzufügen\" aria-pressed=\"false\"><img src=\"assets/vendor/bootstrap-icons/star.svg\" alt=\"\" width=\"24\" height=\"24\"></button></div></div>"
       ],
@@ -167,7 +166,7 @@
     },
     {
       "start": 174,
-      "target": 228,
+      "target": 227,
       "before": [
         "    <section class=\"ty-guides container mx-auto px-4 max-w-7xl\" id=\"anleitungen\" aria-labelledby=\"guides-title\">",
         "      <span class=\"ty-guides-kicker\">Schnellstart &amp; Anleitungen</span>",
@@ -248,7 +247,7 @@
     },
     {
       "start": 629,
-      "target": 612,
+      "target": 611,
       "before": [
         "                headerInfo.textContent = status;"
       ],
@@ -258,7 +257,7 @@
     },
     {
       "start": 1161,
-      "target": 1144,
+      "target": 1143,
       "before": [],
       "after": [
         "<script>(function(){const el=document.getElementById('ty-connection');function sync(){const online=navigator.onLine;el.dataset.online=String(online);el.textContent=online?'Online':'Offline';el.setAttribute('aria-label',online?'Internetverbindung: online':'Internetverbindung: offline');}sync();window.addEventListener('online',sync);window.addEventListener('offline',sync);const nav=document.querySelector('.ty-adventure-nav');nav.addEventListener('toggle',event=>{if(event.target.open)for(const d of nav.querySelectorAll('details'))if(d!==event.target)d.open=false;},true);document.addEventListener('keydown',event=>{if(event.key==='Escape'){const d=nav.querySelector('details[open]');if(d){d.open=false;d.querySelector('summary').focus();}}});document.addEventListener('click',event=>{if(!nav.contains(event.target))for(const d of nav.querySelectorAll('details'))d.open=false;});})();</script>"
@@ -349,8 +348,7 @@
       "before": [],
       "after": [
         "<nav class=\"ty-adventure-nav\" aria-label=\"Main navigation\">",
-        "<details><summary>Tools</summary><div class=\"ty-adventure-dropdown\"><a href=\"#toolDiscovery\">All online tools</a><a href=\"/dashboard/?lang=en\">My dashboard</a><a href=\"/tools/wishes/public.html?lang=en\">Amazon wish lists</a></div></details>",
-        "<details><summary>Solutions</summary><div class=\"ty-adventure-dropdown\"><a href=\"/en/household-budget/\">Home and finances</a><a href=\"/en/moving-boxes/\">Organise a move</a><a href=\"/en/plant-care/\">Care for plants</a><a href=\"/en/vehicle-costs/\">Transport</a></div></details>",
+        "<details><summary>Tools</summary><div class=\"ty-adventure-dropdown\"><a href=\"#toolDiscovery\">All online tools</a><a href=\"/dashboard/?lang=en\">My dashboard</a></div></details>",
         "<details><summary>Resources</summary><div class=\"ty-adventure-dropdown\"><a href=\"#anleitungen\">Guides</a><a href=\"#faq-title\">Frequently asked questions</a><a href=\"/en/toolya-dashboard/\">Dashboard guide</a></div></details>",
         "<details><summary>About us</summary><div class=\"ty-adventure-dropdown\"><a href=\"/en/unplugged/\">Toolya Inside</a><a href=\"/en/privacy.html\">Privacy</a><a href=\"/en/legal.html\">Legal notice</a></div></details>",
         "</nav>"
@@ -358,7 +356,7 @@
     },
     {
       "start": 106,
-      "target": 152,
+      "target": 151,
       "before": [],
       "after": [
         "   <span id=\"ty-connection\" class=\"ty-connection\" role=\"status\" aria-label=\"Checking internet connection\">Checking connection</span>"
@@ -366,7 +364,7 @@
     },
     {
       "start": 119,
-      "target": 166,
+      "target": 165,
       "before": [
         "   <p>Practical, free online tools for finances, home, organisation and on the go.</p>"
       ],
@@ -376,7 +374,7 @@
     },
     {
       "start": 122,
-      "target": 169,
+      "target": 168,
       "before": [
         "   <img class=\"ty-hero-art\" src=\"/assets/perf/hero-duo.3e5c026125ac2aa9f03494e2cb7358ad7a6d329e15aedf45f0ebe920ca2df2b8.webp\"",
         "        srcset=\"/assets/perf/hero-duo-480.85ad9571e45ed983e03e47d06062fe4f96093292500c0f41d36e77690fac4d7b.webp 480w, /assets/perf/hero-duo-960.3c80d41aaef1aaf64baab98d459452a8771b943e8ff61708de8c08f061a7441a.webp 960w, /assets/perf/hero-duo.3e5c026125ac2aa9f03494e2cb7358ad7a6d329e15aedf45f0ebe920ca2df2b8.webp 1476w\"",
@@ -388,7 +386,7 @@
     },
     {
       "start": 131,
-      "target": 176,
+      "target": 175,
       "before": [],
       "after": [
         "<div class=\"ty-adventure-panels\">",
@@ -403,7 +401,7 @@
     },
     {
       "start": 152,
-      "target": 205,
+      "target": 204,
       "before": [],
       "after": [
         " <p id=\"anleitungen\" class=\"ty-card-guide-intro\">Each tool card links directly to its guide.</p>"
@@ -411,7 +409,7 @@
     },
     {
       "start": 170,
-      "target": 224,
+      "target": 223,
       "before": [
         "            <div class=\"tool-card ty-tool-card\" data-id=\"wishlist\" data-category=\"organisation\" data-icon=\"bag-heart\"><a href=\"/tools/wishes/public.html?lang=en\" class=\"ty-tool-link\"><img src=\"/assets/perf/wishlist.ad492cebabf219685fdaf3d74960616675d569631d0ccd7965cbd925a38a40e9.webp\" alt=\"\" width=\"100\" height=\"100\" class=\"ty-tool-art\" loading=\"lazy\" decoding=\"async\"><span class=\"ty-tool-copy\"><h3>Find Amazon wish lists</h3><p>Search public Amazon wish lists by name or organisation without asking for a link.</p></span></a><button type=\"button\" class=\"fav-btn\" data-id=\"wishlist\" onclick=\"toggleFavorite('wishlist', event)\" aria-label=\"Add wish lists to favourites\" aria-pressed=\"false\"><img src=\"/assets/vendor/bootstrap-icons/star.svg\" alt=\"\" width=\"24\" height=\"24\"></button></div><div class=\"tool-card ty-tool-card\" data-id=\"kassenbon\" data-category=\"finanzen\" data-icon=\"coin\"><a href=\"/tools/budget/index.html?lang=en\" class=\"ty-tool-link\"><img src=\"/assets/perf/budget.d911cd5abbae235758a87d11310ede36f90e8ee64c1585d5918eea75d6a0814f.webp\" alt=\"\" width=\"100\" height=\"100\" class=\"ty-tool-art\" loading=\"lazy\" decoding=\"async\"><span class=\"ty-tool-copy\"><h3 data-i18n-marketing=\"Haushaltsbuch\">Household budget</h3><p>Keep track of income, expenses and receipts.</p></span></a><button type=\"button\" class=\"fav-btn\" data-id=\"kassenbon\" onclick=\"toggleFavorite('kassenbon', event)\" aria-label=\"Add Household budget to favourites\" aria-pressed=\"false\"><img src=\"/assets/vendor/bootstrap-icons/star.svg\" alt=\"\" width=\"24\" height=\"24\"></button></div><div class=\"tool-card ty-tool-card\" data-id=\"kisten\" data-category=\"zuhause\" data-icon=\"box-seam\"><a href=\"/tools/moving/index.html?lang=en\" class=\"ty-tool-link\"><img src=\"/assets/perf/moving.a29e8c38b0bf6c732a8ed73c00b0e45b53fce77e3e28c6eb30f48b20b82519a0.webp\" alt=\"\" width=\"100\" height=\"100\" class=\"ty-tool-art\" loading=\"lazy\" decoding=\"async\"><span class=\"ty-tool-copy\"><h3 data-i18n-marketing=\"Umzugskisten\">Moving boxes</h3><p>Plan, label and keep track of boxes.</p></span></a><button type=\"button\" class=\"fav-btn\" data-id=\"kisten\" onclick=\"toggleFavorite('kisten', event)\" aria-label=\"Add Moving boxes to favourites\" aria-pressed=\"false\"><img src=\"/assets/vendor/bootstrap-icons/star.svg\" alt=\"\" width=\"24\" height=\"24\"></button></div><div class=\"tool-card ty-tool-card\" data-id=\"pflanzen\" data-category=\"zuhause\" data-icon=\"flower2\"><a href=\"/tools/plants/index.html?lang=en\" class=\"ty-tool-link\"><img src=\"/assets/perf/plants.184bbdebd59d8d70f63f1b07a64dd0b032b2a0c408997019ccc3c0155bc9022b.webp\" alt=\"\" width=\"100\" height=\"100\" class=\"ty-tool-art\" loading=\"lazy\" decoding=\"async\"><span class=\"ty-tool-copy\"><h3 data-i18n-marketing=\"Pflanzenpflege\">Plant care</h3><p>Create watering schedules, record plants and see upcoming tasks.</p></span></a><button type=\"button\" class=\"fav-btn\" data-id=\"pflanzen\" onclick=\"toggleFavorite('pflanzen', event)\" aria-label=\"Add Plant care to favourites\" aria-pressed=\"false\"><img src=\"/assets/vendor/bootstrap-icons/star.svg\" alt=\"\" width=\"24\" height=\"24\"></button></div><div class=\"tool-card ty-tool-card\" data-id=\"wg-kasse\" data-category=\"finanzen\" data-icon=\"house-heart\"><a href=\"/tools/housemates/index.html?lang=en\" class=\"ty-tool-link\"><img src=\"/assets/perf/wg-organisator.e01b90f2b53ad46f446e6cc6a9ede0e3ad9f8d0d97e90dd3b135ec49c90c83e3.webp\" alt=\"\" width=\"100\" height=\"100\" class=\"ty-tool-art\" loading=\"lazy\" decoding=\"async\"><span class=\"ty-tool-copy\"><h3 data-i18n-marketing=\"WG-Organisator\">Roommate organiser</h3><p>Split shared expenses, assign chores and plan shopping.</p></span></a><button type=\"button\" class=\"fav-btn\" data-id=\"wg-kasse\" onclick=\"toggleFavorite('wg-kasse', event)\" aria-label=\"Add Roommate organiser to favourites\" aria-pressed=\"false\"><img src=\"/assets/vendor/bootstrap-icons/star.svg\" alt=\"\" width=\"24\" height=\"24\"></button></div><div class=\"tool-card ty-tool-card\" data-id=\"notizen\" data-category=\"organisation\" data-icon=\"shield-lock\"><a href=\"/tools/estate/index.html?lang=en\" class=\"ty-tool-link\"><img src=\"/assets/perf/digitaler-nachlass.19cbc9f663af73cac36189fdb3faa5182ceaf116ec59a6e4afe19627167e2ad8.webp\" alt=\"\" width=\"100\" height=\"100\" class=\"ty-tool-art\" loading=\"lazy\" decoding=\"async\"><span class=\"ty-tool-copy\"><h3>Digital estate</h3><p>Organise important information for your loved ones.</p></span></a><button type=\"button\" class=\"fav-btn\" data-id=\"notizen\" onclick=\"toggleFavorite('notizen', event)\" aria-label=\"Add Digital estate to favourites\" aria-pressed=\"false\"><img src=\"/assets/vendor/bootstrap-icons/star.svg\" alt=\"\" width=\"24\" height=\"24\"></button></div><div class=\"tool-card ty-tool-card\" data-id=\"kfz\" data-category=\"unterwegs\" data-icon=\"car-front\"><a href=\"/tools/car/index.html?lang=en\" class=\"ty-tool-link\"><img src=\"/assets/perf/autokosten.a3e3a5fda08bcba2cdd2fffcfc66956f7491583b94734c5d4024d0f1d7c983aa.webp\" alt=\"\" width=\"100\" height=\"100\" class=\"ty-tool-art\" loading=\"lazy\" decoding=\"async\"><span class=\"ty-tool-copy\"><h3 data-i18n-marketing=\"Autokosten\">Vehicle costs</h3><p>Track vehicle costs, maintenance and appointments.</p></span></a><button type=\"button\" class=\"fav-btn\" data-id=\"kfz\" onclick=\"toggleFavorite('kfz', event)\" aria-label=\"Add Vehicle costs to favourites\" aria-pressed=\"false\"><img src=\"/assets/vendor/bootstrap-icons/star.svg\" alt=\"\" width=\"24\" height=\"24\"></button></div><div class=\"tool-card ty-tool-card\" data-id=\"haustier\" data-category=\"tiere\" data-icon=\"heart-pulse\"><a href=\"/tools/pet-health/index.html?lang=en\" class=\"ty-tool-link\"><img src=\"/assets/perf/tiergesundheit.f3d0bd2b68d1184d5c3261b16b117fdd593c0fcc54e86de86f5a97ccb7058e71.webp\" alt=\"\" width=\"100\" height=\"100\" class=\"ty-tool-art\" loading=\"lazy\" decoding=\"async\"><span class=\"ty-tool-copy\"><h3 data-i18n-marketing=\"Tiergesundheit\">Pet health</h3><p>Organise vaccinations and vet visits.</p></span></a><button type=\"button\" class=\"fav-btn\" data-id=\"haustier\" onclick=\"toggleFavorite('haustier', event)\" aria-label=\"Add Pet health to favourites\" aria-pressed=\"false\"><img src=\"/assets/vendor/bootstrap-icons/star.svg\" alt=\"\" width=\"24\" height=\"24\"></button></div><div class=\"tool-card ty-tool-card\" data-id=\"parken\" data-category=\"unterwegs\" data-icon=\"geo-alt\"><a href=\"/tools/parking/index.html?lang=en\" class=\"ty-tool-link\"><img src=\"/assets/perf/parkplatz-merker.075eda5aafef65057504a7e36bee354494c5ff7040f768cf144787a3710ed438.webp\" alt=\"\" width=\"100\" height=\"100\" class=\"ty-tool-art\" loading=\"lazy\" decoding=\"async\"><span class=\"ty-tool-copy\"><h3 data-i18n-marketing=\"Parkplatz-Merker\">Parking spot</h3><p>Save your parking spot, find your car and track parking time.</p></span></a><button type=\"button\" class=\"fav-btn\" data-id=\"parken\" onclick=\"toggleFavorite('parken', event)\" aria-label=\"Add Parking spot to favourites\" aria-pressed=\"false\"><img src=\"/assets/vendor/bootstrap-icons/star.svg\" alt=\"\" width=\"24\" height=\"24\"></button></div><div class=\"tool-card ty-tool-card\" data-id=\"verleih\" data-category=\"organisation\" data-icon=\"arrow-left-right\"><a href=\"/tools/loans/index.html?lang=en\" class=\"ty-tool-link\"><img src=\"/assets/perf/verliehene-dinge.81bf5cfc131c732baf7fa8ca1b33ac8fc9bb09deca147c44d2ddc402b2ba8ff2.webp\" alt=\"\" width=\"100\" height=\"100\" class=\"ty-tool-art\" loading=\"lazy\" decoding=\"async\"><span class=\"ty-tool-copy\"><h3 data-i18n-marketing=\"Verliehene Dinge\">Lent items</h3><p>Keep track of loans and returns.</p></span></a><button type=\"button\" class=\"fav-btn\" data-id=\"verleih\" onclick=\"toggleFavorite('verleih', event)\" aria-label=\"Add Lent items to favourites\" aria-pressed=\"false\"><img src=\"/assets/vendor/bootstrap-icons/star.svg\" alt=\"\" width=\"24\" height=\"24\"></button></div><div class=\"tool-card ty-tool-card\" data-id=\"energie\" data-category=\"finanzen\" data-icon=\"lightning-charge\"><a href=\"/tools/meters/index.html?lang=en\" class=\"ty-tool-link\"><img src=\"/assets/perf/zaehlerstaende.76d965f10a150372ca710fd6a4bb6d48c5ce30d398eaef57a704a89dadb09a4a.webp\" alt=\"\" width=\"100\" height=\"100\" class=\"ty-tool-art\" loading=\"lazy\" decoding=\"async\"><span class=\"ty-tool-copy\"><h3 data-i18n-marketing=\"Zählerstände\">Meter readings</h3><p>Track electricity, gas and water consumption.</p></span></a><button type=\"button\" class=\"fav-btn\" data-id=\"energie\" onclick=\"toggleFavorite('energie', event)\" aria-label=\"Add Meter readings to favourites\" aria-pressed=\"false\"><img src=\"/assets/vendor/bootstrap-icons/star.svg\" alt=\"\" width=\"24\" height=\"24\"></button></div><div class=\"tool-card ty-tool-card\" data-id=\"backform\" data-category=\"zuhause\" data-icon=\"cake2\"><a href=\"/tools/baking/index.html?lang=en\" class=\"ty-tool-link\"><img src=\"/assets/perf/backform-rechner.7d31f1dd69b04236d96f3721b4fc150f3b0d81fa63061f09e17e4dc162c55485.webp\" alt=\"\" width=\"100\" height=\"100\" class=\"ty-tool-art\" loading=\"lazy\" decoding=\"async\"><span class=\"ty-tool-copy\"><h3 data-i18n-marketing=\"Backform-Rechner\">Cake pan calculator</h3><p>Resize ingredient quantities for your baking pan.</p></span></a><button type=\"button\" class=\"fav-btn\" data-id=\"backform\" onclick=\"toggleFavorite('backform', event)\" aria-label=\"Add Cake pan calculator to favourites\" aria-pressed=\"false\"><img src=\"/assets/vendor/bootstrap-icons/star.svg\" alt=\"\" width=\"24\" height=\"24\"></button></div></div>"
       ],
@@ -421,7 +419,7 @@
     },
     {
       "start": 176,
-      "target": 230,
+      "target": 229,
       "before": [
         "<section class=\"ty-guides container mx-auto px-4 max-w-7xl\" id=\"anleitungen\" aria-labelledby=\"guides-title\">",
         "      <span class=\"ty-guides-kicker\">Quick start &amp; guides</span>",
@@ -502,7 +500,7 @@
     },
     {
       "start": 599,
-      "target": 582,
+      "target": 581,
       "before": [
         "                headerInfo.textContent = status;"
       ],
@@ -512,7 +510,7 @@
     },
     {
       "start": 1131,
-      "target": 1114,
+      "target": 1113,
       "before": [],
       "after": [
         "<script>(function(){const el=document.getElementById('ty-connection');function sync(){const online=navigator.onLine;el.dataset.online=String(online);el.textContent=online?'Online':'Offline';el.setAttribute('aria-label',online?'Internet connection: online':'Internet connection: offline');}sync();window.addEventListener('online',sync);window.addEventListener('offline',sync);const nav=document.querySelector('.ty-adventure-nav');nav.addEventListener('toggle',event=>{if(event.target.open)for(const d of nav.querySelectorAll('details'))if(d!==event.target)d.open=false;},true);document.addEventListener('keydown',event=>{if(event.key==='Escape'){const d=nav.querySelector('details[open]');if(d){d.open=false;d.querySelector('summary').focus();}}});document.addEventListener('click',event=>{if(!nav.contains(event.target))for(const d of nav.querySelectorAll('details'))d.open=false;});})();</script>"

@@ -77,7 +77,10 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
      assert.equal(await page.locator('.ty-adventure-steps li').count(),3);
      assert.equal(await page.locator('.ty-adventure-recommend a').count(),4);
      assert.equal(await page.locator('.ty-hero-art').getAttribute('src'),'/assets/toolya/home/hero-adventure-20261130.webp');
-     assert.equal(await page.locator('.ty-adventure-nav summary').count(),4);
+     assert.deepEqual(await page.locator('.ty-adventure-nav summary').allTextContents(),english?['Tools','Resources','About us']:['Tools','Ressourcen','Über uns']);
+     assert.equal(await page.locator('.ty-adventure-nav a[href^="/tools/wishes/"]').count(),0,'wishlist remains in the normal tool grid only');
+     assert.equal(await page.locator('#toolsGrid .tool-card[data-id="wishlist"]').count(),1);
+     assert.equal(await page.locator('.ty-adventure-nav a[href="#toolDiscovery"]').count(),1);
      const menu=page.locator('.ty-adventure-nav details').first();
      await menu.locator('summary').focus();await page.keyboard.press('Enter');assert(await menu.evaluate(e=>e.open),'menu opens by keyboard');
      await page.keyboard.press('Escape');assert(!await menu.evaluate(e=>e.open),'menu closes by keyboard');
