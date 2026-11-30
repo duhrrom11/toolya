@@ -1,4 +1,5 @@
 // Calendar-only read projections. Source records remain authoritative.
+import {readWishOccasions} from './connect-calendar-wishes.mjs';
 import {createCloudRepository} from './cloud-repository.mjs';
 import {validDay,addDays} from './connect-due-sources.mjs';
 import {validateBudgetSnapshot,validateMetersSnapshot,validateParkingSnapshot,validateBakingSnapshot,validatePlantsSnapshot,validateCarSnapshot,validatePetHealthSnapshot,validateLoansSnapshot,validateMovingSnapshot} from './cloud-controller.mjs';
@@ -86,10 +87,10 @@ export function projectCalendarHistory(source,snapshot){
 export async function readCalendarHistory(client,uid){
  const checked=async()=>{const {data,error}=await client.auth.getUser();if(error||!data?.user?.id||data.user.is_anonymous||data.user.id!==uid)throw Error('Account changed');};
  await checked();
- const results=await Promise.allSettled(Object.entries(sources).map(async([source,config])=>{
+ const results=await Promise.allSettled([...Object.entries(sources).map(async([source,config])=>{
   const row=await createCloudRepository(client,config[0]).read();
-  return row.exists?projectCalendarHistory(source,row.data):[];
- }));
+  return {events:row.exists?projectCalendarHistory(source,row.data):[],partial:false};
+ }),readWishOccasions(client,uid)]);
  await checked();
- return {events:results.flatMap(r=>r.status==='fulfilled'?r.value:[]),partial:results.some(r=>r.status==='rejected')};
+ return {events:results.flatMap(r=>r.status==='fulfilled'?r.value.events:[]),partial:results.some(r=>r.status==='rejected'||r.value?.partial)};
 }
