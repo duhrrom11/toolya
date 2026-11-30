@@ -299,7 +299,11 @@ function renderItems() {
     li.append(cb,txt,del);remindHost.append(li);
   }
   renderControls();
-  renderCalendar([...reminders.map(r=>({date:calendarDate(new Date(r.due)),title:r.text,source:'Toolya',done:r.done})), ...waterTasks.map(t=>({date:t.due,title:t.name,source:'Pflanzenpflege',url:'../tools/plants/'})), ...extraTasks.filter(t=>t.due&&/^\d{4}-\d{2}-\d{2}$/.test(t.due)).map(t=>({date:t.due,title:formatDueTaskDisplay(t,dashboardLocale()),source:tx(t.origin),done:t.done,url:t.url}))]);
+  renderCalendar([
+    ...reminders.map(r=>({id:'own:'+r.id,date:calendarDate(new Date(r.due)),due:r.due,title:r.text,source:'Toolya',done:r.done,action:()=>mutation('reminders','toggle',r,!r.done),remove:()=>mutation('reminders','delete',r)})),
+    ...waterTasks.map(t=>({id:'plant:'+t.id,date:t.due,title:t.name,source:'Pflanzenpflege',done:!!t.done,url:'../tools/plants/',action:t.done?null:()=>completeWatering(t)})),
+    ...extraTasks.filter(t=>t.due&&/^\d{4}-\d{2}-\d{2}$/.test(t.due)).map(t=>({id:t.id,date:t.due,title:formatDueTaskDisplay(t,dashboardLocale()),source:tx(t.origin),done:t.done,url:t.url,action:t.readonly?null:()=>changeConnected(t,!t.done)}))
+  ]);
 }
 // Watering tasks are projections of the authoritative plants snapshot, not duplicate todos.
 let watering=null, wateringTasks=[], wateringUserId=null, wateringBusy=false, wateringLoadGeneration=0;
@@ -396,7 +400,7 @@ const cloud=createDashboardCloud(({status:next,message,userId})=>{
   else {resetUnified(next==='local'?'Für die gemeinsame Einkaufsliste bitte anmelden.':'Einkaufslisten bis zur bestätigten Anmeldung gesperrt.');}
   if(next!=='cloud')clearWatering(next==='local'?'Für Gießaufgaben bitte anmelden.':'Gießplan bis zur bestätigten Anmeldung gesperrt.');
   document.documentElement.dataset.dashboardSync=next;
-  $('sync-status').textContent=next==='cloud'?'☁ Aufgaben & Erinnerungen synchronisiert':next==='local'?'Nur auf diesem Gerät':next==='loading'?'Cloud wird geladen …':'Cloud nicht erreichbar';
+  $('sync-status').textContent=next==='cloud'?'☁ Kalender synchronisiert':next==='local'?'Nur auf diesem Gerät':next==='loading'?'Cloud wird geladen …':'Cloud nicht erreichbar';
   $('sync-detail').textContent=message||(next==='local'?'Für die geräteübergreifende Speicherung bitte anmelden.':'');
   $('sync-retry').hidden=next!=='error';
   $('import-local').hidden=next!=='cloud'||!(validLocal(keys.tasks).length||validLocal(keys.reminders).length);
