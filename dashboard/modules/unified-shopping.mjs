@@ -24,7 +24,7 @@ export function createUnifiedShopping(client) {
   const gift=createGiftTasksConnect(client);
   const dueSources=['loans','car','pet'].map(id=>{
     let adapter=null;
-    const instance=()=>adapter||(adapter=createDueSource(client,id));
+    const instance=()=>adapter||(adapter=createDueSource(client,id,{calendar:true}));
     return {id,load:()=>instance().load(),setDone:(item,done)=>instance().setDone(item,done)};
   });
   const registry=createConnectRegistry([{id:'wg',load:()=>wg.load(),setDone:(item,done)=>wg.setDone(item,done)},...dueSources,{id:'gift',load:()=>gift.load(),setDone:(item,done)=>gift.setDone(item,done)}]);
