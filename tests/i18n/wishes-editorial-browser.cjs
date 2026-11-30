@@ -46,6 +46,7 @@ async function run(){
  for(const width of [320,390]){
   const context=await browser.newContext({viewport:{width,height:850},reducedMotion:'reduce'});
   const external=[];
+  const favoriteIds=new Set();
   // Synthetic directory data only, returned entirely inside the browser mock.
   const profile={user_id:'00000000-0000-4000-8000-000000000001',display_name:'Liste',bio:'Öffentliches Wunschprofil',city:'Berlin',country:'Deutschland',imported:true,source_url:'https://example.invalid/source',lists:[{id:'00000000-0000-4000-8000-000000000004',name:'Öffentliche Wunschliste bei Amazon',url:'https://www.amazon.de/hz/wishlist/ls/ABC123'}]};
   const other={...profile,imported:false,user_id:'00000000-0000-4000-8000-000000000002',display_name:'Private sample',bio:'',city:'',country:''};
@@ -56,6 +57,11 @@ async function run(){
    // Fulfil only explicit read-only directory operations with synthetic records.
    if(target.hostname.endsWith('.supabase.co')){
     const json=data=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(data),headers:{'access-control-allow-origin':'*'}});
+    if(target.pathname==='/rest/v1/wishlist_directory_favorites'){
+     if(request.method()==='GET')return json([...favoriteIds].map(profile_id=>({profile_id})));
+     if(request.method()==='POST'){for(const row of [request.postDataJSON()].flat())favoriteIds.add(row.profile_id);return json([]);}
+     if(request.method()==='DELETE'){favoriteIds.delete(target.searchParams.get('profile_id')?.replace(/^eq\./,''));return json([]);}
+    }
     if(request.method()==='GET'&&target.pathname==='/rest/v1/wishlist_directory')return json(target.searchParams.has('user_id')?profile:[profile,other,third]);
     if(request.method()==='POST'&&target.pathname==='/rest/v1/rpc/get_wishlist_public_profile')return json(request.postDataJSON().profile_id===profile.user_id?profile:other);
     if(request.method()==='POST'&&target.pathname==='/rest/v1/rpc/search_wishlist_directory')return json([profile]);
@@ -148,6 +154,7 @@ async function run(){
    assert.match(await result.locator('.profile-open-link').textContent(),/View wish profile/);
    assert.equal(await result.locator('.favorite').getAttribute('aria-label'),'Save profile: Liste');
    await result.locator('.favorite').click();
+   await result.locator('.favorite[aria-pressed="true"]').waitFor();
    assert.equal(await result.locator('.favorite').getAttribute('aria-label'),'Remove profile from favourites: Liste');
    await page.locator('[data-wishes-locale="de"]').click();
    assert.equal(await result.locator('.favorite').getAttribute('aria-label'),'Profil nicht mehr merken: Liste');
