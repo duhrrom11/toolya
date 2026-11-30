@@ -22,9 +22,13 @@ test('approved magazine replay is idempotent, reversible and rejects incomplete 
  const dir=mkdtempSync(join(tmpdir(),'toolya-magazine-replay-'));
  try{mkdirSync(join(dir,'en'));const names=['index.html','en/index.html'];const original=names.map(read);for(let i=0;i<names.length;i++)writeFileSync(join(dir,names[i]),original[i]);
  const run=(...args)=>spawnSync(process.execPath,[fileURLToPath(new URL('scripts/replay-magazine-home.cjs',root)),dir,...args],{encoding:'utf8'});
- assert.equal(run().status,0);for(let i=0;i<names.length;i++)assert.equal(readFileSync(join(dir,names[i]),'utf8'),original[i]);
- const reversed=run('--reverse');assert.equal(reversed.status,0,reversed.stderr);const replay=run();assert.equal(replay.status,0,replay.stderr);for(let i=0;i<names.length;i++)assert.equal(readFileSync(join(dir,names[i]),'utf8'),original[i]);
- const patches=JSON.parse(read('docs/magazine/home-discovery-patch.json'));const [a,b]=patches['index.html'][3];writeFileSync(join(dir,'index.html'),original[0].replace(b,a));assert.notEqual(run().status,0);
+ const adventure=(...args)=>spawnSync(process.execPath,[fileURLToPath(new URL('scripts/replay-home-adventure.cjs',root)),dir,...args],{encoding:'utf8'});
+ const historical=adventure('--reverse');assert.equal(historical.status,0,historical.stderr);const editorial=names.map(n=>readFileSync(join(dir,n),'utf8'));
+ assert.equal(run().status,0);for(let i=0;i<names.length;i++)assert.equal(readFileSync(join(dir,names[i]),'utf8'),editorial[i]);
+ const reversed=run('--reverse');assert.equal(reversed.status,0,reversed.stderr);const replay=run();assert.equal(replay.status,0,replay.stderr);for(let i=0;i<names.length;i++)assert.equal(readFileSync(join(dir,names[i]),'utf8'),editorial[i]);
+ const restored=adventure();assert.equal(restored.status,0,restored.stderr);for(let i=0;i<names.length;i++)assert.equal(readFileSync(join(dir,names[i]),'utf8'),original[i]);
+ assert.equal(adventure('--reverse').status,0);
+ const patches=JSON.parse(read('docs/magazine/home-discovery-patch.json'));const [a,b]=patches['index.html'][3];writeFileSync(join(dir,'index.html'),editorial[0].replace(b,a));assert.notEqual(run().status,0);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 

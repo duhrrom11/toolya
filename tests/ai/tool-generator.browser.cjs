@@ -72,7 +72,8 @@ async function main() {
       await page.goto(origin + '/tools/' + slug + '/', {waitUntil:'domcontentloaded'});
       await page.waitForFunction(() => {
         const hero = document.querySelector('.ty-tool-hero');
-        return hero && hero.dataset.character && hero.querySelector('.ty-sprite-wrap .ty-frame')
+        const frame=hero?.querySelector('.ty-sprite-wrap .ty-frame');
+        return hero && hero.dataset.character && frame && frame.style.backgroundImage && frame.style.backgroundImage!=='none'
           && document.querySelector('.toolya-signature-footer')
           && window.toolyaBuddy?.character;
       }, null, {timeout:12000});
