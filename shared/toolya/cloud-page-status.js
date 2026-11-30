@@ -10,6 +10,7 @@
   };
 
   window.toolyaCloudPageStatus = (state) => {
+    if (window.toolyaGuestAccess?.isGuest()) return;
     let gate = document.getElementById('toolya-cloud-gate');
     if (!gate) {
       gate = document.createElement('div');

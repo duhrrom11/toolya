@@ -79,3 +79,18 @@
   outline: 2px solid #075985;
   outline-offset: 2px;
 }
+
+.toolya-auth-guest #toolya-cloud-gate { display:none !important; }
+.toolya-soft-auth-dialog { width:min(92vw,26rem); max-height:90vh; overflow:auto; border:0; border-radius:1.5rem; padding:1.5rem; color:#1e293b; background:#fff; box-shadow:0 20px 70px #0f172a40; font:1rem/1.5 system-ui,sans-serif; margin:auto; }
+.toolya-soft-auth-dialog::backdrop { background:#0f172a80; }
+.toolya-soft-auth-form { display:grid; gap:.65rem; }
+.toolya-soft-auth-form h2 { font-size:1.45rem; font-weight:750; margin:0; }
+.toolya-soft-auth-form p { margin:0 0 .4rem; }
+.toolya-soft-auth-form input { width:100%; min-width:0; border:1px solid #94a3b8; border-radius:.65rem; padding:.75rem; background:#fff; color:#1e293b; }
+.toolya-soft-auth-form button { border:1px solid #0f766e; border-radius:.65rem; padding:.65rem; color:#0f766e; background:#fff; cursor:pointer; font-weight:650; }
+.toolya-soft-auth-form [data-register] { background:#0f766e; color:#fff; }
+.toolya-soft-auth-form [data-close] { justify-self:end; border:0; font-size:1.4rem; line-height:1; padding:.25rem .5rem; }
+.toolya-soft-auth-form [data-browse] { border:0; color:#475569; }
+.toolya-soft-auth-form a { color:#0f766e; text-decoration:underline; text-align:center; }
+.toolya-soft-auth-form :focus-visible { outline:3px solid #0d9488; outline-offset:2px; }
+.toolya-soft-auth-form button:disabled { opacity:.55; cursor:wait; }
