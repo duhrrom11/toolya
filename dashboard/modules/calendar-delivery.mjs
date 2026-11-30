@@ -23,13 +23,13 @@ function clearSources(){for(const el of document.querySelectorAll('#ics-sources 
 function reset(){clearSources();++generation;owner=null;clearLink();$('delivery-status').textContent='';}
 async function run(fn){
  if(busy)return;
- busy=true;const seq=++generation;
+ busy=true;const controls=Array.from($('calendar-delivery').querySelectorAll('button,input'));for(const el of controls)el.disabled=true;const seq=++generation;
  try{
   const {uid}=await identity();if(seq!==generation)return;
   if(owner!==uid){clearLink();owner=uid;}
   await fn(uid,()=>seq===generation&&owner===uid);
  }catch{if(seq===generation)msg('Vorgang nicht bestätigt. Bitte anmelden oder später erneut versuchen.','Action not confirmed. Sign in or try again later.');}
- finally{busy=false;}
+ finally{busy=false;for(const el of controls)el.disabled=false;}
 }
 function decode(key){if(typeof key!=='string'||! /^[A-Za-z0-9_-]{87}$/.test(key))throw Error('invalid_key');return Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));}
 async function registration(){if(!navigator.serviceWorker||!window.PushManager||!window.Notification)throw Error('unsupported');const reg=await navigator.serviceWorker.getRegistration('/');if(!reg?.active)throw Error('worker_unavailable');return reg;}
@@ -47,7 +47,7 @@ $('ics-revoke').onclick=()=>run(async(uid,current)=>{if(!confirm(en()?'Revoke yo
 $('push-enable').onclick=async()=>{
  if(!window.Notification||!window.PushManager){msg('Web-Push wird nicht unterstützt.','Web push is not supported.');return;}
  // Permission must be requested inside the explicit click gesture.
- const permission=await Notification.requestPermission();
+ let permission;try{permission=await Notification.requestPermission();}catch{msg('Benachrichtigungsfreigabe fehlgeschlagen.','Notification permission failed.');return;}
  if(permission!=='granted'){msg('Keine Benachrichtigungsfreigabe.','Notification permission not granted.');return;}
  await run(async(uid,current)=>{
   const reg=await registration(),key=await call('push-key',{},uid);
