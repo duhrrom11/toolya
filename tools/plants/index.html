@@ -30,7 +30,7 @@
 <script src="../../shared/toolya/auth-page-gate.js"></script>
 <script src="../../shared/toolya/cloud-page-status.js"></script>
     <link rel="stylesheet" href="../../assets/helferlein-b3.css">
-    <link rel="stylesheet" href="../../assets/helferlein-b3-pflanzen.css?v=plant-setup">
+    <link rel="stylesheet" href="../../assets/helferlein-b3-pflanzen.css?v=plant-workflow">
     <script defer src="../../assets/helferlein-b3.js?v=plant-setup"></script>
     <link rel="stylesheet" href="../../assets/helferlein-accessibility.css?v=20261112-3">
     <script src="../../assets/helferlein-accessibility.js?v=20261112-3" defer></script>
@@ -248,6 +248,15 @@
                 </div>
             </div>
 
+            <details class="border rounded-xl p-3">
+                <summary data-tool-en="Add the plant’s current condition (optional)">Aktuellen Zustand ergänzen (optional)</summary>
+                <div class="grid gap-2 mt-2">
+                <label for="plantSoil" data-tool-en="How does the soil feel?">Wie fühlt sich die Erde an?</label>
+                <select id="plantSoil" class="w-full border rounded-xl p-2"><option value="" data-tool-en="Not checked">Ungeprüft</option><option value="dry" data-tool-en="Dry">Trocken</option><option value="wet" data-tool-en="Still moist or wet">Noch feucht oder nass</option></select>
+                <label for="plantNutrients" data-tool-en="Was it recently fed or repotted with fertilized soil?">Kürzlich gedüngt oder in vorgedüngte Erde umgetopft?</label>
+                <select id="plantNutrients" class="w-full border rounded-xl p-2"><option value="" data-tool-en="No or unsure">Nein oder unsicher</option><option value="rich" data-tool-en="Yes">Ja</option></select>
+                </div>
+            </details>
             <section class="bg-sky-50 p-3 rounded-xl border border-sky-100" aria-labelledby="plant-plan-preview">
                 <h3 id="plant-plan-preview" class="font-bold" data-tool-en="Your watering and feeding plan">Dein Gieß- und Düngeplan</h3>
                 <p id="waterMlHint" role="status" class="text-sm"></p>
@@ -298,7 +307,7 @@
         </section>
 
         <section id="garden-v2" data-indoor-care aria-labelledby="plants-assistant-title"></section>
-        <script type="module" src="./garden-ui.mjs?v=catalogue-notes"></script>
+        <script type="module" src="./garden-ui.mjs?v=plant-workflow"></script>
 
     </main>
 
@@ -421,6 +430,10 @@
                 <label for="editGrowth" data-tool-en="Growth stage">Wachstumsphase</label>
                 <select id="editGrowth"><option value="active" data-tool-en="Actively growing">Wächst aktiv</option><option value="young" data-tool-en="Seedling">Keimling</option><option value="rest" data-tool-en="Resting / not growing">Wächst gerade nicht</option></select>
                 <label data-tool-en="Last fed (optional)" for="editLastFertilized">Zuletzt gedüngt (optional)</label><input id="editLastFertilized" type="date">
+                <label for="editSoil" data-tool-en="How does the soil feel?">Wie fühlt sich die Erde an?</label>
+                <select id="editSoil" class="w-full border rounded-xl p-2"><option value="" data-tool-en="Not checked">Ungeprüft</option><option value="dry" data-tool-en="Dry">Trocken</option><option value="wet" data-tool-en="Still moist or wet">Noch feucht oder nass</option></select>
+                <label for="editNutrients" data-tool-en="Was it recently fed or repotted with fertilized soil?">Kürzlich gedüngt oder in vorgedüngte Erde umgetopft?</label>
+                <select id="editNutrients" class="w-full border rounded-xl p-2"><option value="" data-tool-en="No or unsure">Nein oder unsicher</option><option value="rich" data-tool-en="Yes">Ja</option></select>
                 <label><input id="editAutomatic" type="checkbox"> <span data-tool-en="Calculate the care plan automatically">Pflegeplan automatisch berechnen</span></label>
                 <div id="editManualCare" class="grid gap-2" hidden>
                 <label for="editWaterMl" data-tool-en="Water per watering (ml)">Wasser je Gießen (ml)</label>
@@ -661,14 +674,14 @@
             } else { box.classList.add('hidden'); }
         }
 
-        const careModule = import('./garden-core.mjs?v=indoor-care');
+        const careModule = import('./garden-core.mjs?v=plant-workflow');
         const careText = (de,en) => window.__toolyaUILocale === 'en' ? en : de;
         const careToday = () => {
             const now = new Date();
             return [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
         };
         const careForm = () => Object.fromEntries(
-            ['species','light','potSize','setting','size','growth'].map(key =>
+            ['species','light','potSize','setting','size','growth','soil','nutrients'].map(key =>
                 [key,document.getElementById('plant'+key[0].toUpperCase()+key.slice(1)).value.trim()])
         );
         function waterAmountLabel(ml) {
@@ -716,7 +729,14 @@
                 succulent: careText(' Ein Topf mit Ablaufloch hilft, Staunässe zu vermeiden.',
                                      ' Use a pot with a drainage hole to prevent waterlogging.')
             };
-            return moisture[plan.moisture]+site+(special[plan.fertilizer] ?? '')+careText(' Keine Staunässe. Dünger nach Packungsangabe dosieren und bei Wachstumsruhe aussetzen.',
+            const water = plan.soil === 'wet'
+                ? careText('Die Erde war bei der letzten Einschätzung feucht. Prüfe sie erneut, bevor du gießt.',
+                           'The soil was moist at the last check. Check it again before watering.')
+                : moisture[plan.moisture];
+            const feeding = plan.nutrients === 'rich'
+                ? careText(' Bei der letzten Einschätzung war die Erde gut versorgt. Vorerst nicht nachdüngen.',
+                           ' The soil was well supplied at the last check. Hold off on feeding for now.') : '';
+            return water+feeding+site+(special[plan.fertilizer] ?? '')+careText(' Keine Staunässe. Dünger nach Packungsangabe dosieren und bei Wachstumsruhe aussetzen.',
                 ' Avoid standing water. Follow the fertilizer label and skip feeding when growth stops.');
         }
         async function calculateWaterAmount() {
@@ -730,7 +750,7 @@
                 : careText('Wähle oben deine Pflanze und gib den Topfdurchmesser an. Hier erscheint dein Gieß- und Düngeplan.',
                     'Choose your plant above and enter the pot diameter. Your watering and feeding plan will appear here.');
         }
-        for (const id of ['plantSpecies','plantLight','plantPotSize','plantSetting','plantSize','plantGrowth']) {
+        for (const id of ['plantSpecies','plantLight','plantPotSize','plantSetting','plantSize','plantGrowth','plantSoil','plantNutrients']) {
             document.getElementById(id).addEventListener('input',calculateWaterAmount);
         }
 
@@ -1083,7 +1103,7 @@
                 inventory:[],seeds:[],beetSlots:Array(16).fill(null),cisternMax:500,cisternCurrent:500};
             return plantsCloudController.snapshot();
         }
-        async function saveData(data, expectedRevision){
+        async function saveData(data, expectedRevision, notify = true){
             if(!plantsCloudReady||!plantsCloudController?.ready){plantsCloudBlock('load-failed');return false;}
             const controller=plantsCloudController, uid=plantsCloudUserId;
             const revision=expectedRevision===undefined?controller.revision:expectedRevision;
@@ -1091,7 +1111,7 @@
                 const {data:auth,error}=await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).getUser();
                 if(error||auth?.user?.id!==uid||auth.user.is_anonymous||!plantsCloudReady||plantsCloudController!==controller||plantsCloudUserId!==uid)throw Error('Anmeldung nicht gültig.');
                 await controller.replace(data, {expectedRevision:revision});
-                window.toolyaNotice?.('success',window.__toolyaUILocale === 'en' ? 'Saved to Toolya Cloud.' : 'In Toolya Cloud gespeichert.');return true;
+                if (notify) window.toolyaNotice?.('success',window.__toolyaUILocale === 'en' ? 'Saved to Toolya Cloud.' : 'In Toolya Cloud gespeichert.');return true;
             }catch(error){console.error(error);plantsCloudBlock('save-unconfirmed');return false;}
         }
 
@@ -1245,7 +1265,7 @@
                 ...(carePlan ? {carePlan, careSetting: inputs.setting, careSize: inputs.size, careGrowth: inputs.growth, planStarted: careToday(), lastFertilized} : {}),
                 waterHistory: lastWatered ? [lastWatered] : [], diary: [], harvestLog: []
             });
-            if (!await saveData(data)) return;
+            if (!await saveData(data, undefined, false)) return;
             document.getElementById('plantName').value = "";
             document.getElementById('plantSpecies').value = "";
             document.getElementById('plants-search').dispatchEvent(new Event('toolya:plant-created'));
@@ -1254,6 +1274,8 @@
             document.getElementById('plantLastWatered').value = "";
             document.getElementById('plantLastFertilized').value = "";
             document.getElementById('plantManualCare').open = false;
+            document.getElementById('plantSoil').value = '';
+            document.getElementById('plantNutrients').value = '';
             document.getElementById('plantPhotoInput').value = '';
             calculateWaterAmount();
             document.getElementById('plantPropDate').value = "";
@@ -1292,7 +1314,7 @@
             }
         }
 
-        function openDiaryModal(id) { document.getElementById('diaryPlantId').value = id; document.getElementById('diaryText').value = ""; document.getElementById('diaryModal').classList.remove('hidden'); }
+        function openDiaryModal(id, draft = '') { document.getElementById('diaryPlantId').value = id; document.getElementById('diaryText').value = draft; document.getElementById('diaryModal').classList.remove('hidden'); }
         function closeDiaryModal() { document.getElementById('diaryModal').classList.add('hidden'); }
         async function saveDiaryEntry() {
             const rawId = document.getElementById('diaryPlantId').value;
@@ -1345,6 +1367,8 @@
             document.getElementById('editLight').value = p.light || 'half';
             document.getElementById('editSetting').value = p.careSetting || 'indoors';
             document.getElementById('editPotSize').value = p.potSize || 15;
+            document.getElementById('editSoil').value = p.carePlan?.soil || '';
+            document.getElementById('editNutrients').value = p.carePlan?.nutrients || '';
             document.getElementById('editGrowth').value = p.careGrowth || 'active';
             document.getElementById('editSize').value = p.careSize || 'medium';
             document.getElementById('editLastFertilized').value = p.lastFertilized || '';
@@ -1384,7 +1408,9 @@
                 const growth = document.getElementById('editGrowth').value;
                 const {calculateCarePlan,resolveCarePlant} = await careModule;
                 if (automatic) {
-                    const updated = calculateCarePlan({species:editedSpecies,light,setting,potSize,size,growth});
+                    const soil = document.getElementById('editSoil').value;
+                    const nutrients = document.getElementById('editNutrients').value;
+                    const updated = calculateCarePlan({species:editedSpecies,light,setting,potSize,size,growth,soil,nutrients});
                     if (!updated) return alert(careText('Für diese Angaben ist kein Pflegeplan verfügbar.','No care plan is available for these details.'));
                     p.carePlan = updated;
                     p.planStarted ||= careToday();
@@ -1475,20 +1501,38 @@
                 const water = careText('Gießen','Water');
                 const feed = careText('Düngen','Feed');
                 const due = connectWateringDue?.(plant) || addDays(plant.lastWatered || plant.planStarted,Number(plant.interval));
-                if (due) next.push({date:due,name,task:water});
-                if (isValidCalendarDate(plant.lastWatered)) recent.push({date:plant.lastWatered,name,task:water});
+                if (due) next.push({date:due,name,task:water,kind:'water'});
+                if (isValidCalendarDate(plant.lastWatered)) recent.push({date:plant.lastWatered,name,task:water,kind:'water'});
                 const feedDue = addDays(plant.lastFertilized || plant.planStarted,plant.carePlan?.feedDays);
-                if (feedDue) next.push({date:feedDue,name,task:careText('Düngen, wenn die Pflanze wächst','Feed if the plant is growing')});
-                if (isValidCalendarDate(plant.lastFertilized)) recent.push({date:plant.lastFertilized,name,task:feed});
+                if (feedDue) next.push({date:feedDue,name,task:careText('Düngen, wenn die Pflanze wächst','Feed if the plant is growing'),kind:'feed'});
+                if (isValidCalendarDate(plant.lastFertilized)) recent.push({date:plant.lastFertilized,name,task:feed,kind:'feed'});
             }
-            const list = (entries) => entries.length ? '<ul class="text-sm">'+entries.map(({date,name,task}) =>
-                `<li><time datetime="${escapeHtml(date)}">${escapeHtml(displayLegacyDate(date))}</time> · ${escapeHtml(name)} · ${escapeHtml(task)}${entries===next && date<today ? ' · '+careText('überfällig','overdue') : ''}</li>`).join('')+'</ul>'
-                : '<p class="text-sm">'+careText('Noch keine Einträge.','No entries yet.')+'</p>';
+            function list(entries, upcoming) {
+                if (!entries.length) return '<p class="text-sm">'+careText('Noch keine Einträge.','No entries yet.')+'</p>';
+                const grouped = new Map();
+                for (const entry of entries) {
+                    if (!grouped.has(entry.date)) grouped.set(entry.date,[]);
+                    grouped.get(entry.date).push(entry);
+                }
+                const format = new Intl.DateTimeFormat(careText('de-DE','en-GB'),{
+                    weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'
+                });
+                return [...grouped].map(([date,items])=>{
+                    const state = !upcoming ? '' : date < today ? careText('Überfällig','Overdue') :
+                        date === today ? careText('Heute','Today') : '';
+                    return `<section class="plant-calendar-day">
+                        <header><time datetime="${escapeHtml(date)}">${escapeHtml(format.format(new Date(date)))}</time>
+                        ${state ? `<span class="plant-calendar-status" data-overdue="${date<today}">${state}</span>` : ''}</header>
+                        <ul>${items.map(({name,task,kind})=>`<li><span aria-hidden="true">${kind==='water'?'💧':'🌱'}</span>
+                            <span><strong>${escapeHtml(name)}</strong><small>${escapeHtml(task)}</small></span></li>`).join('')}</ul>
+                    </section>`;
+                }).join('');
+            }
             next.sort((a,b)=>a.date.localeCompare(b.date));
             recent.sort((a,b)=>b.date.localeCompare(a.date));
             document.getElementById('plantCareCalendar').innerHTML =
-                '<h4 class="font-semibold">'+careText('Nächste Termine','Upcoming tasks')+'</h4>'+list(next)+
-                '<h4 class="font-semibold mt-2">'+careText('Zuletzt erledigt','Last completed')+'</h4>'+list(recent);
+                '<div><h4>'+careText('Nächste Termine','Upcoming tasks')+'</h4>'+list(next,true)+'</div>'+
+                '<div><h4>'+careText('Zuletzt erledigt','Last completed')+'</h4>'+list(recent,false)+'</div>';
         }
 
         async function fertilizePlant(id) {
@@ -1598,7 +1642,8 @@
                             <div class="b3-plant-card-actions flex items-center gap-2 self-end md:self-center flex-wrap">
                                 <button onclick="waterPlant(${p.id})" class="b3-action px-3 py-1.5 bg-lime-600 hover:bg-lime-700 text-white rounded-xl text-xs font-semibold">${window.__toolyaUILocale === 'en' ? '💧 Water' : '💧 Gießen'}</button>
                                 ${p.carePlan ? `<button onclick="fertilizePlant(${p.id})" class="b3-action b3-outline px-3 py-1.5 rounded-xl text-xs">${careText('Düngung eintragen','Log feeding')}</button>` : ''}
-                                <button onclick="openHarvestModal(${p.id})" class="b3-action b3-outline px-2.5 py-1.5 bg-purple-50 text-purple-700 hover:bg-purple-100 rounded-xl text-xs font-semibold" title="${window.__toolyaUILocale === 'en' ? 'Harvest' : 'Ernte'}">🍅</button>
+                                <button type="button" data-plant-care-action="doctor" data-plant-id="${p.id}" class="b3-action b3-outline">${careText('Pflanzendoktor','Plant doctor')}</button>
+                                <button type="button" data-plant-care-action="growth" data-plant-id="${p.id}" class="b3-action b3-outline">${careText('Wachstumsvergleich','Growth comparison')}</button>
                                 <button onclick="openGalleryModal(${p.id})" class="b3-action b3-outline px-2.5 py-1.5 bg-sky-50 text-sky-700 hover:bg-sky-100 rounded-xl text-xs font-semibold" title="${window.__toolyaUILocale === 'en' ? 'Gallery' : 'Galerie'}">📸</button>
                                 <button onclick="openDiaryModal(${p.id})" class="b3-action b3-outline px-2.5 py-1.5 bg-amber-50 text-amber-700 hover:bg-amber-100 rounded-xl text-xs font-semibold" title="${window.__toolyaUILocale === 'en' ? 'Diary' : 'Tagebuch'}">📖</button>
                                 <button onclick="showQrCodeForPlant(${p.id})" class="b3-action b3-outline px-2.5 py-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-xl text-xs font-semibold" title="QR-Code">📱</button>

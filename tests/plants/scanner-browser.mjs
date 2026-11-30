@@ -21,7 +21,7 @@ try{
   };
   Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:media},configurable:true});
  });
- await page.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!=='https://garden.invalid')return r.abort();if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/plants.css"><input id="plantSpecies"><input id="plantName"><input id="plantLight"><main id="garden-v2"></main><script type="module" src="/garden-ui.mjs"></script>'});if(u.pathname==='/plants.css')return r.fulfill({contentType:'text/css',body:await readFile(new URL('../../assets/helferlein-b3-pflanzen.css',import.meta.url))});if(u.pathname==='/assets/plantnet-logo.png')return r.fulfill({contentType:'image/png',body:await readFile(new URL('../../tools/plants/assets/plantnet-logo.png',import.meta.url))});if(!/^\/(garden-(ui|core|catalogue)|plant-photo|indoor-profiles)\.mjs$/.test(u.pathname))return r.abort();return r.fulfill({contentType:'text/javascript',body:await readFile(new URL('../../tools/plants'+u.pathname,import.meta.url))});});
+ await page.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!=='https://garden.invalid')return r.abort();if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/plants.css"><input id="plantSpecies"><input id="plantName"><input id="plantLight"><section id="plants-search"></section><main id="garden-v2"></main><script type="module" src="/garden-ui.mjs"></script>'});if(u.pathname==='/plants.css')return r.fulfill({contentType:'text/css',body:await readFile(new URL('../../assets/helferlein-b3-pflanzen.css',import.meta.url))});if(u.pathname==='/assets/plantnet-logo.png')return r.fulfill({contentType:'image/png',body:await readFile(new URL('../../tools/plants/assets/plantnet-logo.png',import.meta.url))});if(!/^\/(garden-(ui|core|catalogue)|plant-photo|indoor-profiles)\.mjs$/.test(u.pathname))return r.abort();return r.fulfill({contentType:'text/javascript',body:await readFile(new URL('../../tools/plants'+u.pathname,import.meta.url))});});
  await page.goto('https://garden.invalid/');
  const scanner=page.locator('details').filter({has:page.locator('summary',{hasText:locale==='de'?'Pflanzenscanner':'Plant scanner'})});
  await scanner.locator('summary').click();
@@ -35,7 +35,14 @@ try{
  const consent=scanner.getByRole('checkbox');assert.equal(await consent.isChecked(),false);await button.click();await status.getByText(/zuerst der Fotoübertragung|consent to photo transmission/).waitFor();assert.equal(await page.evaluate(()=>window.calls.length),0);await consent.check();
  await button.click();await status.getByText(/Solanum lycopersicum/).waitFor();assert.deepEqual(await page.evaluate(()=>window.calls.map(({type,lang,isFile})=>({type,lang,isFile}))),[{type:'image/jpeg',lang:locale,isFile:false}]);
  const dialog=page.getByRole('dialog');await dialog.getByText(/Solanum lycopersicum/).waitFor();
- await dialog.getByRole('button',{name:locale==='de'?'Art übernehmen':'Use species'}).click();assert.equal(await page.locator('#plantSpecies').inputValue(),'Solanum lycopersicum');
+ await dialog.getByText(locale==='de'?'In der Suche übernehmen?':'Use this result in the search?').first().waitFor();
+ await dialog.getByRole('button',{name:locale==='de'?'In die Suche übernehmen':'Use in search'}).click();
+ const search=page.locator('#plants-search');
+ assert.equal(await search.getByRole('searchbox').inputValue(),'Solanum lycopersicum');
+ assert.equal(await page.locator('#plantSpecies').inputValue(),'');
+ await search.getByRole('button',{name:locale==='de'?'Tomate – Sorte unbekannt':'Tomato – variety unknown',exact:true}).click();
+ assert.equal(await page.locator('#plantSpecies').inputValue(),'Solanum lycopersicum');
+ await scanner.locator('summary').click();
  for(const [mode,re] of [['empty',/Keine unterstützte|No supported/],['quota',/Tageskontingent|Daily quota/],['fail',/nicht verfügbar|unavailable/]]){await page.evaluate(m=>window.mode=m,mode);assert.equal(await consent.isChecked(),false);await consent.check();await button.click();await status.getByText(re).waitFor();}
  await consent.check();await input.setInputFiles({name:'second.png',mimeType:'image/png',buffer:Buffer.from(bytes)});assert.equal(await consent.isChecked(),false);
  await page.evaluate(()=>document.dispatchEvent(new Event('toolya:plants-cloud-reset')));assert.equal(await scanner.evaluate(el=>el.open),false);await scanner.locator('summary').click();assert.equal(await input.evaluate(el=>el.files.length),0);assert.equal(await scanner.getByRole('checkbox').isChecked(),false);console.log('PLANTS_SESSION_RESET_OK',locale);

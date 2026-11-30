@@ -148,7 +148,7 @@ function traitsFor(profile) {
 // Planning defaults are deliberately approximate. Use soil moisture and the
 // fertilizer label to decide whether to carry out each scheduled task.
 // General guidance: https://www.rhs.org.uk/plants/types/houseplants/growing-guide
-export function calculateCarePlan({species, light, setting, potSize, size, growth = 'active'}) {
+export function calculateCarePlan({species, light, setting, potSize, size, growth = 'active', soil, nutrients}) {
  const profile = resolveCarePlant(species);
  const diameter = Number(potSize);
  if (!profile || diameter < 5 || diameter > 100 || !Number.isFinite(diameter)) return null;
@@ -165,7 +165,9 @@ export function calculateCarePlan({species, light, setting, potSize, size, growt
   ({even: 1.1, surface: .9, almostDry: .85, dry: .65}[moisture]) / 25) * 25);
  return {
   interval, waterMl, moisture, preferredLight: profile.light,
-  feedDays: growth === 'active' && appetite !== 'low' ? {high: 14, moderate: 28}[appetite] : null,
+  ...(soil==='wet'?{soil}:{}),
+  ...(nutrients==='rich'?{nutrients}:{}),
+  feedDays: growth === 'active' && appetite !== 'low' && nutrients !== 'rich' ? {high: 14, moderate: 28}[appetite] : null,
   fertilizer: profile.fertilizer ?? (profile.family === 'Solanaceae' && appetite === 'high' ? 'tomato' :
    moisture === 'dry' ? 'succulent' : profile.spacing ? 'vegetable' : 'houseplant')
  };
