@@ -30,3 +30,13 @@ test('WG events stay read-only and use authorized group IDs',()=>{
  const row={id:'12345678-1234-4234-8234-123456789abc',payload:{events:[{id:1,title:'Meeting',date:'2026-12-01'},{id:2,title:'Invalid',date:'2026-02-30'}]}};
  const events=projectWgCalendar(row);assert.equal(events.length,1);assert.equal(events[0].calendarOnly,true);assert.equal(events[0].readonly,true);
 });
+
+test('WG contract deadlines remain read-only and preserve event time',()=>{
+ const row={id:'12345678-1234-4234-8234-123456789abc',payload:{events:[{id:1,title:'Meeting',date:'2026-12-01',timeStart:'09:30'}],contracts:[{id:1,name:'Internet',noticeDate:'2027-01-31'}]}};
+ const events=projectWgCalendar(row);assert.equal(events.length,2);assert.equal(events[0].time,'09:30');assert.equal(events[1].display.kind,'wg-contract');assert.ok(events.every(e=>e.readonly));
+});
+test('plant recurrence is projected, not saved',()=>{
+ const snapshot={plants:[{id:1,name:'Rose',lastWatered:'2026-11-20',interval:7,waterHistory:['2026-11-20'],lastFertilized:'2026-11-01',carePlan:{feedDays:30}}],inventory:[],seeds:[],beetSlots:[]};
+ const before=JSON.stringify(snapshot),events=projectCalendarHistory('plants',snapshot);
+ const water=events.find(e=>e.titleEn.startsWith('Watering (forecast)'));assert.equal(water.date,'2026-12-04');assert.equal(water.repeatDays,7);assert.equal(events.find(e=>e.titleEn.startsWith('Feed if')).repeatDays,30);assert.equal(JSON.stringify(snapshot),before);
+});
