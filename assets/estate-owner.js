@@ -168,6 +168,30 @@
  $('check-in').onclick=()=>run(async()=>{const password=await confirmAction('❤️ Ich lebe noch','Bitte bestätige dein Konto-Passwort. Damit beendest du einen laufenden Alarm und die Ein-Personen-Freigabe.',true);if(!password)return;const {data,error}=await (globalThis.toolyaAuth?.forClient(db) || db.auth).signInWithPassword({email:user.email,password});if(error||data.user?.id!==user.id)throw Error('Bitte prüfe dein Konto-Passwort.');await access('cancel');config.lastCheckIn=new Date().toISOString();eventLog('Lebenszeichen bestätigt');await persist();await refreshStatus();message('Dein Lebenszeichen ist angekommen. Für neue Zugriffe sind zwei Schlüssel erforderlich.');});
  $('save-reminders').onclick=()=>run(async()=>{if($('reminders').checked&&!mailReady)throw Error('Die E-Mail-Erinnerung braucht noch den eingerichteten E-Mail-Versand.');config.remindersEnabled=$('reminders').checked;config.checkInIntervalDays=Number($('reminder-days').value);await persist();message('Erinnerung gespeichert.');});
  $('save-funeral').onclick=()=>run(async()=>{payload.funeralWishes=$('funeral-wishes').value.trim();eventLog('Bestattungswünsche aktualisiert');await persist();message('Bestattungswünsche verschlüsselt gespeichert.');});
+ const estateCalendarKey=()=> 'toolya-estate-calendar-v1:'+user.id;
+ async function publishReviewDate(){
+  if(!key||!user||!config)throw Error('login_required');
+  const owner=user.id,openedKey=key;
+  await authenticated();
+  if(!key||key!==openedKey||user?.id!==owner)throw Error('login_required');
+  const days=[90,180,365].includes(config.reviewDays)?config.reviewDays:180;
+  const due=new Date(Date.parse(config.lastReviewed||'')+days*86400000);
+  if(!Number.isFinite(due.getTime()))throw Error(ui('Bitte bestätige zuerst eine Überprüfung.','Confirm a review first.'));
+  localStorage.setItem(estateCalendarKey(),JSON.stringify({version:1,enabled:true,reviewDate:[due.getFullYear(),String(due.getMonth()+1).padStart(2,'0'),String(due.getDate()).padStart(2,'0')].join('-')}));
+  message(ui('Überprüfungstermin auf diesem Gerät freigegeben.','Review date shared on this device.'));
+ }
+ $('estate-calendar-share').onclick=()=>run(async()=>{
+  if(!key||!user)throw Error('login_required');
+  if(!await confirmAction(ui('Termin freigeben?','Share review date?'),ui('Nur das Datum wird außerhalb des verschlüsselten Tresors in diesem Browser gespeichert und im angemeldeten Dashboard angezeigt.','Only the date is stored outside the encrypted vault in this browser and shown in your signed-in dashboard.')))return;
+  await publishReviewDate();
+ });
+ $('estate-calendar-revoke').onclick=()=>run(async()=>{
+  if(!key||!user)throw Error('login_required');
+  const owner=user.id;await authenticated();
+  if(!key||user?.id!==owner)throw Error('login_required');
+  localStorage.removeItem(estateCalendarKey());
+  message(ui('Kalenderfreigabe auf diesem Gerät widerrufen.','Calendar sharing revoked on this device.'));
+ });
  $('save-review').onclick=()=>run(async()=>{config.reviewDays=Number($('review-days').value);eventLog('Überprüfungsintervall geändert');await persist();message('Intervall gespeichert.');});
  $('review-done').onclick=()=>run(async()=>{config.lastReviewed=new Date().toISOString();eventLog('Angaben überprüft');await persist();message('Überprüfung vermerkt.');});
  $('save-owner').onclick=()=>run(async()=>{config.ownerName=$('owner-name').value.trim();await persist();message('Dein Name ist gespeichert.');});
