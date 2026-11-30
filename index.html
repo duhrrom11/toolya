@@ -95,16 +95,49 @@ body.b3-home .ty-inside-teaser{margin:24px 0;display:grid;grid-template-columns:
 @media(max-width:680px){body.b3-home .b3-hub-topbar{position:relative;margin-bottom:52px}body.b3-home .b3-hub-nav > a.ty-inside-header{position:absolute;top:100%;right:12px;margin-top:4px}body.b3-home .ty-inside-teaser{grid-template-columns:minmax(0,1fr)}.ty-inside-teaser img{max-width:180px;margin:auto}}
 @media(prefers-reduced-motion:reduce){body.b3-home .b3-hub-nav>a.ty-inside-header{transition:none!important;transform:none!important}}
 </style>
+<style id="ty-adventure-preview-style">
+body.b3-home .b3-hub-header.ty-adventure{background:linear-gradient(120deg,#f7f1ff,#e9f8ff 55%,#c6ebff);color:#17173f;padding:12px clamp(12px,3vw,40px) 28px}
+body.b3-home .ty-adventure .b3-hub-topbar{width:100%;max-width:1440px;display:grid;grid-template-columns:auto 1fr auto;gap:14px;padding:10px 18px;background:#fff;border-radius:26px;box-shadow:0 10px 32px #26386b20}
+body.b3-home .ty-adventure .b3-hub-logo{color:#151537!important}
+.ty-adventure-nav{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-weight:700}
+.ty-adventure-nav a,.ty-adventure-nav summary{display:flex;align-items:center;min-height:44px;padding:7px 12px;border-radius:12px;color:#17173f;text-decoration:none;cursor:pointer;white-space:nowrap}
+.ty-adventure-nav a:hover,.ty-adventure-nav summary:hover{background:#d7f7f7}.ty-adventure-nav details{position:relative}.ty-adventure-nav summary{list-style:none}.ty-adventure-nav summary::-webkit-details-marker{display:none}.ty-adventure-nav summary::after{content:"⌄";margin-left:5px}.ty-adventure-nav details[open]>.ty-adventure-dropdown{display:grid}.ty-adventure-dropdown{position:absolute;z-index:60;top:100%;left:0;min-width:215px;padding:8px;background:#fff;border:1px solid #d5e0ec;border-radius:15px;box-shadow:0 12px 30px #18294924}
+body.b3-home .ty-adventure .b3-hub-nav{width:auto!important;flex-wrap:wrap!important;gap:7px;justify-content:flex-end;color:#17173f}
+body.b3-home .ty-adventure .b3-hub-nav #userInfo{max-width:none!important;min-width:88px!important}
+.ty-connection{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:13px;font-weight:750;color:#165c42}.ty-connection::before{content:"";width:10px;height:10px;border-radius:100%;background:#159751}.ty-connection[data-online="false"]{color:#8e4933}.ty-connection[data-online="false"]::before{background:#ba552a}
+body.b3-home .ty-adventure .b3-hub-hero{max-width:1440px;width:100%;margin:auto;min-height:0;height:auto;display:grid;grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);align-items:center;padding:clamp(20px,4vw,48px) 0;gap:12px;background:none}
+body.b3-home .ty-adventure .b3-hub-hero::before{display:none}
+body.b3-home .ty-adventure .ty-hero-copy{color:#17173f;text-align:left;max-width:none;margin:0;padding:12px 0}
+body.b3-home .ty-adventure .b3-hub-hero h1{font-size:clamp(32px,4.2vw,62px);line-height:1.04;letter-spacing:-.04em;margin:0 0 20px;color:#17173f}
+body.b3-home .ty-adventure .b3-hub-hero h1 span{color:#008b91!important}
+body.b3-home .ty-adventure .ty-hero-copy>p{color:#26354f!important;font-size:clamp(16px,1.65vw,22px);line-height:1.5;margin:0;max-width:550px}
+body.b3-home .ty-adventure .ty-hero-stage{width:100%;height:auto;max-height:none;aspect-ratio:1.55;position:relative}
+body.b3-home .ty-adventure .ty-hero-art{width:100%;height:100%;object-fit:contain}
+.ty-adventure-panels{max-width:1440px;margin:0 auto 20px;display:grid;grid-template-columns:minmax(0,2.25fr) minmax(0,1fr);gap:16px;align-items:stretch}
+.ty-adventure-panel{background:#ffffffed;border:1px solid #d9e3f6;border-radius:22px;padding:20px;box-shadow:0 12px 26px #26386b15;min-width:0;color:#17173f}
+.ty-adventure-panel h2{font-size:clamp(18px,2vw,24px);font-weight:850;margin:0 0 12px}
+.ty-adventure-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;list-style:none;margin:0;padding:0}.ty-adventure-steps li{border-radius:14px;background:#f2f7ff;padding:14px}.ty-adventure-steps strong{display:block;font-size:17px;margin:8px 0 4px}.ty-adventure-steps p{font-size:14px;line-height:1.4;margin:0}.ty-adventure-panel a{color:#086b78;text-decoration:none}.ty-adventure-panel a:hover{text-decoration:underline}.ty-adventure-step-icon{font-size:25px;color:#5853bc}.ty-adventure-recommend{display:grid;gap:7px;list-style:none;padding:0;margin:0}.ty-adventure-recommend a{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:9px 12px;border-radius:12px;background:#f1f3fc;font-weight:750}.ty-adventure-recommend a::after{content:"→"}
+body.b3-home .ty-adventure .b3-dashboard-teaser{margin:0 auto;width:100%;max-width:1440px}
+@media(max-width:1100px){body.b3-home .ty-adventure .b3-hub-topbar{grid-template-columns:1fr auto}.ty-adventure-nav{grid-row:2;grid-column:1/-1;justify-content:flex-start}}
+@media(max-width:680px){body.b3-home .ty-adventure .b3-hub-topbar{margin-bottom:0;padding:10px;gap:8px}.ty-adventure-nav{gap:2px}.ty-adventure-nav a,.ty-adventure-nav summary{padding:7px 8px;font-size:13px}.ty-adventure-nav details:nth-last-child(-n+2) .ty-adventure-dropdown{left:auto;right:0}.ty-adventure .ty-language-switcher{min-width:60px!important}.ty-connection{font-size:12px}body.b3-home .ty-adventure .b3-hub-nav{gap:4px}body.b3-home .ty-adventure .b3-hub-hero{grid-template-columns:1fr;padding:20px 0;gap:0}body.b3-home .ty-adventure .ty-hero-copy{text-align:left}.ty-adventure-panels{grid-template-columns:1fr}.ty-adventure-steps{grid-template-columns:1fr}.ty-adventure-panel{padding:16px}}
+</style>
 </head>
 <body class="b3-home bg-gray-100 text-gray-900 min-h-full flex flex-col transition-colors duration-300">
     <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:bg-white focus:text-gray-900 focus:px-4 focus:py-3 focus:rounded-lg focus:shadow-lg focus:ring-2 focus:ring-sky-600">Direkt zum Inhalt springen</a>
 
     <!-- B3 Toolya Hub: redesigned header and discoverability, same tools and storage -->
-<header class="b3-hub-header">
+<header class="b3-hub-header ty-adventure">
  <div class="b3-hub-topbar">
   <a class="b3-hub-logo" href="/" aria-label="Toolya Startseite">Toolya</a>
+  <nav class="ty-adventure-nav" aria-label="Hauptnavigation">
+<details><summary>Tools</summary><div class="ty-adventure-dropdown"><a href="#toolDiscovery">Alle Online-Tools</a><a href="/dashboard/">Mein Dashboard</a><a href="/tools/wishes/public.html">Amazon-Wunschlisten</a></div></details>
+<details><summary>Lösungen</summary><div class="ty-adventure-dropdown"><a href="/haushaltsbuch/">Haushalt und Finanzen</a><a href="/umzugskisten/">Umzug organisieren</a><a href="/pflanzenpflege/">Pflanzen pflegen</a><a href="/autokosten/">Mobilität</a></div></details>
+<a href="#faq-title">Preise</a>
+<details><summary>Ressourcen</summary><div class="ty-adventure-dropdown"><a href="#anleitungen">Anleitungen</a><a href="#faq-title">Häufige Fragen</a><a href="/toolya-dashboard/">Dashboard erklärt</a></div></details>
+<details><summary>Über uns</summary><div class="ty-adventure-dropdown"><a href="/hautnah/">Toolya Inside</a><a href="/privacy.html">Datenschutz</a><a href="/legal.html">Impressum</a></div></details>
+</nav>
   <nav class="b3-hub-nav" aria-label="Konto und Einstellungen">
-   <a class="ty-inside-header" href="/hautnah/" aria-label="Toolya Inside">Inside</a>
+   <span id="ty-connection" class="ty-connection" role="status" aria-label="Internetverbindung wird geprüft">Verbindung prüfen</span>
    <span class="ty-language-switcher" role="group" aria-label="Sprache wählen" style="display:inline-flex!important;align-items:center;justify-content:center;gap:4px;min-width:72px;flex:0 0 auto;white-space:nowrap;position:relative;z-index:5;background:#fff;color:#163c4a;border:1px solid #9bbec6;border-radius:999px;padding:8px 7px;font:700 13px/1.4 system-ui,sans-serif">
     <a href="/" lang="de" hreflang="de" data-set-locale="de" aria-current="page" aria-label="Deutsch ausgewählt" style="display:inline-block!important;visibility:visible!important;opacity:1!important;width:auto!important;min-width:19px!important;color:#163c4a!important;font:700 13px/1.4 system-ui,sans-serif!important;text-decoration:underline!important">DE</a>
     <span aria-hidden="true">|</span>
@@ -116,8 +149,8 @@ body.b3-home .ty-inside-teaser{margin:24px 0;display:grid;grid-template-columns:
  </div>
  <div class="b3-hub-hero">
   <div class="ty-hero-copy">
-   <h1>Kostenlose Online-Tools <span>für den Alltag</span></h1>
-   <p>Praktische, kostenlose Online-Tools für Finanzen, Zuhause, Organisation und unterwegs.</p>
+   <h1>Kostenlose Online-Tools <span>für deinen Alltag</span></h1>
+   <p>Toolya vereint praktische, kostenlose Online-Tools für Finanzen, Haushalt, Organisation und unterwegs. Entdecke passende Helfer, lerne ihre Funktionen kennen und organisiere deinen Alltag einfacher.</p>
   </div>
   <div class="ty-hero-stage" aria-label="Unsere beiden Toolya-Maskottchen">
    <img class="ty-hero-art" src="/assets/perf/hero-duo.3e5c026125ac2aa9f03494e2cb7358ad7a6d329e15aedf45f0ebe920ca2df2b8.webp"
@@ -129,6 +162,14 @@ body.b3-home .ty-inside-teaser{margin:24px 0;display:grid;grid-template-columns:
    <p class="ty-duo-message" role="status" aria-live="polite" hidden></p>
   </div>
  </div>
+<div class="ty-adventure-panels">
+<section class="ty-adventure-panel" aria-labelledby="ty-how-title"><h2 id="ty-how-title">So funktioniert Toolya</h2><ol class="ty-adventure-steps">
+<li><span class="ty-adventure-step-icon" aria-hidden="true">⌕</span><strong>1. <a href="#toolDiscovery">Entdecken</a></strong><p>Wähle ein kostenloses Online-Tool für deine Aufgabe.</p></li>
+<li><span class="ty-adventure-step-icon" aria-hidden="true">⚖</span><strong>2. <a href="#anleitungen">Vergleichen</a></strong><p>Lerne Funktionen und Einsatzmöglichkeiten in den Anleitungen kennen.</p></li>
+<li><span class="ty-adventure-step-icon" aria-hidden="true">↗</span><strong>3. <a href="/dashboard/">Umsetzen</a></strong><p>Starte dein Tool und verwalte deine Favoriten im Dashboard.</p></li>
+</ol></section>
+<aside class="ty-adventure-panel" aria-labelledby="ty-recommend-title"><h2 id="ty-recommend-title">★ Aktuell &amp; empfohlen</h2><ul class="ty-adventure-recommend"><li><a href="#toolDiscovery">Online-Tools im Überblick</a></li><li><a href="/toolya-dashboard/">Dein Dashboard entdecken</a></li><li><a href="#anleitungen">Aktuelle Anleitungen</a></li><li><a href="/hautnah/">Neuigkeiten bei Toolya</a></li></ul></aside>
+</div>
  <aside class="b3-hero-preview b3-dashboard-teaser" aria-label="Direkt zum persönlichen Dashboard">
   <a class="b3-dashboard-card" href="dashboard/">
    <span class="b3-dashboard-card-icon" aria-hidden="true"><img src="assets/vendor/bootstrap-icons/star-fill.svg" width="34" height="34" alt=""></span>
@@ -627,7 +668,7 @@ body.b3-home .ty-inside-teaser{margin:24px 0;display:grid;grid-template-columns:
                 headerInfo.classList.toggle("b3-auth-signed-out", !user);
                 const status = user ? "Angemeldet" : error ? "Status unklar" : "Nicht angemeldet";
                 const action = user ? "Kontoeinstellungen öffnen" : "Anmelden oder registrieren";
-                headerInfo.textContent = status;
+                headerInfo.textContent = user ? "Mein Profil" : error ? "Konto prüfen" : "Login";
                 headerInfo.setAttribute("aria-label", status + ". " + action);
                 headerInfo.title = action;
             }
@@ -1159,5 +1200,6 @@ document.addEventListener('click', function(event) {
   } catch (_) {}
 }, {capture:true});
 </script>
+<script>(function(){const el=document.getElementById('ty-connection');function sync(){const online=navigator.onLine;el.dataset.online=String(online);el.textContent=online?'Online':'Offline';el.setAttribute('aria-label',online?'Internetverbindung: online':'Internetverbindung: offline');}sync();window.addEventListener('online',sync);window.addEventListener('offline',sync);const nav=document.querySelector('.ty-adventure-nav');nav.addEventListener('toggle',event=>{if(event.target.open)for(const d of nav.querySelectorAll('details'))if(d!==event.target)d.open=false;},true);document.addEventListener('keydown',event=>{if(event.key==='Escape'){const d=nav.querySelector('details[open]');if(d){d.open=false;d.querySelector('summary').focus();}}});document.addEventListener('click',event=>{if(!nav.contains(event.target))for(const d of nav.querySelectorAll('details'))d.open=false;});})();</script>
 </body>
 </html>
