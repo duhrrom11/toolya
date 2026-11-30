@@ -143,7 +143,15 @@ assert.ok(process.argv[2]&&root!==process.cwd(),'isolated snapshot required');
 function apply(source,ops,reverse=false){
  const lines=source.split('\n');
  for(const op of [...ops].reverse()){
-  const start=reverse?op.target:op.start,before=reverse?op.after:op.before,after=reverse?op.before:op.after;
+  let start=reverse?op.target:op.start;
+  const before=reverse?op.after:op.before,after=reverse?op.before:op.after;
+  // Allow unrelated inserted lines only when the exact historical block is unique.
+  if(before.length && !before.every((line,i)=>lines[start+i]===line)){
+   const matches=[];
+   for(let i=0;i<=lines.length-before.length;i++)if(before.every((line,j)=>lines[i+j]===line))matches.push(i);
+   assert.equal(matches.length,1,'missing or ambiguous redesign source at '+start);
+   start=matches[0];
+  }
   assert.deepEqual(lines.slice(start,start+before.length),before,'unexpected redesign source at '+start);
   lines.splice(start,before.length,...after);
  }
