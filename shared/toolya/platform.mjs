@@ -6,7 +6,8 @@ const magazineFooterOnly=document.documentElement.hasAttribute('data-toolya-maga
 const ASSETS=new URL('../../assets/toolya/',import.meta.url).href;
 const OPTIMIZED_OUTFITS=new URL('../../assets/toolya/optimized/outfits-q85.13c6fa20b3f66c088f00efe43d7eb47a7cc436ed59b6dc57c44f202169a0518f.webp',import.meta.url).href;
 const atlasURL=file=>file==='outfits.webp'?OPTIMIZED_OUTFITS:ASSETS+file+'?v=20261115-alpha';
-for(const file of (magazineFooterOnly?['tokens.css','platform.css','footer.css']:['tokens.css','buddy.css','platform.css','footer.css','header.css','settings-accordion.css'])){const l=document.createElement('link');l.rel='stylesheet';l.href=new URL(file,import.meta.url).href+(file==='footer.css'?'?v=footer-ticket':file==='header.css'?'?v=20261126-account-header-v2':file==='settings-accordion.css'?'?v=20261126-shared-settings':'');document.head.append(l)}
+const magazineStyleLoads=[];
+for(const file of (magazineFooterOnly?['tokens.css','platform.css','footer.css']:['tokens.css','buddy.css','platform.css','footer.css','header.css','settings-accordion.css'])){const l=document.createElement('link');l.rel='stylesheet';l.href=new URL(file,import.meta.url).href+(file==='footer.css'?'?v=footer-ticket':file==='header.css'?'?v=20261126-account-header-v2':file==='settings-accordion.css'?'?v=20261126-shared-settings':'');if(magazineFooterOnly)magazineStyleLoads.push(new Promise(resolve=>{l.addEventListener('load',()=>resolve(true),{once:true});l.addEventListener('error',()=>resolve(false),{once:true})}));document.head.append(l)}
 export const EMOTIONS=['happy','proud','curious','thoughtful','surprised','concerned','sad','shy','cheeky','sleepy','laughing','grateful','motivated','puzzled','celebrating','affectionate'];
 export const TOOLS={wishes:{role:0,name:'Geschenkexperte',greeting:'Hier ist Platz für große und kleine Wünsche.'},budget:{role:1,name:'Buchhalter',greeting:'Deine Ausgaben gut im Blick.'},housemates:{role:2,name:'WG-Organisator',greeting:'Ein guter Plan macht den Alltag leichter.'},moving:{role:3,name:'Umzugshelfer',greeting:'Damit beim Umzug nichts verloren geht.'},estate:{role:4,name:'Vorsorgebegleiter',greeting:'In Ruhe das Wichtige ordnen.',serious:true},car:{role:5,name:'Mechaniker',greeting:'Dein Fahrzeug gut organisiert.'},'pet-health':{role:6,name:'Tierbegleiter',greeting:'Alles Wichtige für deine tierischen Freunde.',serious:true},parking:{role:7,name:'Parkhelfer',greeting:'Parkplatz und Parkzeit im Blick.'},loans:{role:8,name:'Verleih-Organisator',greeting:'Behalte verliehene Gegenstände im Blick.'},plants:{role:9,name:'Gärtner',greeting:'Ein guter Tag für deine grünen Freunde.'},meters:{role:10,name:'Energiehelfer',greeting:'Zählerstände einfach im Blick.'},baking:{role:11,name:'Backhelfer',greeting:'Die passende Form für deine Backidee.'},home:{role:12,name:'Alltagsbegleiter',greeting:'Was möchtest du heute erledigen?'}};
 const TOOL_SYMBOLS=['🎁','🧮','🏠','📦','🛡️','🔧','🐾','🅿️','📋','🪴','⚡','🧁','✨'];
@@ -293,7 +294,12 @@ function mountFooter(){
  if(support&&support!==old)support.remove();
  refreshFrames();
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountFooter,{once:true});else mountFooter();
+function mountFooterWhenReady(){
+ if(!magazineFooterOnly){mountFooter();return;}
+ // Preserve the existing editorial footer if a required stylesheet cannot load.
+ Promise.all(magazineStyleLoads).then(results=>{if(results.every(Boolean))mountFooter()});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountFooterWhenReady,{once:true});else mountFooterWhenReady();
 
 
 
