@@ -923,6 +923,15 @@ test('wishlist: public detail and search states stay usable without writes',asyn
   await page.screenshot({path:testInfo.outputPath('wishlist-detail-'+width+'.png')});
   await panel.evaluate(e=>e.scrollIntoView({block:'end'}));await page.screenshot({path:testInfo.outputPath('wishlist-detail-bottom-'+width+'.png')});
  }
+ // Public details and guest favorites above remain anonymous. Search requires verified identity.
+ await page.locator('#search').click();
+ await expect(page.locator('.toolya-soft-auth-dialog')).toBeVisible();
+ await page.locator('.toolya-soft-auth-dialog [data-browse]').click();
+ await expect(page.locator('.toolya-soft-auth-dialog')).toBeHidden();
+ await page.unrouteAll({behavior:'wait'});
+ await isolatedWishlist(page,true,[profile]);
+ await page.goto(origin+'/tools/wishes/public.html?profile='+profile.user_id);
+ await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isVerified())).toBe(true);
  for(const [state,message]of [['empty','Keine passende öffentliche Amazon-Wunschliste'],['searchError','gerade nicht geladen'],['recovery','1 passende Einträge auf dieser Seite']]){
   await page.evaluate(state=>{window.__wishlistMock.empty=state==='empty';window.__wishlistMock.searchError=state==='searchError'},state);
   if(state==='recovery')await page.locator('#retrySearch').click();
