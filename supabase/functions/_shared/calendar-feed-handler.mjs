@@ -2,13 +2,20 @@ import {approvedSources,readApprovedEvents,pushSources} from './calendar-source-
 import {newToken,tokenHash,tokenPattern,reminderEvents,safeSubscription} from './calendar-delivery.mjs';
 import {serializeCalendar} from './calendar-ics.mjs';
 export function createCalendarHandler({db,env}){
-const origin='https://toolya.app';
-const headers={'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Vary':'Origin'};
+// Exact single HTTPS origin. Invalid explicit configuration fails closed.
+const configured=env('DASHBOARD_ALLOWED_ORIGIN');
+let origin=null;
+try{
+ const value=configured===undefined?'https://toolya.app':configured;
+ const parsed=new URL(value);
+ if(parsed.protocol==='https:'&&parsed.origin===value&&!parsed.username&&!parsed.password&&parsed.hostname.includes('.')&&!parsed.hostname.includes('*'))origin=value;
+}catch{/* Invalid origin is never reflected. */}
+const headers={'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',...(origin?{'Access-Control-Allow-Origin':origin}:{}),'Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Vary':'Origin'};
 const json=(status,value)=>new Response(JSON.stringify(value),{status,headers:{...headers,'Content-Type':'application/json'}});
 const fail=()=>json(404,{error:'not_found'});
 return async req=>{
  try{
-  if(req.method==='OPTIONS')return new Response(null,{status:req.headers.get('Origin')===origin?204:403,headers});
+  if(req.method==='OPTIONS')return new Response(null,{status:origin&&req.headers.get('Origin')===origin?204:403,headers});
   if(req.method==='GET'){
    const token=new URL(req.url).searchParams.get('token')||'';
    if(!tokenPattern.test(token))return fail();
@@ -24,7 +31,7 @@ return async req=>{
    if(still?.user_id!==feed.user_id||JSON.stringify(still.sources)!==JSON.stringify(feed.sources))return fail();
    return new Response(serializeCalendar([...reminderEvents(rows,feed.user_id),...connected]),{headers:{...headers,'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'inline; filename="toolya.ics"','X-Robots-Tag':'noindex, nofollow'}});
   }
-  if(req.method!=='POST'||req.headers.get('Origin')!==origin)return json(403,{error:'forbidden'});
+  if(req.method!=='POST'||!origin||req.headers.get('Origin')!==origin)return json(403,{error:'forbidden'});
   const jwt=/^Bearer (\S+)$/.exec(req.headers.get('Authorization')||'')?.[1];
   if(!jwt)return json(401,{error:'login_required'});
   const {data,error}=await db.auth.getUser(jwt);
