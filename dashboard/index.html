@@ -14,7 +14,7 @@
 <script type="module" src="../shared/toolya/platform.mjs?v=20261126-shared-settings"></script>
 <script src="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js"></script>
 <script type="module" src="../shared/toolya/i18n/dashboard-entry.mjs"></script>
-<script type="module" src="./dashboard.js?v=20261130-calendar"></script>
+<script type="module" src="./dashboard.js?v=20261130-calendar"></script><script type="module" src="./modules/calendar-delivery.mjs"></script>
 <link rel="stylesheet" href="/shared/toolya/i18n/dashboard-choice.css">
 <link rel="stylesheet" href="/tools/wishes/directory-workspace.css">
 <script type="module" src="/tools/wishes/directory-dashboard.mjs"></script>
@@ -49,6 +49,7 @@
 <label>Datum und Uhrzeit<input id="reminder-date" type="datetime-local" required></label>
 <button type="submit">Termin speichern</button>
 </form></details>
+<details id="calendar-delivery"><summary>Kalender-Abonnement und Push</summary><p class="hint">Nur eigene gespeicherte Dashboard-Erinnerungen. Der geheime Link erlaubt jedem mit dem Link den Zugriff. Bereits importierte Kopien bleiben erhalten.</p><div class="sync-actions"><button type="button" id="ics-create">Privaten Link erstellen / erneuern</button><button type="button" id="ics-revoke">Link widerrufen</button><button type="button" id="ics-copy" hidden>Link kopieren</button></div><input id="ics-link" type="password" readonly hidden aria-label="Privater Kalenderlink" autocomplete="off"><p class="hint">Push zeigt nur einen allgemeinen Hinweis, keine Termintitel. Benachrichtigungen gelten für dieses Gerät.</p><div class="sync-actions"><button type="button" id="push-enable">Push aktivieren</button><button type="button" id="push-disable">Push deaktivieren</button></div><p id="delivery-status" role="status" aria-live="polite" data-user-content></p></details>
 <details id="calendar-legacy"><summary>Bestehende Einträge verwalten</summary><p class="hint">Undatierte Aufgaben und bisherige Termine bleiben erhalten.</p><div class="columns">
 <section class="panel" aria-labelledby="tasks-heading">
 <div class="panel-head"><h2 id="tasks-heading">Undatierte Einträge</h2><span class="hint">Lokal oder im angemeldeten Konto</span></div>
