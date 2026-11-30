@@ -67,6 +67,13 @@ async function run(){
    }
    return route.continue();
   });
+  const user={id:'11111111-1111-4111-8111-111111111111',email:'synthetic@example.invalid',aud:'authenticated',role:'authenticated',app_metadata:{provider:'email'},user_metadata:{}};
+  const b64=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
+  const token=b64({alg:'HS256',typ:'JWT'})+'.'+b64({sub:user.id,exp:Math.floor(Date.now()/1000)+3600,aud:'authenticated',role:'authenticated'})+'.synthetic';
+  await context.route('**/auth/v1/user',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(user)}));
+  await context.addInitScript(session=>{
+   localStorage.setItem('sb-yheogmeaosuigyaxkwth-auth-token',JSON.stringify(session));
+  },{access_token:token,refresh_token:'synthetic-refresh',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user});
   await context.addInitScript(()=>{
    localStorage.setItem('toolya-locale-v1','en');
    localStorage.setItem('synthetic-private-wish','Meine private Notiz');
@@ -133,6 +140,7 @@ async function run(){
    assert.equal(await named.first().getAttribute('aria-label'),'Öffentliches Wunschprofil von Liste ansehen');
    assert.equal(await fallback.first().locator('p').textContent(),'Öffentliche Amazon-Wunschliste ansehen und Wünsche entdecken.');
    await page.locator('[data-wishes-locale="en"]').click();
+   await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified());
    await page.locator('#search').fill('Liste');
    const result=page.locator('#results .profile-card');
    await result.first().waitFor();
