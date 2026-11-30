@@ -7,8 +7,8 @@ const a='owner-a',b='owner-b',now=new Date().toISOString();
 const endpoint='https://fcm.googleapis.com/fcm/send/fixture';
 const keys={p256dh:'B'+'A'.repeat(86),auth:'A'.repeat(22)};
 function fakeDb(){
- const tables={user_data:[],wishlist_occasions:[],wishlist_gift_tasks:[],wg_spaces:[],dashboard_calendar_feeds:[],dashboard_reminders:[{id:'a',user_id:a,title:'private A',due_at:now,completed:false,deleted_at:null},{id:'b',user_id:b,title:'private B',due_at:now,completed:false,deleted_at:null}],dashboard_push_subscriptions:[],dashboard_push_deliveries:[]};
- const db={tables,auth:{getUser:async token=>({data:{user:[a,b].includes(token)?{id:token,email_confirmed_at:now}:null}})},from(name){
+ const tables={user_data:[],wishlist_occasions:[],wishlist_gift_tasks:[],wg_spaces:[],dashboard_calendar_feeds:[],dashboard_reminders:[{id:'a',user_id:a,title:'private A',due_at:now,completed:false,deleted_at:null},{id:'b',user_id:b,title:'private B',due_at:now,completed:false,deleted_at:null}],dashboard_push_subscriptions:[],dashboard_push_deliveries:[],dashboard_push_queue:[]};
+ let cursor=null;let clock=Date.now();const db={tables,advance(ms){clock+=ms;},async rpc(name,args={}){const q=tables.dashboard_push_queue;const sub=tables.dashboard_push_subscriptions.find(s=>s.id===args.p_subscription);const add=(id,due,kind)=>{if(q.some(j=>j.subscription_id===sub.id&&j.event_id===id&&Date.parse(j.due_at)===Date.parse(due)))return 0;q.push({id:q.length+1,subscription_id:sub.id,event_id:id,due_at:due,source_kind:kind,state:'pending',attempts:0,available_at:clock});return 1;};let data=0;switch(name){case 'dashboard_push_cleanup':break;case 'dashboard_push_scan_cursor':data=cursor;break;case 'dashboard_push_advance_cursor':data=cursor===args.p_expected;if(data)cursor=args.p_next;break;case 'dashboard_push_enqueue_own':if(sub)for(const row of tables.dashboard_reminders.filter(r=>r.user_id===sub.user_id&&!r.completed&&!r.deleted_at))data+=add(row.id,row.due_at,'own');break;case 'dashboard_push_enqueue_connected':if(sub&&sub.user_id===args.p_owner&&JSON.stringify(sub.sources)===JSON.stringify(args.p_sources))for(const e of args.p_events)data+=add(e.event_id,e.due_at,'connected');break;case 'dashboard_push_claim':data=q.filter(j=>j.state==='pending'&&j.available_at<=clock).slice(0,args.p_limit);for(const j of data){j.state='leased';j.attempts++;j.lease_token='lease-'+j.id+'-'+j.attempts;j.lease_until=new Date(Date.now()+600000).toISOString();}data=structuredClone(data);break;case 'dashboard_push_finish':{const j=q.find(j=>j.id===args.p_id&&j.lease_token===args.p_token&&j.state==='leased');data=!!j;if(j){j.state=args.p_outcome==='retry'&&j.attempts<5?'pending':args.p_outcome==='sent'?'sent':'dead';j.available_at=clock+120000;}break;}default:throw Error(name);}return {data,error:null};},auth:{getUser:async token=>({data:{user:[a,b].includes(token)?{id:token,email_confirmed_at:now}:null}})},from(name){
   let filters=[],op='select',value,limit=Infinity;
   const q={select(){return q},eq(k,v){filters.push(r=>r[k]===v);return q},is(k,v){return q.eq(k,v)},gt(k,v){filters.push(r=>r[k]>v);return q},lte(k,v){filters.push(r=>r[k]<=v);return q},order(){return q},limit(n){limit=n;return q},insert(v){op='insert';value=v;return q},upsert(v){op='upsert';value=v;return q},update(v){op='update';value=v;return q},delete(){op='delete';return q},maybeSingle(){return Promise.resolve(execute()).then(r=>({...r,data:r.data?.[0]||null}))},then(ok,err){return Promise.resolve().then(execute).then(ok,err)}};
   function execute(){const rows=tables[name],match=r=>filters.every(f=>f(r));if(op==='select')return {data:rows.filter(match).slice(0,limit),error:null};if(op==='delete'){tables[name]=rows.filter(r=>!match(r));return {error:null}}if(op==='update'){rows.filter(match).forEach(r=>Object.assign(r,value));return {error:null}}if(op==='upsert'){tables[name]=rows.filter(r=>r.user_id!==value.user_id);tables[name].push(value);return {error:null}}if(name==='dashboard_push_deliveries'&&rows.some(r=>r.subscription_id===value.subscription_id&&r.reminder_id===value.reminder_id&&r.due_at===value.due_at))return {error:{code:'23505'}};rows.push({id:'s'+rows.length,...value});return {error:null};}return q;
@@ -82,4 +82,26 @@ test('connected push requires explicit consent and deduplicates recurring occasi
  assert.equal(calls.length,1);assert.deepEqual(calls[0],{kind:'toolya-reminder',locale:'de'});
  await handler(post('push-register',a,{subscription:{endpoint,keys},sources:[]}));
  db.tables.dashboard_push_deliveries=[];await dispatch(request());assert.equal(calls.length,1);
+});
+
+test('queue drains more than one batch and concurrent invocations do not duplicate sends',async()=>{
+ const db=fakeDb(),handler=createCalendarHandler({db,env:()=>undefined});
+ db.tables.dashboard_reminders=Array.from({length:145},(_,i)=>({id:'load-'+i,user_id:a,title:'fixture',due_at:now,completed:false,deleted_at:null}));
+ await handler(post('push-register',a,{subscription:{endpoint,keys}}));
+ let sent=0;const secret='x'.repeat(32);
+ const dispatch=createPushHandler({db,env:k=>k==='DASHBOARD_PUSH_JOB_SECRET'?secret:'fixture',webpush:{setVapidDetails(){},sendNotification:async()=>{sent++;}}});
+ const request=()=>new Request('https://fixture.invalid',{method:'POST',headers:{Authorization:'Bearer '+secret}});
+ for(let i=0;i<8;i++)await Promise.all([dispatch(request()),dispatch(request())]);
+ assert.equal(sent,145);assert.equal(db.tables.dashboard_push_queue.filter(j=>j.state==='sent').length,145);
+});
+test('only explicit throttling is retried; ambiguous provider failure is terminal',async()=>{
+ const db=fakeDb(),handler=createCalendarHandler({db,env:()=>undefined});
+ await handler(post('push-register',a,{subscription:{endpoint,keys}}));
+ const secret='x'.repeat(32);let calls=0;
+ const dispatch=createPushHandler({db,env:k=>k==='DASHBOARD_PUSH_JOB_SECRET'?secret:'fixture',webpush:{setVapidDetails(){},sendNotification:async()=>{calls++;if(calls===1)throw {statusCode:429};throw Error('unknown outcome');}}});
+ const request=()=>new Request('https://fixture.invalid',{method:'POST',headers:{Authorization:'Bearer '+secret}});
+ await dispatch(request());await dispatch(request());assert.equal(calls,1);
+ db.advance(121000);await dispatch(request());assert.equal(calls,2);
+ db.advance(121000);await dispatch(request());assert.equal(calls,2);
+ assert.equal(db.tables.dashboard_push_queue[0].state,'dead');
 });
