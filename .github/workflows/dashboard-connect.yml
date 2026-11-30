@@ -37,9 +37,36 @@ jobs:
           node --check shared/toolya/connect-watering.mjs
           node --check shared/toolya/connect-wg-lists.mjs
           node --check shared/toolya/connect-source-registry.mjs
-          node --test tests/connect-calendar-private.test.mjs tests/connect-calendar-history.test.mjs tests/connect-gift-tasks.test.mjs tests/connect-due-sources.test.mjs tests/connect-shopping.test.mjs tests/connect-watering.test.mjs tests/cloud-plants.test.mjs tests/dashboard-cloud.test.mjs
+          node --test tests/connect-calendar-delivery.test.mjs tests/connect-calendar-private.test.mjs tests/connect-calendar-history.test.mjs tests/connect-gift-tasks.test.mjs tests/connect-due-sources.test.mjs tests/connect-shopping.test.mjs tests/connect-watering.test.mjs tests/cloud-plants.test.mjs tests/dashboard-cloud.test.mjs
       - name: Local browser regression
         run: |
           npm ci --ignore-scripts
           CHROME_PATH=/usr/bin/google-chrome node tests/platform/dashboard-local-smoke.cjs
           CHROME_PATH=/usr/bin/google-chrome node tests/platform/dashboard-shopping-browser.cjs
+  delivery-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: isolated-calendar-fixture
+          POSTGRES_DB: calendar_isolated
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d calendar_isolated"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGDATABASE: calendar_isolated
+      PGUSER: postgres
+      PGPASSWORD: isolated-calendar-fixture
+    steps:
+      - uses: actions/checkout@v4
+      - run: psql -v ON_ERROR_STOP=1 -f tests/dashboard-calendar-delivery-security.sql
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno check supabase/functions/dashboard-calendar/index.ts supabase/functions/dashboard-push-dispatch/index.ts
+      - run: node --check dashboard/modules/calendar-delivery.mjs && node --check sw.js
