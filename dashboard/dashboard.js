@@ -40,7 +40,7 @@ function validLocal(key) {
 }
 function activeItems(kind) {
   if (status === 'cloud') return cloud.snapshot(kind);
-  if (status === 'local') return validLocal(keys[kind]);
+  // Local records are import-only after verified login.
   return []; // Fail closed: unknown auth must not reveal another session's browser records.
 }
 function listTools(id,items,empty) {
@@ -58,8 +58,8 @@ function recordRecent(id) {
   items.unshift(id);save(keys.recent,items.slice(0,8));
 }
 function renderTools() {
-  const fav=[...new Set(read(keys.favorites))].map(id=>byId.get(id)).filter(Boolean);
-  const recent=[...new Set(read(keys.recent))].map(id=>byId.get(id)).filter(Boolean);
+  const fav=[...new Set(status==='cloud'?read(keys.favorites):[])].map(id=>byId.get(id)).filter(Boolean);
+  const recent=[...new Set(status==='cloud'?read(keys.recent):[])].map(id=>byId.get(id)).filter(Boolean);
   $('fav-count').textContent=fav.length;$('recent-count').textContent=recent.length;
   listTools('favorites',fav,tx('Du hast noch keine Favoriten. Markiere deine Lieblings-Tools auf der Startseite mit einem Stern.'));
   listTools('recent',recent,tx('Noch keine letzten Tools gespeichert. Öffne ein Tool über die Startseite oder hier im Dashboard.'));
@@ -70,7 +70,7 @@ function refreshFocus(host,id) {
   field?.focus();
 }
 async function mutation(kind, action, item, completed=false) {
-  if(pending || !['local','cloud'].includes(status)) return false;
+  if(pending || status!=='cloud') return false;
   pending=true;renderControls();
   const key=keys[kind];
   try {
@@ -394,12 +394,12 @@ const cloud=createDashboardCloud(({status:next,message,userId})=>{
   else {resetUnified(next==='local'?'Für die gemeinsame Einkaufsliste bitte anmelden.':'Einkaufslisten bis zur bestätigten Anmeldung gesperrt.');}
   if(next!=='cloud')clearWatering(next==='local'?'Für Gießaufgaben bitte anmelden.':'Gießplan bis zur bestätigten Anmeldung gesperrt.');
   document.documentElement.dataset.dashboardSync=next;
-  $('sync-status').textContent=next==='cloud'?'☁ Aufgaben & Erinnerungen synchronisiert':next==='local'?'Nur auf diesem Gerät':next==='loading'?'Cloud wird geladen …':'Cloud nicht erreichbar';
-  $('sync-detail').textContent=message||(next==='local'?'Für die geräteübergreifende Speicherung bitte anmelden.':'');
+  $('sync-status').textContent=next==='cloud'?'☁ Aufgaben & Erinnerungen synchronisiert':next==='local'?'Bitte anmelden':next==='loading'?'Cloud wird geladen …':'Cloud nicht erreichbar';
+  $('sync-detail').textContent=message||(next==='local'?'Melde dich an, um Aufgaben und Erinnerungen zu nutzen.':'');
   $('sync-retry').hidden=next!=='error';
   $('import-local').hidden=next!=='cloud'||!(validLocal(keys.tasks).length||validLocal(keys.reminders).length);
   $('import-local').dataset.userId=userId||'';
-  renderItems();
+  renderItems();renderTools();
 });
 
 $('task-form').addEventListener('submit',async e=>{

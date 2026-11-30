@@ -7,11 +7,16 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
  const origin='http://127.0.0.1:'+server.address().port,staticHosts=new Set(['cdn.tailwindcss.com','unpkg.com','cdn.jsdelivr.net','cdnjs.cloudflare.com','www.gstatic.com','fonts.googleapis.com','fonts.gstatic.com']);
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox']});fs.mkdirSync('test-results',{recursive:true});
  try{const context=await browser.newContext({viewport:{width:320,height:812},isMobile:true,hasTouch:true});let blockedWrites=0;const blockedWriteUrls=[];
+ let dashboardVerifiedFixture=false;
  const guard=r=>{const u=new URL(r.request().url());
- // Isolated registered user for the plant-page mascot interaction only.
+ // Isolated registered user for protected tool interactions.
  // No Supabase request is ever sent; all snapshot reads are in-memory.
- if(u.origin===origin&&u.pathname==='/assets/vendor/supabase-2.119.2.js'&&r.request().frame()?.url().includes('/tools/plants/')){
+ if(u.origin===origin&&u.pathname==='/assets/vendor/supabase-2.119.2.js'&&(/\/tools\/(budget|moving|housemates|car|pet-health|parking|loans|plants|meters|baking)\//.test(r.request().frame()?.url()||'')||(dashboardVerifiedFixture&&new URL(r.request().frame().url()).pathname==='/dashboard/'))){
   return r.fulfill({status:200,contentType:'text/javascript',body:`
+   const dashboardTables=['dashboard_tasks','dashboard_reminders'];
+   const fixtureKey='mascot-dashboard-cloud-fixture';
+   const readRows=()=>JSON.parse(sessionStorage.getItem(fixtureKey)||'{"dashboard_tasks":[],"dashboard_reminders":[]}');
+   const writeRows=rows=>sessionStorage.setItem(fixtureKey,JSON.stringify(rows));
    window.supabase={createClient(){return {
     auth:{
      async getUser(){return {data:{user:{id:'mascot-fixture-user',is_anonymous:false}},error:null}},
@@ -19,7 +24,28 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
      onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}},
      async signOut(){return {error:null}}
     },
-    from(table){if(table!=='user_data')throw Error('Unexpected table');return {
+    from(table){
+     if(dashboardTables.includes(table)){
+      const filters=[];let action='read',values;
+      const query={
+       select(){return this},eq(k,v){filters.push(r=>r[k]===v);return this},
+       is(k,v){filters.push(r=>(r[k]??null)===v);return this},order(){return this},limit(){return this},
+       insert(v){action='insert';values=v;return this},update(v){action='update';values=v;return this},
+       async single(){const result=await this;return {data:result.data?.[0]??null,error:result.error}},
+       then(resolve,reject){return Promise.resolve().then(()=>{
+        const rows=readRows(),list=rows[table],uid='mascot-fixture-user';
+        if(action==='insert'){
+         if(values.user_id!==uid)throw Error('Unexpected fixture owner');
+         if(list.filter(r=>!r.deleted_at).length>=150)return {data:null,error:{message:'Maximal 150 '+(table==='dashboard_tasks'?'Aufgaben':'Erinnerungen')}};
+         const row={...values,id:crypto.randomUUID(),revision:1,deleted_at:null};list.push(row);writeRows(rows);return {data:[row],error:null};
+        }
+        const matched=list.filter(r=>r.user_id===uid&&filters.every(fn=>fn(r)));
+        if(action==='update'){matched.forEach(r=>Object.assign(r,values));writeRows(rows);}
+        return {data:matched,error:null};
+       }).then(resolve,reject)}
+      };return query;
+     }
+     if(table!=='user_data')throw Error('Unexpected table');return {
      select(){return this},eq(){return this},
      async maybeSingle(){return {data:null,error:null}}
     }},
@@ -202,7 +228,11 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  await desktop.locator('.ty-tool-card[data-id="wishlist"]').hover();
  await desktop.screenshot({path:'test-results/mascot-home-hover.png'});await desktopContext.close();
 
- for(const route of routes){await page.goto(origin+'/tools/'+route+'/');await page.waitForFunction(()=>window.toolyaBuddy);await verifyClipboard('tools/'+route);await page.locator('.toolya-signature-footer .ty-footer-wordmark').waitFor();assert.equal(await page.locator('.ty-footer-brand img').count(),0,route+' no mascot in the wordmark');assert.equal(await page.locator('.toolya-buddy').count(),1,route);await page.evaluate(()=>toolyaBuddy.dismiss());await page.waitForFunction(()=>{const f=document.querySelector('.toolya-idle .ty-frame');return f&&!f.hidden});
+ for(const route of routes){await page.goto(origin+'/tools/'+route+'/');await page.waitForFunction(()=>window.toolyaBuddy);if(route==='wishes'){
+   // Public wishlist uses the real SDK with no session; only selected controls require login.
+   await page.waitForFunction(()=>window.toolyaGuestAccess?.isGuest());
+   assert.equal(await page.evaluate(()=>window.toolyaGuestAccess.isVerified()),false,'public wishlist remains anonymous');
+  }else if(await page.evaluate(()=>!!window.toolyaGuestAccess))await page.waitForFunction(()=>window.toolyaGuestAccess.isVerified());await verifyClipboard('tools/'+route);await page.locator('.toolya-signature-footer .ty-footer-wordmark').waitFor();assert.equal(await page.locator('.ty-footer-brand img').count(),0,route+' no mascot in the wordmark');assert.equal(await page.locator('.toolya-buddy').count(),1,route);await page.evaluate(()=>toolyaBuddy.dismiss());await page.waitForFunction(()=>{const f=document.querySelector('.toolya-idle .ty-frame');return f&&!f.hidden});
   const measurement=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:innerWidth,overflow:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();if(r.right<=321||r.width===0)return false;for(let p=e.parentElement;p;p=p.parentElement){if(/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowX)&&p.getBoundingClientRect().right<=321)return false}return true}).slice(0,20).map(e=>({tag:e.tagName,id:e.id,class:e.className,right:e.getBoundingClientRect().right}))}));
   if(route==='wishes')await page.screenshot({path:'test-results/mascot-wishes-mobile.png',fullPage:true});
   assert(measurement.scroll<=322,route+' overflow '+JSON.stringify(measurement));assert.equal(await page.evaluate(()=>toolyaBuddy.character),'purple');
@@ -262,7 +292,7 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
   if(await page.locator('#settingsModal[aria-modal="true"]').isVisible().catch(()=>false))await page.keyboard.press('Escape');
   await page.getByRole('button',{name:'Einstellungen öffnen',exact:true}).click();await page.locator('details.toolya-appearance').evaluate(e=>{e.open=true});await page.getByLabel('Begleiter',{exact:true}).waitFor({state:'visible'});assert.equal(await page.locator('.toolya-preferences').count(),1,route+' single preferences panel');await page.keyboard.press('Escape');await page.screenshot({path:'test-results/mascot-'+route+'-mobile.png',fullPage:true});assert.equal(await page.locator('.toolya-idle').isVisible(),false,route+' redundant strip hidden');if(await page.locator('.ty-tool-hero-inner>.ty-sprite-wrap').count())await page.locator('.ty-tool-hero-inner>.ty-sprite-wrap').screenshot({path:'test-results/mascot-'+route+'-detail.png'});
  }
- await page.goto(origin+'/dashboard/');await page.locator('#welcome-heading').waitFor();
+ await page.goto(origin+'/dashboard/');await page.locator('#welcome-heading').waitFor();await page.waitForFunction(()=>window.toolyaGuestAccess?.isGuest());
  assert.equal(await page.locator('.buddy-panel').count(),0,'dashboard has no duplicate companion card');
  assert.equal(await page.locator('.b3-hub-header .b3-hub-nav #settingsBtn').count(),1,'dashboard shares homepage header settings layout');
  assert.equal(await page.locator('#settingsModal #loginSubmit').count(),1,'dashboard has account sign-in inside settings');
@@ -276,6 +306,9 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  await page.keyboard.press('Escape');
  await page.locator('#settingsModal').waitFor({state:'hidden'});
  await page.waitForFunction(()=>document.activeElement.id==='settingsBtn');
+ // Switch from the real signed-out settings check to isolated verified interactions.
+ dashboardVerifiedFixture=true;
+ await page.reload();await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified()&&document.documentElement.dataset.dashboardSync==='cloud');
  // Real keyboard navigation must survive dashboard list rerenders.
  await page.locator('#task-text').fill('Tastaturfokus Aufgabe');
  await page.locator('#task-form button[type="submit"]').click();
@@ -308,24 +341,26 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  // Storage-limit regression: the 151st entry must be rejected with a visible message,
  // and the typed input must remain available. All data stays in this CI browser.
  await page.evaluate(()=>{
-  localStorage.setItem('toolya_dashboard_tasks_v1',JSON.stringify(Array.from({length:150},(_,i)=>({id:'task-'+i,text:'Aufgabe '+i,done:false}))));
-  localStorage.setItem('toolya_dashboard_reminders_v1',JSON.stringify(Array.from({length:150},(_,i)=>({id:'reminder-'+i,text:'Erinnerung '+i,due:'2099-01-01T12:00:00.000Z',done:false}))));
+  sessionStorage.setItem('mascot-dashboard-cloud-fixture',JSON.stringify({
+   dashboard_tasks:Array.from({length:150},(_,i)=>({id:'task-'+i,user_id:'mascot-fixture-user',title:'Aufgabe '+i,completed:false,revision:1,deleted_at:null})),
+   dashboard_reminders:Array.from({length:150},(_,i)=>({id:'reminder-'+i,user_id:'mascot-fixture-user',title:'Erinnerung '+i,due_at:'2099-01-01T12:00:00.000Z',completed:false,revision:1,deleted_at:null}))
+  }));
  });
- await page.reload();await page.locator('#task-count').waitFor();
+ await page.reload();await page.locator('#task-count').waitFor();await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified()&&document.documentElement.dataset.dashboardSync==='cloud');
  await page.locator('#task-text').fill('Wichtige neue Aufgabe');
  await page.locator('#task-form button[type=submit]').click();
  assert.match(await page.locator('#notice').textContent(),/Maximal 150 Aufgaben/,'task limit is explained');
  assert.equal(await page.locator('#task-text').inputValue(),'Wichtige neue Aufgabe','task text remains after rejection');
  assert.equal(await page.locator('#task-count').textContent(),'150');
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('toolya_dashboard_tasks_v1')).length),150);
+ assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('mascot-dashboard-cloud-fixture')).dashboard_tasks.length),150);
  await page.locator('#reminder-text').fill('Wichtige neue Erinnerung');
  await page.locator('#reminder-date').fill('2099-01-02T12:00');
  await page.locator('#reminder-form button[type=submit]').click();
  assert.match(await page.locator('#notice').textContent(),/Maximal 150 Erinnerungen/,'reminder limit is explained');
  assert.equal(await page.locator('#reminder-text').inputValue(),'Wichtige neue Erinnerung','reminder text remains after rejection');
  assert.equal(await page.locator('#reminder-count').textContent(),'150');
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('toolya_dashboard_reminders_v1')).length),150);
- await page.evaluate(()=>{localStorage.removeItem('toolya_dashboard_tasks_v1');localStorage.removeItem('toolya_dashboard_reminders_v1')});
+ assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('mascot-dashboard-cloud-fixture')).dashboard_reminders.length),150);
+ await page.evaluate(()=>{sessionStorage.removeItem('mascot-dashboard-cloud-fixture')});
  await page.reload();await page.locator('#welcome-heading').waitFor();
  await page.setViewportSize({width:390,height:844});
  await page.screenshot({path:'test-results/dashboard-ux-mobile.png',fullPage:true});

@@ -1050,24 +1050,27 @@ test('global password recovery remains a single token-based flow; tool translati
  assert.match(homepage,/first\.value\.length < 8 \|\| first\.value !== second\.value/,'password confirmation is required');
  assert.match(homepage,/redirectTo: "https:\/\/toolya\.app\/index\.html"/,'the recovery token targets the central account page');
  const {runInNewContext}=await import('node:vm');
- for(const [search,saved,expected] of [
-  ['?lang=en','de','../../index.html?auth=required&lang=en'],
-  ['?lang=de','en','../../index.html?auth=required'],
-  ['','en','../../index.html?auth=required&lang=en'],
-  ['',null,'../../index.html?auth=required'],
+ for(const [search,saved] of [
+  ['?lang=en','de'], ['?lang=de','en'], ['','en'], ['',null],
  ]){
   let destination;
+  const classes=new Set(['toolya-auth-pending']);
+  const location={search,replace:value=>{destination=value}};
+  const localStorage={getItem:()=>saved};
   const window={
-   location:{search,replace:value=>{destination=value}},
-   localStorage:{getItem:()=>saved},
+   location,localStorage,
    supabase:{createClient:()=>({auth:{getUser:()=>Promise.resolve({data:{user:null}}),onAuthStateChange(){}}})},
   };
   runInNewContext(authGate,{
-   window,URLSearchParams,document:{documentElement:{},addEventListener(){}},
+   window,location,localStorage,URLSearchParams,document:{documentElement:{classList:{add:(...names)=>names.forEach(n=>classes.add(n)),remove:(...names)=>names.forEach(n=>classes.delete(n))}},addEventListener(){},getElementById(){return null;}},
    setTimeout:()=>1,clearTimeout() {},
   });
   await Promise.resolve();
-  assert.equal(destination,expected);
+  assert.equal(destination,undefined,'guest remains on the tool preview');
+  assert.equal(window.toolyaGuestAccess.isGuest(),true);
+  assert.equal(window.toolyaGuestAccess.isVerified(),false);
+  assert.equal(classes.has('toolya-auth-pending'),false);
+  assert.equal(classes.has('toolya-auth-guest'),true);
  }
  assert.doesNotMatch(authGate,/resetPasswordForEmail|updateUser\(/,'auth gate does not invent another password recovery flow');
 });

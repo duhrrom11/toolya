@@ -245,6 +245,7 @@ async function search(){
   await refreshCloud(g);
   return;
  }
+ if(!window.toolyaGuestAccess?.isVerified())return;
  $('wishlistCloudSection').hidden=true;
  $('results').hidden=false;
  $('resultPagination').hidden=false;
