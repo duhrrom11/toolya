@@ -109,7 +109,17 @@ body.b3-home .ty-adventure .ty-hero-art{width:100%;height:100%;object-fit:contai
 .ty-adventure-panels{max-width:1440px;margin:0 auto 20px;display:grid;grid-template-columns:minmax(0,2.25fr) minmax(0,1fr);gap:16px;align-items:stretch}
 .ty-adventure-panel{background:#ffffffed;border:1px solid #d9e3f6;border-radius:22px;padding:20px;box-shadow:0 12px 26px #26386b15;min-width:0;color:#17173f}
 .ty-adventure-panel h2{font-size:clamp(18px,2vw,24px);font-weight:850;margin:0 0 12px}
-.ty-adventure-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;list-style:none;margin:0;padding:0}.ty-adventure-steps li{border-radius:14px;background:#f2f7ff;padding:14px}.ty-adventure-steps strong{display:block;font-size:17px;margin:8px 0 4px}.ty-adventure-steps p{font-size:14px;line-height:1.4;margin:0}.ty-adventure-panel a{color:#086b78;text-decoration:none}.ty-adventure-panel a:hover{text-decoration:underline}.ty-adventure-step-icon{font-size:25px;color:#5853bc}.ty-adventure-recommend{display:grid;gap:7px;list-style:none;padding:0;margin:0}.ty-adventure-recommend a{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:9px 12px;border-radius:12px;background:#f1f3fc;font-weight:750}.ty-adventure-recommend a::after{content:"→"}
+.ty-adventure-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;list-style:none;margin:0;padding:0}.ty-adventure-steps li{border-radius:14px;background:#f2f7ff;padding:14px}.ty-adventure-steps strong{display:block;font-size:17px;margin:8px 0 4px}.ty-adventure-steps p{font-size:14px;line-height:1.4;margin:0}.ty-adventure-panel a{color:#086b78;text-decoration:none}.ty-adventure-panel a:hover{text-decoration:underline}.ty-adventure-step-icon{font-size:25px;color:#5853bc}.ty-adventure-panel.ty-inside-feature{display:flex;flex-direction:column;justify-content:center;gap:8px;background:linear-gradient(145deg,#fff1dc,#f4e3ff 55%,#e0f6ff);border-color:#d7bee9;color:#291b43;overflow:hidden}
+.ty-inside-feature .ty-inside-feature-photo{width:100%;height:clamp(96px,10vw,148px);object-fit:cover;object-position:center 42%;border-radius:14px;display:block}
+.ty-inside-feature .ty-inside-feature-kicker{font-size:11px;font-weight:800;letter-spacing:.09em;color:#60418a;text-transform:uppercase}
+.ty-inside-feature h2{margin:0;font-size:clamp(23px,2.4vw,30px)}
+.ty-inside-feature p{font-size:14px;line-height:1.5;margin:0;color:#3c3152}
+.ty-adventure-panel .ty-inside-feature-link{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:10px 14px;border-radius:12px;background:#574196;color:#fff;font-weight:800;text-decoration:none}
+.ty-adventure-panel .ty-inside-feature-link:hover{background:#443077;color:#fff;text-decoration:underline}
+.ty-adventure-panel .ty-inside-feature-link:focus-visible{outline:3px solid #087f8c;outline-offset:3px}
+body.b3-home.b3-dark .ty-adventure-panel.ty-inside-feature{background:linear-gradient(135deg,#382c52,#243b4e);color:#fff;border-color:#967db6}
+body.b3-home.b3-dark .ty-inside-feature :is(p,.ty-inside-feature-kicker){color:#f2e9ff}
+
 body.b3-home .ty-adventure .b3-dashboard-teaser{margin:0 auto;width:100%;max-width:1440px}
 @media(max-width:1100px){body.b3-home .ty-adventure .b3-hub-topbar{grid-template-columns:1fr auto}.ty-adventure-nav{grid-row:2;grid-column:1/-1;justify-content:flex-start}}
 @media(max-width:680px){body.b3-home .ty-adventure .b3-hub-topbar{margin-bottom:0;padding:10px;gap:8px}.ty-adventure-nav{gap:2px}.ty-adventure-nav a,.ty-adventure-nav summary{padding:7px 8px;font-size:13px}.ty-adventure-nav details:nth-last-child(-n+2) .ty-adventure-dropdown{left:auto;right:0}.ty-adventure .ty-language-switcher{min-width:60px!important}.ty-connection{font-size:12px}body.b3-home .ty-adventure .b3-hub-nav{gap:4px}body.b3-home .ty-adventure .b3-hub-hero{grid-template-columns:1fr;padding:20px 0;gap:0}body.b3-home .ty-adventure .ty-hero-copy{text-align:left}.ty-adventure-panels{grid-template-columns:1fr}.ty-adventure-steps{grid-template-columns:1fr}.ty-adventure-panel{padding:16px}}
@@ -179,7 +189,7 @@ body.b3-home .ty-inside-teaser{margin:24px 0;display:grid;grid-template-columns:
 <li><span class="ty-adventure-step-icon" aria-hidden="true">⚖</span><strong>2. <a href="#anleitungen">Vergleichen</a></strong><p>Lerne Funktionen und Einsatzmöglichkeiten in den Anleitungen kennen.</p></li>
 <li><span class="ty-adventure-step-icon" aria-hidden="true">↗</span><strong>3. <a href="/dashboard/">Umsetzen</a></strong><p>Starte dein Tool und verwalte deine Favoriten im Dashboard.</p></li>
 </ol></section>
-<aside class="ty-adventure-panel" aria-labelledby="ty-recommend-title"><h2 id="ty-recommend-title">★ Aktuell &amp; empfohlen</h2><ul class="ty-adventure-recommend"><li><a href="#toolDiscovery">Online-Tools im Überblick</a></li><li><a href="/toolya-dashboard/">Dein Dashboard entdecken</a></li><li><a href="#anleitungen">Aktuelle Anleitungen</a></li><li><a href="/hautnah/">Neuigkeiten bei Toolya</a></li></ul></aside>
+<aside class="ty-adventure-panel ty-inside-feature" aria-labelledby="ty-inside-feature-title"><img class="ty-inside-feature-photo" src="/assets/toolya/inside/romi-toolya-toolina.webp" width="640" height="360" loading="lazy" decoding="async" alt=""><span class="ty-inside-feature-kicker">Hinter den Kulissen</span><h2 id="ty-inside-feature-title">Toolya Inside</h2><p>Die Menschen, Geschichten und kleinen Alltagsabenteuer hinter deinen Tools. Entdecke unser persönliches Magazin.</p><a class="ty-inside-feature-link" href="/hautnah/">Toolya Inside entdecken <span aria-hidden="true">→</span></a></aside>
 </div>
  <aside class="b3-hero-preview b3-dashboard-teaser" aria-label="Direkt zum persönlichen Dashboard">
   <a class="b3-dashboard-card" href="dashboard/">
@@ -608,8 +618,16 @@ body.b3-home .ty-inside-teaser{margin:24px 0;display:grid;grid-template-columns:
                 headerInfo.classList.toggle("b3-auth-signed-in", Boolean(user));
                 headerInfo.classList.toggle("b3-auth-signed-out", !user);
                 const status = user ? "Angemeldet" : error ? "Status unklar" : "Nicht angemeldet";
-                const action = user ? "Kontoeinstellungen öffnen" : "Anmelden oder registrieren";
-                headerInfo.textContent = user ? "Mein Profil" : error ? "Konto prüfen" : "Login";
+                const dashboardReady = Boolean(user) && !passwordRecoveryActive;
+                const action = dashboardReady ? "Mein Dashboard öffnen" : user ? "Kontoeinstellungen öffnen" : "Anmelden oder registrieren";
+                headerInfo.textContent = dashboardReady ? "Mein Dashboard" : error || user ? "Konto prüfen" : "Login";
+                if (dashboardReady) {
+                    headerInfo.removeAttribute("aria-controls");
+                    headerInfo.removeAttribute("aria-haspopup");
+                } else {
+                    headerInfo.setAttribute("aria-controls", "settingsModal");
+                    headerInfo.setAttribute("aria-haspopup", "dialog");
+                }
                 headerInfo.setAttribute("aria-label", status + ". " + action);
                 headerInfo.title = action;
             }
@@ -621,12 +639,12 @@ body.b3-home .ty-inside-teaser{margin:24px 0;display:grid;grid-template-columns:
         }
 
         document.getElementById("userInfo")?.addEventListener("click", () => {
-            openSettings();
-            // Beim angemeldeten Konto nicht das Loginformular in den Vordergrund stellen.
             const statusButton = document.getElementById("userInfo");
-            if (statusButton?.classList.contains("b3-auth-signed-in")) {
-                document.getElementById("logoutSubmit")?.focus({preventScroll:true});
+            if (statusButton?.classList.contains("b3-auth-signed-in") && !passwordRecoveryActive) {
+                window.location.assign("/dashboard/");
+                return;
             }
+            openSettings();
         });
 
         function openSettings({ toolAccess = false } = {}) {

@@ -75,7 +75,13 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
      await guides.first().focus();
      assert.equal(await guides.first().evaluate(link=>document.activeElement===link&&getComputedStyle(link).outlineStyle!=='none'),true,'guide links show keyboard focus');
      assert.equal(await page.locator('.ty-adventure-steps li').count(),3);
-     assert.equal(await page.locator('.ty-adventure-recommend a').count(),4);
+     assert.equal(await page.locator('.ty-adventure-recommend').count(),0);
+     const feature=page.locator('.ty-adventure-panels .ty-inside-feature');
+     assert.equal(await feature.locator('h2').textContent(),'Toolya Inside');
+     const featureLink=feature.locator('.ty-inside-feature-link');
+     assert.equal(await featureLink.getAttribute('href'),english?'/en/unplugged/':'/hautnah/');
+     const featureBounds=await featureLink.boundingBox();assert(featureBounds&&featureBounds.x>=0&&featureBounds.x+featureBounds.width<=width+1&&featureBounds.height>=44,'prominent Inside CTA fits viewport');
+     assert.equal(await feature.locator('img').getAttribute('src'),'/assets/toolya/inside/romi-toolya-toolina.webp');
      assert.equal(await page.locator('.ty-hero-art').getAttribute('src'),'/assets/toolya/home/hero-adventure-20261130.webp');
      assert.deepEqual(await page.locator('.ty-adventure-nav summary').allTextContents(),english?['Tools','Resources','About us']:['Tools','Ressourcen','Über uns']);
      assert.equal(await page.locator('.ty-adventure-nav a[href^="/tools/wishes/"]').count(),0,'wishlist remains in the normal tool grid only');
