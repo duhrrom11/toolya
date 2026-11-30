@@ -18,9 +18,11 @@ export const todayLocal = (date = new Date()) => [
   date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')
 ].join('-');
 export function wateringDueDate(plant) {
-  if (!plant || !isCalendarDay(plant.lastWatered)) return null;
+  if (!plant) return null;
+  const anchor = plant.lastWatered || (plant.carePlan && plant.planStarted);
+  if (!isCalendarDay(anchor)) return null;
   const n=Number(plant.interval), interval=Number.isFinite(n)&&n>0?Math.min(3650,Math.floor(n)):7;
-  const scheduled = new Date(toDate(plant.lastWatered).getTime()+interval*DAY).toISOString().slice(0,10);
+  const scheduled = new Date(toDate(anchor).getTime()+interval*DAY).toISOString().slice(0,10);
   return isCalendarDay(plant.connectDue) ? plant.connectDue : scheduled;
 }
 export function projectWateringTasks(snapshot, today=todayLocal()) {
@@ -49,7 +51,7 @@ export function applyWatering(snapshot,plantId,today=todayLocal()) {
   if(!isCalendarDay(today)) throw Error('Ungültiges Tagesdatum.');
   const plant=snapshot.plants.find(p=>String(p.id)===String(plantId));
   if(!plant) throw Error('Pflanze nicht mehr vorhanden.');
-  if(!isCalendarDay(plant.lastWatered)) throw Error('Gießdatum der Pflanze ist ungültig.');
+  if(!wateringDueDate(plant)) throw Error('Gießdatum der Pflanze ist ungültig.');
   if(plant.lastWatered===today || (Array.isArray(plant.waterHistory)&&plant.waterHistory.includes(today)))
     throw Error('Diese Pflanze wurde heute bereits gegossen.');
   plant.lastWatered=today;
@@ -57,7 +59,8 @@ export function applyWatering(snapshot,plantId,today=todayLocal()) {
     .filter(d=>isCalendarDay(d)&&d!==today)].slice(0,5);
   delete plant.connectDue;
   const raw=Number(plant.potSize), pot=Number.isFinite(raw)&&raw>0?raw:15;
-  const used=(pot<=10?120:pot<=15?300:pot<=20?600:1500)/1000;
+  const ml=plant.carePlan?.waterMl;
+  const used=(Number.isFinite(ml)&&ml>0?ml:pot<=10?120:pot<=15?300:pot<=20?600:1500)/1000;
   const old=Number(snapshot.monthWaterLiters);
   snapshot.monthWaterLiters=(Number.isFinite(old)&&old>=0?old:0)+used;
   const maxRaw=Number(snapshot.cisternMax), max=Number.isFinite(maxRaw)&&maxRaw>0?maxRaw:500;
