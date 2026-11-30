@@ -6,7 +6,7 @@ const make=(tag,text,cls)=>{const el=document.createElement(tag);el.textContent=
 function paint(){
  const host=$('calendar-grid');if(!host)return;
  const locale=document.documentElement.lang==='en'?'en':'de';
- const fmt=(d,options)=>d.toLocaleDateString(locale,options);
+ const fmt=(d,options)=>d.toLocaleDateString(locale==='en'?'en-GB':'de-DE',options);
  const first=new Date(selected.getFullYear(),selected.getMonth(),1);
  const monday=d=>add(d,-((d.getDay()+6)%7));
  const start=view==='month'?monday(first):view==='week'?monday(selected):selected;
