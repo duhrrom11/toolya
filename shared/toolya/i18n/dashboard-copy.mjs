@@ -2,6 +2,8 @@ import {readAppLocale} from './locale.mjs';
 /* Account and dashboard display catalogue; strictly presentation-only.
    Use source-exact keys so arbitrary user data and Supabase diagnostics stay intact. */
 export const DASHBOARD_COPY=Object.freeze(Object.fromEntries([
+["DEIN ALLTAG · DEIN ÜBERBLICK","YOUR DAY · YOUR OVERVIEW"],["Mein Terminkalender","My calendar"],["Deine datierten Aufgaben und Termine an einem Ort.","Your dated tasks and appointments in one place."],["+ Termin hinzufügen","+ Add event"],["Vorheriger Zeitraum","Previous period"],["Nächster Zeitraum","Next period"],["Heute","Today"],["Tag","Day"],["Woche","Week"],["Monat","Month"],["Ausgewählter Tag","Selected day"],["Eigenen Termin hinzufügen","Add your own event"],["Termin speichern","Save event"],["Bestehende Einträge verwalten","Manage existing entries"],["Undatierte Aufgaben und bisherige Termine bleiben erhalten.","Undated tasks and existing events are retained."],["Undatierte Einträge","Undated entries"],["Gespeicherte Termine","Saved events"],["Gießaufgaben erscheinen im Terminkalender. Im Dashboard erledigte Gießvorgänge werden unmittelbar im Pflanzen-Tool dokumentiert.","Watering tasks appear in the calendar. Waterings completed in the dashboard are recorded in the plant-care tool."],["☁ Kalender synchronisiert","☁ Calendar synchronised"],["Einige Kalenderquellen sind nicht verfügbar.","Some calendar sources are unavailable."],["Geschenkeplaner","Gift planner"],
+
  ["Die Cloud ist noch nicht bereit.","The cloud is not ready yet."],
  ["Anmeldung nicht mehr gültig. Bitte erneut anmelden.","Sign-in is no longer valid. Please sign in again."],
  ["Bitte warte, bis der letzte Speichervorgang abgeschlossen ist.","Wait until the previous save is complete."],
