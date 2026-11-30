@@ -79,6 +79,7 @@
     const target=e.target?.closest?.(controls);
     if(!target||target.closest('.toolya-soft-auth-dialog,#settingsModal,#settingsBtn,#userInfo,[data-toolya-guest-allow]'))return;
     if(scope==='selected'&&!target.closest('[data-toolya-auth-required]'))return;
+    if(target.id==='toolya-auth-retry')return;
     if(scope==='all'&&!guest)return;
     if(e.type==='keydown'&&['Tab','Escape','Shift','Control','Alt','Meta'].includes(e.key))return;
     e.preventDefault();e.stopImmediatePropagation();if(e.isTrusted&&guest)open();
