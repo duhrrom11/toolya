@@ -723,7 +723,7 @@ body.b3-home .ty-inside-teaser{margin:24px 0;display:grid;grid-template-columns:
             const link=event.target.closest?.('.ty-tool-link');
             if(!link || event.defaultPrevented || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return;
             // Guest previews are enabled only for tools using the shared gate.
-            if (/^\/tools\/(baking|budget|car|estate|housemates|loans|meters|moving|parking|pet-health|plants)\/index\.html$/.test(new URL(link.href, location.href).pathname)) return;
+            if (/^\/tools\/(baking|budget|car|housemates|loans|meters|moving|parking|pet-health|plants)\/index\.html$/.test(new URL(link.href, location.href).pathname)) return;
             // The public wish-list directory is intentionally accessible without an account.
             if (link.closest('.tool-card')?.dataset.id === 'wishlist' && new URL(link.href, location.href).pathname === '/tools/wishes/public.html') return;
             event.preventDefault();
