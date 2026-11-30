@@ -26,28 +26,28 @@ const task=(source,itemId,text,due,readonly,extra={})=>({
  source,kind:'task',id:source+':'+itemId,itemId:String(itemId),
  text:label(text),due,done:false,readonly,origin:sources[source].origin,url:sources[source].url,...extra
 });
-export function projectDueTasks(source,snapshot,today=new Date().toLocaleDateString('sv-SE')){
+export function projectDueTasks(source,snapshot,today=new Date().toLocaleDateString('sv-SE'),calendar=false){
  if(!sources[source])throw Error('Unbekannte Aufgabenquelle.');
  sources[source].validate(snapshot);
  if(!validDay(today))throw Error('Ungültiges Tagesdatum.');
  const horizon=addDays(today,30);
  let result=[];
  if(source==='loans')result=snapshot.items.filter(i=>
-  i&&safeId(i.id)&&i.status==='active'&&validDay(i.returnDate)&&i.returnDate<=horizon&&label(i.title))
+  i&&safeId(i.id)&&(i.status==='active'||(calendar&&i.status==='returned'))&&validDay(i.returnDate)&&(calendar||i.returnDate<=horizon)&&label(i.title))
   .map(i=>task(source,i.id,'Rückgabe: '+i.title+(label(i.person)?' · '+i.person:''),i.returnDate,false,
-    {display:{kind:'loan-return',title:label(i.title),person:label(i.person)}}));
+    {done:i.status==='returned',readonly:i.status==='returned',display:{kind:'loan-return',title:label(i.title),person:label(i.person)}}));
  if(source==='car'){
   const names=new Map(snapshot.cars.filter(c=>c&&safeId(c.id)).map(c=>[String(c.id),label(c.name)]));
   result=snapshot.events.filter(e=>e&&safeId(e.id)&&
     ['TÜV / HU','Inspektion','Versicherung','Kfz-Steuer'].includes(e.type)&&
-    validDay(e.date)&&e.date>=today&&e.date<=horizon)
+    validDay(e.date)&&(calendar||(e.date>=today&&e.date<=horizon)))
     .map(e=>task(source,e.id,(names.get(String(e.carId))||'Fahrzeug')+' · '+e.type+(label(e.title)?' · '+e.title:''),e.date,true,
       {display:{kind:'car-deadline',vehicle:names.get(String(e.carId))||'',type:e.type,title:label(e.title)}}));
  }
  if(source==='pet'){
   const names=new Map(snapshot.pets.filter(p=>p&&safeId(p.id)).map(p=>[String(p.id),label(p.name)]));
   result=snapshot.events.filter(e=>e&&safeId(e.id)&&e.type==='Impfung'&&
-    validDay(e.expiryDate)&&e.expiryDate<=horizon)
+    validDay(e.expiryDate)&&(calendar||e.expiryDate<=horizon))
     .map(e=>task(source,'vaccine-'+e.id,(names.get(String(e.petId))||'Haustier')+
       ' · Impfung auffrischen'+(label(e.title)?' · '+e.title:''),e.expiryDate,true,
       {display:{kind:'pet-vaccine',pet:names.get(String(e.petId))||'',title:label(e.title)}}));
@@ -60,14 +60,14 @@ export function projectDueTasks(source,snapshot,today=new Date().toLocaleDateStr
   }
   for(const [petId,e] of latest){
    const due=addDays(e.date,90);
-   if(due<=horizon)result.push(task(source,'worm-'+petId,
+   if(calendar||due<=horizon)result.push(task(source,'worm-'+petId,
      (names.get(petId)||'Haustier')+' · Entwurmung prüfen',due,true,
      {display:{kind:'pet-deworming',pet:names.get(petId)||''}}));
   }
  }
  return result.filter(x=>x.text&&validDay(x.due)).sort((a,b)=>a.due.localeCompare(b.due)||a.id.localeCompare(b.id));
 }
-export function createDueSource(client,source){
+export function createDueSource(client,source,{calendar=false}={}){
  const config=sources[source];if(!config)throw Error('Unbekannte Aufgabenquelle.');
  const repo=createCloudRepository(client,config.tool);
  let owner=null,revision=null,visibleIds=new Set(),last=null;
@@ -80,7 +80,7 @@ export function createDueSource(client,source){
   const uid=await verified(),row=await repo.read();
   if((await verified())!==uid)throw Error('Konto beim Lesen gewechselt.');
   owner=uid;revision=row.revision;last=row.exists?config.validate(row.data):null;
-  const tasks=row.exists?projectDueTasks(source,last):[];
+  const tasks=row.exists?projectDueTasks(source,last,undefined,calendar):[];
   visibleIds=new Set(tasks.map(t=>t.id));
   return {shopping:[],tasks};
  }
