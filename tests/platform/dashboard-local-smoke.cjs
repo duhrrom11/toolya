@@ -49,10 +49,27 @@ const {chromium}=require('playwright');
     assert.equal(await page.locator('#reminder-count').innerText(),'1');
     await page.getByRole('button',{name:'Erinnerung entfernen: Lokale Erinnerung'}).click();
     assert.equal(await page.locator('#reminder-count').innerText(),'0');
+    await page.locator('#calendar-delivery > summary').click();
+    assert.equal(await page.locator('#ics-sources input').count(),11);
+    assert.equal(await page.locator('#push-sources input').count(),8);
+    assert.equal(await page.locator('#calendar-delivery input:checked').count(),0);
+    await page.locator('#ics-sources input[value="plants"]').check();
+    await page.locator('[data-dashboard-locale="en"]').click();
+    await page.waitForFunction(()=>document.querySelector('#ics-sources legend')?.textContent==='Additional ICS sources (optional)');
+    assert.match(await page.locator('#push-sources').innerText(),/Plant care/);
+    assert.equal(await page.locator('#ics-sources input[value="plants"]').isChecked(),true);
+    assert.equal(await page.locator('#push-sources input[value="plants"]').isChecked(),false);
+    await page.locator('[data-dashboard-locale="de"]').click();
+    await page.waitForFunction(()=>document.querySelector('#ics-sources legend')?.textContent==='Weitere Quellen für ICS (optional)');
+    assert.match(await page.locator('#push-sources').innerText(),/Pflanzenpflege/);
     for(const width of [320,375,768,1280]){
       await page.setViewportSize({width,height:900});
       const scroll=await page.evaluate(()=>document.documentElement.scrollWidth);
       assert.ok(scroll<=width+1,'Horizontal overflow at '+width+': '+scroll);
+      const bounds=await page.locator('#ics-sources input[value="plants"]').boundingBox();
+      assert.ok(bounds&&bounds.width>=16&&bounds.width<=30,'checkbox width '+width);
+      const field=await page.locator('#ics-sources').boundingBox();
+      assert.ok(field&&field.x>=0&&field.x+field.width<=width+1,'source field overflow '+width);
     }
     console.log('PASS: local dashboard guest lifecycle, persistence and responsive widths');
     await context.close();
