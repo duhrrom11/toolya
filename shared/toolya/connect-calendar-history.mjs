@@ -1,8 +1,9 @@
 // Calendar-only read projections. Source records remain authoritative.
 import {createCloudRepository} from './cloud-repository.mjs';
 import {validDay,addDays} from './connect-due-sources.mjs';
-import {validateBudgetSnapshot,validateMetersSnapshot,validateParkingSnapshot,validateBakingSnapshot,validatePlantsSnapshot,validateCarSnapshot,validatePetHealthSnapshot,validateLoansSnapshot} from './cloud-controller.mjs';
+import {validateBudgetSnapshot,validateMetersSnapshot,validateParkingSnapshot,validateBakingSnapshot,validatePlantsSnapshot,validateCarSnapshot,validatePetHealthSnapshot,validateLoansSnapshot,validateMovingSnapshot} from './cloud-controller.mjs';
 const sources={
+ moving:['umzugskisten-inventar','Umzugskisten','Moving boxes',validateMovingSnapshot],
  budget:['haushaltsbuch-kassenbon','Haushaltsbuch','Household budget',validateBudgetSnapshot],
  meters:['zaehlerstaende-erfassen','Zählerstände','Meter readings',validateMetersSnapshot],
  parking:['parkplatz-merker-parkschein-timer','Parkplatz-Merker','Parking saver',validateParkingSnapshot],
@@ -34,10 +35,11 @@ const types=Object.assign(Object.create(null),{'TÜV / HU':'Vehicle inspection',
 export function projectCalendarHistory(source,snapshot){
  const config=sources[source];if(!config)throw Error('Unknown source');
  config[3](snapshot);const result=new Map();
- function put(key,date,de,en,name='',done=false,due=null){
+ function put(key,date,de,en,name='',done=false,due=null,repeatDays=null){
   if(!validDay(date))return;
   const event={id:'history:'+source+':'+key,date,titleDe:[de,text(name)].filter(Boolean).join(' · '),titleEn:[en,text(name)].filter(Boolean).join(' · '),sourceDe:config[1],sourceEn:config[2],done,url:'/tools/'+source+'/'};
   if(due)event.due=due;
+  if(Number.isSafeInteger(repeatDays)&&repeatDays>0&&repeatDays<=3650)event.repeatDays=repeatDays;
   result.set(event.id,event);
  }
  const records=(field)=>list(snapshot[field]).filter(r=>r&&id(r.id));
@@ -48,6 +50,7 @@ export function projectCalendarHistory(source,snapshot){
   if(positive(r.warrantyMonths))put(r.id+':warranty',addMonths(date,Number(r.warrantyMonths)),'Garantiefrist','Warranty expiry',r.title);
   if(date&&positive(r.returnDays))put(r.id+':return',addDays(date,Number(r.returnDays)),'Rückgabefrist','Return deadline',r.title);
  }
+ if(source==='moving')for(const r of records('boxes'))put(r.id+':expiry',storedDay(r.expiry),'Garantie / Ablauf','Warranty / expiry',r.name);
  if(source==='meters')for(const r of records('readings'))put(r.id,storedDay(r.date),'Ablesung','Meter reading',r.name||r.type,true);
  if(source==='parking')for(const r of records('sessions')){
   if(!Number.isFinite(r.timestamp))continue;const d=new Date(r.timestamp);
@@ -59,9 +62,15 @@ export function projectCalendarHistory(source,snapshot){
  if(source==='loans')for(const r of records('items'))put(r.id,storedDay(r.date),'Ausleihe','Loan started',r.title,true);
  if(source==='plants')for(const r of records('plants')){
   for(const date of new Set([...list(r.waterHistory),r.lastWatered]))put(r.id+':water:'+date,storedDay(date),'Gegossen','Watered',r.name,true);
+  const waterAnchor=r.lastWatered||(r.carePlan&&r.planStarted);
+  if(storedDay(waterAnchor)){
+   const interval=Number(r.interval),days=Number.isFinite(interval)&&interval>0?Math.min(3650,Math.floor(interval)):7;
+   const next=storedDay(r.connectDue)||addDays(storedDay(waterAnchor),days);
+   if(days>0&&next)put(r.id+':water-forecast',addDays(next,days),'Gießen (Vorschau)','Watering (forecast)',r.name,false,null,days);
+  }
   put(r.id+':fed',storedDay(r.lastFertilized),'Gedüngt','Fed',r.name,true);
   const anchor=storedDay(r.lastFertilized||r.planStarted);
-  if(anchor&&positive(r.carePlan?.feedDays))put(r.id+':feed',addDays(anchor,Number(r.carePlan.feedDays)),'Düngen bei Wachstum','Feed if growing',r.name);
+  if(anchor&&positive(r.carePlan?.feedDays))put(r.id+':feed',addDays(anchor,Number(r.carePlan.feedDays)),'Düngen bei Wachstum','Feed if growing',r.name,false,null,Number(r.carePlan.feedDays));
  }
  if(source==='car'||source==='pet-health'){
   const names=new Map(records(source==='car'?'cars':'pets').map(r=>[String(r.id),text(r.name)]));
