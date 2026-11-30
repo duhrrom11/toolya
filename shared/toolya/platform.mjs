@@ -2,10 +2,11 @@ import '../../assets/toolya-consent.js?v=20261127-metricool';
 import {ToolyaBuddy} from './buddy.mjs';
 import {unifyToolSettings} from './settings-unify.mjs?v=20261126-shared-settings';
 import {readAppLocale} from './i18n/locale.mjs';
+const magazineFooterOnly=document.documentElement.hasAttribute('data-toolya-magazine');
 const ASSETS=new URL('../../assets/toolya/',import.meta.url).href;
 const OPTIMIZED_OUTFITS=new URL('../../assets/toolya/optimized/outfits-q85.13c6fa20b3f66c088f00efe43d7eb47a7cc436ed59b6dc57c44f202169a0518f.webp',import.meta.url).href;
 const atlasURL=file=>file==='outfits.webp'?OPTIMIZED_OUTFITS:ASSETS+file+'?v=20261115-alpha';
-for(const file of ['tokens.css','buddy.css','platform.css','footer.css','header.css','settings-accordion.css']){const l=document.createElement('link');l.rel='stylesheet';l.href=new URL(file,import.meta.url).href+(file==='footer.css'?'?v=footer-ticket':file==='header.css'?'?v=20261126-account-header-v2':file==='settings-accordion.css'?'?v=20261126-shared-settings':'');document.head.append(l)}
+for(const file of (magazineFooterOnly?['tokens.css','platform.css','footer.css']:['tokens.css','buddy.css','platform.css','footer.css','header.css','settings-accordion.css'])){const l=document.createElement('link');l.rel='stylesheet';l.href=new URL(file,import.meta.url).href+(file==='footer.css'?'?v=footer-ticket':file==='header.css'?'?v=20261126-account-header-v2':file==='settings-accordion.css'?'?v=20261126-shared-settings':'');document.head.append(l)}
 export const EMOTIONS=['happy','proud','curious','thoughtful','surprised','concerned','sad','shy','cheeky','sleepy','laughing','grateful','motivated','puzzled','celebrating','affectionate'];
 export const TOOLS={wishes:{role:0,name:'Geschenkexperte',greeting:'Hier ist Platz für große und kleine Wünsche.'},budget:{role:1,name:'Buchhalter',greeting:'Deine Ausgaben gut im Blick.'},housemates:{role:2,name:'WG-Organisator',greeting:'Ein guter Plan macht den Alltag leichter.'},moving:{role:3,name:'Umzugshelfer',greeting:'Damit beim Umzug nichts verloren geht.'},estate:{role:4,name:'Vorsorgebegleiter',greeting:'In Ruhe das Wichtige ordnen.',serious:true},car:{role:5,name:'Mechaniker',greeting:'Dein Fahrzeug gut organisiert.'},'pet-health':{role:6,name:'Tierbegleiter',greeting:'Alles Wichtige für deine tierischen Freunde.',serious:true},parking:{role:7,name:'Parkhelfer',greeting:'Parkplatz und Parkzeit im Blick.'},loans:{role:8,name:'Verleih-Organisator',greeting:'Behalte verliehene Gegenstände im Blick.'},plants:{role:9,name:'Gärtner',greeting:'Ein guter Tag für deine grünen Freunde.'},meters:{role:10,name:'Energiehelfer',greeting:'Zählerstände einfach im Blick.'},baking:{role:11,name:'Backhelfer',greeting:'Die passende Form für deine Backidee.'},home:{role:12,name:'Alltagsbegleiter',greeting:'Was möchtest du heute erledigen?'}};
 const TOOL_SYMBOLS=['🎁','🧮','🏠','📦','🛡️','🔧','🐾','🅿️','📋','🪴','⚡','🧁','✨'];
@@ -35,7 +36,8 @@ const read=()=>{try{const p=JSON.parse(localStorage.getItem(key)||'{}');return p
 export const buddy=new ToolyaBuddy({root:document.querySelector('main')||document.body,assetBase:ASSETS+'originals/',locale:englishHome?'en':'de'});
 window.toolyaBuddy=buddy;
 // Home notices must live outside the main/header stacking contexts so the full card stays visible.
-if(document.body.classList.contains('b3-home'))document.body.append(buddy.host);
+if(magazineFooterOnly)buddy.host.remove();
+else if(document.body.classList.contains('b3-home'))document.body.append(buddy.host);
 else (document.querySelector('main')||document.body).prepend(buddy.host);
 const stockImage=buddy.image.bind(buddy);
 const pixel='data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
@@ -82,7 +84,7 @@ export function notify(type,message,emotion){return buddy.show(type,message,EMOT
 window.toolyaNotice=notify;
 window.addEventListener('toolya:notice',e=>{const d=e.detail;if(d&&typeof d.message==='string')notify(d.type,d.message,d.emotion)});
 buddy.host.dataset.tool=tool;buddy.host.setAttribute('aria-label','Toolya · '+context.name);
-if (!/^\/dashboard(?:\/|$)/.test(location.pathname)) {
+if (!magazineFooterOnly && !/^\/dashboard(?:\/|$)/.test(location.pathname)) {
 const badge=document.createElement('span');badge.className='toolya-context';badge.textContent=context.name;badge.setAttribute('aria-hidden','true');buddy.host.prepend(badge);
 const idle=document.createElement('button');idle.type='button';idle.className='toolya-idle';idle.setAttribute('aria-label','Toolya · '+context.name);const idleImage=document.createElement('img');idleImage.alt='';idleImage.width=84;idleImage.height=84;idleImage.src=pixel;const idleLabel=document.createElement('span');idleLabel.textContent='Toolya · '+context.name;idle.append(idleImage,idleLabel);buddy.host.prepend(idle);attach(idleImage);idle.onclick=()=>{const keyboard=document.activeElement===idle;if(buddy.tickle()&&keyboard)buddy.host.querySelector('.tb-avatar').focus({preventScroll:true})};
 }
@@ -97,6 +99,7 @@ for(const [label,property,method] of [[homeCopy('Ruhemodus',"Quiet mode"),'quiet
 // settings entry, with preferences exclusively inside Darstellung.
 let fallbackDialog=null,fallbackTrigger=null;
 function mountPreferences(){
+ if(magazineFooterOnly)return;
  const modal=document.querySelector('#settingsModal,#settings-modal');
  let surface=modal&&(modal.firstElementChild||modal);
  if(!surface){
@@ -245,7 +248,7 @@ function mountFooterSocial(){
  return nav;
 }
 
-let scheduled=false;const observer=new MutationObserver(()=>{if(scheduled)return;scheduled=true;queueMicrotask(()=>{scheduled=false;mountPreferences();donations()})});observer.observe(document.body,{childList:true,subtree:true});donations();
+let scheduled=false;const observer=new MutationObserver(()=>{if(scheduled)return;scheduled=true;queueMicrotask(()=>{scheduled=false;mountPreferences();donations()})});if(!magazineFooterOnly){observer.observe(document.body,{childList:true,subtree:true});donations();}
 document.addEventListener('invalid',e=>{if(e.target.validationMessage)notify('form-error',e.target.validationMessage)},true);
 // A small public, data-free way to inspect every approved emotion and outfit.
 export function previewEmotion(emotion){if(!EMOTIONS.includes(emotion))return false;return notify('tip',homeCopy('Toolya zeigt: ','Toolya shows: ')+emotion,emotion)}
@@ -273,6 +276,11 @@ function mountFooter(){
  contact.href='mailto:info@toolya.app';
  contact.textContent=homeCopy('Kontakt','Contact');
  links.append(contact);
+ // Magazine pages retain editorial links and the existing public follow anchor.
+ if(magazineFooterOnly&&old){
+  if(old.id)footer.id=old.id;
+  for(const a of old.querySelectorAll('a[data-toolya-footer-extra]'))links.append(a);
+ }
  const consentLink=document.getElementById('toolya-consent-settings');if(consentLink)links.append(consentLink);
  const feature=document.createElement('div');feature.className='ty-footer-feature';
  feature.append(brand,mountDonation(),mountFooterSocial());
@@ -344,6 +352,7 @@ function mountToolHero(){
  document.dispatchEvent(new Event('toolya:tool-hero-ready'));
 }
 function finalizeToolSettingsAndHeader(){
+ if(magazineFooterOnly)return;
  // Some tool dialogs are inserted after the initial preference pass.
  // Normalize against the final DOM tree and keep the conversion idempotent.
  if(tool!=='home')unifyToolSettings(document.querySelector('#settingsModal,#settings-modal')||fallbackDialog);
