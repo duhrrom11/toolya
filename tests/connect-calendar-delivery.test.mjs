@@ -105,3 +105,18 @@ test('only explicit throttling is retried; ambiguous provider failure is termina
  db.advance(121000);await dispatch(request());assert.equal(calls,2);
  assert.equal(db.tables.dashboard_push_queue[0].state,'dead');
 });
+
+test('staging origin is exact, production is not implicitly allowed, malformed settings fail closed',async()=>{
+ const staging='https://calendar-preview.example.invalid';
+ const req=(origin,method='POST')=>new Request('https://fixture.invalid',{method,headers:{...(origin===null?{}:{Origin:origin}),Authorization:'Bearer '+a},...(method==='POST'?{body:JSON.stringify({action:'rotate'})}:{})});
+ const db=fakeDb(),handler=createCalendarHandler({db,env:k=>k==='DASHBOARD_ALLOWED_ORIGIN'?staging:undefined});
+ const allowed=await handler(req(staging,'OPTIONS'));
+ assert.equal(allowed.status,204);assert.equal(allowed.headers.get('Access-Control-Allow-Origin'),staging);
+ for(const origin of ['https://toolya.app',staging+'.evil.invalid','null',null])assert.equal((await handler(req(origin))).status,403);
+ assert.equal((await handler(req(staging))).status,200);
+ for(const invalid of ['*','http://preview.example.invalid','https://preview.example.invalid/path','https://preview.example.invalid/','https://user@preview.example.invalid','']){
+  const broken=createCalendarHandler({db,env:()=>invalid});
+  const response=await broken(req(null,'OPTIONS'));assert.equal(response.status,403);assert.equal(response.headers.get('Access-Control-Allow-Origin'),null);
+  assert.equal((await broken(req(staging))).status,403);
+ }
+});
