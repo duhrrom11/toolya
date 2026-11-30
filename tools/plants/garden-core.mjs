@@ -102,3 +102,30 @@ export function individualCare({scientific,soil='unknown',phase='unknown',recent
  else if(traits&&phase==='seedling'&&nutrients==='low')feed='seedling';
  return {known:!!traits,water,feed,warnings};
 }
+
+// Planning defaults are deliberately approximate. Use soil moisture and the
+// fertilizer label to decide whether to carry out each scheduled task.
+// General guidance: https://www.rhs.org.uk/plants/types/houseplants/growing-guide
+export function calculateCarePlan({species, light, setting, potSize, size}) {
+ const key = String(species ?? '').trim().toLowerCase();
+ const profile = profiles.find(p => [p.de, p.en, p.scientific].some(name => name.toLowerCase() === key));
+ const diameter = Number(potSize);
+ if (!profile || diameter < 5 || diameter > 100 || !Number.isFinite(diameter)) return null;
+
+ const [moisture, appetite] = careTraits.get(profile.scientific) ??
+  (profile.spacing ? ['even', 'moderate'] : ['surface', 'low']);
+ const baseDays = {even: 3, surface: 6, almostDry: 8, dry: 18}[moisture];
+ const lightFactor = {sun: .75, half: 1, shade: 1.35}[light] ?? 1;
+ const settingFactor = setting === 'outdoors' ? .8 : 1;
+ const sizeFactor = {small: .8, medium: 1, large: 1.2}[size] ?? 1;
+ const potFactor = Math.min(2, Math.max(.65, Math.sqrt(diameter / 15)));
+ const interval = Math.max(1, Math.round(baseDays * lightFactor * settingFactor * potFactor / sizeFactor));
+ const waterMl = Math.max(25, Math.round(300 * (diameter / 15) ** 2 * sizeFactor *
+  ({even: 1.1, surface: .9, almostDry: .85, dry: .65}[moisture]) / 25) * 25);
+ return {
+  interval, waterMl, moisture, preferredLight: profile.light,
+  feedDays: {high: 14, moderate: 28, low: 42}[appetite],
+  fertilizer: profile.family === 'Solanaceae' && appetite === 'high' ? 'tomato' :
+   moisture === 'dry' ? 'succulent' : profile.spacing ? 'vegetable' : 'houseplant'
+ };
+}

@@ -131,7 +131,7 @@ test('calculated baking and plant-care feedback has explicit DE/EN branches',asy
  const {readFile}=await import('node:fs/promises');
  for(const [tool,phrases] of [
   ['baking',['Batter is much deeper','Batter is quite shallow','Ideal baking conditions','Use stevia concentrate','per slice at the edge']],
-  ['plants',['Suggested watering amount','Enter valid, non-negative amounts','Total harvest:','% full']]
+  ['plants',['Water about every','Enter valid, non-negative amounts','Total harvest:','% full']]
  ]){
   const html=await readFile(new URL('../../tools/'+tool+'/index.html',import.meta.url),'utf8');
   for(const phrase of phrases)assert.ok(html.includes(phrase),tool+': '+phrase);
@@ -1521,17 +1521,19 @@ test('plant water amount refreshes in selected language without mutating the pot
  const a=html.indexOf('function calculateWaterAmount() {');
  const b=html.indexOf('function getMlForPot(',a);
  assert.ok(a>0&&b>a);
- const snippet=html.slice(a,b);
- const attrs={'plantPotSize':{value:'18'},'waterMlHint':{innerText:''}};
- const ctx={document:{getElementById:id=>attrs[id]},window:{__toolyaUILocale:'en'}};
- createContext(ctx);runInContext(snippet,ctx);
- runInContext('calculateWaterAmount()',ctx);
- assert.equal(attrs.waterMlHint.innerText,'💧 Suggested watering amount: approx. 600 ml per watering');
- assert.equal(attrs.plantPotSize.value,'18');
+ const {calculateCarePlan}=await import('../../tools/plants/garden-core.mjs');
+ const attrs={waterMlHint:{textContent:''}};
+ const input={species:'Monstera',potSize:'18',light:'half',setting:'indoors',size:'medium'};
+ const ctx={document:{getElementById:id=>attrs[id]},window:{__toolyaUILocale:'en'},
+  careModule:Promise.resolve({calculateCarePlan}),careForm:()=>input};
+ createContext(ctx);runInContext(html.slice(html.indexOf('        const careText'),html.indexOf('        const careForm'))+
+  html.slice(html.indexOf('        function waterAmountLabel'),html.indexOf("        for (const id of ['plantSpecies'")),ctx);
+ await runInContext('calculateWaterAmount()',ctx);
+ assert.match(attrs.waterMlHint.textContent,/Water about every 9 days.*0\.375 L/);
  ctx.window.__toolyaUILocale='de';
- runInContext('calculateWaterAmount()',ctx);
- assert.equal(attrs.waterMlHint.innerText,'💧 Empfohlene Gießmenge: ca. 600 ml pro Vorgang');
- assert.equal(attrs.plantPotSize.value,'18');
+ await runInContext('calculateWaterAmount()',ctx);
+ assert.match(attrs.waterMlHint.textContent,/Etwa alle 9 Tage gießen.*0,375 L/);
+ assert.equal(input.potSize,'18');
  assert.match(html,/document\.addEventListener\('toolya:locale-change',[\s\S]*?calculateWaterAmount\(\)/,'locale listener refreshes the visible estimate');
 });
 
@@ -1780,7 +1782,7 @@ test('Sprint A companion planting advice recognizes English names and restores G
  const dataStart=html.indexOf('const mischkulturDb = {');
  const dataEnd=html.indexOf("document.addEventListener('DOMContentLoaded'",dataStart);
  const functionStart=html.indexOf('function checkCompanionPlanting(speciesName) {');
- const functionEnd=html.indexOf('function calculateWaterAmount() {',functionStart);
+ const functionEnd=html.indexOf('const careModule =',functionStart);
  assert.ok(dataStart>0&&dataEnd>dataStart&&functionStart>0&&functionEnd>functionStart);
  const classNames=new Set(['hidden']);
  const hint={innerHTML:'',classList:{add:name=>classNames.add(name),remove:name=>classNames.delete(name)}};

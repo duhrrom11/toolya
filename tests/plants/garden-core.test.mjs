@@ -43,3 +43,16 @@ test('feeding is conservative and adverse conditions take precedence',()=>{
  assert.equal(individualCare({...base,outdoor:true,temperature:-2,soil:'dry'}).water,'frostCheck');
  assert.ok(individualCare({...base,outdoor:true,rain:8}).warnings.includes('rain'));
 });
+
+test('automatic care plans distinguish species, growing conditions and unknown profiles', async () => {
+ const {calculateCarePlan} = await import('../../tools/plants/garden-core.mjs');
+ const inputs = {species:'Monstera', light:'half', setting:'indoors', potSize:15, size:'medium'};
+ const baseline = calculateCarePlan(inputs);
+ assert.ok(baseline.interval > 0 && baseline.waterMl > 0);
+ assert.equal(calculateCarePlan({...inputs, species:'Monstera deliciosa'}).interval,baseline.interval);
+ assert.ok(calculateCarePlan({...inputs, species:'Bogenhanf'}).interval > baseline.interval);
+ assert.ok(calculateCarePlan({...inputs, light:'sun', setting:'outdoors'}).interval < baseline.interval);
+ assert.ok(calculateCarePlan({...inputs, potSize:30, size:'large'}).waterMl > baseline.waterMl);
+ assert.equal(calculateCarePlan({...inputs, species:'Unknown plant'}),null);
+ assert.equal(calculateCarePlan({...inputs, potSize:''}),null);
+});
