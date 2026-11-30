@@ -65,6 +65,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: psql -v ON_ERROR_STOP=1 -f tests/dashboard-calendar-delivery-security.sql
+      - run: python3 tests/dashboard-push-queue-parallel.py
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
