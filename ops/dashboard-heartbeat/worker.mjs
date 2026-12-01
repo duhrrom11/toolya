@@ -1,0 +1,41 @@
+// Cloudflare Durable Object: one instance per monitored service.
+const threshold=300000;
+export function transition(state,now,ping=false){
+ const s=structuredClone(state||{last:now,down:false,sequence:0,pending:[]});
+ if(ping)s.last=now;
+ const down=now-s.last>=threshold;
+ if(down!==s.down){s.down=down;s.sequence++;s.pending.push({id:'dashboard-'+s.sequence,kind:down?'missing':'recovered'});}
+ return s;
+}
+async function authorized(request,secret){
+ if(!secret||secret.length<32)return false;
+ const enc=new TextEncoder();
+ const [a,b]=await Promise.all([request.headers.get('Authorization')||'','Bearer '+secret].map(x=>crypto.subtle.digest('SHA-256',enc.encode(x))));
+ let diff=0;for(let i=0;i<32;i++)diff|=new Uint8Array(a)[i]^new Uint8Array(b)[i];return diff===0;
+}
+export default {async fetch(request,env){
+ if(request.method!=='POST'||new URL(request.url).pathname!=='/heartbeat')return new Response(null,{status:404});
+ if(!await authorized(request,env.HEARTBEAT_SECRET))return new Response(null,{status:403});
+ let body;try{body=await request.json();}catch{return new Response(null,{status:400});}
+ if(body?.service!=='dashboard-push-dispatch')return new Response(null,{status:400});
+ return env.MONITOR.get(env.MONITOR.idFromName('dashboard')).fetch('https://internal/ping',{method:'POST'});
+},async scheduled(event,env){await env.MONITOR.get(env.MONITOR.idFromName('dashboard')).fetch('https://internal/tick',{method:'POST'});}};
+export class Monitor {
+ constructor(ctx,env){this.ctx=ctx;this.env=env;}
+ async fetch(request){
+  const ping=new URL(request.url).pathname==='/ping';
+  await this.ctx.storage.transaction(async tx=>{await tx.put('state',transition(await tx.get('state'),Date.now(),ping));});
+  return new Response(null,{status:204});
+ }
+ async alarm(){await this.flush();}
+ async flush(){
+  const s=await this.ctx.storage.get('state');if(!s?.pending.length)return;
+  const event=s.pending[0],secret=this.env.ALERT_SECRET,target=this.env.ALERT_URL;
+  if(!secret||secret.length<32||!target)return;
+  try{
+   const url=new URL(target);if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||url.port)return;
+   const response=await fetch(url.href,{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+secret,'Content-Type':'application/json','Idempotency-Key':event.id},body:JSON.stringify({service:'dashboard-push-dispatch',kind:event.kind}),signal:AbortSignal.timeout(3000)});
+   if(response.ok)await this.ctx.storage.transaction(async tx=>{const current=await tx.get('state');if(current.pending[0]?.id===event.id){current.pending.shift();await tx.put('state',current);}});
+  }catch{}
+ }
+}
