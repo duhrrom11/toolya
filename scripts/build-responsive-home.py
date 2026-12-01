@@ -23,7 +23,7 @@ def psnr(a, b):
     return min(scores)
 
 for name, source, widths in [
-    ('hero', 'assets/toolya/home/hero-adventure-20261130.webp', [480, 720, 957]),
+    ('hero', 'assets/toolya/home/hero-adventure-20261130.webp', [360, 480, 720, 957]),
     ('inside', 'assets/toolya/inside/romi-toolya-toolina.webp', [320, 480, 640, 960]),
 ]:
     raw = (root / source).read_bytes()
@@ -36,9 +36,10 @@ for name, source, widths in [
         candidates = []
         # WebP's lossy chroma subsampling can cap PSNR even at high quality.
         # Try lossless as well, but never promote a derivative that is larger.
-        for mode, quality in [('lossy', q) for q in (78, 82, 86, 90, 94, 97, 100)] + [('lossless', 100)]:
+        def evaluate(image, mode, quality, lossless):
             buf = io.BytesIO()
-            resized.save(buf, 'WEBP', quality=quality, method=6, exact=True, lossless=(mode == 'lossless'))
+            image.save(buf, 'WEBP', quality=100 if lossless else quality,
+                       method=6, exact=True, lossless=lossless)
             data = buf.getvalue()
             with Image.open(io.BytesIO(data)) as opened:
                 check = opened.convert('RGBA')
@@ -48,6 +49,25 @@ for name, source, widths in [
             print('RESPONSIVE_TRIAL', name, width, mode, quality, len(data), round(score, 4), alpha_exact)
             if score >= 35 and alpha_exact and len(data) < len(raw):
                 candidates.append((len(data), data, score, mode, quality))
+
+        for mode, quality in [('lossy', q) for q in (78, 82, 86, 90, 94, 97, 100)] + [('lossless', 100)]:
+            evaluate(resized, mode, quality, mode == 'lossless')
+        # Avoid chroma subsampling by reducing only RGB precision before lossless
+        # encoding. Measure against the unchanged resized reference, not the
+        # quantized intermediate; alpha is copied exactly.
+        if not candidates:
+            rgb = resized.convert('RGB')
+            alpha = resized.getchannel('A')
+            for step in (4, 6, 8, 10, 12, 14):
+                lut = [min(255, ((i + step // 2) // step) * step) for i in range(256)]
+                variant = rgb.point(lut * 3).convert('RGBA')
+                variant.putalpha(alpha)
+                evaluate(variant, 'rgb-rounding-lossless', step, True)
+            for colors in (256, 192, 128, 96, 64):
+                variant = rgb.quantize(colors=colors, method=Image.Quantize.MEDIANCUT,
+                                       dither=Image.Dither.NONE).convert('RGBA')
+                variant.putalpha(alpha)
+                evaluate(variant, 'palette-lossless', colors, True)
         if not candidates:
             print('RESPONSIVE_SKIP', name, width, 'no smaller candidate passed the quality and alpha gates')
             continue
