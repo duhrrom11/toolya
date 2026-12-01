@@ -82,11 +82,11 @@ delete from public.dashboard_push_subscriptions where id='33333333-3333-4333-833
 do $$begin if exists(select from public.dashboard_push_deliveries) then raise exception 'delivery rows not removed';end if;end$$;
 -- Atomic monitoring, cooldown, and role boundaries, inside the isolated transaction.
 reset role;
-do $begin
+do $monitor_test$begin
  if has_function_privilege('anon','public.dashboard_push_monitor_record(integer,integer,integer,integer,integer,integer,integer,boolean)','EXECUTE') or has_function_privilege('authenticated','public.dashboard_push_monitor_enqueue(text)','EXECUTE') then raise exception 'monitor RPC exposed';end if;
-end$;
+end$monitor_test$;
 set local role service_role;
-do $declare event uuid; n bigint; begin
+do $monitor_test$declare event uuid; n bigint; begin
  perform public.dashboard_push_monitor_record(503,60000,0,1,0,0,0,false);
  select event_id into event from public.dashboard_push_monitor_alerts where kind='slow_dispatch' and pending;
  if event is null then raise exception 'atomic alarm missing';end if;
@@ -100,19 +100,19 @@ do $declare event uuid; n bigint; begin
   raise exception 'invalid observation accepted';
  exception when check_violation then null;end;
  if (select count(*) from public.dashboard_push_monitor_runs)<>n then raise exception 'failed observation persisted';end if;
-end$;
+end$monitor_test$;
 reset role;
 -- Force a queue write failure, prove observation rolls back with it.
 alter table public.dashboard_push_monitor_alerts add constraint fixture_reject_slow check(kind<>'slow_dispatch') not valid;
 delete from public.dashboard_push_monitor_alerts where kind='slow_dispatch';
 set local role service_role;
-do $declare n bigint;begin
+do $monitor_test$declare n bigint;begin
  select count(*) into n from public.dashboard_push_monitor_runs;
  begin
   perform public.dashboard_push_monitor_record(200,60000,0,0,0,0,0,true);
   raise exception 'forced enqueue error not raised';
  exception when check_violation then null;end;
  if (select count(*) from public.dashboard_push_monitor_runs)<>n then raise exception 'observation survived failed enqueue';end if;
-end$;
+end$monitor_test$;
 reset role;
 rollback;
