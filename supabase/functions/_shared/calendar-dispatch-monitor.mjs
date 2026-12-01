@@ -1,19 +1,28 @@
+import {createBrevoAlertSender} from './calendar-monitor-brevo.mjs';
 // Aggregate-only monitoring; failed notifications remain pending with capped backoff.
 const kinds=new Set(['three_failed_runs','overdue_pending','stalled_scan','slow_dispatch','missing_dispatch']);
 const count=v=>Number.isSafeInteger(v)&&v>=0?v:0;
 async function rpc(db,name,args={}){const {data,error}=await db.rpc(name,args);if(error)throw Error('monitor_rpc');return data;}
 export async function flushMonitorAlerts({db,env,send=fetch,warn=()=>console.warn('dashboard_monitor_unavailable')}){
- const target=env('DASHBOARD_MONITOR_WEBHOOK_URL'),secret=env('DASHBOARD_MONITOR_WEBHOOK_SECRET');
- if(!target||!secret||secret.length<32)return;
- const url=new URL(target);
- if(url.protocol!=='https:'||url.username||url.password||url.hash||url.search||url.port)throw Error('monitor_target');
+ // Explicit selection prevents accidentally sending through an existing estate credential.
+ const mode=env('DASHBOARD_MONITOR_CHANNEL')||'webhook';
+ let deliver;
+ if(mode==='brevo'){
+  deliver=createBrevoAlertSender(env,send);
+  if(!deliver){warn();return;}
+ }else if(mode==='webhook'){
+  const target=env('DASHBOARD_MONITOR_WEBHOOK_URL'),secret=env('DASHBOARD_MONITOR_WEBHOOK_SECRET');
+  if(!target||!secret||secret.length<32)return;
+  const url=new URL(target);
+  if(url.protocol!=='https:'||url.username||url.password||url.hash||url.search||url.port)throw Error('monitor_target');
+  deliver=async job=>(await send(url.href,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','Authorization':'Bearer '+secret,'Idempotency-Key':job.event_id},body:JSON.stringify({service:'dashboard-push-dispatch',kind:job.kind}),signal:AbortSignal.timeout(3000)})).ok;
+ }else{warn();return;}
  const claims=await rpc(db,'dashboard_push_monitor_claim');
  for(const job of claims||[]){
   if(!kinds.has(job.kind))continue;
   let ok=false;
   try{
-   const response=await send(url.href,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','Authorization':'Bearer '+secret,'Idempotency-Key':job.event_id},body:JSON.stringify({service:'dashboard-push-dispatch',kind:job.kind}),signal:AbortSignal.timeout(3000)});
-   ok=response.ok;
+   ok=await deliver(job);
   }catch{}
   try{if(!await rpc(db,'dashboard_push_monitor_finish',{p_kind:job.kind,p_token:job.lease_token,p_ok:ok}))warn();}catch{warn();}
   if(!ok)warn();
