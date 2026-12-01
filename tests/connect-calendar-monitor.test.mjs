@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createDispatchMonitor,createMonitorWatchdog,flushMonitorAlerts} from '../supabase/functions/_shared/calendar-dispatch-monitor.mjs';
 import {discoverPushBatch} from '../supabase/functions/_shared/calendar-push-discovery.mjs';
-const env=k=>k.endsWith('URL')?'https://alerts.example.invalid/hook':'x'.repeat(32);
+const env=k=>k==='DASHBOARD_MONITOR_CHANNEL'?undefined:k==='DASHBOARD_MONITOR_WEBHOOK_URL'?'https://alerts.example.invalid/hook':['DASHBOARD_MONITOR_WEBHOOK_SECRET','DASHBOARD_MONITOR_JOB_SECRET'].includes(k)?'x'.repeat(32):undefined;
 test('aggregate recording, failed delivery and stable retry key',async()=>{
  const calls=[],keys=[];let fail=true;
  const db={async rpc(name,args){calls.push([name,args]);return {data:name.endsWith('record')?['overdue_pending','overdue_pending','untrusted']:name.endsWith('claim')?[{kind:'overdue_pending',event_id:'event',lease_token:'lease'}]:true};}};
