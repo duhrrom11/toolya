@@ -41,6 +41,26 @@ async function serve(root){
     await page.locator('.ty-hero-art').screenshot({path:path.join(report,locale+'-'+width+'-'+label+'-hero.png'),animations:'disabled'});
     const first=page.locator('.ty-tool-card').first();
     await first.scrollIntoViewIfNeeded();await first.locator('img.ty-tool-art').evaluate(e=>e.decode());
+    // Capture only settled rendering, not a transient font or fractional layout update.
+    // Require consecutive stable animation frames; fail if the page never settles.
+    const settled=await first.evaluate(async card=>{
+     await document.fonts.ready;
+     const nodes=[card,...card.querySelectorAll('h3,p,a,img,span')];
+     const snapshot=()=>JSON.stringify(nodes.map(e=>{
+      const r=e.getBoundingClientRect(),s=getComputedStyle(e);
+      return [r.x,r.y,r.width,r.height,s.fontFamily,s.fontSize,s.fontWeight,s.lineHeight,s.letterSpacing,s.transform];
+     }));
+     let previous='',stable=0;
+     for(let frame=0;frame<120;frame++){
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      const current=snapshot();
+      stable=current===previous&&document.fonts.status==='loaded'?stable+1:0;
+      if(stable>=8)return {stableFrames:stable,geometry:JSON.parse(current)};
+      previous=current;
+     }
+     throw Error('Tool card rendering did not stabilize');
+    });
+    fs.writeFileSync(path.join(report,locale+'-'+width+'-'+label+'-card-render.json'),JSON.stringify(settled,null,2));
     await first.screenshot({path:path.join(report,locale+'-'+width+'-'+label+'-card.png'),animations:'disabled'});
     await page.locator('#settingsBtn').click();await page.locator('#settingsModal').waitFor({state:'visible'});await page.keyboard.press('Escape');
     assert.equal(await page.locator('#settingsModal').isHidden(),true);
