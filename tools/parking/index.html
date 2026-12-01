@@ -13,7 +13,14 @@
     <title>Parkplatz-Merker | Toolya</title>
     <meta name="description" content="Parkplatz wiederfinden und Parkzeit überwachen: Kostenloser Parkplatz-Merker mit GPS, Parkschein-Timer und Übersicht über Parkgebühren.">
     <link rel="canonical" href="https://toolya.app/tools/parking/index.html">
-    <meta name="robots" content="noindex,follow">
+    <meta name="robots" content="index,follow">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="de_DE">
+    <meta property="og:title" content="Parkplatz-Merker | Toolya">
+    <meta property="og:description" content="Parkplatz wiederfinden und Parkzeit überwachen: Kostenloser Parkplatz-Merker mit GPS, Parkschein-Timer und Übersicht über Parkgebühren.">
+    <meta property="og:url" content="https://toolya.app/tools/parking/index.html">
+    <meta property="og:image" content="https://toolya.app/assets/toolya/home/parkplatz-merker.webp">
+    <meta name="twitter:card" content="summary">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- jsPDF für den PDF-Report-Export -->
@@ -79,6 +86,7 @@
 <body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
   <section class="toolya-auth-status" aria-labelledby="toolya-auth-title">
     <p id="toolya-auth-title"><strong>Parkplatz-Merker</strong></p>
+    <p class="toolya-public-description"><span lang="de">Merke dir deinen Parkplatz und behalte Parkdauer und Gebühren im Blick. Persönliche Standortdaten bleiben im Konto. Zum Nutzen der App ist eine kostenlose Anmeldung erforderlich.</span><span lang="en">Save your parking spot and keep track of parking time and fees. Personal location data stays in your account. A free account is required to use the app.</span></p>
     <p role="status">
       <span class="toolya-auth-loading">Wir prüfen deine Anmeldung …</span>
       <span class="toolya-auth-error">Deine Anmeldung konnte gerade nicht geprüft werden. Prüfe deine Internetverbindung und versuche es erneut.</span>

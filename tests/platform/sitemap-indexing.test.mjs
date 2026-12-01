@@ -10,6 +10,8 @@ const read = path => readFileSync(new URL(path, root), 'utf8');
 const readPage = path => parseHTML(read(path)).document;
 const sitemapUrls = Array.from(read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g), match => match[1]);
 
+const publicTools = new Set(["tools/baking/index.html","tools/budget/index.html","tools/car/index.html","tools/housemates/index.html","tools/loans/index.html","tools/meters/index.html","tools/moving/index.html","tools/parking/index.html","tools/pet-health/index.html","tools/plants/index.html"]);
+
 const guideUrls = sitemapUrls.map(entry => new URL(entry))
   .filter(url => url.pathname!=='/en/' && /^\/(?:en\/)?[^/]+\/$/.test(url.pathname));
 
@@ -17,7 +19,7 @@ function hasNoindex(document) {
   return Array.from(document.querySelectorAll('meta[name]')).some(meta => {
     const name = meta.getAttribute('name').toLowerCase();
     return ['robots', 'googlebot', 'bingbot'].includes(name)
-      && /\bnoindex\b/i.test(meta.getAttribute('content') ?? '');
+      && /\b(?:noindex|none)\b/i.test(meta.getAttribute('content') ?? '');
   });
 }
 
@@ -40,14 +42,24 @@ test('sitemap contains only public canonical, indexable HTML', () => {
   }
 });
 
-test('tool, account and admin HTML stay outside the sitemap', () => {
+test('only allowlisted public tool entries may be indexed; account and admin HTML stay outside the sitemap', () => {
   const files = execFileSync('git', ['ls-files', '--', '*.html'], { cwd: root, encoding: 'utf8' })
     .trim().split('\n');
   const sitemap = new Set(sitemapUrls);
   const privateAreas = files.filter(path => /^(tools|dashboard|admin-stats-dashboard)\//.test(path));
   assert.ok(privateAreas.length > 0);
 
+  for (const path of publicTools) {
+    assert.ok(sitemap.has(origin + '/' + path), path + ' missing from sitemap');
+    const page = readPage(path);
+    assert.ok(!hasNoindex(page), path + ' unexpectedly noindex');
+    assert.ok(page.querySelector('.toolya-auth-status .toolya-public-description [lang="de"]')?.textContent.trim(), path + ' missing public description');
+    assert.ok(page.querySelector('.toolya-auth-status .toolya-public-description [lang="en"]')?.textContent.trim(), path + ' missing English description');
+    assert.ok(page.querySelector('script[src$="auth-page-gate.js"]'), path + ' lost auth gate');
+    assert.ok(!sitemap.has(origin + '/' + path.replace(/index\.html$/, '')), path + ' duplicate directory URL');
+  }
   for (const path of privateAreas) {
+    if (publicTools.has(path)) continue;
     if (path === 'tools/wishes/public.html') continue;
     const direct = origin + '/' + path;
     const directory = direct.replace(/\/index\.html$/, '/');

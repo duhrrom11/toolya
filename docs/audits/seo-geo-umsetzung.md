@@ -194,3 +194,7 @@ Der folgende historische Maßnahmenstand aus #174 wird zur Nachvollziehbarkeit e
 Die 13 Anleitungen enthalten zusätzliche konkrete Antworten, Rechenbeispiele oder Vorlagen. Für tatsächliche Indexierung, Rankings, Web Vitals und KI-Zitierungen sind Messungen nach dem Release notwendig. Externe Ansprache und Veröffentlichung von Profilen sind gesonderte Schritte.
 
 </details>
+
+## 2026-12-01 – Änderung der Indexierungsstrategie (#429)
+
+Die zehn regulären Tool-Einstiegsseiten sind als öffentliche Funktionsübersicht mit Soft-Login vorgesehen; sie erhalten index,follow, einen selbstreferenziellen Canonical, Social-Metadaten und einen Sitemap-Eintrag. Der öffentliche Beschreibungstext enthält keine Nutzerdaten und bleibt auch bei der Anmeldeprüfung sichtbar. Die tatsächliche Nutzung bleibt kontogebunden; die bestehenden Auth- und Cloud-Gates werden nicht geändert. Ratgeber bleiben eigenständige Anleitungen. Wunschlisten-Weiterleitung, Nachlass-Tresor, Konto, Admin, Alt-Routen und Entwürfe behalten ihre bisherigen Ausschlüsse bzw. Canonical-Weiterleitung. Die explizite Allowlist im Sitemap-Test ersetzt die pauschale Tool-Sperre. Google kann dennoch eine andere kanonische URL wählen; Indexierung ist nicht garantiert. Produktionsnachweis und Search-Console-Neuprüfung erst nach bestandenem CI-Gate und Deployment.
