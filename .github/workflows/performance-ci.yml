@@ -366,3 +366,7 @@ jobs:
             }
           })().catch(error => { console.error(error); process.exitCode = 1; });
           JS
+      - name: Verify ten public tool entries and private estate SEO on production (read only)
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node tests/platform/public-tool-live.cjs
