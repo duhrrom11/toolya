@@ -215,6 +215,17 @@ function apply(source,ops,reverse=false){
  }
  return lines.join('\n');
 }
+// Keep current first-paint styles separate from immutable historical snapshots.
+const earlyStyles="    <link rel=\"stylesheet\" href=\"/shared/toolya/tokens.css\">\n    <link rel=\"stylesheet\" href=\"/shared/toolya/buddy.css\">\n    <link rel=\"stylesheet\" href=\"/shared/toolya/platform.css\">\n    <link rel=\"stylesheet\" href=\"/shared/toolya/footer.css?v=footer-ticket\">\n    <link rel=\"stylesheet\" href=\"/shared/toolya/header.css?v=20261126-account-header-v2\">\n    <link rel=\"stylesheet\" href=\"/shared/toolya/settings-accordion.css?v=20261126-shared-settings\">\n";
+function removeEarlyStyles(source){
+ assert.equal(source.split(earlyStyles).length,2,'missing or duplicate early style block');
+ return source.replace(earlyStyles,'');
+}
+function addEarlyStyles(source){
+ assert.ok(!source.includes(earlyStyles),'duplicate early style block');
+ assert.equal(source.split('</head>').length,2,'ambiguous head');
+ return source.replace('</head>',earlyStyles+'</head>');
+}
 for(const [file,ops] of Object.entries(patch)){
  const p=path.join(root,file);const original=fs.readFileSync(p,'utf8');
  if(process.argv[3]==='--normalize-current'){
@@ -222,8 +233,8 @@ for(const [file,ops] of Object.entries(patch)){
   try{apply(current,ops,true);}catch{current=apply(original,transition[file]);apply(current,ops,true);}
   fs.writeFileSync(p,current);
  }else if(process.argv[3]==='--reverse') {
-  fs.writeFileSync(p,apply(apply(original,[softLoginPatch[file]],true),ops,true));
+  fs.writeFileSync(p,apply(apply(removeEarlyStyles(original),[softLoginPatch[file]],true),ops,true));
  }else {
-  fs.writeFileSync(p,apply(apply(original,ops),[softLoginPatch[file]]));
+  fs.writeFileSync(p,addEarlyStyles(apply(apply(original,ops),[softLoginPatch[file]])));
  }
 }
