@@ -50,6 +50,28 @@ test('Toolya retains offline navigation fallback and restricts static caching to
     assert.equal(digest,atlas.sha256);
     assert.ok(atlas.output.endsWith('.'+digest+'.webp'));
     expected['/'+atlas.output]=digest;
+    const responsivePath='assets/toolya/optimized/home-responsive.json';
+    if(existsSync(join(root,responsivePath))){
+      const rows=JSON.parse(read(responsivePath));
+      assert.ok(rows.some(r=>r.name==='hero'&&r.width<r.sourceWidth));
+      assert.ok(rows.some(r=>r.name==='inside'&&r.width<r.sourceWidth));
+      for(const r of rows){
+        assert.match(r.path,/^assets\/toolya\/optimized\/home-(hero|inside)-[1-9][0-9]*\.[a-f0-9]{64}\.webp$/);
+        assert.equal(r.path,'assets/toolya/optimized/home-'+r.name+'-'+r.width+'.'+r.sha256+'.webp');
+        assert.equal(r.source,r.name==='hero'?'assets/toolya/home/hero-adventure-20261130.webp':'assets/toolya/inside/romi-toolya-toolina.webp');
+        const data=readFileSync(join(root,r.path)),original=readFileSync(join(root,r.source));
+        assert.equal(createHash('sha256').update(data).digest('hex'),r.sha256);
+        assert.equal(createHash('sha256').update(original).digest('hex'),r.sourceSHA256);
+        assert.equal(data.length,r.bytes);
+        assert.ok(r.psnr>=35&&r.alphaExact===true&&r.bytes<=r.sourceBytes);
+        if(r.mode==='original-copy')assert.equal(r.sha256,r.sourceSHA256);
+        else assert.ok(r.width<r.sourceWidth&&r.bytes<r.sourceBytes);
+        assert.ok(!Object.hasOwn(expected,'/'+r.path));
+        expected['/'+r.path]=r.sha256;
+      }
+      const version=createHash('sha256').update(JSON.stringify(expected)).digest('hex').slice(0,16);
+      assert.ok(staticCache.includes("const PERF_CACHE = 'toolya-public-perf-"+version+"';"));
+    }
     const actual=JSON.parse(staticCache.match(/const PERF_ASSETS = (\{[^\n]+\});/)[1]);
     assert.deepEqual(actual,expected);
     assert.equal((staticCache.match(/cache\.put\(/g)||[]).length,1);

@@ -81,6 +81,18 @@ jobs:
           if test -f assets/perf/manifest.json; then
             node scripts/replay-magazine-home.cjs "$RUNNER_TEMP/perf-candidate"
             node scripts/replay-home-adventure.cjs "$RUNNER_TEMP/perf-candidate"
+            if test -f assets/toolya/optimized/home-responsive.json; then
+              mkdir -p "$RUNNER_TEMP/perf-candidate/assets/toolya/home" "$RUNNER_TEMP/perf-candidate/assets/toolya/inside"
+              cp assets/toolya/home/hero-adventure-20261130.webp "$RUNNER_TEMP/perf-candidate/assets/toolya/home/"
+              cp assets/toolya/inside/romi-toolya-toolina.webp "$RUNNER_TEMP/perf-candidate/assets/toolya/inside/"
+              "$RUNNER_TEMP/perf-python/bin/python" scripts/build-responsive-home.py "$RUNNER_TEMP/perf-candidate" > "$RUNNER_TEMP/perf-report/responsive.log"
+              node scripts/replay-responsive-home.cjs "$RUNNER_TEMP/perf-candidate" "$RUNNER_TEMP/perf-report/responsive.log"
+              cmp assets/toolya/optimized/home-responsive.json "$RUNNER_TEMP/perf-candidate/assets/toolya/optimized/home-responsive.json"
+              for file in assets/toolya/optimized/home-*.webp; do
+                cmp "$file" "$RUNNER_TEMP/perf-candidate/$file"
+              done
+              echo "RESPONSIVE_PROMOTED_BYTES_IDENTICAL"
+            fi
             cmp index.html "$RUNNER_TEMP/perf-candidate/index.html"
             cmp en/index.html "$RUNNER_TEMP/perf-candidate/en/index.html"
             mkdir -p "$RUNNER_TEMP/perf-candidate/assets/toolya/optimized"
@@ -90,6 +102,9 @@ jobs:
             diff -r assets/perf "$RUNNER_TEMP/perf-candidate/assets/perf"
             echo "PROMOTED_FILES_BYTE_IDENTICAL"
             # Compare the original historical performance candidate without the new editorial sections.
+            if test -f assets/toolya/optimized/home-responsive.json; then
+              node scripts/replay-responsive-home.cjs "$RUNNER_TEMP/perf-candidate" --reverse
+            fi
             node scripts/replay-home-adventure.cjs "$RUNNER_TEMP/perf-candidate" --reverse
             node scripts/replay-magazine-home.cjs "$RUNNER_TEMP/perf-candidate" --reverse
             # Keep the historical candidate for the original visual quality gate.
