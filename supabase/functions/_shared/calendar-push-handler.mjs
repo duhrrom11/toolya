@@ -20,7 +20,7 @@ export function createPushHandler({db,env,webpush}){
   webpush.setVapidDetails(subject,pub,priv);
   const now=new Date();
   await rpc(db,'dashboard_push_cleanup');
-  let discovery={queued:0,failed:0};
+  let discovery={queued:0,failed:0,scan_advanced:false};
   try{discovery=await discoverPushBatch(db,(sub,date)=>connected(db,sub,date),now,10);}catch{discovery.failed++;}
   const jobs=await rpc(db,'dashboard_push_claim',{p_limit:12});
   let sent=0,failed=discovery.failed,retry=0;
@@ -57,7 +57,7 @@ export function createPushHandler({db,env,webpush}){
    }
   }
   for(let i=0;i<(jobs||[]).length;i+=3)await Promise.all(jobs.slice(i,i+3).map(process));
-  return reply(failed?503:200,{sent,failed,retry,queued:discovery.queued,claimed:(jobs||[]).length});
+  return reply(failed?503:200,{sent,failed,retry,queued:discovery.queued,claimed:(jobs||[]).length,scan_advanced:discovery.scan_advanced===true});
  }catch{return reply(503,{error:'unavailable'});}
  };
 }

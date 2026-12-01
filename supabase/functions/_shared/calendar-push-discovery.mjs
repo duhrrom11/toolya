@@ -19,7 +19,7 @@ export async function discoverPushBatch(db,readConnected,now,limit=20){
   last=sub.id;
  }
  const next=(subs||[]).length<limit?null:last;
- const {error:advance}=await db.rpc('dashboard_push_advance_cursor',{p_expected:cursor,p_next:next});
+ const {data:advanced,error:advance}=await db.rpc('dashboard_push_advance_cursor',{p_expected:cursor,p_next:next});
  if(advance)throw advance;
- return {queued,failed};
+ return {queued,failed,scan_advanced:advanced===true};
 }
