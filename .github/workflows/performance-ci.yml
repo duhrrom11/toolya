@@ -142,13 +142,21 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/perf-current-base" "$RUNNER_TEMP/perf-current-report"
           git archive "$BASE_SHA" | tar -x -C "$RUNNER_TEMP/perf-current-base"
-          # Compare performance with the same approved editorial layout on both sides.
-          # Current base already contains the editorial layout or its approved replacement.
-          # Apply the approved layout to the baseline before comparing optimization fidelity.
-          # The live candidate itself must pass independent navigation, auth and guide layout tests.
-          node scripts/replay-home-adventure.cjs "$RUNNER_TEMP/perf-current-base" --normalize-current
-          mkdir -p "$RUNNER_TEMP/perf-current-base/assets/toolya/home"
-          cp assets/toolya/home/hero-adventure-20261130.webp "$RUNNER_TEMP/perf-current-base/assets/toolya/home/"
+          # The original release PR needed an editorially matched baseline.
+          # Once responsive images are already released, compare the actual
+          # immutable PR base instead. Replaying the historical migration on
+          # a migrated snapshot fails (and would not be a valid comparison).
+          if test -f "$RUNNER_TEMP/perf-current-base/assets/toolya/optimized/home-responsive.json"; then
+            for file in index.html en/index.html sw.js assets/toolya/optimized/home-responsive.json; do
+              git show "$BASE_SHA:$file" | cmp - "$RUNNER_TEMP/perf-current-base/$file"
+            done
+            echo "CURRENT_BASE_ALREADY_RESPONSIVE $BASE_SHA (unmodified archive)"
+          else
+            node scripts/replay-home-adventure.cjs "$RUNNER_TEMP/perf-current-base" --normalize-current
+            mkdir -p "$RUNNER_TEMP/perf-current-base/assets/toolya/home"
+            cp assets/toolya/home/hero-adventure-20261130.webp "$RUNNER_TEMP/perf-current-base/assets/toolya/home/"
+            echo "CURRENT_BASE_HISTORICAL_NORMALIZED $BASE_SHA"
+          fi
           rm -rf "$RUNNER_TEMP/perf-candidate"
           mkdir -p "$RUNNER_TEMP/perf-candidate"
           git archive HEAD | tar -x -C "$RUNNER_TEMP/perf-candidate"

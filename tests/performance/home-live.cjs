@@ -85,11 +85,27 @@ async function verify([url,file]){
        if(navigator.serviceWorker.controller){clearTimeout(timer);resolve();}
       });
      });
-     await p.waitForTimeout(500);
+     const controller=await p.evaluate(()=>navigator.serviceWorker.controller?.scriptURL);
+     assert.equal(controller,origin+'/sw.js','production service worker must control page');
+     const chosen=await p.evaluate(()=>[...document.querySelectorAll('.ty-hero-art,.ty-inside-feature-photo')].map(e=>new URL(e.currentSrc).pathname));
+     const atlas=Object.keys(allow).find(x=>x.includes('/outfits-q85.'));
+     assert.ok(atlas,'atlas in exact public allowlist');
+     const required=[...chosen,atlas];
+     // The first page may finish its image downloads before SW control starts.
+     // The SW lazily opens the public cache on the first eligible fetch.
+     // Never create/fill the cache ourselves or require it before that fetch.
+     if(phase!=='cold'){
+      await p.waitForFunction(async ({version,required})=>{
+       if(!await caches.has(version))return false;
+       const cache=await caches.open(version);
+       return (await Promise.all(required.map(url=>cache.match(new URL(url,location.origin).href)))).every(Boolean);
+      },{version,required},{timeout:15000});
+     }
      const data=await p.evaluate(async ({version,allow})=>{
       const chosen=[...document.querySelectorAll('.ty-hero-art,.ty-inside-feature-photo')].map(e=>new URL(e.currentSrc).pathname);
-      const cacheNames=await caches.keys(),cache=await caches.open(version),entries=[];
-      for(const request of await cache.keys()){
+      const cacheNames=await caches.keys(),entries=[];
+      const cache=cacheNames.includes(version)?await caches.open(version):null;
+      for(const request of cache?await cache.keys():[]){
        const url=new URL(request.url),hit=await cache.match(request);
        if(url.origin!==location.origin||url.search||!Object.hasOwn(allow,url.pathname))throw Error('unexpected public cache entry '+url.pathname);
        const digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await hit.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -98,11 +114,14 @@ async function verify([url,file]){
       }
       return {chosen,cacheNames,entries,transferBytes:performance.getEntriesByType('resource').reduce((n,e)=>n+e.transferSize,0),resources:performance.getEntriesByType('resource').length};
      },{version,allow});
-     assert.ok(data.cacheNames.includes(version));
-     if(phase!=='cold')for(const image of data.chosen)assert.ok(data.entries.includes(image),'selected image missing in cache '+image);
-     if(phase==='warm')for(const image of data.chosen)assert.ok(swResponses.includes(image),'warm image not served via SW '+image);
-     const result={locale,phase,swResponses:[...new Set(swResponses)],...data};
-     warm.push(result);console.log('LIVE_HOME_CACHE',JSON.stringify(result));await p.close();
+     const result={locale,phase,controller,required,swResponses:[...new Set(swResponses)],...data};
+     console.log('LIVE_HOME_CACHE',JSON.stringify(result));
+     if(phase!=='cold'){
+      assert.ok(data.cacheNames.includes(version),'controlled navigation must create public asset cache');
+      for(const image of required)assert.ok(data.entries.includes(image),'selected image missing in cache '+image);
+     }
+     if(phase==='warm')for(const image of required)assert.ok(swResponses.includes(image),'warm image not served via SW '+image);
+     warm.push(result);await p.close();
     }
    }finally{await context.close();}
   }
