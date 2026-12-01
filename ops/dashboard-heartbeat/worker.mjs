@@ -2,9 +2,9 @@
 const threshold=300000;
 export function transition(state,now,ping=false){
  const s=structuredClone(state||{last:now,down:false,sequence:0,pending:[]});
+ const down=!ping&&now-s.last>=threshold;
  if(ping)s.last=now;
- const down=now-s.last>=threshold;
- if(down!==s.down){s.down=down;s.sequence++;s.pending.push({id:'dashboard-'+s.sequence,kind:down?'missing':'recovered'});}
+ if(down!==s.down){s.down=down;s.sequence++;s.pending.push({id:'dashboard-'+s.last+'-'+s.sequence,kind:down?'missing':'recovered'});}
  return s;
 }
 async function authorized(request,secret){
@@ -25,7 +25,8 @@ export class Monitor {
  async fetch(request){
   const ping=new URL(request.url).pathname==='/ping';
   await this.ctx.storage.transaction(async tx=>{await tx.put('state',transition(await tx.get('state'),Date.now(),ping));});
-  await this.ctx.storage.setAlarm(Date.now()+1000);
+  const state=await this.ctx.storage.get('state');
+  if(state.pending.length&&await this.ctx.storage.getAlarm()===null)await this.ctx.storage.setAlarm(Date.now()+1000);
   return new Response(null,{status:204});
  }
  async alarm(){await this.flush();const s=await this.ctx.storage.get('state');if(s?.pending.length)await this.ctx.storage.setAlarm(Date.now()+60000);}
