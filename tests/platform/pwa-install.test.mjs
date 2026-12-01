@@ -44,6 +44,12 @@ test('Toolya retains offline navigation fallback and restricts static caching to
       assert.equal(createHash('sha256').update(readFileSync(join(root,p))).digest('hex'),match[1],p);
       return ['/'+p,match[1]];
     }));
+    const atlas=JSON.parse(read('assets/toolya/optimized/outfits-q85.json'));
+    assert.match(atlas.output,/^assets\/toolya\/optimized\/outfits-q85\.[a-f0-9]{64}\.webp$/);
+    const digest=createHash('sha256').update(readFileSync(join(root,atlas.output))).digest('hex');
+    assert.equal(digest,atlas.sha256);
+    assert.ok(atlas.output.endsWith('.'+digest+'.webp'));
+    expected['/'+atlas.output]=digest;
     const actual=JSON.parse(staticCache.match(/const PERF_ASSETS = (\{[^\n]+\});/)[1]);
     assert.deepEqual(actual,expected);
     assert.equal((staticCache.match(/cache\.put\(/g)||[]).length,1);
