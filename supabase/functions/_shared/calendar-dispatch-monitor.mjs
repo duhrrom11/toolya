@@ -28,6 +28,16 @@ export async function flushMonitorAlerts({db,env,send=fetch,warn=()=>console.war
   if(!ok)warn();
  }
 }
+// Optional independent dead-man heartbeat; no account or delivery data leaves the worker.
+export async function sendDispatchHeartbeat({env,send=fetch}){
+ const target=env('DASHBOARD_HEARTBEAT_URL'),secret=env('DASHBOARD_HEARTBEAT_SECRET');
+ if(!target&&!secret)return;
+ if(!target||!secret||secret.length<32)throw Error('heartbeat_config');
+ const url=new URL(target);
+ if(url.protocol!=='https:'||url.username||url.password||url.hash||url.search||url.port)throw Error('heartbeat_target');
+ const response=await send(url.href,{method:'POST',redirect:'error',headers:{'Authorization':'Bearer '+secret,'Content-Type':'application/json'},body:JSON.stringify({service:'dashboard-push-dispatch'}),signal:AbortSignal.timeout(3000)});
+ if(!response.ok)throw Error('heartbeat_delivery');
+}
 export function createDispatchMonitor({db,env,send=fetch,clock=()=>performance.now(),warn=()=>console.warn('dashboard_monitor_unavailable')}){
  return async function monitor(req,dispatch){
   const start=clock(),result=await dispatch(req);
@@ -35,6 +45,8 @@ export function createDispatchMonitor({db,env,send=fetch,clock=()=>performance.n
   try{
    const body=await result.clone().json();
    await rpc(db,'dashboard_push_monitor_record',{p_status:result.status,p_ms:Math.max(0,Math.round(clock()-start)),p_sent:count(body.sent),p_failed:count(body.failed),p_retry:count(body.retry),p_queued:count(body.queued),p_claimed:count(body.claimed),p_scan_advanced:body.scan_advanced===true});
+   // Only a successful, durably recorded dispatch qualifies as a heartbeat.
+   if(result.status===200){try{await sendDispatchHeartbeat({env,send});}catch{warn();}}
    // The database records and enqueues atomically.
    await flushMonitorAlerts({db,env,send,warn});
   }catch{warn();}
