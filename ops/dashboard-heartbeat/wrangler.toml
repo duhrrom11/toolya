@@ -1,0 +1,11 @@
+name = "toolya-dashboard-heartbeat-acceptance"
+main = "worker.mjs"
+compatibility_date = "2026-01-01"
+[triggers]
+crons = ["* * * * *"]
+[[durable_objects.bindings]]
+name = "MONITOR"
+class_name = "Monitor"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Monitor"]

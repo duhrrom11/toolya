@@ -1,6 +1,14 @@
 /* Source-exact presentation copy only for the encrypted-estate views.
    Key material, documents, ciphertext and form data are never translated. */
 export const ESTATE_COPY=Object.freeze({
+"Optional: Nur das nächste Überprüfungsdatum auf diesem Gerät für den Dashboard-Kalender freigeben. Änderungen am Termin bitte erneut freigeben. Das Datum wird außerhalb des verschlüsselten Tresors gespeichert.": "Optional: Share only the next review date on this device with the dashboard calendar. Share the date again after changes. The date is stored outside the encrypted vault.",
+"Überprüfungstermin freigeben": "Share review date",
+"Kalenderfreigabe widerrufen": "Revoke calendar sharing",
+"Termin freigeben?": "Share review date?",
+"Nur das Datum wird außerhalb des verschlüsselten Tresors in diesem Browser gespeichert und im angemeldeten Dashboard angezeigt.": "Only the date is stored outside the encrypted vault in this browser and shown in your signed-in dashboard.",
+"Bitte bestätige zuerst eine Überprüfung.": "Confirm a review first.",
+"Überprüfungstermin auf diesem Gerät freigegeben.": "Review date shared on this device.",
+"Kalenderfreigabe auf diesem Gerät widerrufen.": "Calendar sharing revoked on this device.",
  "Die E-Mail-Erinnerung braucht noch den eingerichteten E-Mail-Versand.": "Email reminders require email delivery to be configured first.",
  "Unterlage ansehen": "View document",
  "Anhang herunterladen": "Download attachment",

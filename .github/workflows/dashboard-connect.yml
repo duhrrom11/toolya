@@ -37,9 +37,98 @@ jobs:
           node --check shared/toolya/connect-watering.mjs
           node --check shared/toolya/connect-wg-lists.mjs
           node --check shared/toolya/connect-source-registry.mjs
-          node --test tests/connect-gift-tasks.test.mjs tests/connect-due-sources.test.mjs tests/connect-shopping.test.mjs tests/connect-watering.test.mjs tests/cloud-plants.test.mjs tests/dashboard-cloud.test.mjs
+          node --test tests/connect-calendar-brevo.test.mjs tests/connect-calendar-privacy-notice.test.mjs tests/connect-calendar-monitor.test.mjs tests/connect-calendar-delivery.test.mjs tests/connect-calendar-private.test.mjs tests/connect-calendar-history.test.mjs tests/connect-gift-tasks.test.mjs tests/connect-due-sources.test.mjs tests/connect-shopping.test.mjs tests/connect-watering.test.mjs tests/cloud-plants.test.mjs tests/dashboard-cloud.test.mjs
       - name: Local browser regression
         run: |
           npm ci --ignore-scripts
           CHROME_PATH=/usr/bin/google-chrome node tests/platform/dashboard-local-smoke.cjs
           CHROME_PATH=/usr/bin/google-chrome node tests/platform/dashboard-shopping-browser.cjs
+  delivery-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: isolated-calendar-fixture
+          POSTGRES_DB: calendar_isolated
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d calendar_isolated"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGDATABASE: calendar_isolated
+      PGUSER: postgres
+      PGPASSWORD: isolated-calendar-fixture
+    steps:
+      - uses: actions/checkout@v4
+      - run: psql -v ON_ERROR_STOP=1 -f tests/dashboard-calendar-delivery-security.sql
+      - run: python3 tests/dashboard-push-queue-parallel.py
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno check --config supabase/functions/dashboard-delivery-deno.json supabase/functions/dashboard-calendar/index.ts supabase/functions/dashboard-push-dispatch/index.ts supabase/functions/dashboard-monitor-watchdog/index.ts
+      - run: node --check dashboard/modules/calendar-delivery.mjs && node --check sw.js
+  calendar-edge-bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Build calendar Edge packages
+        run: node scripts/build-calendar-edge.mjs
+      - name: Check original sources and standalone packages
+        run: |
+          deno check --config supabase/functions/dashboard-delivery-deno.json supabase/functions/dashboard-calendar/index.ts supabase/functions/dashboard-push-dispatch/index.ts supabase/functions/dashboard-monitor-watchdog/index.ts
+          deno cache --config dist/calendar-edge/dashboard-calendar/deno.json dist/calendar-edge/dashboard-calendar/index.mjs
+          deno cache --config dist/calendar-edge/dashboard-push-dispatch/deno.json dist/calendar-edge/dashboard-push-dispatch/index.mjs
+      - name: Exercise standalone handlers without network
+        run: |
+          cat > dist/calendar-edge/smoke.mjs <<'EOF'
+          import assert from 'node:assert/strict';
+          Deno.env.set('SUPABASE_URL','https://uwhzofttscawmpngfmws.supabase.co');
+          Deno.env.set('SUPABASE_SERVICE_ROLE_KEY','isolated-fixture-not-a-real-key');
+          Deno.env.delete('DASHBOARD_PUSH_JOB_SECRET');
+          Deno.env.delete('DASHBOARD_ALLOWED_ORIGIN');
+          let handler;
+          Deno.serve = fn => {handler=fn;};
+          await import('./dashboard-calendar/index.mjs');
+          const origin='https://calendar-preview.example.invalid';
+          const request=(method,headers={})=>new Request('https://fixture.invalid',{method,headers});
+          assert.equal((await handler(request('GET'))).status,404);
+          const preflight=await handler(request('OPTIONS',{Origin:origin}));
+          assert.equal(preflight.status,204);
+          assert.equal(preflight.headers.get('access-control-allow-origin'),origin);
+          assert.equal((await handler(request('OPTIONS',{Origin:'https://toolya.app'}))).status,403);
+          assert.equal((await handler(request('POST',{Origin:origin}))).status,401);
+          await import('./dashboard-push-dispatch/index.mjs');
+          assert.equal((await handler(request('POST',{Authorization:'Bearer invalid'}))).status,403);
+          console.log('PASS: standalone calendar and dispatch security smoke; no network permission');
+          EOF
+          deno run --cached-only --allow-env --config dist/calendar-edge/dashboard-calendar/deno.json dist/calendar-edge/smoke.mjs
+          rm dist/calendar-edge/smoke.mjs
+      - name: Emit verified public source packages for connector handoff
+        run: |
+          node --input-type=module <<'EOF'
+          import {readFileSync} from 'node:fs';
+          const manifest=JSON.parse(readFileSync('dist/calendar-edge/manifest.json','utf8'));
+          for(const f of manifest.functions){
+            const encoded=readFileSync('dist/calendar-edge/'+f.entrypoint).toString('base64');
+            const chunks=encoded.match(/.{1,1800}/g);
+            console.log('EDGE_MANIFEST '+JSON.stringify({...f,commit:manifest.commit,project:manifest.acceptanceProject,chunks:chunks.length}));
+            chunks.forEach((chunk,i)=>console.log('EDGE_BUNDLE '+f.name+' '+i+' '+chunk));
+          }
+          EOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: calendar-edge-bundles
+          path: dist/calendar-edge/
+          if-no-files-found: error
+          retention-days: 3

@@ -649,6 +649,8 @@ test('dashboard: shared actions, task rows and account dialog at three widths',a
  await page.goto(origin+'/dashboard/');await page.locator('.toolya-signature-footer').waitFor();
  await expect(page.locator('#tasks input[type=checkbox]')).toHaveCount(1);
  await page.getByRole('button',{name:'Ablehnen',exact:true}).click();
+ await page.locator('#calendar-legacy > summary').click();
+  await page.locator('#calendar-create > summary').click();
  const capture=async name=>{await page.screenshot({path:testInfo.outputPath(name+'.png')});await reviewImage(page,name)};
  for(const width of [320,768,1440]){
   await page.setViewportSize({width,height:1000});await expect(page.locator('html')).toHaveCSS('color-scheme','light');

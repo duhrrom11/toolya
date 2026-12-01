@@ -1,3 +1,20 @@
+import { renderCalendar, calendarDate } from './calendar.mjs';
+import {readEstateCalendar,ESTATE_CALENDAR_PREFIX} from '../shared/toolya/connect-calendar-estate.mjs';
+import { readCalendarHistory } from '../shared/toolya/connect-calendar-history.mjs';
+let calendarHistory=[],historyOwner=null,historyGeneration=0,historyLoading=false,historyPartial=false,historyRead=0;
+async function loadCalendarHistory(force=false){
+ if(status!=='cloud'||!cloud.userId||historyLoading)return;
+ const uid=cloud.userId;
+ if(!force&&historyOwner===uid&&Date.now()-historyRead<45000)return;
+ const generation=++historyGeneration;historyLoading=true;
+ try{
+  const result=await readCalendarHistory(globalThis.toolyaDashboardAuthClient,uid);
+  if(generation!==historyGeneration||status!=='cloud'||cloud.userId!==uid)return;
+  calendarHistory=result.events;historyOwner=uid;historyPartial=result.partial;historyRead=Date.now();
+ }catch{if(generation===historyGeneration){calendarHistory=[];historyOwner=null;historyPartial=true;}}
+ finally{if(generation===historyGeneration){historyLoading=false;renderItems();}}
+}
+function clearCalendarHistory(){++historyGeneration;calendarHistory=[];historyOwner=null;historyLoading=false;historyPartial=false;historyRead=0;}
 import { dashboardText,dashboardDateLocale,dashboardLocale } from '../shared/toolya/i18n/dashboard-copy.mjs';
 import { formatDueTaskDisplay } from '../shared/toolya/i18n/connect-due-display.mjs';
 const tx=value=>dashboardText(value,dashboardLocale());
@@ -55,11 +72,11 @@ function listTools(id,items,empty) {
 }
 function recordRecent(id) {
   const items=read(keys.recent).filter(x=>typeof x==='string'&&x!==id&&byId.has(x));
-  items.unshift(id);save(keys.recent,items.slice(0,8));
+  items.unshift(id);save(keys.recent,items.slice(0,5));
 }
 function renderTools() {
-  const fav=[...new Set(status==='cloud'?read(keys.favorites):[])].map(id=>byId.get(id)).filter(Boolean);
-  const recent=[...new Set(status==='cloud'?read(keys.recent):[])].map(id=>byId.get(id)).filter(Boolean);
+  const fav=[...new Set(status==='cloud'?read(keys.favorites):[])].map(id=>byId.get(id)).filter(Boolean).slice(0,5);
+  const recent=[...new Set(status==='cloud'?read(keys.recent):[])].map(id=>byId.get(id)).filter(Boolean).slice(0,5);
   $('fav-count').textContent=fav.length;$('recent-count').textContent=recent.length;
   listTools('favorites',fav,tx('Du hast noch keine Favoriten. Markiere deine Lieblings-Tools auf der Startseite mit einem Stern.'));
   listTools('recent',recent,tx('Noch keine letzten Tools gespeichert. Öffne ein Tool über die Startseite oder hier im Dashboard.'));
@@ -228,13 +245,15 @@ $('shopping-print').addEventListener('click',()=>{
   if(status==='cloud'&&!connectedBusy&&connectedItems.some(x=>!x.done))window.print();
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&status==='cloud')void loadUnified(true);});
-setInterval(()=>{if(!document.hidden&&status==='cloud')void loadUnified();},60000);
+setInterval(()=>{if(!document.hidden&&status==='cloud'){void loadUnified();void loadCalendarHistory();}},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&status==='cloud')void loadCalendarHistory(true);});
 
 function renderItems() {
   const tasks=activeItems('tasks');
   const reminders=activeItems('reminders').filter(x=>typeof x.due==='string'&&!Number.isNaN(Date.parse(x.due))).sort((a,b)=>a.due.localeCompare(b.due));
   const waterTasks=upcomingWateringTasks();
-  const extraTasks=status==='cloud'&&connectedOwner===cloud.userId?connectedTasks.filter(t=>!t.done):[];
+  const calendarTasks=status==='cloud'&&connectedOwner===cloud.userId?connectedTasks:[];
+  const extraTasks=calendarTasks.filter(t=>!t.done&&!t.calendarOnly);
   $('task-count').textContent=tasks.filter(t=>!t.done).length+waterTasks.length+extraTasks.length;
   $('reminder-count').textContent=reminders.filter(r=>!r.done).length;
   const taskHost=$('tasks');taskHost.replaceChildren();
@@ -298,6 +317,14 @@ function renderItems() {
     li.append(cb,txt,del);remindHost.append(li);
   }
   renderControls();
+  const history=status==='cloud'&&cloud.userId?[...(historyOwner===cloud.userId?calendarHistory:[]),...readEstateCalendar(localStorage,cloud.userId)]:[];
+  $('calendar-source-status').textContent=tx(historyPartial?'Einige Kalenderquellen sind nicht verfügbar.':'');
+  renderCalendar([
+    ...history.map(e=>({...e,title:dashboardLocale()==='en'?e.titleEn:e.titleDe,source:dashboardLocale()==='en'?e.sourceEn:e.sourceDe})),
+    ...reminders.map(r=>({id:'own:'+r.id,date:calendarDate(new Date(r.due)),due:r.due,title:r.text,source:'Toolya',done:r.done,action:()=>mutation('reminders','toggle',r,!r.done),remove:()=>mutation('reminders','delete',r)})),
+    ...waterTasks.map(t=>({id:'plant:'+t.id,date:t.due,title:t.name,source:tx('Pflanzenpflege'),done:!!t.done,url:'../tools/plants/',action:t.done?null:()=>completeWatering(t)})),
+    ...calendarTasks.filter(t=>t.due&&/^\d{4}-\d{2}-\d{2}$/.test(t.due)).map(t=>({id:t.id,date:t.due,title:formatDueTaskDisplay(t,dashboardLocale()),source:tx(t.origin),time:t.time,done:t.done,url:t.url,action:t.readonly?null:()=>changeConnected(t,!t.done)}))
+  ]);
 }
 // Watering tasks are projections of the authoritative plants snapshot, not duplicate todos.
 let watering=null, wateringTasks=[], wateringUserId=null, wateringBusy=false, wateringLoadGeneration=0;
@@ -316,7 +343,7 @@ async function completeWatering(item) {
   try {
     const data=await watering.complete(item.id);
     if(status!=='cloud'||wateringUserId!==data.userId)return;
-    wateringTasks=data.tasks;
+    wateringTasks=data.tasks;void loadCalendarHistory(true);
     $('watering-connect-status').textContent='Gießvorgang im Pflanzen-Tool gespeichert.';
   } catch(error) {
     $('watering-connect-status').textContent='Gießvorgang nicht bestätigt: '+(error?.message||'Bitte Gießplan neu laden.');
@@ -326,7 +353,7 @@ async function completeWatering(item) {
 function upcomingWateringTasks() {
   if(status!=='cloud'||!watering||wateringUserId!==cloud.userId)return [];
   const today=todayLocal();
-  return wateringTasks.filter(task=>task.due<=today).slice(0,60);
+  return wateringTasks;
 }
 function renderWatering() {
   renderItems();
@@ -378,7 +405,7 @@ $('watering-connect-form').addEventListener('submit',async event=>{
   try{
     const result=await watering.schedule(id,date);
     if(status!=='cloud'||wateringUserId!==result.userId)return;
-    wateringTasks=result.tasks;
+    wateringTasks=result.tasks;void loadCalendarHistory(true);
     $('watering-connect-status').textContent='Gießaufgabe im Pflanzen-Tool eingeplant.';
   }catch(error){
     $('watering-connect-status').textContent='Planung nicht gespeichert: '+(error?.message||'Bitte erneut laden.');
@@ -390,11 +417,11 @@ $('watering-connect-date').value=todayLocal();
 
 const cloud=createDashboardCloud(({status:next,message,userId})=>{
   status=next;
-  if(next==='cloud'){void loadWatering();void loadUnified();}
-  else {resetUnified(next==='local'?'Für die gemeinsame Einkaufsliste bitte anmelden.':'Einkaufslisten bis zur bestätigten Anmeldung gesperrt.');}
+  if(next==='cloud'){void loadWatering();void loadUnified();void loadCalendarHistory();}
+  else {clearCalendarHistory();resetUnified(next==='local'?'Für die gemeinsame Einkaufsliste bitte anmelden.':'Einkaufslisten bis zur bestätigten Anmeldung gesperrt.');}
   if(next!=='cloud')clearWatering(next==='local'?'Für Gießaufgaben bitte anmelden.':'Gießplan bis zur bestätigten Anmeldung gesperrt.');
   document.documentElement.dataset.dashboardSync=next;
-  $('sync-status').textContent=next==='cloud'?'☁ Aufgaben & Erinnerungen synchronisiert':next==='local'?'Bitte anmelden':next==='loading'?'Cloud wird geladen …':'Cloud nicht erreichbar';
+  $('sync-status').textContent=next==='cloud'?'☁ Kalender synchronisiert':next==='local'?'Bitte anmelden':next==='loading'?'Cloud wird geladen …':'Cloud nicht erreichbar';
   $('sync-detail').textContent=message||(next==='local'?'Melde dich an, um Aufgaben und Erinnerungen zu nutzen.':'');
   $('sync-retry').hidden=next!=='error';
   $('import-local').hidden=next!=='cloud'||!(validLocal(keys.tasks).length||validLocal(keys.reminders).length);
@@ -433,6 +460,7 @@ $('import-local').addEventListener('click',async()=>{
 });
 $('sync-retry').addEventListener('click',()=>{void cloud.start();});
 window.addEventListener('storage',e=>{
+  if(e.key?.startsWith(ESTATE_CALENDAR_PREFIX)&&status==='cloud')renderItems();
   if(Object.values(keys).includes(e.key)||e.key===null){
     renderTools();
     if(status==='local')renderItems();

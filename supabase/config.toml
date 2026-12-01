@@ -6,3 +6,12 @@ verify_jwt = false
 
 [functions.plants-identify]
 verify_jwt = false
+
+[functions.dashboard-calendar]
+verify_jwt = false
+
+[functions.dashboard-push-dispatch]
+verify_jwt = false
+
+[functions.dashboard-monitor-watchdog]
+verify_jwt = false

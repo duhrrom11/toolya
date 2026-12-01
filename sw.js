@@ -70,3 +70,21 @@ self.addEventListener('fetch',event=>{
   return response;
  })());
 });
+
+// Generic reminders only: never render arbitrary server text or navigate to payload URLs.
+self.addEventListener('push',event=>{
+ let p;try{p=event.data?.json()}catch{return}
+ if(p?.kind!=='toolya-reminder')return;
+ const en=p.locale==='en';
+ event.waitUntil(self.registration.showNotification('Toolya',{body:en?'You have a due reminder. Open your dashboard.':'Eine Erinnerung ist fällig. Öffne dein Dashboard.',tag:'toolya-reminder',icon:'/favicon.ico',data:{kind:'toolya-reminder'}}));
+});
+self.addEventListener('notificationclick',event=>{
+ if(event.notification.data?.kind!=='toolya-reminder')return;
+ event.notification.close();
+ event.waitUntil((async()=>{
+  const url=new URL('/dashboard/',self.location.origin).href;
+  const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  const match=windows.find(c=>c.url===url);if(match)return match.focus();
+  return self.clients.openWindow(url);
+ })());
+});

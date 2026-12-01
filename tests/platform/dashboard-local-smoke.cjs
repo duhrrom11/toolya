@@ -50,6 +50,8 @@ const {chromium}=require('playwright');
       assert.deepEqual(await page.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),Object.keys(fixtures)),fixtures);
     }
     await verifyPrivate();
+    await page.locator('#calendar-legacy > summary').click();
+  await page.locator('#calendar-create > summary').click();
     for(const selector of ['#task-text','#reminder-text']){
       await page.locator(selector).click();
       const gate=page.locator('.toolya-soft-auth-dialog');
@@ -65,10 +67,27 @@ const {chromium}=require('playwright');
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.toolyaGuestAccess?.isGuest());
     await verifyPrivate();
+    await page.locator('#calendar-delivery > summary').click();
+    assert.equal(await page.locator('#ics-sources input').count(),11);
+    assert.equal(await page.locator('#push-sources input').count(),8);
+    assert.equal(await page.locator('#calendar-delivery input:checked').count(),0);
+    await page.locator('#ics-sources input[value="plants"]').check();
+    await page.locator('[data-dashboard-locale="en"]').click();
+    await page.waitForFunction(()=>document.querySelector('#ics-sources legend')?.textContent==='Additional ICS sources (optional)');
+    assert.match(await page.locator('#push-sources').innerText(),/Plant care/);
+    assert.equal(await page.locator('#ics-sources input[value="plants"]').isChecked(),true);
+    assert.equal(await page.locator('#push-sources input[value="plants"]').isChecked(),false);
+    await page.locator('[data-dashboard-locale="de"]').click();
+    await page.waitForFunction(()=>document.querySelector('#ics-sources legend')?.textContent==='Weitere Quellen für ICS (optional)');
+    assert.match(await page.locator('#push-sources').innerText(),/Pflanzenpflege/);
     for(const width of [320,375,768,1280]){
       await page.setViewportSize({width,height:900});
       const scroll=await page.evaluate(()=>document.documentElement.scrollWidth);
       assert.ok(scroll<=width+1,'Horizontal overflow at '+width+': '+scroll);
+      const bounds=await page.locator('#ics-sources input[value="plants"]').boundingBox();
+      assert.ok(bounds&&bounds.width>=16&&bounds.width<=30,'checkbox width '+width);
+      const field=await page.locator('#ics-sources').boundingBox();
+      assert.ok(field&&field.x>=0&&field.x+field.width<=width+1,'source field overflow '+width);
     }
     console.log('PASS: dashboard guest gate, private local data preserved, blocked mutations and responsive widths');
     await context.close();

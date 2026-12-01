@@ -65,3 +65,6 @@ html[data-toolya-magazine] .ty-kofi-action {white-space:normal;overflow-wrap:any
  html[data-toolya-magazine] .toolya-signature-footer .ty-footer-links{min-width:0;max-width:100%;flex-wrap:wrap}
  html[data-toolya-magazine] .toolya-signature-footer .ty-kofi-action{min-width:0;max-width:100%;flex-wrap:wrap}
 }
+
+/* Preserve calendar-branch narrow footer brand sizing. */
+@media(max-width:540px){html[data-toolya-magazine] .ty-footer-brand {grid-template-columns:minmax(0,1fr)}}

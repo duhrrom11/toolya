@@ -310,6 +310,8 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  dashboardVerifiedFixture=true;
  await page.reload();await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified()&&document.documentElement.dataset.dashboardSync==='cloud');
  // Real keyboard navigation must survive dashboard list rerenders.
+ await page.locator('#calendar-legacy > summary').click();
+  await page.locator('#calendar-create > summary').click();
  await page.locator('#task-text').fill('Tastaturfokus Aufgabe');
  await page.locator('#task-form button[type="submit"]').click();
  const taskCheckbox=page.getByRole('checkbox',{name:'Aufgabe Tastaturfokus Aufgabe erledigt'});
@@ -346,7 +348,9 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
    dashboard_reminders:Array.from({length:150},(_,i)=>({id:'reminder-'+i,user_id:'mascot-fixture-user',title:'Erinnerung '+i,due_at:'2099-01-01T12:00:00.000Z',completed:false,revision:1,deleted_at:null}))
   }));
  });
- await page.reload();await page.locator('#task-count').waitFor();await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified()&&document.documentElement.dataset.dashboardSync==='cloud');
+ await page.reload();await page.locator('#task-count').waitFor({state:'attached'});await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified()&&document.documentElement.dataset.dashboardSync==='cloud');
+ await page.locator('#calendar-legacy > summary').click();
+  await page.locator('#calendar-create > summary').click();
  await page.locator('#task-text').fill('Wichtige neue Aufgabe');
  await page.locator('#task-form button[type=submit]').click();
  assert.match(await page.locator('#notice').textContent(),/Maximal 150 Aufgaben/,'task limit is explained');
