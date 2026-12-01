@@ -29,13 +29,14 @@ export async function flushMonitorAlerts({db,env,send=fetch,warn=()=>console.war
  }
 }
 // Optional independent dead-man heartbeat; no account or delivery data leaves the worker.
-export async function sendDispatchHeartbeat({env,send=fetch}){
- const target=env('DASHBOARD_HEARTBEAT_URL'),secret=env('DASHBOARD_HEARTBEAT_SECRET');
+export async function sendDispatchHeartbeat({env,send=fetch,watchdog=false}){
+ const prefix=watchdog?'DASHBOARD_WATCHDOG_HEARTBEAT':'DASHBOARD_HEARTBEAT';
+ const target=env(prefix+'_URL'),secret=env(prefix+'_SECRET');
  if(!target&&!secret)return;
  if(!target||!secret||secret.length<32)throw Error('heartbeat_config');
  const url=new URL(target);
  if(url.protocol!=='https:'||url.username||url.password||url.hash||url.search||url.port)throw Error('heartbeat_target');
- const response=await send(url.href,{method:'POST',redirect:'error',headers:{'Authorization':'Bearer '+secret,'Content-Type':'application/json'},body:JSON.stringify({service:'dashboard-push-dispatch'}),signal:AbortSignal.timeout(3000)});
+ const response=await send(url.href,{method:'POST',redirect:'error',headers:{'Authorization':'Bearer '+secret,'Content-Type':'application/json'},body:JSON.stringify({service:watchdog?'dashboard-monitor-watchdog':'dashboard-push-dispatch'}),signal:AbortSignal.timeout(3000)});
  if(!response.ok)throw Error('heartbeat_delivery');
 }
 export function createDispatchMonitor({db,env,send=fetch,clock=()=>performance.now(),warn=()=>console.warn('dashboard_monitor_unavailable')}){
@@ -60,6 +61,6 @@ export function createMonitorWatchdog({db,env,send=fetch,warn=()=>console.warn('
   const enc=new TextEncoder(),[a,b]=await Promise.all([req.headers.get('Authorization')||'','Bearer '+secret].map(s=>crypto.subtle.digest('SHA-256',enc.encode(s))));
   let diff=0;for(let i=0;i<32;i++)diff|=new Uint8Array(a)[i]^new Uint8Array(b)[i];
   if(diff)return new Response(null,{status:403});
-  try{const missing=await rpc(db,'dashboard_push_monitor_watchdog');await flushMonitorAlerts({db,env,send,warn});return Response.json({missing});}catch{warn();return Response.json({error:'unavailable'},{status:503});}
+  try{const missing=await rpc(db,'dashboard_push_monitor_watchdog');await flushMonitorAlerts({db,env,send,warn});try{await sendDispatchHeartbeat({env,send,watchdog:true});}catch{warn();}return Response.json({missing});}catch{warn();return Response.json({error:'unavailable'},{status:503});}
  };
 }
