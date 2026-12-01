@@ -34,8 +34,8 @@ export function createDispatchMonitor({db,env,send=fetch,clock=()=>performance.n
   if(![200,503].includes(result.status))return result;
   try{
    const body=await result.clone().json();
-   const data=await rpc(db,'dashboard_push_monitor_record',{p_status:result.status,p_ms:Math.max(0,Math.round(clock()-start)),p_sent:count(body.sent),p_failed:count(body.failed),p_retry:count(body.retry),p_queued:count(body.queued),p_claimed:count(body.claimed),p_scan_advanced:body.scan_advanced===true});
-   for(const kind of new Set(Array.isArray(data)?data:[]))if(kinds.has(kind))await rpc(db,'dashboard_push_monitor_enqueue',{p_kind:kind});
+   await rpc(db,'dashboard_push_monitor_record',{p_status:result.status,p_ms:Math.max(0,Math.round(clock()-start)),p_sent:count(body.sent),p_failed:count(body.failed),p_retry:count(body.retry),p_queued:count(body.queued),p_claimed:count(body.claimed),p_scan_advanced:body.scan_advanced===true});
+   // The database records and enqueues atomically.
    await flushMonitorAlerts({db,env,send,warn});
   }catch{warn();}
   return result;
