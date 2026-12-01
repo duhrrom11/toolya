@@ -108,36 +108,6 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(-
 .watering-connect .items li button{min-height:38px}
 @media(max-width:720px){.watering-connect-form{grid-template-columns:1fr}.watering-connect-form label,.watering-connect-form input,.watering-connect-form select,.watering-connect-form button{grid-row:auto;grid-column:1}}
 
-/* Unified shopping list: standard dashboard controls, source and printed origin preserved. */
-.unified-shopping{margin-top:18px}
-.unified-shopping .panel-head button{min-height:44px}
-.unified-shopping .shopping-filter{display:flex;align-items:center;gap:9px;margin:12px 0;font-size:13px;font-weight:650}
-.unified-shopping .shopping-filter input{width:18px;height:18px;accent-color:#147c70}
-.unified-shopping .shopping-source{display:block;font-size:11px;font-weight:600;color:#526975;margin-top:3px}
-.unified-shopping .shopping-entry{display:flex;align-items:center;gap:11px;min-height:48px;flex-wrap:wrap}
-.unified-shopping .shopping-entry input[type=checkbox]{width:19px;height:19px;flex:none;accent-color:#147c70}
-.unified-shopping .shopping-entry>span{flex:1 1 160px;min-width:0;overflow-wrap:anywhere}
-.unified-shopping .shopping-entry.done .shopping-name{text-decoration:line-through;color:#687c83}
-.unified-shopping .shopping-entry>a{font-size:12px;font-weight:700;color:#0c686b}
-.unified-shopping .shopping-entry button{min-height:44px}
-.unified-shopping .entry[hidden]{display:none}
-@media(max-width:500px){.unified-shopping .shopping-entry{display:flex}.unified-shopping .shopping-entry button{grid-column:auto;justify-self:auto}}
-@media print{
- @page{size:auto;margin:14mm}
- body{background:white!important;color:black!important}
- body>*:not(main){display:none!important}
- main{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
- main>*:not(#unified-shopping){display:none!important}
- #unified-shopping{display:block!important;box-shadow:none!important;background:white!important;border:0!important;padding:0!important;margin:0!important}
- #unified-shopping .panel-head button,#shopping-form,#shopping-status,.shopping-filter,.shopping-explanation,#unified-shopping .shopping-entry button,#unified-shopping .shopping-entry a{display:none!important}
- #unified-shopping .panel-head h2{font-size:22pt!important;color:black!important}
- #unified-shopping .items{max-height:none!important;overflow:visible!important}
- #unified-shopping .items li{break-inside:avoid;display:flex!important;border-bottom:1px solid #aaa!important;background:white!important;color:black!important}
- #unified-shopping .items li.done{display:none!important}
- #unified-shopping .shopping-source{color:#555!important}
- #unified-shopping input[type=checkbox]{appearance:auto;print-color-adjust:exact}
-}
-
 /* Source-owned deadline rows: open original tool without recording false completion. */
 .items li.connect-task > a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:5px 9px;color:#116c71;font-size:12px;font-weight:750;text-decoration:underline;text-underline-offset:3px}
 .items li.connect-task .connect-task-marker{display:inline-flex;align-items:center;justify-content:center;min-width:20px;font-size:16px}
@@ -202,3 +172,31 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(-
 #calendar-delivery input[hidden]{display:none!important}
 #calendar-delivery .sync-actions button{min-height:44px}
 #calendar-delivery button:disabled{opacity:.55;cursor:wait}
+
+/* Toolya dashboard refresh: soft surfaces and a calendar-first hierarchy. */
+main{max-width:1200px}
+.dashboard-heading{font-size:clamp(28px,4vw,42px);color:#163f50;letter-spacing:-.045em;margin-top:18px}
+.panel,.stat{border-radius:24px;border-color:#dbe8eb;box-shadow:0 10px 32px #244b5910}
+.calendar-panel{background:linear-gradient(145deg,#e7f8f5,#fff 40%,#faf6ff);border-color:#cfe6e4}
+.calendar-intro a{background:#087b85;color:white;min-height:44px;display:inline-flex;align-items:center}
+.calendar-toolbar{gap:12px;padding:12px 0}
+.calendar-toolbar h3{font-size:clamp(18px,2.4vw,25px);color:#204652}
+.calendar-switch{background:#e8f1f3;padding:4px;border-radius:16px}
+.calendar-switch button{border:0;background:transparent;border-radius:12px}
+.calendar-switch button[aria-pressed=true]{background:#087b85;color:white}
+.calendar-grid{gap:6px}
+.calendar-day{min-height:126px;border-radius:14px;padding:6px;background:#ffffff}
+.calendar-day.today{border:2px solid #087b85;background:#e8f8f4}
+.calendar-day.today .calendar-day-label{background:#087b85;color:#fff;border-radius:10px}
+.calendar-day.outside{background:#f3f5f7}
+.calendar-event{background:#e1f4ef;border-color:#218579;color:#174e49;border-radius:9px}
+.calendar-event[data-category="1"]{background:#eee7fa;border-color:#8966b0;color:#49336a}
+.calendar-event[data-category="2"]{background:#fff1d9;border-color:#ad7932;color:#69481e}
+.calendar-event.completed{background:#edf0f3;border-color:#8399a2;color:#526975}
+.calendar-agenda-heading{margin-top:24px;color:#234d59}
+#calendar-agenda{display:grid;gap:8px}
+.agenda-event{padding:14px;margin:0}
+.agenda-event button{margin:8px 8px 0 0}
+.tool-item{border-radius:18px;padding:14px;background:#f8fbfc}
+.tool-item img{width:58px;height:58px}
+@media(max-width:600px){.calendar-grid{gap:3px}.calendar-day{min-height:78px;padding:2px;border-radius:8px}.calendar-event{padding:3px;font-size:10px}.calendar-day-label{padding:2px}.calendar-toolbar{gap:8px}.calendar-switch{max-width:100%}.calendar-switch button{padding:8px}.calendar-panel{padding:12px}.calendar-grid[data-view=day] .calendar-event,.calendar-grid[data-view=week] .calendar-event{font-size:14px;padding:10px}}
