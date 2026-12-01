@@ -17,16 +17,28 @@ test('reading editions are reciprocal, intentional noindex and excluded from sit
 });
 
 test('approved magazine replay is idempotent, reversible and rejects incomplete patches',async()=>{
- const {mkdtempSync,mkdirSync,writeFileSync,rmSync}=await import('node:fs');
+ const {mkdtempSync,mkdirSync,writeFileSync,rmSync,copyFileSync}=await import('node:fs');
  const {tmpdir}=await import('node:os');const {join}=await import('node:path');const {fileURLToPath}=await import('node:url');const {spawnSync}=await import('node:child_process');
  const dir=mkdtempSync(join(tmpdir(),'toolya-magazine-replay-'));
  try{mkdirSync(join(dir,'en'));const names=['index.html','en/index.html'];const original=names.map(read);for(let i=0;i<names.length;i++)writeFileSync(join(dir,names[i]),original[i]);
  const run=(...args)=>spawnSync(process.execPath,[fileURLToPath(new URL('scripts/replay-magazine-home.cjs',root)),dir,...args],{encoding:'utf8'});
  const adventure=(...args)=>spawnSync(process.execPath,[fileURLToPath(new URL('scripts/replay-home-adventure.cjs',root)),dir,...args],{encoding:'utf8'});
+ const manifest='assets/toolya/optimized/home-responsive.json', hasResponsive=existsSync(new URL(manifest,root));
+ const responsive=(...args)=>spawnSync(process.execPath,[fileURLToPath(new URL('scripts/replay-responsive-home.cjs',root)),dir,...args],{encoding:'utf8'});
+ if(hasResponsive){
+  const rows=JSON.parse(read(manifest));
+  writeFileSync(join(dir,'.toolya-perf-candidate'),'');
+  for(const p of new Set([manifest,...rows.flatMap(r=>[r.path,r.source])])){
+   mkdirSync(join(dir,p.substring(0,p.lastIndexOf('/'))),{recursive:true});copyFileSync(new URL(p,root),join(dir,p));
+  }
+  writeFileSync(join(dir,'responsive.log'),'RESPONSIVE_MANIFEST '+JSON.stringify(rows.filter(r=>r.mode!=='original-copy'))+'\n');
+  const reversed=responsive('--reverse');assert.equal(reversed.status,0,reversed.stderr);
+ }
  const historical=adventure('--reverse');assert.equal(historical.status,0,historical.stderr);const editorial=names.map(n=>readFileSync(join(dir,n),'utf8'));
  assert.equal(run().status,0);for(let i=0;i<names.length;i++)assert.equal(readFileSync(join(dir,names[i]),'utf8'),editorial[i]);
  const reversed=run('--reverse');assert.equal(reversed.status,0,reversed.stderr);const replay=run();assert.equal(replay.status,0,replay.stderr);for(let i=0;i<names.length;i++)assert.equal(readFileSync(join(dir,names[i]),'utf8'),editorial[i]);
- const restored=adventure();assert.equal(restored.status,0,restored.stderr);for(let i=0;i<names.length;i++)assert.equal(readFileSync(join(dir,names[i]),'utf8'),original[i]);
+ const restored=adventure();assert.equal(restored.status,0,restored.stderr);if(hasResponsive){const promoted=responsive(join(dir,'responsive.log'));assert.equal(promoted.status,0,promoted.stderr);assert.equal(readFileSync(join(dir,manifest),'utf8'),read(manifest));}for(let i=0;i<names.length;i++)assert.equal(readFileSync(join(dir,names[i]),'utf8'),original[i]);
+ if(hasResponsive)assert.equal(responsive('--reverse').status,0);
  assert.equal(adventure('--reverse').status,0);
  const patches=JSON.parse(read('docs/magazine/home-discovery-patch.json'));const [a,b]=patches['index.html'][3];writeFileSync(join(dir,'index.html'),editorial[0].replace(b,a));assert.notEqual(run().status,0);
  }finally{rmSync(dir,{recursive:true,force:true});}

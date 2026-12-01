@@ -9,7 +9,7 @@
     <title>Toolya – kostenlose Online-Tools für den Alltag</title>
     <meta name="description" content="Toolya bietet zwölf kostenlose Tools für Haushalt, Finanzen und Organisation – vom Haushaltsbuch bis zu öffentlichen Amazon-Wunschlisten.">
     <link rel="canonical" href="https://toolya.app/">
-    <link rel="preload" as="image" imagesrcset="/assets/toolya/home/hero-adventure-20261130.webp 957w" imagesizes="(max-width: 680px) 95vw, 55vw" fetchpriority="high">
+    <link rel="preload" as="image" imagesrcset="/assets/toolya/optimized/home-hero-480.f7c4dbee225058aa73440e32a4219b44b17bbab9d953d45f9bfae9b7cfed0914.webp 480w, /assets/toolya/optimized/home-hero-957.d0889177aafda2c65c0295fec8e109bc92dd4ca61fadd8ff75b29ffa9ea80719.webp 957w" imagesizes="(max-width: 400px) calc(100vw - 24px), (max-width: 680px) 94vw, (max-width: 1333px) calc(50.76vw - 6.48px), (max-width: 1520px) calc(54vw - 49.68px), 772px" fetchpriority="high">
     <link rel="alternate" hreflang="de" href="https://toolya.app/">
     <link rel="alternate" hreflang="en" href="https://toolya.app/en/">
     <link rel="alternate" hreflang="x-default" href="https://toolya.app/">
@@ -282,7 +282,6 @@
         .tool-card:hover::before { opacity: 1; }
     </style>
 
-    <script src="assets/vendor/supabase-2.119.2.js"></script><script src="shared/toolya/supabase-client.js"></script>
     <link rel="stylesheet" href="/assets/perf/home-styles.6446e70faa0c117d3cfa6a3a5f684ffe8b28c4bf127f75ace73384647039bd1b.css">
     <script defer src="/assets/perf/helferlein-b3-startseite.12c2a2917916c2823a18a725acf5e2d080703801202fb50bf8c6db569d8431e4.js"></script>
     
@@ -433,6 +432,16 @@ body.b3-home .ty-inside-teaser{margin:24px 0;display:grid;grid-template-columns:
 .ty-inside-teaser img{width:100%;height:auto;display:block;border-radius:14px}.ty-inside-teaser h2{font-size:clamp(1.3rem,3vw,1.8rem);font-weight:800;line-height:1.2;margin:.35rem 0}.ty-inside-kicker{font-size:.75rem;letter-spacing:.08em;font-weight:800;color:#076c75}.ty-inside-teaser p{margin:.5rem 0 1rem}.ty-inside-cta{display:inline-flex;align-items:center;min-height:44px;background:#076c75;color:#fff!important;padding:.65rem 1rem;border-radius:12px;text-decoration:none;font-weight:700}.ty-inside-cta:focus-visible{outline:3px solid #076c75;outline-offset:3px}
 @media(max-width:680px){body.b3-home .b3-hub-topbar{position:relative;margin-bottom:52px}body.b3-home .ty-inside-teaser{grid-template-columns:minmax(0,1fr)}.ty-inside-teaser img{max-width:180px;margin:auto}}
 </style>
+<style id="ty-home-stable-header">
+/* Keep the pending, guest and signed-in status in the same footprint from first paint. */
+body.b3-home .ty-adventure .b3-hub-logo{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;font-weight:900!important;letter-spacing:-.04375em!important;line-height:1.1}
+body.b3-home .ty-adventure .ty-connection{flex:0 0 62px;min-width:62px}
+body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 132px;width:132px;min-width:132px!important;min-height:44px;line-height:1.15;white-space:normal!important;overflow-wrap:normal}
+@media(max-width:680px){
+ body.b3-home .ty-adventure .ty-connection{flex-basis:56px;min-width:56px}
+ body.b3-home .ty-adventure .b3-hub-nav #userInfo{flex-basis:88px;width:88px;min-width:88px!important;padding:5px 6px!important}
+}
+</style>
 </head>
 <body class="b3-home bg-gray-100 text-gray-900 min-h-full flex flex-col transition-colors duration-300">
     <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:bg-white focus:text-gray-900 focus:px-4 focus:py-3 focus:rounded-lg focus:shadow-lg focus:ring-2 focus:ring-sky-600">Direkt zum Inhalt springen</a>
@@ -447,13 +456,13 @@ body.b3-home .ty-inside-teaser{margin:24px 0;display:grid;grid-template-columns:
 <details><summary>Über uns</summary><div class="ty-adventure-dropdown"><a href="/hautnah/">Toolya Inside</a><a href="/privacy.html">Datenschutz</a><a href="/legal.html">Impressum</a></div></details>
 </nav>
   <nav class="b3-hub-nav" aria-label="Konto und Einstellungen">
-   <span id="ty-connection" class="ty-connection" role="status" aria-label="Internetverbindung wird geprüft">Verbindung prüfen</span>
+   <span id="ty-connection" class="ty-connection" role="status" aria-label="Internetverbindung wird geprüft">…</span>
    <span class="ty-language-switcher" role="group" aria-label="Sprache wählen" style="display:inline-flex!important;align-items:center;justify-content:center;gap:4px;min-width:72px;flex:0 0 auto;white-space:nowrap;position:relative;z-index:5;background:#fff;color:#163c4a;border:1px solid #9bbec6;border-radius:999px;padding:8px 7px;font:700 13px/1.4 system-ui,sans-serif">
     <a href="/" lang="de" hreflang="de" data-set-locale="de" aria-current="page" aria-label="Deutsch ausgewählt" style="display:inline-block!important;visibility:visible!important;opacity:1!important;width:auto!important;min-width:19px!important;color:#163c4a!important;font:700 13px/1.4 system-ui,sans-serif!important;text-decoration:underline!important">DE</a>
     <span aria-hidden="true">|</span>
     <a href="/en/" lang="en" hreflang="en" data-set-locale="en" aria-label="Auf Englisch wechseln" style="display:inline-block!important;visibility:visible!important;opacity:1!important;width:auto!important;min-width:19px!important;color:#163c4a!important;font:700 13px/1.4 system-ui,sans-serif!important;text-decoration:none!important">EN</a>
    </span>
-   <button type="button" id="userInfo" class="b3-hub-account b3-auth-status b3-auth-signed-out" aria-controls="settingsModal" aria-haspopup="dialog" aria-label="Konto wird geprüft … Kontoeinstellungen öffnen">Konto wird geprüft …</button>
+   <button type="button" id="userInfo" class="b3-hub-account b3-auth-status b3-auth-signed-out" aria-controls="settingsModal" aria-haspopup="dialog" aria-label="Konto wird geprüft … Kontoeinstellungen öffnen">…</button>
    <button type="button" id="settingsBtn" aria-haspopup="dialog" aria-controls="settingsModal" aria-label="Einstellungen öffnen"><img class="ty-settings-icon" src="assets/vendor/bootstrap-icons/gear.svg" width="22" height="22" alt=""><span class="ty-settings-label">Einstellungen</span></button>
   </nav>
  </div>
@@ -463,7 +472,7 @@ body.b3-home .ty-inside-teaser{margin:24px 0;display:grid;grid-template-columns:
    <p>Toolya vereint praktische, kostenlose Online-Tools für Finanzen, Haushalt, Organisation und unterwegs. Entdecke passende Helfer, lerne ihre Funktionen kennen und organisiere deinen Alltag einfacher.</p>
   </div>
   <div class="ty-hero-stage" aria-label="Unsere beiden Toolya-Maskottchen">
-   <img class="ty-hero-art" src="/assets/toolya/home/hero-adventure-20261130.webp" srcset="/assets/toolya/home/hero-adventure-20261130.webp 957w" sizes="(max-width: 680px) 95vw, 55vw" width="957" height="439" alt="Die beiden Toolya-Maskottchen entdecken eine bunte Abenteuerwelt mit schwebenden Inseln und Wasserfällen." fetchpriority="high">
+   <img class="ty-hero-art" src="/assets/toolya/optimized/home-hero-957.d0889177aafda2c65c0295fec8e109bc92dd4ca61fadd8ff75b29ffa9ea80719.webp" srcset="/assets/toolya/optimized/home-hero-480.f7c4dbee225058aa73440e32a4219b44b17bbab9d953d45f9bfae9b7cfed0914.webp 480w, /assets/toolya/optimized/home-hero-957.d0889177aafda2c65c0295fec8e109bc92dd4ca61fadd8ff75b29ffa9ea80719.webp 957w" sizes="(max-width: 400px) calc(100vw - 24px), (max-width: 680px) 94vw, (max-width: 1333px) calc(50.76vw - 6.48px), (max-width: 1520px) calc(54vw - 49.68px), 772px" width="957" height="439" alt="Die beiden Toolya-Maskottchen entdecken eine bunte Abenteuerwelt mit schwebenden Inseln und Wasserfällen." fetchpriority="high">
    <div class="ty-live-duo" aria-hidden="true"><span class="ty-hero-character" data-character="turquoise"></span><span class="ty-hero-character" data-character="purple"></span></div>
    <button class="ty-mascot-hit ty-hit-left" type="button" aria-label="Türkisfarbenes Maskottchen kitzeln"></button>
    <button class="ty-mascot-hit ty-hit-right" type="button" aria-label="Lilafarbenes Maskottchen kitzeln"></button>
@@ -480,7 +489,7 @@ body.b3-home .ty-inside-teaser{margin:24px 0;display:grid;grid-template-columns:
 </ol>
 <p class="ty-how-note">Anleitungen sind öffentlich. Für persönliche Tool-Funktionen benötigst du in der Regel ein kostenloses Konto. <a href="#faq-title">Mehr erfahren</a>.</p>
 </section>
-<aside class="ty-adventure-panel ty-inside-feature" aria-labelledby="ty-inside-feature-title"><img class="ty-inside-feature-photo" src="/assets/toolya/inside/romi-toolya-toolina.webp" width="640" height="360" loading="lazy" decoding="async" alt=""><span class="ty-inside-feature-kicker">Hinter den Kulissen</span><h2 id="ty-inside-feature-title">Toolya Inside</h2><p>Die Menschen, Geschichten und kleinen Alltagsabenteuer hinter deinen Tools. Entdecke unser persönliches Magazin.</p><a class="ty-inside-feature-link" href="/hautnah/">Toolya Inside entdecken <span aria-hidden="true">→</span></a><a class="ty-inside-follow" href="/hautnah/#toolya-folgen">Toolya folgen</a></aside>
+<aside class="ty-adventure-panel ty-inside-feature" aria-labelledby="ty-inside-feature-title"><img class="ty-inside-feature-photo" src="/assets/toolya/optimized/home-inside-960.14d4dd5f352cac09b29b9d8154398a1dac1d95d287fca83bd166c1918db5da6e.webp" srcset="/assets/toolya/optimized/home-inside-640.b937bd5212278e516aaffb7d3acb4d2a7a23a11aeb6d899d7ae8778aa1fdfbc7.webp 640w, /assets/toolya/optimized/home-inside-960.14d4dd5f352cac09b29b9d8154398a1dac1d95d287fca83bd166c1918db5da6e.webp 960w, /assets/toolya/optimized/home-inside-1672.71af61e80f2cd682a74d88a1843656b99401c37351f2c26ffc1270103a494feb.webp 1672w" sizes="(max-width: 400px) calc(100vw - 58px), (max-width: 680px) calc(94vw - 34px), (max-width: 1000px) calc(94vw - 42px), (max-width: 1333px) calc(28.923vw - 46.923px), (max-width: 1520px) calc(30.769vw - 71.538px), 397px" width="1672" height="941" loading="lazy" decoding="async" alt=""><span class="ty-inside-feature-kicker">Hinter den Kulissen</span><h2 id="ty-inside-feature-title">Toolya Inside</h2><p>Die Menschen, Geschichten und kleinen Alltagsabenteuer hinter deinen Tools. Entdecke unser persönliches Magazin.</p><a class="ty-inside-feature-link" href="/hautnah/">Toolya Inside entdecken <span aria-hidden="true">→</span></a><a class="ty-inside-follow" href="/hautnah/#toolya-folgen">Toolya folgen</a></aside>
 </div>
  <aside class="b3-hero-preview b3-dashboard-teaser" aria-label="Direkt zum persönlichen Dashboard">
  <div class="ty-dashboard-actions">
@@ -687,6 +696,7 @@ body.b3-home .ty-inside-teaser{margin:24px 0;display:grid;grid-template-columns:
     </div>
 
     <!-- UI SKRIPT -->
+    <script src="assets/vendor/supabase-2.119.2.js"></script><script src="shared/toolya/supabase-client.js"></script>
     <script>
         const SUPABASE_URL = "https://yheogmeaosuigyaxkwth.supabase.co";
         const SUPABASE_ANON_KEY = "sb_publishable_PK20oOPzG3AB-bd95Ji9Tg_C-MIUgyv";
