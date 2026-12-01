@@ -16,3 +16,16 @@ test('recovery emits once and subsequent outage has new identity',()=>{
  s=transition(s,620000);assert.equal(s.pending.length,3);
  assert.equal(new Set(s.pending.map(e=>e.id)).size,3);
 });
+
+test('pending delivery alarm is not postponed by another tick',async()=>{
+ const {Monitor}=await import('../ops/dashboard-heartbeat/worker.mjs');
+ let state=transition(transition(null,0,true),300000),alarm=123,scheduled=0;
+ const storage={get:async()=>state,put:async(k,v)=>{state=v;},transaction:async fn=>fn(storage),getAlarm:async()=>alarm,setAlarm:async v=>{alarm=v;scheduled++;}};
+ const monitor=new Monitor({storage},{});
+ await monitor.fetch(new Request('https://internal/tick',{method:'POST'}));
+ assert.equal(scheduled,0);
+ assert.equal(alarm,123);
+ alarm=null;
+ await monitor.fetch(new Request('https://internal/tick',{method:'POST'}));
+ assert.equal(scheduled,1);
+});
