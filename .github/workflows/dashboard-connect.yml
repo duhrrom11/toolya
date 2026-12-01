@@ -69,7 +69,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno check --config supabase/functions/dashboard-delivery-deno.json supabase/functions/dashboard-calendar/index.ts supabase/functions/dashboard-push-dispatch/index.ts
+      - run: deno check --config supabase/functions/dashboard-delivery-deno.json supabase/functions/dashboard-calendar/index.ts supabase/functions/dashboard-push-dispatch/index.ts supabase/functions/dashboard-monitor-watchdog/index.ts
       - run: node --check dashboard/modules/calendar-delivery.mjs && node --check sw.js
   calendar-edge-bundle:
     runs-on: ubuntu-latest
@@ -86,7 +86,7 @@ jobs:
         run: node scripts/build-calendar-edge.mjs
       - name: Check original sources and standalone packages
         run: |
-          deno check --config supabase/functions/dashboard-delivery-deno.json supabase/functions/dashboard-calendar/index.ts supabase/functions/dashboard-push-dispatch/index.ts
+          deno check --config supabase/functions/dashboard-delivery-deno.json supabase/functions/dashboard-calendar/index.ts supabase/functions/dashboard-push-dispatch/index.ts supabase/functions/dashboard-monitor-watchdog/index.ts
           deno cache --config dist/calendar-edge/dashboard-calendar/deno.json dist/calendar-edge/dashboard-calendar/index.mjs
           deno cache --config dist/calendar-edge/dashboard-push-dispatch/deno.json dist/calendar-edge/dashboard-push-dispatch/index.mjs
       - name: Exercise standalone handlers without network

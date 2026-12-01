@@ -12,3 +12,6 @@ verify_jwt = false
 
 [functions.dashboard-push-dispatch]
 verify_jwt = false
+
+[functions.dashboard-monitor-watchdog]
+verify_jwt = false
