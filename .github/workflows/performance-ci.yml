@@ -8,7 +8,7 @@ jobs:
   home-candidate:
     if: github.event_name == 'pull_request' && github.event.action != 'closed'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,7 +36,7 @@ jobs:
       - name: Install pinned isolated build tools
         run: |
           npm ci --ignore-scripts
-          npm install --prefix "$RUNNER_TEMP/perf-build" --no-audit --no-fund --ignore-scripts esbuild@0.25.12
+          npm install --prefix "$RUNNER_TEMP/perf-build" --no-audit --no-fund --ignore-scripts esbuild@0.25.12 lighthouse@12.8.0 i18next@23.16.8
           python -m venv "$RUNNER_TEMP/perf-python"
           "$RUNNER_TEMP/perf-python/bin/pip" install Pillow==11.3.0
       - name: Generate independent baseline and candidate
@@ -150,7 +150,7 @@ jobs:
           rm -rf "$RUNNER_TEMP/perf-candidate"
           mkdir -p "$RUNNER_TEMP/perf-candidate"
           git archive HEAD | tar -x -C "$RUNNER_TEMP/perf-candidate"
-          node tests/performance/home-candidate.cjs "$RUNNER_TEMP/perf-current-base" "$RUNNER_TEMP/perf-candidate" "$RUNNER_TEMP/perf-current-report"
+          node tests/performance/home-candidate.cjs "$RUNNER_TEMP/perf-current-base" "$RUNNER_TEMP/perf-candidate" "$RUNNER_TEMP/perf-current-report" --responsive
           "$RUNNER_TEMP/perf-python/bin/python" - <<'PY'
           import os,pathlib,math,json
           from PIL import Image,ImageChops,ImageStat
@@ -164,7 +164,7 @@ jobs:
               psnr=99 if mse==0 else 10*math.log10(255**2/mse)
               scores[source.name]=round(psnr,2)
               assert psnr>=30,(source,psnr)
-          assert len(scores)==8,scores
+          assert len(scores)==18,scores
           (root/'screenshot-scores.json').write_text(json.dumps(scores,indent=2))
           print('Visual screenshot comparison:',scores)
           PY
@@ -175,6 +175,15 @@ jobs:
           export NODE_PATH="$GITHUB_WORKSPACE/node_modules"
           cd "$RUNNER_TEMP/perf-candidate"
           node tests/platform/home-auth.cjs
+      - name: Matched mobile Lighthouse current base versus candidate
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/release-snapshots/base" "$RUNNER_TEMP/release-snapshots/candidate"
+          git archive "$BASE_SHA" | tar -x -C "$RUNNER_TEMP/release-snapshots/base"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/release-snapshots/candidate"
+          node scripts/outfits-lighthouse.cjs "$RUNNER_TEMP/release-snapshots" "$RUNNER_TEMP/perf-current-report/release-lighthouse" "$RUNNER_TEMP/perf-build/node_modules" --release
       - name: Package checked candidate files for review (no deployment)
         run: |
           mkdir -p "$RUNNER_TEMP/perf-report/candidate/en" "$RUNNER_TEMP/perf-report/candidate/assets"
@@ -385,3 +394,7 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
         run: node tests/platform/public-tool-live.cjs
+      - name: Verify live dashboard guest protection without mutation
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node tests/platform/dashboard-live-smoke.cjs

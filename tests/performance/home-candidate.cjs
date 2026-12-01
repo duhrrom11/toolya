@@ -2,11 +2,14 @@
 const {chromium}=require('playwright');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const base=path.resolve(process.argv[2]),candidate=path.resolve(process.argv[3]),report=path.resolve(process.argv[4]);
+const responsive=process.argv.includes('--responsive');
+const imageRows=responsive?JSON.parse(fs.readFileSync(path.join(candidate,'assets/toolya/optimized/home-responsive.json'),'utf8')):[];
 fs.mkdirSync(report,{recursive:true});
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.json':'application/json','.woff2':'font/woff2'};
 async function serve(root){
+ const requests=new Map();
  const server=http.createServer((req,res)=>{
-  const u=new URL(req.url,'http://localhost');
+  const u=new URL(req.url,'http://localhost');requests.set(u.pathname,(requests.get(u.pathname)||0)+1);
   if(u.pathname==='/__private-fixture'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'private, no-store'});return res.end('{"synthetic":true}');}
   let p=path.resolve(root,'.'+u.pathname);
   if(p!==root&&!p.startsWith(root+path.sep))return res.writeHead(403).end();
@@ -14,19 +17,21 @@ async function serve(root){
   catch{res.writeHead(404).end();}
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
- return {server,origin:'http://127.0.0.1:'+server.address().port};
+ return {server,requests,origin:'http://127.0.0.1:'+server.address().port};
 }
 (async()=>{
  const a=await serve(base),b=await serve(candidate);
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox']});
  try{
   const result=[];
-  for(const locale of ['de','en'])for(const width of [390,1440]){
+  for(const locale of ['de','en'])for(const width of (responsive?[320,390,1440]:[390,1440])){
    const shots=[];
    for(const [label,site] of [['baseline',a],['candidate',b]]){
     const context=await browser.newContext({viewport:{width,height:900},deviceScaleFactor:width===390?2:1,reducedMotion:'reduce',serviceWorkers:'block',locale:locale==='de'?'de-DE':'en-GB'});
     await context.route('**/*',r=>new URL(r.request().url()).origin===site.origin?r.continue():r.abort());
-    const page=await context.newPage(),errors=[],failed=[];
+    const page=await context.newPage(),errors=[],failed=[],imageRequests=[];
+    page.on('request',r=>{if(r.resourceType()==='image')imageRequests.push(new URL(r.url()).pathname);});
+    if(responsive)await page.addInitScript(()=>{window.layoutShifts=[];new PerformanceObserver(list=>{for(const e of list.getEntries())if(!e.hadRecentInput)window.layoutShifts.push({value:e.value,sources:e.sources.map(s=>({tag:s.node?.nodeName,cls:typeof s.node?.className==='string'?s.node.className:null}))});}).observe({type:'layout-shift',buffered:true});});
     page.on('pageerror',e=>errors.push(e.message));
     page.on('response',r=>{if(r.url().startsWith(site.origin)&&r.status()>=400)failed.push(r.url());});
     await page.goto(site.origin+(locale==='de'?'/':'/en/'),{waitUntil:'load'});
@@ -39,6 +44,26 @@ async function serve(root){
     assert.equal(data.cards.length,12);
     assert.equal(data.lang,locale);
     await page.locator('.ty-hero-art').screenshot({path:path.join(report,locale+'-'+width+'-'+label+'-hero.png'),animations:'disabled'});
+    if(responsive){
+     const photo=page.locator('.ty-inside-feature-photo');
+     await photo.scrollIntoViewIfNeeded();await photo.evaluate(e=>e.decode());
+     await photo.screenshot({path:path.join(report,locale+'-'+width+'-'+label+'-magazine.png'),animations:'disabled'});
+     data.images=await page.evaluate(()=>{
+      const h=document.querySelector('.ty-hero-art'),m=document.querySelector('.ty-inside-feature-photo');
+      const p=[...document.querySelectorAll('link[rel="preload"][as="image"]')].find(l=>l.getAttribute('imagesrcset')?.includes('home-hero-'));
+      return {hero:new URL(h.currentSrc).pathname,magazine:new URL(m.currentSrc).pathname,preloadMatches:!!p&&p.getAttribute('imagesrcset')===h.getAttribute('srcset')&&p.getAttribute('imagesizes')===h.getAttribute('sizes'),priority:h.getAttribute('fetchpriority'),heroLoading:h.loading,magazineLoading:m.loading,magazineDecoding:m.decoding,shifts:window.layoutShifts};
+     });
+     if(label==='candidate'){
+      assert.ok(imageRows.some(r=>r.name==='hero'&&'/'+r.path===data.images.hero));
+      assert.ok(imageRows.some(r=>r.name==='inside'&&'/'+r.path===data.images.magazine));
+      assert.equal(data.images.preloadMatches,true);assert.equal(data.images.priority,'high');
+      assert.notEqual(data.images.heroLoading,'lazy');assert.equal(data.images.magazineLoading,'lazy');assert.equal(data.images.magazineDecoding,'async');
+      const heroRequests=imageRequests.filter(p=>p.includes('/home-hero-')||p.includes('/hero-adventure-'));
+      assert.deepEqual(heroRequests,[data.images.hero]);
+      if(width===320)assert.ok(imageRows.some(r=>r.name==='hero'&&r.width===480&&'/'+r.path===data.images.hero));
+     }
+     console.log('RESPONSIVE_BROWSER',JSON.stringify({locale,width,label,images:data.images,imageRequests}));
+    }
     const first=page.locator('.ty-tool-card').first();
     await first.scrollIntoViewIfNeeded();await first.locator('img.ty-tool-art').evaluate(e=>e.decode());
     await first.screenshot({path:path.join(report,locale+'-'+width+'-'+label+'-card.png'),animations:'disabled'});
@@ -64,7 +89,8 @@ async function serve(root){
   await page.goto(b.origin+'/offline.html');
   const manifest=JSON.parse(fs.readFileSync(path.join(candidate,'assets/perf/manifest.json'),'utf8'));
   const asset='/'+manifest.files.find(p=>p.endsWith('.css'));
-  const cacheEvidence=await page.evaluate(async asset=>{
+  const publicAssets=[asset,...imageRows.map(r=>'/'+r.path)];
+  const cacheEvidence=await page.evaluate(async ({asset,publicAssets})=>{
    await navigator.serviceWorker.register('/sw.js');
    await navigator.serviceWorker.ready;
    if(!navigator.serviceWorker.controller)await new Promise((resolve,reject)=>{
@@ -72,7 +98,7 @@ async function serve(root){
     navigator.serviceWorker.addEventListener('controllerchange',()=>{clearTimeout(t);resolve();},{once:true});
     if(navigator.serviceWorker.controller){clearTimeout(t);resolve();}
    });
-   await (await fetch(asset)).text();
+   for(const p of publicAssets){const r=await fetch(p);if(!r.ok)throw Error(p);await r.arrayBuffer();}
    await (await fetch('/__private-fixture',{credentials:'include'})).json();
    await (await fetch(asset+'?synthetic=1')).text();
    const keys=await caches.keys(),entries=[];
@@ -81,8 +107,13 @@ async function serve(root){
     entries.push(...(await cache.keys()).map(r=>new URL(r.url).pathname+new URL(r.url).search));
    }
    return entries;
-  },asset);
-  assert.deepEqual(cacheEvidence,[asset]);
+  },{asset,publicAssets});
+  assert.deepEqual(cacheEvidence.sort(),publicAssets.slice().sort());
+  const before=Object.fromEntries(publicAssets.map(p=>[p,b.requests.get(p)||0]));
+  await page.evaluate(async assets=>{for(const p of assets){const r=await fetch(p);if(!r.ok)throw Error(p);await r.arrayBuffer();}},publicAssets);
+  const after=Object.fromEntries(publicAssets.map(p=>[p,b.requests.get(p)||0]));
+  assert.deepEqual(after,before,'repeat public fetches must not reach network');
+  console.log('PUBLIC_WARM_CACHE',JSON.stringify({assets:publicAssets,before,after,repeatNetworkRequests:0}));
   await context.close();
   fs.writeFileSync(path.join(report,'browser-report.json'),JSON.stringify({result,cacheEvidence},null,2));
   console.log('Homepage DE/EN visual geometry, settings and public cache checks passed');
