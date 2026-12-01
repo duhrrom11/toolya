@@ -459,3 +459,28 @@ test('backform-umrechner: save and delete recipe await cloud confirmation',async
   expect(result.recipes).toEqual([]);
 });
 
+test('household budget: guest DE/EN roundtrip does not unlock protected controls',async({page})=>{
+  await isolated(page,false);
+  await page.setViewportSize({width:375,height:900});
+  await page.goto(origin+'/tools/budget/index.html?lang=de');
+  await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
+  const gate=page.locator('.toolya-soft-auth-dialog');
+  for(const [lang,title,browse] of [
+    ['en','Ready to get started?','Continue browsing'],
+    ['de','Bereit, loszuwerkeln?','Erst einmal weiter umschauen'],
+    ['en','Ready to get started?','Continue browsing']
+  ]){
+    const language=page.locator('.ty-tool-language button[data-tool-locale="'+lang+'"]').first();
+    await expect(language).toBeVisible();
+    await language.click();
+    await expect(page.locator('html')).toHaveAttribute('lang',lang);
+    await expect(gate).not.toBeVisible();
+    await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess.isVerified())).toBe(false);
+    await page.locator('#receiptTitle').click();
+    await expect(gate).toBeVisible();
+    await expect(gate.getByRole('heading',{name:title,exact:true})).toBeVisible();
+    await gate.getByRole('button',{name:browse,exact:true}).click();
+    await expect(gate).not.toBeVisible();
+    expect(await page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(0);
+  }
+});
