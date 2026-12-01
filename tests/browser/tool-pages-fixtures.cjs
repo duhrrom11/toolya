@@ -27,7 +27,8 @@ async function isolated(page,authenticated,displayCss=false,initialSnapshot=null
                   return {data:{subscription:{unsubscribe(){}}}};
                 },
                 async signOut(){m.signedIn=false;return {error:null}},
-                async signInWithPassword(){m.signedIn=true;return {data:{user:{id:'ui-fixture-user'}},error:null}}
+                async signInWithPassword(){m.signInCalls=(m.signInCalls||0)+1;if(m.rejectSignIn)return {data:null,error:{message:'Synthetic login rejection'}};m.signedIn=true;return {data:{user:{id:'ui-fixture-user'}},error:null}},
+                async signUp({options}){m.signUpCalls=(m.signUpCalls||0)+1;m.confirmationRedirect=options?.emailRedirectTo;return {data:{session:null},error:null}}
               },
               from(table){
                 if(table==='wg_spaces'&&m.fixture?.__wg){
