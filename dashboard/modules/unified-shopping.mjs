@@ -18,7 +18,7 @@ export function projectDashboardShopping(rows,userId) {
     revision:r.revision,origin:'Mein Dashboard',url:'/dashboard/'
   }));
 }
-export function createUnifiedShopping(client) {
+export function createUnifiedShopping(client,{tasksOnly=false}={}) {
   if(!client?.auth?.getUser || !client.from)throw TypeError('Supabase nicht verfügbar.');
   const wg=createWgConnect(client,{calendar:true});
   const gift=createGiftTasksConnect(client);
@@ -37,7 +37,7 @@ export function createUnifiedShopping(client) {
   async function load() {
     const uid=await user();
     const [ownResult,sourceResult]=await Promise.all([
-      client.from(TABLE).select('id,user_id,title,completed,revision,deleted_at,created_at')
+      tasksOnly?Promise.resolve({data:[],error:null}):client.from(TABLE).select('id,user_id,title,completed,revision,deleted_at,created_at')
         .eq('user_id',uid).is('deleted_at',null).order('created_at',{ascending:true}).limit(1000),
       registry.load().then(value=>({data:value,error:null}),error=>({data:null,error}))
     ]);
@@ -46,7 +46,7 @@ export function createUnifiedShopping(client) {
     rows=ownResult.data||[];
     owner=uid;
     partial=Boolean(sourceResult.error)||rows.length===1000||Boolean(sourceResult.data?.partial);
-    shopping=[
+    shopping=tasksOnly?[]:[
       ...projectDashboardShopping(rows,uid),
       ...(sourceResult.data?.shopping||[])
     ];
@@ -60,6 +60,7 @@ export function createUnifiedShopping(client) {
     return uid;
   }
   async function add(title) {
+    if(tasksOnly)throw Error('Shopping disabled');
     const uid=await guard();
     const value=normalizeTitle(title);
     const {data,error}=await client.from(TABLE)
@@ -70,6 +71,7 @@ export function createUnifiedShopping(client) {
     return load();
   }
   async function setDone(item,done) {
+    if(tasksOnly&&item?.kind!=='task')throw Error('Shopping disabled');
     const uid=await guard();
     if(item?.source==='wg'||['loans','car','pet','gift'].includes(item?.source)) {
       if(item.kind!=='shopping'&&item.kind!=='task')throw Error('Ungültiger Connect-Eintrag.');
@@ -91,6 +93,7 @@ export function createUnifiedShopping(client) {
     return load();
   }
   async function remove(item) {
+    if(tasksOnly)throw Error('Shopping disabled');
     const uid=await guard();
     if(item?.source!=='dashboard'||item.kind!=='shopping')throw Error('Nur eigene Dashboard-Artikel können hier entfernt werden.');
     const row=rows.find(r=>r.id===item.id&&r.user_id===uid);
