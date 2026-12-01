@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2, 3]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       TOOLYA_CI_SHARD: '1'
@@ -31,7 +31,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: bash scripts/ci-install-chromium.sh
       - name: Fetch the startup comparison baseline
         if: github.event_name != 'pull_request'
         run: git fetch --no-tags --depth=1 origin eb1ed8a09831603aaaeb8ffe4c34d0f98716d4ab
@@ -55,7 +55,7 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2, 3]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       CI: 'true'
@@ -69,13 +69,13 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npx playwright install --with-deps chromium
+      - run: bash scripts/ci-install-chromium.sh
       - name: Run complete mock-only browser suite
         run: npx playwright test --config=playwright.config.cjs --shard=${{ matrix.shard }}/3 --reporter=line
 
   additional-browser-tests:
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -84,7 +84,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: bash scripts/ci-install-chromium.sh
       - name: Run remaining browser specs without duplicate coverage
         shell: bash
         run: |

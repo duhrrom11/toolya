@@ -2,7 +2,9 @@ name: Production health (read only)
 on:
   push:
     branches: [main]
-    paths: ['tools/budget/**', 'dashboard/**', 'CNAME', 'tests/budget-live-health.cjs', 'tests/platform/dashboard-live-smoke.cjs', '.github/workflows/production-health.yml']
+    paths: ['tools/budget/**', 'dashboard/**', 'CNAME', 'tests/budget-live-health.cjs', 'tests/platform/dashboard-live-smoke.cjs', 'tests/platform/public-tool-live.cjs', '.github/workflows/production-health.yml', 'index.html', 'en/index.html', 'sw.js', 'assets/toolya/optimized/**', 'tests/performance/home-live.cjs', 'scripts/outfits-lighthouse.cjs']
+  pull_request:
+    paths: ['tests/performance/home-live.cjs', 'scripts/outfits-lighthouse.cjs', '.github/workflows/production-health.yml']
   schedule:
     - cron: '17 7 * * *'
   workflow_dispatch:
@@ -14,6 +16,7 @@ concurrency:
 
 jobs:
   live-health:
+    if: github.event_name != 'pull_request'
     name: Echtes Haushaltsbuch online prüfen
     runs-on: ubuntu-latest
     timeout-minutes: 6
@@ -31,6 +34,7 @@ jobs:
           TOOLYA_LIVE_RETRY_DELAY_MS: "12000"
 
   dashboard-live:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -73,3 +77,82 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
         run: node tests/platform/dashboard-live-smoke.cjs
+
+  public-tool-live:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Public SEO live acceptance without login or writes
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node tests/platform/public-tool-live.cjs
+
+  homepage-live:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Determine whether the checked runtime is already deployed
+        id: applicability
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            # A test-only PR can verify the existing published release.
+            # Runtime changes must wait for the post-merge production job.
+            git diff --name-only "$BASE_SHA" HEAD > "$RUNNER_TEMP/live-changed-files"
+            if grep -qvE '^(tests/|docs/|\.github/workflows/|scripts/outfits-lighthouse\.cjs$)' "$RUNNER_TEMP/live-changed-files"; then
+              echo "run=false" >> "$GITHUB_OUTPUT"
+              echo "Runtime changes present; production acceptance deferred to post-merge run."
+              exit 0
+            fi
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Install pinned public Lighthouse tooling
+        if: steps.applicability.outputs.run == 'true'
+        run: npm install --prefix "$RUNNER_TEMP/live-lh" --ignore-scripts --no-audit --no-fund lighthouse@12.8.0 i18next@23.16.8
+      - name: Verify published release bytes, responsive views and public cache
+        if: steps.applicability.outputs.run == 'true'
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          if test -f assets/toolya/optimized/home-responsive.json; then
+            node tests/performance/home-live.cjs "$RUNNER_TEMP/home-live"
+          else
+            echo "Responsive release not present in this checkout"
+          fi
+      - name: Measure production mobile Lighthouse without third-party services
+        if: steps.applicability.outputs.run == 'true'
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          if test -f assets/toolya/optimized/home-responsive.json; then
+            node scripts/outfits-lighthouse.cjs "$GITHUB_WORKSPACE" "$RUNNER_TEMP/home-live/lighthouse" "$RUNNER_TEMP/live-lh/node_modules" --live-only
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: toolya-home-production-evidence
+          path: ${{ runner.temp }}/home-live/
+          retention-days: 14
+          if-no-files-found: warn
