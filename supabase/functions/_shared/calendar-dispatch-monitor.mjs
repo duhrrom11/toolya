@@ -36,7 +36,7 @@ export async function sendDispatchHeartbeat({env,send=fetch,watchdog=false}){
  if(!target||!secret||secret.length<32)throw Error('heartbeat_config');
  const url=new URL(target);
  if(url.protocol!=='https:'||url.username||url.password||url.hash||url.search||url.port)throw Error('heartbeat_target');
- const response=await send(url.href,{method:'POST',redirect:'error',headers:{'Authorization':'Bearer '+secret,'Content-Type':'application/json'},body:JSON.stringify({service:watchdog?'dashboard-monitor-watchdog':'dashboard-push-dispatch'}),signal:AbortSignal.timeout(3000)});
+ const response=await send(url.href,{method:'POST',redirect:'error',headers:{'Authorization':'Bearer '+secret,'Content-Type':'application/json',...(watchdog?{'X-Heartbeat-Service':'dashboard-monitor-watchdog'}:{})},body:JSON.stringify({service:watchdog?'dashboard-monitor-watchdog':'dashboard-push-dispatch'}),signal:AbortSignal.timeout(3000)});
  if(!response.ok)throw Error('heartbeat_delivery');
 }
 export function createDispatchMonitor({db,env,send=fetch,clock=()=>performance.now(),warn=()=>console.warn('dashboard_monitor_unavailable')}){
