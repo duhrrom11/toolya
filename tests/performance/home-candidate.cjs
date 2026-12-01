@@ -7,17 +7,17 @@ const imageRows=responsive?JSON.parse(fs.readFileSync(path.join(candidate,'asset
 fs.mkdirSync(report,{recursive:true});
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.json':'application/json','.woff2':'font/woff2'};
 async function serve(root){
- const requests=new Map();
+ const requests=new Map(), transferred=new Map();
  const server=http.createServer((req,res)=>{
   const u=new URL(req.url,'http://localhost');requests.set(u.pathname,(requests.get(u.pathname)||0)+1);
   if(u.pathname==='/__private-fixture'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'private, no-store'});return res.end('{"synthetic":true}');}
   let p=path.resolve(root,'.'+u.pathname);
   if(p!==root&&!p.startsWith(root+path.sep))return res.writeHead(403).end();
-  try{if(fs.statSync(p).isDirectory())p=path.join(p,'index.html');res.writeHead(200,{'Content-Type':types[path.extname(p)]||'application/octet-stream','Cache-Control':'public, max-age=60'});res.end(fs.readFileSync(p));}
+  try{if(fs.statSync(p).isDirectory())p=path.join(p,'index.html');res.writeHead(200,{'Content-Type':types[path.extname(p)]||'application/octet-stream','Cache-Control':'public, max-age=60'});const bytes=fs.readFileSync(p);transferred.set(u.pathname,(transferred.get(u.pathname)||0)+bytes.length);res.end(bytes);}
   catch{res.writeHead(404).end();}
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
- return {server,requests,origin:'http://127.0.0.1:'+server.address().port};
+ return {server,requests,transferred,origin:'http://127.0.0.1:'+server.address().port};
 }
 (async()=>{
  const a=await serve(base),b=await serve(candidate);
@@ -115,7 +115,60 @@ async function serve(root){
   assert.deepEqual(after,before,'repeat public fetches must not reach network');
   console.log('PUBLIC_WARM_CACHE',JSON.stringify({assets:publicAssets,before,after,repeatNetworkRequests:0}));
   await context.close();
-  fs.writeFileSync(path.join(report,'browser-report.json'),JSON.stringify({result,cacheEvidence},null,2));
+  const pageCacheEvidence=[];
+  if(responsive){
+   // The route hook disables the ordinary HTTP cache: this measures SW reuse in
+   // isolation, using identical page visits and raw response-body bytes (not gzip).
+   const total=map=>[...map.values()].reduce((a,b)=>a+b,0);
+   for(let round=1;round<=3;round++)for(const [label,site] of [['baseline',a],['candidate',b]]){
+    const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,serviceWorkers:'allow',locale:'de-DE'});
+    try{
+     await ctx.route('**/*',route=>{
+      const r=route.request(),u=new URL(r.url());
+      return u.origin===site.origin&&['GET','HEAD'].includes(r.method())?route.continue():route.abort();
+     });
+     const p=await ctx.newPage();
+     let hits=[];
+     p.on('response',r=>{if(r.fromServiceWorker())hits.push(new URL(r.url()).pathname);});
+     const samples=[];
+     for(const phase of ['cold','controlled-fill','warm']){
+      await p.goto('about:blank');
+      hits=[];
+      const bytes=total(site.transferred),requests=total(site.requests);
+      const before=new Map(site.requests);
+      await p.goto(site.origin+'/',{waitUntil:'load'});
+      await p.evaluate(async()=>{await document.fonts.ready;await document.querySelector('.ty-hero-art').decode();});
+      const photo=p.locator('.ty-inside-feature-photo');
+      await photo.scrollIntoViewIfNeeded();await photo.evaluate(e=>e.decode());
+      await p.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>e.name.includes('/outfits-q85.')));
+      await p.waitForTimeout(500);
+      const chosen=await p.evaluate(()=>[...document.querySelectorAll('.ty-hero-art,.ty-inside-feature-photo')].map(e=>new URL(e.currentSrc).pathname));
+      const data={phase,bytes:total(site.transferred)-bytes,requests:total(site.requests)-requests,serviceWorkerResponses:[...new Set(hits)].sort(),networkPaths:[...site.requests].filter(([key,n])=>n>(before.get(key)||0)).map(([key])=>key).sort(),chosen};
+      samples.push(data);
+      if(phase==='cold'){
+       await p.evaluate(async()=>{
+        await navigator.serviceWorker.ready;
+        if(!navigator.serviceWorker.controller)await new Promise((resolve,reject)=>{
+         const timer=setTimeout(()=>reject(Error('controller timeout')),10000);
+         navigator.serviceWorker.addEventListener('controllerchange',()=>{clearTimeout(timer);resolve();},{once:true});
+         if(navigator.serviceWorker.controller){clearTimeout(timer);resolve();}
+        });
+       });
+      }
+      if(phase==='warm'&&label==='candidate'){
+       for(const img of chosen){assert.ok(data.serviceWorkerResponses.includes(img),'selected image must use service worker: '+img);assert.ok(!data.networkPaths.includes(img),'warm image requested from server: '+img);}
+       assert.ok(data.bytes<samples[0].bytes,'warm page must transfer fewer bytes');
+      }
+     }
+     pageCacheEvidence.push({label,round,samples});
+     console.log('FULL_PAGE_CACHE',JSON.stringify({label,round,samples}));
+    }finally{await ctx.close();}
+   }
+   const median=values=>values.slice().sort((x,y)=>x-y)[Math.floor(values.length/2)];
+   const medians=Object.fromEntries(['baseline','candidate'].map(label=>[label,Object.fromEntries(['cold','controlled-fill','warm'].map(phase=>{const rows=pageCacheEvidence.filter(x=>x.label===label).map(x=>x.samples.find(s=>s.phase===phase));return [phase,{bytes:median(rows.map(x=>x.bytes)),requests:median(rows.map(x=>x.requests))}];}))]));
+   console.log('FULL_PAGE_CACHE_MEDIANS',JSON.stringify(medians));
+  }
+  fs.writeFileSync(path.join(report,'browser-report.json'),JSON.stringify({result,cacheEvidence,pageCacheEvidence},null,2));
   console.log('Homepage DE/EN visual geometry, settings and public cache checks passed');
  }finally{await browser.close();a.server.close();b.server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

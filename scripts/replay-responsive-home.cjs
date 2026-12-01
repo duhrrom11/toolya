@@ -51,9 +51,40 @@ const edits=[
  ['class="ty-hero-art" src="'+oldHero+'" srcset="'+oldHero+' 957w" sizes="'+oldSizes+'" width="957" height="439"','class="ty-hero-art" src="/'+fullHero.path+'" srcset="'+srcset('hero')+'" sizes="'+heroSizes+'" width="'+fullHero.width+'" height="'+fullHero.height+'"'],
  ['class="ty-inside-feature-photo" src="'+oldInside+'" width="640" height="360"','class="ty-inside-feature-photo" src="/'+fallbackInside.path+'" srcset="'+srcset('inside')+'" sizes="'+insideSizes+'" width="'+fullInside.width+'" height="'+fullInside.height+'"']
 ];
+const stableHeaderEdits={
+  "index.html": [
+    [
+      "aria-label=\"Internetverbindung wird geprüft\">Verbindung prüfen</span>",
+      "aria-label=\"Internetverbindung wird geprüft\">…</span>"
+    ],
+    [
+      "aria-label=\"Konto wird geprüft … Kontoeinstellungen öffnen\">Konto wird geprüft …</button>",
+      "aria-label=\"Konto wird geprüft … Kontoeinstellungen öffnen\">…</button>"
+    ],
+    [
+      "</head>",
+      "<style id=\"ty-home-stable-header\">\n/* Keep the pending, guest and signed-in status in the same footprint from first paint. */\nbody.b3-home .ty-adventure .b3-hub-logo{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif!important;font-weight:900!important;letter-spacing:-.04375em!important;line-height:1.1}\nbody.b3-home .ty-adventure .ty-connection{flex:0 0 62px;min-width:62px}\nbody.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 132px;width:132px;min-width:132px!important;min-height:44px;line-height:1.15;white-space:normal!important;overflow-wrap:normal}\n@media(max-width:680px){\n body.b3-home .ty-adventure .ty-connection{flex-basis:56px;min-width:56px}\n body.b3-home .ty-adventure .b3-hub-nav #userInfo{flex-basis:88px;width:88px;min-width:88px!important;padding:5px 6px!important}\n}\n</style>\n</head>"
+    ]
+  ],
+  "en/index.html": [
+    [
+      "aria-label=\"Checking internet connection\">Checking connection</span>",
+      "aria-label=\"Checking internet connection\">…</span>"
+    ],
+    [
+      "aria-label=\"Checking account … Open account settings\">Checking account …</button>",
+      "aria-label=\"Checking account … Open account settings\">…</button>"
+    ],
+    [
+      "</head>",
+      "<style id=\"ty-home-stable-header\">\n/* Keep the pending, guest and signed-in status in the same footprint from first paint. */\nbody.b3-home .ty-adventure .b3-hub-logo{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif!important;font-weight:900!important;letter-spacing:-.04375em!important;line-height:1.1}\nbody.b3-home .ty-adventure .ty-connection{flex:0 0 62px;min-width:62px}\nbody.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 132px;width:132px;min-width:132px!important;min-height:44px;line-height:1.15;white-space:normal!important;overflow-wrap:normal}\n@media(max-width:680px){\n body.b3-home .ty-adventure .ty-connection{flex-basis:56px;min-width:56px}\n body.b3-home .ty-adventure .b3-hub-nav #userInfo{flex-basis:88px;width:88px;min-width:88px!important;padding:5px 6px!important}\n}\n</style>\n</head>"
+    ]
+  ]
+};
 for(const file of ['index.html','en/index.html']){
  const p=path.join(root,file);let s=fs.readFileSync(p,'utf8');
- for(const [a,b] of edits){const [from,to]=reverse?[b,a]:[a,b];assert.equal(s.split(from).length,2,file+' ambiguous responsive edit');s=s.replace(from,to);}
+ const pageEdits=[...edits,...stableHeaderEdits[file]];
+ for(const [a,b] of pageEdits){const [from,to]=reverse?[b,a]:[a,b];assert.equal(s.split(from).length,2,file+' ambiguous responsive edit');s=s.replace(from,to);}
  fs.writeFileSync(p,s);
 }
 console.log('RESPONSIVE_REPLAY',JSON.stringify({reverse,files:rows.map(r=>r.path)}));
