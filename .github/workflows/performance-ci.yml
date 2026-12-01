@@ -169,6 +169,18 @@ jobs:
           assert len(scores)==18,scores
           (root/'screenshot-scores.json').write_text(json.dumps(scores,indent=2))
           print('Visual screenshot comparison:',scores)
+          # Retain original, unaligned cards as separate evidence. Only a
+          # verified subpixel origin correction on the same DOM is permitted.
+          raw={}
+          for source in (root/'natural').glob('*-baseline-*.png'):
+              target=source.with_name(source.name.replace('-baseline-','-candidate-'))
+              a,b=Image.open(source).convert('RGB'),Image.open(target).convert('RGB')
+              assert a.size==b.size,(source,a.size,b.size)
+              mse=sum(x*x for x in ImageStat.Stat(ImageChops.difference(a,b)).rms)/3
+              raw[source.name]=round(99 if mse==0 else 10*math.log10(255**2/mse),2)
+          assert len(raw)==6,raw
+          (root/'natural-card-scores.json').write_text(json.dumps(raw,indent=2))
+          print('Unaligned natural card screenshots:',raw)
           PY
       - name: Test original authentication flow against optimized candidate
         env:

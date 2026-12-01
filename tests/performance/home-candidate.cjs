@@ -6,6 +6,64 @@ const responsive=process.argv.includes('--responsive');
 const imageRows=responsive?JSON.parse(fs.readFileSync(path.join(candidate,'assets/toolya/optimized/home-responsive.json'),'utf8')):[];
 fs.mkdirSync(report,{recursive:true});
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.json':'application/json','.woff2':'font/woff2'};
+// Capture the original rendering AND a pixel-origin-aligned rendering of the
+// same complete card. A fractional upstream header height can change Chromium
+// glyph rasterization without changing card layout. Never rescale, crop out
+// content, change fonts, or hide elements to satisfy the visual threshold.
+async function cardLayout(card){
+ return card.evaluate(el=>{
+  const root=el.getBoundingClientRect();
+  const box=r=>[r.x-root.x,r.y-root.y,r.width,r.height];
+  const properties=['display','position','fontFamily','fontSize','fontWeight','fontStyle','lineHeight','letterSpacing','color','backgroundColor','borderRadius','borderWidth','borderColor','padding','margin','textAlign','whiteSpace','overflowWrap','transform','opacity','visibility'];
+  const nodes=[el,...el.querySelectorAll('*')].map(n=>{
+   const style=getComputedStyle(n),text=[];
+   for(const child of n.childNodes)if(child.nodeType===Node.TEXT_NODE&&child.textContent.trim()){
+    const range=document.createRange();range.selectNodeContents(child);
+    text.push({value:child.textContent,rects:[...range.getClientRects()].map(box)});
+   }
+   return {tag:n.tagName,cls:n.getAttribute('class'),rect:box(n.getBoundingClientRect()),style:Object.fromEntries(properties.map(k=>[k,style[k]])),text};
+  });
+  return {origin:[root.x,root.y],nodes};
+ });
+}
+function sameCardLayout(a,b){
+ assert.equal(a.nodes.length,b.nodes.length,'card DOM node count');
+ const equalRect=(x,y)=>assert.ok(x.every((v,i)=>Math.abs(v-y[i])<=0.125),JSON.stringify({relativeGeometry:x,other:y}));
+ for(let i=0;i<a.nodes.length;i++){
+  const x=a.nodes[i],y=b.nodes[i];
+  assert.deepEqual([x.tag,x.cls,x.style],[y.tag,y.cls,y.style],'card computed style or structure differs: '+i);
+  equalRect(x.rect,y.rect);
+  assert.deepEqual(x.text.map(t=>t.value),y.text.map(t=>t.value),'card text differs');
+  x.text.forEach((v,j)=>{assert.equal(v.rects.length,y.text[j].rects.length,'text wrapping differs');v.rects.forEach((rect,k)=>equalRect(rect,y.text[j].rects[k]));});
+ }
+}
+async function screenshotCard(page,card,file){
+ await page.mouse.move(0,0);
+ await card.scrollIntoViewIfNeeded();
+ await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});
+ const natural=await cardLayout(card);
+ const raw=path.join(path.dirname(file),'natural');fs.mkdirSync(raw,{recursive:true});
+ await card.screenshot({path:path.join(raw,path.basename(file)),animations:'disabled'});
+ const saved=await card.evaluate(el=>{
+  const r=el.getBoundingClientRect(),style=getComputedStyle(el),original=el.getAttribute('style');
+  if(style.position!=='relative')throw Error('Expected relative card position');
+  const dx=Math.round(r.x)-r.x,dy=Math.round(r.y)-r.y;
+  el.style.setProperty('left',(parseFloat(style.left)||0)+dx+'px');
+  el.style.setProperty('top',(parseFloat(style.top)||0)+dy+'px');
+  return {original,dx,dy};
+ });
+ try{
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  const aligned=await cardLayout(card);
+  assert.ok(Math.abs(saved.dx)<=0.5&&Math.abs(saved.dy)<=0.5,'pixel alignment must be subpixel');
+  assert.ok(aligned.origin.every(x=>Math.abs(x-Math.round(x))<=0.0625),'integer pixel origin not attained');
+  sameCardLayout(natural,aligned);
+  await card.screenshot({path:file,animations:'disabled'});
+  return {natural,aligned,offset:[saved.dx,saved.dy]};
+ }finally{
+  await card.evaluate((el,original)=>{if(original===null)el.removeAttribute('style');else el.setAttribute('style',original);},saved.original);
+ }
+}
 async function serve(root){
  const requests=new Map(), transferred=new Map();
  const server=http.createServer((req,res)=>{
@@ -67,7 +125,11 @@ async function serve(root){
     }
     const first=page.locator('.ty-tool-card').first();
     await first.scrollIntoViewIfNeeded();await first.locator('img.ty-tool-art').evaluate(e=>e.decode());
-    await first.screenshot({path:path.join(report,locale+'-'+width+'-'+label+'-card.png'),animations:'disabled'});
+    const cardFile=path.join(report,locale+'-'+width+'-'+label+'-card.png');
+    if(responsive){
+     data.cardVisual=await screenshotCard(page,first,cardFile);
+     console.log('CARD_RASTER_ORIGIN',JSON.stringify({locale,width,label,natural:data.cardVisual.natural.origin,aligned:data.cardVisual.aligned.origin,offset:data.cardVisual.offset}));
+    }else await first.screenshot({path:cardFile,animations:'disabled'});
     await page.locator('#settingsBtn').click();await page.locator('#settingsModal').waitFor({state:'visible'});await page.keyboard.press('Escape');
     assert.equal(await page.locator('#settingsModal').isHidden(),true);
     if(label==='candidate'){
@@ -82,6 +144,10 @@ async function serve(root){
    const close=(x,y)=>assert.ok(x.every((v,i)=>Math.abs(v-y[i])<=2),JSON.stringify({x,y}));
    close(shots[1].data.hero,shots[0].data.hero);
    shots[1].data.cards.forEach((x,i)=>close(x.rect,shots[0].data.cards[i].rect));
+   if(responsive){
+    sameCardLayout(shots[0].data.cardVisual.natural,shots[1].data.cardVisual.natural);
+    sameCardLayout(shots[0].data.cardVisual.aligned,shots[1].data.cardVisual.aligned);
+   }
    result.push({locale,width,baseline:shots[0].data,candidate:shots[1].data});
   }
   // Separate service-worker session. Never send credentials or requests outside loopback.
