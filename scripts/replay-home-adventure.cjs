@@ -217,6 +217,21 @@ function apply(source,ops,reverse=false){
 }
 // Keep current first-paint styles separate from immutable historical snapshots.
 const earlyStyles="    <link rel=\"stylesheet\" href=\"/shared/toolya/tokens.css\">\n    <link rel=\"stylesheet\" href=\"/shared/toolya/buddy.css\">\n    <link rel=\"stylesheet\" href=\"/shared/toolya/platform.css\">\n    <link rel=\"stylesheet\" href=\"/shared/toolya/footer.css?v=footer-ticket\">\n    <link rel=\"stylesheet\" href=\"/shared/toolya/header.css?v=20261126-account-header-v2\">\n    <link rel=\"stylesheet\" href=\"/shared/toolya/settings-accordion.css?v=20261126-shared-settings\">\n";
+const statusGeometry="/* Reserve status-control geometry across asynchronous auth and connection updates. */\nbody.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 152px!important;width:152px!important;min-width:152px!important;max-width:152px!important;min-height:44px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\nbody.b3-home .ty-adventure .ty-connection{box-sizing:border-box;flex:0 0 72px;width:72px;justify-content:center;min-height:44px}\n@media(max-width:680px){body.b3-home .ty-adventure .b3-hub-nav #userInfo{flex-basis:144px!important;width:144px!important;min-width:144px!important;max-width:144px!important;font-size:13px!important}body.b3-home .ty-adventure .ty-connection{flex-basis:64px;width:64px}}\n";
+function removeStatusGeometry(source,file){
+ assert.equal(source.split(statusGeometry).length,2,'missing or duplicate status geometry');
+ const de=file==='index.html';
+ return source.replace(statusGeometry,'')
+  .replace('>Offline</span>','>'+(de?'Verbindung prüfen':'Checking connection')+'</span>')
+  .replace('>'+(de?'Konto prüfen':'Check account')+'</button>','>'+(de?'Konto wird geprüft …':'Checking account …')+'</button>');
+}
+function addStatusGeometry(source,file){
+ const de=file==='index.html',anchor='</style>\n'+earlyStyles;
+ assert.equal(source.split(anchor).length,2,'ambiguous status geometry anchor');
+ return source.replace(anchor,statusGeometry+anchor)
+  .replace('>'+(de?'Verbindung prüfen':'Checking connection')+'</span>','>Offline</span>')
+  .replace('>'+(de?'Konto wird geprüft …':'Checking account …')+'</button>','>'+(de?'Konto prüfen':'Check account')+'</button>');
+}
 function removeEarlyStyles(source){
  assert.equal(source.split(earlyStyles).length,2,'missing or duplicate early style block');
  return source.replace(earlyStyles,'');
@@ -233,8 +248,8 @@ for(const [file,ops] of Object.entries(patch)){
   try{apply(current,ops,true);}catch{current=apply(original,transition[file]);apply(current,ops,true);}
   fs.writeFileSync(p,current);
  }else if(process.argv[3]==='--reverse') {
-  fs.writeFileSync(p,apply(apply(removeEarlyStyles(original),[softLoginPatch[file]],true),ops,true));
+  fs.writeFileSync(p,apply(apply(removeEarlyStyles(removeStatusGeometry(original,file)),[softLoginPatch[file]],true),ops,true));
  }else {
-  fs.writeFileSync(p,addEarlyStyles(apply(apply(original,ops),[softLoginPatch[file]])));
+  fs.writeFileSync(p,addStatusGeometry(addEarlyStyles(apply(apply(original,ops),[softLoginPatch[file]])),file));
  }
 }

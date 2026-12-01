@@ -432,6 +432,10 @@ body.b3-home.b3-dark .ty-faq-group p a,body.b3-home.b3-dark .ty-faq-group summar
 body.b3-home .ty-inside-teaser{margin:24px 0;display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);align-items:center;gap:clamp(12px,3vw,28px);padding:clamp(16px,3vw,28px);border:1px solid #a5cfd2;border-radius:22px;background:#effbfa;color:#19475a}
 .ty-inside-teaser img{width:100%;height:auto;display:block;border-radius:14px}.ty-inside-teaser h2{font-size:clamp(1.3rem,3vw,1.8rem);font-weight:800;line-height:1.2;margin:.35rem 0}.ty-inside-kicker{font-size:.75rem;letter-spacing:.08em;font-weight:800;color:#076c75}.ty-inside-teaser p{margin:.5rem 0 1rem}.ty-inside-cta{display:inline-flex;align-items:center;min-height:44px;background:#076c75;color:#fff!important;padding:.65rem 1rem;border-radius:12px;text-decoration:none;font-weight:700}.ty-inside-cta:focus-visible{outline:3px solid #076c75;outline-offset:3px}
 @media(max-width:680px){body.b3-home .b3-hub-topbar{position:relative;margin-bottom:52px}body.b3-home .ty-inside-teaser{grid-template-columns:minmax(0,1fr)}.ty-inside-teaser img{max-width:180px;margin:auto}}
+/* Reserve status-control geometry across asynchronous auth and connection updates. */
+body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 152px!important;width:152px!important;min-width:152px!important;max-width:152px!important;min-height:44px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.b3-home .ty-adventure .ty-connection{box-sizing:border-box;flex:0 0 72px;width:72px;justify-content:center;min-height:44px}
+@media(max-width:680px){body.b3-home .ty-adventure .b3-hub-nav #userInfo{flex-basis:144px!important;width:144px!important;min-width:144px!important;max-width:144px!important;font-size:13px!important}body.b3-home .ty-adventure .ty-connection{flex-basis:64px;width:64px}}
 </style>
     <link rel="stylesheet" href="/shared/toolya/tokens.css">
     <link rel="stylesheet" href="/shared/toolya/buddy.css">
@@ -453,13 +457,13 @@ body.b3-home .ty-inside-teaser{margin:24px 0;display:grid;grid-template-columns:
 <details><summary>Über uns</summary><div class="ty-adventure-dropdown"><a href="/hautnah/">Toolya Inside</a><a href="/privacy.html">Datenschutz</a><a href="/legal.html">Impressum</a></div></details>
 </nav>
   <nav class="b3-hub-nav" aria-label="Konto und Einstellungen">
-   <span id="ty-connection" class="ty-connection" role="status" aria-label="Internetverbindung wird geprüft">Verbindung prüfen</span>
+   <span id="ty-connection" class="ty-connection" role="status" aria-label="Internetverbindung wird geprüft">Offline</span>
    <span class="ty-language-switcher" role="group" aria-label="Sprache wählen" style="display:inline-flex!important;align-items:center;justify-content:center;gap:4px;min-width:72px;flex:0 0 auto;white-space:nowrap;position:relative;z-index:5;background:#fff;color:#163c4a;border:1px solid #9bbec6;border-radius:999px;padding:8px 7px;font:700 13px/1.4 system-ui,sans-serif">
     <a href="/" lang="de" hreflang="de" data-set-locale="de" aria-current="page" aria-label="Deutsch ausgewählt" style="display:inline-block!important;visibility:visible!important;opacity:1!important;width:auto!important;min-width:19px!important;color:#163c4a!important;font:700 13px/1.4 system-ui,sans-serif!important;text-decoration:underline!important">DE</a>
     <span aria-hidden="true">|</span>
     <a href="/en/" lang="en" hreflang="en" data-set-locale="en" aria-label="Auf Englisch wechseln" style="display:inline-block!important;visibility:visible!important;opacity:1!important;width:auto!important;min-width:19px!important;color:#163c4a!important;font:700 13px/1.4 system-ui,sans-serif!important;text-decoration:none!important">EN</a>
    </span>
-   <button type="button" id="userInfo" class="b3-hub-account b3-auth-status b3-auth-signed-out" aria-controls="settingsModal" aria-haspopup="dialog" aria-label="Konto wird geprüft … Kontoeinstellungen öffnen">Konto wird geprüft …</button>
+   <button type="button" id="userInfo" class="b3-hub-account b3-auth-status b3-auth-signed-out" aria-controls="settingsModal" aria-haspopup="dialog" aria-label="Konto wird geprüft … Kontoeinstellungen öffnen">Konto prüfen</button>
    <button type="button" id="settingsBtn" aria-haspopup="dialog" aria-controls="settingsModal" aria-label="Einstellungen öffnen"><img class="ty-settings-icon" src="assets/vendor/bootstrap-icons/gear.svg" width="22" height="22" alt=""><span class="ty-settings-label">Einstellungen</span></button>
   </nav>
  </div>

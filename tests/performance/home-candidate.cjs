@@ -62,6 +62,19 @@ async function serve(root){
     });
     fs.writeFileSync(path.join(report,locale+'-'+width+'-'+label+'-card-render.json'),JSON.stringify(settled,null,2));
     await first.screenshot({path:path.join(report,locale+'-'+width+'-'+label+'-card.png'),animations:'disabled'});
+    if(label==='candidate'&&fs.readFileSync(path.join(candidate,locale==='de'?'index.html':'en/index.html'),'utf8').includes('Reserve status-control geometry')){
+     const status=await page.evaluate(()=>{
+      const account=document.querySelector('#userInfo'),connection=document.querySelector('#ty-connection'),hero=document.querySelector('.b3-hub-hero');
+      const orig=[account.textContent,connection.textContent];
+      const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height];};
+      const states=[];
+      try{for(const text of document.documentElement.lang==='de'?['Login','Konto prüfen','Mein Dashboard']:['Login','Check account','My dashboard']){
+       account.textContent=text;for(const online of ['Online','Offline']){connection.textContent=online;states.push({account:rect(account),connection:rect(connection),hero:rect(hero)});}
+      }}finally{account.textContent=orig[0];connection.textContent=orig[1];}
+      return states;
+     });
+     for(const state of status)assert.deepEqual(state,status[0],'header geometry changes with account or connection status');
+    }
     await page.locator('#settingsBtn').click();await page.locator('#settingsModal').waitFor({state:'visible'});await page.keyboard.press('Escape');
     assert.equal(await page.locator('#settingsModal').isHidden(),true);
     if(label==='candidate'){
