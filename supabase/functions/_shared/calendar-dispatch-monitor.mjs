@@ -30,6 +30,17 @@ export async function flushMonitorAlerts({db,env,send=fetch,warn=()=>console.war
 }
 // Optional independent dead-man heartbeat; no account or delivery data leaves the worker.
 export async function sendDispatchHeartbeat({env,send=fetch,watchdog=false}){
+ const healthcheck=env(watchdog?'DASHBOARD_WATCHDOG_HEALTHCHECK_URL':'DASHBOARD_HEALTHCHECK_URL');
+ if(healthcheck){
+  let url;
+  try{url=new URL(healthcheck);}catch{throw Error('heartbeat_target');}
+  if(url.origin!=='https://hc-ping.com'||url.username||url.password||url.search||url.hash||!/^\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(url.pathname))throw Error('heartbeat_target');
+  try{
+   const response=await send(url.href,{method:'POST',redirect:'error',signal:AbortSignal.timeout(3000)});
+   if(!response.ok)throw Error('heartbeat_delivery');
+  }catch{throw Error('heartbeat_delivery');}
+  return;
+ }
  const prefix=watchdog?'DASHBOARD_WATCHDOG_HEARTBEAT':'DASHBOARD_HEARTBEAT';
  const target=env(prefix+'_URL'),secret=env(prefix+'_SECRET');
  if(!target&&!secret)return;
