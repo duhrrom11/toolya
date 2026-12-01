@@ -2,8 +2,8 @@
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),zlib=require('node:zlib'),crypto=require('node:crypto'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');
 const [snapshots,report,modules]=process.argv.slice(2).map(p=>path.resolve(p));
-const release=process.argv.includes('--release');
-const names=release?['base','candidate']:['phase2','sprite'];
+const release=process.argv.includes('--release'),liveOnly=process.argv.includes('--live-only');
+const names=liveOnly?[]:release?['base','candidate']:['phase2','sprite'];
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.json':'application/json','.woff2':'font/woff2','.ico':'image/x-icon'};
 const CDN='https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js';
 const localCDN='/_benchmark/i18next.min.js';
@@ -45,7 +45,7 @@ const digest=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const origin='http://127.0.0.1:'+server.address().port;
  const results=[];
- const liveEligible=false;
+ const liveEligible=liveOnly;
  async function measure(name,round){
   const live=name==='live';active=live?'phase2':name;
   const target=live?'https://toolya.app/':origin+'/';
@@ -65,8 +65,8 @@ const digest=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
     tbtMs:Math.round(val('total-blocking-time')),cls:Number(val('cumulative-layout-shift').toFixed(4)),
     speedIndexMs:Math.round(val('speed-index')),bytes:Math.round(val('total-byte-weight')),
     requests:a['network-requests']?.details?.items?.length??null,
-    lcpElement:a['largest-contentful-paint-element']?.details?.items?.[0]?.node?.snippet??null,
-    warnings:lhr.runWarnings,config:lhr.configSettings.throttling,browser:lhr.environment?.hostUserAgent,layoutShifts:a['layout-shift-elements']?.details?.items?.map(x=>({node:x.node?.snippet,score:x.score}))??[]};
+    lcpElement:a['lcp-lazy-loaded']?.details?.items?.[0]?.node?.snippet??a['largest-contentful-paint-element']?.details?.items?.[0]?.node?.snippet??null,
+    warnings:lhr.runWarnings,config:lhr.configSettings.throttling,browser:lhr.environment?.hostUserAgent,layoutShifts:a['layout-shifts']?.details?.items?.map(x=>({node:x.node?.snippet,score:x.score}))??[]};
    fs.writeFileSync(path.join(report,name+'-'+round+'.json'),JSON.stringify(lhr));
    results.push(row);console.log('LIGHTHOUSE_RUN',JSON.stringify(row));
   }finally{await chrome.kill();}
@@ -82,7 +82,7 @@ const digest=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
    const rows=results.filter(x=>x.name===name);assert.equal(rows.length,3,name);
    return [name,Object.fromEntries(metrics.map(m=>[m,median(rows.map(x=>x[m]))]))];
   }));
-  fs.writeFileSync(path.join(report,'summary.json'),JSON.stringify({summary,results,liveEligible,method:'Lighthouse 12.8.0 mobile simulated throttling; 3 cold loopback runs per compared snapshot, gzip, external hosts blocked; not field data'},null,2));
+  fs.writeFileSync(path.join(report,'summary.json'),JSON.stringify({summary,results,liveEligible,method:liveOnly?'Lighthouse 12.8.0 mobile simulated throttling; 3 cold HTTPS live runs, external hosts blocked; not field data':'Lighthouse 12.8.0 mobile simulated throttling; 3 cold loopback runs per compared snapshot, gzip, external hosts blocked; not field data'},null,2));
   console.log('LIGHTHOUSE_MEDIANS',JSON.stringify(summary));
  }finally{server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});

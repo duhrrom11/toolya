@@ -64,6 +64,14 @@ const stableHeaderEdits={
     [
       "</head>",
       "<style id=\"ty-home-stable-header\">\n/* Keep the pending, guest and signed-in status in the same footprint from first paint. */\nbody.b3-home .ty-adventure .b3-hub-logo{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif!important;font-weight:900!important;letter-spacing:-.04375em!important;line-height:1.1}\nbody.b3-home .ty-adventure .ty-connection{flex:0 0 62px;min-width:62px}\nbody.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 132px;width:132px;min-width:132px!important;min-height:44px;line-height:1.15;white-space:normal!important;overflow-wrap:normal}\n@media(max-width:680px){\n body.b3-home .ty-adventure .ty-connection{flex-basis:56px;min-width:56px}\n body.b3-home .ty-adventure .b3-hub-nav #userInfo{flex-basis:88px;width:88px;min-width:88px!important;padding:5px 6px!important}\n}\n</style>\n</head>"
+    ],
+    [
+      "    <script src=\"assets/vendor/supabase-2.119.2.js\"></script><script src=\"shared/toolya/supabase-client.js\"></script>\n    <link rel=\"stylesheet\" href=\"/assets/perf/home-styles.6446e70faa0c117d3cfa6a3a5f684ffe8b28c4bf127f75ace73384647039bd1b.css\">",
+      "    <link rel=\"stylesheet\" href=\"/assets/perf/home-styles.6446e70faa0c117d3cfa6a3a5f684ffe8b28c4bf127f75ace73384647039bd1b.css\">"
+    ],
+    [
+      "    <script>\n        const SUPABASE_URL = ",
+      "    <script src=\"assets/vendor/supabase-2.119.2.js\"></script><script src=\"shared/toolya/supabase-client.js\"></script>\n    <script>\n        const SUPABASE_URL = "
     ]
   ],
   "en/index.html": [
@@ -78,6 +86,14 @@ const stableHeaderEdits={
     [
       "</head>",
       "<style id=\"ty-home-stable-header\">\n/* Keep the pending, guest and signed-in status in the same footprint from first paint. */\nbody.b3-home .ty-adventure .b3-hub-logo{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif!important;font-weight:900!important;letter-spacing:-.04375em!important;line-height:1.1}\nbody.b3-home .ty-adventure .ty-connection{flex:0 0 62px;min-width:62px}\nbody.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 132px;width:132px;min-width:132px!important;min-height:44px;line-height:1.15;white-space:normal!important;overflow-wrap:normal}\n@media(max-width:680px){\n body.b3-home .ty-adventure .ty-connection{flex-basis:56px;min-width:56px}\n body.b3-home .ty-adventure .b3-hub-nav #userInfo{flex-basis:88px;width:88px;min-width:88px!important;padding:5px 6px!important}\n}\n</style>\n</head>"
+    ],
+    [
+      "    <script src=\"/assets/vendor/supabase-2.119.2.js\"></script><script src=\"/shared/toolya/supabase-client.js\"></script>\n    <link rel=\"stylesheet\" href=\"/assets/perf/home-styles.6446e70faa0c117d3cfa6a3a5f684ffe8b28c4bf127f75ace73384647039bd1b.css\">",
+      "    <link rel=\"stylesheet\" href=\"/assets/perf/home-styles.6446e70faa0c117d3cfa6a3a5f684ffe8b28c4bf127f75ace73384647039bd1b.css\">"
+    ],
+    [
+      "    <script>\n        const SUPABASE_URL = ",
+      "    <script src=\"/assets/vendor/supabase-2.119.2.js\"></script><script src=\"/shared/toolya/supabase-client.js\"></script>\n    <script>\n        const SUPABASE_URL = "
     ]
   ]
 };

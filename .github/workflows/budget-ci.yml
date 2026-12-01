@@ -20,7 +20,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: bash scripts/ci-install-chromium.sh
       - run: node tests/budget/budget-playwright.cjs
       - run: node tests/budget/runtime-dialog-browser.cjs
       - uses: actions/upload-artifact@v4
@@ -58,7 +58,7 @@ jobs:
       - name: Abhängigkeiten installieren
         run: npm ci
       - name: Chromium installieren
-        run: npx playwright install --with-deps chromium
+        run: bash scripts/ci-install-chromium.sh
       - name: Oberfläche im Browser prüfen
         run: node tests/budget-clever-browser.cjs
       - name: Screenshots zur visuellen Prüfung sichern
@@ -116,7 +116,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: bash scripts/ci-install-chromium.sh
       - name: Fetch pinned public OCR assets before isolated browser test
         run: |
           mkdir -p tmp/ocr-assets/{core,lang}

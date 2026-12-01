@@ -2,7 +2,7 @@ name: Production health (read only)
 on:
   push:
     branches: [main]
-    paths: ['tools/budget/**', 'dashboard/**', 'CNAME', 'tests/budget-live-health.cjs', 'tests/platform/dashboard-live-smoke.cjs', 'tests/platform/public-tool-live.cjs', '.github/workflows/production-health.yml', 'index.html', 'en/index.html', 'sw.js']
+    paths: ['tools/budget/**', 'dashboard/**', 'CNAME', 'tests/budget-live-health.cjs', 'tests/platform/dashboard-live-smoke.cjs', 'tests/platform/public-tool-live.cjs', '.github/workflows/production-health.yml', 'index.html', 'en/index.html', 'sw.js', 'assets/toolya/optimized/**', 'tests/performance/home-live.cjs', 'scripts/outfits-lighthouse.cjs']
   schedule:
     - cron: '17 7 * * *'
   workflow_dispatch:
@@ -90,3 +90,42 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
         run: node tests/platform/public-tool-live.cjs
+
+  homepage-live:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Install pinned public Lighthouse tooling
+        run: npm install --prefix "$RUNNER_TEMP/live-lh" --ignore-scripts --no-audit --no-fund lighthouse@12.8.0 i18next@23.16.8
+      - name: Verify published release bytes, responsive views and public cache
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          if test -f assets/toolya/optimized/home-responsive.json; then
+            node tests/performance/home-live.cjs "$RUNNER_TEMP/home-live"
+          else
+            echo "Responsive release not present in this checkout"
+          fi
+      - name: Measure production mobile Lighthouse without third-party services
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          if test -f assets/toolya/optimized/home-responsive.json; then
+            node scripts/outfits-lighthouse.cjs "$GITHUB_WORKSPACE" "$RUNNER_TEMP/home-live/lighthouse" "$RUNNER_TEMP/live-lh/node_modules" --live-only
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: toolya-home-production-evidence
+          path: ${{ runner.temp }}/home-live/
+          retention-days: 14
+          if-no-files-found: warn

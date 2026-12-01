@@ -9,11 +9,12 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'
 async function serve(root){
  const requests=new Map(), transferred=new Map();
  const server=http.createServer((req,res)=>{
+  if(!['GET','HEAD'].includes(req.method))return res.writeHead(405).end();
   const u=new URL(req.url,'http://localhost');requests.set(u.pathname,(requests.get(u.pathname)||0)+1);
   if(u.pathname==='/__private-fixture'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'private, no-store'});return res.end('{"synthetic":true}');}
   let p=path.resolve(root,'.'+u.pathname);
   if(p!==root&&!p.startsWith(root+path.sep))return res.writeHead(403).end();
-  try{if(fs.statSync(p).isDirectory())p=path.join(p,'index.html');res.writeHead(200,{'Content-Type':types[path.extname(p)]||'application/octet-stream','Cache-Control':'public, max-age=60'});const bytes=fs.readFileSync(p);transferred.set(u.pathname,(transferred.get(u.pathname)||0)+bytes.length);res.end(bytes);}
+  try{if(fs.statSync(p).isDirectory())p=path.join(p,'index.html');res.writeHead(200,{'Content-Type':types[path.extname(p)]||'application/octet-stream','Cache-Control':responsive?'public, max-age=0, must-revalidate':'public, max-age=60'});const bytes=fs.readFileSync(p);transferred.set(u.pathname,(transferred.get(u.pathname)||0)+bytes.length);res.end(bytes);}
   catch{res.writeHead(404).end();}
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -117,23 +118,20 @@ async function serve(root){
   await context.close();
   const pageCacheEvidence=[];
   if(responsive){
-   // The route hook disables the ordinary HTTP cache: this measures SW reuse in
-   // isolation, using identical page visits and raw response-body bytes (not gzip).
+   // Normal navigations without Playwright routing (which globally disables HTTP
+   // caching and can force cache bypass). Every server response is immediately
+   // stale, with no ETag or Last-Modified; only the SW can reuse it without a
+   // server request. All external DNS is blocked; loopback server rejects writes.
+   const warmBrowser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--no-proxy-server','--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
+   try{
    const total=map=>[...map.values()].reduce((a,b)=>a+b,0);
    for(let round=1;round<=3;round++)for(const [label,site] of [['baseline',a],['candidate',b]]){
-    const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,serviceWorkers:'allow',locale:'de-DE'});
+    const ctx=await warmBrowser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,serviceWorkers:'allow',locale:'de-DE'});
     try{
-     await ctx.route('**/*',route=>{
-      const r=route.request(),u=new URL(r.url());
-      return u.origin===site.origin&&['GET','HEAD'].includes(r.method())?route.continue():route.abort();
-     });
-     const p=await ctx.newPage();
-     let hits=[];
-     p.on('response',r=>{if(r.fromServiceWorker())hits.push(new URL(r.url()).pathname);});
      const samples=[];
      for(const phase of ['cold','controlled-fill','warm']){
-      await p.goto('about:blank');
-      hits=[];
+      const p=await ctx.newPage(),hits=[];
+      p.on('response',r=>{if(r.fromServiceWorker())hits.push(new URL(r.url()).pathname);});
       const bytes=total(site.transferred),requests=total(site.requests);
       const before=new Map(site.requests);
       await p.goto(site.origin+'/',{waitUntil:'load'});
@@ -145,6 +143,7 @@ async function serve(root){
       const chosen=await p.evaluate(()=>[...document.querySelectorAll('.ty-hero-art,.ty-inside-feature-photo')].map(e=>new URL(e.currentSrc).pathname));
       const data={phase,bytes:total(site.transferred)-bytes,requests:total(site.requests)-requests,serviceWorkerResponses:[...new Set(hits)].sort(),networkPaths:[...site.requests].filter(([key,n])=>n>(before.get(key)||0)).map(([key])=>key).sort(),chosen};
       samples.push(data);
+      console.log('FULL_PAGE_CACHE_SAMPLE',JSON.stringify({label,round,...data}));
       if(phase==='cold'){
        await p.evaluate(async()=>{
         await navigator.serviceWorker.ready;
@@ -155,10 +154,17 @@ async function serve(root){
         });
        });
       }
+      if(phase==='controlled-fill'&&label==='candidate'){
+       const cached=await p.evaluate(async paths=>{
+        const out=[];for(const url of paths){const hit=await caches.match(new URL(url,location.origin).href);if(hit)out.push(url);}return out;
+       },chosen);
+       assert.deepEqual(cached.sort(),chosen.slice().sort(),'controlled visit must cache selected images');
+      }
       if(phase==='warm'&&label==='candidate'){
        for(const img of chosen){assert.ok(data.serviceWorkerResponses.includes(img),'selected image must use service worker: '+img);assert.ok(!data.networkPaths.includes(img),'warm image requested from server: '+img);}
        assert.ok(data.bytes<samples[0].bytes,'warm page must transfer fewer bytes');
       }
+      await p.close();
      }
      pageCacheEvidence.push({label,round,samples});
      console.log('FULL_PAGE_CACHE',JSON.stringify({label,round,samples}));
@@ -167,6 +173,7 @@ async function serve(root){
    const median=values=>values.slice().sort((x,y)=>x-y)[Math.floor(values.length/2)];
    const medians=Object.fromEntries(['baseline','candidate'].map(label=>[label,Object.fromEntries(['cold','controlled-fill','warm'].map(phase=>{const rows=pageCacheEvidence.filter(x=>x.label===label).map(x=>x.samples.find(s=>s.phase===phase));return [phase,{bytes:median(rows.map(x=>x.bytes)),requests:median(rows.map(x=>x.requests))}];}))]));
    console.log('FULL_PAGE_CACHE_MEDIANS',JSON.stringify(medians));
+   }finally{await warmBrowser.close();}
   }
   fs.writeFileSync(path.join(report,'browser-report.json'),JSON.stringify({result,cacheEvidence,pageCacheEvidence},null,2));
   console.log('Homepage DE/EN visual geometry, settings and public cache checks passed');

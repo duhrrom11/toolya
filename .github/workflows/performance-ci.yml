@@ -73,6 +73,8 @@ jobs:
           node --check scripts/build-home-perf.cjs
           node --check scripts/build-home-cache.cjs
           node --check tests/performance/home-candidate.cjs
+          node --check tests/performance/home-live.cjs
+          bash -n scripts/ci-install-chromium.sh
           "$RUNNER_TEMP/perf-python/bin/python" scripts/build-home-images.py "$RUNNER_TEMP/perf-candidate" > "$RUNNER_TEMP/perf-report/images.json"
           ESBUILD_PATH="$RUNNER_TEMP/perf-build/node_modules/esbuild" node scripts/build-home-perf.cjs "$RUNNER_TEMP/perf-candidate" "$RUNNER_TEMP/perf-report/images.json"
           node scripts/build-home-cache.cjs "$RUNNER_TEMP/perf-candidate"
@@ -337,7 +339,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts
-      - run: npx playwright install --with-deps chromium
+      - run: bash scripts/ci-install-chromium.sh
       - name: Measure canonical public pages
         run: |
           node <<'JS'
