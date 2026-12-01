@@ -4,6 +4,7 @@ let selected=new Date(),view='month',events=[];
 const $=id=>document.getElementById(id);
 const add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
 const make=(tag,text,cls)=>{const el=document.createElement(tag);el.textContent=text;if(cls)el.className=cls;return el};
+const category=e=>Array.from(String(e.source||'')).reduce((n,c)=>n+c.codePointAt(0),0)%3;
 function paint(){
  const host=$('calendar-grid');if(!host)return;
  const locale=document.documentElement.lang==='en'?'en':'de';
@@ -21,6 +22,7 @@ function paint(){
   const btn=make('button',fmt(d,{weekday:'short',day:'numeric'}),'calendar-day-label');btn.type='button';btn.onclick=()=>{selected=d;view='day';paint()};cell.append(btn);
   for(const event of calendarEventsForDay(events,key)){
    const item=make(event.url?'a':'div',event.title,'calendar-event');if(event.url)item.href=event.url;
+   item.dataset.category=String(category(event));
    if(event.done)item.classList.add('completed');
    item.append(make('small',event.source));cell.append(item);
   }
@@ -30,7 +32,7 @@ function paint(){
  const list=$('calendar-agenda');list.replaceChildren();
  const current=calendarEventsForDay(events,calendarDate(selected)).sort((a,b)=>(a.due||'').localeCompare(b.due||''));
  for(const e of current){
- const item=make('div','','calendar-event agenda-event');if(e.done)item.classList.add('completed');
+ const item=make('div','','calendar-event agenda-event');item.dataset.category=String(category(e));if(e.done)item.classList.add('completed');
  const title=make(e.url?'a':'strong',e.title);if(e.url)title.href=e.url;
  item.append(title,make('small',e.source+(e.time?' · '+e.time:e.due?' · '+new Date(e.due).toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit'}):'')));
  for(const [label,action] of [[e.done?(locale==='en'?'Reopen':'Wieder öffnen'):(locale==='en'?'Done':'Erledigt'),e.action],[locale==='en'?'Delete':'Entfernen',e.remove]]){
