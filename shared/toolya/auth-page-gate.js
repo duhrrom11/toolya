@@ -78,6 +78,8 @@
     if(verified)return;
     const target=e.target?.closest?.(controls);
     if(!target||target.closest('.toolya-soft-auth-dialog,#settingsModal,#settingsBtn,#userInfo,[data-toolya-guest-allow]'))return;
+    // Language selection is presentation-only, also before account verification.
+    if(target.matches('.ty-tool-language button[data-tool-locale="de"],.ty-tool-language button[data-tool-locale="en"]'))return;
     if(scope==='selected'&&!target.closest('[data-toolya-auth-required]'))return;
     if(target.id==='toolya-auth-retry')return;
     // Block protected interactions while identity is unresolved as well as for guests.
