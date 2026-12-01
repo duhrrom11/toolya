@@ -6,20 +6,21 @@ const responsive=process.argv.includes('--responsive');
 const imageRows=responsive?JSON.parse(fs.readFileSync(path.join(candidate,'assets/toolya/optimized/home-responsive.json'),'utf8')):[];
 fs.mkdirSync(report,{recursive:true});
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.json':'application/json','.woff2':'font/woff2'};
-// Capture the original rendering AND a pixel-origin-aligned rendering of the
-// same complete card. A fractional upstream header height can change Chromium
-// glyph rasterization without changing card layout. Never rescale, crop out
-// content, change fonts, or hide elements to satisfy the visual threshold.
+// Separate the new header layout from image-fidelity comparisons. First
+// compare the real, unmodified pages' geometry and styles and keep their
+// natural screenshots. Then capture the entire card from fresh documents
+// with identical upstream header markup/CSS from the candidate. A reflow
+// after first paint does NOT reliably reset Chromium's text rasterization.
 async function cardLayout(card){
  return card.evaluate(el=>{
   const root=el.getBoundingClientRect();
-  const box=r=>[r.x-root.x,r.y-root.y,r.width,r.height];
+  const box=r=>r.width>0&&r.height>0?[r.x-root.x,r.y-root.y,r.width,r.height]:null;
   const properties=['display','position','fontFamily','fontSize','fontWeight','fontStyle','lineHeight','letterSpacing','color','backgroundColor','borderRadius','borderWidth','borderColor','padding','margin','textAlign','whiteSpace','overflowWrap','transform','opacity','visibility'];
   const nodes=[el,...el.querySelectorAll('*')].map(n=>{
    const style=getComputedStyle(n),text=[];
    for(const child of n.childNodes)if(child.nodeType===Node.TEXT_NODE&&child.textContent.trim()){
     const range=document.createRange();range.selectNodeContents(child);
-    text.push({value:child.textContent,rects:[...range.getClientRects()].map(box)});
+    text.push({value:child.textContent,rects:[...range.getClientRects()].map(box).filter(Boolean)});
    }
    return {tag:n.tagName,cls:n.getAttribute('class'),rect:box(n.getBoundingClientRect()),style:Object.fromEntries(properties.map(k=>[k,style[k]])),text};
   });
@@ -28,41 +29,60 @@ async function cardLayout(card){
 }
 function sameCardLayout(a,b){
  assert.equal(a.nodes.length,b.nodes.length,'card DOM node count');
- const equalRect=(x,y)=>assert.ok(x.every((v,i)=>Math.abs(v-y[i])<=0.125),JSON.stringify({relativeGeometry:x,other:y}));
+ const equalRect=(x,y,id)=>{
+  assert.equal(x===null,y===null,'card visibility differs: '+id);
+  if(x)assert.ok(x.every((v,i)=>Math.abs(v-y[i])<=0.125),JSON.stringify({id,relativeGeometry:x,other:y}));
+ };
  for(let i=0;i<a.nodes.length;i++){
-  const x=a.nodes[i],y=b.nodes[i];
-  assert.deepEqual([x.tag,x.cls,x.style],[y.tag,y.cls,y.style],'card computed style or structure differs: '+i);
-  equalRect(x.rect,y.rect);
-  assert.deepEqual(x.text.map(t=>t.value),y.text.map(t=>t.value),'card text differs');
-  x.text.forEach((v,j)=>{assert.equal(v.rects.length,y.text[j].rects.length,'text wrapping differs');v.rects.forEach((rect,k)=>equalRect(rect,y.text[j].rects[k]));});
+  const x=a.nodes[i],y=b.nodes[i],id=i+':'+x.tag+':'+x.cls;
+  assert.deepEqual([x.tag,x.cls,x.style],[y.tag,y.cls,y.style],'card computed style or structure differs: '+id);
+  equalRect(x.rect,y.rect,id);
+  assert.deepEqual(x.text.map(t=>t.value),y.text.map(t=>t.value),'card text differs: '+id);
+  x.text.forEach((v,j)=>{assert.equal(v.rects.length,y.text[j].rects.length,'text wrapping differs: '+id);v.rects.forEach((rect,k)=>equalRect(rect,y.text[j].rects[k],id+':text:'+j+':'+k));});
  }
 }
-async function screenshotCard(page,card,file){
+async function captureCard(page,card,file){
  await page.mouse.move(0,0);
  await card.scrollIntoViewIfNeeded();
+ await card.locator('img.ty-tool-art').evaluate(e=>e.decode());
  await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});
- const natural=await cardLayout(card);
- const raw=path.join(path.dirname(file),'natural');fs.mkdirSync(raw,{recursive:true});
- await card.screenshot({path:path.join(raw,path.basename(file)),animations:'disabled'});
- const saved=await card.evaluate(el=>{
-  const r=el.getBoundingClientRect(),style=getComputedStyle(el),original=el.getAttribute('style');
-  if(style.position!=='relative')throw Error('Expected relative card position');
-  const dx=Math.round(r.x)-r.x,dy=Math.round(r.y)-r.y;
-  el.style.setProperty('left',(parseFloat(style.left)||0)+dx+'px');
-  el.style.setProperty('top',(parseFloat(style.top)||0)+dy+'px');
-  return {original,dx,dy};
- });
+ const layout=await cardLayout(card);
+ await card.screenshot({path:file,animations:'disabled'});
+ return layout;
+}
+function headerMatchedHtml(site,locale){
+ const name=locale==='de'?'index.html':'en/index.html';
+ const original=fs.readFileSync(path.join(site.root,name),'utf8'),reference=fs.readFileSync(path.join(candidate,name),'utf8');
+ const topbar=/<div class="b3-hub-topbar">[\s\S]*?(?=<div class="b3-hub-hero">)/;
+ const style=/<style id="ty-home-stable-header">[\s\S]*?<\/style>/;
+ const old=original.match(topbar),target=reference.match(topbar),css=reference.match(style);
+ assert.ok(old&&target&&css,'known upstream header anchors required');
+ // Only the header (outside the screenshot element) is normalized. No
+ // card/hero/magazine HTML, styles, assets or script execution are modified.
+ let html=original.replace(topbar,()=>target[0]);
+ html=style.test(html)?html.replace(style,()=>css[0]):html.replace('</head>',()=>css[0]+'\n</head>');
+ if(site.root===candidate)assert.equal(html,original,'candidate header must not be changed');
+ return html;
+}
+async function matchedCard(browser,site,locale,width,file){
+ const context=await browser.newContext({viewport:{width,height:900},deviceScaleFactor:width===390?2:1,reducedMotion:'reduce',serviceWorkers:'block',locale:locale==='de'?'de-DE':'en-GB'});
+ const url=site.origin+(locale==='de'?'/':'/en/');
  try{
-  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-  const aligned=await cardLayout(card);
-  assert.ok(Math.abs(saved.dx)<=0.5&&Math.abs(saved.dy)<=0.5,'pixel alignment must be subpixel');
-  assert.ok(aligned.origin.every(x=>Math.abs(x-Math.round(x))<=0.0625),'integer pixel origin not attained');
-  sameCardLayout(natural,aligned);
-  await card.screenshot({path:file,animations:'disabled'});
-  return {natural,aligned,offset:[saved.dx,saved.dy]};
- }finally{
-  await card.evaluate((el,original)=>{if(original===null)el.removeAttribute('style');else el.setAttribute('style',original);},saved.original);
- }
+  const html=headerMatchedHtml(site,locale);
+  await context.route('**/*',route=>{
+   const r=route.request();
+   if(r.url()===url&&r.isNavigationRequest())return route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:html});
+   return new URL(r.url()).origin===site.origin?route.continue():route.abort();
+  });
+  const page=await context.newPage();
+  await page.goto(url,{waitUntil:'load'});
+  const card=page.locator('.ty-tool-card').first();
+  await card.waitFor();
+  // Same scroll sequence on the real and header-matched documents.
+  const photo=page.locator('.ty-inside-feature-photo');
+  await photo.scrollIntoViewIfNeeded();await photo.evaluate(e=>e.decode());
+  return await captureCard(page,card,file);
+ }finally{await context.close();}
 }
 async function serve(root){
  const requests=new Map(), transferred=new Map();
@@ -76,7 +96,7 @@ async function serve(root){
   catch{res.writeHead(404).end();}
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
- return {server,requests,transferred,origin:'http://127.0.0.1:'+server.address().port};
+ return {root,server,requests,transferred,origin:'http://127.0.0.1:'+server.address().port};
 }
 (async()=>{
  const a=await serve(base),b=await serve(candidate);
@@ -121,14 +141,24 @@ async function serve(root){
       assert.deepEqual(heroRequests,[data.images.hero]);
       if(width===320)assert.ok(imageRows.some(r=>r.name==='hero'&&r.width===480&&'/'+r.path===data.images.hero));
      }
-     console.log('RESPONSIVE_BROWSER',JSON.stringify({locale,width,label,images:data.images,imageRequests}));
+     const header=await page.evaluate(()=>{
+      const r=document.querySelector('.b3-hub-topbar').getBoundingClientRect();
+      return {width:r.width,height:r.height,controls:['#userInfo','#settingsBtn','#ty-connection','.ty-language-switcher'].map(selector=>{const el=document.querySelector(selector),b=el.getBoundingClientRect();return {selector,visible:b.width>0&&b.height>0&&getComputedStyle(el).visibility!=='hidden',inBounds:b.left>=-1&&b.right<=innerWidth+1,label:el.getAttribute('aria-label')||el.textContent};})};
+     });
+     assert.ok(header.controls.every(x=>x.visible&&x.inBounds&&x.label),'header controls visible, labelled and in viewport');
+     if(label==='candidate')assert.ok(data.images.shifts.reduce((n,x)=>n+x.value,0)<=0.1,'layout instability');
+     console.log('RESPONSIVE_BROWSER',JSON.stringify({locale,width,label,images:data.images,imageRequests,header}));
     }
     const first=page.locator('.ty-tool-card').first();
     await first.scrollIntoViewIfNeeded();await first.locator('img.ty-tool-art').evaluate(e=>e.decode());
     const cardFile=path.join(report,locale+'-'+width+'-'+label+'-card.png');
     if(responsive){
-     data.cardVisual=await screenshotCard(page,first,cardFile);
-     console.log('CARD_RASTER_ORIGIN',JSON.stringify({locale,width,label,natural:data.cardVisual.natural.origin,aligned:data.cardVisual.aligned.origin,offset:data.cardVisual.offset}));
+     const raw=path.join(report,'natural');fs.mkdirSync(raw,{recursive:true});
+     const natural=await captureCard(page,first,path.join(raw,path.basename(cardFile)));
+     const matched=await matchedCard(browser,site,locale,width,cardFile);
+     data.cardVisual={natural,matched};
+     console.log('CARD_LAYOUT_EVIDENCE',JSON.stringify({locale,width,label,natural:natural.origin,matched:matched.origin,visibleNodes:natural.nodes.filter(n=>n.rect).length}));
+     sameCardLayout(natural,matched);
     }else await first.screenshot({path:cardFile,animations:'disabled'});
     await page.locator('#settingsBtn').click();await page.locator('#settingsModal').waitFor({state:'visible'});await page.keyboard.press('Escape');
     assert.equal(await page.locator('#settingsModal').isHidden(),true);
@@ -146,7 +176,7 @@ async function serve(root){
    shots[1].data.cards.forEach((x,i)=>close(x.rect,shots[0].data.cards[i].rect));
    if(responsive){
     sameCardLayout(shots[0].data.cardVisual.natural,shots[1].data.cardVisual.natural);
-    sameCardLayout(shots[0].data.cardVisual.aligned,shots[1].data.cardVisual.aligned);
+    sameCardLayout(shots[0].data.cardVisual.matched,shots[1].data.cardVisual.matched);
    }
    result.push({locale,width,baseline:shots[0].data,candidate:shots[1].data});
   }

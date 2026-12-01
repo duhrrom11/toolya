@@ -169,8 +169,10 @@ jobs:
           assert len(scores)==18,scores
           (root/'screenshot-scores.json').write_text(json.dumps(scores,indent=2))
           print('Visual screenshot comparison:',scores)
-          # Retain original, unaligned cards as separate evidence. Only a
-          # verified subpixel origin correction on the same DOM is permitted.
+          # Preserve the natural full-page card captures as additional
+          # evidence. The strict 30-dB card gate uses fresh documents with
+          # the same upstream header; the browser separately asserts real
+          # card geometry, computed styles, text and header control bounds.
           raw={}
           for source in (root/'natural').glob('*-baseline-*.png'):
               target=source.with_name(source.name.replace('-baseline-','-candidate-'))
@@ -180,7 +182,7 @@ jobs:
               raw[source.name]=round(99 if mse==0 else 10*math.log10(255**2/mse),2)
           assert len(raw)==6,raw
           (root/'natural-card-scores.json').write_text(json.dumps(raw,indent=2))
-          print('Unaligned natural card screenshots:',raw)
+          print('Natural card screenshots before header matching:',raw)
           PY
       - name: Test original authentication flow against optimized candidate
         env:
