@@ -7,9 +7,6 @@ function mount(){
  const header=document.querySelector('body > header')||document.body;
  const nav=document.createElement('nav');nav.className='ty-wishes-language';
  nav.setAttribute('aria-label','Language / Sprachauswahl');
- const notice=document.createElement('p');notice.className='ty-wishes-language-notice';
- notice.setAttribute('role','status');notice.lang='en';
- notice.textContent='The English version is still being completed. Some dynamic and account messages may remain in German.';
  const initialTitle=document.title;
  let active=storedLocale();
  const publicDirectory=document.body.classList.contains('wishlist-redesign');
@@ -61,10 +58,10 @@ function mount(){
  // the actual DE/EN buttons inaccessible (including to keyboard users).
  if(document.body.classList.contains('wishlist-redesign')){
   const place=()=>{const actions=document.querySelector('.ty-tool-hero-actions');if(actions){if(nav.parentElement!==actions)actions.prepend(nav);}else if(nav.parentElement!==document.body)header.before(nav);};
-  header.after(notice);place();document.addEventListener('toolya:tool-hero-ready',place);
+  place();document.addEventListener('toolya:tool-hero-ready',place);
  }
- else if(header.matches('body[data-toolya-legacy-wishes] > header'))header.after(nav,notice);
- else{header.append(nav);header.after(notice)}
+ else if(header.matches('body[data-toolya-legacy-wishes] > header'))header.after(nav);
+ else{header.append(nav)}
  function apply(lang,persist){
   active=lang;globalThis.__toolyaWishesLocale=lang;
   if(persist)persistAppLocale(lang);
@@ -83,7 +80,6 @@ function mount(){
    const label=target==='de'?(lang==='en'?'Switch to German':'Deutsch auswählen'):(lang==='en'?'English selected':'Englisch auswählen');
    b.lang=lang;b.setAttribute('aria-label',label);b.setAttribute('title',label);
   }
-  notice.hidden=publicDirectory||lang!=='en';
   document.dispatchEvent(new Event('toolya:wishes-locale-change'));
  }
  for(const type of ['alert','confirm','prompt']){

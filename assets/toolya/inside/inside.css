@@ -31,20 +31,40 @@ html[data-toolya-magazine] header .brand{font-family:var(--ty-font-brand,Inter,u
 html[data-toolya-magazine] header .brand span{letter-spacing:0}
 html[data-toolya-magazine] .toolya-signature-footer{margin-bottom:24px;scroll-margin-top:12px}
 
-/* Magazine: allow narrow German labels and nested footer tracks to shrink.
-   Keep the page scroll-width check meaningful; do not hide overflow. */
-html[data-toolya-magazine] .article p,
+/* Keep editorial pages and the shared footer within narrow viewports. */
+html[data-toolya-magazine] .article,
 html[data-toolya-magazine] .crumb,
-html[data-toolya-magazine] .toolya-signature-footer {overflow-wrap:anywhere}
-html[data-toolya-magazine] .original-portrait {max-width:100%}
+html[data-toolya-magazine] .toolya-signature-footer {overflow-wrap:anywhere;min-width:0}
 html[data-toolya-magazine] .ty-footer-feature > *,
 html[data-toolya-magazine] .ty-kofi-copy,
-html[data-toolya-magazine] .ty-kofi-action > span:last-child,
-html[data-toolya-magazine] .ty-footer-links > * {min-width:0;max-width:100%}
+html[data-toolya-magazine] .ty-kofi-action > span,
+html[data-toolya-magazine] .ty-footer-links > a {min-width:0;max-width:100%;overflow-wrap:anywhere}
 html[data-toolya-magazine] .ty-kofi-action {white-space:normal;overflow-wrap:anywhere}
 @media(max-width:540px){
-  html[data-toolya-magazine] .top {grid-template-columns:minmax(0,1fr) auto}
-  html[data-toolya-magazine] .nav {min-width:0}
-  html[data-toolya-magazine] .nav a {max-width:100%;white-space:normal;overflow-wrap:anywhere}
-  html[data-toolya-magazine] .ty-footer-brand {grid-template-columns:minmax(0,1fr)}
+  html[data-toolya-magazine] .top{grid-template-columns:minmax(0,1fr) auto}
+  html[data-toolya-magazine] .article-nav .button{min-width:0;flex-wrap:wrap}
+  html[data-toolya-magazine] .ty-footer-inner > *{max-width:100%}
 }
+
+/* A floated portrait must fit including its margins on narrow article pages. */
+@media(max-width:650px){
+ html[data-toolya-magazine] .article img{max-width:100%;height:auto}
+ html[data-toolya-magazine] .article .authorpic{float:none;margin:0 auto 15px}
+ html[data-toolya-magazine] header .brand{white-space:normal;flex-wrap:wrap;min-width:0}
+ html[data-toolya-magazine] header .brand span{max-width:100%;overflow-wrap:anywhere}
+ html[data-toolya-magazine] .top .nav{min-width:0;max-width:100%}
+}
+
+/* Allow translated navigation and shared footer content to shrink at 320px. */
+@media(max-width:650px){
+ html[data-toolya-magazine] .top .nav a{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+ html[data-toolya-magazine] .article .byline a,
+ html[data-toolya-magazine] .article-nav > a{min-width:0;max-width:100%;overflow-wrap:anywhere}
+ html[data-toolya-magazine] .toolya-signature-footer .ty-footer-inner,
+ html[data-toolya-magazine] .toolya-signature-footer .ty-footer-feature,
+ html[data-toolya-magazine] .toolya-signature-footer .ty-footer-links{min-width:0;max-width:100%;flex-wrap:wrap}
+ html[data-toolya-magazine] .toolya-signature-footer .ty-kofi-action{min-width:0;max-width:100%;flex-wrap:wrap}
+}
+
+/* Preserve calendar-branch narrow footer brand sizing. */
+@media(max-width:540px){html[data-toolya-magazine] .ty-footer-brand {grid-template-columns:minmax(0,1fr)}}

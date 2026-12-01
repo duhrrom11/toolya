@@ -1,15 +1,91 @@
 // Check the account before exposing the private tool UI.
 (() => {
   const root = document.documentElement;
-  const home = '../../index.html?auth=required';
-  const reject = () => {
-    const explicit = new URLSearchParams(window.location.search).get('lang');
-    let language = explicit;
-    if (language !== 'de' && language !== 'en') {
-      try { language = window.localStorage.getItem('toolya-locale-v1'); } catch { language = null; }
-    }
-    window.location.replace(language === 'en' ? home + '&lang=en' : home);
+  const scope = document.currentScript?.dataset?.scope || 'all';
+  let verified = false;
+  let guest = false, auth, dialog, reloading = false;
+  const en = () => {
+    const lang = new URLSearchParams(location.search).get('lang');
+    if(lang === 'en' || lang === 'de') return lang === 'en';
+    try {return (window.__toolyaUILocale || localStorage.getItem('toolya-locale-v1') || root.lang) === 'en';}
+    catch {return root.lang === 'en';}
   };
+  const t = (de, english) => en() ? english : de;
+  const reload = () => {
+    if(reloading)return;
+    reloading=true; root.classList.add('toolya-auth-pending'); location.reload();
+  };
+  const reject = () => {
+    guest=true;
+    root.classList.add('toolya-auth-guest');
+    root.classList.remove('toolya-auth-pending','toolya-auth-unavailable');
+    document.getElementById('toolya-cloud-gate')?.remove();
+  };
+  function open() {
+    if(!guest || !document.body || dialog?.open)return;
+    dialog?.remove();
+    dialog=document.createElement('dialog');
+    dialog.className='toolya-soft-auth-dialog';
+    dialog.setAttribute('aria-labelledby','toolya-soft-auth-title');
+    dialog.innerHTML='<form class="toolya-soft-auth-form"><button type="button" data-close>×</button><h2 id="toolya-soft-auth-title"></h2><p data-intro></p><label for="toolya-soft-email" data-email></label><input id="toolya-soft-email" type="email" autocomplete="email" required><label for="toolya-soft-password" data-password></label><input id="toolya-soft-password" type="password" autocomplete="current-password" required><p data-status role="status" aria-live="polite"></p><button type="submit" data-login></button><button type="button" data-register></button><a data-recovery></a><button type="button" data-browse></button></form>';
+    const q=s=>dialog.querySelector(s);
+    const mascot=document.createElement('img');
+    let character='turquoise';
+    try{if(JSON.parse(localStorage.getItem('helferlein-toolya-preferences-v1')||'{}').character==='purple')character='purple';}catch{}
+    mascot.src='/assets/toolya/headers/toolya_wishlist_'+character+'_welcome_400.webp';
+    mascot.alt='';mascot.className='toolya-soft-auth-mascot';
+    q('h2').before(mascot);
+    q('[data-close]').setAttribute('aria-label',t('Schließen','Close'));
+    q('h2').textContent=t('Bereit, loszuwerkeln?','Ready to get started?');
+    q('[data-intro]').textContent=t('Erstelle dein kostenloses Toolya-Konto oder melde dich an, um dieses Tool zu nutzen.','Create your free Toolya account or sign in to use this tool.');
+    q('[data-email]').textContent=t('E-Mail-Adresse','Email address');
+    q('[data-password]').textContent=t('Passwort','Password');
+    q('[data-login]').textContent=t('Anmelden','Sign in');
+    q('[data-register]').textContent=t('Kostenlos registrieren','Register for free');
+    q('[data-browse]').textContent=t('Erst einmal weiter umschauen','Continue browsing');
+    q('[data-recovery]').textContent=t('Passwort vergessen?','Forgot your password?');
+    q('[data-recovery]').href=en()?'/en/?settings=1':'/?settings=1';
+    const form=q('form'),email=q('#toolya-soft-email'),password=q('#toolya-soft-password'),status=q('[data-status]');
+    let busy=false;
+    async function submit(register) {
+      if(busy||!form.reportValidity())return;
+      if(register&&password.value.length<8){status.textContent=t('Mindestens 8 Zeichen verwenden.','Use at least 8 characters.');return;}
+      busy=true;q('[data-login]').disabled=q('[data-register]').disabled=true;
+      status.textContent=t('Bitte einen Moment …','Please wait …');
+      try{
+        const credentials={email:email.value.trim(),password:password.value};
+        const destination=new URL(location.pathname,location.origin);
+        if(en())destination.searchParams.set('lang','en');
+        const result=register?await auth.signUp({...credentials,options:{emailRedirectTo:destination.href}}):await auth.signInWithPassword(credentials);
+        if(result.error)throw result.error;
+        if(register&&!result.data?.session){status.textContent=t('Bitte bestätige deine E-Mail-Adresse über den Link in deinem Postfach.','Please confirm your email address using the link in your inbox.');return;}
+        const check=await auth.getUser();
+        if(check.error||!check.data?.user?.id||check.data.user.is_anonymous)throw Error('unverified');
+        reload();
+      }catch{status.textContent=t('Das hat nicht geklappt. Prüfe deine Angaben und versuche es erneut.','That did not work. Check your details and try again.');}
+      finally{busy=false;password.value='';q('[data-login]').disabled=q('[data-register]').disabled=false;}
+    }
+    form.addEventListener('submit',e=>{e.preventDefault();void submit(false);});
+    q('[data-register]').addEventListener('click',()=>void submit(true));
+    q('[data-close]').addEventListener('click',()=>dialog.close());
+    q('[data-browse]').addEventListener('click',()=>dialog.close());
+    dialog.addEventListener('close',()=>{password.value='';});
+    document.body.append(dialog);dialog.showModal();
+  }
+  window.toolyaGuestAccess=Object.freeze({isGuest:()=>guest,isVerified:()=>verified,open});
+  const controls='input,textarea,select,button,[contenteditable]:not([contenteditable="false"]),[role="button"],[role="switch"],[onclick],a[download],a[href^="javascript:"],form';
+  function intercept(e){
+    if(verified)return;
+    const target=e.target?.closest?.(controls);
+    if(!target||target.closest('.toolya-soft-auth-dialog,#settingsModal,#settingsBtn,#userInfo,[data-toolya-guest-allow]'))return;
+    if(scope==='selected'&&!target.closest('[data-toolya-auth-required]'))return;
+    if(target.id==='toolya-auth-retry')return;
+    // Block protected interactions while identity is unresolved as well as for guests.
+    // Only confirmed guests receive the dialog; unavailable auth stays fail-closed.
+    if(e.type==='keydown'&&['Tab','Escape','Shift','Control','Alt','Meta'].includes(e.key))return;
+    e.preventDefault();e.stopImmediatePropagation();if(e.isTrusted&&guest)open();
+  }
+  for(const name of ['pointerdown','click','keydown','beforeinput','paste','drop','change','submit'])document.addEventListener(name,intercept,true);
   const unavailable = () => root.classList.add('toolya-auth-unavailable');
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -24,6 +100,7 @@
   let client;
   try{client=window.toolyaAuth?window.toolyaAuth.get():window.supabase.createClient('https://yheogmeaosuigyaxkwth.supabase.co','sb_publishable_PK20oOPzG3AB-bd95Ji9Tg_C-MIUgyv')}catch{unavailable();return}
   if(!client){unavailable();return}
+  auth = globalThis.toolyaAuth?.forClient(client) || client.auth;
   let finished = false;
   const timeout = setTimeout(() => {
     finished = true;
@@ -44,6 +121,7 @@
       return;
     }
 
+    verified=true;
     root.classList.remove('toolya-auth-pending');
     window.dispatchEvent(new Event('toolya-auth-verified'));
   }).catch(() => {
@@ -53,10 +131,13 @@
     unavailable();
   });
 
-  (globalThis.toolyaAuth?.forClient(client) || client.auth).onAuthStateChange((event) => {
+  (globalThis.toolyaAuth?.forClient(client) || client.auth).onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_IN' && guest && session?.user?.id && !session.user.is_anonymous) {
+      setTimeout(async () => { try { const result=await auth.getUser(); if(!result.error&&result.data?.user?.id&&!result.data.user.is_anonymous)reload(); } catch {} },0);
+    }
     if (event === 'SIGNED_OUT') {
-      root.classList.add('toolya-auth-pending');
-      reject();
+      // Never expose previously authenticated DOM to a guest.
+      if (verified) { verified=false; reload(); }
     }
   });
 })();
