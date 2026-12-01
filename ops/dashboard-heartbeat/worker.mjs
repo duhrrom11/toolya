@@ -15,11 +15,12 @@ async function authorized(request,secret){
 }
 export default {async fetch(request,env){
  if(request.method!=='POST'||new URL(request.url).pathname!=='/heartbeat')return new Response(null,{status:404});
- if(!await authorized(request,env.HEARTBEAT_SECRET))return new Response(null,{status:403});
+ const watchdog=request.headers.get('X-Heartbeat-Service')==='dashboard-monitor-watchdog';
+ if(!await authorized(request,watchdog?env.WATCHDOG_HEARTBEAT_SECRET:env.HEARTBEAT_SECRET))return new Response(null,{status:403});
  let body;try{body=await request.json();}catch{return new Response(null,{status:400});}
- if(body?.service!=='dashboard-push-dispatch')return new Response(null,{status:400});
- return env.MONITOR.get(env.MONITOR.idFromName('dashboard')).fetch('https://internal/ping',{method:'POST'});
-},async scheduled(event,env){await env.MONITOR.get(env.MONITOR.idFromName('dashboard')).fetch('https://internal/tick',{method:'POST'});}};
+ if(body?.service!==(watchdog?'dashboard-monitor-watchdog':'dashboard-push-dispatch'))return new Response(null,{status:400});
+ return env.MONITOR.get(env.MONITOR.idFromName(watchdog?'watchdog':'dashboard')).fetch('https://internal/ping',{method:'POST'});
+},async scheduled(event,env){await Promise.all(['dashboard','watchdog'].map(name=>env.MONITOR.get(env.MONITOR.idFromName(name)).fetch('https://internal/tick',{method:'POST'})));}};
 export class Monitor {
  constructor(ctx,env){this.ctx=ctx;this.env=env;}
  async fetch(request){
