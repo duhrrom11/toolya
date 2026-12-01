@@ -29,3 +29,19 @@ test('pending delivery alarm is not postponed by another tick',async()=>{
  await monitor.fetch(new Request('https://internal/tick',{method:'POST'}));
  assert.equal(scheduled,1);
 });
+
+test('watchdog and dispatcher alarms have distinct identities',()=>{
+ const a=transition(transition(null,0,true),300000,false,'dashboard-push-dispatch');
+ const b=transition(transition(null,0,true),300000,false,'dashboard-monitor-watchdog');
+ assert.notEqual(a.pending[0].id,b.pending[0].id);
+ assert.equal(b.pending[0].service,'dashboard-monitor-watchdog');
+});
+test('receiver routes watchdog only with its separate credential',async()=>{
+ const {default:worker}=await import('../ops/dashboard-heartbeat/worker.mjs');
+ const calls=[];
+ const env={HEARTBEAT_SECRET:'a'.repeat(32),WATCHDOG_HEARTBEAT_SECRET:'b'.repeat(32),MONITOR:{idFromName:n=>n,get:n=>({fetch:async()=>{calls.push(n);return new Response(null,{status:204});}})}};
+ const req=secret=>new Request('https://example.test/heartbeat',{method:'POST',headers:{Authorization:'Bearer '+secret,'X-Heartbeat-Service':'dashboard-monitor-watchdog'},body:JSON.stringify({service:'dashboard-monitor-watchdog'})});
+ assert.equal((await worker.fetch(req(env.HEARTBEAT_SECRET),env)).status,403);
+ assert.equal((await worker.fetch(req(env.WATCHDOG_HEARTBEAT_SECRET),env)).status,204);
+ assert.deepEqual(calls,['watchdog']);
+});
