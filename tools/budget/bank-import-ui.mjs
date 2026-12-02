@@ -20,7 +20,7 @@ export function mountBankImport(root,api){
   const summary=localized('summary','Buchungen importieren','Import transactions');summary.className='font-semibold cursor-pointer';details.append(summary);
   const form=el('div');form.className='grid grid-cols-1 md:grid-cols-2 gap-3';
   const file=el('input');file.type='file';file.accept='.csv,text/csv,text/plain';
-  const account=el('select');
+  const account=el('select');account.id='budget-import-account';
   const source=el('input');source.maxLength=120;
   const encoding=select([['utf-8','UTF-8','UTF-8'],['windows-1252','Windows-1252','Windows-1252'],['utf-16le','UTF-16 LE','UTF-16 LE'],['utf-16be','UTF-16 BE','UTF-16 BE']]);
   const delimiter=select([[';','Semikolon','Semicolon'],[',','Komma','Comma']]);
@@ -69,7 +69,7 @@ export function mountBankImport(root,api){
       }
       let uncertain=false;
       if(automatic&&!activeProfile){
-        const aliases={date:['buchungstag','buchungsdatum','datum','date','booking date'],title:['verwendungszweck','buchungstext','beschreibung','description','purpose','text'],amount:['betrag','betrag eur','amount','amount eur','umsatz'],debit:['soll','debit'],credit:['haben','credit'],transactionId:['transaktions-id','transaction id']};
+        const aliases={date:['buchungstag','buchungsdatum','datum','date','booking date'],title:['verwendungszweck','buchungstext','beschreibung','description','purpose','text','title'],amount:['betrag','betrag eur','amount','amount eur','umsatz'],debit:['soll','debit'],credit:['haben','credit'],transactionId:['transaktions-id','transaction id']};
         const normalized=headers.map(h=>h.trim().toLowerCase().replace(/[^a-zäöüß0-9 -]/g,'').trim());
         for(const [key,names] of Object.entries(aliases)){const matches=normalized.map((h,i)=>names.includes(h)?i:-1).filter(i=>i>=0);if(matches.length===1)columns[key].value=String(matches[0]);}
         mode.value=columns.amount.value==='-1'&&columns.debit.value!=='-1'&&columns.credit.value!=='-1'?'split':'signed';
