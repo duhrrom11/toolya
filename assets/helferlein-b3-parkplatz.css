@@ -17,10 +17,10 @@ body.b3-parkplatz.b3-dark .b3-settings-footer .b3-home-link{color:#f7c783}
 body.b3-parkplatz.b3-dark main.b3-dashboard :is(.text-amber-600,.text-amber-700,.text-amber-800,.text-amber-900){color:#ffdfa4!important}
 body.b3-parkplatz.b3-dark main.b3-dashboard :is(.text-blue-600,.text-blue-700,.text-blue-800){color:#b5d8ff!important}
 body.b3-parkplatz.b3-dark main.b3-dashboard :is(.text-red-600,.text-red-700){color:#ffc0c8!important}
-body.b3-parkplatz.b3-dark main.b3-dashboard :is(.text-green-600,.text-green-700){color:#a4f1c1!important}
+body.b3-parkplatz.b3-dark main.b3-dashboard :is(.text-green-600,.text-green-700){color:#40d9ff!important}
 body.b3-parkplatz.b3-dark main.b3-dashboard :is(.bg-amber-50,.bg-amber-100){background:#443727!important}
 body.b3-parkplatz.b3-dark main.b3-dashboard :is(.bg-blue-50,.bg-blue-100){background:#293d53!important}
-body.b3-parkplatz.b3-dark main.b3-dashboard :is(.bg-green-50,.bg-green-100){background:#254337!important}
+body.b3-parkplatz.b3-dark main.b3-dashboard :is(.bg-green-50,.bg-green-100){background:#193e55!important}
 body.b3-parkplatz.b3-dark main.b3-dashboard button.bg-amber-600{background:#89540b!important;color:#fff!important}
 body.b3-parkplatz.b3-dark #settingsModal button[onclick="supabaseLogin()"]{background:#87510d!important;color:#fff!important}
 body.b3-parkplatz.b3-dark #settingsModal button[onclick="supabaseRegister()"]{background:#30485d!important;color:#fff!important}
