@@ -302,15 +302,15 @@
                         <option value="PayPal">🅿️ PayPal</option>
                     </select>
                 </div>
-                <div>
+                <div data-budget-purchase-detail>
                     <label for="receiptWarranty" class="block text-xs font-semibold text-gray-600 mb-1">Garantie (Monate):</label>
                     <input type="number" id="receiptWarranty" value="0" placeholder="24" class="w-full p-3 border rounded-xl text-sm">
                 </div>
-                <div>
+                <div data-budget-purchase-detail>
                     <label for="receiptReturnDays" class="block text-xs font-semibold text-gray-600 mb-1">Rückgabe (Tage):</label>
-                    <input type="number" id="receiptReturnDays" value="14" placeholder="14" class="w-full p-3 border rounded-xl text-sm">
+                    <input type="number" id="receiptReturnDays" value="" placeholder="14" class="w-full p-3 border rounded-xl text-sm">
                 </div>
-                <div>
+                <div data-budget-purchase-detail>
                     <label for="receiptLifespan" class="block text-xs font-semibold text-gray-600 mb-1">Nutzung (Jahre):</label>
                     <input type="number" id="receiptLifespan" value="5" placeholder="5" class="w-full p-3 border rounded-xl text-sm" title="Erforderlich für den Hausrat-Zeitwert" data-tool-en-title="Required to estimate the current value">
                 </div>
@@ -946,6 +946,7 @@ async function toolyaCloudBoot(tool) {
         function updateFormUI() {
             const type = document.querySelector('input[name="entryType"]:checked').value;
             const catSelect = document.getElementById('receiptCategory');
+            document.querySelectorAll('[data-budget-purchase-detail]').forEach(node=>node.classList.toggle('hidden',type==='einnahme'));
             if (type === 'einnahme') {
                 catSelect.value = 'Einnahme';
             } else if (catSelect.value === 'Einnahme') {
@@ -1267,7 +1268,7 @@ async function toolyaCloudBoot(tool) {
             const paymentMethod = document.getElementById('receiptPaymentMethod').value;
             const warrantyMonths = Number(document.getElementById('receiptWarranty').value);
             const returnDays = Number(document.getElementById('receiptReturnDays').value);
-            const lifespan = Number(document.getElementById('receiptLifespan').value);
+            const lifespan = Number(document.getElementById('receiptLifespan').value || 5);
             const sn = document.getElementById('receiptSN').value.trim();
             const location = document.getElementById('receiptLocation').value.trim();
             const isFixkosten = document.getElementById('receiptIsFixkosten').checked;
@@ -1418,12 +1419,13 @@ async function toolyaCloudBoot(tool) {
             document.getElementById('receiptLocation').value = "";
             document.getElementById('receiptNote').value = "";
             document.getElementById('receiptWarranty').value = "0";
-            document.getElementById('receiptReturnDays').value = "14";
+            document.getElementById('receiptReturnDays').value = "";
             document.getElementById('receiptLifespan').value = "5";
             document.getElementById('receiptPaymentMethod').selectedIndex = 0;
             const expenseRadio = document.querySelector('input[name="entryType"][value="ausgabe"]');
             if (expenseRadio) expenseRadio.checked = true;
             document.getElementById('receiptCategory').value = 'Lebensmittel';
+            updateFormUI();
             document.getElementById('receiptIsFixkosten').checked = false;
             document.getElementById('receiptIsTax').checked = false;
             document.getElementById('receiptPhotoInput').value = "";
