@@ -1,7 +1,7 @@
 /* B3 Verliehene Gegenstände – petrol blue / cyan identity. */
-body.b3-verleih{--b3-accent:#196c92;--b3-accent-2:#65d7dc;--b3-header-start:#123657;--b3-header-mid:#1e729c;--b3-header-end:#60c5d1}
+body.b3-verleih{--b3-accent:#196c92;--b3-accent-2:#40d9ff;--b3-header-start:#123657;--b3-header-mid:#1e729c;--b3-header-end:#60c5d1}
 body.b3-verleih .b3-header{background:linear-gradient(112deg,var(--b3-header-start),var(--b3-header-mid) 56%,var(--b3-header-end));box-shadow:0 6px 22px #13486329}
-body.b3-verleih .b3-nav-links>a:first-child{background:linear-gradient(115deg,#174f88,#2aa0a6);color:white}
+body.b3-verleih .b3-nav-links>a:first-child{background:linear-gradient(115deg,#174f88,#007bb8);color:white}
 body.b3-verleih .b3-more[open]>summary{background:#196c92;color:white}
 body.b3-verleih .b3-action:not(.b3-outline){background:linear-gradient(110deg,#17577e,#268ca5);color:white}
 body.b3-verleih .b3-settings-footer .b3-home-link{color:#135f83}
@@ -16,11 +16,11 @@ body.b3-verleih.b3-dark{--b3-accent:#92e4ed}
 body.b3-verleih.b3-dark .b3-settings-footer .b3-home-link{color:#a0e3f7}
 body.b3-verleih.b3-dark main.b3-dashboard :is(.text-indigo-600,.text-indigo-700,.text-blue-600,.text-blue-700){color:#bbd6ff!important}
 body.b3-verleih.b3-dark main.b3-dashboard :is(.text-amber-600,.text-amber-700,.text-amber-800){color:#ffe3a9!important}
-body.b3-verleih.b3-dark main.b3-dashboard :is(.text-green-600,.text-green-700){color:#a7f0c6!important}
+body.b3-verleih.b3-dark main.b3-dashboard :is(.text-green-600,.text-green-700){color:#40d9ff!important}
 body.b3-verleih.b3-dark main.b3-dashboard :is(.text-red-600,.text-red-700,.text-red-800){color:#ffc4ce!important}
 body.b3-verleih.b3-dark main.b3-dashboard :is(.bg-indigo-50,.bg-blue-50){background:#2b3c57!important}
 body.b3-verleih.b3-dark main.b3-dashboard :is(.bg-amber-50,.bg-amber-100){background:#4a3928!important}
-body.b3-verleih.b3-dark main.b3-dashboard :is(.bg-green-50,.bg-green-100){background:#264435!important}
+body.b3-verleih.b3-dark main.b3-dashboard :is(.bg-green-50,.bg-green-100){background:#193e55!important}
 body.b3-verleih.b3-dark main.b3-dashboard :is(.bg-red-50,.bg-red-100){background:#4b2c38!important}
 body.b3-verleih.b3-dark main.b3-dashboard button.bg-indigo-600{background:#3354a4!important;color:white!important}
 body.b3-verleih.b3-dark #settingsModal button[onclick="supabaseLogin()"]{background:#2b5397!important;color:white!important}
