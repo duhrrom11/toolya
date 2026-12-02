@@ -1,0 +1,59 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http');
+const root=path.resolve(__dirname,'..');
+const output=path.join(root,'test-results/budget-full-page');
+const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};
+const mock=`import {validateBudgetSnapshot} from './cloud-controller.mjs';
+let data={entries:[],budgets:{},goals:[],accounts:[]},revision=1;
+export async function prepareCloudTool(){return {controller:{ready:true,sessionGeneration:1,get revision(){return revision},snapshot:()=>structuredClone(data),replace:async next=>{validateBudgetSnapshot(next);data=structuredClone(next);revision++;return {status:'confirmed'}},invalidate(){this.ready=false}}}}
+`;
+const auth=`const user={id:'00000000-0000-4000-8000-000000000001',email:'preview@example.invalid',is_anonymous:false};const auth={getUser:async()=>({data:{user}}),getSession:async()=>({data:{session:{user}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})};const client={auth,from(){throw Error('Unmocked backend operation')},rpc(){throw Error('Unmocked RPC')}};window.supabase={createClient:()=>client};window.supabaseClient=client;window.toolyaAuth={get:()=>client,forClient:()=>auth};`;
+(async()=>{
+ await fs.mkdir(output,{recursive:true});
+ const server=http.createServer(async(req,res)=>{try{
+ const u=new URL(req.url,'http://localhost');let p=path.resolve(root,'.'+u.pathname);
+ if(!p.startsWith(root+path.sep))return res.writeHead(403).end();
+ if(u.pathname.endsWith('/'))p=path.join(p,'index.html');
+ res.setHeader('Content-Type',mime[path.extname(p)]||'application/octet-stream');
+ if(u.pathname==='/shared/toolya/cloud-tool-adapters.mjs')return res.end(mock);
+ if(u.pathname==='/shared/toolya/supabase-client.js')return res.end(auth);
+ res.end(await fs.readFile(p));
+ }catch{return res.writeHead(404).end()}});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const origin='http://127.0.0.1:'+server.address().port;
+ let browser;
+ try{
+ browser=await chromium.launch();
+ for(const width of [360,390,768,1440]){
+ const page=await browser.newPage({viewport:{width,height:900},isMobile:width<768,hasTouch:width<768,serviceWorkers:'block',locale:'de-DE'});
+ const errors=[];
+ page.on('pageerror',e=>errors.push(String(e)));
+ // Only static CDN assets may leave the loopback origin. No API calls or external writes.
+ await page.route('**/*',route=>{const req=route.request(),u=new URL(req.url());return u.origin===origin|| (req.method()==='GET'&&['script','stylesheet','font'].includes(req.resourceType())&&['cdn.tailwindcss.com','cdn.jsdelivr.net','fonts.googleapis.com','fonts.gstatic.com'].includes(u.hostname))?route.continue():route.abort()});
+ page.on('dialog',d=>d.dismiss());
+ try{
+ await page.goto(origin+'/tools/budget/',{waitUntil:'load'});
+ await page.waitForFunction(()=>{try{return Array.isArray(window.toolyaCleverBudget.snapshot().entries)}catch{return false}});
+ await page.locator('#receiptTitle').waitFor();
+ await page.locator('#budgetAccounts').getByText('Konto hinzufügen',{exact:true}).click();
+ await page.getByLabel('Kontoname',{exact:true}).fill('Vorschau Giro');
+ await page.getByLabel('Anfangssaldo',{exact:true}).fill('100,00');
+ await page.getByRole('button',{name:'Konto speichern'}).click();
+ await page.waitForFunction(()=>window.toolyaCleverBudget.snapshot().accounts.length===1);
+ await page.locator('#receiptAccount').selectOption({label:'Vorschau Giro'});
+ await page.locator('#receiptTitle').fill('Vorschau Gehalt');
+ await page.locator('#receiptPrice').fill('50');
+ await page.locator('input[name=entryType][value=einnahme]').check();
+ assert.equal(await page.locator('[data-budget-purchase-detail]:visible').count(),0);
+ await page.locator('#saveBtn').click();
+ await page.waitForFunction(()=>window.toolyaCleverBudget.snapshot().entries.length===1);
+ assert.equal(await page.evaluate(()=>window.toolyaCleverBudget.snapshot().entries[0].entryType),'einnahme');
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow '+width);
+ assert.deepEqual(errors,[]);
+ await page.screenshot({path:path.join(output,width+'-passed.png'),fullPage:true});
+ }catch(e){await page.screenshot({path:path.join(output,width+'-failed.png'),fullPage:true});throw e}
+ finally{await page.close()}
+ }
+ }finally{await browser?.close();await new Promise(r=>server.close(r))}
+})().catch(e=>{console.error(e);process.exitCode=1});
