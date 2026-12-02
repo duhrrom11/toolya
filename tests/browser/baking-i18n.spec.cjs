@@ -279,3 +279,73 @@ test('Backstudio status errors and advice translate back without changing privat
  await expect(page.locator('#recipe-input')).toHaveValue(privateRecipe);
  expect(await page.evaluate(()=>localStorage.getItem('toolya_backstudio_v1'))).toBe(previous);
 });
+
+
+test('full baking markup plus real layout translates fixed copy, CSS captions, pantry and generated notices in both languages',async({page})=>{
+ const {readFile}=require('node:fs/promises');
+ const original=await readFile(resolve(__dirname,'../../tools/baking/index.html'),'utf8');
+ // Use the real application HTML and scripts, not a simplified card fixture.
+ // Remove executable scripts before mounting to prevent auth, cloud or third-party requests.
+ const html=original.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'');
+ await page.route('https://**/*',route=>route.abort());
+ await page.route('**/shared/toolya/amazon-catalog.json',route=>route.fulfill({json:{}}));
+ await page.route('**/tools/baking/',route=>route.fulfill({contentType:'text/html; charset=utf-8',body:html}));
+ await page.goto('/tools/baking/');
+ await page.evaluate(()=>{
+  window.__toolyaUILocale='de';
+  // Disable optional WebGL auto-launch in this isolated test.
+  delete window.IntersectionObserver;
+  document.getElementById('recipe-input').value='250 g Omas geheimes Mehl';
+ });
+ for(const path of ['tools/baking/backstudio.js','tools/baking/backstudio-pro.js','tools/baking/backstudio-layout.js','shared/toolya/amazon-affiliate.js','shared/toolya/cloud-page-status.js']){
+  await page.addScriptTag({path:resolve(__dirname,'../../'+path)});
+ }
+ await page.evaluate(async()=>{
+  const {applyToolInterfaceLocale}=await import('/shared/toolya/i18n/interface.mjs');
+  window.applyFixtureLocale=lang=>{
+   window.__toolyaUILocale=lang;
+   document.documentElement.lang=lang;
+   applyToolInterfaceLocale(document,'baking',lang);
+   document.dispatchEvent(new Event('toolya:locale-change'));
+  };
+  window.toolyaCloudPageStatus('load-failed');
+ });
+ const source=await page.locator('#recipe-input').inputValue();
+ const before=await page.evaluate(()=>JSON.stringify(window.toolyaBackstudioState));
+ const captions=()=>page.evaluate(()=>[
+  getComputedStyle(document.querySelector('.b3-tool-title h1'),'::after').content,
+  getComputedStyle(document.querySelector('.bsui-side-art'),'::before').content
+ ]);
+ await page.evaluate(()=>window.applyFixtureLocale('en'));
+ await expect(page.locator('#target-shape option[value=round]')).toHaveText('Round');
+ await expect(page.locator('#target-shape option[value=rect]')).toHaveText('Loaf pan');
+ await expect(page.locator('#auth-email').locator('..').locator('span')).toHaveText('Email address');
+ await expect(page.locator('#help-box strong').first()).toHaveText('1. Recipe and basics');
+ await expect(page.locator('#b3-baking-results')).toContainText('Nutrition (estimated):');
+ await expect(page.locator('#bs-pantry label').first()).toContainText('needed for your pan');
+ await expect(page.locator('#bs-pantry input').first()).toHaveAttribute('placeholder','In my pantry (g)');
+ await expect(page.locator('.toolya-affiliate-label').first()).toHaveText('Ad');
+ await expect(page.locator('#toolya-cloud-gate p')).toContainText('Your saved data could not be loaded.');
+ await expect(page.locator('#toolya-cloud-gate button')).toHaveText('Try again');
+ expect(await captions()).toEqual(['" Your baking studio"','none']);
+ // Check the marked static labels that are actually mounted, including hidden views.
+ // Several older controls have synonymous selector translations; check the
+ // concrete new markers rather than imposing a second translation on those.
+ const untranslated=await page.locator('[data-tool-en]').evaluateAll(nodes=>nodes.filter(node=>{
+  if(node.children.length||node.closest('[data-user-content]'))return false;
+  const text=node.textContent.trim();
+  return /^(Wir prüfen deine Anmeldung|Deine Anmeldung konnte|Rund$|Kasten$|Sorte$|Mit Rand$|Kosten$|Nährwerte|Schätzung erst|1\. Rezept & Basis|2\. Form vergleichen|3\. Cloud-Konto|4\. Kochmodus|E-Mail-Adresse$|Passwort$|Mein Ofenfaktor$|Rührkuchen:|Fehlt dir noch|Finde passende|💡 Fehlendes Zubehör)/.test(text);
+ }).map(node=>node.textContent));
+ expect(untranslated).toEqual([]);
+ await page.evaluate(()=>window.applyFixtureLocale('de'));
+ await expect(page.locator('#target-shape option[value=round]')).toHaveText('Rund');
+ await expect(page.locator('#target-shape option[value=rect]')).toHaveText('Kasten');
+ await expect(page.locator('#auth-email').locator('..').locator('span')).toHaveText('E-Mail-Adresse');
+ await expect(page.locator('#help-box strong').first()).toHaveText('1. Rezept & Basis');
+ await expect(page.locator('#bs-pantry label').first()).toContainText('für deine Form benötigt');
+ await expect(page.locator('.toolya-affiliate-label').first()).toHaveText('Anzeige');
+ await expect(page.locator('#toolya-cloud-gate p')).toContainText('Deine gespeicherten Daten konnten gerade nicht geladen werden.');
+ expect(await captions()).toEqual(['" Dein Backatelier"','none']);
+ expect(await page.locator('#recipe-input').inputValue()).toBe(source);
+ expect(await page.evaluate(()=>JSON.stringify(window.toolyaBackstudioState))).toBe(before);
+});

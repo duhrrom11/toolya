@@ -2,6 +2,9 @@
 (function(){
 'use strict';
 const TAG='duhrrom-21';
+// Backstudio affiliate disclosures are application-owned copy, not product names.
+const bakingEnglish=()=>/^\/tools\/baking\/(?:index\.html)?$/.test(location.pathname)&&window.__toolyaUILocale==='en';
+function paintDisclosure(mark){mark.textContent=bakingEnglish()?'Ad':'Anzeige';mark.setAttribute('aria-label',bakingEnglish()?'Advertising link':'Werbelink');}
 const suggestions={
  car:{title:'Praktisches Zubehör für dein Auto',items:[['Reifendruckprüfer','reifendruckprüfer auto'],['Profiltiefenmesser','reifen profiltiefenmesser'],['Kofferraum-Organizer','kofferraum organizer']]},
  moving:{title:'Material für deinen Umzug',items:[['Umzugskartons','umzugskartons stabil'],['Klebeband & Abroller','paketklebeband abroller'],['Beschriftungsetiketten','umzug etiketten beschriften']]},
@@ -53,8 +56,7 @@ function mark(link){
  link.setAttribute('rel','noopener noreferrer sponsored');
  const mark=document.createElement('span');
  mark.className='toolya-affiliate-label';
- mark.textContent='Anzeige';
- mark.setAttribute('aria-label','Werbelink');
+ paintDisclosure(mark);
  link.insertAdjacentElement('beforebegin',mark);
  if(!link.closest('[data-user-content]'))addProductImage(link);
 }
@@ -136,5 +138,6 @@ async function loadCatalog(){
  });
 }
 function start(){existing();loadCatalog();}
+if(/^\/tools\/baking\/(?:index\.html)?$/.test(location.pathname))document.addEventListener('toolya:locale-change',()=>document.querySelectorAll('.toolya-affiliate-label').forEach(paintDisclosure));
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();

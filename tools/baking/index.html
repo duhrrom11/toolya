@@ -31,7 +31,7 @@
     <!-- Supabase JS Client -->
     <script src="../../assets/vendor/supabase-2.119.2.js"></script><script src="../../shared/toolya/supabase-client.js"></script>
 <script src="../../shared/toolya/auth-page-gate.js"></script>
-<script src="../../shared/toolya/cloud-page-status.js"></script>
+<script src="../../shared/toolya/cloud-page-status.js?v=20261202-i18n-v2"></script>
     <script>
         if (typeof tailwind !== 'undefined') tailwind.config = {
             darkMode: 'class',
@@ -77,32 +77,32 @@
     <script src="../../assets/helferlein-accessibility.js?v=20261112-3" defer></script>
 <script defer src="../../assets/helferlein-dialogs.js"></script>
 <link rel="stylesheet" href="../../assets/helferlein-unified-settings.css"><script defer src="../../assets/helferlein-unified-settings.js"></script><link rel="stylesheet" href="../../shared/toolya/alpha.css?v=20261115-alpha">
-<script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js"></script><link rel="stylesheet" href="./backstudio-layout.css?v=20261120-camera-v1">
+<script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js?v=20261202-i18n-v2"></script><link rel="stylesheet" href="./backstudio-layout.css?v=20261202-no-mascot-caption">
 <link rel="stylesheet" href="/shared/toolya/i18n/tool-entry.css"><script src="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js"></script><script type="module" src="/shared/toolya/i18n/tool-entry.mjs"></script></head>
 <body class="bg-slate-50 text-slate-800 min-h-full flex flex-col font-sans">
   <section class="toolya-auth-status" aria-labelledby="toolya-auth-title">
     <p id="toolya-auth-title"><strong>Backform-Rechner</strong></p>
     <p class="toolya-public-description"><span lang="de">Vergleiche Backformgrößen und rechne Zutatenmengen für eine andere Form um. Rezepte und persönliche Sammlungen bleiben im Konto. Zum Nutzen der App ist eine kostenlose Anmeldung erforderlich.</span><span lang="en">Compare cake pan sizes and scale ingredients for a different pan. Recipes and personal collections stay in your account. A free account is required to use the app.</span></p>
     <p role="status">
-      <span class="toolya-auth-loading">Wir prüfen deine Anmeldung …</span>
-      <span class="toolya-auth-error">Deine Anmeldung konnte gerade nicht geprüft werden. Prüfe deine Internetverbindung und versuche es erneut.</span>
+      <span class="toolya-auth-loading" data-tool-en="Checking your sign-in…">Wir prüfen deine Anmeldung …</span>
+      <span class="toolya-auth-error" data-tool-en="We could not verify your sign-in. Check your internet connection and try again.">Deine Anmeldung konnte gerade nicht geprüft werden. Prüfe deine Internetverbindung und versuche es erneut.</span>
     </p>
-    <button class="toolya-auth-error" id="toolya-auth-retry" type="button">Erneut versuchen</button>
+    <button class="toolya-auth-error" id="toolya-auth-retry" type="button" data-tool-en="Try again">Erneut versuchen</button>
     <a href="../../backform-rechner/">Zur Anleitung</a>
   </section>
-    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:bg-white focus:text-gray-900 focus:px-4 focus:py-3 focus:rounded-lg focus:shadow-lg focus:ring-2 focus:ring-sky-600">Direkt zum Inhalt springen</a>
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:bg-white focus:text-gray-900 focus:px-4 focus:py-3 focus:rounded-lg focus:shadow-lg focus:ring-2 focus:ring-sky-600" data-tool-en="Skip to main content">Direkt zum Inhalt springen</a>
 
     <!-- Header mit Titel, Untertitel, Zurück-Button, Anleitung & Einstellungen -->
     <header class="b3-header">
 <div class="b3-header-inner">
-  <a class="b3-brand" href="../../index.html" aria-label="Toolya Startseite"><span class="b3-brand-mark" aria-hidden="true">✳</span> Toolya</a>
+  <a class="b3-brand" href="../../index.html" aria-label="Toolya Startseite" data-tool-en-aria-label="Toolya home"><span class="b3-brand-mark" aria-hidden="true">✳</span> Toolya</a>
   <span class="b3-tool-icon" aria-hidden="true">🍰</span>
   <div class="b3-tool-title"><h1>Backform-Umrechner & Rezeptrechner</h1><p>Backformen umrechnen, Zutatenmengen anpassen und Backzeiten abschätzen</p></div>
   <button type="button" class="b3-settings-trigger" onclick="openSettings()" aria-label="Einstellungen öffnen" title="Einstellungen" data-tool-en-title="Settings" data-tool-en-aria-label="Open settings">⚙</button>
 </div></header>
 
     <!-- B3 Navigation: original tab buttons still call openTab() -->
-<nav class="b3-backform-nav" aria-label="Backform-Werkzeuge">
+<nav class="b3-backform-nav" aria-label="Backform-Werkzeuge" data-tool-en-aria-label="Baking pan tools">
  <div class="b3-backform-tabs">
   <button type="button" class="b3-tab bg-orange-50" onclick="openTab('rechner')" id="btn-tab-rechner" data-tool-en="🧮 Cake pan calculator">🧮 Backform-Rechner</button>
   <button type="button" class="b3-tab text-slate-600 hover:bg-slate-100" onclick="openTab('rezepte')" id="btn-tab-rezepte" data-tool-en="📚 My recipes">📚 Meine Rezepte</button>
@@ -176,8 +176,8 @@
                                     <div>
                                         <label for="target-shape" class="block text-xs font-medium text-slate-600 mb-1">Typ</label>
                                         <select id="target-shape" onchange="updateShapeInputs('target')" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm">
-                                            <option value="round" selected>Rund</option>
-                                            <option value="rect">Kasten</option>
+                                            <option value="round" selected data-tool-en="Round">Rund</option>
+                                            <option value="rect" data-tool-en="Loaf pan">Kasten</option>
                                             <option value="bundt">Gugelhupf</option>
                                         </select>
                                     </div>
@@ -308,7 +308,7 @@
                         </h3>
                         <div class="grid grid-cols-2 gap-2">
                             <div>
-                                <label for="glaze-type" class="block text-xs font-medium text-slate-600 mb-1">Sorte</label>
+                                <label for="glaze-type" class="block text-xs font-medium text-slate-600 mb-1" data-tool-en="Type">Sorte</label>
                                 <select id="glaze-type" onchange="calculateGlaze()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
                                     <option value="schoko">Schoko</option>
                                     <option value="fondant">Fondant</option>
@@ -318,11 +318,11 @@
                             <div class="flex items-end pb-1">
                                 <label class="flex items-center space-x-2">
                                     <input type="checkbox" id="glaze-sides" checked onchange="calculateGlaze()" class="w-4 h-4 text-orange-600 rounded">
-                                    <span class="text-xs font-medium text-slate-700">Mit Rand</span>
+                                    <span class="text-xs font-medium text-slate-700" data-tool-en="Include sides">Mit Rand</span>
                                 </label>
                             </div>
                         </div>
-                        <p id="glaze-result" class="text-xs font-semibold text-orange-600">Ca. 180g Glasur</p>
+                        <p id="glaze-result" class="text-xs font-semibold text-orange-600" data-tool-en="Approx. 180 g icing">Ca. 180g Glasur</p>
                     </div>
                 </div>
 
@@ -335,7 +335,7 @@
                     <h2 class="text-base font-semibold text-slate-900 flex items-center gap-2">
                         <i data-lucide="search" class="w-5 h-5 text-orange-500"></i> <span data-tool-en="Pan finder (which pan fits my batter?)">Formen-Finder („Welche Form passt zu meinem Teig?“)</span>
                     </h2>
-                    <p class="text-xs text-slate-500">Du hast ein Rezept für eine bestimmte Springformgröße im Kopf, möchtest aber wissen, welche Alternativen (Kastenform, Muffins etc.) exakt dasselbe Teigvolumen ergeben?</p>
+                    <p class="text-xs text-slate-500" data-tool-en="Have a recipe for a particular springform pan and want to know which alternatives (loaf pans, muffins, etc.) hold the same volume of batter?">Du hast ein Rezept für eine bestimmte Springformgröße im Kopf, möchtest aber wissen, welche Alternativen (Kastenform, Muffins etc.) exakt dasselbe Teigvolumen ergeben?</p>
                     
                     <div class="space-y-3 pt-2">
                         <label class="block text-xs font-medium text-slate-600">Deine Rezept-Originalform:</label>
@@ -367,19 +367,19 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                             <h4 class="font-bold text-xs text-slate-800">Butter fehlt</h4>
-                            <p class="text-xs text-slate-600">Margarine (1:1) oder Pflanzenöl (100g Butter = 75g Öl).</p>
+                            <p class="text-xs text-slate-600" data-tool-en="Margarine (1:1) or vegetable oil (100 g butter = 75 g oil).">Margarine (1:1) oder Pflanzenöl (100g Butter = 75g Öl).</p>
                         </div>
                         <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                             <h4 class="font-bold text-xs text-slate-800">Eier fehlen (pro Ei)</h4>
-                            <p class="text-xs text-slate-600">1 EL Chiasamen + 3 EL Wasser ODER 2 EL Apfelmark.</p>
+                            <p class="text-xs text-slate-600" data-tool-en="1 tbsp chia seeds + 3 tbsp water OR 2 tbsp applesauce.">1 EL Chiasamen + 3 EL Wasser ODER 2 EL Apfelmark.</p>
                         </div>
                         <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                             <h4 class="font-bold text-xs text-slate-800">Backpulver fehlt</h4>
-                            <p class="text-xs text-slate-600">1 TL Natron + 1 TL Zitronensaft oder Essig.</p>
+                            <p class="text-xs text-slate-600" data-tool-en="1 tsp baking soda + 1 tsp lemon juice or vinegar.">1 TL Natron + 1 TL Zitronensaft oder Essig.</p>
                         </div>
                         <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                             <h4 class="font-bold text-xs text-slate-800">Buttermilch fehlt</h4>
-                            <p class="text-xs text-slate-600">250ml Milch + 1 EL Zitronensaft (5 Min. ruhen lassen).</p>
+                            <p class="text-xs text-slate-600" data-tool-en="250 ml milk + 1 tbsp lemon juice (rest for 5 minutes).">250ml Milch + 1 EL Zitronensaft (5 Min. ruhen lassen).</p>
                         </div>
                     </div>
                 </div>
@@ -442,10 +442,10 @@
                             <i data-lucide="list-checks" class="w-4 h-4 text-orange-500"></i> <span data-tool-en="Baking checklist (mise en place)">Back-Checkliste („Mise en place“)</span>
                         </h3>
                         <ul class="text-xs text-slate-600 space-y-1.5 list-disc pl-4">
-                            <li>Butter 2 Std. vorher aus dem Kühlschrank nehmen.</li>
-                            <li>Springform fetten und mit Mehl/Semmelbröseln ausstreuen.</li>
-                            <li>Ofen rechtzeitig auf Ziel-Temperatur vorheizen.</li>
-                            <li>Alle Zutaten abwiegen und bereitstellen.</li>
+                            <li data-tool-en="Take butter out of the fridge two hours ahead.">Butter 2 Std. vorher aus dem Kühlschrank nehmen.</li>
+                            <li data-tool-en="Grease the cake pan and dust with flour or breadcrumbs.">Springform fetten und mit Mehl/Semmelbröseln ausstreuen.</li>
+                            <li data-tool-en="Preheat the oven to the target temperature in good time.">Ofen rechtzeitig auf Ziel-Temperatur vorheizen.</li>
+                            <li data-tool-en="Weigh out and prepare all ingredients.">Alle Zutaten abwiegen und bereitstellen.</li>
                         </ul>
                     </div>
 
@@ -466,16 +466,16 @@
                     <h3 class="text-sm font-semibold text-amber-900 flex items-center gap-2">
                         <i data-lucide="shopping-bag" class="w-4 h-4 text-amber-600"></i> <span data-tool-en="Baking accessories on Amazon">Passendes Backzubehör auf Amazon</span>
                     </h3>
-                    <p class="text-xs text-amber-800">Fehlt dir noch die richtige Form oder das passende Equipment? Hier direkt stöbern:</p>
+                    <p class="text-xs text-amber-800" data-tool-en="Need the right pan or baking equipment? Browse here:">Fehlt dir noch die richtige Form oder das passende Equipment? Hier direkt stöbern:</p>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
                         <a href="https://www.amazon.de/s?k=springform+antihaft" target="_blank" rel="noopener" class="p-3 bg-white hover:bg-amber-50 rounded-xl border border-amber-200 text-xs font-semibold text-amber-900 flex items-center justify-between transition shadow-sm">
-                            <span>Springformen</span> <i data-lucide="external-link" class="w-3.5 h-3.5 text-amber-600"></i>
+                            <span data-tool-en="Springform pans">Springformen</span> <i data-lucide="external-link" class="w-3.5 h-3.5 text-amber-600"></i>
                         </a>
                         <a href="https://www.amazon.de/s?k=ofen thermometers digital" target="_blank" rel="noopener" class="p-3 bg-white hover:bg-amber-50 rounded-xl border border-amber-200 text-xs font-semibold text-amber-900 flex items-center justify-between transition shadow-sm">
-                            <span>Ofenthermometer</span> <i data-lucide="external-link" class="w-3.5 h-3.5 text-amber-600"></i>
+                            <span data-tool-en="Oven thermometer">Ofenthermometer</span> <i data-lucide="external-link" class="w-3.5 h-3.5 text-amber-600"></i>
                         </a>
                         <a href="https://www.amazon.de/s?k=backpapier zuschnitte" target="_blank" rel="noopener" class="p-3 bg-white hover:bg-amber-50 rounded-xl border border-amber-200 text-xs font-semibold text-amber-900 flex items-center justify-between transition shadow-sm">
-                            <span>Backpapier</span> <i data-lucide="external-link" class="w-3.5 h-3.5 text-amber-600"></i>
+                            <span data-tool-en="Baking paper">Backpapier</span> <i data-lucide="external-link" class="w-3.5 h-3.5 text-amber-600"></i>
                         </a>
                     </div>
                 </div>
@@ -519,7 +519,7 @@
                         <span id="res-temp" class="text-base font-bold text-slate-900">180 °C</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 text-center">
-                        <span class="block text-[10px] font-semibold text-slate-500 uppercase">Kosten</span>
+                        <span class="block text-[10px] font-semibold text-slate-500 uppercase" data-tool-en="Cost">Kosten</span>
                         <span id="res-cost" class="text-base font-bold text-slate-900">0.85 €</span>
                     </div>
                 </div>
@@ -532,8 +532,8 @@
 
                 <!-- Makros & Nährwerte -->
                 <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-100 text-xs text-emerald-900 space-y-1">
-                    <strong class="block font-semibold">Nährwerte (geschätzt):</strong>
-                    <p id="macro-text">Schätzung erst nach Rezepteingabe verfügbar</p>
+                    <strong class="block font-semibold" data-tool-en="Nutrition (estimated):">Nährwerte (geschätzt):</strong>
+                    <p id="macro-text" data-tool-en="Estimate available after entering a recipe.">Schätzung erst nach Rezepteingabe verfügbar</p>
                 </div>
 
                 <!-- Umgerechnete Zutaten / Rezeptkarte -->
@@ -552,10 +552,10 @@
                 <!-- 🛒 NEU: Dezente Amazon-Schnellsuche unter der Einkaufsliste -->
                 <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-xs text-amber-900 space-y-2">
                     <div class="flex items-center justify-between font-semibold">
-                        <span>💡 Fehlendes Zubehör?</span>
+                        <span data-tool-en="💡 Need baking equipment?">💡 Fehlendes Zubehör?</span>
                         <a href="https://www.amazon.de/s?k=backzubehör" target="_blank" rel="noopener" class="text-orange-600 hover:underline flex items-center gap-1 text-[11px]"><span data-tool-en="Search Amazon">Amazon Suche</span> <i data-lucide="external-link" class="w-3 h-3"></i></a>
                     </div>
-                    <p class="text-[11px] text-amber-800">Finde passende Silikonformen, Teigschaber oder Spritzbeutel direkt online.</p>
+                    <p class="text-[11px] text-amber-800" data-tool-en="Find suitable silicone pans, spatulas or piping bags online.">Finde passende Silikonformen, Teigschaber oder Spritzbeutel direkt online.</p>
                 </div>
 
                 <!-- Kochmodus & Multi-Timer -->
@@ -566,7 +566,7 @@
                 <!-- Lagerungs-Tipp -->
                 <div class="p-3 rounded-xl bg-sky-50 border border-sky-100 text-xs text-sky-900">
                     <strong class="block font-semibold" data-tool-en="Storage tip:">Lagerungstipp:</strong>
-                    <p id="storage-tip">Rührkuchen: Bei Raumtemperatur in Alufolie luftdicht verpacken (3-4 Tage frisch).</p>
+                    <p id="storage-tip" data-tool-en="Pound cake: wrap airtight in foil and store at room temperature (fresh for 3–4 days).">Rührkuchen: Bei Raumtemperatur in Alufolie luftdicht verpacken (3-4 Tage frisch).</p>
                 </div>
 
             </div>
@@ -582,7 +582,7 @@
                 <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
                     <i data-lucide="settings" class="w-5 h-5 text-orange-500"></i> <span data-tool-en="Settings and cloud account">Einstellungen & Cloud-Konto</span>
                 </h3>
-                <button onclick="closeSettings()" class="b3-action b3-outline text-slate-400 hover:text-slate-600 text-lg font-bold">&times;</button>
+                <button onclick="closeSettings()" aria-label="Schließen" data-tool-en-aria-label="Close settings" class="b3-action b3-outline text-slate-400 hover:text-slate-600 text-lg font-bold">&times;</button>
             </div>
 
             <!-- Cloud-Konto Status & Login -->
@@ -593,8 +593,8 @@
                 </div>
 
                 <div class="space-y-2">
-                    <label class="helferlein-field" for="auth-email"><span class="helferlein-field-label">E-Mail-Adresse</span><input type="email" id="auth-email" placeholder="E-Mail-Adresse" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-orange-500 focus:outline-none"></label>
-                    <label class="helferlein-field" for="auth-password"><span class="helferlein-field-label">Passwort</span><input type="password" id="auth-password" placeholder="Passwort" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-orange-500 focus:outline-none"></label>
+                    <label class="helferlein-field" for="auth-email"><span class="helferlein-field-label" data-tool-en="Email address">E-Mail-Adresse</span><input type="email" id="auth-email" placeholder="E-Mail-Adresse" data-tool-en-placeholder="Email address" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-orange-500 focus:outline-none"></label>
+                    <label class="helferlein-field" for="auth-password"><span class="helferlein-field-label" data-tool-en="Password">Passwort</span><input type="password" id="auth-password" placeholder="Passwort" data-tool-en-placeholder="Password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-orange-500 focus:outline-none"></label>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2">
@@ -606,13 +606,13 @@
 
             <!-- Ofenprofil Einstellungen -->
             <div class="border-t border-slate-100 pt-3 space-y-3">
-                <label for="user-oven-factor" class="block text-xs font-medium text-slate-600">Mein Ofenfaktor</label>
+                <label for="user-oven-factor" class="block text-xs font-medium text-slate-600" data-tool-en="My oven factor">Mein Ofenfaktor</label>
                 <input type="number" step="0.05" id="user-oven-factor" value="1.0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
             </div>
 
             <div class="border-t border-slate-100 pt-3 flex justify-end gap-2">
                 <button onclick="saveSettings()" class="b3-action px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white font-medium rounded-xl text-xs transition">Speichern</button>
-                <button onclick="closeSettings()" class="b3-action b3-outline px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-xl text-xs transition">Schließen</button>
+                <button onclick="closeSettings()" class="b3-action b3-outline px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-xl text-xs transition" data-tool-en="Close">Schließen</button>
             </div>
 <section id="b3-backform-preferences" aria-label="Darstellung und Dashboard" data-tool-en-aria-label="Layout and dashboard">
   <h3>⚙ Dashboard anpassen</h3>
@@ -628,19 +628,19 @@
                 <p><a href="/backform-rechner/" class="text-orange-900 underline" data-tool-en="Step-by-step guide with an example calculation">Schritt-für-Schritt-Anleitung mit Rechenbeispiel</a></p>
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs text-slate-600">
                     <div class="p-2.5 bg-white rounded-xl border border-orange-100 shadow-sm">
-                        <strong class="text-slate-800 block mb-0.5">1. Rezept & Basis</strong>
+                        <strong class="text-slate-800 block mb-0.5" data-tool-en="1. Recipe and basics">1. Rezept & Basis</strong>
                         <span data-tool-en="Enter the baking time, temperature and ingredients in the calculator.">Gib Zeit, Temperatur und deine Zutaten im Rechner ein.</span>
                     </div>
                     <div class="p-2.5 bg-white rounded-xl border border-orange-100 shadow-sm">
-                        <strong class="text-slate-800 block mb-0.5">2. Form vergleichen</strong>
+                        <strong class="text-slate-800 block mb-0.5" data-tool-en="2. Compare pans">2. Form vergleichen</strong>
                         <span data-tool-en="Choose the original and target pans, or use a combination of two pans.">Wähle Original- und Zielform (oder 2er-Mix) aus.</span>
                     </div>
                     <div class="p-2.5 bg-white rounded-xl border border-orange-100 shadow-sm">
-                        <strong class="text-slate-800 block mb-0.5">3. Cloud-Konto</strong>
+                        <strong class="text-slate-800 block mb-0.5" data-tool-en="3. Cloud account">3. Cloud-Konto</strong>
                         <span data-tool-en="Sign in to your Toolya account to save recipes.">Melde dich mit deinem Toolya-Konto an, um deine Rezepte zu speichern.</span>
                     </div>
                     <div class="p-2.5 bg-white rounded-xl border border-orange-100 shadow-sm">
-                        <strong class="text-slate-800 block mb-0.5">4. Kochmodus</strong>
+                        <strong class="text-slate-800 block mb-0.5" data-tool-en="4. Cooking mode">4. Kochmodus</strong>
                         <span data-tool-en="Start multiple timers right from the kitchen.">Starte den Multi-Timer direkt in der Küche!</span>
                     </div>
                 </div>
@@ -672,7 +672,7 @@
                 <button onclick="pauseTimer()" class="b3-action b3-outline px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-medium rounded-xl text-sm transition">Pause</button>
                 <button onclick="nextTimerPhase()" class="b3-action b3-outline px-5 py-2.5 bg-slate-900 text-white font-medium rounded-xl text-sm transition" data-tool-en="Next step">Nächste Phase</button>
             </div>
-            <button onclick="closeCookMode()" class="b3-action b3-outline text-xs text-slate-400 hover:text-slate-600 underline pt-2">Schließen</button>
+            <button onclick="closeCookMode()" class="b3-action b3-outline text-xs text-slate-400 hover:text-slate-600 underline pt-2" data-tool-en="Close">Schließen</button>
         </div>
     </div>
 
@@ -1247,8 +1247,8 @@
         void bakingCloudBoot();
         calculateAll();
     </script>
-  <script defer src="./backstudio.js?v=20261120-atelier-v1"></script>
-  <script defer src="./backstudio-pro.js?v=20261120-camera-v1"></script>
-  <script defer src="./backstudio-layout.js?v=20261121-locale"></script>
+  <script defer src="./backstudio.js?v=20261202-i18n-v2"></script>
+  <script defer src="./backstudio-pro.js?v=20261202-i18n-v2"></script>
+  <script defer src="./backstudio-layout.js?v=20261202-i18n-v2"></script>
 </body>
 </html>
