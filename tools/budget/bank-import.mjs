@@ -72,6 +72,7 @@ export function applyBankImport(entries,rows,batchId,now=Date.now()){
     const price=Number(decimalCents(Math.abs(row.cents)));
     if(legacyCents(price)!==Math.abs(row.cents))throw Error('amount');
     const booking={id,date:row.date,title:row.title,store:'',price,category:row.cents>0?'Einnahme':categories.includes(row.category)?row.category:categories.includes(row.suggestedCategory)?row.suggestedCategory:'Sonstiges',paymentMethod:'Überweisung',warrantyMonths:0,returnDays:0,lifespan:5,sn:'',location:'',isFixkosten:false,isTax:false,note:'',entryType:row.cents>0?'einnahme':'ausgabe',photos:[],lineItems:[]};
+    if(row.accountId)booking.accountId=row.accountId;
     // Baseline includes every initial field, so any later addition or change protects the booking.
     booking.bankImport={batchId,source:row.source,transactionId:row.transactionId||'',replayKey:row.replayKey||null,baseline:JSON.stringify(canonical(booking))};
     next.push(booking);ids.add(id++);if(key)known.add(key);if(row.replayKey)replayKeys.add(row.replayKey);added++;
