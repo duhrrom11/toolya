@@ -1,7 +1,7 @@
 import {createCloudRepository} from '../../shared/toolya/cloud-repository.mjs';
 import {summarizeEvolution,groupSocialRows,isoDay} from './operator-social-analytics.mjs';
 import {validateRegisters,renderRegisterView,searchRegisters,approvalEntries,datedEntries} from './operator-registers.mjs';
-import {renderInsights} from './operator-insights.mjs';
+import {renderInsights,validatePlannerFeed,renderPlanner} from './operator-insights.mjs';
 // No credentials, persistent browser storage or automatic paid provider calls.
 export const sections=[
  ['overview','Übersicht','Overview','Cockpit'],['social','Social Media','Social media','Marketing'],['connections','Verbindungen','Connections','Technik'],
@@ -101,11 +101,11 @@ export function mountControlCenter(doc,root,owner,lang,win){
  let disposed=false,active='overview',stats=null,statsError='',statsBusy=false,days=30,records=[],social={},activity=[],finder={offset:0,rows:[],status:'new',query:'',size:25,page:0,error:'',busy:false,loaded:false,quota:null,configured:false};
  let cloudRepo=null,cloudRevision=null,cloudLoaded=false,cloudBusy=false,cloudStatus='',dirty=false;
  const socialView={channel:'Facebook',range:30,metric:'',query:'',group:'all',page:0,source:'auto'};
- let feed=null,feedStatus='';
+ let feed=null,feedStatus='',planning=null,planningStatus='';
  let registers={};const registerView={editing:null,query:'',page:0};
  const abort=new AbortController();
  root.canRemount=()=>!dirty&&!cloudBusy;
- root.dispose=()=>{disposed=true;abort.abort();cloudRepo=null;cloudLoaded=false;stats=null;records=[];social={};registers={};feed=null;activity=[];finder.rows=[];};
+ root.dispose=()=>{disposed=true;abort.abort();cloudRepo=null;cloudLoaded=false;stats=null;records=[];social={};registers={};feed=null;planning=null;activity=[];finder.rows=[];};
  const alive=()=>!disposed&&root.isConnected!==false;
  const el=(tag,cls='',str='')=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(str!==''&&str!=null)n.textContent=String(str);return n;};
  const button=(label,fn)=>{const b=el('button','operator-link',label);b.type='button';b.addEventListener('click',fn);return b;};
@@ -169,6 +169,19 @@ export function mountControlCenter(doc,root,owner,lang,win){
    feedStatus=feed?t('Automatischer Snapshot geladen.','Automatic snapshot loaded.'):t('Noch kein automatischer Snapshot gespeichert.','No automatic snapshot stored yet.');
   }catch{feed=null;feedStatus=t('Automatischer Snapshot konnte nicht geladen werden.','Automatic snapshot could not be loaded.');}
  }
+ async function readPlanningFeed(db){
+  try{
+   const r=await createCloudRepository(db,'operator-planning-feed').read();
+   await verifyOwner();if(!alive())return;
+   planning=r.exists?validatePlannerFeed(r.data):null;
+   planningStatus=planning?'':t('Noch kein gespeicherter Metricool-Kalender.','No saved Metricool calendar yet.');
+  }catch{planning=null;planningStatus=t('Kalender-Snapshot konnte nicht geladen werden.','Calendar snapshot could not be loaded.');}
+ }
+ async function refreshPlanning(){
+  if(cloudBusy)return;cloudBusy=true;render();
+  try{const db=await verifyOwner();await readPlanningFeed(db);}catch{planning=null;planningStatus=t('Kalender-Snapshot nicht verfügbar.','Calendar snapshot unavailable.');}
+  finally{cloudBusy=false;if(alive())render();}
+ }
  async function refreshFeed(){
   if(cloudBusy)return;cloudBusy=true;render();
   try{const db=await verifyOwner();await readAutomationFeed(db);}catch{feed=null;feedStatus=t('Automatischer Snapshot nicht verfügbar.','Automatic snapshot unavailable.');}
@@ -182,7 +195,7 @@ export function mountControlCenter(doc,root,owner,lang,win){
    const db=await verifyOwner();const repository=createCloudRepository(db,'operator-control-center');
    const r=await repository.read();await verifyOwner();
    const v=validateWorkspace(r.exists?r.data:{records:[],social:{}});
-   await readAutomationFeed(db);await verifyOwner();
+   await Promise.all([readAutomationFeed(db),readPlanningFeed(db)]);await verifyOwner();
    if(!alive())return;
    records=v.records;social=v.social;registers=v.registers||{};cloudRepo=repository;cloudRevision=r.revision;cloudLoaded=true;dirty=false;
    cloudStatus=t('Cloud-Stand geladen.','Cloud version loaded.');log(cloudStatus);
@@ -415,6 +428,7 @@ export function mountControlCenter(doc,root,owner,lang,win){
   if(active==='assistant'){const c=card(t('KI ohne neue API-Kosten','AI without new API costs'));note(c,t('Erstelle einen Arbeitsauftrag für deinen vorhandenen ChatGPT-Zugang. Keine automatische Übertragung privater Daten.','Prepare a work request for your existing ChatGPT access. No automatic transfer of private data.'));const prompt=el('textarea','operator-input');prompt.rows=4;prompt.maxLength=2000;prompt.placeholder=t('Was soll der Assistent bearbeiten?','What should the assistant do?');prompt.setAttribute('aria-label',prompt.placeholder);c.append(prompt);const output=el('textarea','operator-input');output.rows=6;output.readOnly=true;output.setAttribute('aria-label',t('Kopierfertiger Arbeitsauftrag','Copy-ready request'));const create=button(t('Arbeitsauftrag erzeugen','Generate request'),()=>{output.value=t('Toolya: Lies zuerst den privaten Knowledge Hub und verwende vorhandene kostenlose Verbindungen. Keine kostenpflichtigen Dienste oder ungeprüften Veröffentlichungen. Aufgabe: ','Toolya: Read the private Knowledge Hub first and use existing free connections. No paid services or unreviewed publications. Task: ')+prompt.value.trim();});c.append(create,output,button(t('Text markieren','Select text'),()=>{output.focus();output.select();}));}
   if(services[active]){const c=card(t('Vorhandene Dienste','Existing services'));const links=el('div','operator-links');for(const [n,u] of services[active])links.append(link(n,u));c.append(links);note(c,t('Externe Dienste öffnen mit eigener Anmeldung; Status und Tarif sind nicht durch einen Link bestätigt.','External services use their own sign-in; a link does not confirm connection or plan.'));}
   renderRegisterView({doc,active,registers,view:registerView,en,card,el,note,button,link,busy:cloudBusy,onUpdate:next=>{if(cloudBusy)return;registers=validateRegisters(next);markDirty();log(t('Projektregister geändert','Project register changed'));renderNav();render();},onRender:render,onOpen:open,save,pick:filePicker,confirm:msg=>win?.confirm?.(msg)===true});
+  renderPlanner({active,planning,planningStatus,en,card,el,note,button,save,csvExport,onReload:refreshPlanning,busy:cloudBusy});
   renderInsights({active,registers,stats,feed,social,source:socialView.source,channel:socialView.channel,en,card,el,note,button,onOpen:open,save,csvExport});
   workspace();
  }

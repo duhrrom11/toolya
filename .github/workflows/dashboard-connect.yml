@@ -42,6 +42,7 @@ jobs:
         run: |
           npm ci --ignore-scripts
           node --check dashboard/modules/operator-dashboard.mjs
+          node --check dashboard/modules/operator-insights.mjs
           node --check dashboard/modules/operator-control-center.mjs
           node --check dashboard/modules/operator-social-analytics.mjs
           node --check dashboard/modules/operator-registers.mjs

@@ -89,7 +89,7 @@ test('verified admin automatically loads existing private snapshot and renders c
  window.toolyaAccountClient={auth:{getUser:async()=>({data:{user:fixture.user},error:null})},from(name){assert.equal(name,'user_data');reads++;return query;},rpc(){throw Error('No writes in read test');}};
  syncOperatorDashboard(document,fixture);
  await new Promise(resolve=>setImmediate(resolve));
- assert.equal(reads,2);
+ assert.equal(reads,3);
  document.querySelectorAll('.operator-quick button')[0].click();
  assert.match(document.querySelector('.operator-social-summary').textContent,/Page Views/);
  assert.match(document.querySelector('.operator-social-summary').textContent,/17/);
@@ -182,4 +182,19 @@ test('campaign links stay on public Toolya pages and calendar exports cannot inj
  const ics=exportProjectCalendar(registers,new Date('2026-12-02T10:00:00Z'));
  assert.match(ics,/DTSTART;VALUE=DATE:20261202/);assert.match(ics,/DTEND;VALUE=DATE:20261203/);assert.match(ics,/SUMMARY:Fixture\\,\\nATTENDEE:bad\\;test/);assert.doesNotMatch(ics,/\r\nATTENDEE:|\r\nSUMMARY:Done/);
  assert.equal(operationalAlerts({registers,now:new Date('2026-12-03T10:00:00Z')}).filter(a=>a.kind==='approval').length,1);
+});
+
+test('private planner validates and groups provider records, never writes the planning feed',async()=>{
+ const {validatePlannerFeed}=await import('../../dashboard/modules/operator-insights.mjs');
+ const {syncOperatorDashboard}=await import('../../dashboard/modules/operator-dashboard.mjs');
+ const planner={format:'toolya-planner-feed-v1',generatedDate:'2026-12-02',period:{from:'2026-12-02',to:'2026-12-08'},timezone:'Europe/Berlin',posts:[{id:'p1',date:'2026-12-03',time:'09:30',title:'Fixture planned post',draft:false,autoPublish:true,networks:[{network:'instagram',status:'PENDING'},{network:'facebook',status:'PUBLISHED'}],creatorUserMail:'private fixture omitted'}]};
+ const clean=validatePlannerFeed(planner);assert.equal(clean.posts.length,1);assert.equal(Object.hasOwn(clean.posts[0],'creatorUserMail'),false);
+ assert.throws(()=>validatePlannerFeed({...planner,posts:[...planner.posts,...planner.posts]}));
+ assert.throws(()=>validatePlannerFeed({...planner,posts:[{...planner.posts[0],time:'25:00'}]}));
+ const {document,window}=parseHTML('<html><body><main id="main"><h1 id="welcome-heading">Dashboard</h1></main></body></html>');
+ const rows={'operator-control-center':{user_id:fixture.user.id,tool:'operator-control-center',revision:1,data:{records:[],social:{}}},'operator-planning-feed':{user_id:fixture.user.id,tool:'operator-planning-feed',revision:1,data:planner}};
+ window.toolyaAccountClient={auth:{getUser:async()=>({data:{user:fixture.user},error:null})},from(){return {tool:'',select(){return this;},eq(k,v){if(k==='tool')this.tool=v;return this;},async maybeSingle(){return {data:rows[this.tool]||null,error:null};}};},rpc(){throw Error('Read-only planner');}};
+ syncOperatorDashboard(document,fixture);await new Promise(resolve=>setImmediate(resolve));
+ document.querySelectorAll('.operator-quick button')[0].click();assert.match(document.querySelector('.operator-panel').textContent,/Fixture planned post/);assert.match(document.querySelector('.operator-panel').textContent,/PENDING/);assert.doesNotMatch(document.querySelector('.operator-panel').textContent,/private fixture omitted/);
+ syncOperatorDashboard(document,null);assert.equal(document.getElementById('toolya-operator-dashboard'),null);
 });
