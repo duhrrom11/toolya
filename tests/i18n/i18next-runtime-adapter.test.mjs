@@ -54,6 +54,6 @@ test('native dialogs translate reviewed nested validation messages without rewri
  }
  assert.equal(adapter.translateDialog('housemates','en','Migration fehlgeschlagen: Ungültige alte WG-Daten.'),'Migration failed: Invalid legacy household data.');
  assert.equal(adapter.translateDialog('budget','en','Cloud-Import fehlgeschlagen: Ungültiger Backup-Bereich: Mein Bereich'),'Cloud import failed: Invalid backup section: Mein Bereich');
- assert.equal(adapter.translateDialog('car','en','Aktuellen Kilometerstand aktualisieren:'),'Update current mileage:');
+ assert.equal(adapter.translateDialog('car','en','Aktuellen Kilometerstand aktualisieren:'),'Update current odometer reading:');
  assert.equal(adapter.translateDialog('car','en','Unbekannter Fehler abc123'),'Unbekannter Fehler abc123');
 });
