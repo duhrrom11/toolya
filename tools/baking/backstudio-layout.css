@@ -45,7 +45,7 @@ body.bsui-redesign #tab-rechner.hidden{display:none!important}
 #bsui-app .bsui-forms>.grid>div{border:1px solid #f5dfd0;background:#fff8f3;border-radius:15px}
 #bsui-app .bsui-forms>.grid>div:nth-child(2){background:#fff2e7}
 #bsui-app input:not([type="checkbox"]):not([type="radio"]),#bsui-app select,#bsui-app textarea{border:1px solid #e5cbb9!important;background:#fff!important;color:#4f332a!important;border-radius:10px!important;min-height:39px;max-width:100%}
-#bsui-app input:focus-visible,#bsui-app select:focus-visible,#bsui-app textarea:focus-visible,#bsui-app button:focus-visible,#bsui-app a:focus-visible{outline:3px solid #0d9488!important;outline-offset:2px}
+#bsui-app input:focus-visible,#bsui-app select:focus-visible,#bsui-app textarea:focus-visible,#bsui-app button:focus-visible,#bsui-app a:focus-visible{outline:3px solid #007bb8!important;outline-offset:2px}
 #bsui-app .bsui-recipe-details{border-radius:18px;border:1px solid #f1dcca;background:#fffdfa;overflow:hidden}
 #bsui-app .bsui-recipe-details>summary{cursor:pointer;display:flex;gap:10px;align-items:center;padding:16px 19px;font-size:15px;font-weight:800;color:#6e3c21;list-style:none}
 #bsui-app .bsui-recipe-details>summary::-webkit-details-marker{display:none}
@@ -61,7 +61,7 @@ body.bsui-redesign #tab-rechner.hidden{display:none!important}
 #bsui-app .bsui-stage{overflow:hidden;padding:0;background:linear-gradient(145deg,#fff7ee,#f5e1cd)}
 #bsui-app .bsui-stage-top{padding:17px 19px 0;display:flex;justify-content:space-between;align-items:center;gap:8px;position:relative;z-index:2}
 #bsui-app .bsui-stage-top strong{font-size:15px;color:#643722}
-#bsui-app .bsui-stage-tag{font-size:11px;border-radius:100px;padding:5px 11px;color:#06685d;background:#dcf8f1;font-weight:850}
+#bsui-app .bsui-stage-tag{font-size:11px;border-radius:100px;padding:5px 11px;color:#006c9e;background:#dcf4ff;font-weight:850}
 #bsui-app .bsui-stage-screen{position:relative;min-height:405px;background:radial-gradient(ellipse at 50% 54%,#fff9f3 0,#f8d6bd 70%,#f5bf97);overflow:hidden}
 #bsui-app .bsui-stage-pan{width:100%;height:385px;position:absolute;left:0;top:0;display:grid;place-items:center;padding:25px}
 #bsui-app .bsui-stage-pan svg{width:100%;height:100%;max-width:650px;filter:drop-shadow(0 24px 18px #6c3d2340)}
@@ -74,14 +74,14 @@ body.bsui-redesign #tab-rechner.hidden{display:none!important}
 #bsui-app .bsui-stage .bsp-panel .bsp-muted{display:none}
 #bsui-app .bsui-stage #bsp-3d-status{padding:0 20px 8px;text-align:center;color:#865f4a;font-size:12px}
 #bsui-app .bsui-stage.bsui-webgl-ready .bsui-stage-pan{display:none}
-#bsui-app .bsui-stage .bsp-panel button{background:#0e8176;color:white;border-radius:100px;padding:8px 15px;font-weight:800;border:0}
+#bsui-app .bsui-stage .bsp-panel button{background:#007bb8;color:white;border-radius:100px;padding:8px 15px;font-weight:800;border:0}
 #bsui-app .bsui-hero-status{display:flex;gap:13px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:12px 19px 17px;background:#fff8f0;color:#5b4034;font-size:13px;font-weight:750}
-#bsui-app .bsui-hero-status strong{color:#076e5e}
+#bsui-app .bsui-hero-status strong{color:#006c9e}
 #bsui-app .bsui-finder{padding:18px}
 #bsui-app .bsui-finder .bsp-panel{margin:0!important;border:0!important;background:transparent!important;padding:0!important}
 #bsui-app .bsui-finder .bsp-panel h4{font-weight:850}
 #bsui-app .bsui-finder .bsp-match{background:#fff6ec;border:1px solid #f5ddc7;padding:10px 12px;margin:7px 0;border-radius:13px}
-#bsui-app .bsui-finder .bsp-match:first-of-type{border-color:#79cdbf;background:#eafbf6}
+#bsui-app .bsui-finder .bsp-match:first-of-type{border-color:#79d7ff;background:#eaf8ff}
 #bsui-app .bsui-metrics #b3-baking-results{display:block!important;margin:0}
 #bsui-app .bsui-metrics #b3-baking-results>.bg-white{position:static!important;top:auto!important;box-shadow:none!important;border:0!important;padding:0!important;background:transparent!important}
 #bsui-app .bsui-metrics #conversion-results{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px}
@@ -164,9 +164,9 @@ body.bsui-redesign #tab-rechner.hidden{display:none!important}
 #bsui-app .bsui-finder{position:relative;padding-right:147px;min-height:205px}
 #bsui-app .bsui-finder .bsui-standard-recos{display:grid;gap:8px;margin:12px 0}
 #bsui-app .bsui-match-option{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;width:100%;background:#fff7ee;border:1px solid #efdbc9;border-radius:12px;padding:10px 12px;text-align:left;color:#664030;font-size:12px;cursor:pointer}
-#bsui-app .bsui-match-option:first-child{background:#eaf9f4;border-color:#a2d9c6}
+#bsui-app .bsui-match-option:first-child{background:#eaf9f4;border-color:#a2e3ff}
 #bsui-app .bsui-match-option:hover{background:#ffe7d1;border-color:#d79970}
-#bsui-app .bsui-option-best{font-weight:850;color:#0b7567}
+#bsui-app .bsui-option-best{font-weight:850;color:#006c9e}
 #bsui-app .bsui-recommend-detail{border-top:1px solid #efd7c5;margin-top:12px;padding-top:10px}
 #bsui-app .bsui-recommend-detail>summary{cursor:pointer;color:#86492b;font-size:12px;font-weight:800}
 #bsui-app .bsui-recommend-detail .bsp-panel{margin-top:12px!important}
@@ -189,7 +189,7 @@ body.bsui-redesign #tab-rechner.hidden{display:none!important}
 #bsui-app .bsui-tool-view article a,#bsui-app .bsui-ingredients article a{color:#a6521a;font-size:12px;font-weight:750;text-decoration:underline}
 #bsui-app .bsui-tool-view article .bs-row,#bsui-app .bsui-ingredients article .bs-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 0;border-bottom:1px solid #f1dac8}
 #bsui-app .bsui-tool-view article .bs-row span,#bsui-app .bsui-ingredients article .bs-row span{flex:1 1 120px;font-size:12px}
-#bsui-app .bsui-tool-view .bsp-panel button{background:#0f766e;color:#fff;border-color:#0f766e}
+#bsui-app .bsui-tool-view .bsp-panel button{background:#006c9e;color:#fff;border-color:#006c9e}
 #bsui-app .bsui-tool-view .bsp-panel .bsp-match{border-radius:11px;padding:10px}
 #bsui-app .bsui-tool-view article h3{font-size:17px!important}
 #bsui-app .bsui-tool-view #bs-logs p{margin:6px 0}
@@ -203,7 +203,7 @@ body.bsui-redesign #tab-rechner.hidden{display:none!important}
 #bsui-app .bsp-camera-actions button,
 #toolya-backstudio .bsp-camera-actions button{min-height:48px;padding:12px 17px;font-size:15px;font-weight:800;border-radius:13px}
 #bsui-app #bsp-camera-open,
-#toolya-backstudio #bsp-camera-open{background:#0f766e!important;border-color:#0f766e!important;color:#fff!important}
+#toolya-backstudio #bsp-camera-open{background:#006c9e!important;border-color:#006c9e!important;color:#fff!important}
 #bsui-app .bsp-camera-preview,
 #toolya-backstudio .bsp-camera-preview{margin:12px 0;padding:10px;border-radius:15px;background:#211b18}
 #bsui-app .bsp-camera-preview[hidden],
@@ -217,7 +217,7 @@ body.bsui-redesign #tab-rechner.hidden{display:none!important}
 #bsui-app .bsp-camera-preview .bsp-actions,
 #toolya-backstudio .bsp-camera-preview .bsp-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:11px}
 #bsui-app #bsp-camera-shutter,
-#toolya-backstudio #bsp-camera-shutter{background:#0f766e!important;color:#fff!important;font-weight:850}
+#toolya-backstudio #bsp-camera-shutter{background:#006c9e!important;color:#fff!important;font-weight:850}
 #bsui-app #bsp-photo-preview,
 #toolya-backstudio #bsp-photo-preview{display:block;max-width:100%;width:auto;max-height:250px;margin:8px auto;border:1px solid #ead1be;border-radius:12px;object-fit:contain}
 #bsui-app #bsp-ocr-status,
