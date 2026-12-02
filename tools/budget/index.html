@@ -276,6 +276,7 @@
                     <label for="receiptPrice" class="block text-xs font-semibold text-gray-600 mb-1">Betrag (€) *:</label>
                     <input type="number" step="0.01" id="receiptPrice" placeholder="299.99" class="w-full p-3 border rounded-xl text-sm font-bold">
                 </div>
+                <div><label for="receiptAccount" data-tool-en="Account">Konto</label><select id="receiptAccount" class="w-full p-3 border rounded-xl"></select></div>
                 <div>
                     <label for="receiptCategory" class="block text-xs font-semibold text-gray-600 mb-1">Kategorie:</label>
                     <select id="receiptCategory" class="w-full p-3 border rounded-xl text-sm bg-white">
@@ -403,6 +404,7 @@
                     </select></label>
                 </div>
             </div>
+            <section id="budgetAccounts" class="border rounded-xl p-4 space-y-3"></section>
             <div id="budgetBankImport"></div>
             <div id="budgetBulkEdit"></div>
             <div id="budgetRelations"></div>
@@ -602,6 +604,7 @@ async function toolyaSafeCloudImport(snapshot) {
 }
 
 function toolyaCloudBlock(state) {
+  window.toolyaBudgetAccounts?.clear();
   window.toolyaBudgetHousehold?.clear();
   window.toolyaBudgetCapture?.clear();
   window.toolyaBudgetIntegrations?.clear();
@@ -1260,6 +1263,7 @@ async function toolyaCloudBoot(tool) {
                 alert('Die Belegbilder werden noch geladen. Bitte kurz warten und erneut speichern.');
                 return;
             }
+            const accountId = document.getElementById('receiptAccount').value || 'default';
             const title = document.getElementById('receiptTitle').value.trim();
             const store = document.getElementById('receiptStore').value.trim();
             const date = document.getElementById('receiptDate').value;
@@ -1299,7 +1303,7 @@ async function toolyaCloudBoot(tool) {
                 {
                     data[index] = {
                         ...data[index],
-                        title, store, date, price, category, paymentMethod, warrantyMonths, returnDays, lifespan, sn, location, isFixkosten, isTax, note, entryType,
+                        title, store, date, price, category, paymentMethod, warrantyMonths, returnDays, lifespan, sn, location, isFixkosten, isTax, note, entryType, accountId,
                         photos: [...currentUploadedPhotos],
                         lineItems:window.toolyaCleverBudgetReceiptItems?.() ?? data[index].lineItems ?? []
                     };
@@ -1316,7 +1320,7 @@ async function toolyaCloudBoot(tool) {
                 newBookingId = newId;
                 data.push({
                     id: newId,
-                    title, store, date, price, category, paymentMethod, warrantyMonths, returnDays, lifespan, sn, location, isFixkosten, isTax, note, entryType,
+                    title, store, date, price, category, paymentMethod, warrantyMonths, returnDays, lifespan, sn, location, isFixkosten, isTax, note, entryType, accountId,
                     photos: currentUploadedPhotos.length > 0 ? [...currentUploadedPhotos] : [],
                     lineItems:window.toolyaCleverBudgetReceiptItems?.() ?? []
                 });
@@ -1358,6 +1362,7 @@ async function toolyaCloudBoot(tool) {
             document.getElementById('canvasEditor').classList.add('hidden');
             document.getElementById('ocrStatus').classList.add('hidden');
             editingReceiptId = id;
+            document.getElementById('receiptAccount').value = r.accountId || 'default';
             document.getElementById('receiptTitle').value = r.title || '';
             document.getElementById('receiptStore').value = r.store || '';
             document.getElementById('receiptDate').value = r.date || '';
@@ -1487,6 +1492,7 @@ async function toolyaCloudBoot(tool) {
         }
 
         function renderApp() {
+            window.toolyaBudgetAccounts?.render();
             const data = getData();
             const budgets = getBudgets();
             const now = new Date();
@@ -2254,6 +2260,8 @@ async function toolyaCloudBoot(tool) {
 
 
 <script type="module">
+import {mountAccounts} from './budget-accounts-ui.mjs';
+import {validateAccounts} from './budget-accounts.mjs';
 import {mountBankImport} from './bank-import-ui.mjs';
 import {mountBulkEdit} from './budget-bulk-ui.mjs';
 import {mountRelations} from './budget-relations-ui.mjs';
@@ -2282,6 +2290,13 @@ const budgetOrganizationApi={
     return !!ctx&&toolyaCloudReady&&toolyaCloudController?.ready&&ctx.user===toolyaCloudUserId&&ctx.controller===toolyaCloudController&&ctx.generation===toolyaCloudController.sessionGeneration;
   },
   entries:()=>getData(),
+  accounts:()=>validateAccounts(toolyaCloudSnapshot().accounts||[]),
+  async saveAccounts(ctx,transform){
+    if(!this.sameContext(ctx))throw Error('session');
+    const accounts=validateAccounts(transform(this.accounts()));
+    if(!await toolyaCloudSave({accounts}))throw Error('save');
+    renderApp();
+  },
   async readSource(ctx,tool){
     const validators={'zaehlerstaende-erfassen':validateMetersSnapshot,'autokosten-reifenwechsel':validateCarSnapshot};
     if(!this.sameContext(ctx)||!Object.hasOwn(validators,tool))throw Error('session or source');
@@ -2338,6 +2353,7 @@ const budgetOrganizationApi={
   }
 };
 window.toolyaBudgetCaptureContext=ctx=>budgetOrganizationApi.sameContext(ctx);
+window.toolyaBudgetAccounts=mountAccounts(document.getElementById('budgetAccounts'),document.getElementById('receiptAccount'),budgetOrganizationApi);
 window.toolyaBudgetBank=mountBankImport(document.getElementById('budgetBankImport'),budgetOrganizationApi);
 window.toolyaBudgetBulk=mountBulkEdit(document.getElementById('budgetBulkEdit'),budgetOrganizationApi);
 window.toolyaBudgetRelations=mountRelations(document.getElementById('budgetRelations'),budgetOrganizationApi);
