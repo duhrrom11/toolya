@@ -1,3 +1,4 @@
+import {createCloudRepository} from '../../shared/toolya/cloud-repository.mjs';
 // No credentials, persistent browser storage or automatic paid provider calls.
 export const sections=[
  ['overview','Übersicht','Overview','Cockpit'],['social','Social Media','Social media','Marketing'],['connections','Verbindungen','Connections','Technik'],
@@ -75,16 +76,24 @@ export function csvExport(rows){
  const quote=v=>{let s=String(v??'');if(/^[\s]*[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
  return [fields.map(quote).join(','),...rows.map(r=>fields.map(f=>quote(r[f])).join(','))].join('\r\n');
 }
+export function validateWorkspace(value){
+ if(!value||typeof value!=='object'||Array.isArray(value)||!Array.isArray(value.records)||value.records.length>1000||!value.social||typeof value.social!=='object'||Array.isArray(value.social))throw Error('Invalid workspace');
+ if(value.records.some(r=>!r||!sections.some(s=>s[0]===r.section)||typeof r.text!=='string'||r.text.length>500||!['note','task','goal','draft','approval'].includes(r.type)||typeof r.done!=='boolean'))throw Error('Invalid entries');
+ const social={};for(const key of ['Facebook','Instagram','TikTok','YouTube','Pinterest','Threads','Bluesky','Other'])if(Object.hasOwn(value.social,key))social[key]=normalizeImport(value.social[key]);
+ return {records:value.records.map(({section,text,type,done})=>({section,text,type,done})),social};
+}
 export function mountControlCenter(doc,root,owner,lang,win){
  const en=lang==='en',t=(de,english)=>en?english:de;
  let disposed=false,active='overview',stats=null,statsError='',statsBusy=false,days=30,records=[],social={},activity=[],finder={offset:0,rows:[],status:'new',query:'',size:25,page:0,error:'',busy:false,loaded:false,quota:null,configured:false};
+ let cloudRepo=null,cloudRevision=null,cloudLoaded=false,cloudBusy=false,cloudStatus='',dirty=false;
  const abort=new AbortController();
- root.dispose=()=>{disposed=true;abort.abort();stats=null;records=[];social={};activity=[];finder.rows=[];};
+ root.dispose=()=>{disposed=true;abort.abort();cloudRepo=null;cloudLoaded=false;stats=null;records=[];social={};activity=[];finder.rows=[];};
  const alive=()=>!disposed&&root.isConnected!==false;
  const el=(tag,cls='',str='')=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(str!==''&&str!=null)n.textContent=String(str);return n;};
  const button=(label,fn)=>{const b=el('button','operator-link',label);b.type='button';b.addEventListener('click',fn);return b;};
  const link=(label,href)=>{const a=el('a','operator-link',label);a.href=href;if(href.startsWith('https://')){a.rel='noopener noreferrer';a.target='_blank';}return a;};
  const label=(id)=>{const s=sections.find(x=>x[0]===id);return s?s[en?2:1]:id;};
+ const markDirty=()=>{dirty=true;};
  const log=(msg)=>{activity.unshift({time:new Date().toISOString(),message:msg});activity=activity.slice(0,200);};
  const hero=el('div','operator-hero');const title=el('h2','operator-heading','Toolya Control Center');title.id='operator-dashboard-heading';
  hero.append(el('p','operator-eyebrow','TOOLYA · CONTROL CENTER'),title,el('p','operator-intro',t('Private Steuerungszentrale · keine neuen kostenpflichtigen Dienste','Private operations hub · no new paid services')));
@@ -115,8 +124,48 @@ export function mountControlCenter(doc,root,owner,lang,win){
   const url=win.URL.createObjectURL(new Blob([body],{type}));const a=el('a');a.href=url;a.download=name;doc.body.append(a);a.click();a.remove();win.setTimeout(()=>win.URL.revokeObjectURL(url),1000);
  }
  function filePicker(parent,handler){
-  const inp=el('input','operator-input');inp.type='file';inp.accept='.json,.csv,application/json,text/csv';inp.setAttribute('aria-label',t('Datei importieren','Import file'));parent.append(inp);
-  inp.addEventListener('change',async()=>{try{const file=inp.files?.[0];if(!file)return;if(file.size>5*1024*1024)throw Error('size');const raw=await file.text();if(!alive()||!parent.isConnected)return;handler(raw,file.name);}catch{if(alive()){log(t('Import fehlgeschlagen','Import failed'));note(parent,t('Import fehlgeschlagen: ungültige Datei oder über 5 MB.','Import failed: invalid file or over 5 MB.'));}}});
+  const inp=el('input','operator-input');inp.type='file';inp.accept='.json,.csv,application/json,text/csv';inp.disabled=cloudBusy;inp.setAttribute('aria-label',t('Datei importieren','Import file'));parent.append(inp);
+  inp.addEventListener('change',async()=>{try{const file=inp.files?.[0];if(!file)return;if(file.size>5*1024*1024)throw Error('size');const raw=await file.text();if(!alive()||!parent.isConnected||cloudBusy)return;handler(raw,file.name);}catch{if(alive()){log(t('Import fehlgeschlagen','Import failed'));note(parent,t('Import fehlgeschlagen: ungültige Datei oder über 5 MB.','Import failed: invalid file or over 5 MB.'));}}});
+ }
+ async function verifyOwner(){
+  if(!alive())throw Error('Closed');
+  const db=win?.toolyaAccountClient;if(!db?.auth)throw Error('Unavailable');
+  const {data,error}=await (win.toolyaAuth?.forClient(db)||db.auth).getUser();
+  const u=data?.user;
+  if(error||!alive()||u?.id!==owner||u.is_anonymous||!u.email_confirmed_at||u.email?.toLowerCase()!=='info@toolya.app'||u.app_metadata?.toolya_stats_admin!==true)throw Error('Account');
+  return db;
+ }
+ async function cloudLoad(){
+  if(cloudBusy)return;
+  if(dirty&&!win.confirm(t('Ungespeicherte Eingaben durch Cloud-Stand ersetzen?','Replace unsaved changes with the cloud version?')))return;
+  cloudBusy=true;cloudStatus='';cloudLoaded=false;render();
+  try{
+   const db=await verifyOwner();const repository=createCloudRepository(db,'operator-control-center');
+   const r=await repository.read();await verifyOwner();
+   const v=validateWorkspace(r.exists?r.data:{records:[],social:{}});
+   if(!alive())return;
+   records=v.records;social=v.social;cloudRepo=repository;cloudRevision=r.revision;cloudLoaded=true;dirty=false;
+   cloudStatus=t('Cloud-Stand geladen.','Cloud version loaded.');log(cloudStatus);
+  }catch{cloudRepo=null;cloudLoaded=false;cloudStatus=t('Cloud-Stand nicht geladen. Keine Speicherung freigegeben.','Cloud version could not be loaded. Saving disabled.');}
+  finally{cloudBusy=false;if(alive())render();}
+ }
+ async function cloudSave(){
+  if(cloudBusy||!cloudLoaded||!cloudRepo||!dirty)return;
+  cloudBusy=true;cloudStatus='';render();
+  try{
+   await verifyOwner();const snapshot=validateWorkspace({records,social});
+   const r=await cloudRepo.save(snapshot,cloudRevision);await verifyOwner();
+   if(!alive())return;
+   cloudRevision=r.revision;dirty=false;cloudStatus=t('Cloud-Speicherung bestätigt.','Cloud save confirmed.');log(cloudStatus);
+  }catch{cloudLoaded=false;cloudRepo=null;cloudStatus=t('Speicherung nicht bestätigt. Bitte erst Cloud-Stand erneut laden.','Save not confirmed. Reload the cloud version before trying again.');}
+  finally{cloudBusy=false;if(alive())render();}
+ }
+ function cloudControls(c){
+  note(c,t('Privater Cloud-Speicher im vorhandenen Toolya-Konto. Keine zusätzlichen Dienste; Laden und Speichern bewusst auslösen.','Private cloud storage in the existing Toolya account. No additional services; load and save explicitly.'));
+  const load=button(t('Cloud-Stand laden','Load cloud version'),cloudLoad),saveButton=button(t('In Cloud speichern','Save to cloud'),cloudSave);
+  load.disabled=cloudBusy;saveButton.disabled=cloudBusy||!cloudLoaded||!dirty;c.append(load,saveButton);
+  if(cloudStatus)note(c,cloudStatus);
+  if(dirty)note(c,t('Ungespeicherte Änderungen','Unsaved changes'));
  }
  async function request(name,body){
   if(!alive()||!['admin-stats','wishlist-discovery'].includes(name))throw Error('Unavailable');
@@ -206,27 +255,27 @@ export function mountControlCenter(doc,root,owner,lang,win){
   const result=el('div','operator-results');let page=0;
   function draw(){
    result.replaceChildren();const rows=social[select.value]||[];note(result,rows.length?t('Importierte Zeilen: ','Imported rows: ')+rows.length:t('Noch keine Daten importiert.','No imported data yet.'));
-   for(const row of rows.slice(page*25,(page+1)*25)){const d=el('details','operator-details');const keys=Object.keys(row);d.append(el('summary','',keys.slice(0,2).map(k=>row[k]).join(' · ')||'—'));for(const [k,v] of Object.entries(row))d.append(el('p','',k+': '+v));result.append(d);}
+   for(const row of rows.slice(page*25,(page+1)*25)){const d=el('details','operator-details');const keys=Object.keys(row);d.append(el('summary','',keys.slice(0,2).map(k=>row[k]).join(' · ')||'—'));for(const [k,v] of Object.entries(row))d.append(el('p','',k+': '+(v===''?'—':v)));result.append(d);}
    const prev=button('←',()=>{page--;draw();}),next=button('→',()=>{page++;draw();});prev.disabled=page===0;next.disabled=(page+1)*25>=rows.length;result.append(prev,next);
    if(rows.length)result.append(button('CSV',()=>save('social-'+select.value+'.csv',csvExport(rows),'text/csv')));
   }
-  filePicker(c,(raw,name)=>{const channel=select.value||channels[0];const data=name.toLowerCase().endsWith('.csv')?parseCsv(raw):JSON.parse(raw);if(data?.format==='toolya-social-v1'&&data.channels&&typeof data.channels==='object'){const incoming={};for(const key of channels){if(Object.hasOwn(data.channels,key))incoming[key]=normalizeImport(data.channels[key]);}if(!Object.keys(incoming).length)throw Error('No channels');social={...social,...incoming};log(t('Social-Media-Bericht importiert','Social report imported'));render();return;}social[channel]=normalizeImport(data);page=0;log(t('Statistiken importiert: ','Statistics imported: ')+channel);draw();});
+  filePicker(c,(raw,name)=>{const channel=select.value||channels[0];const data=name.toLowerCase().endsWith('.csv')?parseCsv(raw):JSON.parse(raw);if(data?.format==='toolya-social-v1'&&data.channels&&typeof data.channels==='object'){const incoming={};for(const key of channels){if(Object.hasOwn(data.channels,key))incoming[key]=normalizeImport(data.channels[key]);}if(!Object.keys(incoming).length)throw Error('No channels');social={...social,...incoming};markDirty();log(t('Social-Media-Bericht importiert','Social report imported'));render();return;}social[channel]=normalizeImport(data);markDirty();page=0;log(t('Statistiken importiert: ','Statistics imported: ')+channel);render();});
   c.append(button(t('Alle importierten Kanäle exportieren','Export all imported channels'),()=>save('toolya-social.json',JSON.stringify({format:'toolya-social-v1',channels:social},null,2))));c.append(result);select.addEventListener('change',()=>{page=0;draw();});draw();
  }
  function workspace(){
   const c=card(t('Arbeitsbereich','Workspace'));
-  note(c,t('Notizen, Aufgaben, Ziele, Entwürfe und Freigabe-Checklisten für diese Sitzung. Keine Cloud-Speicherung; bei Bedarf als JSON exportieren und später importieren.','Notes, tasks, goals, drafts and approval checklists for this session. No cloud storage; export JSON and import later if needed.'));
+  note(c,t('Notizen, Aufgaben, Ziele, Entwürfe und Freigabe-Checklisten. Änderungen bleiben bis zur bestätigten Cloud-Speicherung ungespeichert.','Notes, tasks, goals, drafts and approval checklists. Changes remain unsaved until cloud storage is confirmed.'));cloudControls(c);
   const form=el('form','operator-form'),input=el('input','operator-input'),type=el('select','operator-input');
   input.required=true;input.maxLength=500;input.placeholder=t('Eintrag hinzufügen','Add entry');input.setAttribute('aria-label',input.placeholder);
   type.setAttribute('aria-label',t('Art','Type'));
   for(const k of ['note','task','goal','draft','approval']){const o=el('option','',k);o.value=k;type.append(o);}type.options[0].selected=true;
-  const submit=el('button','operator-link',t('Hinzufügen','Add'));submit.type='submit';form.append(input,type,submit);
-  form.addEventListener('submit',e=>{e.preventDefault();if(!input.value.trim()||records.length>=1000)return;records.push({section:active,text:input.value.trim(),type:type.value,done:false});log(t('Arbeitseintrag hinzugefügt','Workspace entry added'));render();});c.append(form);
+  const submit=el('button','operator-link',t('Hinzufügen','Add'));submit.type='submit';form.append(input,type,submit);input.disabled=type.disabled=submit.disabled=cloudBusy;
+  form.addEventListener('submit',e=>{e.preventDefault();if(cloudBusy||!input.value.trim()||records.length>=1000)return;records.push({section:active,text:input.value.trim(),type:type.value,done:false});markDirty();log(t('Arbeitseintrag hinzugefügt','Workspace entry added'));render();});c.append(form);
   const entries=records.map((r,i)=>({r,i})).filter(({r})=>r.section===active||active==='overview');
-  for(const {r,i} of entries.slice(0,50)){const line=el('div','operator-entry'),check=el('input');check.type='checkbox';check.checked=r.done;check.setAttribute('aria-label',t('Erledigt','Done')+': '+r.text);check.addEventListener('change',()=>{r.done=check.checked;log(t('Status geändert','Status changed'));});line.append(check,el('span','',r.type+' · '+r.text),button(t('Entfernen','Remove'),()=>{records.splice(i,1);render();}));c.append(line);}
+  for(const {r,i} of entries.slice(0,50)){const line=el('div','operator-entry'),check=el('input');check.type='checkbox';check.checked=r.done;check.disabled=cloudBusy;check.setAttribute('aria-label',t('Erledigt','Done')+': '+r.text);check.addEventListener('change',()=>{if(cloudBusy)return;r.done=check.checked;markDirty();log(t('Status geändert','Status changed'));render();});line.append(check,el('span','',r.type+' · '+r.text),button(t('Entfernen','Remove'),()=>{if(cloudBusy)return;records.splice(i,1);markDirty();render();}));c.append(line);}
   if(entries.length>50)note(c,t('Erste 50 Einträge angezeigt; Export enthält alle.','First 50 entries displayed; export includes all.'));
   c.append(button(t('Arbeitsstand exportieren','Export workspace'),()=>save('toolya-workspace.json',JSON.stringify(records,null,2))));
-  filePicker(c,(raw,name)=>{if(!name.toLowerCase().endsWith('.json'))throw Error('JSON');const data=JSON.parse(raw);if(!Array.isArray(data)||data.length>1000||data.some(r=>!r||!sections.some(s=>s[0]===r.section)||typeof r.text!=='string'||r.text.length>500||!['note','task','goal','draft','approval'].includes(r.type)||typeof r.done!=='boolean'))throw Error('format');records=data.map(({section,text,type,done})=>({section,text,type,done}));render();});
+  filePicker(c,(raw,name)=>{if(!name.toLowerCase().endsWith('.json'))throw Error('JSON');const data=JSON.parse(raw);if(!Array.isArray(data)||data.length>1000||data.some(r=>!r||!sections.some(s=>s[0]===r.section)||typeof r.text!=='string'||r.text.length>500||!['note','task','goal','draft','approval'].includes(r.type)||typeof r.done!=='boolean'))throw Error('format');if(cloudBusy)throw Error('Cloud busy');records=data.map(({section,text,type,done})=>({section,text,type,done}));markDirty();render();});
  }
  function render(){
   if(!alive())return;panel.replaceChildren();const h=el('h3','operator-heading-small',label(active));h.tabIndex=-1;panel.append(h);
