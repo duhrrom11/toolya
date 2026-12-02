@@ -151,6 +151,10 @@ export const ESTATE_COPY=Object.freeze({
 });
 const reverse=Object.freeze(Object.fromEntries(Object.entries(ESTATE_COPY).map(([de,en])=>[en,de])));
 export const ESTATE_RUNTIME_COPY=Object.freeze({
+"Bestehenden Tresor schützen": "Protect existing vault",
+"Schlüssel erneuern?": "Renew key?",
+"Vertrauensperson entfernen?": "Remove trusted person?",
+"Du kannst die Kontaktdaten auch von Hand eingeben.": "You can also enter the contact details manually.",
  "Vorhandene Gerätedaten sind unvollständig. Sie wurden nicht verändert.": "Existing device data is incomplete. It has not been changed.",
  "Dieser Gerätetresor nennt eine andere E-Mail-Adresse. Bitte melde dich mit dem dazugehörigen Konto an.": "This device vault specifies a different email address. Sign in with the corresponding account.",
  "Dieser Gerätetresor und deine Online-Sicherung sind unterschiedlich. Bitte öffne die Online-Sicherung in einem anderen Browserprofil. Beide Stände bleiben erhalten.": "This device vault differs from your online backup. Open the online backup in another browser profile. Both copies remain intact.",
@@ -286,10 +290,14 @@ const runtime=lang==='en'?ESTATE_RUNTIME_COPY:runtimeReverse;
 if(Object.hasOwn(runtime,value))return runtime[value];
 const dynamicPrefixes=lang==='en'?runtimePrefixes:reversePrefixes;
 const patterns=lang==='en'?[
+ [/^Der bisherige Schlüssel von ([\s\S]+) wird nach der Online-Bestätigung ungültig\. Gib danach den neuen Schlüssel weiter\.$/,'The existing key for $1 will become invalid after online confirmation. Share the new key afterwards.'],
+ [/^([\s\S]+) kann danach keine neuen Zugriffe mehr beginnen\. Bereits gespeicherte Kopien bleiben erhalten\.$/,'$1 will no longer be able to initiate new access. Previously saved copies remain intact.'],
  [/^Ein Notfall wurde gemeldet\. Ohne Entwarnung ist der Zugang mit einem Schlüssel ab (.+) möglich\.$/,'An emergency was reported. Without a check-in, one-key access is available from $1.'],
  [/^Die 24-Stunden-Frist läuft\. Der Zugang mit einem Schlüssel ist frühestens am (.+) möglich, wenn der Besitzer nicht vorher Entwarnung gibt\.$/,'The 24-hour period is running. One-key access is available no earlier than $1, unless the owner checks in first.'],
  [/^Nächste Überprüfung: (.+) \(fällig\)$/,'Next review: $1 (due)']
  ]:[
+ [/^The existing key for ([\s\S]+) will become invalid after online confirmation\. Share the new key afterwards\.$/,'Der bisherige Schlüssel von $1 wird nach der Online-Bestätigung ungültig. Gib danach den neuen Schlüssel weiter.'],
+ [/^([\s\S]+) will no longer be able to initiate new access\. Previously saved copies remain intact\.$/,'$1 kann danach keine neuen Zugriffe mehr beginnen. Bereits gespeicherte Kopien bleiben erhalten.'],
  [/^An emergency was reported\. Without a check-in, one-key access is available from (.+)\.$/,'Ein Notfall wurde gemeldet. Ohne Entwarnung ist der Zugang mit einem Schlüssel ab $1 möglich.'],
  [/^The 24-hour period is running\. One-key access is available no earlier than (.+), unless the owner checks in first\.$/,'Die 24-Stunden-Frist läuft. Der Zugang mit einem Schlüssel ist frühestens am $1 möglich, wenn der Besitzer nicht vorher Entwarnung gibt.'],
  [/^Next review: (.+) \(due\)$/,'Nächste Überprüfung: $1 (fällig)']
