@@ -83,3 +83,21 @@
 :is(body.b3,body.b3-home,body.wishlist-redesign).b3-dark :is(.text-green-400,.text-green-500,.text-green-600,.text-green-700,.text-green-800,.text-green-900,.text-emerald-400,.text-emerald-500,.text-emerald-600,.text-emerald-700,.text-emerald-800,.text-emerald-900,.text-teal-400,.text-teal-500,.text-teal-600,.text-teal-700,.text-teal-800,.text-teal-900,.text-lime-400,.text-lime-500,.text-lime-600,.text-lime-700,.text-lime-800,.text-lime-900){color:#40d9ff!important}
 :is(body.b3,body.b3-home,body.wishlist-redesign).b3-dark :is(.bg-green-50,.bg-green-100,.bg-green-200,.bg-emerald-50,.bg-emerald-100,.bg-emerald-200,.bg-teal-50,.bg-teal-100,.bg-teal-200,.bg-lime-50,.bg-lime-100,.bg-lime-200){background-color:#193e55!important}
 body.b3-home .ty-adventure-panel .ty-step-action-primary,body.b3-home .ty-inside-cta{background:#00c8ff;color:#083344!important;border-color:#00c8ff}body.b3-home .ty-adventure-panel .ty-step-action-primary:hover,body.b3-home .ty-inside-cta:hover{background:#00a8e8}
+
+/* Existing help surfaces intentionally use neutral backgrounds and dark ink. */
+body.b3:not(.b3-dark) :is(#helpBox,#guideSection).b3-inline-help{background:#fff!important;color:#102b45!important}
+body.b3:not(.b3-dark) :is(#helpBox,#guideSection).b3-inline-help :is(.text-red-200,.text-emerald-200,.text-white,.text-amber-200,.text-teal-200){color:#102b45!important}
+/* Keep normal control and account button foreground contrast consistent. */
+body.b3:not(.b3-dark) :is(main.b3-dashboard,main.b3-backform-main,#settingsModal,#settings-modal,#editBoxModal,#editModal,#budgetModal,#savingsModal,.b3-tool-dialog,.b3-nav) :is(button.b3-action:not(.b3-outline),a.b3-action:not(.b3-outline),button[onclick="supabaseLogin()"],button[onclick="loginUser()"],button[onclick="supabaseRegister()"],button[onclick="registerUser()"]):not(.b3-outline){background:#007bb8!important;color:#fff!important}
+body.b3:not(.b3-dark) .b3-nav a:first-child{background:#007bb8!important;color:#fff!important}
+body.b3-home .ty-connection{color:#006c9e}
+body.b3-home .ty-connection::before{background:#007bb8}
+body.b3-home .ty-connection[data-online="false"]{color:#8e4933}
+body.b3-home .ty-connection[data-online="false"]::before{background:#ba552a}
+body.b3-home .ty-adventure .b3-hub-hero h1 span{color:#007bb8!important}
+body.b3-home .ty-adventure-panel a,body.b3-home .ty-how-panel .ty-how-eyebrow,body.b3-home .ty-inside-kicker{color:#006c9e}
+body.b3-home .ty-how-panel .ty-how-eyebrow::before{background:#007bb8}
+body.b3-home .ty-adventure-steps li:first-child{--step-bg:#eaf8ff;--step-accent:#006c9e;--step-icon:#d4f3ff}
+body.b3-home .ty-adventure-nav a:hover,body.b3-home .ty-adventure-nav summary:hover{background:#d7f3ff}
+body.b3-home .ty-adventure-panel .ty-step-action:focus-visible,body.b3-home .ty-inside-cta:focus-visible{outline-color:#007bb8}
+body.b3-home.b3-dark .ty-how-panel :is(.ty-how-eyebrow,.ty-how-note a){color:#40d9ff}
