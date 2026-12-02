@@ -1,3 +1,4 @@
+import {inferAmountFormat,inferDateFormat} from './bank-format.mjs';
 import {categories,saveProfile,saveRule,removePreference} from './budget-organization.mjs';
 import {bankFileDigest,decodeBankFile,bankPreview,applyBankImport,undoBankImport} from './bank-import.mjs';
 import {parseCSV,decimalCents} from './budget-domain.mjs';
@@ -64,20 +65,23 @@ export function mountBankImport(root,api){
         if(activeProfile&&activeProfile.mapping[key]>=0&&activeProfile.mapping[key]<headers.length)n.value=String(activeProfile.mapping[key]);
         n.addEventListener('change',()=>preview.replaceChildren());
       }
+      let uncertain=false;
       if(automatic&&!activeProfile){
         const aliases={date:['buchungstag','buchungsdatum','datum','date','booking date'],title:['verwendungszweck','buchungstext','beschreibung','description','purpose','text'],amount:['betrag','betrag eur','amount','amount eur','umsatz'],debit:['soll','debit'],credit:['haben','credit'],transactionId:['transaktions-id','transaction id']};
         const normalized=headers.map(h=>h.trim().toLowerCase().replace(/[^a-zäöüß0-9 -]/g,'').trim());
         for(const [key,names] of Object.entries(aliases)){const matches=normalized.map((h,i)=>names.includes(h)?i:-1).filter(i=>i>=0);if(matches.length===1)columns[key].value=String(matches[0]);}
         mode.value=columns.amount.value==='-1'&&columns.debit.value!=='-1'&&columns.credit.value!=='-1'?'split':'signed';
-        const sample=parseCSV(decoded,delimiter.value).slice(1,11);
+        const sample=parseCSV(decoded,delimiter.value).slice(1);
         const dates=sample.map(row=>row[Number(columns.date.value)]||'').filter(Boolean);
-        if(dates.length&&dates.every(v=>/^\d{4}-\d{2}-\d{2}$/.test(v.trim())))dateFormat.value='ISO';
-        else dateFormat.value='DMY';
         const amounts=sample.flatMap(row=>(mode.value==='split'?[columns.debit,columns.credit]:[columns.amount]).map(n=>row[Number(n.value)]||'')).filter(Boolean);
-        if(amounts.length&&amounts.every(v=>/^-?\d+\.\d{2}$/.test(v.trim())))locale.value='en';
-        else locale.value='de';
+        const df=inferDateFormat(dates),af=inferAmountFormat(amounts);
+        uncertain=!df||!af;
+        if(df)dateFormat.value=df;
+        if(af)locale.value=af;
+        if(!df)dateFormat.selectedIndex=-1;
+        if(!af)locale.selectedIndex=-1;
       }
-      advanced.open=columns.date.value==='-1'||columns.title.value==='-1'||(mode.value==='split'?(columns.debit.value==='-1'||columns.credit.value==='-1'):columns.amount.value==='-1');
+      advanced.open=uncertain||columns.date.value==='-1'||columns.title.value==='-1'||(mode.value==='split'?(columns.debit.value==='-1'||columns.credit.value==='-1'):columns.amount.value==='-1');
       report(advanced.open?'Bitte ergänze die fehlenden Zuordnungen.':'Datei erkannt. Prüfe die Vorschau und das Betragsformat.',advanced.open?'Please complete the missing mappings.':'File recognized. Check the preview and amount format.');
       if(!advanced.open&&source.value.trim())showPreview();
     }catch{if(token!==version||!root.isConnected)return;report('Datei konnte nicht gelesen werden. Format und Zeichensatz prüfen.','Could not read the file. Check format and encoding.');}
@@ -88,7 +92,7 @@ export function mountBankImport(root,api){
   function showPreview(){
     preview.replaceChildren();
     try{
-      if(!text||!current(context))throw Error();
+      if(!text||!current(context)||!locale.value||!dateFormat.value)throw Error();
       const previewContext=context,previewVersion=version;
       const config={fileDigest:digest,rules:api.preferences().rules,source:source.value,delimiter:delimiter.value,locale:locale.value,dateFormat:dateFormat.value,mode:mode.value==='split'?'split':'signed',reverseSign:mode.value==='reverse',...Object.fromEntries(Object.entries(columns).map(([k,n])=>[k,Number(n.value)]))};
       const rows=bankPreview(text,config,api.entries());
