@@ -174,9 +174,10 @@ const server=http.createServer((req,res)=>{
  const bankField=(label,tag)=>bank.locator('label').filter({has:page.getByText(label,{exact:true})}).locator(tag);
  await bank.locator('summary').first().click();
  await bank.getByText('Bank profiles and category rules',{exact:true}).click();
- await bankField('Import source (unique per account)','input').fill('Test account');
- await bankField('CSV file','input').setInputFiles({name:'bank.csv',mimeType:'text/csv',buffer:Buffer.from('Date;Title;Amount\n28.11.2026;Market;-12,34')});
- await bank.getByRole('button',{name:'Read file',exact:true}).click();
+ await bankField('Import source (optional for default account)','input').fill('Test account');
+ await bankField('Choose file (CSV)','input').setInputFiles({name:'bank.csv',mimeType:'text/csv',buffer:Buffer.from('Date;Title;Amount\n28.11.2026;Market;-12,34')});
+ await bankField('Date','select').waitFor({state:'attached'});
+ await bank.getByText('Advanced settings (optional)',{exact:true}).locator('..').evaluate(n=>n.open=true);
  await bankField('Date','select').selectOption('0');
  await bankField('Description','select').selectOption('1');
  await bankField('Amount','select').selectOption('2');
@@ -218,9 +219,10 @@ const server=http.createServer((req,res)=>{
  await br.locator('summary').first().click();
  const bf=(label,tag)=>br.locator('label').filter({has:page.getByText(label,{exact:true})}).locator(tag);
  const readBank=async()=>{
-  await bf('Import source (unique per account)','input').fill('Fixture account');
-  await bf('CSV file','input').setInputFiles({name:'fixture.csv',mimeType:'text/csv',buffer:Buffer.from('Date;Title;Amount\n28.11.2026;Market;-12,34\n29.11.2026;Bus;-3,00')});
-  await br.getByRole('button',{name:'Read file',exact:true}).click();
+  await bf('Import source (optional for default account)','input').fill('Fixture account');
+  await bf('Choose file (CSV)','input').setInputFiles({name:'fixture.csv',mimeType:'text/csv',buffer:Buffer.from('Date;Title;Amount\n28.11.2026;Market;-12,34\n29.11.2026;Bus;-3,00')});
+  await bf('Date','select').waitFor({state:'attached'});
+  await br.getByText('Advanced settings (optional)',{exact:true}).locator('..').evaluate(n=>n.open=true);
   await bf('Date','select').selectOption('0');
   await bf('Description','select').selectOption('1');
   await bf('Amount','select').selectOption('2');
@@ -233,9 +235,9 @@ const server=http.createServer((req,res)=>{
  await page.evaluate(()=>{window.__toolyaUILocale='de';document.dispatchEvent(new Event('toolya:locale-change'));});
  assert.equal(await br.getByRole('combobox',{name:'Kategorie für Zeile 2'}).inputValue(),'Auto');
  assert.equal(await br.getByRole('checkbox').nth(1).isChecked(),false);
- assert.equal(await bf('Importquelle (eindeutig pro Konto)','input').inputValue(),'Fixture account');
+ assert.equal(await bf('Importquelle (optional bei Standardkonto)','input').inputValue(),'Fixture account');
  assert.equal(await bf('Datum','select').inputValue(),'0');
- assert.equal(await bf('CSV-Datei','input').evaluate(n=>n.files[0].name),'fixture.csv');
+ assert.equal(await bf('Datei auswählen (CSV)','input').evaluate(n=>n.files[0].name),'fixture.csv');
  await br.getByRole('button',{name:'1 Buchungen übernehmen',exact:true}).waitFor();
  await page.evaluate(()=>{window.__toolyaUILocale='en';document.dispatchEvent(new Event('toolya:locale-change'));});
  assert.equal(await br.getByRole('combobox',{name:'Category for row 2'}).inputValue(),'Auto');

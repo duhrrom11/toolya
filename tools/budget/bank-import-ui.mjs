@@ -1,3 +1,4 @@
+import {inferAmountFormat,inferDateFormat} from './bank-format.mjs';
 import {categories,saveProfile,saveRule,removePreference} from './budget-organization.mjs';
 import {bankFileDigest,decodeBankFile,bankPreview,applyBankImport,undoBankImport} from './bank-import.mjs';
 import {parseCSV,decimalCents} from './budget-domain.mjs';
@@ -16,33 +17,44 @@ export function mountBankImport(root,api){
   const field=(de,english,control)=>{const l=el('label');l.className='block space-y-1';l.append(localized('span',de,english),control);control.className='w-full p-2 border rounded-lg bg-white';return l;};
   const select=values=>{const n=el('select');for(const [v,de,english] of values){const o=localized('option',de,english);o.value=v;n.append(o);}return n;};
   const details=el('details');details.className='border rounded-xl p-3 space-y-3';
-  const summary=localized('summary','Bank-CSV importieren','Import bank CSV');summary.className='font-semibold cursor-pointer';details.append(summary);
+  const summary=localized('summary','Buchungen importieren','Import transactions');summary.className='font-semibold cursor-pointer';details.append(summary);
   const form=el('div');form.className='grid grid-cols-1 md:grid-cols-2 gap-3';
   const file=el('input');file.type='file';file.accept='.csv,text/csv,text/plain';
+  const account=el('select');account.id='budget-import-account';
   const source=el('input');source.maxLength=120;
   const encoding=select([['utf-8','UTF-8','UTF-8'],['windows-1252','Windows-1252','Windows-1252'],['utf-16le','UTF-16 LE','UTF-16 LE'],['utf-16be','UTF-16 BE','UTF-16 BE']]);
   const delimiter=select([[';','Semikolon','Semicolon'],[',','Komma','Comma']]);
   const locale=select([['de','1.234,56','1.234,56'],['en','1,234.56','1,234.56']]);
   const dateFormat=select([['DMY','Tag/Monat/Jahr','Day/month/year'],['MDY','Monat/Tag/Jahr','Month/day/year'],['ISO','JJJJ-MM-TT','YYYY-MM-DD']]);
   const mode=select([['signed','Betrag mit Vorzeichen','Signed amount'],['reverse','Positiv = Ausgabe','Positive = expense'],['split','Soll und Haben','Debit and credit']]);
-  form.append(field('CSV-Datei','CSV file',file),field('Importquelle (eindeutig pro Konto)','Import source (unique per account)',source),field('Zeichensatz','Encoding',encoding),field('Trennzeichen','Delimiter',delimiter),field('Betragsformat','Amount format',locale),field('Datumsformat','Date format',dateFormat),field('Betragsspalten','Amount columns',mode));
-  const map=el('div');map.className=form.className;
+  const advanced=el('details');advanced.className='border rounded-lg p-2 space-y-2';advanced.append(localized('summary','Weitere Einstellungen (optional)','Advanced settings (optional)'));form.append(field('Datei auswählen (CSV)','Choose file (CSV)',file),field('Zielkonto','Destination account',account),field('Importquelle (optional bei Standardkonto)','Import source (optional for default account)',source));advanced.append(field('Zeichensatz','Encoding',encoding),field('Trennzeichen','Delimiter',delimiter),field('Betragsformat','Amount format',locale),field('Datumsformat','Date format',dateFormat),field('Betragsspalten','Amount columns',mode));
+  const map=el('div');map.className=form.className;advanced.append(map);
   const status=el('p');status.setAttribute('role','status');
   const preview=el('div');preview.className='space-y-2';
   const undo=el('div');undo.className='space-y-2';
   let text='',digest='',columns={},busy=false,version=0,context=null,activeProfile=null;
   function clear(){version++;text='';digest='';columns={};context=null;map.replaceChildren();preview.replaceChildren();}
   function current(ctx){return root.isConnected&&api.sameContext(ctx);}
-  function lock(){clear();file.value='';source.value='';activeProfile=null;undo.replaceChildren();preferenceBody.replaceChildren();translations.delete(status);status.textContent='';}
+  function lock(){account.replaceChildren();clear();file.value='';source.value='';activeProfile=null;undo.replaceChildren();preferenceBody.replaceChildren();translations.delete(status);status.textContent='';}
   function report(de,english){bilingual(status,de,english);status.textContent=t(de,english);}
-  async function read(){
+  async function read(automatic=false){
     if(busy)return;
     clear();const token=version;
     try{
       if(!file.files[0])throw Error();
       const session=api.context();
+      const previous=account.value;account.replaceChildren();for(const a of [{id:'default',name:t('Standardkonto','Default account')},...(api.accounts?.()||[])]){const o=el('option',a.name);o.value=a.id;account.append(o);}if([...account.options].some(o=>o.value===previous))account.value=previous;
       const selectedFile=file.files[0];
-      const [decoded,fileDigest]=await Promise.all([decodeBankFile(selectedFile,encoding.value),bankFileDigest(selectedFile)]);
+      let decoded;
+      if(automatic&&!activeProfile){
+        for(const enc of ['utf-8','windows-1252']){
+          try{decoded=await decodeBankFile(selectedFile,enc);encoding.value=enc;break;}catch{}
+        }
+        if(decoded===undefined)throw Error('encoding');
+        const candidates=[';',','].map(d=>{try{return {d,n:(parseCSV(decoded,d)[0]||[]).length};}catch{return {d,n:0};}});
+        candidates.sort((a,b)=>b.n-a.n);delimiter.value=candidates[0].d;
+      }else decoded=await decodeBankFile(selectedFile,encoding.value);
+      const fileDigest=await bankFileDigest(selectedFile);
       if(token!==version)return;
       if(!current(session)){lock();return;}
       const headers=parseCSV(decoded,delimiter.value)[0]||[];
@@ -55,17 +67,37 @@ export function mountBankImport(root,api){
         if(activeProfile&&activeProfile.mapping[key]>=0&&activeProfile.mapping[key]<headers.length)n.value=String(activeProfile.mapping[key]);
         n.addEventListener('change',()=>preview.replaceChildren());
       }
-      report('Spalten zuordnen und Vorschau öffnen.','Map the columns and open the preview.');
+      let uncertain=false;
+      if(automatic&&!activeProfile){
+        const aliases={date:['buchungstag','buchungsdatum','datum','date','booking date'],title:['verwendungszweck','buchungstext','beschreibung','description','purpose','text','title'],amount:['betrag','betrag eur','amount','amount eur','umsatz'],debit:['soll','debit'],credit:['haben','credit'],transactionId:['transaktions-id','transaction id']};
+        const normalized=headers.map(h=>h.trim().toLowerCase().replace(/[^a-zäöüß0-9 -]/g,'').trim());
+        for(const [key,names] of Object.entries(aliases)){const matches=normalized.map((h,i)=>names.includes(h)?i:-1).filter(i=>i>=0);if(matches.length===1)columns[key].value=String(matches[0]);}
+        mode.value=columns.amount.value==='-1'&&columns.debit.value!=='-1'&&columns.credit.value!=='-1'?'split':'signed';
+        const sample=parseCSV(decoded,delimiter.value).slice(1);
+        const dates=sample.map(row=>row[Number(columns.date.value)]||'').filter(Boolean);
+        const amounts=sample.flatMap(row=>(mode.value==='split'?[columns.debit,columns.credit]:[columns.amount]).map(n=>row[Number(n.value)]||'')).filter(Boolean);
+        const df=inferDateFormat(dates),af=inferAmountFormat(amounts);
+        uncertain=!df||!af;
+        if(df)dateFormat.value=df;
+        if(af)locale.value=af;
+        if(!df)dateFormat.selectedIndex=-1;
+        if(!af)locale.selectedIndex=-1;
+      }
+      advanced.open=uncertain||columns.date.value==='-1'||columns.title.value==='-1'||(mode.value==='split'?(columns.debit.value==='-1'||columns.credit.value==='-1'):columns.amount.value==='-1');
+      report(advanced.open?'Bitte ergänze die fehlenden Zuordnungen.':'Datei erkannt. Prüfe die Vorschau und das Betragsformat.',advanced.open?'Please complete the missing mappings.':'File recognized. Check the preview and amount format.');
+      if(!advanced.open)showPreview();
     }catch{if(token!==version||!root.isConnected)return;report('Datei konnte nicht gelesen werden. Format und Zeichensatz prüfen.','Could not read the file. Check format and encoding.');}
   }
   for(const n of [file,encoding,delimiter])n.addEventListener('change',clear);
-  for(const n of [source,locale,dateFormat,mode])n.addEventListener('input',()=>preview.replaceChildren());
+  file.addEventListener('change',()=>{if(file.files[0])read(true);});
+  for(const n of [source,account,locale,dateFormat,mode])n.addEventListener('input',()=>preview.replaceChildren());
   function showPreview(){
     preview.replaceChildren();
     try{
-      if(!text||!current(context))throw Error();
+      if(!text||!current(context)||!locale.value||!dateFormat.value)throw Error();
       const previewContext=context,previewVersion=version;
-      const config={fileDigest:digest,rules:api.preferences().rules,source:source.value,delimiter:delimiter.value,locale:locale.value,dateFormat:dateFormat.value,mode:mode.value==='split'?'split':'signed',reverseSign:mode.value==='reverse',...Object.fromEntries(Object.entries(columns).map(([k,n])=>[k,Number(n.value)]))};
+      const accountId=account.value||'default';
+      const config={fileDigest:digest,rules:api.preferences().rules,source:source.value.trim()||accountId,delimiter:delimiter.value,locale:locale.value,dateFormat:dateFormat.value,mode:mode.value==='split'?'split':'signed',reverseSign:mode.value==='reverse',...Object.fromEntries(Object.entries(columns).map(([k,n])=>[k,Number(n.value)]))};
       const rows=bankPreview(text,config,api.entries());
       const picks=[];const list=el('div');list.className='max-h-96 overflow-auto space-y-2';
       for(const row of rows){
@@ -101,7 +133,8 @@ export function mountBankImport(root,api){
             if(!valid())throw Error('stale preview');
             const fresh=bankPreview(text,config,entries);
             for(const row of chosen){const latest=fresh.find(r=>r.index===row.index);if(!latest||latest.status!==row.status)throw Error('stale preview');}
-            return applyBankImport(entries,chosen,batchId);
+            if(accountId!=='default'&&!api.accounts().some(a=>a.id===accountId))throw Error('account');
+            return applyBankImport(entries,chosen.map(r=>({...r,accountId})),batchId);
           });
           if(!valid())return;
           report(result.added+' Buchungen gespeichert.',result.added+' transactions saved.');
@@ -178,7 +211,7 @@ export function mountBankImport(root,api){
   }
   preferences.addEventListener('toggle',()=>{if(preferences.open)refreshPreferences();});
   details.append(preferences);
-  details.append(localized('p','Die Datei bleibt auf deinem Gerät. Erst die bestätigten Buchungen werden gespeichert.','The file stays on your device. Only confirmed transactions are saved.'),form,button('Datei lesen','Read file',read),map,button('Vorschau öffnen','Open preview',showPreview),status,preview,undo);
+  details.append(localized('p','Die Datei bleibt auf deinem Gerät. Erst die bestätigten Buchungen werden gespeichert.','The file stays on your device. Only confirmed transactions are saved.'),form,advanced,button('Datei erneut lesen','Read file again',()=>read(false)),button('Vorschau öffnen','Open preview',showPreview),status,preview,undo);
   details.addEventListener('toggle',()=>{if(details.open)refreshUndo();});
   root.append(details);
   // Existing global translator owns initial static labels. On language changes, update
