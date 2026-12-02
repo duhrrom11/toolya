@@ -24,7 +24,16 @@ const auth=`const user={id:'00000000-0000-4000-8000-000000000001',email:'preview
  const origin='http://127.0.0.1:'+server.address().port;
  let browser;const failures=[];
  try{
- browser=await chromium.launch();
+ browser=await chromium.launch({headless:!process.argv.includes('--interactive')});
+ if(process.argv.includes('--interactive')){
+ const page=await browser.newPage({serviceWorkers:'block',locale:'de-DE'});
+ await page.route('**/*',route=>{const req=route.request(),u=new URL(req.url());return u.origin===origin||(req.method()==='GET'&&['script','stylesheet','font'].includes(req.resourceType())&&['cdn.tailwindcss.com','cdn.jsdelivr.net','fonts.googleapis.com','fonts.gstatic.com'].includes(u.hostname))?route.continue():route.abort()});
+ await page.addInitScript(()=>{document.addEventListener('DOMContentLoaded',()=>{const banner=document.createElement('div');banner.textContent='ISOLIERTE TESTVERSION – nur Beispieldaten, keine Cloud-Speicherung';banner.style.cssText='position:sticky;top:0;z-index:99999;background:#fff3cd;color:#392900;padding:8px;text-align:center;font-weight:bold';document.body.prepend(banner)})});
+ await page.goto(origin+'/tools/budget/');
+ console.log('Isolated preview: use the opened Chromium window only. Close it to stop.');
+ await new Promise(resolve=>page.once('close',resolve));
+ return;
+ }
  for(const width of [360,390,768,1440]){
  const page=await browser.newPage({viewport:{width,height:900},isMobile:width<768,hasTouch:width<768,serviceWorkers:'block',locale:'de-DE'});
  const errors=[];
