@@ -64,3 +64,45 @@ test('social pages localize visible labels and screen reader attributes reversib
  assert.equal(wishesText('Sammlung wird geladen …','en'),'Loading collection…');
  assert.equal(wishesText('Loading collection…','de'),'Sammlung wird geladen …');
 });
+
+test('gift planning, dashboard and report copy is actually selected for localization',()=>{
+ const page=name=>parseHTML(readFileSync(new URL('../../tools/wishes/'+name+'.html',import.meta.url),'utf8')).document;
+ const cases=[
+  ['assistant','✅ Checklisten anlegen','✅ Create checklists'],
+  ['assistant','Zur Anmeldung','Go to sign-in'],
+  ['cockpit','Aufgaben','Tasks'],
+  ['cockpit','Zur Anmeldung','Go to sign-in'],
+  ['dashboard','Eigene Reservierungen','My reservations'],
+  ['dashboard','Anlassbudgets','Occasion budgets'],
+  ['dashboard','Verschenkt','Given'],
+  ['planner','Anlassbudgets','Occasion budgets'],
+  ['planner','Geplant','Planned'],
+  ['planner','Ausgegeben','Spent'],
+  ['planner','Verschenkt','Given'],
+  ['report','Zeitpunkt','Time'],
+  ['report','Aufgabe','Task'],
+  ['report','Ereignis','Event'],
+  ['report','Änderung','Change'],
+  ['social','Follower','Followers'],
+  ['social','Likes erhalten','Likes received'],
+  ['feed','🌈 SOCIAL SHOPPING · KOSTENLOS ENTDECKEN','🌈 SOCIAL SHOPPING · EXPLORE FOR FREE'],
+  ['occasions','🎁 Geschenkplanung & Budget','🎁 Gift planning and budget']
+ ];
+ for(const [name,de,en] of cases){
+  const document=page(name);
+  const el=[...document.querySelectorAll('[data-wish-copy]')].find(node=>node.textContent.trim()===de);
+  assert.ok(el,name+' '+de);
+  applyWishLocale(document,'en');assert.equal(el.textContent.trim(),en,name+' '+de);
+  applyWishLocale(document,'de');assert.equal(el.textContent.trim(),de);
+ }
+ for(const [name,selector,attr,de,en] of [
+  ['feed','.feed-tabs','aria-label','Feed auswählen','Choose feed'],
+  ['planner','#actual','placeholder','Noch nicht gekauft','Not purchased yet'],
+  ['planner','#productQuery','placeholder','Produkt oder Geschenkidee','Product or gift idea']
+ ]){
+  const document=page(name),el=document.querySelector(selector);
+  assert.equal(el.getAttribute(attr),de);
+  applyWishLocale(document,'en');assert.equal(el.getAttribute(attr),en);
+  applyWishLocale(document,'de');assert.equal(el.getAttribute(attr),de);
+ }
+});
