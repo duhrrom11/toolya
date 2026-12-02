@@ -8,6 +8,8 @@ const source=readFileSync(new URL('../../tools/car/index.html',import.meta.url),
 
 test('vehicle cards render English and German edit labels, decimal separators and calendar details without changing records',()=>{
  const {document}=parseHTML(source);
+ // linkedom does not automatically select the first option like Chromium.
+ Object.defineProperty(document.getElementById('filterCarSelect'),'value',{value:'',configurable:true});
  const date=new Date().toISOString().slice(0,10);
  const data={
   cars:[{id:1,name:'Müller & Test',km:'1000'}],
@@ -31,6 +33,7 @@ test('vehicle cards render English and German edit labels, decimal separators an
   runInNewContext(script,context);
   const eventList=document.getElementById('eventsList');
   const button=eventList.querySelector('button[onclick="openEditModal(3)"]');
+  assert.ok(button,'Vehicle edit control is rendered');
   assert.equal(button.getAttribute('title'),edit);
   assert.equal(button.getAttribute('aria-label'),aria);
   assert.equal(document.getElementById('statCosts').innerText,cost);
