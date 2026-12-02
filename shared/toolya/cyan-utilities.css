@@ -88,7 +88,7 @@ body.b3-home .ty-adventure-panel .ty-step-action-primary,body.b3-home .ty-inside
 body.b3:not(.b3-dark) :is(#helpBox,#guideSection).b3-inline-help{background:#fff!important;color:#102b45!important}
 body.b3:not(.b3-dark) :is(#helpBox,#guideSection).b3-inline-help :is(.text-red-200,.text-emerald-200,.text-white,.text-amber-200,.text-teal-200){color:#102b45!important}
 /* Keep normal control and account button foreground contrast consistent. */
-body.b3:not(.b3-dark) :is(main.b3-dashboard,main.b3-backform-main,#settingsModal,#settings-modal,#editBoxModal,#editModal,#budgetModal,#savingsModal,.b3-tool-dialog,.b3-nav) :is(button.b3-action:not(.b3-outline),a.b3-action:not(.b3-outline),button[onclick="supabaseLogin()"],button[onclick="loginUser()"],button[onclick="supabaseRegister()"],button[onclick="registerUser()"]):not(.b3-outline){background:#007bb8!important;color:#fff!important}
+body.b3:not(.b3-dark) :is(main.b3-dashboard,main.b3-backform-main,#settingsModal,#settings-modal,#editBoxModal,#editModal,#budgetModal,#savingsModal,.b3-tool-dialog,.b3-nav) :is(button.b3-action:not(.b3-outline,.b3-plant-feed),a.b3-action:not(.b3-outline),button[onclick="supabaseLogin()"],button[onclick="loginUser()"],button[onclick="supabaseRegister()"],button[onclick="registerUser()"]):not(.b3-outline){background:#007bb8!important;color:#fff!important}
 body.b3:not(.b3-dark) .b3-nav a:first-child{background:#007bb8!important;color:#fff!important}
 body.b3-home .ty-connection{color:#006c9e}
 body.b3-home .ty-connection::before{background:#007bb8}
@@ -101,3 +101,7 @@ body.b3-home .ty-adventure-steps li:first-child{--step-bg:#eaf8ff;--step-accent:
 body.b3-home .ty-adventure-nav a:hover,body.b3-home .ty-adventure-nav summary:hover{background:#d7f3ff}
 body.b3-home .ty-adventure-panel .ty-step-action:focus-visible,body.b3-home .ty-inside-cta:focus-visible{outline-color:#007bb8}
 body.b3-home.b3-dark .ty-how-panel :is(.ty-how-eyebrow,.ty-how-note a){color:#40d9ff}
+
+/* Preserve existing purple fertilizing action: only green actions are recolored. */
+body.b3-pflanzen .b3-plant-card-actions .b3-plant-feed{background:#684192!important;color:#fff!important}
+body.b3-pflanzen .b3-plant-card-actions .b3-plant-feed:hover{background:#543478!important;color:#fff!important}
