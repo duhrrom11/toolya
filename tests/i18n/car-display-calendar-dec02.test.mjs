@@ -10,6 +10,9 @@ test('vehicle cards render English and German edit labels, decimal separators an
  const {document}=parseHTML(source);
  // linkedom does not automatically select the first option like Chromium.
  Object.defineProperty(document.getElementById('filterCarSelect'),'value',{value:'',configurable:true});
+ // linkedom's innerText setter is not equivalent to Chromium's. Capture the real assignment.
+ const statCosts=document.getElementById('statCosts');
+ Object.defineProperty(statCosts,'innerText',{get(){return this.textContent},set(value){this.textContent=value},configurable:true});
  const date=new Date().toISOString().slice(0,10);
  const data={
   cars:[{id:1,name:'Müller & Test',km:'1000'}],
