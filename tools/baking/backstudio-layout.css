@@ -236,3 +236,7 @@ body.bsui-redesign #tab-rechner.hidden{display:none!important}
 @media (max-width:1279px){
  main.b3-backform-main > *{grid-column:auto!important;min-width:0}
 }
+
+/* Generated captions must follow the interface locale too. */
+html[lang="en"] body.bsui-redesign .b3-tool-title h1:after{content:" Your baking studio"}
+html[lang="en"] #bsui-app .bsui-side-art:before{content:"Your baking helper"}
