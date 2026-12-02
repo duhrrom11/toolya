@@ -73,7 +73,7 @@ export function renderLiveOperations(ctx){
   const load=button(busy==='development'?t('Lädt …','Loading …'):t('GitHub aktualisieren','Refresh GitHub'),onDevelopment);load.disabled=!!busy||!available;c.append(load);
   if(development){note(c,t('Abruf: ','Checked: ')+development.checkedAt);
    for(const [name,resource] of [[t('Offene Pull Requests','Open pull requests'),development.pulls],[t('Workflowläufe auf main','Workflow runs on main'),development.runs]]){
-    const d=el('details','operator-details');d.open=true;d.append(el('summary','',name+' · '+label(resource.status)+' · '+(resource.status==='ok'?resource.rows.length:'—'));
+    const d=el('details','operator-details');d.open=true;d.append(el('summary','',name+' · '+label(resource.status)+' · '+(resource.status==='ok'?resource.rows.length:'—')));
     for(const row of resource.rows){const l=el('div','operator-entry');l.append(link(row.number?'#'+row.number+' · '+row.title:row.name,row.url),el('span','',row.number?(row.draft?t('Entwurf','Draft'):t('Offen','Open')):row.conclusion||row.status));if(row.updatedAt)l.append(el('small','',row.updatedAt));d.append(l);}c.append(d);
    }
   }
