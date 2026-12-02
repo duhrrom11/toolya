@@ -198,3 +198,42 @@ test('private planner validates and groups provider records, never writes the pl
  document.querySelectorAll('.operator-quick button')[0].click();assert.match(document.querySelector('.operator-panel').textContent,/Fixture planned post/);assert.match(document.querySelector('.operator-panel').textContent,/PENDING/);assert.doesNotMatch(document.querySelector('.operator-panel').textContent,/private fixture omitted/);
  syncOperatorDashboard(document,null);assert.equal(document.getElementById('toolya-operator-dashboard'),null);
 });
+
+test('reporting preserves SEO gaps, source separation and exact GA4 tool event counts',async()=>{
+ const {seoSeries,toolRanking,monthlyReport,notificationSummary}=await import('../../dashboard/modules/operator-reporting.mjs');
+ const stats={metrics:[{label:'Tool-Start: wishes',value:8},{label:'Tool-Start: budget',value:4},{label:'GA4-Tool-Open-Gesamt',value:20},{label:'Tool-Ranking-Diagnose',value:0,detail:'Fixture diagnostic'}],seoTrends:[{source:'google',status:'ok',points:[{date:'2026-12-01',clicks:0,impressions:4},{date:'2026-12-03',clicks:2,impressions:10},{date:'2026-12-03',clicks:3,impressions:10},{date:'2026-02-30',clicks:2,impressions:4}]},{source:'bing',status:'unavailable',points:[]}]};
+ assert.deepEqual(toolRanking(stats).rows,[{name:'wishes',value:8},{name:'budget',value:4}]);assert.equal(toolRanking(stats).total,20);
+ const series=seoSeries(stats);assert.equal(series[0].points.length,1);assert.equal(series[0].points[0].clicks,0);assert.equal(series[0].conflicts,1);assert.equal(series[1].status,'unavailable');
+ const registers={finance:[{id:'a',title:'Fixture',date:'2026-12-01',amount:'10.50',direction:'income',currency:'EUR'}],goals:[{id:'b',title:'Fixture goal',date:'2026-12-04',status:'review'}]};
+ const r=monthlyReport(registers,stats,'2026-12');assert.equal(r.finance[0].net,1050);assert.equal(r.projects,1);assert.equal(r.seo[0].observedDays,1);assert.equal(r.seo[0].clicks,0);assert.equal(r.seo[1].clicks,null);assert.throws(()=>monthlyReport(registers,stats,'2026-13'));
+ assert.equal(notificationSummary({registers,now:new Date('2026-12-02T10:00:00Z')}).soon.length,1);
+});
+test('finder favourites are canonical, duplicate-safe and confined to the admin register',async()=>{
+ const {canonicalWishlistUrl,addListFavourite}=await import('../../dashboard/modules/operator-reporting.mjs');
+ const raw='https://amazon.de/hz/wishlist/ls/ABC12345?ref_=abc';
+ assert.equal(canonicalWishlistUrl(raw),'https://www.amazon.de/hz/wishlist/ls/ABC12345');
+ for(const url of ['https://amazon.de.evil.test/hz/wishlist/ls/ABC12345','https://www.amazon.de/dp/ABC12345','http://www.amazon.de/hz/wishlist/ls/ABC12345','https://user:pass@amazon.de/hz/wishlist/ls/ABC12345'])assert.equal(canonicalWishlistUrl(url),'');
+ const r=addListFavourite({}, {name:'Fixture list',wishlist_url:raw},'fixture-id');assert.equal(r.added,true);assert.equal(r.registers.amazon.length,1);
+ assert.equal(addListFavourite(r.registers,{name:'Other title',wishlist_url:'https://www.amazon.de/hz/wishlist/ls/ABC12345'},'another-id').added,false);
+ assert.throws(()=>addListFavourite({}, {name:'Bad',wishlist_url:'https://example.org/'},'fixture-id'));
+});
+
+test('reports and notices render only in the verified operator surface',async()=>{
+ const {syncOperatorDashboard}=await import('../../dashboard/modules/operator-dashboard.mjs');
+ const {document,window}=parseHTML('<html><body><main id="main"><h1 id="welcome-heading">Dashboard</h1></main></body></html>');
+ const row={user_id:fixture.user.id,tool:'operator-control-center',revision:1,data:{records:[],social:{},registers:{goals:[{id:'review1',title:'Fixture private review',unit:'visits',target:'100',current:'10',status:'review',date:'2026-12-03'}]}}};
+ window.toolyaAccountClient={auth:{getUser:async()=>({data:{user:fixture.user},error:null})},from(){return {tool:'',select(){return this;},eq(k,v){if(k==='tool')this.tool=v;return this;},async maybeSingle(){return {data:this.tool==='operator-control-center'?row:null,error:null};}};},rpc(){throw Error('No writes');}};
+ syncOperatorDashboard(document,fixture);await new Promise(resolve=>setImmediate(resolve));
+ assert.match(document.querySelector('.operator-panel').textContent,/Persönliche KPI-Übersicht/);
+ assert.match(document.querySelector('.operator-panel').textContent,/Benachrichtigungszentrale/);
+ assert.match(document.querySelector('.operator-panel').textContent,/Fixture private review/);
+ const open=title=>[...document.querySelectorAll('.operator-nav button')].find(b=>b.textContent===title).click();
+ open('Erfolgsmessung');assert.match(document.querySelector('.operator-panel').textContent,/Monatsbericht/);assert.match(document.querySelector('.operator-panel').textContent,/SEO-Tagesverläufe/);assert.match(document.querySelector('.operator-panel').textContent,/Werkzeug-Rangliste/);
+ syncOperatorDashboard(document,{...fixture,user:{...fixture.user,email:'other@example.invalid'}});assert.equal(document.getElementById('toolya-operator-dashboard'),null);
+});
+test('CSV exports guard formula-like full-width prefixes and legacy wishlist links normalize',async()=>{
+ const {csvExport}=await import('../../dashboard/modules/operator-control-center.mjs');
+ const {canonicalWishlistUrl}=await import('../../dashboard/modules/operator-reporting.mjs');
+ assert.match(csvExport([{title:'  ＝1+1'}]),/"'  ＝1\+1"/);
+ assert.equal(canonicalWishlistUrl('https://amazon.de/gp/registry/wishlist/abc12345'),'https://www.amazon.de/hz/wishlist/ls/ABC12345');
+});

@@ -2,6 +2,7 @@ import {createCloudRepository} from '../../shared/toolya/cloud-repository.mjs';
 import {summarizeEvolution,groupSocialRows,isoDay} from './operator-social-analytics.mjs';
 import {validateRegisters,renderRegisterView,searchRegisters,approvalEntries,datedEntries} from './operator-registers.mjs';
 import {renderInsights,validatePlannerFeed,renderPlanner} from './operator-insights.mjs';
+import {renderReporting,canonicalWishlistUrl,addListFavourite} from './operator-reporting.mjs';
 // No credentials, persistent browser storage or automatic paid provider calls.
 export const sections=[
  ['overview','Übersicht','Overview','Cockpit'],['social','Social Media','Social media','Marketing'],['connections','Verbindungen','Connections','Technik'],
@@ -76,7 +77,7 @@ export function compactResults(rows,query='',size=25,page=0){
 }
 export function csvExport(rows){
  const fields=[...new Set(rows.flatMap(r=>Object.keys(r)))];
- const quote=v=>{let s=String(v??'');if(/^[\s]*[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+ const quote=v=>{let s=String(v??'');if(/^(?:[\t\r\n]|[\s\uFEFF]*[=+\-@＝＋－＠])/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
  return [fields.map(quote).join(','),...rows.map(r=>fields.map(f=>quote(r[f])).join(','))].join('\r\n');
 }
 export function validateWorkspace(value){
@@ -250,7 +251,7 @@ export function mountControlCenter(doc,root,owner,lang,win){
   if(!stats){note(c,t('Abruf auf Anfrage über vorhandene Admin-API. Nicht verfügbare Daten werden nicht als null angezeigt.','On-demand request via existing admin API. Missing data is not shown as zero.'));return;}
   note(c,t('Stand: ','As of: ')+String(stats.generatedAt||''));
   const filter=matchMetrics[active]||(()=>false);
-  const rows=stats.metrics.filter(m=>typeof m.label==='string'&&typeof m.value==='number'&&Number.isFinite(m.value)&&filter(m));
+  const rows=stats.metrics.filter(m=>typeof m.label==='string'&&typeof m.value==='number'&&Number.isFinite(m.value)&&m.label!=='Tool-Ranking-Diagnose'&&filter(m));
   const metrics=el('div','operator-grid');for(const m of rows){const a=el('div','operator-metric');a.append(el('span','',m.label),el('strong','',m.value.toLocaleString(lang)),el('small','',m.detail));metrics.append(a);}c.append(metrics);
   if(!rows.length&&active!=='connections')note(c,t('Keine bestätigten Werte in diesem Bereich.','No confirmed values in this section.'));
   const d=el('details','operator-details');d.append(el('summary','',t('Quellenstatus','Source status')));
@@ -290,6 +291,8 @@ export function mountControlCenter(doc,root,owner,lang,win){
     const group=el('details','operator-details');group.append(el('summary','',key+' · '+items.length));
     for(const row of items){const item=el('details','operator-details');item.append(el('summary','',String(row.name||'—')+' · '+String(row.status||'')));note(item,[row.country,row.type,row.found_at].filter(Boolean).join(' · '));
      for(const [name,value] of [['Amazon',row.wishlist_url],[t('Quelle','Source'),row.source_url]]){try{const u=new URL(value);if(u.protocol==='https:'&&!u.username&&!u.password)item.append(link(name,u.href));}catch{}}
+     const favoriteUrl=canonicalWishlistUrl(row.wishlist_url);
+     if(favoriteUrl){const saved=(registers.amazon||[]).some(r=>r.kind==='list'&&canonicalWishlistUrl(r.url)===favoriteUrl);const fav=button(saved?t('Bereits gespeichert','Already saved'):t('Als privaten Favoriten merken','Save private favourite'),()=>{if(cloudBusy||!cloudLoaded)return;try{const id=globalThis.crypto?.randomUUID?.()||'entry-'+Date.now()+'-'+Math.random().toString(36).slice(2);const result=addListFavourite(registers,row,id);if(result.added){registers=result.registers;markDirty();log(t('Listenfavorit vorgemerkt','List favourite added'));renderNav();render();}}catch{note(item,t('Favorit konnte nicht angelegt werden.','Favourite could not be added.'));}});fav.disabled=saved||cloudBusy||!cloudLoaded;item.append(fav);}
      group.append(item);
     }output.append(group);
    }
@@ -430,6 +433,7 @@ export function mountControlCenter(doc,root,owner,lang,win){
   renderRegisterView({doc,active,registers,view:registerView,en,card,el,note,button,link,busy:cloudBusy,onUpdate:next=>{if(cloudBusy)return;registers=validateRegisters(next);markDirty();log(t('Projektregister geändert','Project register changed'));renderNav();render();},onRender:render,onOpen:open,save,pick:filePicker,confirm:msg=>win?.confirm?.(msg)===true});
   renderPlanner({active,planning,planningStatus,en,card,el,note,button,save,csvExport,onReload:refreshPlanning,busy:cloudBusy});
   renderInsights({active,registers,stats,feed,social,source:socialView.source,channel:socialView.channel,en,card,el,note,button,onOpen:open,save,csvExport});
+  renderReporting({active,registers,stats,feed,planning,en,doc,card,el,note,button,save,csvExport,onOpen:open,cloudLoaded});
   workspace();
  }
  renderNav();render();
