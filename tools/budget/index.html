@@ -1270,9 +1270,10 @@ async function toolyaCloudBoot(tool) {
             const price = Number(document.getElementById('receiptPrice').value);
             const category = document.getElementById('receiptCategory').value;
             const paymentMethod = document.getElementById('receiptPaymentMethod').value;
-            const warrantyMonths = Number(document.getElementById('receiptWarranty').value);
-            const returnDays = Number(document.getElementById('receiptReturnDays').value);
-            const lifespan = Number(document.getElementById('receiptLifespan').value || 5);
+            const incomeEntry = document.querySelector('input[name="entryType"]:checked').value === 'einnahme';
+            const warrantyMonths = incomeEntry ? 0 : Number(document.getElementById('receiptWarranty').value);
+            const returnDays = incomeEntry ? 0 : Number(document.getElementById('receiptReturnDays').value);
+            const lifespan = incomeEntry ? 5 : Number(document.getElementById('receiptLifespan').value || 5);
             const sn = document.getElementById('receiptSN').value.trim();
             const location = document.getElementById('receiptLocation').value.trim();
             const isFixkosten = document.getElementById('receiptIsFixkosten').checked;
@@ -1311,7 +1312,7 @@ async function toolyaCloudBoot(tool) {
             } else {
                 const normalizeTitle = value => String(value || '').trim().toLocaleLowerCase('de-DE');
                 const duplicate = data.some(r => r && typeof r === 'object' &&
-                    r.date === date && normalizeTitle(r.title) === normalizeTitle(title) &&
+                    (r.accountId || 'default') === accountId && r.date === date && normalizeTitle(r.title) === normalizeTitle(title) &&
                     Number(r.price) === price &&
                     (r.entryType === 'einnahme' || r.category === 'Einnahme' ? 'einnahme' : 'ausgabe') ===
                     (entryType === 'einnahme' ? 'einnahme' : 'ausgabe'));
