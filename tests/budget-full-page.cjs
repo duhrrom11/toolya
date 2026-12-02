@@ -59,6 +59,12 @@ const auth=`const user={id:'00000000-0000-4000-8000-000000000001',email:'preview
  await page.waitForFunction(()=>window.toolyaCleverBudget.snapshot().entries.length===1);
  assert.equal(await page.evaluate(()=>window.toolyaCleverBudget.snapshot().entries[0].entryType),'einnahme');
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow '+width);
+ if(width<768){
+ const nav=page.locator('.b3-nav-links');
+ await nav.waitFor({state:'visible'});
+ assert.ok(await nav.evaluate(n=>n.scrollWidth<=n.clientWidth+1),'mobile navigation clipped');
+ assert.ok(await nav.locator('a').evaluateAll(nodes=>nodes.every(n=>{const r=n.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&r.height>=44})),'mobile navigation links outside viewport');
+ }
  assert.deepEqual(errors,[]);
  await page.screenshot({path:path.join(output,width+'-passed.png'),fullPage:true});
  }catch(e){await page.screenshot({path:path.join(output,width+'-failed.png'),fullPage:true});failures.push({width,error:String(e)});console.error(width,e)}
