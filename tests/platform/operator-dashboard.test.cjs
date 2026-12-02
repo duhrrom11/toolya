@@ -198,3 +198,21 @@ test('private planner validates and groups provider records, never writes the pl
  document.querySelectorAll('.operator-quick button')[0].click();assert.match(document.querySelector('.operator-panel').textContent,/Fixture planned post/);assert.match(document.querySelector('.operator-panel').textContent,/PENDING/);assert.doesNotMatch(document.querySelector('.operator-panel').textContent,/private fixture omitted/);
  syncOperatorDashboard(document,null);assert.equal(document.getElementById('toolya-operator-dashboard'),null);
 });
+
+test('full backup restores only manual workspace and finance reports use exact cents by month and currency',async()=>{
+ const {makeBackup,readBackup,backupCounts,financeBreakdown,financePeriods}=await import('../../dashboard/modules/operator-recovery.mjs');
+ const {validateWorkspace}=await import('../../dashboard/modules/operator-control-center.mjs');
+ const workspace={records:[],social:{Instagram:[{views:'3'}]},registers:{finance:[
+ {id:'a',title:'Fixture income',date:'2026-12-01',direction:'income',amount:'10.01',currency:'EUR',category:'test'},
+ {id:'b',title:'Fixture expense',date:'2026-12-02',direction:'expense',amount:'2.02',currency:'EUR',category:'test'},
+ {id:'c',title:'Fixture USD',date:'2026-11-02',direction:'income',amount:'3.50',currency:'USD',category:'test'}]},feed:{secret:'not exported'}};
+ const backup=makeBackup(workspace,validateWorkspace,new Date('2026-12-02T00:00:00Z'));
+ assert.equal(Object.hasOwn(backup.workspace,'feed'),false);
+ assert.deepEqual(backupCounts(readBackup(backup,validateWorkspace)),{records:0,channels:1,registers:3});
+ assert.throws(()=>readBackup({...backup,workspace:{records:[],social:{}}},validateWorkspace));
+ assert.throws(()=>readBackup({...backup,format:'bad'},validateWorkspace));
+ assert.deepEqual(financePeriods(workspace.registers.finance),['2026-12','2026-11']);
+ assert.deepEqual(financeBreakdown(workspace.registers.finance,'2026-12').totals,[{currency:'EUR',income:1001,expense:202,count:2,net:799}]);
+ assert.equal(financeBreakdown(workspace.registers.finance,'all').totals.length,2);
+ assert.throws(()=>financeBreakdown(workspace.registers.finance,'2026-13'));
+});

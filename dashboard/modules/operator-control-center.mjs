@@ -2,6 +2,7 @@ import {createCloudRepository} from '../../shared/toolya/cloud-repository.mjs';
 import {summarizeEvolution,groupSocialRows,isoDay} from './operator-social-analytics.mjs';
 import {validateRegisters,renderRegisterView,searchRegisters,approvalEntries,datedEntries} from './operator-registers.mjs';
 import {renderInsights,validatePlannerFeed,renderPlanner} from './operator-insights.mjs';
+import {makeBackup,readBackup,backupCounts,renderFinanceReport} from './operator-recovery.mjs';
 // No credentials, persistent browser storage or automatic paid provider calls.
 export const sections=[
  ['overview','Übersicht','Overview','Cockpit'],['social','Social Media','Social media','Marketing'],['connections','Verbindungen','Connections','Technik'],
@@ -394,6 +395,21 @@ export function mountControlCenter(doc,root,owner,lang,win){
   c.append(button(t('Angezeigten Datensatz exportieren','Export displayed dataset'),()=>save('toolya-social.json',JSON.stringify({format:'toolya-social-v1',channels:currentSource()},null,2))));
   updateGroups();drawSummary();drawRaw();
  }
+ function backupCard(){
+  const c=card(t('Private Datensicherung','Private backup'));
+  note(c,t('Exportiert manuelle Register, Aufgaben und eigene Statistikimporte. Automatische Berichte, externe Kalender, Zugangsdaten und andere Nutzerkonten sind ausgeschlossen. Die Datei enthält private Daten und sollte sicher aufbewahrt werden.','Exports manual registers, tasks and imported statistics. Automatic reports, external calendars, credentials and other accounts are excluded. Keep the private file safe.'));
+  const ready=cloudLoaded&&!cloudBusy;
+  const exportButton=button(t('Vollständigen Arbeitsstand sichern','Back up entire workspace'),()=>{if(!cloudLoaded||cloudBusy)return;save('toolya-control-center-backup.json',JSON.stringify(makeBackup({records,social,registers},validateWorkspace),null,2));});
+  exportButton.disabled=!ready;c.append(exportButton);
+  if(!ready){note(c,t('Lade zuerst deinen bestätigten Cloud-Stand.','Load your confirmed cloud state first.'));return;}
+  filePicker(c,(raw,name)=>{
+   if(!name.toLowerCase().endsWith('.json')||!cloudLoaded||cloudBusy)throw Error('Backup unavailable');
+   const next=readBackup(JSON.parse(raw),validateWorkspace),count=backupCounts(next);
+   if(!win?.confirm?.(t('Manuellen Arbeitsstand ersetzen? Sichere zuvor den aktuellen Stand. Wiederherstellung enthält: ','Replace manual workspace? Back up the current version first. Restore contains: ')+count.records+t(' Aufgaben/Notizen, ',' tasks/notes, ')+count.channels+t(' Kanäle, ',' channels, ')+count.registers+t(' Registereinträge. Noch keine Cloud-Speicherung.',' register entries. No cloud save yet.')))return;
+   records=next.records;social=next.social;registers=next.registers;markDirty();log(t('Private Sicherung lokal wiederhergestellt – noch ungespeichert','Private backup restored locally – not saved yet'));renderNav();render();
+  });
+  note(c,t('Wiederherstellung bleibt lokal, bis du ausdrücklich „In Cloud speichern“ wählst. Die bestehende Revisionsprüfung verhindert stilles Überschreiben neuerer Änderungen.','Restore stays local until you explicitly choose Save to cloud. Existing revision checking prevents silently overwriting newer changes.'));
+ }
  function workspace(){
   const c=card(t('Arbeitsbereich','Workspace'));
   note(c,t('Notizen, Aufgaben, Ziele, Entwürfe und Freigabe-Checklisten. Änderungen bleiben bis zur bestätigten Cloud-Speicherung ungespeichert.','Notes, tasks, goals, drafts and approval checklists. Changes remain unsaved until cloud storage is confirmed.'));cloudControls(c);
@@ -430,6 +446,8 @@ export function mountControlCenter(doc,root,owner,lang,win){
   renderRegisterView({doc,active,registers,view:registerView,en,card,el,note,button,link,busy:cloudBusy,onUpdate:next=>{if(cloudBusy)return;registers=validateRegisters(next);markDirty();log(t('Projektregister geändert','Project register changed'));renderNav();render();},onRender:render,onOpen:open,save,pick:filePicker,confirm:msg=>win?.confirm?.(msg)===true});
   renderPlanner({active,planning,planningStatus,en,card,el,note,button,save,csvExport,onReload:refreshPlanning,busy:cloudBusy});
   renderInsights({active,registers,stats,feed,social,source:socialView.source,channel:socialView.channel,en,card,el,note,button,onOpen:open,save,csvExport});
+  renderFinanceReport({active,registers,en,card,el,note,button,save,csvExport});
+  if(active==='security'||active==='overview')backupCard();
   workspace();
  }
  renderNav();render();
