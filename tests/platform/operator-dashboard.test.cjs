@@ -38,7 +38,7 @@ test('standard dashboard DOM remains unchanged; operator surface is reversible a
  assert.equal(main.outerHTML,original);
 });
 test('finder pagination, filtering, CSV import and formula-safe export',async()=>{
- const {compactResults,parseCsv,normalizeImport,csvExport,sections}=await import('../../dashboard/modules/operator-control-center.mjs');
+ const {compactResults,parseCsv,normalizeImport,csvExport,sections,validateWorkspace}=await import('../../dashboard/modules/operator-control-center.mjs');
  const rows=Array.from({length:123},(_,i)=>({name:'List '+i,country:i%2?'DE':'FR',status:'new'}));
  assert.equal(compactResults(rows,'',25,0).rows.length,25);
  assert.equal(compactResults(rows,'',25,99).rows.length,23);
@@ -52,6 +52,8 @@ test('finder pagination, filtering, CSV import and formula-safe export',async()=
  assert.equal(normalizeImport([{views:0}])[0].views,'0');
  assert.match(csvExport([{name:'=1+1'}]),/"'=1\+1"/);
  assert.equal(new Set(sections.map(s=>s[0])).size,26);
+ assert.deepEqual(validateWorkspace({records:[],social:{Instagram:[{views:0,likes:null}]}}),{records:[],social:{Instagram:[{views:'0',likes:''}]}});
+ assert.throws(()=>validateWorkspace({records:[{section:'invalid',text:'x',type:'note',done:false}],social:{}}));
 });
 test('dashboard integrates scoped operator assets without replacing existing sections',()=>{
  const html=read('dashboard/index.html'),css=read('dashboard/operator-dashboard.css');
