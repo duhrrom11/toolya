@@ -13,15 +13,15 @@ export const sections=[
 ];
 const services={
  social:[['Metricool','https://app.metricool.com/'],['Facebook','https://business.facebook.com/'],['Instagram','https://business.facebook.com/'],['TikTok','https://www.tiktok.com/analytics'],['YouTube','https://studio.youtube.com/'],['Pinterest','https://analytics.pinterest.com/'],['Threads','https://www.threads.com/'],['Bluesky','https://bsky.app/']],
- connections:[['Supabase','https://supabase.com/dashboard'],['GitHub','https://github.com/duhrrom11/toolya'],['Metricool','https://app.metricool.com/'],['Healthchecks','https://healthchecks.io/'],['Brevo','https://app.brevo.com/'],['Amplitude','https://app.amplitude.com/'],['Ahrefs','https://app.ahrefs.com/'],['OpenSEO','https://openseo.com/']],
- amazon:[['Amazon PartnerNet','https://partnernet.amazon.de/'],['Wunschlisten','/tools/wishes/']],
+ connections:[['Admin-Statistik','/admin-stats-dashboard/'],['Supabase','https://supabase.com/dashboard'],['GitHub','https://github.com/duhrrom11/toolya'],['Metricool','https://app.metricool.com/'],['Healthchecks','https://healthchecks.io/'],['Brevo','https://app.brevo.com/'],['Amplitude','https://app.amplitude.com/'],['Ahrefs','https://app.ahrefs.com/'],['OpenSEO','https://openseo.com/']],
+ amazon:[['Listenfinder – vollständige Verwaltung','/admin-stats-dashboard/wishlist-finder.html'],['Amazon PartnerNet','https://partnernet.amazon.de/'],['Wunschlisten','/tools/wishes/']],
  seo:[['Search Console','https://search.google.com/search-console/'],['Bing Webmaster','https://www.bing.com/webmasters/'],['Ahrefs','https://app.ahrefs.com/']],
  users:[['Supabase','https://supabase.com/dashboard'],['Analytics','https://analytics.google.com/']],
  tools:[['Toolya','/#toolDiscovery'],['Analytics','https://analytics.google.com/']],
  finance:[['Amazon PartnerNet','https://partnernet.amazon.de/'],['Ko-fi','https://ko-fi.com/']],
  automation:[['GitHub Actions','https://github.com/duhrrom11/toolya/actions'],['ChatGPT','https://chatgpt.com/']],
  newsletter:[['Brevo','https://app.brevo.com/']],
- development:[['Repository','https://github.com/duhrrom11/toolya'],['Pull Requests','https://github.com/duhrrom11/toolya/pulls'],['CI','https://github.com/duhrrom11/toolya/actions'],['Issues','https://github.com/duhrrom11/toolya/issues']],
+ development:[['Admin-Statistik','/admin-stats-dashboard/'],['Repository','https://github.com/duhrrom11/toolya'],['Pull Requests','https://github.com/duhrrom11/toolya/pulls'],['CI','https://github.com/duhrrom11/toolya/actions'],['Issues','https://github.com/duhrrom11/toolya/issues']],
  knowledge:[['GitHub','https://github.com/'],['Drive','https://drive.google.com/']],
  creative:[['Drive','https://drive.google.com/'],['Metricool','https://app.metricool.com/']],
  magazine:[['Toolya','/'],['GitHub','https://github.com/duhrrom11/toolya']],
@@ -116,13 +116,13 @@ export function mountControlCenter(doc,root,owner,lang,win){
  }
  function filePicker(parent,handler){
   const inp=el('input','operator-input');inp.type='file';inp.accept='.json,.csv,application/json,text/csv';inp.setAttribute('aria-label',t('Datei importieren','Import file'));parent.append(inp);
-  inp.addEventListener('change',async()=>{try{const file=inp.files?.[0];if(!file)return;if(file.size>5*1024*1024)throw Error('size');const raw=await file.text();if(!alive())return;handler(raw,file.name);}catch{if(alive()){log(t('Import fehlgeschlagen','Import failed'));note(parent,t('Import fehlgeschlagen: ungültige Datei oder über 5 MB.','Import failed: invalid file or over 5 MB.'));}}});
+  inp.addEventListener('change',async()=>{try{const file=inp.files?.[0];if(!file)return;if(file.size>5*1024*1024)throw Error('size');const raw=await file.text();if(!alive()||!parent.isConnected)return;handler(raw,file.name);}catch{if(alive()){log(t('Import fehlgeschlagen','Import failed'));note(parent,t('Import fehlgeschlagen: ungültige Datei oder über 5 MB.','Import failed: invalid file or over 5 MB.'));}}});
  }
  async function request(name,body){
   if(!alive()||!['admin-stats','wishlist-discovery'].includes(name))throw Error('Unavailable');
   const db=win?.toolyaAccountClient;
   if(!db?.auth||!db.supabaseUrl||!db.supabaseKey)throw Error('Unavailable');
-  const {data,error}=await db.auth.getSession();
+  const {data,error}=await (win.toolyaAuth?.forClient(db)||db.auth).getSession();
   if(error||data?.session?.user?.id!==owner||!data.session.access_token||!alive())throw Error('Session');
   const url=new URL('/functions/v1/'+name,db.supabaseUrl);
   if(name==='admin-stats')url.searchParams.set('days',String(days));
@@ -141,7 +141,7 @@ export function mountControlCenter(doc,root,owner,lang,win){
  function statsCard(){
   const c=card(t('Live-Statistiken','Live statistics'));
   const select=el('select','operator-input');select.setAttribute('aria-label',t('Zeitraum','Period'));
-  for(const d of [7,30,90]){const o=el('option','',d+t(' Tage',' days'));o.value=String(d);select.append(o);}select.value=String(days);
+  for(const d of [7,30,90]){const o=el('option','',d+t(' Tage',' days'));o.value=String(d);select.append(o);}for(const option of select.options)option.selected=option.value===String(days);
   select.addEventListener('change',()=>{days=Number(select.value);stats=null;statsError='';render();});
   const refresh=button(statsBusy?t('Lädt …','Loading …'):t('Daten abrufen','Load data'),loadStats);refresh.disabled=statsBusy;select.disabled=statsBusy;c.append(select,refresh);
   if(statsError)note(c,statsError);
@@ -161,7 +161,7 @@ export function mountControlCenter(doc,root,owner,lang,win){
    if(action==='search'){const x=await request('wishlist-discovery',{action:'search'});log(t('Listenfinder-Suchlauf angefragt','Finder search requested'));finder.message=String(x.message||t('Suchlauf beantwortet.','Search request completed.'));}
    const r=await request('wishlist-discovery',{action:'list',status:finder.status,offset});
    if(!Array.isArray(r.rows))throw Error('Format');
-   finder.rows=r.rows;finder.offset=offset;finder.page=0;finder.loaded=true;finder.quota=r.quota;finder.configured=r.configured===true;
+   finder.rows=r.rows;finder.offset=offset;finder.page=0;finder.loaded=true;finder.quota=r.quota;finder.configured=r.configured===true;finder.health=r.health;
   }catch{finder.error=t('Listenfinder konnte nicht geladen werden.','Finder could not be loaded.');}
   finally{finder.busy=false;if(alive())render();}
  }
@@ -169,14 +169,16 @@ export function mountControlCenter(doc,root,owner,lang,win){
   const c=card(t('Listenfinder & Resultate','Finder & results'));
   note(c,t('Bestehender Finder mit serverseitiger Berechtigung und Tavily-Freikontingent. Kein automatischer Suchlauf.','Existing server-authorized finder with Tavily free quota. No automatic search.'));
   const filter=el('select','operator-input');filter.setAttribute('aria-label',t('Status','Status'));
-  for(const v of ['new','published','duplicate','dismissed','all']){const o=el('option','',v);o.value=v;filter.append(o);}filter.value=finder.status;filter.disabled=finder.busy;
+  for(const v of ['new','published','duplicate','dismissed','all']){const o=el('option','',v);o.value=v;filter.append(o);}for(const option of filter.options)option.selected=option.value===finder.status;filter.disabled=finder.busy;
   filter.addEventListener('change',()=>{finder.status=filter.value;finder.rows=[];finder.loaded=false;finder.offset=0;finder.page=0;loadFinder(0);});
   const reload=button(t('Resultate laden','Load results'),()=>loadFinder(0));reload.disabled=finder.busy;c.append(filter,reload);
   if(finder.loaded){const scan=button(t('Einen Suchlauf starten','Start one search'),()=>loadFinder(0,'search'));scan.disabled=finder.busy||!finder.configured||!(Number(finder.quota?.remaining)>0);c.append(scan);note(c,t('Restkontingent: ','Remaining quota: ')+(finder.quota?.remaining??'—'));}
+  if(finder.health)note(c,t('Linkprüfung: ','Link health: ')+['total','http_reachable','review','unknown','not_checked'].map(k=>k+': '+(finder.health[k]??'—')).join(' · '));
+  c.append(link(t('Vollständigen Listenfinder öffnen (Import, Freigabe, Archiv)','Open full finder (import, approval, archive)'),'/admin-stats-dashboard/wishlist-finder.html'));
   if(finder.message)note(c,finder.message);if(finder.error)note(c,finder.error);if(finder.busy)note(c,t('Wird geladen …','Loading …'));
   if(!finder.loaded)return;
   const q=el('input','operator-input');q.type='search';q.value=finder.query;q.placeholder=t('Geladene Resultate filtern','Filter loaded results');q.setAttribute('aria-label',q.placeholder);
-  const size=el('select','operator-input');size.setAttribute('aria-label',t('Einträge pro Seite','Rows per page'));for(const n of [10,25,50]){const o=el('option','',n);o.value=String(n);size.append(o);}size.value=String(finder.size);
+  const size=el('select','operator-input');size.setAttribute('aria-label',t('Einträge pro Seite','Rows per page'));for(const n of [10,25,50]){const o=el('option','',n);o.value=String(n);size.append(o);}for(const option of size.options)option.selected=option.value===String(finder.size);
   const output=el('div','operator-results');c.append(q,size,output);
   const draw=()=>{
    output.replaceChildren();const r=compactResults(finder.rows,finder.query,finder.size,finder.page);finder.page=r.page;
@@ -193,14 +195,14 @@ export function mountControlCenter(doc,root,owner,lang,win){
   };
   q.addEventListener('input',()=>{finder.query=q.value;finder.page=0;draw();});size.addEventListener('change',()=>{finder.size=Number(size.value);finder.page=0;draw();});draw();
   const back=button(t('Vorheriger Datenblock','Previous batch'),()=>loadFinder(Math.max(0,finder.offset-200))),more=button(t('Nächster Datenblock','Next batch'),()=>loadFinder(finder.offset+200));back.disabled=finder.busy||finder.offset===0;more.disabled=finder.busy||finder.rows.length<200;c.append(back,more);
-  c.append(button(t('Diesen Block exportieren','Export this batch'),()=>save('wishlist-results.csv',csvExport(finder.rows.map(({email,...row})=>row)),'text/csv')));
+  c.append(button(t('Diesen Block exportieren','Export this batch'),()=>save('wishlist-results.csv',csvExport(finder.rows.map(row=>Object.fromEntries(['name','type','wishlist_url','source_url','country','found_at','status'].map(k=>[k,row[k]])))),'text/csv')));
  }
  function socialCard(){
   const c=card(t('Social-Media-Statistiken','Social media analytics'));
   note(c,t('Kostenfreie Datei-Importe aus vorhandenen Plattform-Exporten (CSV oder JSON-Zeilen). Alle gelieferten Spalten bleiben sichtbar. Kein automatischer API-Zugriff; keine erfundenen Kennzahlen.','Free imports from existing platform exports (CSV or JSON rows). All supplied columns stay visible. No automatic API access or invented metrics.'));
   const channels=['Facebook','Instagram','TikTok','YouTube','Pinterest','Threads','Bluesky','Other'];
   const select=el('select','operator-input');select.setAttribute('aria-label',t('Kanal','Channel'));
-  for(const n of channels){const o=el('option','',n+' · '+(social[n]?.length??0));o.value=n;select.append(o);}c.append(select);
+  for(const n of channels){const o=el('option','',n+' · '+(social[n]?.length??0));o.value=n;select.append(o);}select.options[0].selected=true;c.append(select);
   const result=el('div','operator-results');let page=0;
   function draw(){
    result.replaceChildren();const rows=social[select.value]||[];note(result,rows.length?t('Importierte Zeilen: ','Imported rows: ')+rows.length:t('Noch keine Daten importiert.','No imported data yet.'));
@@ -208,8 +210,8 @@ export function mountControlCenter(doc,root,owner,lang,win){
    const prev=button('←',()=>{page--;draw();}),next=button('→',()=>{page++;draw();});prev.disabled=page===0;next.disabled=(page+1)*25>=rows.length;result.append(prev,next);
    if(rows.length)result.append(button('CSV',()=>save('social-'+select.value+'.csv',csvExport(rows),'text/csv')));
   }
-  filePicker(c,(raw,name)=>{const channel=select.value;social[channel]=normalizeImport(name.toLowerCase().endsWith('.csv')?parseCsv(raw):JSON.parse(raw));page=0;log(t('Statistiken importiert: ','Statistics imported: ')+channel);draw();});
-  c.append(result);select.addEventListener('change',()=>{page=0;draw();});draw();
+  filePicker(c,(raw,name)=>{const channel=select.value||channels[0];const data=name.toLowerCase().endsWith('.csv')?parseCsv(raw):JSON.parse(raw);if(data?.format==='toolya-social-v1'&&data.channels&&typeof data.channels==='object'){const incoming={};for(const key of channels){if(Object.hasOwn(data.channels,key))incoming[key]=normalizeImport(data.channels[key]);}if(!Object.keys(incoming).length)throw Error('No channels');social={...social,...incoming};log(t('Social-Media-Bericht importiert','Social report imported'));render();return;}social[channel]=normalizeImport(data);page=0;log(t('Statistiken importiert: ','Statistics imported: ')+channel);draw();});
+  c.append(button(t('Alle importierten Kanäle exportieren','Export all imported channels'),()=>save('toolya-social.json',JSON.stringify({format:'toolya-social-v1',channels:social},null,2))));c.append(result);select.addEventListener('change',()=>{page=0;draw();});draw();
  }
  function workspace(){
   const c=card(t('Arbeitsbereich','Workspace'));
@@ -217,7 +219,7 @@ export function mountControlCenter(doc,root,owner,lang,win){
   const form=el('form','operator-form'),input=el('input','operator-input'),type=el('select','operator-input');
   input.required=true;input.maxLength=500;input.placeholder=t('Eintrag hinzufügen','Add entry');input.setAttribute('aria-label',input.placeholder);
   type.setAttribute('aria-label',t('Art','Type'));
-  for(const k of ['note','task','goal','draft','approval']){const o=el('option','',k);o.value=k;type.append(o);}
+  for(const k of ['note','task','goal','draft','approval']){const o=el('option','',k);o.value=k;type.append(o);}type.options[0].selected=true;
   const submit=el('button','operator-link',t('Hinzufügen','Add'));submit.type='submit';form.append(input,type,submit);
   form.addEventListener('submit',e=>{e.preventDefault();if(!input.value.trim()||records.length>=1000)return;records.push({section:active,text:input.value.trim(),type:type.value,done:false});log(t('Arbeitseintrag hinzugefügt','Workspace entry added'));render();});c.append(form);
   const entries=records.map((r,i)=>({r,i})).filter(({r})=>r.section===active||active==='overview');
@@ -235,7 +237,7 @@ export function mountControlCenter(doc,root,owner,lang,win){
    c.append(el('p','',t('Bestätigte Datenquellen: ','Confirmed sources: ')+(stats?stats.sources.filter(s=>s.status==='connected').length:'—')));
    c.append(el('p','',t('Importierte Social-Media-Kanäle: ','Imported social channels: ')+Object.keys(social).length));
   }
-  if(active in matchMetrics||active==='connections')statsCard();
+  if(Object.hasOwn(matchMetrics,active)||active==='connections')statsCard();
   if(active==='amazon')amazon();
   if(active==='social')socialCard();
   if(active==='activity'){const c=card(t('Sitzungsprotokoll','Session activity'));for(const a of activity)c.append(el('p','',a.time+' · '+a.message));if(!activity.length)note(c,t('Noch keine Aktivitäten in dieser Sitzung.','No activity in this session.'));}
