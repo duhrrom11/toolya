@@ -42,3 +42,18 @@ test('marketing and guide strings translate through the shared instance without 
  assert.equal(adapter.translateExact('en','marketing','Private Einkaufsliste'),'Private Einkaufsliste');
  assert.equal(adapter.translateTool('parking','en','Kein aktiver Parkschein-Timer'),'No active parking timer');
 });
+
+test('native dialogs translate reviewed nested validation messages without rewriting unknown diagnostics',()=>{
+ const adapter=createToolyaI18nextAdapter(fakeI18next());
+ for(const tool of ['moving','housemates','plants','baking','budget','car','loans','meters','parking','pet-health']){
+  const de='Cloud-Import fehlgeschlagen: Cloud-Sicherung nicht bestätigt. Import abgebrochen.';
+  assert.equal(adapter.translateDialog(tool,'en',de),'Cloud import failed: Cloud backup not confirmed. Import cancelled.');
+  assert.equal(adapter.translateDialog(tool,'de',de),de);
+  const diagnostic='ID Müller $& <Test> / 401';
+  assert.equal(adapter.translateDialog(tool,'en','Cloud-Import fehlgeschlagen: '+diagnostic),'Cloud import failed: '+diagnostic);
+ }
+ assert.equal(adapter.translateDialog('housemates','en','Migration fehlgeschlagen: Ungültige alte WG-Daten.'),'Migration failed: Invalid legacy household data.');
+ assert.equal(adapter.translateDialog('budget','en','Cloud-Import fehlgeschlagen: Ungültiger Backup-Bereich: Mein Bereich'),'Cloud import failed: Invalid backup section: Mein Bereich');
+ assert.equal(adapter.translateDialog('car','en','Aktuellen Kilometerstand aktualisieren:'),'Update current mileage:');
+ assert.equal(adapter.translateDialog('car','en','Unbekannter Fehler abc123'),'Unbekannter Fehler abc123');
+});
