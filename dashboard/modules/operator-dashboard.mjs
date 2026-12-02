@@ -21,7 +21,7 @@ export function syncOperatorDashboard(doc,state,language='de'){
     return;
   }
   const lang=language==='en'?'en':'de';
-  if(previous?.dataset.locale===lang && previous?.owner===state.user.id)return;
+  if(previous?.owner===state.user.id&&(previous.dataset.locale===lang||previous.canRemount?.()===false))return;
   const root=doc.createElement('section');
   root.id='toolya-operator-dashboard';
   root.className='operator-dashboard';

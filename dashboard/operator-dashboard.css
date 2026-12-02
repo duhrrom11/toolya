@@ -53,3 +53,9 @@
 #toolya-operator-dashboard .operator-trend svg{display:block;width:100%;height:auto;max-height:200px}
 #toolya-operator-dashboard .operator-trend .operator-details{color:inherit}
 @media(prefers-color-scheme:dark){#toolya-operator-dashboard .operator-trend{color:#74d7dd;border-color:#41606a}}
+
+#toolya-operator-dashboard .operator-field{display:grid;gap:4px;font-size:.88rem;font-weight:650;min-width:0}
+#toolya-operator-dashboard .operator-field .operator-input{width:100%;box-sizing:border-box;font-weight:400}
+#toolya-operator-dashboard textarea.operator-input{resize:vertical;min-height:75px}
+#toolya-operator-dashboard .operator-goal-progress{width:100%;accent-color:#087c87}
+#toolya-operator-dashboard .operator-details .operator-link{margin:4px 0}

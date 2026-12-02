@@ -44,6 +44,7 @@ jobs:
           node --check dashboard/modules/operator-dashboard.mjs
           node --check dashboard/modules/operator-control-center.mjs
           node --check dashboard/modules/operator-social-analytics.mjs
+          node --check dashboard/modules/operator-registers.mjs
           node --test tests/platform/operator-dashboard.test.cjs
           DASHBOARD_VISUAL_DIR="$RUNNER_TEMP/dashboard-visual" CHROME_PATH=/usr/bin/google-chrome node tests/platform/dashboard-local-smoke.cjs
           DASHBOARD_VISUAL_DIR="$RUNNER_TEMP/dashboard-visual" CHROME_PATH=/usr/bin/google-chrome node tests/platform/dashboard-shopping-browser.cjs
