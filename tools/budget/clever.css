@@ -1,5 +1,5 @@
 /* Toolya Haushaltsbuch – Clever sparen 2026. Isolated CSS, no global overrides. */
-#cs-root.cs-shell{--cs-ink:#24404e;--cs-green:#126b8a;--cs-border:#dbe9f7;--cs-cream:#fff9f0;--cs-soft:#f2faf5;--cs-gold:#fcddae;color:var(--cs-ink);margin:0 0 24px;font-family:inherit;scroll-margin-top:28px}
+#cs-root.cs-shell{--cs-ink:#30213e;--cs-green:#624077;--cs-border:#b7d7c8;--cs-cream:#fff9f0;--cs-soft:#f2faf5;--cs-gold:#fcddae;color:var(--cs-ink);margin:0 0 24px;font-family:inherit;scroll-margin-top:28px}
 #cs-root *,.cs-receipt-editor *{box-sizing:border-box}
 #cs-root .cs-hero{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px 27px;border:1px solid #d5e9f7;background:linear-gradient(105deg,#eff7ff 0%,#fff9eb 100%);border-radius:24px;position:relative;overflow:hidden;min-height:128px;box-shadow:0 10px 28px #1453690b}
 #cs-root .cs-hero-copy{position:relative;z-index:2}
@@ -8,8 +8,8 @@
 #cs-root .cs-hero-subtitle{font-size:14px;color:#52707e;margin:0}
 #cs-root .cs-hero-art{font-size:76px;opacity:.8;transform:rotate(-11deg);filter:drop-shadow(0 8px 9px #a4bdcb55);pointer-events:none}
 #cs-root .cs-nav{display:flex;flex-wrap:wrap;gap:7px;margin:15px 0 12px;align-items:center}
-#cs-root .cs-tab{background:#fff;color:#3c6675;border:1px solid #d9e7f5;box-shadow:0 2px 8px #172f3d10;font-weight:800;font-size:14px;border-radius:13px;min-height:43px;padding:10px 16px}
-#cs-root .cs-tab[aria-pressed="true"]{background:#126b8a;color:#fff;border-color:#126b8a}
+#cs-root .cs-tab{background:#fff;color:#64566d;border:1px solid #d9e7f5;box-shadow:0 2px 8px #172f3d10;font-weight:800;font-size:14px;border-radius:13px;min-height:43px;padding:10px 16px}
+#cs-root .cs-tab[aria-pressed="true"]{background:#624077;color:#fff;border-color:#624077}
 #cs-root .cs-tab:hover:not([aria-pressed="true"]){background:#e8f7ff}
 #cs-root .cs-status{margin:0 0 10px;font-size:13px;color:#17647f;font-weight:700;min-height:3px}
 #cs-root .cs-status:empty{display:none}
@@ -30,11 +30,11 @@
 #cs-root .cs-tip{background:#eff8f1;border-radius:12px;padding:11px;margin:9px 0;color:#365c6a;font-size:13px}
 #cs-root .cs-bottom-tip{font-size:12px;color:#627d8b;margin:0}
 #cs-root .cs-big{display:block;font-size:clamp(24px,3vw,35px);font-weight:900;color:#146b89;line-height:1.2;letter-spacing:-.02em;margin:8px 0}
-#cs-root .cs-button{background:#126b8a;color:#fff;padding:10px 13px;min-height:41px;border:1px solid #126b8a;border-radius:12px;font-size:13px;cursor:pointer;font-weight:850;transition:background .15s}
-#cs-root .cs-button:hover{background:#0f536b}
+#cs-root .cs-button{background:#624077;color:#fff;padding:10px 13px;min-height:41px;border:1px solid #624077;border-radius:12px;font-size:13px;cursor:pointer;font-weight:850;transition:background .15s}
+#cs-root .cs-button:hover{background:#4d305f}
 #cs-root .cs-button:disabled{opacity:.65;cursor:wait}
-#cs-root .cs-button.cs-outline{background:#fff;color:#21667e;border-color:#bbdae8}
-#cs-root .cs-button.cs-outline:hover{background:#eef7ff}
+#cs-root .cs-button.cs-outline{background:#fff;color:#624077;border-color:#b7d7c8}
+#cs-root .cs-button.cs-outline:hover{background:#edf9f3}
 #cs-root .cs-button.cs-quiet{background:transparent;color:#a1482b;border-color:transparent;min-height:32px;padding:5px 9px}
 #cs-root .cs-button.cs-quiet:hover{background:#fff1eb}
 #cs-root .cs-button.cs-shortcut{background:#fff9ef;color:#63472b;border-color:#f0e0c8;text-align:left}
@@ -47,7 +47,7 @@
 #cs-root .cs-meal-form .cs-button{justify-self:start}
 #cs-root .cs-field{display:flex;flex-direction:column;gap:6px;min-width:0}
 #cs-root .cs-label{font-size:12px;color:#476977;font-weight:750}
-#cs-root .cs-field input,#cs-root .cs-field select,#cs-root .cs-field textarea{width:100%;background:#fff;border:1px solid #bbd6e4;border-radius:10px;min-height:41px;padding:9px 11px;color:#2b4d5b;font-size:14px;box-shadow:inset 0 1px 2px #23698205;max-width:100%}
+#cs-root .cs-field input,#cs-root .cs-field select,#cs-root .cs-field textarea{width:100%;background:#fff;border:1px solid #bbd6e4;border-radius:10px;min-height:41px;padding:9px 11px;color:#30213e;font-size:14px;box-shadow:inset 0 1px 2px #23698205;max-width:100%}
 #cs-root .cs-field textarea{min-height:90px;resize:vertical}
 #cs-root .cs-field input:focus-visible,#cs-root .cs-field select:focus-visible,#cs-root .cs-field textarea:focus-visible,#cs-root .cs-button:focus-visible,.cs-receipt-editor button:focus-visible,.cs-receipt-editor input:focus-visible{outline:3px solid #e7a443!important;outline-offset:3px}
 #cs-root .cs-item,#cs-root .cs-price-row,#cs-root .cs-change-row,#cs-root .cs-meal-row,#cs-root .cs-annual-row{display:flex;align-items:center;gap:12px;padding:11px 3px;border-bottom:1px solid #ebf1ed;flex-wrap:wrap;font-size:13px}
@@ -57,7 +57,7 @@
 #cs-root .cs-price-change{font-size:12px;color:#80653d;width:100%;margin:0}
 #cs-root .cs-scroll{max-height:400px;overflow:auto;overscroll-behavior:contain}
 #cs-root .cs-item-value{margin-left:auto;font-weight:750}
-#cs-root .cs-total{display:block;font-size:17px;margin:12px 0;color:#126b8a}
+#cs-root .cs-total{display:block;font-size:17px;margin:12px 0;color:#624077}
 #cs-root .cs-meal-row>div,#cs-root .cs-annual-row>div{flex:1;min-width:130px}
 #cs-root .cs-meal-row>div strong,#cs-root .cs-annual-row>div strong{display:block;color:#315866;font-weight:850}
 #cs-root .cs-meal-row .cs-small{width:100%;margin:0}
@@ -74,7 +74,7 @@
 .cs-receipt-item>.cs-field .cs-label{font-size:11px}
 .cs-receipt-item input:not([type=checkbox]){width:100%;min-width:0;padding:8px;border:1px solid #bddeec;border-radius:9px;min-height:38px}
 .cs-receipt-item input[type=checkbox]{width:20px;height:20px;align-self:center}
-.cs-receipt-editor button{background:#176b88;color:white;border:0;border-radius:10px;min-height:39px;padding:8px 12px;font-size:13px;font-weight:750;cursor:pointer}
+.cs-receipt-editor button{background:#624077;color:white;border:0;border-radius:10px;min-height:39px;padding:8px 12px;font-size:13px;font-weight:750;cursor:pointer}
 .cs-receipt-editor .cs-inline-actions{margin-top:8px}
 .cs-receipt-editor .cs-quiet{background:#fff2ea;color:#a14b2b}
 .cs-receipt-editor #cs-receipt-subtotal{margin:10px 0 0;color:#3f6371;font-weight:700}
@@ -101,7 +101,7 @@
 @media(prefers-reduced-motion:reduce){#cs-root .cs-button{transition:none}}
 
 /* Make groceries and meal planning easier to use on mobile. */
-#cs-root .cs-item>input[type=checkbox]{width:20px;height:20px;accent-color:#126b8a;flex:none;cursor:pointer}
+#cs-root .cs-item>input[type=checkbox]{width:20px;height:20px;accent-color:#624077;flex:none;cursor:pointer}
 #cs-root .cs-item .cs-done{text-decoration:line-through;color:#8795a3;font-weight:650}
 #cs-root .cs-item .cs-item-value{margin-left:auto;white-space:nowrap}
 #cs-root .cs-item .cs-quiet{margin-left:auto}
