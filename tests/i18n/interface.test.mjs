@@ -581,6 +581,9 @@ test('Backstudio static source-owned controls reverse DE/EN without touching ent
  assert.equal(document.getElementById('width').value,'user input');
  assert.equal(document.getElementById('bs-shopping-custom').value,'Do not change');
  assert.equal(document.querySelector('[data-user-content] p').textContent,'Meine Backformen');
+ const shell=document.createElement('div');shell.id='bsui-app';
+ const host=document.getElementById('toolya-backstudio');host.before(shell);shell.append(host);
+ for(const card of [...host.querySelectorAll('article')])shell.append(card);
  context.window.__toolyaUILocale='de';
  runInContext('renderBackstudioStaticCopy()',context);
  assert.equal(document.querySelector('h3').textContent,'1 · Meine Backformen');
@@ -588,6 +591,11 @@ test('Backstudio static source-owned controls reverse DE/EN without touching ent
  assert.equal(document.getElementById('bs-message').textContent,'Bereit.');
  assert.equal(document.getElementById('pan').querySelector('option').value,'round');
  assert.equal(document.getElementById('bs-shopping-custom').placeholder,'z. B. Vanillezucker');
+ context.window.__toolyaUILocale='en';
+ runInContext('renderBackstudioStaticCopy()',context);
+ assert.equal(shell.querySelector('h3').textContent,'1 · My baking pans');
+ assert.equal(document.getElementById('save').textContent,'Save pan');
+ assert.equal(document.getElementById('width').value,'user input');
 });
 
 test('Backstudio external runtime localizes calculations, shopping and scheduling without changing models',async()=>{
@@ -652,6 +660,9 @@ test('Backstudio Pro static controls and accessibility reverse without changing 
  assert.equal(document.querySelector('.bsp-match strong').textContent,'Welche Form passt?','dynamic user content stays untouched');
  assert.match(document.getElementById('bsp-3d').getAttribute('aria-label'),/Interactive 3D pan/);
  assert.equal(document.getElementById('bsp-photo-preview').alt,'Selected recipe photo');
+ const shell=document.createElement('div');shell.id='bsui-app';
+ const host=document.getElementById('toolya-backstudio');host.before(shell);shell.append(host);
+ shell.append(host.querySelector('.bsp-panel'));
  ctx.window.__toolyaUILocale='de';
  runInContext('localizeProControls()',ctx);
  assert.equal(document.querySelector('.bsp-panel h4').textContent,'Welche Form passt?');
@@ -662,6 +673,11 @@ test('Backstudio Pro static controls and accessibility reverse without changing 
  assert.equal(document.querySelector('option').textContent,'Rezeptmenge und Teighöhe');
  assert.equal(document.getElementById('bsp-recipe-text').value,'1000.5 g flour');
  assert.equal(document.getElementById('bsp-photo-preview').alt,'Dein ausgewähltes Rezeptfoto');
+ ctx.window.__toolyaUILocale='en';
+ runInContext('localizeProControls()',ctx);
+ assert.equal(shell.querySelector('.bsp-panel h4').textContent,'Which pan fits?');
+ assert.equal(document.getElementById('find').textContent,'Find matching pans');
+ assert.equal(document.getElementById('bsp-recipe-text').value,'1000.5 g flour');
 });
 
 test('Backstudio Pro English recipe import preserves decimal quantities in the editable recipe',async()=>{
