@@ -1,4 +1,5 @@
 import {createCloudRepository} from '../../shared/toolya/cloud-repository.mjs';
+import {summarizeEvolution,groupSocialRows} from './operator-social-analytics.mjs';
 // No credentials, persistent browser storage or automatic paid provider calls.
 export const sections=[
  ['overview','Übersicht','Overview','Cockpit'],['social','Social Media','Social media','Marketing'],['connections','Verbindungen','Connections','Technik'],
@@ -86,6 +87,7 @@ export function mountControlCenter(doc,root,owner,lang,win){
  const en=lang==='en',t=(de,english)=>en?english:de;
  let disposed=false,active='overview',stats=null,statsError='',statsBusy=false,days=30,records=[],social={},activity=[],finder={offset:0,rows:[],status:'new',query:'',size:25,page:0,error:'',busy:false,loaded:false,quota:null,configured:false};
  let cloudRepo=null,cloudRevision=null,cloudLoaded=false,cloudBusy=false,cloudStatus='',dirty=false;
+ const socialView={channel:'Facebook',range:30,metric:'',query:'',group:'all',page:0};
  const abort=new AbortController();
  root.dispose=()=>{disposed=true;abort.abort();cloudRepo=null;cloudLoaded=false;stats=null;records=[];social={};activity=[];finder.rows=[];};
  const alive=()=>!disposed&&root.isConnected!==false;
@@ -248,19 +250,92 @@ export function mountControlCenter(doc,root,owner,lang,win){
  }
  function socialCard(){
   const c=card(t('Social-Media-Statistiken','Social media analytics'));
-  note(c,t('Kostenfreie Datei-Importe aus vorhandenen Plattform-Exporten (CSV oder JSON-Zeilen). Alle gelieferten Spalten bleiben sichtbar. Kein automatischer API-Zugriff; keine erfundenen Kennzahlen.','Free imports from existing platform exports (CSV or JSON rows). All supplied columns stay visible. No automatic API access or invented metrics.'));
+  note(c,t('Quelle: private Metricool-Snapshots oder eigene Dateiimporte. Keine kostenpflichtige direkte API. Zeiträume beziehen sich auf den Datenstand, nicht automatisch auf heute.','Source: private Metricool snapshots or your file imports. No paid direct API. Periods are relative to the snapshot, not automatically today.'));
   const channels=['Facebook','Instagram','TikTok','YouTube','Pinterest','Threads','Bluesky','Other'];
   const select=el('select','operator-input');select.setAttribute('aria-label',t('Kanal','Channel'));
-  for(const n of channels){const o=el('option','',n+' · '+(social[n]?.length??0));o.value=n;select.append(o);}select.options[0].selected=true;c.append(select);
-  const result=el('div','operator-results');let page=0;
-  function draw(){
-   result.replaceChildren();const rows=social[select.value]||[];note(result,rows.length?t('Importierte Zeilen: ','Imported rows: ')+rows.length:t('Noch keine Daten importiert.','No imported data yet.'));
-   for(const row of rows.slice(page*25,(page+1)*25)){const d=el('details','operator-details');const keys=Object.keys(row);d.append(el('summary','',keys.slice(0,2).map(k=>row[k]).join(' · ')||'—'));for(const [k,v] of Object.entries(row))d.append(el('p','',k+': '+(v===''?'—':v)));result.append(d);}
-   const prev=button('←',()=>{page--;draw();}),next=button('→',()=>{page++;draw();});prev.disabled=page===0;next.disabled=(page+1)*25>=rows.length;result.append(prev,next);
-   if(rows.length)result.append(button('CSV',()=>save('social-'+select.value+'.csv',csvExport(rows),'text/csv')));
+  for(const n of channels){const o=el('option','',n+' · '+(social[n]?.length??0));o.value=n;o.selected=n===socialView.channel;select.append(o);}c.append(select);
+  const range=el('select','operator-input');range.setAttribute('aria-label',t('Auswertungszeitraum','Analysis period'));
+  for(const n of [7,14,30,0]){const o=el('option','',n?n+t(' Tage',' days'):t('Gesamter Snapshot','Full snapshot'));o.value=String(n);o.selected=n===socialView.range;range.append(o);}c.append(range);
+  const dashboard=el('div','operator-social-summary'),raw=el('div','operator-results');c.append(dashboard);
+  function drawSummary(){
+   dashboard.replaceChildren();
+   const rows=social[socialView.channel]||[];
+   const summary=summarizeEvolution(rows,socialView.channel,socialView.range);
+   if(!summary.period){note(dashboard,t('Keine auswertbaren datierten Metricool-Zeitreihen. Alle gelieferten Felder stehen unten zur Verfügung.','No usable dated Metricool time series. All supplied fields remain available below.'));return;}
+   note(dashboard,t('Auswertung: ','Analysis: ')+summary.period.start+' – '+summary.period.end+' · '+summary.period.days+t(' Tage. Fehlende Tage werden nicht ergänzt.',' days. Missing dates are not imputed.'));
+   const methods={SUM:t('Summe beobachteter Tage','Sum of observed days'),LAST:t('Letzter verfügbarer Stand','Latest available value'),AVG:t('Mittel der Tageswerte','Mean of daily values'),SINGLE:t('Vom Anbieter gemeldeter Einzelwert','Single provider-reported value')};
+   const known=summary.metrics.filter(m=>m.value!==null);
+   const priority=/view|impression|follower|subscriber|like|reaction|comment|repl|share|repost|interactions|save|reach/i;
+   const ordered=[...known.filter(m=>priority.test(m.label)),...known.filter(m=>!priority.test(m.label))];
+   const shown=new Set(ordered.slice(0,8).map(m=>m.key));
+   const metrics=el('div','operator-grid');
+   const metricTile=(m)=>{
+    const a=el('div','operator-metric');a.append(el('span','',m.label),el('strong','',m.value===null?'—':m.value.toLocaleString(lang,{maximumFractionDigits:2})),el('small','',m.value===null?t('Nicht verfügbar oder widersprüchliche Daten','Unavailable or conflicting data'):methods[m.aggregation]));
+    if(m.observations)a.append(el('small','',m.observations+' / '+summary.period.days+t(' beobachtete Tage',' observed days')+(m.lastDate?' · '+m.lastDate:'')));
+    return a;
+   };
+   for(const m of ordered.slice(0,8))metrics.append(metricTile(m));dashboard.append(metrics);
+   if(!known.length)note(dashboard,t('Keine numerischen Kennzahlen im gewählten Zeitraum.','No numeric metrics in the selected period.'));
+   const more=el('details','operator-details');more.append(el('summary','',t('Alle Kennzahlen einschließlich fehlender Werte','All metrics including missing values')+' · '+summary.metrics.length));
+   const grid=el('div','operator-grid');for(const m of summary.metrics.filter(m=>!shown.has(m.key)))grid.append(metricTile(m));more.append(grid);dashboard.append(more);
+   note(dashboard,t('Summierte Tagesreichweite ist keine Anzahl eindeutiger Personen im Zeitraum. Mittelwerte sind keine gewichtete Gesamtquote.','Summed daily reach is not a unique audience for the period. Means are not weighted overall rates.'));
+   const series=summary.metrics.filter(m=>m.points.length);
+   if(!series.length)return;
+   const metric=el('select','operator-input');metric.setAttribute('aria-label',t('Zeitreihe','Time series'));
+   if(!series.some(m=>m.key===socialView.metric))socialView.metric=series[0].key;
+   for(const m of series){const o=el('option','',m.label);o.value=m.key;o.selected=m.key===socialView.metric;metric.append(o);}
+   dashboard.append(el('h5','',t('Entwicklung pro Tag','Daily evolution')),metric);
+   const chart=el('div','operator-trend');dashboard.append(chart);
+   function drawChart(){
+    chart.replaceChildren();const m=series.find(m=>m.key===socialView.metric)||series[0];
+    const vals=m.points.map(p=>p.value),lo=Math.min(...vals),hi=Math.max(...vals),span=hi-lo||1;
+    const start=Date.parse(summary.period.start),daySpan=Math.max(1,summary.period.days-1);
+    const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 320 112');svg.setAttribute('role','img');svg.setAttribute('aria-label',m.label+' · '+summary.period.start+' – '+summary.period.end);
+    const make=(tag,attrs)=>{const n=doc.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
+    for(const y of [10,40,70,100])svg.append(make('line',{x1:8,y1:y,x2:312,y2:y,stroke:'currentColor',opacity:.12}));
+    const xy=p=>[8+304*(Date.parse(p.date)-start)/86400000/daySpan,hi===lo?55:100-(p.value-lo)/span*90];
+    // Points only: do not imply continuity through missing dates.
+    for(let i=0;i<m.points.length;i++){const p=m.points[i],a=xy(p),prev=m.points[i-1];if(prev&&Date.parse(p.date)-Date.parse(prev.date)===86400000){const b=xy(prev);svg.append(make('line',{x1:b[0],y1:b[1],x2:a[0],y2:a[1],stroke:'currentColor','stroke-width':2}));}svg.append(make('circle',{cx:a[0],cy:a[1],r:3,fill:'currentColor'}));}
+    chart.append(svg);note(chart,m.label+' · '+t('Minimum','Minimum')+': '+lo.toLocaleString(lang)+' · '+t('Maximum','Maximum')+': '+hi.toLocaleString(lang));
+    const details=el('details','operator-details');details.append(el('summary','',t('Tageswerte anzeigen','Show daily values')));for(const p of m.points)details.append(el('p','',p.date+' · '+p.value.toLocaleString(lang)));chart.append(details);
+   }
+   metric.addEventListener('change',()=>{socialView.metric=metric.value;drawChart();});drawChart();
   }
-  filePicker(c,(raw,name)=>{const channel=select.value||channels[0];const data=name.toLowerCase().endsWith('.csv')?parseCsv(raw):JSON.parse(raw);if(data?.format==='toolya-social-v1'&&data.channels&&typeof data.channels==='object'){const incoming={};for(const key of channels){if(Object.hasOwn(data.channels,key))incoming[key]=normalizeImport(data.channels[key]);}if(!Object.keys(incoming).length)throw Error('No channels');social={...social,...incoming};markDirty();log(t('Social-Media-Bericht importiert','Social report imported'));render();return;}social[channel]=normalizeImport(data);markDirty();page=0;log(t('Statistiken importiert: ','Statistics imported: ')+channel);render();});
-  c.append(button(t('Alle importierten Kanäle exportieren','Export all imported channels'),()=>save('toolya-social.json',JSON.stringify({format:'toolya-social-v1',channels:social},null,2))));c.append(result);select.addEventListener('change',()=>{page=0;draw();});draw();
+  const heading=el('h5','',t('Alle Rohdaten','All raw data'));
+  const search=el('input','operator-input');search.type='search';search.placeholder=t('Kennzahlen, Inhalte und Werte suchen','Search metrics, content and values');search.setAttribute('aria-label',search.placeholder);search.value=socialView.query;
+  const group=el('select','operator-input');group.setAttribute('aria-label',t('Statistikgruppe','Metric group'));
+  function updateGroups(){
+   group.replaceChildren();const all=el('option','',t('Alle Gruppen','All groups'));all.value='all';group.append(all);
+   for(const g of groupSocialRows(social[socialView.channel]||[])){const o=el('option','',g.name+' · '+g.rows.length);o.value=g.name;group.append(o);}
+   if(!Array.from(group.options).some(o=>o.value===socialView.group))socialView.group='all';
+   for(const o of group.options)o.selected=o.value===socialView.group;
+  }
+  function drawRaw(){
+   raw.replaceChildren();const groups=groupSocialRows(social[socialView.channel]||[],socialView.query,socialView.group);
+   const rows=groups.flatMap(g=>g.rows.map(r=>({name:g.name,row:r})));
+   const max=Math.max(0,Math.ceil(rows.length/25)-1);socialView.page=Math.min(max,Math.max(0,socialView.page));
+   note(raw,t('Passende Zeilen: ','Matching rows: ')+rows.length+' · '+(socialView.page+1)+' / '+(max+1)+t(' Seiten',' pages'));
+   const visible=new Map();
+   for(const {name,row} of rows.slice(socialView.page*25,(socialView.page+1)*25)){if(!visible.has(name))visible.set(name,[]);visible.get(name).push(row);}
+   for(const [name,items] of visible){const outer=el('details','operator-details');outer.open=socialView.group!=='all';outer.append(el('summary','',name+' · '+items.length));
+    for(const row of items){const d=el('details','operator-details');const subtitle=[row['Provider dimension'],row.Zeitraum,row.Status].filter(Boolean).join(' · ');
+     d.append(el('summary','',subtitle||Object.values(row).slice(0,2).join(' · ')||'—'));
+     for(const [k,v] of Object.entries(row))d.append(el('p','',k+': '+(v===''?'—':v)));outer.append(d);}raw.append(outer);}
+   const prev=button(t('Vorherige Seite','Previous page'),()=>{socialView.page--;drawRaw();}),next=button(t('Nächste Seite','Next page'),()=>{socialView.page++;drawRaw();});
+   prev.disabled=socialView.page===0;next.disabled=socialView.page>=max;raw.append(prev,next);
+   if(rows.length)raw.append(button('CSV',()=>save('social-'+socialView.channel+'.csv',csvExport(rows.map(r=>r.row)),'text/csv')));
+  }
+  select.addEventListener('change',()=>{socialView.channel=select.value;socialView.metric='';socialView.group='all';socialView.page=0;updateGroups();drawSummary();drawRaw();});
+  range.addEventListener('change',()=>{socialView.range=Number(range.value);drawSummary();});
+  search.addEventListener('input',()=>{socialView.query=search.value;socialView.page=0;drawRaw();});
+  group.addEventListener('change',()=>{socialView.group=group.value;socialView.page=0;drawRaw();});
+  c.append(heading,search,group,raw);
+  filePicker(c,(text,name)=>{const channel=socialView.channel;const data=name.toLowerCase().endsWith('.csv')?parseCsv(text):JSON.parse(text);
+   if(data?.format==='toolya-social-v1'&&data.channels&&typeof data.channels==='object'){const incoming={};for(const key of channels){if(Object.hasOwn(data.channels,key))incoming[key]=normalizeImport(data.channels[key]);}if(!Object.keys(incoming).length)throw Error('No channels');social={...social,...incoming};log(t('Social-Media-Bericht importiert','Social report imported'));}
+   else{social[channel]=normalizeImport(data);log(t('Statistiken importiert: ','Statistics imported: ')+channel);}
+   socialView.page=0;markDirty();render();});
+  c.append(button(t('Alle importierten Kanäle exportieren','Export all imported channels'),()=>save('toolya-social.json',JSON.stringify({format:'toolya-social-v1',channels:social},null,2))));
+  updateGroups();drawSummary();drawRaw();
  }
  function workspace(){
   const c=card(t('Arbeitsbereich','Workspace'));
@@ -295,4 +370,6 @@ export function mountControlCenter(doc,root,owner,lang,win){
   workspace();
  }
  renderNav();render();
+ // The existing private snapshot is read once after verified admin login. No external API calls or writes.
+ if(win?.toolyaAccountClient)void cloudLoad();
 }
