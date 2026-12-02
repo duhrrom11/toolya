@@ -43,7 +43,7 @@ export function canonicalWishlistUrl(raw){
   if(u.protocol!=='https:'||u.port||u.username||u.password||! /^(?:www\.)?amazon\.(?:de|com|co\.uk|fr|it|es|ca|com\.au|co\.jp|nl|se|pl|com\.be|ie)$/.test(u.hostname))return '';
   const m=/^\/(?:hz\/wishlist\/ls|registry\/wishlist|wishlist)\/([a-z0-9]{6,40})(?:\/)?$/i.exec(u.pathname);
   if(!m)return '';
-  return 'https://'+u.hostname.replace(/^www\./,'www.') .replace(/^(?!www\.)/,'www.')+'/hz/wishlist/ls/'+m[1];
+  return 'https://'+'www.'+u.hostname.replace(/^www\./,'')+'/hz/wishlist/ls/'+m[1];
  }catch{return '';}
 }
 export function addListFavourite(registers,row,id){
