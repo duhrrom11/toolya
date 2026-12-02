@@ -35,3 +35,32 @@ test('collection cover image labels translate only fixed fragments, never the sa
  assert.match(helper,/toolya:wishes-locale-change/);
  assert.equal(wishesText('🔖 Bookmark','de'),'🔖 Merken');
 });
+
+test('social pages localize visible labels and screen reader attributes reversibly',()=>{
+ const page=name=>readFileSync(new URL('../../tools/wishes/'+name+'.html',import.meta.url),'utf8');
+ const cases=[
+  ['bookmarks','.hero > span','textContent','🌈 SOCIAL SHOPPING · KOSTENLOS ENTDECKEN','🌈 SOCIAL SHOPPING · EXPLORE FOR FREE'],
+  ['discover','.hero > span','textContent','🌈 SOCIAL SHOPPING · KOSTENLOS ENTDECKEN','🌈 SOCIAL SHOPPING · EXPLORE FOR FREE'],
+  ['bookmarks','#search','placeholder','Thema, Sammlung oder Profil','Topic, collection or profile'],
+  ['discover','#search','placeholder','Thema, Sammlung oder Profil','Topic, collection or profile'],
+  ['bookmarks','#topics','aria-label','Themenfilter','Topic filter'],
+  ['discover','#topics','aria-label','Themenfilter','Topic filter'],
+  ['collection','#reactions','aria-label','Sammlung liken und merken','Like and bookmark collection'],
+  ['profile','#profileStats','aria-label','Öffentliche Profilstatistiken','Public profile statistics'],
+  ['profile','nav.actions','aria-label','Profilaktionen','Profile actions'],
+  ['profile','#profileStats > div:nth-child(1) span','textContent','Follower','Followers'],
+  ['profile','#profileStats > div:nth-child(2) span','textContent','Folgt','Following'],
+  ['profile','#profileStats > div:nth-child(3) span','textContent','Wunschwelten','Collections']
+ ];
+ for(const [name,selector,field,de,en] of cases){
+  const {document}=parseHTML(page(name));
+  const el=document.querySelector(selector);
+  assert.ok(el,name+' '+selector);
+  const read=()=>field==='textContent'?el.textContent:el.getAttribute(field);
+  assert.equal(read(),de);
+  applyWishLocale(document,'en');assert.equal(read(),en,name+' '+selector);
+  applyWishLocale(document,'de');assert.equal(read(),de);
+ }
+ assert.equal(wishesText('Sammlung wird geladen …','en'),'Loading collection…');
+ assert.equal(wishesText('Loading collection…','de'),'Sammlung wird geladen …');
+});
