@@ -1,5 +1,7 @@
 /* Source-exact Toolya Wishes interface labels. No translation of user data. */
 export const WISHES_COPY=Object.freeze({
+"Hilfe und Anleitung": "Help and guide",
+"z. B. Erika Musterfrau oder Tierheim Musterstadt": "e.g. Jane Smith or Riverside Animal Shelter",
 "Keine Cloud-Ansicht ausgewählt.": "No cloud view selected.",
 "Cloud-Speicherbestätigung fehlt. Bitte Cloud-Stand prüfen.": "Cloud save confirmation is missing. Check the cloud data.",
 "Eingaben wurden geändert. Bitte Cloud-Aktualisierung erneut starten.": "Inputs changed. Start the cloud update again.",
