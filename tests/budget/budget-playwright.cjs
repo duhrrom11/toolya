@@ -177,7 +177,7 @@ const server=http.createServer((req,res)=>{
  await bankField('Import source (optional for default account)','input').fill('Test account');
  await bankField('Choose file (CSV)','input').setInputFiles({name:'bank.csv',mimeType:'text/csv',buffer:Buffer.from('Date;Title;Amount\n28.11.2026;Market;-12,34')});
  await bankField('Date','select').waitFor({state:'attached'});
- await bank.locator('details').filter({has:bank.getByText('Advanced settings (optional)',{exact:true})}).last().evaluate(n=>n.open=true);
+ await bank.getByText('Advanced settings (optional)',{exact:true}).locator('..').evaluate(n=>n.open=true);
  await bankField('Date','select').selectOption('0');
  await bankField('Description','select').selectOption('1');
  await bankField('Amount','select').selectOption('2');
@@ -222,7 +222,7 @@ const server=http.createServer((req,res)=>{
   await bf('Import source (optional for default account)','input').fill('Fixture account');
   await bf('Choose file (CSV)','input').setInputFiles({name:'fixture.csv',mimeType:'text/csv',buffer:Buffer.from('Date;Title;Amount\n28.11.2026;Market;-12,34\n29.11.2026;Bus;-3,00')});
   await bf('Date','select').waitFor({state:'attached'});
-  await br.locator('details').filter({has:br.getByText('Advanced settings (optional)',{exact:true})}).last().evaluate(n=>n.open=true);
+  await br.getByText('Advanced settings (optional)',{exact:true}).locator('..').evaluate(n=>n.open=true);
   await bf('Date','select').selectOption('0');
   await bf('Description','select').selectOption('1');
   await bf('Amount','select').selectOption('2');
