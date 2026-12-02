@@ -19,12 +19,15 @@ export function validateProviderFeed(v){
  if(new Set(functions.map(f=>f.name)).size!==functions.length)throw Error('Duplicate function');
  const seoStatus=validStatus(v.openseo?.status,['ok','unavailable']),savedCount=v.openseo.savedCount===null?null:integer(v.openseo.savedCount,1000000);
  if(seoStatus==='unavailable'&&savedCount!==null)throw Error('Unexpected keyword count');
+ const keywords=list(v.openseo.keywords??[],100).map(k=>text(k,200));
+ const audits=list(v.openseo.audits??[],10).map(a=>{const status=text(a?.status,50),pagesCrawled=a.pagesCrawled===null?null:integer(a.pagesCrawled,10000000),completedDate=a.completedDate===null?null:isoDay(a.completedDate);if(a.completedDate!==null&&!completedDate)throw Error('Invalid audit date');return {status,pagesCrawled,completedDate};});
+ if((seoStatus!=='ok'&&(keywords.length||audits.length))||(savedCount!==null&&keywords.length>savedCount))throw Error('Unexpected SEO inventory');
  const driveStatus=validStatus(v.drive?.status,['ok','unavailable']),items=list(v.drive.items,30).map(f=>({name:text(f?.name,160),type:validStatus(f.type,['file','folder'])}));
  if(driveStatus!=='ok'&&items.length)throw Error('Unexpected inventory');
  const amplitude=validStatus(v.amplitude?.status,['no_matching_content','unavailable']);
  const ahrefs=validStatus(v.ahrefs?.status,['ok','unavailable']),rating=v.ahrefs.rating;
  if(ahrefs==='ok'?(typeof rating!=='number'||!Number.isFinite(rating)||rating<0||rating>100):rating!==null)throw Error('Invalid domain rating');
- return {format:v.format,generatedDate:v.generatedDate,bestTimes:{timezone:b.timezone,from:b.from,to:b.to,networks:times},supabase:{functions},openseo:{status:seoStatus,savedCount},drive:{status:driveStatus,items},amplitude:{status:amplitude},ahrefs:{status:ahrefs,rating}};
+ return {format:v.format,generatedDate:v.generatedDate,bestTimes:{timezone:b.timezone,from:b.from,to:b.to,networks:times},supabase:{functions},openseo:{status:seoStatus,savedCount,keywords,audits},drive:{status:driveStatus,items},amplitude:{status:amplitude},ahrefs:{status:ahrefs,rating}};
 }
 export function renderProviderFeed(ctx){
  const {active,provider,providerStatus,en,card,el,note,button,link,onReload,busy}=ctx;
@@ -52,7 +55,7 @@ export function renderProviderFeed(ctx){
   note(d,t('Healthchecks: unabhängiger Providerstatus nicht bestätigt.','Healthchecks: independent provider status not confirmed.'));
  }
  if(['connections','seo','competition','impact'].includes(active)){
-  const d=block('OpenSEO');note(d,t('Gespeicherte Keywords (kein neuer kostenpflichtiger Scan): ','Saved keywords (no new paid scan): ')+(provider.openseo.savedCount??'—'));d.append(link('OpenSEO','https://app.openseo.so/'));
+  const d=block('OpenSEO');note(d,t('Gespeicherte Keywords (kein neuer kostenpflichtiger Scan): ','Saved keywords (no new paid scan): ')+(provider.openseo.savedCount??'—'));const kw=el('details','operator-details');kw.append(el('summary','',t('Gespeicherte Suchbegriffe','Saved search terms')+' · '+provider.openseo.keywords.length));for(const k of provider.openseo.keywords)note(kw,k);d.append(kw);const au=el('details','operator-details');au.append(el('summary','',t('Vorhandene Audits','Existing audits')+' · '+provider.openseo.audits.length));for(const a of provider.openseo.audits)note(au,(a.completedDate||'—')+' · '+a.status+' · '+(a.pagesCrawled??'—')+t(' gecrawlte Seiten',' crawled pages'));d.append(au,link('OpenSEO','https://app.openseo.so/'));
   const a=block('Ahrefs');note(a,provider.ahrefs.rating===null?'—':provider.ahrefs.rating.toLocaleString(en?'en':'de')+' / 100');a.append(el('span','','Domain Rating by '),link('Ahrefs','https://ahrefs.com/'));note(a,t('Kein Backlink- oder Keyword-Export enthalten.','No backlink or keyword export included.'));
  }
  if(['connections','creative','knowledge'].includes(active)){
@@ -61,6 +64,6 @@ export function renderProviderFeed(ctx){
   for(const item of provider.drive.items)note(d,item.type+' · '+item.name);
   d.append(link(t('Drive öffnen','Open Drive'),'https://drive.google.com/'));
  }
- if(['connections','tools','impact'].includes(active)){const d=block('Amplitude');note(d,provider.amplitude.status==='no_matching_content'?t('Kein Toolya-Dashboard oder Chart in der Suche gefunden. Keine Ereignisstatistik bestätigt.','No Toolya dashboard or chart found in search. No event statistics confirmed.'):t('Nicht verfügbar.','Unavailable.'));}
+ if(['connections','tools','impact'].includes(active)){const d=block('Amplitude');note(d,provider.amplitude.status==='no_matching_content'?t('Kein Toolya-Projekt und kein passender Chart gefunden. Keine Ereignisstatistik bestätigt.','No Toolya project or matching chart found. No event statistics confirmed.'):t('Nicht verfügbar.','Unavailable.'));}
  if(['connections','newsletter'].includes(active)){const d=block('Brevo');note(d,t('Kein bestätigter Statistikzugang; kein Versand und kein Schlüssel im Browser.','No confirmed analytics access; no sending and no browser key.'));}
 }
