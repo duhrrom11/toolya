@@ -5,6 +5,7 @@ on:
       - 'tools/budget/**'
       - 'shared/toolya/cloud-controller.mjs'
       - 'tests/budget-*.test.mjs'
+      - 'tests/budget-accounts-browser.cjs'
       - '.github/workflows/budget-accounts-check.yml'
   push:
     branches: [feat/budget-simple-import]
@@ -21,3 +22,7 @@ jobs:
       - run: |
           for f in tools/budget/*.mjs shared/toolya/cloud-controller.mjs; do node --check "$f" || exit 1; done
           node --test tests/budget-accounts.test.mjs tests/budget-format.test.mjs
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/budget-accounts-browser.cjs
