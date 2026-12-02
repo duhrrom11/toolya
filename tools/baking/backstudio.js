@@ -132,7 +132,7 @@ function renderGarage(){
 function renderPantry(){
  const root=el('bs-pantry');root.replaceChildren();
  for(const i of parsed().filter(x=>x.qty>0)){
-  const key=pantryKey(i),label=make('label',root,i.name+' ('+fmt(i.qty*factor())+' '+i.unit+ui(' für deine Form benötigt)',' needed for your pan')+')');
+  const key=pantryKey(i),label=make('label',root,i.name+' ('+fmt(i.qty*factor())+' '+i.unit+ui(' für deine Form benötigt',' needed for your pan')+')');
   const input=make('input',label);input.type='number';input.min='0';input.step='any';input.placeholder=ui('Mein Vorrat (','In my pantry (')+i.unit+')';input.dataset.original=i.qty;
   input.dataset.pantryKey=key;input.value=data.pantry[key]??'';
   input.addEventListener('input',()=>{
@@ -224,7 +224,7 @@ function init(){
   const pair=statusTranslations.get(status?.textContent);
   if(pair&&status)status.textContent=langEn()?pair[1]:pair[0];
   renderBackstudioStaticCopy();
-  renderGarage();renderShopping();logs();update();renderSchedule();renderMissing();
+  renderGarage();renderPantry();renderShopping();logs();update();renderSchedule();renderMissing();
  });
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
