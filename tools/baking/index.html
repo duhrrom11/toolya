@@ -98,7 +98,7 @@
   <a class="b3-brand" href="../../index.html" aria-label="Toolya Startseite"><span class="b3-brand-mark" aria-hidden="true">✳</span> Toolya</a>
   <span class="b3-tool-icon" aria-hidden="true">🍰</span>
   <div class="b3-tool-title"><h1>Backform-Umrechner & Rezeptrechner</h1><p>Backformen umrechnen, Zutatenmengen anpassen und Backzeiten abschätzen</p></div>
-  <button type="button" class="b3-settings-trigger" onclick="openSettings()" aria-label="Einstellungen öffnen" title="Einstellungen" data-tool-en-aria-label="Open settings">⚙</button>
+  <button type="button" class="b3-settings-trigger" onclick="openSettings()" aria-label="Einstellungen öffnen" title="Einstellungen" data-tool-en-title="Settings" data-tool-en-aria-label="Open settings">⚙</button>
 </div></header>
 
     <!-- B3 Navigation: original tab buttons still call openTab() -->
@@ -240,7 +240,7 @@
                 <!-- Schritt 3: Backbedingungen -->
                 <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                     <h2 class="text-base font-semibold text-slate-900 flex items-center gap-2">
-                        <i data-lucide="sliders" class="w-5 h-5 text-orange-500"></i> 3. Backzeit & Ofen
+                        <i data-lucide="sliders" class="w-5 h-5 text-orange-500"></i> <span data-tool-en="3. Baking time and oven">3. Backzeit & Ofen</span>
                     </h2>
                     
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -273,14 +273,14 @@
                         <div class="flex flex-col justify-end">
                             <label class="flex items-center space-x-3 cursor-pointer py-2">
                                 <input type="checkbox" id="keep-recipe-amount" onchange="calculateAll()" class="w-4 h-4 text-orange-600 rounded border-slate-300">
-                                <span class="text-xs font-medium text-slate-700">Teigmenge nicht ändern</span>
+                                <span class="text-xs font-medium text-slate-700" data-tool-en="Keep batter quantity unchanged">Teigmenge nicht ändern</span>
                             </label>
                         </div>
                     </div>
 
                     <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
                         <div class="flex items-center space-x-3">
-                            <input type="checkbox" id="use-oven-factor" checked class="w-4 h-4 text-orange-600 rounded border-slate-300" onchange="toggleOvenFactor()" aria-label="Mein Ofenfaktor">
+                            <input type="checkbox" id="use-oven-factor" checked class="w-4 h-4 text-orange-600 rounded border-slate-300" onchange="toggleOvenFactor()" aria-label="Mein Ofenfaktor" data-tool-en-aria-label="My oven factor">
                             <span class="text-xs font-medium text-slate-700" data-tool-en="Use my oven factor">Meinen Ofenfaktor nutzen</span>
                         </div>
                         <div class="text-xs font-semibold text-orange-600 bg-orange-50 px-2.5 py-1 rounded-lg">
@@ -293,7 +293,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
                         <h3 class="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                            <i data-lucide="pie-chart" class="w-4 h-4 text-orange-500"></i> Torte teilen
+                            <i data-lucide="pie-chart" class="w-4 h-4 text-orange-500"></i> <span data-tool-en="Divide cake">Torte teilen</span>
                         </h3>
                         <div>
                             <label for="slice-count" class="block text-xs font-medium text-slate-600 mb-1" data-tool-en="Desired servings">Gewünschte Stücke</label>
@@ -333,7 +333,7 @@
 <div class="b3-subview-back"><button type="button" onclick="openTab('rechner')">← Zurück zum Backform-Rechner</button></div>
                 <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                     <h2 class="text-base font-semibold text-slate-900 flex items-center gap-2">
-                        <i data-lucide="search" class="w-5 h-5 text-orange-500"></i> Formen-Finder („Welche Form passt zu meinem Teig?“)
+                        <i data-lucide="search" class="w-5 h-5 text-orange-500"></i> <span data-tool-en="Pan finder (which pan fits my batter?)">Formen-Finder („Welche Form passt zu meinem Teig?“)</span>
                     </h2>
                     <p class="text-xs text-slate-500">Du hast ein Rezept für eine bestimmte Springformgröße im Kopf, möchtest aber wissen, welche Alternativen (Kastenform, Muffins etc.) exakt dasselbe Teigvolumen ergeben?</p>
                     
@@ -362,7 +362,7 @@
             <div id="tab-substanz" class="hidden space-y-6">
                 <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                     <h2 class="text-base font-semibold text-slate-900 flex items-center gap-2">
-                        <i data-lucide="refresh-cw" class="w-5 h-5 text-orange-500"></i> Zutaten ersetzen
+                        <i data-lucide="refresh-cw" class="w-5 h-5 text-orange-500"></i> <span data-tool-en="Ingredient substitutions">Zutaten ersetzen</span>
                     </h2>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
@@ -414,7 +414,7 @@
             <div id="tab-tools" class="hidden space-y-6">
                 <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                     <h2 class="text-base font-semibold text-slate-900 flex items-center gap-2">
-                        <i data-lucide="euro" class="w-5 h-5 text-orange-500"></i> Zutatenkosten berechnen
+                        <i data-lucide="euro" class="w-5 h-5 text-orange-500"></i> <span data-tool-en="Calculate ingredient costs">Zutatenkosten berechnen</span>
                     </h2>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         <div>
@@ -439,7 +439,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
                         <h3 class="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                            <i data-lucide="list-checks" class="w-4 h-4 text-orange-500"></i> Back-Checkliste („Mise en place“)
+                            <i data-lucide="list-checks" class="w-4 h-4 text-orange-500"></i> <span data-tool-en="Baking checklist (mise en place)">Back-Checkliste („Mise en place“)</span>
                         </h3>
                         <ul class="text-xs text-slate-600 space-y-1.5 list-disc pl-4">
                             <li>Butter 2 Std. vorher aus dem Kühlschrank nehmen.</li>
@@ -451,7 +451,7 @@
 
                     <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
                         <h3 class="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                            <i data-lucide="thermometer" class="w-4 h-4 text-orange-500"></i> Raumtemperatur & Teig
+                            <i data-lucide="thermometer" class="w-4 h-4 text-orange-500"></i> <span data-tool-en="Room temperature and batter">Raumtemperatur & Teig</span>
                         </h3>
                         <div>
                             <label for="room-temp" class="block text-xs font-medium text-slate-600 mb-1">Aktuelle Raumtemperatur (°C)</label>
@@ -485,7 +485,7 @@
             <div id="tab-rezepte" class="hidden space-y-6">
                 <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                     <h2 class="text-base font-semibold text-slate-900 flex items-center gap-2">
-                        <i data-lucide="bookmark" class="w-5 h-5 text-orange-500"></i> Meine gespeicherten Rezepte
+                        <i data-lucide="bookmark" class="w-5 h-5 text-orange-500"></i> <span data-tool-en="My saved recipes">Meine gespeicherten Rezepte</span>
                     </h2>
                     <div id="saved-recipes-list" class="space-y-4">
                         <p class="text-xs text-slate-500">Noch keine Rezepte gespeichert.</p>
@@ -501,7 +501,7 @@
             <!-- Dein Ergebnis -->
             <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5 sticky top-24">
                 <h2 class="text-base font-semibold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
-                    <i data-lucide="check-circle-2" class="w-5 h-5 text-orange-500"></i> Umgerechnet & Analyse
+                    <i data-lucide="check-circle-2" class="w-5 h-5 text-orange-500"></i> <span data-tool-en="Converted quantities and analysis">Umgerechnet & Analyse</span>
                 </h2>
 
                 <!-- Kennzahlen Grid -->
@@ -541,7 +541,7 @@
                     <div class="flex items-center justify-between">
                         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Zutaten & Einkaufsliste</h3>
                         <button onclick="window.print()" class="b3-action b3-outline text-xs text-orange-600 hover:text-orange-700 font-medium flex items-center gap-1">
-                            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Drucken
+                            <i data-lucide="printer" class="w-3.5 h-3.5"></i> <span data-tool-en="Print">Drucken</span>
                         </button>
                     </div>
                     <div id="print-card" class="p-4 rounded-xl bg-slate-50 border border-slate-100 text-sm font-mono space-y-1 min-h-[110px] max-h-[180px] overflow-y-auto">
@@ -560,7 +560,7 @@
 
                 <!-- Kochmodus & Multi-Timer -->
                 <button onclick="openCookMode()" class="b3-action w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-medium rounded-xl transition text-xs flex items-center justify-center gap-2 shadow-md">
-                    <i data-lucide="timer" class="w-4 h-4 text-orange-400"></i> Kochmodus & Multi-Timer starten
+                    <i data-lucide="timer" class="w-4 h-4 text-orange-400"></i> <span data-tool-en="Start cooking mode and multi-timer">Kochmodus & Multi-Timer starten</span>
                 </button>
 
                 <!-- Lagerungs-Tipp -->
@@ -580,7 +580,7 @@
         <div class="bg-white max-w-md w-full p-6 rounded-3xl shadow-2xl space-y-5">
             <div class="flex justify-between items-center border-b border-slate-100 pb-3">
                 <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                    <i data-lucide="settings" class="w-5 h-5 text-orange-500"></i> Einstellungen & Cloud-Konto
+                    <i data-lucide="settings" class="w-5 h-5 text-orange-500"></i> <span data-tool-en="Settings and cloud account">Einstellungen & Cloud-Konto</span>
                 </h3>
                 <button onclick="closeSettings()" class="b3-action b3-outline text-slate-400 hover:text-slate-600 text-lg font-bold">&times;</button>
             </div>
