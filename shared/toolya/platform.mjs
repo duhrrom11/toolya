@@ -47,7 +47,7 @@ let previousItem=null, sequence=0, currentEmotion='happy';
 // The homepage hero is the LCP image. Keep the noncritical atlas out of its
 // fetch/decode path; tool routes still load their own mascot immediately.
 const homeHero=document.body.classList.contains('b3-home')&&document.querySelector('img.ty-hero-art');
-const heroReady=homeHero?homeHero.decode().catch(()=>{}).then(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))):null;
+const heroReady=homeHero?Promise.all([homeHero.decode().catch(()=>{}),new Promise(resolve=>{if(document.readyState==='complete')resolve();else window.addEventListener('load',resolve,{once:true});})]).then(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))):null;
 function preload(file){if(!cache.has(file)){const i=new Image();if(file==='outfits.webp')i.fetchPriority='low';const record={ready:false,failed:false,promise:null,image:i};record.promise=new Promise(resolve=>{i.onload=()=>{record.ready=true;resolve(true)};i.onerror=()=>{record.failed=true;resolve(false)};const start=()=>{i.src=atlasURL(file)};if(file==='outfits.webp'&&heroReady)heroReady.then(start);else start()});cache.set(file,record)}return cache.get(file)}
 function cell(index){return {x:(index%8)*100/7,y:Math.floor(index/8)*100/3}}
 function paint(record,file,index,alternate=index,animate=false){
