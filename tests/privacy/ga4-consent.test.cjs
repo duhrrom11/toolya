@@ -108,6 +108,24 @@ test('English consent copy follows UI language and preserves opt-in, privacy lin
   });
   try{
     const page=await context.newPage();
+    // Public English routes stay English even with an old German query.
+    await page.goto(base+'en/?lang=de');
+    assert.equal(await page.locator('#toolya-consent-panel').getAttribute('lang'),'en');
+    assert.equal(await page.locator('#toolya-consent-panel a').getAttribute('href'),'/en/privacy.html');
+    // Shared admin views honor saved language before their locale switch mounts.
+    await page.evaluate(()=>localStorage.setItem('toolya-locale-v1','en'));
+    await page.goto(base+'admin-stats-dashboard/');
+    assert.equal(await page.locator('#toolya-consent-panel').getAttribute('lang'),'en');
+    // Live app language takes precedence over a stale query.
+    await page.goto(base+'admin-stats-dashboard/?lang=de');
+    assert.equal(await page.locator('#toolya-consent-panel').getAttribute('lang'),'de');
+    await page.evaluate(()=>{
+      window.__toolyaAdminLocale='en';
+      document.dispatchEvent(new Event('toolya:admin-locale-change'));
+    });
+    assert.equal(await page.locator('#toolya-consent-panel').getAttribute('lang'),'en');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('toolya.analytics.consent.v2')),null);
+    assert.equal(google.length,0);
     await page.goto(base+'?lang=en');
     await page.evaluate(()=>localStorage.setItem('synthetic-private-note','Nicht übersetzen: <Meins>'));
     const panel=page.locator('#toolya-consent-panel');
