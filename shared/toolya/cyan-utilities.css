@@ -105,3 +105,12 @@ body.b3-home.b3-dark .ty-how-panel :is(.ty-how-eyebrow,.ty-how-note a){color:#40
 /* Preserve existing purple fertilizing action: only green actions are recolored. */
 body.b3-pflanzen .b3-plant-card-actions .b3-plant-feed{background:#684192!important;color:#fff!important}
 body.b3-pflanzen .b3-plant-card-actions .b3-plant-feed:hover{background:#543478!important;color:#fff!important}
+
+/* Palette refinement: retain normal control contrast, use a distinct blue hover,
+   and avoid overriding outline and disabled actions. */
+body.b3:not(.b3-dark) :is(main.b3-dashboard,main.b3-backform-main,#settingsModal,#settings-modal,#editBoxModal,#editModal,#budgetModal,#savingsModal,.b3-tool-dialog,.b3-nav) :is(button.b3-action:not(.b3-outline,.b3-plant-feed),a.b3-action:not(.b3-outline),button[onclick="supabaseLogin()"],button[onclick="loginUser()"],button[onclick="supabaseRegister()"],button[onclick="registerUser()"]):not(.b3-outline):not(:disabled):not([aria-disabled="true"]):hover,
+body.b3:not(.b3-dark) .b3-nav a:first-child:not([aria-disabled="true"]):hover{background:#006c9e!important;color:#fff!important}
+body.b3:not(.b3-dark) .b3-action.b3-outline{background:var(--b3-surface,#fff);color:var(--b3-ink,#101b36);border-color:var(--b3-line,#cde3e8)}
+body.b3:not(.b3-dark) .b3-action.b3-outline:not(:disabled):hover{background:#e1f3fa;color:#006c9e}
+body.b3-home .ty-adventure-panel .ty-step-action-primary:hover,body.b3-home .ty-inside-cta:hover{background:#00a8e8;color:#083344!important}
+:is(body.b3,body.b3-home,body.wishlist-redesign):not(.b3-dark) :is(.bg-green-50,.bg-emerald-50,.bg-teal-50,.bg-lime-50,.bg-green-100,.bg-emerald-100,.bg-teal-100,.bg-lime-100) :is(.text-green-400,.text-emerald-400,.text-teal-400,.text-lime-400,.text-green-500,.text-emerald-500,.text-teal-500,.text-lime-500){color:#006c9e!important}
