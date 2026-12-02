@@ -3,6 +3,7 @@ import {summarizeEvolution,groupSocialRows,isoDay} from './operator-social-analy
 import {validateRegisters,renderRegisterView,searchRegisters,approvalEntries,datedEntries} from './operator-registers.mjs';
 import {renderInsights,validatePlannerFeed,renderPlanner} from './operator-insights.mjs';
 import {renderReporting,canonicalWishlistUrl,addListFavourite} from './operator-reporting.mjs';
+import {fetchPublicDevelopment,checkPublicPages,renderLiveOperations} from './operator-live-operations.mjs';
 // No credentials, persistent browser storage or automatic paid provider calls.
 export const sections=[
  ['overview','Übersicht','Overview','Cockpit'],['social','Social Media','Social media','Marketing'],['connections','Verbindungen','Connections','Technik'],
@@ -103,10 +104,11 @@ export function mountControlCenter(doc,root,owner,lang,win){
  let cloudRepo=null,cloudRevision=null,cloudLoaded=false,cloudBusy=false,cloudStatus='',dirty=false;
  const socialView={channel:'Facebook',range:30,metric:'',query:'',group:'all',page:0,source:'auto'};
  let feed=null,feedStatus='',planning=null,planningStatus='';
+ let development=null,website=null,liveBusy='',liveError='',lastLive={development:0,website:0};
  let registers={};const registerView={editing:null,query:'',page:0};
  const abort=new AbortController();
  root.canRemount=()=>!dirty&&!cloudBusy;
- root.dispose=()=>{disposed=true;abort.abort();cloudRepo=null;cloudLoaded=false;stats=null;records=[];social={};registers={};feed=null;planning=null;activity=[];finder.rows=[];};
+ root.dispose=()=>{disposed=true;abort.abort();cloudRepo=null;cloudLoaded=false;stats=null;records=[];social={};registers={};feed=null;planning=null;development=null;website=null;activity=[];finder.rows=[];};
  const alive=()=>!disposed&&root.isConnected!==false;
  const el=(tag,cls='',str='')=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(str!==''&&str!=null)n.textContent=String(str);return n;};
  const button=(label,fn)=>{const b=el('button','operator-link',label);b.type='button';b.addEventListener('click',fn);return b;};
@@ -240,6 +242,21 @@ export function mountControlCenter(doc,root,owner,lang,win){
   try{const r=await request('admin-stats');if(!Array.isArray(r.metrics)||!Array.isArray(r.sources))throw Error('Format');stats=r;log(t('Admin-Statistiken geladen','Admin statistics loaded'));}
   catch{statsError=t('Abruf fehlgeschlagen oder keine Berechtigung.','Request failed or permission missing.');}
   finally{statsBusy=false;if(alive())render();}
+ }
+ async function loadLive(kind){
+  if(liveBusy||!alive()||typeof win?.fetch!=='function'||!['development','website'].includes(kind))return;
+  if(Date.now()-lastLive[kind]<60000){liveError=t('Bitte frühestens nach einer Minute erneut abrufen.','Wait at least one minute before refreshing.');render();return;}
+  liveBusy=kind;liveError='';render();
+  try{
+   await verifyOwner();if(!alive())return;
+   lastLive[kind]=Date.now();
+   const fetcher=(url,options)=>win.fetch(url,options);
+   const result=await (kind==='development'?fetchPublicDevelopment:checkPublicPages)(fetcher,abort.signal);
+   await verifyOwner();if(!alive())return;
+   if(kind==='development')development=result;else website=result;
+   log(t('Öffentliche Live-Daten abgefragt','Public live data requested'));
+  }catch{if(alive())liveError=t('Live-Abruf nicht bestätigt.','Live request unconfirmed.');}
+  finally{liveBusy='';if(alive())render();}
  }
  function statsCard(){
   const c=card(t('Live-Statistiken','Live statistics'));
@@ -434,6 +451,8 @@ export function mountControlCenter(doc,root,owner,lang,win){
   renderPlanner({active,planning,planningStatus,en,card,el,note,button,save,csvExport,onReload:refreshPlanning,busy:cloudBusy});
   renderInsights({active,registers,stats,feed,social,source:socialView.source,channel:socialView.channel,en,card,el,note,button,onOpen:open,save,csvExport});
   renderReporting({active,registers,stats,feed,planning,en,doc,card,el,note,button,save,csvExport,onOpen:open,cloudLoaded});
+  renderLiveOperations({active,en,card,el,note,button,link,development,website,busy:liveBusy,onDevelopment:()=>loadLive('development'),onWebsite:()=>loadLive('website'),available:typeof win?.fetch==='function'&&!!win?.toolyaAccountClient});
+  if(liveError&&['development','automation','security','connections'].includes(active))note(panel,liveError);
   workspace();
  }
  renderNav();render();
