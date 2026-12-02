@@ -36,7 +36,7 @@ mountBankImport(document.querySelector('#bank'),api);
  await page.getByText('Buchungen importieren',{exact:true}).click();
  await page.locator('input[type=file]').setInputFiles({name:'test.csv',mimeType:'text/csv',buffer:Buffer.from('Datum;Buchungstext;Betrag\n2026-12-01;Test;10,50')});
  await page.getByRole('button',{name:'1 Buchungen übernehmen'}).waitFor();
- await page.getByLabel('Zielkonto',{exact:true}).selectOption({label:'Giro'});
+ await page.locator('#budget-import-account').selectOption({label:'Giro'});
  // Changing the destination invalidates the old preview.
  await page.getByRole('button',{name:/Vorschau/}).click();
  await page.getByRole('button',{name:'1 Buchungen übernehmen'}).click();
