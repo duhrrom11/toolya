@@ -399,7 +399,7 @@ export function mountControlCenter(doc,root,owner,lang,win){
   const c=card(t('Private Datensicherung','Private backup'));
   note(c,t('Exportiert manuelle Register, Aufgaben und eigene Statistikimporte. Automatische Berichte, externe Kalender, Zugangsdaten und andere Nutzerkonten sind ausgeschlossen. Die Datei enthält private Daten und sollte sicher aufbewahrt werden.','Exports manual registers, tasks and imported statistics. Automatic reports, external calendars, credentials and other accounts are excluded. Keep the private file safe.'));
   const ready=cloudLoaded&&!cloudBusy;
-  const exportButton=button(t('Vollständigen Arbeitsstand sichern','Back up entire workspace'),()=>{if(!cloudLoaded||cloudBusy)return;save('toolya-control-center-backup.json',JSON.stringify(makeBackup({records,social,registers},validateWorkspace),null,2));});
+  const exportButton=button(t('Vollständigen Arbeitsstand sichern','Back up entire workspace'),()=>{if(!cloudLoaded||cloudBusy)return;save('toolya-control-center-backup.json',JSON.stringify(makeBackup({records,social,registers},validateWorkspace)));});
   exportButton.disabled=!ready;c.append(exportButton);
   if(!ready){note(c,t('Lade zuerst deinen bestätigten Cloud-Stand.','Load your confirmed cloud state first.'));return;}
   filePicker(c,(raw,name)=>{
