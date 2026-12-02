@@ -950,6 +950,7 @@ async function toolyaCloudBoot(tool) {
             const english = window.__toolyaUILocale === 'en';
             const displayLocale = english ? 'en-GB' : 'de-DE';
             const label = (de, en) => english ? en : de;
+            const decimal = (value, digits = 2) => Number(value).toFixed(digits).replace('.', english ? '.' : ',');
             let data = getData();
             const carsContainer = document.getElementById('carsList');
             const tiresContainer = document.getElementById('tiresList');
@@ -1008,7 +1009,7 @@ async function toolyaCloudBoot(tool) {
                                 ${c.papers ? `<button onclick="zoomImage('${c.papers}')" class="text-blue-600 font-semibold underline b3-action b3-outline">${label('📄 Fahrzeugschein anzeigen','📄 View vehicle registration')}</button>` : ''}
                             </div>
                             ${kmPrognoseText}
-                            ${costPerKm ? `<div class="text-[11px] bg-white p-2 border rounded-xl flex justify-between text-gray-600"><span>${label('Gesamtkosten:','Total costs:')} <b>${carTotalCost.toFixed(2).replace('.', ',')} €</b></span><span class="text-red-700 font-semibold">${label('Kosten ÷ Kilometerstand:','Costs ÷ mileage:')} ${costPerKm.replace('.', ',')} € / km</span></div>` : ''}
+                            ${costPerKm ? `<div class="text-[11px] bg-white p-2 border rounded-xl flex justify-between text-gray-600"><span>${label('Gesamtkosten:','Total costs:')} <b>${decimal(carTotalCost)} €</b></span><span class="text-red-700 font-semibold">${label('Kosten ÷ Kilometerstand:','Costs ÷ mileage:')} ${decimal(costPerKm)} € / km</span></div>` : ''}
                         </div>
                     `;
                 }).join('');
@@ -1078,14 +1079,14 @@ async function toolyaCloudBoot(tool) {
                 let totalTankCost = monthTankEvents.reduce((s, e) => s + (e.cost || 0), 0);
                 let validCons = monthTankEvents.filter(e => e.consumption).map(e => e.consumption);
                 let avgCons = validCons.length > 0 ? (validCons.reduce((a,b)=>a+b,0) / validCons.length).toFixed(1) : "-";
-                fuelStatsContent.innerHTML = `${label('Getankt:', 'Fuelled:')} <b>${totalLitres.toFixed(1)} ${label('Liter','litres')}</b> | ${label('Kosten:','Costs:')} <b>${totalTankCost.toFixed(2).replace('.', ',')} €</b> | ${label('Ø Verbrauch:','Avg. consumption:')} <b>${avgCons.replace('.', ',')} l/100km</b>`;
+                fuelStatsContent.innerHTML = `${label('Getankt:', 'Fuelled:')} <b>${decimal(totalLitres, 1)} ${label('Liter','litres')}</b> | ${label('Kosten:','Costs:')} <b>${decimal(totalTankCost)} €</b> | ${label('Ø Verbrauch:','Avg. consumption:')} <b>${avgCons === '-' ? '-' : decimal(avgCons, 1)} l/100km</b>`;
             } else {
                 fuelStatsBox.classList.add('hidden');
             }
 
             document.getElementById('statEvents').innerText = filteredEvents.length;
             let totalCosts = filteredEvents.reduce((sum, e) => sum + Number(e.cost || 0), 0);
-            document.getElementById('statCosts').innerText = totalCosts.toFixed(2).replace('.', ',') + ' €';
+            document.getElementById('statCosts').innerText = decimal(totalCosts) + ' €';
 
             if (filteredEvents.length === 0) {
                 eventsContainer.innerHTML = `<p class="text-sm text-gray-400 text-center py-4">${label('Keine Einträge für diesen Filter erfasst.','No entries match this filter.')}</p>`;
@@ -1108,8 +1109,8 @@ async function toolyaCloudBoot(tool) {
 
                     let tankBadge = "";
                     if (e.type === 'Tanken') {
-                        if (e.litres) tankBadge += `<span class="text-[10px] bg-blue-100 text-blue-800 font-semibold px-2 py-0.5 rounded-full">⛽ ${e.litres} L</span>`;
-                        if (e.consumption) tankBadge += `<span class="text-[10px] bg-indigo-100 text-indigo-800 font-semibold px-2 py-0.5 rounded-full">⚡ ${Number(e.consumption).toFixed(1).replace('.', ',')} l/100km</span>`;
+                        if (e.litres) tankBadge += `<span class="text-[10px] bg-blue-100 text-blue-800 font-semibold px-2 py-0.5 rounded-full">⛽ ${decimal(e.litres, 1)} L</span>`;
+                        if (e.consumption) tankBadge += `<span class="text-[10px] bg-indigo-100 text-indigo-800 font-semibold px-2 py-0.5 rounded-full">⚡ ${decimal(e.consumption, 1)} l/100km</span>`;
                         if (e.km) tankBadge += `<span class="text-[10px] bg-gray-100 text-gray-800 font-semibold px-2 py-0.5 rounded-full">📍 ${e.km} km</span>`;
                     }
 
@@ -1117,7 +1118,7 @@ async function toolyaCloudBoot(tool) {
 
                     let calendarButtons = "";
                     if (!['Reifentiefe', 'Tanken', 'Reparatur'].includes(e.type)) {
-                        let googleCalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title + ' (' + carName + ')')}&dates=${d.toISOString().replace(/-|:|\.\d+/g, '').substring(0,8)}/${d.toISOString().replace(/-|:|\.\d+/g, '').substring(0,8)}&details=${encodeURIComponent('KFZ-Termin für ' + carName)}`;
+                        let googleCalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title + ' (' + carName + ')')}&dates=${d.toISOString().replace(/-|:|\.\d+/g, '').substring(0,8)}/${d.toISOString().replace(/-|:|\.\d+/g, '').substring(0,8)}&details=${encodeURIComponent(label('KFZ-Termin für ', 'Vehicle appointment for ') + carName)}`;
                         calendarButtons = `
                             <a href="${googleCalUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl text-xs font-semibold" title="${label('Google Kalender','Google Calendar')}">📅 Google</a>
                             <button onclick="downloadEventICS(${Number(e.id)})" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold b3-action b3-outline" title="${label('Apple / ICS Kalender','Download calendar file')}">📥 ICS</button>
@@ -1130,7 +1131,7 @@ async function toolyaCloudBoot(tool) {
                                 <div class="flex items-center space-x-2 flex-wrap gap-1">
                                     <span class="text-[10px] bg-red-100 text-red-800 font-semibold px-2 py-0.5 rounded-full">${escapeVehicleType(vehicleTypeDisplay(e.type))}</span>
                                     <span class="text-xs font-bold text-gray-700">${carName}</span>
-                                    ${e.cost > 0 ? `<span class="text-[10px] bg-green-100 text-green-800 font-semibold px-2 py-0.5 rounded-full">${e.cost.toFixed(2).replace('.', ',')} €</span>` : ''}
+                                    ${e.cost > 0 ? `<span class="text-[10px] bg-green-100 text-green-800 font-semibold px-2 py-0.5 rounded-full">${decimal(e.cost)} €</span>` : ''}
                                     ${treadBadge}
                                     ${tankBadge}
                                 </div>
@@ -1140,7 +1141,7 @@ async function toolyaCloudBoot(tool) {
                             <div class="flex items-center gap-2 self-end sm:self-center flex-wrap">
                                 ${receiptBtn}
                                 ${calendarButtons}
-                                <button onclick="openEditModal(${e.id})" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold b3-action b3-outline" title="Bearbeiten">✏️</button>
+                                <button onclick="openEditModal(${e.id})" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold b3-action b3-outline" title="${label('Bearbeiten','Edit')}" aria-label="${label('Fahrzeugeintrag bearbeiten','Edit vehicle entry')}">✏️</button>
                                 <button aria-label="${window.__toolyaUILocale === 'en' ? 'Delete vehicle entry' : 'Fahrzeugeintrag löschen'}" onclick="deleteEvent(${e.id})" class="px-2.5 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-xl text-xs font-semibold">✕</button>
                             </div>
                         </div>
