@@ -9,6 +9,25 @@
     'account-changed': 'Deine Anmeldung hat sich geändert. Lade die Seite neu, um die Daten deines aktuellen Kontos zu öffnen.'
   };
 
+  const englishMessages = {
+    loading: 'Loading your saved data …',
+    'load-failed': 'Your saved data could not be loaded. Check your internet connection and try again.',
+    'migration-paused': 'Your existing data on this device has not been imported yet. Reload the page to review the import or backup again.',
+    'save-unconfirmed': 'Toolya could not confirm the save. Reloading may discard unsaved entries. After reloading, check whether your change was saved before entering it again.',
+    'signed-out': 'You are signed out. Sign in again to open your data.',
+    'account-changed': 'Your sign-in has changed. Reload the page to open the data for your current account.'
+  };
+  const english = () => window.__toolyaUILocale === 'en';
+  function localizeGate(gate) {
+    const state = gate?.dataset.cloudState;
+    if (!state || !Object.hasOwn(messages, state)) return;
+    const message = gate.querySelector('p');
+    if (message) message.textContent = english() ? englishMessages[state] : messages[state];
+    const action = gate.querySelector('button,a');
+    if (action) action.textContent = state === 'signed-out' ? (english() ? 'Sign in' : 'Zur Anmeldung') : state === 'load-failed' ? (english() ? 'Try again' : 'Erneut versuchen') : (english() ? 'Reload page' : 'Seite neu laden');
+  }
+  document.addEventListener('toolya:locale-change', () => localizeGate(document.getElementById('toolya-cloud-gate')));
+
   window.toolyaCloudPageStatus = (state) => {
     if (window.toolyaGuestAccess?.isGuest()) return;
     let gate = document.getElementById('toolya-cloud-gate');
@@ -19,6 +38,7 @@
       document.body.append(gate);
     }
     gate.setAttribute('role', state === 'loading' ? 'status' : 'alert');
+    gate.dataset.cloudState = state;
 
     const panel = document.createElement('div');
     const message = document.createElement('p');
@@ -39,6 +59,7 @@
     }
 
     gate.replaceChildren(panel);
+    localizeGate(gate);
     panel.querySelector('button,a')?.focus();
   };
 })();
