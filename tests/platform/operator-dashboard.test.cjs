@@ -160,3 +160,26 @@ test('automatic feed is validated and isolated from manual workspace',async()=>{
  assert.doesNotMatch(document.querySelector('.operator-results').textContent,/Manual fixture/);
  syncOperatorDashboard(document,null);assert.equal(document.getElementById('toolya-operator-dashboard'),null);
 });
+
+test('period comparison requires complete coverage or closing observations and never invents missing values',async()=>{
+ const {compareSocialPeriods}=await import('../../dashboard/modules/operator-insights.mjs');
+ const key='Instagram Evolution > Views',stock='Instagram Evolution > Followers';
+ const rows=Array.from({length:14},(_,i)=>({Bereich:'evolution',Status:'ok',Zeitraum:'2026-11-19 – 2026-12-02','Provider dimension':new Date(Date.UTC(2026,10,19+i)).toISOString().slice(0,10),[key]:i<7?1:2,[stock]:i+1}));
+ const r=compareSocialPeriods(rows,'Instagram',7);
+ assert.equal(r.period.available,true);
+ const v=r.metrics.find(m=>m.key===key);assert.equal(v.previous,7);assert.equal(v.current,14);assert.equal(v.delta,7);assert.equal(v.percent,100);
+ assert.equal(r.metrics.find(m=>m.key===stock).delta,7);
+ assert.equal(compareSocialPeriods(rows.slice(1),'Instagram',7).metrics.find(m=>m.key===key).delta,null);
+ assert.equal(compareSocialPeriods(rows,'Instagram',14).period.available,false);
+});
+test('campaign links stay on public Toolya pages and calendar exports cannot inject fields',async()=>{
+ const {buildCampaignUrl,exportProjectCalendar,operationalAlerts}=await import('../../dashboard/modules/operator-insights.mjs');
+ const fields={source:'instagram',medium:'social',campaign:'launch'};
+ assert.equal(buildCampaignUrl('/tools/wishes/',fields),'https://toolya.app/tools/wishes/?utm_source=instagram&utm_medium=social&utm_campaign=launch');
+ for(const url of ['https://example.org/','https://toolya.app.evil.test/','/dashboard/','/tools/wishes/?profile=secret','/tools/wishes/#private'])assert.throws(()=>buildCampaignUrl(url,fields));
+ assert.throws(()=>buildCampaignUrl('/',{...fields,campaign:'name@example.org'}));
+ const registers={social:[{id:'a',title:'Fixture,\r\nATTENDEE:bad;test',date:'2026-12-02',status:'review'},{id:'b',title:'Done',date:'2026-12-03',status:'done'}]};
+ const ics=exportProjectCalendar(registers,new Date('2026-12-02T10:00:00Z'));
+ assert.match(ics,/DTSTART;VALUE=DATE:20261202/);assert.match(ics,/DTEND;VALUE=DATE:20261203/);assert.match(ics,/SUMMARY:Fixture\\,\\nATTENDEE:bad\\;test/);assert.doesNotMatch(ics,/\r\nATTENDEE:|\r\nSUMMARY:Done/);
+ assert.equal(operationalAlerts({registers,now:new Date('2026-12-03T10:00:00Z')}).filter(a=>a.kind==='approval').length,1);
+});
