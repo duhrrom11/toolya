@@ -118,3 +118,44 @@ export function renderInsights(ctx){
   select.addEventListener('change',draw);draw();
  }
 }
+
+export function validatePlannerFeed(value){
+ if(!value||value.format!=='toolya-planner-feed-v1'||value.timezone!=='Europe/Berlin'||!Array.isArray(value.posts)||value.posts.length>1000)throw Error('Invalid planner feed');
+ const generatedDate=isoDay(value.generatedDate),from=isoDay(value.period?.from),to=isoDay(value.period?.to);
+ if(!generatedDate||!from||!to||from>to||(Date.parse(to)-Date.parse(from))/dayMs>30)throw Error('Invalid planner period');
+ const allowed=['facebook','instagram','tiktok','youtube','pinterest','threads','bluesky'];
+ const posts=value.posts.map(p=>{
+  const date=isoDay(p?.date);
+  if(!p||typeof p.id!=='string'||!/^[a-z0-9-]{1,80}$/i.test(p.id)||!date||date<from||date>to||typeof p.time!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(p.time)||typeof p.title!=='string'||p.title.length>160||typeof p.draft!=='boolean'||typeof p.autoPublish!=='boolean'||!Array.isArray(p.networks)||!p.networks.length||p.networks.length>7)throw Error('Invalid planner entry');
+  const networks=p.networks.map(n=>{if(!n||!allowed.includes(n.network)||typeof n.status!=='string'||!/^[a-z0-9_-]{1,50}$/i.test(n.status))throw Error('Invalid provider status');return {network:n.network,status:n.status};});
+  if(new Set(networks.map(n=>n.network)).size!==networks.length)throw Error('Duplicate network');
+  return {id:p.id,date,time:p.time,title:p.title,draft:p.draft,autoPublish:p.autoPublish,networks};
+ });
+ if(new Set(posts.map(p=>p.id)).size!==posts.length)throw Error('Duplicate post');
+ return {format:value.format,generatedDate,period:{from,to},timezone:value.timezone,posts:posts.sort((a,b)=>(a.date+'T'+a.time).localeCompare(b.date+'T'+b.time))};
+}
+export function renderPlanner(ctx){
+ const {active,planning,planningStatus,en,card,el,note,button,save,csvExport,onReload,busy}=ctx;
+ if(!['social','calendar'].includes(active))return;
+ const t=(de,english)=>en?english:de;
+ const c=card(t('Metricool-Redaktionskalender (Snapshot)','Metricool editorial calendar (snapshot)'));
+ note(c,t('Nur lesende Momentaufnahme. Keine Veröffentlichung, keine Terminänderung und keine kostenpflichtige API. Status je Kanal entspricht der Providerantwort.','Read-only snapshot. No publication, schedule changes or paid API. Each channel status reflects the provider response.'));
+ const reload=button(t('Gespeicherten Kalender neu laden','Reload saved calendar'),onReload);reload.disabled=busy;c.append(reload);
+ if(!planning){note(c,planningStatus||t('Noch kein gespeicherter Kalender.','No saved calendar yet.'));return;}
+ note(c,t('Stand: ','As of: ')+planning.generatedDate+' · '+planning.period.from+' – '+planning.period.to+' · '+planning.timezone);
+ const filter=el('select','operator-input');filter.setAttribute('aria-label',t('Kalenderkanal','Calendar channel'));
+ for(const name of ['all','facebook','instagram','tiktok','youtube','pinterest','threads','bluesky']){const o=el('option','',name==='all'?t('Alle Kanäle','All channels'):name);o.value=name;o.selected=name==='all';filter.append(o);}
+ const q=el('input','operator-input');q.type='search';q.placeholder=t('Kalender durchsuchen','Search calendar');q.setAttribute('aria-label',q.placeholder);
+ const output=el('div','operator-results');c.append(filter,q,output);let page=0;
+ function draw(){
+  output.replaceChildren();const channel=filter.value||'all',query=String(q.value||'').trim().toLowerCase();
+  const rows=planning.posts.filter(p=>(channel==='all'||p.networks.some(n=>n.network===channel))&&(!query||[p.title,p.date,p.time,...p.networks.map(n=>n.network+' '+n.status)].some(v=>v.toLowerCase().includes(query))));
+  const max=Math.max(0,Math.ceil(rows.length/15)-1);page=Math.max(0,Math.min(page,max));
+  note(output,rows.length+t(' Beiträge · ',' posts · ')+rows.reduce((n,p)=>n+p.networks.filter(x=>channel==='all'||x.network===channel).length,0)+t(' Kanalplatzierungen · Seite ',' placements · page ')+(page+1)+' / '+(max+1));
+  const groups=new Map();for(const p of rows.slice(page*15,(page+1)*15)){if(!groups.has(p.date))groups.set(p.date,[]);groups.get(p.date).push(p);}
+  for(const [date,items] of groups){const group=el('details','operator-details');group.append(el('summary','',date+' · '+items.length));for(const p of items){const d=el('details','operator-details');d.append(el('summary','',p.time+' · '+p.title),el('p','',p.networks.filter(n=>channel==='all'||n.network===channel).map(n=>n.network+': '+n.status).join(' · ')));if(p.draft)note(d,t('Entwurf','Draft'));group.append(d);}output.append(group);}
+  const prev=button(t('Vorherige Seite','Previous page'),()=>{page--;draw();}),next=button(t('Nächste Seite','Next page'),()=>{page++;draw();});prev.disabled=page===0;next.disabled=page===max;output.append(prev,next);
+  if(rows.length)output.append(button('CSV',()=>save('toolya-metricool-planner.csv',csvExport(rows.flatMap(p=>p.networks.filter(n=>channel==='all'||n.network===channel).map(n=>({date:p.date,time:p.time,timezone:planning.timezone,title:p.title,channel:n.network,status:n.status})))),'text/csv')));
+ }
+ filter.addEventListener('change',()=>{page=0;draw();});q.addEventListener('input',()=>{page=0;draw();});draw();
+}
