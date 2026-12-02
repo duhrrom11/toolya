@@ -83,7 +83,7 @@ const server=http.createServer((req,res)=>{
      }else if(id===19){
       const el=input('receiptPhotoInput');el.type='file';await make(chunks.ocr,'',{},'return runOCR();');
      }else if(id<=26){
-      for(const [key,value] of Object.entries({receiptTitle:id===22?'':'Fixture',receiptStore:'',receiptDate:'2026-01-01',receiptPrice:'10',receiptCategory:'Auto',receiptPaymentMethod:'Bar',receiptWarranty:id===23?'-1':'0',receiptReturnDays:'0',receiptLifespan:'1',receiptSN:'',receiptLocation:'',receiptIsFixkosten:'',receiptIsTax:'',receiptNote:''}))input(key,value);
+      for(const [key,value] of Object.entries({receiptAccount:'default',receiptTitle:id===22?'':'Fixture',receiptStore:'',receiptDate:'2026-01-01',receiptPrice:'10',receiptCategory:'Auto',receiptPaymentMethod:'Bar',receiptWarranty:id===23?'-1':'0',receiptReturnDays:'0',receiptLifespan:'1',receiptSN:'',receiptLocation:'',receiptIsFixkosten:'',receiptIsTax:'',receiptNote:''}))input(key,value);
       const radio=input('entryFixture','ausgabe');radio.type='radio';radio.name='entryType';radio.checked=true;
       if(id===25)rows=[{id:1,title:'Fixture',date:'2026-01-01',price:10,entryType:'ausgabe'}];
       const pre='let photoReadFailed='+String(id===20)+',pendingPhotoReads='+String(id===21?1:0)+',currentUploadedPhotos=[],editingReceiptId='+String(id===24?99:null)+',pendingInboxReceipt='+ (id===26?'{}':'null')+';';
