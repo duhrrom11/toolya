@@ -1,19 +1,19 @@
 /* Toolya B3 pilot: visual layer only; no business data changes. */
 :root{color-scheme:light}
-body.b3{--b3-ink:#102b45;--b3-bg:#eff7f9;--b3-surface:#fff;--b3-line:#cde3e8;--b3-accent:#16843d;--b3-accent-2:#75d858;background:var(--b3-bg);color:var(--b3-ink);font-family:var(--ty-font-brand,Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif)}
-body.b3 .b3-header{background:linear-gradient(112deg,#075132 0%,#138b46 56%,#7bd854 100%);color:white;box-shadow:0 6px 20px #064e3b25;padding:1rem clamp(1rem,3vw,2.25rem);text-align:left}
+body.b3{--b3-ink:#102b45;--b3-bg:#eff7f9;--b3-surface:#fff;--b3-line:#cde3e8;--b3-accent:#007bb8;--b3-accent-2:#40d9ff;background:var(--b3-bg);color:var(--b3-ink);font-family:var(--ty-font-brand,Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif)}
+body.b3 .b3-header{background:linear-gradient(112deg,#06466b 0%,#007bb8 56%,#00a8e8 100%);color:white;box-shadow:0 6px 20px #06466b25;padding:1rem clamp(1rem,3vw,2.25rem);text-align:left}
 .b3-header-inner{max-width:1320px;margin:auto;display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
 .b3-brand{display:inline-flex;align-items:center;gap:.5rem;font-size:1.25rem;font-weight:850;color:white;text-decoration:none}
 .b3-brand-mark{font-size:1.6rem}
 .b3-tool-icon{display:grid;place-items:center;background:#ffffff29;border:1px solid #ffffff50;border-radius:14px;width:48px;height:48px;font-size:1.7rem}
-.b3-tool-title{flex:1;min-width:160px}.b3-tool-title h1{font-size:clamp(1rem,2vw,1.5rem);line-height:1.2;font-weight:800}.b3-tool-title p{font-size:.78rem;margin-top:.2rem;color:#f2fff4}
+.b3-tool-title{flex:1;min-width:160px}.b3-tool-title h1{font-size:clamp(1rem,2vw,1.5rem);line-height:1.2;font-weight:800}.b3-tool-title p{font-size:.78rem;margin-top:.2rem;color:#f2fbff}
 .b3-header-actions{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
 .b3-header-actions button,.b3-header-actions a{background:#ffffff22;border:1px solid #ffffff65;border-radius:12px;padding:.65rem .8rem;font-size:.8rem;font-weight:700;color:#fff}
 .b3-shell{max-width:1440px;margin:0 auto;width:100%;display:grid;grid-template-columns:215px minmax(0,1fr);gap:1rem;padding:1rem}
 .b3-nav{background:var(--b3-surface);border:1px solid var(--b3-line);border-radius:20px;padding:.75rem;align-self:start;position:sticky;top:1rem;box-shadow:0 4px 20px #0d45600d}
 .b3-nav a{display:flex;align-items:center;gap:.6rem;padding:.8rem;border-radius:12px;font-weight:650;font-size:.86rem;color:var(--b3-ink);text-decoration:none}
-.b3-nav a:hover,.b3-nav a:focus-visible{background:#c8f2d6;outline-offset:2px}
-.b3-nav a:first-child{background:linear-gradient(120deg,#087e52,#23b68c);color:white}
+.b3-nav a:hover,.b3-nav a:focus-visible{background:#d4f3ff;outline-offset:2px}
+.b3-nav a:first-child{background:linear-gradient(120deg,#006c9e,#007bb8);color:white}
 body.b3 main.b3-dashboard{max-width:none;margin:0;min-width:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));align-content:start;gap:1rem;padding:0 0 6rem}
 body.b3 main.b3-dashboard>:not([data-b3-panel]){grid-column:1/-1}
 body.b3 main.b3-dashboard>[data-b3-panel]{grid-column:span 12;min-width:0;order:var(--b3-order,0)}
@@ -35,7 +35,7 @@ body.b3 main.b3-dashboard>[data-b3-panel]{grid-column:span 12;min-width:0;order:
 }
 body.b3 main.b3-dashboard>[data-b3-hidden="true"]{display:none!important}
 body.b3 .b3-edit-toolbar{grid-column:1/-1;order:-999;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;background:var(--b3-surface);border:1px solid var(--b3-line);padding:.75rem;border-radius:16px}
-.b3-action{border-radius:12px;padding:.65rem .85rem;background:linear-gradient(120deg,#087e52,#18b5a2);color:#fff;font-size:.82rem;font-weight:750;min-height:40px}
+.b3-action{border-radius:12px;padding:.65rem .85rem;background:linear-gradient(120deg,#006c9e,#007bb8);color:#fff;font-size:.82rem;font-weight:750;min-height:40px}
 .b3-action.b3-outline{background:var(--b3-surface);border:1px solid var(--b3-line);color:var(--b3-ink)}
 .b3-editor{grid-column:1/-1;order:-998;background:var(--b3-surface);border:2px dashed var(--b3-accent);border-radius:18px;padding:1rem}
 .b3-editor-list{display:grid;gap:.5rem;margin:.75rem 0}
@@ -62,8 +62,8 @@ body.b3-dark #settingsModal .text-gray-800,body.b3-dark #helpModal .text-gray-80
 /* Formulare und dynamisch befüllte Karten dürfen das Elternraster nie aufweiten. */
 body.b3 main.b3-dashboard>[data-b3-panel],body.b3 main.b3-dashboard>[data-b3-panel]>*{min-width:0;max-width:100%;box-sizing:border-box}
 body.b3 main.b3-dashboard>[data-b3-panel] input,body.b3 main.b3-dashboard>[data-b3-panel] select,body.b3 main.b3-dashboard>[data-b3-panel] textarea{max-width:100%}
-body.b3-dark main.b3-dashboard [data-b3-panel="calendar"],body.b3-dark main.b3-dashboard [data-b3-panel="calendar"] h3,body.b3-dark main.b3-dashboard [data-b3-panel="calendar"] p{background:#234036;color:#e5ffe9!important}
-body.b3-dark main.b3-dashboard [data-b3-panel="calendar"] span{color:#164129}
+body.b3-dark main.b3-dashboard [data-b3-panel="calendar"],body.b3-dark main.b3-dashboard [data-b3-panel="calendar"] h3,body.b3-dark main.b3-dashboard [data-b3-panel="calendar"] p{background:#233d50;color:#e5f7ff!important}
+body.b3-dark main.b3-dashboard [data-b3-panel="calendar"] span{color:#163d55}
 @media(min-width:768px) and (max-width:1279px){body.b3 .b3-header-inner{max-width:100%}body.b3 main.b3-dashboard{width:100%;overflow-wrap:anywhere}}
 
 /* B3 v3: compact title header, one navigation row and consolidated settings. */
@@ -123,7 +123,7 @@ body.b3-dark .b3-preferences .b3-action.b3-outline{background:#24374a;color:#f2f
 body.b3 .b3-nav{display:flex;flex-wrap:nowrap;align-items:center}
 body.b3 .b3-nav-links{display:flex;flex:1 1 auto;min-width:0;align-items:center;gap:.25rem;flex-wrap:wrap}
 body.b3 .b3-nav-links>a{display:inline-flex;align-items:center;white-space:nowrap;border-radius:12px;padding:.65rem .8rem;min-height:42px;font-size:.85rem;font-weight:650;color:var(--b3-ink);text-decoration:none}
-body.b3 .b3-nav-links>a:first-child{background:linear-gradient(120deg,#087e52,#23b68c);color:white}
+body.b3 .b3-nav-links>a:first-child{background:linear-gradient(120deg,#006c9e,#007bb8);color:white}
 body.b3 .b3-nav .b3-more{flex:0 0 auto;margin-left:auto}
 @media(min-width:768px) and (max-width:1100px){body.b3 .b3-nav-links>a{padding:.55rem .5rem;font-size:.78rem}}
 @media(max-width:767px){
@@ -139,13 +139,13 @@ body.b3 .b3-settings-footer{display:grid;gap:.75rem;margin-top:.55rem;padding-to
 body.b3 .b3-kofi-link{display:flex;justify-content:center;align-items:center;min-height:46px;padding:.75rem 1rem;border-radius:12px;background:#f59e0b;color:#201302;text-align:center;text-decoration:none;font-size:.9rem;font-weight:800;box-shadow:0 3px 10px #0001}
 body.b3 .b3-kofi-link:hover,body.b3 .b3-kofi-link:focus-visible{background:#fbbf24;color:#201302;outline:2px solid var(--b3-ink);outline-offset:2px}
 body.b3 .b3-settings-footer .b3-home-link{display:block;text-align:center;padding:.6rem .5rem;font-weight:750;min-height:40px}
-body.b3-dark{--b3-ink:#f0f6fc;--b3-bg:#0d1929;--b3-surface:#1b2d42;--b3-line:#496178;--b3-accent:#70e7a7;color:#f0f6fc}
+body.b3-dark{--b3-ink:#f0f6fc;--b3-bg:#0d1929;--b3-surface:#1b2d42;--b3-line:#496178;--b3-accent:#40d9ff;color:#f0f6fc}
 body.b3-dark main.b3-dashboard .bg-white,body.b3-dark .b3-shell .bg-white,
 body.b3-dark :is(#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModal,#roiModal,#cisternModal) .bg-white{background-color:var(--b3-surface)!important;color:var(--b3-ink)}
 body.b3-dark main.b3-dashboard :is(.bg-gray-50,.bg-gray-100,.bg-gray-200),
 body.b3-dark :is(#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModal,#roiModal,#cisternModal) :is(.bg-gray-50,.bg-gray-100,.bg-gray-200){background-color:#2a4156!important;color:#e7f1fa}
 body.b3-dark main.b3-dashboard :is(.bg-lime-50,.bg-lime-100,.bg-lime-200,.bg-emerald-50,.bg-emerald-100),
-body.b3-dark :is(#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModal,#roiModal,#cisternModal) :is(.bg-lime-50,.bg-lime-100,.bg-lime-200,.bg-emerald-50,.bg-emerald-100){background-color:#224837!important;color:#e3fce8}
+body.b3-dark :is(#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModal,#roiModal,#cisternModal) :is(.bg-lime-50,.bg-lime-100,.bg-lime-200,.bg-emerald-50,.bg-emerald-100){background-color:#22445e!important;color:#e3f5ff}
 body.b3-dark main.b3-dashboard :is(.bg-amber-50,.bg-amber-100),
 body.b3-dark :is(#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModal,#roiModal,#cisternModal) :is(.bg-amber-50,.bg-amber-100){background-color:#48351f!important;color:#ffdfab}
 body.b3-dark main.b3-dashboard :is(.bg-sky-50,.bg-blue-50,.bg-indigo-50,.bg-indigo-100),
@@ -157,7 +157,7 @@ body.b3-dark :is(#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModa
 body.b3-dark main.b3-dashboard :is(.text-gray-400,.text-gray-500,.text-gray-600,.text-gray-700,.text-gray-800,.text-gray-900),
 body.b3-dark :is(#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModal,#roiModal,#cisternModal) :is(.text-gray-400,.text-gray-500,.text-gray-600,.text-gray-700,.text-gray-800,.text-gray-900){color:#dce8f3!important}
 body.b3-dark main.b3-dashboard :is(.text-lime-700,.text-lime-800,.text-lime-900,.text-emerald-600,.text-emerald-800,.text-emerald-900),
-body.b3-dark :is(#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModal,#roiModal,#cisternModal) :is(.text-lime-700,.text-lime-800,.text-lime-900,.text-emerald-600,.text-emerald-800,.text-emerald-900){color:#a9f7c2!important}
+body.b3-dark :is(#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModal,#roiModal,#cisternModal) :is(.text-lime-700,.text-lime-800,.text-lime-900,.text-emerald-600,.text-emerald-800,.text-emerald-900){color:#a9eaff!important}
 body.b3-dark main.b3-dashboard :is(.text-amber-600,.text-amber-700,.text-amber-800,.text-amber-900),
 body.b3-dark :is(#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModal,#roiModal,#cisternModal) :is(.text-amber-600,.text-amber-700,.text-amber-800,.text-amber-900){color:#ffdfa7!important}
 body.b3-dark main.b3-dashboard :is(.text-sky-700,.text-sky-900,.text-blue-700,.text-indigo-700,.text-indigo-800),
@@ -169,27 +169,27 @@ body.b3-dark :is(#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModa
 /* Keep meaningful action buttons saturated, not pale or washed out. */
 body.b3-dark :is(main.b3-dashboard,main.b3-backform-main,#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModal,#roiModal,#cisternModal) button:is(.bg-lime-600,.bg-sky-600,.bg-purple-600,.bg-red-600,.bg-red-700,.bg-amber-600){color:#fff!important}
 body.b3-dark :is(main.b3-dashboard,main.b3-backform-main,#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModal,#roiModal,#cisternModal) button:is(.bg-gray-100,.bg-gray-200){background:#2c4358!important;color:#f0f6fc!important;border:1px solid #526b80}
-body.b3-dark :is(main.b3-dashboard,main.b3-backform-main,#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModal,#roiModal,#cisternModal) :is(input,select,textarea){background-color:#1a2b3e;color:#f1f7ff;border-color:#668097;accent-color:#73e8b4}
+body.b3-dark :is(main.b3-dashboard,main.b3-backform-main,#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModal,#roiModal,#cisternModal) :is(input,select,textarea){background-color:#1a2b3e;color:#f1f7ff;border-color:#668097;accent-color:#40d9ff}
 body.b3-dark :is(input,textarea)::placeholder{color:#b5c6d7;opacity:1}
-body.b3-dark :is(main.b3-dashboard,main.b3-backform-main,#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModal,#roiModal,#cisternModal) :is(input,select,textarea,button,a,summary):focus-visible{outline:3px solid #88e6dc;outline-offset:2px}
+body.b3-dark :is(main.b3-dashboard,main.b3-backform-main,#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModal,#roiModal,#cisternModal) :is(input,select,textarea,button,a,summary):focus-visible{outline:3px solid #88e6ff;outline-offset:2px}
 body.b3-dark :is(main.b3-dashboard,main.b3-backform-main,#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModal,#roiModal,#cisternModal) :is(.border,.border-lime-200,.border-amber-200,.border-red-200,.border-sky-100,.border-purple-100){border-color:#496178}
-body.b3-dark main.b3-dashboard [data-b3-panel="calendar"]{background:#234436!important;background-image:none!important;border-color:#426f54!important}
-body.b3-dark main.b3-dashboard [data-b3-panel="calendar"] :is(h3,p){background:transparent!important;color:#e5ffea!important}
-body.b3-dark main.b3-dashboard [data-b3-panel="calendar"] span.bg-lime-200{background:#3a6743!important;color:#f1fff1!important}
+body.b3-dark main.b3-dashboard [data-b3-panel="calendar"]{background:#234459!important;background-image:none!important;border-color:#42677f!important}
+body.b3-dark main.b3-dashboard [data-b3-panel="calendar"] :is(h3,p){background:transparent!important;color:#e5f7ff!important}
+body.b3-dark main.b3-dashboard [data-b3-panel="calendar"] span.bg-lime-200{background:#3a607d!important;color:#f1faff!important}
 body.b3-dark #settingsModal .b3-preferences{color:#eef7ff}
-body.b3-dark .b3-settings-footer .b3-home-link{color:#9deec0;text-decoration:underline}
+body.b3-dark .b3-settings-footer .b3-home-link{color:#9deaff;text-decoration:underline}
 body.b3-dark .b3-settings-footer .b3-kofi-link{background:#f6ad20;color:#211406!important}
 body.b3-dark .b3-editor-row{background:var(--b3-surface);border-color:var(--b3-line);color:var(--b3-ink)}
 body.b3-dark .b3-editor-row button{background:#2c4358;color:#f0f6fc}
 
 /* Accessible filled action buttons (white text on a sufficiently dark fill). */
-body.b3-dark :is(main.b3-dashboard,main.b3-backform-main,#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModal,#roiModal,#cisternModal) button.bg-lime-600{background-color:#246b3f!important;color:#fff!important}
+body.b3-dark :is(main.b3-dashboard,main.b3-backform-main,#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModal,#roiModal,#cisternModal) button.bg-lime-600{background-color:#006c9e!important;color:#fff!important}
 body.b3-dark :is(main.b3-dashboard,main.b3-backform-main,#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModal,#roiModal,#cisternModal) button.bg-sky-600{background-color:#075c93!important;color:#fff!important}
 body.b3-dark :is(main.b3-dashboard,main.b3-backform-main,#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModal,#roiModal,#cisternModal) button.bg-amber-600{background-color:#865000!important;color:#fff!important}
 
 /* Direct selectors also cover legacy Tailwind buttons inside the account dialog. */
 body.b3-dark #settingsModal button.bg-lime-600,
-body.b3-dark #settingsModal button[onclick="supabaseLogin()"]{background:#246b3f!important;color:#fff!important}
+body.b3-dark #settingsModal button[onclick="supabaseLogin()"]{background:#006c9e!important;color:#fff!important}
 body.b3-dark #settingsModal button[onclick="supabaseRegister()"]{background:#31495f!important;color:#f7fbff!important}
 body.b3-dark #settingsModal button[onclick="supabaseLogout()"]{background:#4b2934!important;color:#ffdce1!important}
 
@@ -396,3 +396,8 @@ body.b3 :is(main.b3-dashboard,main.b3-backform-main) :is(input,select,textarea) 
  min-width:0;
  max-inline-size:100%;
 }
+
+/* Cyan UI accents: dark ink on bright primary action surfaces. */
+body.b3 .b3-action,body.b3 .b3-nav a:first-child{background:#00c8ff;color:#083344}
+body.b3 .b3-action:hover,body.b3 .b3-nav a:first-child:hover{background:#00a8e8;color:#083344}
+body.b3 .b3-action:focus-visible{outline:3px solid #007bb8;outline-offset:3px}
