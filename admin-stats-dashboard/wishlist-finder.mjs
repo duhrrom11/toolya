@@ -1,6 +1,6 @@
 import {csv,parseCsv,publicUrl,sourceFavicon} from '../supabase/functions/wishlist-discovery/model.mjs';
 import {applyAdminLocale} from '../shared/toolya/i18n/admin-dom.mjs';
-import {adminDate,createAdminPresentation} from '../shared/toolya/i18n/admin-format.mjs';
+import {adminDate,adminNumber,createAdminPresentation} from '../shared/toolya/i18n/admin-format.mjs';
 const presentation=createAdminPresentation(document);
 document.addEventListener('toolya:admin-locale-change',()=>presentation.refresh(currentAdminLocale()));
 const $=id=>document.getElementById(id),base='https://yheogmeaosuigyaxkwth.supabase.co',key='sb_publishable_PK20oOPzG3AB-bd95Ji9Tg_C-MIUgyv';
@@ -11,7 +11,9 @@ function mascot(){try{return JSON.parse(localStorage.getItem('helferlein-toolya-
 const fallback=()=>new URL('../assets/toolya/originals/toolya_wishlist_'+mascot()+'_welcome_1024.png',import.meta.url).href;
 function el(tag,value){const e=document.createElement(tag);if(value)e.textContent=value;return e}
 function elUI(tag,label){const node=el(tag,label);node.setAttribute('data-admin-copy','');return node}
+function privateCopy(tag,value){const node=el(tag,value);node.setAttribute('data-private','');return node}
 function currentAdminLocale(){
+ const active=globalThis.__toolyaAdminLocale;if(active==='de'||active==='en')return active;
  const query=new URLSearchParams(location.search).get('lang');
  if(query==='de'||query==='en')return query;
  try{return localStorage.getItem('toolya-locale-v1')==='en'?'en':'de'}catch{return 'de'}
@@ -39,7 +41,7 @@ function render(){$('start').disabled=!configured||busy||quotaRemaining<=0;const
  // Localize new app-owned controls without reloading private records or
  // issuing a query, changing a form draft, or writing to the cloud.
  applyAdminLocale(document,currentAdminLocale());}
-async function load(){const result=await api('list',{offset,status:$('filter').value});rows=result.rows;configured=result.configured;quotaRemaining=result.quota?.remaining??0;for(const r of rows){if(r.status!=='new')selected.delete(r.id);else if(selected.has(r.id))selected.set(r.id,r)};$('configuration').textContent=result.configured?'Tavily eingerichtet · '+quotaRemaining+' von 900 kostenlosen Basic-Credits im aktuellen UTC-Monat verbleiben.':'Tavily-Suche noch nicht eingerichtet. CSV-/JSON-Import und Prüfung bekannter Quellseiten sind bereits verfügbar.';const h=result.health||{};$('healthStatus').textContent='Linkprüfung: '+(h.total||0)+' erfasst · '+(h.http_reachable||0)+' HTTP-erreichbar · '+(h.review||0)+' zur manuellen Prüfung · '+(h.unknown||0)+' unklar · '+(h.not_checked||0)+' noch nicht geprüft. Nur technische Statusinformationen; keine automatische Löschung.';const healthReview=$('healthReview');healthReview.replaceChildren();const alerts=Array.isArray(result.healthReview)?result.healthReview:[];if(alerts.length){healthReview.append(elUI('h3','Manuell zu prüfende Links (HTTP 404/410)'));for(const item of alerts){if(!/^[0-9a-f-]{36}$/i.test(item.profile_id||''))continue;const p=el('p');const a=el('a',(item.name||'Öffentlicher Eintrag')+' · HTTP '+item.http_status+' · Details ansehen');a.href=new URL('../tools/wishes/public.html?profile='+encodeURIComponent(item.profile_id)+'#selectedProfile',import.meta.url).href;a.target='_blank';a.rel='noopener noreferrer';p.append(a);healthReview.append(p)}}$('start').disabled=!result.configured||busy||quotaRemaining<=0;render()}
+async function load(){const result=await api('list',{offset,status:$('filter').value});rows=result.rows;configured=result.configured;quotaRemaining=result.quota?.remaining??0;for(const r of rows){if(r.status!=='new')selected.delete(r.id);else if(selected.has(r.id))selected.set(r.id,r)};$('configuration').textContent=result.configured?'Tavily eingerichtet · '+quotaRemaining+' von 900 kostenlosen Basic-Credits im aktuellen UTC-Monat verbleiben.':'Tavily-Suche noch nicht eingerichtet. CSV-/JSON-Import und Prüfung bekannter Quellseiten sind bereits verfügbar.';const h=result.health||{};$('healthStatus').textContent='Linkprüfung: '+(h.total||0)+' erfasst · '+(h.http_reachable||0)+' HTTP-erreichbar · '+(h.review||0)+' zur manuellen Prüfung · '+(h.unknown||0)+' unklar · '+(h.not_checked||0)+' noch nicht geprüft. Nur technische Statusinformationen; keine automatische Löschung.';const healthReview=$('healthReview');healthReview.replaceChildren();const alerts=Array.isArray(result.healthReview)?result.healthReview:[];if(alerts.length){healthReview.append(elUI('h3','Manuell zu prüfende Links (HTTP 404/410)'));for(const item of alerts){if(!/^[0-9a-f-]{36}$/i.test(item.profile_id||''))continue;const p=el('p');const a=privateCopy('a');presentation.bind(a,lang=>{a.textContent=(item.name||(lang==='en'?'Public entry':'Öffentlicher Eintrag'))+' · HTTP '+item.http_status+(lang==='en'?' · View details':' · Details ansehen')},currentAdminLocale());a.href=new URL('../tools/wishes/public.html?profile='+encodeURIComponent(item.profile_id)+'#selectedProfile',import.meta.url).href;a.target='_blank';a.rel='noopener noreferrer';p.append(a);healthReview.append(p)}}$('start').disabled=!result.configured||busy||quotaRemaining<=0;render()}
 async function guarded(target,work){if(busy)return;busy=true;count();try{await work()}catch(e){$(target).textContent=e.message}finally{busy=false;render()}}
 $('configureForm').onsubmit=e=>{e.preventDefault();guarded('configuration',async()=>{try{await api('configure',{key:$('apiKey').value});await load()}finally{$('apiKey').value=''}})};
 $('crawlForm').onsubmit=e=>{e.preventDefault();guarded('progress',async()=>{const urls=$('sourceUrls').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);$('progress').textContent='Quellseiten werden geprüft …';const result=await api('crawl',{urls});$('progress').textContent=JSON.stringify(result.results);await load()})};
@@ -63,7 +65,7 @@ async function directoryAdmin(){
  const submit=(form,label,handler)=>{form.append(el('button',label));form.onsubmit=e=>{e.preventDefault();const values=Object.fromEntries(new FormData(form));guarded('managedStatus',async()=>{await handler(values);await directoryAdmin();$('managedStatus').textContent='Gespeichert.'})}};
  function profileEditor(p){
   const form=el('form');field(form,'display_name','Profilname',p?.display_name).required=true;field(form,'country','Land',p?.country);field(form,'bio','Beschreibung',p?.bio);
-  const image=field(form,'image_url','Profilbild-Link (HTTPS)',p?.image_url,'url'),preview=el('img');preview.alt='Profilbild';preview.width=80;preview.referrerPolicy='no-referrer';const refresh=()=>{const url=publicUrl(image.value);preview.hidden=!url;if(url)preview.src=url;else preview.removeAttribute('src')};image.oninput=refresh;refresh();form.append(preview);visibility(form,p?.visibility);
+  const image=field(form,'image_url','Profilbild-Link (HTTPS)',p?.image_url,'url'),preview=el('img');presentation.bind(preview,lang=>{preview.alt=lang==='en'?'Profile picture':'Profilbild'},currentAdminLocale());preview.width=80;preview.referrerPolicy='no-referrer';const refresh=()=>{const url=publicUrl(image.value);preview.hidden=!url;if(url)preview.src=url;else preview.removeAttribute('src')};image.oninput=refresh;refresh();form.append(preview);visibility(form,p?.visibility);
   submit(form,p?'Profil speichern':'Eigenständiges Profil erstellen',values=>api('directory_admin_save',{id:p?.id,values}));return form;
  }
  function listEditor(p,l){
@@ -74,13 +76,14 @@ async function directoryAdmin(){
  }
  host.append(el('h3','Eigenständige Profile und eigene Profile'),profileEditor(null));
  for(const p of profiles){
-  const box=el('details');box.append(el('summary',p.display_name+' · '+(p.wishlist_directory_lists?.length||0)+' Listen'),el('p','Profil-ID: '+p.id),profileEditor(p));
+  const box=el('details'),summary=privateCopy('summary'),profileId=privateCopy('p');
+  box.append(presentation.bind(summary,lang=>{const n=p.wishlist_directory_lists?.length||0;summary.textContent=p.display_name+' · '+adminNumber(n,lang)+(lang==='en'?(n===1?' list':' lists'):(n===1?' Liste':' Listen'))},currentAdminLocale()),presentation.bind(profileId,lang=>{profileId.textContent=(lang==='en'?'Profile ID: ':'Profil-ID: ')+p.id},currentAdminLocale()),profileEditor(p));
   const open=el('a','Öffentliches Profil ansehen');open.href=new URL('../tools/wishes/public.html?profile='+encodeURIComponent(p.id),import.meta.url).href;open.target='_blank';open.rel='noopener noreferrer';box.append(open);
-  for(const l of p.wishlist_directory_lists||[]){const d=el('details');d.append(el('summary',l.name),listEditor(p,l));box.append(d)}
+  for(const l of p.wishlist_directory_lists||[]){const d=el('details');d.append(privateCopy('summary',l.name),listEditor(p,l));box.append(d)}
   const add=el('details');add.append(el('summary','Wunschliste hinzufügen'),listEditor(p,null));box.append(add);
   const merge=el('form');field(merge,'target','Zielprofil-ID für Zusammenführung').required=true;submit(merge,'Profile zusammenführen',async values=>{if(!confirm('Alle Listen in das Zielprofil verschieben und Quellprofil archivieren?'))return;await api('directory_admin_merge',{id:p.id,target:values.target})});box.append(merge,action('Profil endgültig löschen',async()=>{if(!confirm('Profil samt Listen endgültig löschen?'))return;await api('directory_admin_delete',{id:p.id});await directoryAdmin()}));host.append(box);
  }
  host.append(action('Vorherige Profile',async()=>{directoryOffset=Math.max(0,directoryOffset-100);await directoryAdmin()}),action('Weitere Profile',async()=>{if(profiles.length===100){directoryOffset+=100;await directoryAdmin()}}));
- host.append(action('Änderungsverlauf anzeigen',async()=>{const {rows}=await api('directory_admin_audit');const log=el('div');log.append(el('h3','Letzte 100 Admin-Aktionen'));for(const r of rows){const entry=el('p');log.append(presentation.bind(entry,lang=>{entry.textContent=adminDate(r.created_at,lang)+' · '+new Intl.DateTimeFormat(lang==='en'?'en-GB':'de-DE',{timeStyle:'short'}).format(new Date(r.created_at))+' · '+r.action+' · '+r.entity_id},currentAdminLocale()))}host.append(log)}));
+ host.append(action('Änderungsverlauf anzeigen',async()=>{const {rows}=await api('directory_admin_audit');const log=el('div');log.append(el('h3','Letzte 100 Admin-Aktionen'));for(const r of rows){const entry=privateCopy('p');log.append(presentation.bind(entry,lang=>{entry.textContent=adminDate(r.created_at,lang)+' · '+new Intl.DateTimeFormat(lang==='en'?'en-GB':'de-DE',{timeStyle:'short'}).format(new Date(r.created_at))+' · '+r.action+' · '+r.entity_id},currentAdminLocale()))}host.append(log)}));
 }
 $('openManaged').onclick=()=>guarded('managedStatus',directoryAdmin);
