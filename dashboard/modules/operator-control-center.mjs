@@ -1,0 +1,247 @@
+// No credentials, persistent browser storage or automatic paid provider calls.
+export const sections=[
+ ['overview','Übersicht','Overview','Cockpit'],['social','Social Media','Social media','Marketing'],['connections','Verbindungen','Connections','Technik'],
+ ['amazon','Amazon','Amazon','Business'],['seo','SEO & GEO','SEO & GEO','Marketing'],['users','Benutzer','Users','Produkt'],
+ ['tools','Tool-Verwaltung','Tools','Produkt'],['finance','Finanzen','Finances','Business'],['automation','KI & Automation','AI & automation','Intelligenz'],
+ ['newsletter','Newsletter','Newsletter','Marketing'],['development','Entwicklung','Development','Technik'],['ideas','Ideen','Ideas','Kreativbereich'],
+ ['knowledge','Projektgedächtnis','Knowledge','Intelligenz'],['creative','Creative Studio','Creative studio','Kreativbereich'],
+ ['magazine','Magazin & Content','Magazine & content','Marketing'],['security','Sicherheit','Security','Technik'],
+ ['support','Feedback & Support','Feedback & support','Produkt'],['competition','Wettbewerb','Competition','Marketing'],
+ ['languages','Sprachen','Languages','Produkt'],['experiments','Experimente','Experiments','Produkt'],
+ ['impact','Erfolgsmessung','Impact','Business'],['goals','Ziele','Goals','Cockpit'],['approvals','Freigaben','Approvals','Cockpit'],
+ ['calendar','Kalender','Calendar','Cockpit'],['assistant','KI-Assistent','AI assistant','Intelligenz'],['activity','Aktivitätsverlauf','Activity','Cockpit']
+];
+const services={
+ social:[['Metricool','https://app.metricool.com/'],['Facebook','https://business.facebook.com/'],['Instagram','https://business.facebook.com/'],['TikTok','https://www.tiktok.com/analytics'],['YouTube','https://studio.youtube.com/'],['Pinterest','https://analytics.pinterest.com/'],['Threads','https://www.threads.com/'],['Bluesky','https://bsky.app/']],
+ connections:[['Supabase','https://supabase.com/dashboard'],['GitHub','https://github.com/duhrrom11/toolya'],['Metricool','https://app.metricool.com/'],['Healthchecks','https://healthchecks.io/'],['Brevo','https://app.brevo.com/'],['Amplitude','https://app.amplitude.com/'],['Ahrefs','https://app.ahrefs.com/'],['OpenSEO','https://openseo.com/']],
+ amazon:[['Amazon PartnerNet','https://partnernet.amazon.de/'],['Wunschlisten','/tools/wishes/']],
+ seo:[['Search Console','https://search.google.com/search-console/'],['Bing Webmaster','https://www.bing.com/webmasters/'],['Ahrefs','https://app.ahrefs.com/']],
+ users:[['Supabase','https://supabase.com/dashboard'],['Analytics','https://analytics.google.com/']],
+ tools:[['Toolya','/#toolDiscovery'],['Analytics','https://analytics.google.com/']],
+ finance:[['Amazon PartnerNet','https://partnernet.amazon.de/'],['Ko-fi','https://ko-fi.com/']],
+ automation:[['GitHub Actions','https://github.com/duhrrom11/toolya/actions'],['ChatGPT','https://chatgpt.com/']],
+ newsletter:[['Brevo','https://app.brevo.com/']],
+ development:[['Repository','https://github.com/duhrrom11/toolya'],['Pull Requests','https://github.com/duhrrom11/toolya/pulls'],['CI','https://github.com/duhrrom11/toolya/actions'],['Issues','https://github.com/duhrrom11/toolya/issues']],
+ knowledge:[['GitHub','https://github.com/'],['Drive','https://drive.google.com/']],
+ creative:[['Drive','https://drive.google.com/'],['Metricool','https://app.metricool.com/']],
+ magazine:[['Toolya','/'],['GitHub','https://github.com/duhrrom11/toolya']],
+ security:[['Supabase','https://supabase.com/dashboard'],['Healthchecks','https://healthchecks.io/'],['GitHub Security','https://github.com/duhrrom11/toolya/security']],
+ competition:[['Search Console','https://search.google.com/search-console/'],['Ahrefs','https://app.ahrefs.com/']],
+ languages:[['GitHub','https://github.com/duhrrom11/toolya/tree/main/docs/i18n']],
+ experiments:[['Amplitude','https://app.amplitude.com/'],['Analytics','https://analytics.google.com/']],
+ impact:[['Analytics','https://analytics.google.com/'],['Metricool','https://app.metricool.com/']],
+ calendar:[['Kalender / Calendar','#calendar-heading'],['Metricool','https://app.metricool.com/']],
+ assistant:[['ChatGPT','https://chatgpt.com/']]
+};
+const groupEn={Cockpit:'Cockpit',Marketing:'Marketing',Technik:'Engineering',Business:'Business',Produkt:'Product',Intelligenz:'Intelligence',Kreativbereich:'Creative'};
+const matchMetrics={
+ overview:()=>true,development:m=>/github|commit|pull request|issues/i.test(m.label),seo:m=>/gsc|bing/i.test(m.label),
+ users:m=>/nutzer|sitzungen|user/i.test(m.label),tools:m=>/tool-start|tool-open|seite:|ereignis:/i.test(m.label),
+ impact:m=>/nutzer|sitzungen|seitenaufrufe|ereignis|gsc|bing/i.test(m.label),
+ amazon:m=>/amazon|wunsch|produkte/i.test(m.label)
+};
+export function parseCsv(text){
+ const rows=[];let row=[],cell='',quoted=false;
+ const s=String(text).replace(/^\uFEFF/,'');const first=s.split(/\r?\n/,1)[0];const sep=first.includes(';')&&!first.includes(',')?';':',';
+ for(let i=0;i<s.length;i++){
+  const c=s[i];
+  if(c==='"'){if(quoted&&s[i+1]==='"'){cell+='"';i++;}else if(quoted||cell==='')quoted=!quoted;else cell+=c;}
+  else if(!quoted&&c===sep){row.push(cell);cell='';}
+  else if(!quoted&&(c==='\n'||c==='\r')){if(c==='\r'&&s[i+1]==='\n')i++;row.push(cell);if(row.some(Boolean))rows.push(row);row=[];cell='';}
+  else cell+=c;
+ }
+ if(quoted)throw Error('CSV quotation');
+ row.push(cell);if(row.some(Boolean))rows.push(row);
+ const headers=rows.shift()||[];
+ if(!headers.length||headers.length>200||rows.length>20000||new Set(headers).size!==headers.length||rows.some(r=>r.length!==headers.length))throw Error('CSV format');
+ return rows.map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]])));
+}
+export function normalizeImport(value){
+ if(!Array.isArray(value)||value.length>20000)throw Error('Expected array');
+ return value.map(row=>{
+  if(!row||typeof row!=='object'||Array.isArray(row)||Object.keys(row).length>200)throw Error('Invalid row');
+  return Object.fromEntries(Object.entries(row).map(([k,v])=>[k.slice(0,200),v==null?'':typeof v==='object'?JSON.stringify(v).slice(0,4000):String(v).slice(0,4000)]));
+ });
+}
+export function compactResults(rows,query='',size=25,page=0){
+ const q=String(query).toLowerCase().trim();
+ const filtered=rows.filter(r=>!q||[r.name,r.country,r.type,r.status,r.list_key].some(v=>String(v||'').toLowerCase().includes(q)));
+ const limit=[10,25,50].includes(Number(size))?Number(size):25;
+ const pages=Math.max(1,Math.ceil(filtered.length/limit));const index=Math.max(0,Math.min(pages-1,Math.floor(Number(page)||0)));
+ return {rows:filtered.slice(index*limit,(index+1)*limit),count:filtered.length,pages,page:index};
+}
+export function csvExport(rows){
+ const fields=[...new Set(rows.flatMap(r=>Object.keys(r)))];
+ const quote=v=>{let s=String(v??'');if(/^[\s]*[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+ return [fields.map(quote).join(','),...rows.map(r=>fields.map(f=>quote(r[f])).join(','))].join('\r\n');
+}
+export function mountControlCenter(doc,root,owner,lang,win){
+ const en=lang==='en',t=(de,english)=>en?english:de;
+ let disposed=false,active='overview',stats=null,statsError='',statsBusy=false,days=30,records=[],social={},activity=[],finder={offset:0,rows:[],status:'new',query:'',size:25,page:0,error:'',busy:false,loaded:false,quota:null,configured:false};
+ const abort=new AbortController();
+ root.dispose=()=>{disposed=true;abort.abort();stats=null;records=[];social={};activity=[];finder.rows=[];};
+ const alive=()=>!disposed&&root.isConnected!==false;
+ const el=(tag,cls='',str='')=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(str!==''&&str!=null)n.textContent=String(str);return n;};
+ const button=(label,fn)=>{const b=el('button','operator-link',label);b.type='button';b.addEventListener('click',fn);return b;};
+ const link=(label,href)=>{const a=el('a','operator-link',label);a.href=href;if(href.startsWith('https://')){a.rel='noopener noreferrer';a.target='_blank';}return a;};
+ const label=(id)=>{const s=sections.find(x=>x[0]===id);return s?s[en?2:1]:id;};
+ const log=(msg)=>{activity.unshift({time:new Date().toISOString(),message:msg});activity=activity.slice(0,200);};
+ const hero=el('div','operator-hero');const title=el('h2','operator-heading','Toolya Control Center');title.id='operator-dashboard-heading';
+ hero.append(el('p','operator-eyebrow','TOOLYA · CONTROL CENTER'),title,el('p','operator-intro',t('Private Steuerungszentrale · keine neuen kostenpflichtigen Dienste','Private operations hub · no new paid services')));
+ const quick=el('div','operator-links operator-quick');for(const id of ['social','connections','amazon'])quick.append(button(label(id),()=>open(id)));hero.append(quick);
+ const layout=el('div','operator-layout'),nav=el('nav','operator-nav'),panel=el('section','operator-panel');
+ nav.setAttribute('aria-label',t('Admin-Navigation','Admin navigation'));panel.setAttribute('aria-live','polite');
+ const search=el('input','operator-input');search.type='search';search.placeholder=t('Bereich suchen …','Find a section …');search.setAttribute('aria-label',search.placeholder);
+ nav.append(search);const groups=el('div','operator-groups');nav.append(groups);
+ function renderNav(){
+  groups.replaceChildren();const q=search.value.toLowerCase();
+  for(const g of [...new Set(sections.map(s=>s[3]))]){
+   const list=sections.filter(s=>s[3]===g&&s.slice(1,3).join(' ').toLowerCase().includes(q));
+   if(!list.length)continue;
+   const box=el('details','operator-nav-group');box.open=!!q||list.some(s=>s[0]===active)||g==='Cockpit';
+   box.append(el('summary','',en?groupEn[g]:g));
+   for(const s of list){const b=button(label(s[0]),()=>open(s[0]));if(active===s[0])b.setAttribute('aria-current','page');box.append(b);}
+   groups.append(box);
+  }
+ }
+ search.addEventListener('input',renderNav);
+ layout.append(nav,panel);root.append(hero,layout);
+ const personal=el('nav','operator-workspace');personal.append(el('strong','operator-workspace-title',t('Persönlicher Bereich','Personal workspace')),link(t('Kalender','Calendar'),'#calendar-heading'),link(t('Favoriten','Favourites'),'#fav-heading'));root.append(personal);
+ function open(id){active=id;renderNav();render();panel.querySelector('h3')?.focus();}
+ function card(title){const c=el('section','operator-card');c.append(el('h4','operator-card-title',title));panel.append(c);return c;}
+ function note(parent,msg){parent.append(el('p','operator-note',msg));}
+ function save(name,body,type='application/json'){
+  if(!alive())return;
+  const url=win.URL.createObjectURL(new Blob([body],{type}));const a=el('a');a.href=url;a.download=name;doc.body.append(a);a.click();a.remove();win.setTimeout(()=>win.URL.revokeObjectURL(url),1000);
+ }
+ function filePicker(parent,handler){
+  const inp=el('input','operator-input');inp.type='file';inp.accept='.json,.csv,application/json,text/csv';inp.setAttribute('aria-label',t('Datei importieren','Import file'));parent.append(inp);
+  inp.addEventListener('change',async()=>{try{const file=inp.files?.[0];if(!file)return;if(file.size>5*1024*1024)throw Error('size');const raw=await file.text();if(!alive())return;handler(raw,file.name);}catch{if(alive()){log(t('Import fehlgeschlagen','Import failed'));note(parent,t('Import fehlgeschlagen: ungültige Datei oder über 5 MB.','Import failed: invalid file or over 5 MB.'));}}});
+ }
+ async function request(name,body){
+  if(!alive()||!['admin-stats','wishlist-discovery'].includes(name))throw Error('Unavailable');
+  const db=win?.toolyaAccountClient;
+  if(!db?.auth||!db.supabaseUrl||!db.supabaseKey)throw Error('Unavailable');
+  const {data,error}=await db.auth.getSession();
+  if(error||data?.session?.user?.id!==owner||!data.session.access_token||!alive())throw Error('Session');
+  const url=new URL('/functions/v1/'+name,db.supabaseUrl);
+  if(name==='admin-stats')url.searchParams.set('days',String(days));
+  const headers={Authorization:'Bearer '+data.session.access_token,apikey:db.supabaseKey};
+  if(body)headers['Content-Type']='application/json';
+  const response=await win.fetch(url,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,signal:abort.signal,cache:'no-store',redirect:'error'});
+  if(!response.ok||!alive())throw Error('HTTP '+response.status);
+  const result=await response.json();if(!alive())throw Error('Closed');return result;
+ }
+ async function loadStats(){
+  if(statsBusy)return;statsBusy=true;statsError='';stats=null;render();
+  try{const r=await request('admin-stats');if(!Array.isArray(r.metrics)||!Array.isArray(r.sources))throw Error('Format');stats=r;log(t('Admin-Statistiken geladen','Admin statistics loaded'));}
+  catch{statsError=t('Abruf fehlgeschlagen oder keine Berechtigung.','Request failed or permission missing.');}
+  finally{statsBusy=false;if(alive())render();}
+ }
+ function statsCard(){
+  const c=card(t('Live-Statistiken','Live statistics'));
+  const select=el('select','operator-input');select.setAttribute('aria-label',t('Zeitraum','Period'));
+  for(const d of [7,30,90]){const o=el('option','',d+t(' Tage',' days'));o.value=String(d);select.append(o);}select.value=String(days);
+  select.addEventListener('change',()=>{days=Number(select.value);stats=null;statsError='';render();});
+  const refresh=button(statsBusy?t('Lädt …','Loading …'):t('Daten abrufen','Load data'),loadStats);refresh.disabled=statsBusy;select.disabled=statsBusy;c.append(select,refresh);
+  if(statsError)note(c,statsError);
+  if(!stats){note(c,t('Abruf auf Anfrage über vorhandene Admin-API. Nicht verfügbare Daten werden nicht als null angezeigt.','On-demand request via existing admin API. Missing data is not shown as zero.'));return;}
+  note(c,t('Stand: ','As of: ')+String(stats.generatedAt||''));
+  const filter=matchMetrics[active]||(()=>false);
+  const rows=stats.metrics.filter(m=>typeof m.label==='string'&&typeof m.value==='number'&&Number.isFinite(m.value)&&filter(m));
+  const metrics=el('div','operator-grid');for(const m of rows){const a=el('div','operator-metric');a.append(el('span','',m.label),el('strong','',m.value.toLocaleString(lang)),el('small','',m.detail));metrics.append(a);}c.append(metrics);
+  if(!rows.length&&active!=='connections')note(c,t('Keine bestätigten Werte in diesem Bereich.','No confirmed values in this section.'));
+  const d=el('details','operator-details');d.append(el('summary','',t('Quellenstatus','Source status')));
+  for(const s of stats.sources)d.append(el('p','',s.label+' · '+s.status+' · '+s.detail));if(active==='connections')d.open=true;c.append(d);
+  c.append(button('CSV',()=>save('toolya-stats.csv',csvExport(rows),'text/csv')));
+ }
+ async function loadFinder(offset=finder.offset,action='list'){
+  if(finder.busy)return;finder.busy=true;finder.error='';render();
+  try{
+   if(action==='search'){const x=await request('wishlist-discovery',{action:'search'});log(t('Listenfinder-Suchlauf angefragt','Finder search requested'));finder.message=String(x.message||t('Suchlauf beantwortet.','Search request completed.'));}
+   const r=await request('wishlist-discovery',{action:'list',status:finder.status,offset});
+   if(!Array.isArray(r.rows))throw Error('Format');
+   finder.rows=r.rows;finder.offset=offset;finder.page=0;finder.loaded=true;finder.quota=r.quota;finder.configured=r.configured===true;
+  }catch{finder.error=t('Listenfinder konnte nicht geladen werden.','Finder could not be loaded.');}
+  finally{finder.busy=false;if(alive())render();}
+ }
+ function amazon(){
+  const c=card(t('Listenfinder & Resultate','Finder & results'));
+  note(c,t('Bestehender Finder mit serverseitiger Berechtigung und Tavily-Freikontingent. Kein automatischer Suchlauf.','Existing server-authorized finder with Tavily free quota. No automatic search.'));
+  const filter=el('select','operator-input');filter.setAttribute('aria-label',t('Status','Status'));
+  for(const v of ['new','published','duplicate','dismissed','all']){const o=el('option','',v);o.value=v;filter.append(o);}filter.value=finder.status;filter.disabled=finder.busy;
+  filter.addEventListener('change',()=>{finder.status=filter.value;finder.rows=[];finder.loaded=false;finder.offset=0;finder.page=0;loadFinder(0);});
+  const reload=button(t('Resultate laden','Load results'),()=>loadFinder(0));reload.disabled=finder.busy;c.append(filter,reload);
+  if(finder.loaded){const scan=button(t('Einen Suchlauf starten','Start one search'),()=>loadFinder(0,'search'));scan.disabled=finder.busy||!finder.configured||!(Number(finder.quota?.remaining)>0);c.append(scan);note(c,t('Restkontingent: ','Remaining quota: ')+(finder.quota?.remaining??'—'));}
+  if(finder.message)note(c,finder.message);if(finder.error)note(c,finder.error);if(finder.busy)note(c,t('Wird geladen …','Loading …'));
+  if(!finder.loaded)return;
+  const q=el('input','operator-input');q.type='search';q.value=finder.query;q.placeholder=t('Geladene Resultate filtern','Filter loaded results');q.setAttribute('aria-label',q.placeholder);
+  const size=el('select','operator-input');size.setAttribute('aria-label',t('Einträge pro Seite','Rows per page'));for(const n of [10,25,50]){const o=el('option','',n);o.value=String(n);size.append(o);}size.value=String(finder.size);
+  const output=el('div','operator-results');c.append(q,size,output);
+  const draw=()=>{
+   output.replaceChildren();const r=compactResults(finder.rows,finder.query,finder.size,finder.page);finder.page=r.page;
+   note(output,t('Geladener Datenblock ab ','Loaded batch starting at ')+(finder.offset+1)+' · '+r.count+' · '+(r.page+1)+' / '+r.pages);
+   const grouped=new Map();for(const row of r.rows){const key=String(row.country||row.type||t('Unbekannt','Unknown'));if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(row);}
+   for(const [key,items] of grouped){
+    const group=el('details','operator-details');group.append(el('summary','',key+' · '+items.length));
+    for(const row of items){const item=el('details','operator-details');item.append(el('summary','',String(row.name||'—')+' · '+String(row.status||'')));note(item,[row.country,row.type,row.found_at].filter(Boolean).join(' · '));
+     for(const [name,value] of [['Amazon',row.wishlist_url],[t('Quelle','Source'),row.source_url]]){try{const u=new URL(value);if(u.protocol==='https:'&&!u.username&&!u.password)item.append(link(name,u.href));}catch{}}
+     group.append(item);
+    }output.append(group);
+   }
+   const prev=button(t('Vorherige Seite','Previous page'),()=>{finder.page--;draw();}),next=button(t('Nächste Seite','Next page'),()=>{finder.page++;draw();});prev.disabled=r.page===0;next.disabled=r.page>=r.pages-1;output.append(prev,next);
+  };
+  q.addEventListener('input',()=>{finder.query=q.value;finder.page=0;draw();});size.addEventListener('change',()=>{finder.size=Number(size.value);finder.page=0;draw();});draw();
+  const back=button(t('Vorheriger Datenblock','Previous batch'),()=>loadFinder(Math.max(0,finder.offset-200))),more=button(t('Nächster Datenblock','Next batch'),()=>loadFinder(finder.offset+200));back.disabled=finder.busy||finder.offset===0;more.disabled=finder.busy||finder.rows.length<200;c.append(back,more);
+  c.append(button(t('Diesen Block exportieren','Export this batch'),()=>save('wishlist-results.csv',csvExport(finder.rows.map(({email,...row})=>row)),'text/csv')));
+ }
+ function socialCard(){
+  const c=card(t('Social-Media-Statistiken','Social media analytics'));
+  note(c,t('Kostenfreie Datei-Importe aus vorhandenen Plattform-Exporten (CSV oder JSON-Zeilen). Alle gelieferten Spalten bleiben sichtbar. Kein automatischer API-Zugriff; keine erfundenen Kennzahlen.','Free imports from existing platform exports (CSV or JSON rows). All supplied columns stay visible. No automatic API access or invented metrics.'));
+  const channels=['Facebook','Instagram','TikTok','YouTube','Pinterest','Threads','Bluesky','Other'];
+  const select=el('select','operator-input');select.setAttribute('aria-label',t('Kanal','Channel'));
+  for(const n of channels){const o=el('option','',n+' · '+(social[n]?.length??0));o.value=n;select.append(o);}c.append(select);
+  const result=el('div','operator-results');let page=0;
+  function draw(){
+   result.replaceChildren();const rows=social[select.value]||[];note(result,rows.length?t('Importierte Zeilen: ','Imported rows: ')+rows.length:t('Noch keine Daten importiert.','No imported data yet.'));
+   for(const row of rows.slice(page*25,(page+1)*25)){const d=el('details','operator-details');const keys=Object.keys(row);d.append(el('summary','',keys.slice(0,2).map(k=>row[k]).join(' · ')||'—'));for(const [k,v] of Object.entries(row))d.append(el('p','',k+': '+v));result.append(d);}
+   const prev=button('←',()=>{page--;draw();}),next=button('→',()=>{page++;draw();});prev.disabled=page===0;next.disabled=(page+1)*25>=rows.length;result.append(prev,next);
+   if(rows.length)result.append(button('CSV',()=>save('social-'+select.value+'.csv',csvExport(rows),'text/csv')));
+  }
+  filePicker(c,(raw,name)=>{const channel=select.value;social[channel]=normalizeImport(name.toLowerCase().endsWith('.csv')?parseCsv(raw):JSON.parse(raw));page=0;log(t('Statistiken importiert: ','Statistics imported: ')+channel);draw();});
+  c.append(result);select.addEventListener('change',()=>{page=0;draw();});draw();
+ }
+ function workspace(){
+  const c=card(t('Arbeitsbereich','Workspace'));
+  note(c,t('Notizen, Aufgaben, Ziele, Entwürfe und Freigabe-Checklisten für diese Sitzung. Keine Cloud-Speicherung; bei Bedarf als JSON exportieren und später importieren.','Notes, tasks, goals, drafts and approval checklists for this session. No cloud storage; export JSON and import later if needed.'));
+  const form=el('form','operator-form'),input=el('input','operator-input'),type=el('select','operator-input');
+  input.required=true;input.maxLength=500;input.placeholder=t('Eintrag hinzufügen','Add entry');input.setAttribute('aria-label',input.placeholder);
+  type.setAttribute('aria-label',t('Art','Type'));
+  for(const k of ['note','task','goal','draft','approval']){const o=el('option','',k);o.value=k;type.append(o);}
+  const submit=el('button','operator-link',t('Hinzufügen','Add'));submit.type='submit';form.append(input,type,submit);
+  form.addEventListener('submit',e=>{e.preventDefault();if(!input.value.trim()||records.length>=1000)return;records.push({section:active,text:input.value.trim(),type:type.value,done:false});log(t('Arbeitseintrag hinzugefügt','Workspace entry added'));render();});c.append(form);
+  const entries=records.map((r,i)=>({r,i})).filter(({r})=>r.section===active||active==='overview');
+  for(const {r,i} of entries.slice(0,50)){const line=el('div','operator-entry'),check=el('input');check.type='checkbox';check.checked=r.done;check.setAttribute('aria-label',t('Erledigt','Done')+': '+r.text);check.addEventListener('change',()=>{r.done=check.checked;log(t('Status geändert','Status changed'));});line.append(check,el('span','',r.type+' · '+r.text),button(t('Entfernen','Remove'),()=>{records.splice(i,1);render();}));c.append(line);}
+  if(entries.length>50)note(c,t('Erste 50 Einträge angezeigt; Export enthält alle.','First 50 entries displayed; export includes all.'));
+  c.append(button(t('Arbeitsstand exportieren','Export workspace'),()=>save('toolya-workspace.json',JSON.stringify(records,null,2))));
+  filePicker(c,(raw,name)=>{if(!name.toLowerCase().endsWith('.json'))throw Error('JSON');const data=JSON.parse(raw);if(!Array.isArray(data)||data.length>1000||data.some(r=>!r||!sections.some(s=>s[0]===r.section)||typeof r.text!=='string'||r.text.length>500||!['note','task','goal','draft','approval'].includes(r.type)||typeof r.done!=='boolean'))throw Error('format');records=data.map(({section,text,type,done})=>({section,text,type,done}));render();});
+ }
+ function render(){
+  if(!alive())return;panel.replaceChildren();const h=el('h3','operator-heading-small',label(active));h.tabIndex=-1;panel.append(h);
+  if(active==='overview'){
+   const c=card(t('Tagesbriefing (regelbasiert)','Daily briefing (rule-based)'));
+   note(c,t('Keine Modell-API; Zusammenfassung aus geladenen Daten und Sitzungsaufgaben.','No model API; summary based on loaded data and session tasks.'));
+   c.append(el('p','',t('Offene Arbeitseinträge: ','Open workspace items: ')+records.filter(r=>!r.done).length));
+   c.append(el('p','',t('Bestätigte Datenquellen: ','Confirmed sources: ')+(stats?stats.sources.filter(s=>s.status==='connected').length:'—')));
+   c.append(el('p','',t('Importierte Social-Media-Kanäle: ','Imported social channels: ')+Object.keys(social).length));
+  }
+  if(active in matchMetrics||active==='connections')statsCard();
+  if(active==='amazon')amazon();
+  if(active==='social')socialCard();
+  if(active==='activity'){const c=card(t('Sitzungsprotokoll','Session activity'));for(const a of activity)c.append(el('p','',a.time+' · '+a.message));if(!activity.length)note(c,t('Noch keine Aktivitäten in dieser Sitzung.','No activity in this session.'));}
+  if(active==='assistant'){const c=card(t('KI ohne neue API-Kosten','AI without new API costs'));note(c,t('Bestehenden ChatGPT-Zugang verwenden. Keine integrierte Modell-API, keine automatische Übertragung privater Daten.','Use existing ChatGPT access. No embedded model API or automatic transfer of private data.'));}
+  if(services[active]){const c=card(t('Vorhandene Dienste','Existing services'));const links=el('div','operator-links');for(const [n,u] of services[active])links.append(link(n,u));c.append(links);note(c,t('Externe Dienste öffnen mit eigener Anmeldung; Status und Tarif sind nicht durch einen Link bestätigt.','External services use their own sign-in; a link does not confirm connection or plan.'));}
+  workspace();
+ }
+ renderNav();render();
+}
