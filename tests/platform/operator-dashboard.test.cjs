@@ -62,3 +62,39 @@ test('dashboard integrates scoped operator assets without replacing existing sec
  for(const id of ['calendar-grid','calendar-agenda','favorites','recent','settingsModal'])assert.ok(html.includes('id="'+id+'"'));
  assert.doesNotMatch(css,/^\s*(?:body|main|a|button|:root)\s*\{/m);
 });
+
+test('social summaries use provider aggregation, dated windows and observed values only',async()=>{
+ const {summarizeEvolution,groupSocialRows,numeric,isoDay,METRIC_CATALOG}=await import('../../dashboard/modules/operator-social-analytics.mjs');
+ const v='Instagram Evolution > Views',f='Instagram Evolution > Followers',a='Instagram Evolution > Feed Posts Engagement timeline';
+ const row=(day,values)=>({Bereich:'evolution',Status:'ok',Zeitraum:'2026-11-03 – 2026-12-02','Provider dimension':day,...values});
+ const rows=[row('20261103',{[v]:'100',[f]:1}),row('20261129',{[v]:'0',[f]:'2',[a]:4}),row('20261201',{[v]:'5',[f]:'3',[a]:8}),row('20261202',{[v]:null,[f]:''}),row('20261201',{[v]:'5'}),{...row('20261201',{[v]:900}),Bereich:'posts'}];
+ const result=summarizeEvolution(rows,'Instagram',7);
+ assert.deepEqual(result.period,{start:'2026-11-26',end:'2026-12-02',days:7,sourceStart:'2026-11-03',sourceEnd:'2026-12-02'});
+ const metric=(k,r=result)=>r.metrics.find(m=>m.key===k);
+ assert.equal(metric(v).value,5);assert.equal(metric(v).observations,2);assert.equal(metric(f).value,3);assert.equal(metric(a).value,6);
+ assert.equal(metric(v,summarizeEvolution(rows,'Instagram',30)).value,105);
+ assert.equal(metric(v,summarizeEvolution([...rows,row('20261201',{[v]:6})],'Instagram',7)).value,null);
+ assert.equal(metric('Instagram Evolution > Feed Posts Saved').value,null);
+ assert.equal(numeric(''),null);assert.equal(numeric(null),null);assert.equal(numeric('0'),0);assert.equal(numeric('1,2'),null);assert.equal(isoDay('20260230'),null);
+ assert.equal(groupSocialRows(rows,'900','posts')[0].rows.length,1);
+ assert.equal(Object.keys(METRIC_CATALOG).length,7);
+ assert.deepEqual(summarizeEvolution([{views:3}],'Other',7),{period:null,metrics:[]});
+});
+test('verified admin automatically loads existing private snapshot and renders charts from mock cloud',async()=>{
+ const {syncOperatorDashboard}=await import('../../dashboard/modules/operator-dashboard.mjs');
+ const {document,window}=parseHTML('<html><body><main id="main"><h1 id="welcome-heading">Dashboard</h1></main></body></html>');
+ const row={user_id:fixture.user.id,tool:'operator-control-center',revision:1,data:{records:[],social:{Facebook:[{Bereich:'evolution',Status:'ok',Zeitraum:'2026-11-03 – 2026-12-02','Provider dimension':'20261201','Facebook Evolution > Page Views':'17'}]}}};
+ const query={select(){return this;},eq(){return this;},async maybeSingle(){return {data:row,error:null};}};
+ let reads=0;
+ window.toolyaAccountClient={auth:{getUser:async()=>({data:{user:fixture.user},error:null})},from(name){assert.equal(name,'user_data');reads++;return query;},rpc(){throw Error('No writes in read test');}};
+ syncOperatorDashboard(document,fixture);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(reads,1);
+ document.querySelectorAll('.operator-quick button')[0].click();
+ assert.match(document.querySelector('.operator-social-summary').textContent,/Page Views/);
+ assert.match(document.querySelector('.operator-social-summary').textContent,/17/);
+ assert.ok(document.querySelector('.operator-trend svg'));
+ assert.match(document.querySelector('.operator-social-summary').textContent,/2026-12-02/);
+ syncOperatorDashboard(document,null);
+ assert.equal(document.getElementById('toolya-operator-dashboard'),null);
+});
