@@ -42,6 +42,7 @@ jobs:
         run: |
           npm ci --ignore-scripts
           node --check dashboard/modules/operator-dashboard.mjs
+          node --check dashboard/modules/operator-monitoring.mjs
           node --check dashboard/modules/operator-provider-feed.mjs
           node --check dashboard/modules/operator-live-operations.mjs
           node --check dashboard/modules/operator-reporting.mjs

@@ -5,6 +5,7 @@ import {renderInsights,validatePlannerFeed,renderPlanner} from './operator-insig
 import {renderReporting,canonicalWishlistUrl,addListFavourite} from './operator-reporting.mjs';
 import {fetchPublicDevelopment,checkPublicPages,renderLiveOperations} from './operator-live-operations.mjs';
 import {validateProviderFeed,renderProviderFeed} from './operator-provider-feed.mjs';
+import {validateMonitoringFeed,renderMonitoring} from './operator-monitoring.mjs';
 // No credentials, persistent browser storage or automatic paid provider calls.
 export const sections=[
  ['overview','Übersicht','Overview','Cockpit'],['social','Social Media','Social media','Marketing'],['connections','Verbindungen','Connections','Technik'],
@@ -105,12 +106,12 @@ export function mountControlCenter(doc,root,owner,lang,win){
  let cloudRepo=null,cloudRevision=null,cloudLoaded=false,cloudBusy=false,cloudStatus='',dirty=false;
  const socialView={channel:'Facebook',range:30,metric:'',query:'',group:'all',page:0,source:'auto'};
  let feed=null,feedStatus='',planning=null,planningStatus='';
- let provider=null,providerStatus='';
+ let provider=null,providerStatus='',monitoring=null,monitoringStatus='';
  let development=null,website=null,liveBusy='',liveError='',lastLive={development:0,website:0};
  let registers={};const registerView={editing:null,query:'',page:0};
  const abort=new AbortController();
  root.canRemount=()=>!dirty&&!cloudBusy;
- root.dispose=()=>{disposed=true;abort.abort();cloudRepo=null;cloudLoaded=false;stats=null;records=[];social={};registers={};feed=null;planning=null;provider=null;development=null;website=null;activity=[];finder.rows=[];};
+ root.dispose=()=>{disposed=true;abort.abort();cloudRepo=null;cloudLoaded=false;stats=null;records=[];social={};registers={};feed=null;planning=null;provider=null;monitoring=null;development=null;website=null;activity=[];finder.rows=[];};
  const alive=()=>!disposed&&root.isConnected!==false;
  const el=(tag,cls='',str='')=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(str!==''&&str!=null)n.textContent=String(str);return n;};
  const button=(label,fn)=>{const b=el('button','operator-link',label);b.type='button';b.addEventListener('click',fn);return b;};
@@ -181,6 +182,18 @@ export function mountControlCenter(doc,root,owner,lang,win){
    planning=r.exists?validatePlannerFeed(r.data):null;
    planningStatus=planning?'':t('Noch kein gespeicherter Metricool-Kalender.','No saved Metricool calendar yet.');
   }catch{planning=null;planningStatus=t('Kalender-Snapshot konnte nicht geladen werden.','Calendar snapshot could not be loaded.');}
+ }
+ async function refreshMonitoring(){
+  if(cloudBusy||!alive())return;
+  cloudBusy=true;monitoringStatus='';render();
+  try{
+   const db=await verifyOwner();
+   const r=await createCloudRepository(db,'operator-monitoring-feed').read();
+   await verifyOwner();if(!alive())return;
+   monitoring=r.exists?validateMonitoringFeed(r.data):null;
+   monitoringStatus=monitoring?'':t('Noch kein gespeicherter Betriebsbericht.','No saved operations report yet.');
+  }catch{monitoring=null;monitoringStatus=t('Betriebsbericht nicht bestätigt.','Operations report unconfirmed.');}
+  finally{cloudBusy=false;if(alive())render();}
  }
  async function refreshProvider(){
   if(cloudBusy||!alive())return;
@@ -468,6 +481,7 @@ export function mountControlCenter(doc,root,owner,lang,win){
   renderLiveOperations({active,en,card,el,note,button,link,development,website,busy:liveBusy,onDevelopment:()=>loadLive('development'),onWebsite:()=>loadLive('website'),available:typeof win?.fetch==='function'&&!!win?.toolyaAccountClient});
   if(liveError&&['development','automation','security','connections'].includes(active))note(panel,liveError);
   renderProviderFeed({active,provider,providerStatus,en,card,el,note,button,link,onReload:refreshProvider,busy:cloudBusy});
+  renderMonitoring({active,monitoring,monitoringStatus,en,card,el,note,button,onReload:refreshMonitoring,busy:cloudBusy,save});
   workspace();
  }
  renderNav();render();

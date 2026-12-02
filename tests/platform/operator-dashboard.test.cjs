@@ -274,3 +274,14 @@ test('provider snapshot rejects invalid scores and drops unexpected secret field
  assert.throws(()=>validateProviderFeed({...v,drive:{status:'unavailable',items:v.drive.items}}));
  const bad=structuredClone(v);bad.bestTimes.networks.facebook.rows[0].score=0;assert.throws(()=>validateProviderFeed(bad));
 });
+
+test('monitoring validates observations, missing data, stale reports and private projection',async()=>{
+ const {validateMonitoringFeed,monitoringState}=await import('../../dashboard/modules/operator-monitoring.mjs');
+ const time='2026-12-02T12:00:00Z',latest='2026-12-02T11:59:00Z';
+ const fixture={format:'toolya-monitoring-feed-v1',generatedAt:time,dispatcher:{samples:2,ok:2,errors:0,earliest:'2026-12-02T11:58:00Z',latest,max_ms:500,mean_ms:300,secret:'synthetic'},cron:['dashboard-monitor-watchdog','dashboard-push-dispatch'].map(name=>({name,active:true,samples:2,succeeded:2,failed:0,latest})),alerts:[{kind:'missing_dispatch',pending:false,attempts:1,last_sent_at:'2026-12-01T22:15:00Z',token:'synthetic'}]};
+ const r=validateMonitoringFeed(fixture);assert.equal(r.dispatcher.ok,2);assert.equal(Object.hasOwn(r.dispatcher,'secret'),false);assert.equal(Object.hasOwn(r.alerts[0],'token'),false);assert.equal(monitoringState(r,Date.parse(time)),'observed');assert.equal(monitoringState(r,Date.parse(time)+37*3600000),'stale');
+ assert.throws(()=>validateMonitoringFeed({...fixture,dispatcher:{...fixture.dispatcher,ok:3}}));
+ assert.throws(()=>validateMonitoringFeed({...fixture,cron:[fixture.cron[0],fixture.cron[0]]}));
+ assert.equal(monitoringState(validateMonitoringFeed({...fixture,alerts:[{...fixture.alerts[0],pending:true}]}),Date.parse(time)),'attention');
+ const empty=validateMonitoringFeed({...fixture,dispatcher:{samples:0,ok:0,errors:0,earliest:null,latest:null,max_ms:null,mean_ms:null}});assert.equal(monitoringState(empty,Date.parse(time)),'incomplete');
+});
