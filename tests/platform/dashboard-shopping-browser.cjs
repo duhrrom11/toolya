@@ -109,29 +109,12 @@ const {chromium}=require('playwright');
   assert.equal(response.status(),200);
  await page.locator('#calendar-legacy > summary').click();
  
-  await page.waitForFunction(()=>document.querySelector('#shopping-items')?.querySelectorAll('li.shopping-entry').length===3,{timeout:15000});
-  assert.equal(await page.locator('#shopping-items .shopping-entry').count(),3);
+  assert.equal(await page.locator('#unified-shopping,#shopping-items,#shopping-form,#shopping-print').count(),0);
   await page.waitForFunction(()=>document.querySelectorAll('#tasks li.connect-task').length===4,{timeout:15000});
   assert.equal(await page.locator('#tasks li.connect-task').count(),4);
   assert.equal(await page.getByRole('checkbox',{name:/Verliehene Dinge.*Rückgabe: Bohrmaschine/}).count(),1);
   assert.equal(await page.locator('#tasks').getByText(/Kombi.*TÜV/).count(),1);
   assert.equal(await page.locator('#tasks').getByText(/Milo.*Impfung auffrischen/).count(),1);
-  assert.equal(await page.locator('#shopping-print').isEnabled(),true);
-  await page.getByRole('checkbox',{name:'Hafermilch gekauft'}).click();
-  await page.waitForFunction(()=>document.querySelector('#shopping-items').querySelectorAll('li.shopping-entry').length===2);
-  assert.equal(await page.evaluate(()=>window.__shoppingFixture.wg.payload.shopping[0].done),true);
-  await page.locator('#shopping-show-completed').check();
-  await page.waitForFunction(()=>document.querySelector('#shopping-items').querySelectorAll('li.shopping-entry').length===3);
-  await page.emulateMedia({media:'print'});
-  const doneDisplay=await page.locator('#shopping-items li.done').first().evaluate(e=>getComputedStyle(e).display);
-  assert.equal(doneDisplay,'none','purchased items excluded from print');
-  await page.emulateMedia({media:'screen'});
-  await page.locator('#shopping-print').click();
-  assert.equal(await page.evaluate(()=>window.__shoppingFixture.printCalls),1);
-  await page.locator('#shopping-title').fill('Reis');
-  await page.locator('#shopping-form button[type=submit]').click();
-  await page.waitForFunction(()=>document.querySelector('#shopping-items')?.textContent.includes('Reis'));
-  assert.equal(await page.locator('#shopping-items li.shopping-entry').count(),4);
   await page.getByRole('checkbox',{name:/WG-Putzplan.*Küche reinigen/}).click();
   await page.waitForFunction(()=>window.__shoppingFixture.wg.payload.cleaning[0].done===true);
   assert.equal(await page.locator('#tasks li.connect-task').count(),3);
@@ -160,7 +143,42 @@ const {chromium}=require('playwright');
   await page.waitForFunction(()=>document.documentElement.dataset.dashboardLocale==='de');
   assert.match(await page.locator('#tasks').innerText(),/Kombi · TÜV \/ HU · HU prüfen/);
   assert.equal(await page.evaluate(()=>window.__shoppingFixture.writes.length),writesBefore);
+  const shopping=await page.evaluate(()=>({own:window.__shoppingFixture.own,wg:window.__shoppingFixture.wg.payload.shopping,writes:window.__shoppingFixture.writes.filter(w=>w.table==='dashboard_shopping_items')}));
+  assert.equal(shopping.own.length,1);
+  assert.equal(shopping.own[0].title,'Spülmittel');
+  assert.equal(shopping.own[0].completed,false);
+  assert.deepEqual(shopping.wg,[{id:42,title:'Hafermilch'},{id:43,title:'Kaffee'}]);
+  assert.deepEqual(shopping.writes,[]);
+  for(const width of [320,375,768,1280]){
+    await page.setViewportSize({width,height:900});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'responsive width '+width);
+    assert.ok(await page.locator('#calendar-grid').isVisible());
+  }
+  const out=process.env.DASHBOARD_VISUAL_DIR;
+  if(out){
+    await fs.mkdir(out,{recursive:true});
+    const reject=page.getByRole('button',{name:'Ablehnen',exact:true});
+    if(await reject.isVisible())await reject.click();
+    await page.locator('#calendar-legacy').evaluate(e=>e.open=false);
+    for(const character of ['turquoise','purple']){
+      await page.evaluate(character=>{
+        const key='helferlein-toolya-preferences-v1';
+        localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage.getItem(key)||'{}'),character,hidden:false}));
+      },character);
+      await page.reload({waitUntil:'domcontentloaded'});
+      await page.waitForFunction(()=>document.querySelectorAll('#calendar-grid .calendar-event').length>0);
+      const frame=page.locator('.calendar-mascot .ty-frame');
+      await frame.waitFor({state:'visible'});
+      await page.waitForFunction(()=>getComputedStyle(document.querySelector('.calendar-mascot .ty-frame')).backgroundImage.includes('outfits-q85'));
+      assert.equal(await reject.isVisible(),false);
+      for(const [name,width,height] of [['phone',375,812],['tablet',768,1024],['desktop',1440,1000]]){
+        await page.setViewportSize({width,height});
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+        await page.screenshot({path:path.join(out,'events-'+character+'-'+name+'.png'),fullPage:true,animations:'disabled'});
+      }
+    }
+  }
   assert.deepEqual(errors,[],'no unhandled browser errors');
-  console.log('PASS: DE/EN source-owned shopping, readonly due dates, print and safe locale change');
+  console.log('PASS: DE/EN preserved shopping data, source-owned tasks, responsive calendar and safe locale change');
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -90,6 +90,30 @@ const {chromium}=require('playwright');
       assert.ok(field&&field.x>=0&&field.x+field.width<=width+1,'source field overflow '+width);
     }
     console.log('PASS: dashboard guest gate, private local data preserved, blocked mutations and responsive widths');
+    // Capture actual candidate UI with both persisted mascot preferences.
+    const out=process.env.DASHBOARD_VISUAL_DIR;
+    if(out){
+      await fs.mkdir(out,{recursive:true});
+      for(const character of ['turquoise','purple']){
+        await page.evaluate(character=>{
+          const key='helferlein-toolya-preferences-v1';
+          const prefs=JSON.parse(localStorage.getItem(key)||'{}');
+          localStorage.setItem(key,JSON.stringify({...prefs,character,hidden:false}));
+        },character);
+        await page.reload({waitUntil:'domcontentloaded'});
+        const frame=page.locator('.calendar-mascot .ty-frame');
+        await frame.waitFor({state:'visible'});
+        await page.waitForFunction(()=>getComputedStyle(document.querySelector('.calendar-mascot .ty-frame')).backgroundImage.includes('outfits-q85'));
+        for(const [name,width,height] of [['phone',375,812],['tablet',768,1024],['desktop',1440,1000]]){
+          await page.setViewportSize({width,height});
+          assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+          assert.ok(await page.locator('#calendar-grid').isVisible());
+          const bounds=await frame.boundingBox();
+          assert.ok(bounds&&bounds.width>0&&bounds.height>0&&bounds.x>=0&&bounds.x+bounds.width<=width+1);
+          await page.screenshot({path:path.join(out,character+'-'+name+'.png'),fullPage:true,animations:'disabled'});
+        }
+      }
+    }
     await context.close();
   }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(err=>{console.error(err);process.exitCode=1});

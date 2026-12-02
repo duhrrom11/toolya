@@ -41,8 +41,15 @@ jobs:
       - name: Local browser regression
         run: |
           npm ci --ignore-scripts
-          CHROME_PATH=/usr/bin/google-chrome node tests/platform/dashboard-local-smoke.cjs
-          CHROME_PATH=/usr/bin/google-chrome node tests/platform/dashboard-shopping-browser.cjs
+          DASHBOARD_VISUAL_DIR="$RUNNER_TEMP/dashboard-visual" CHROME_PATH=/usr/bin/google-chrome node tests/platform/dashboard-local-smoke.cjs
+          DASHBOARD_VISUAL_DIR="$RUNNER_TEMP/dashboard-visual" CHROME_PATH=/usr/bin/google-chrome node tests/platform/dashboard-shopping-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dashboard-visual-acceptance
+          path: ${{ runner.temp }}/dashboard-visual/
+          if-no-files-found: error
+          retention-days: 7
   delivery-security:
     runs-on: ubuntu-latest
     timeout-minutes: 10

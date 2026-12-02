@@ -7,14 +7,14 @@
 <meta name="robots" content="noindex,follow">
 <title>Mein Dashboard | Toolya</title>
 <meta name="description" content="Öffne deine Lieblings-Tools und synchronisiere Aufgaben und Erinnerungen sicher über dein Toolya-Konto.">
-<link rel="stylesheet" href="./dashboard.css?v=20261130-calendar">
+<link rel="stylesheet" href="./dashboard.css?v=20261202-redesign">
 <link rel="stylesheet" href="../assets/toolya-settings.css">
 <script src="../assets/vendor/supabase-2.119.2.js" defer></script><script src="../shared/toolya/supabase-client.js" defer></script>
 <script src="./account-settings.js" defer></script>
 <script type="module" src="../shared/toolya/platform.mjs?v=20261126-shared-settings"></script>
 <script src="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js"></script>
 <script type="module" src="../shared/toolya/i18n/dashboard-entry.mjs"></script>
-<script type="module" src="./dashboard.js?v=20261130-calendar"></script><script type="module" src="./modules/calendar-delivery.mjs"></script>
+<script type="module" src="./dashboard.js?v=20261202-redesign"></script><script type="module" src="./modules/calendar-delivery.mjs"></script>
 <link rel="stylesheet" href="/shared/toolya/i18n/dashboard-choice.css">
 <link rel="stylesheet" href="/tools/wishes/directory-workspace.css">
 <script type="module" src="/tools/wishes/directory-dashboard.mjs"></script>
@@ -41,9 +41,9 @@
 </section>
 <p><a href="/toolya-dashboard/">Anleitung zum Toolya-Dashboard</a></p>
 <section class="panel calendar-panel" aria-labelledby="calendar-heading">
-<div class="calendar-intro"><div><p class="calendar-kicker">DEIN ALLTAG · DEIN ÜBERBLICK</p><h2 id="calendar-heading">Mein Terminkalender</h2><p class="hint">Deine datierten Aufgaben und Termine an einem Ort.</p></div><a href="#calendar-create">+ Termin hinzufügen</a></div>
+<div class="calendar-intro"><div class="calendar-mascot" aria-hidden="true"><img id="dashboard-calendar-mascot" alt="" width="96" height="96"></div><div><p class="calendar-kicker">DEIN ALLTAG · DEIN ÜBERBLICK</p><h2 id="calendar-heading">Mein Terminkalender</h2><p class="hint">Deine datierten Aufgaben und Termine an einem Ort.</p></div><a href="#calendar-create">+ Termin hinzufügen</a></div>
 <div class="calendar-toolbar"><div class="calendar-nav"><button type="button" data-calendar-move="-1" aria-label="Vorheriger Zeitraum">‹</button><button type="button" data-calendar-move="0">Heute</button><button type="button" data-calendar-move="1" aria-label="Nächster Zeitraum">›</button></div><h3 id="calendar-period" aria-live="polite"></h3><div class="calendar-switch"><button type="button" data-calendar-view="day">Tag</button><button type="button" data-calendar-view="week">Woche</button><button type="button" data-calendar-view="month" aria-pressed="true">Monat</button></div></div>
-<p id="calendar-source-status" class="hint" role="status" aria-live="polite"></p><div id="calendar-grid" data-user-content class="calendar-grid"></div><h3>Ausgewählter Tag</h3><div id="calendar-agenda" data-user-content></div>
+<p id="calendar-source-status" class="hint" role="status" aria-live="polite"></p><div id="calendar-grid" data-user-content class="calendar-grid"></div><h3 class="calendar-agenda-heading">Ausgewählter Tag</h3><div id="calendar-agenda" data-user-content></div>
 <details id="calendar-create"><summary>Eigenen Termin hinzufügen</summary><form id="reminder-form" data-toolya-auth-required class="reminder-form">
 <label>Woran möchtest du denken?<input id="reminder-text" maxlength="160" required placeholder="z. B. Pflanzen gießen"></label>
 <label>Datum und Uhrzeit<input id="reminder-date" type="datetime-local" required></label>
@@ -87,18 +87,7 @@
 <section class="panel" aria-labelledby="fav-heading"><div class="panel-head"><h2 id="fav-heading">★ Deine Favoriten</h2><a href="/#toolDiscovery">Tools entdecken</a></div><div id="favorites" class="tool-list"></div></section>
 <section class="panel" aria-labelledby="recent-heading"><div class="panel-head"><h2 id="recent-heading">Zuletzt verwendet</h2><a href="/#toolDiscovery">Alle Tools</a></div><div id="recent" class="tool-list"></div></section>
 </div>
-<section id="unified-shopping" class="panel unified-shopping" aria-labelledby="shopping-heading">
-<div class="panel-head"><h2 id="shopping-heading">🛒 Gemeinsame Einkaufsliste</h2><button id="shopping-print" type="button" disabled>Liste drucken</button></div>
-<p id="shopping-status" class="hint" role="status" aria-live="polite">Einkaufslisten werden geladen …</p>
-<form id="shopping-form" class="entry" hidden>
-<label class="sr" for="shopping-title">Artikel zur gemeinsamen Einkaufsliste hinzufügen</label>
-<input id="shopping-title" maxlength="160" placeholder="Was möchtest du einkaufen?" autocomplete="off" required>
-<button type="submit">Hinzufügen</button>
-</form>
-<label class="shopping-filter" for="shopping-show-completed"><input id="shopping-show-completed" type="checkbox"> Erledigte Artikel anzeigen</label>
-<ul id="shopping-items" class="items"></ul>
-<p class="hint shopping-explanation">Einkaufsartikel aus deinen berechtigten WG-Listen und aus dem Dashboard stehen hier zusammen. Ein bestätigter WG-Artikel wird auch im WG-Organisator als gekauft markiert. Wunschlisten bleiben eigenständig.</p>
-</section>
+
 <!-- Shared Toolya footer is mounted by platform.mjs after the main content. -->
 </main>
 <dialog id="settingsModal" class="dashboard-settings ty-native-settings" aria-labelledby="settingsTitle">

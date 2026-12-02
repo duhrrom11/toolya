@@ -29,6 +29,14 @@ const assert = require('node:assert/strict');
     // The deployed dashboard requires a verified account for personal writes.
     // Test the real guest gate without creating a task, reminder or account.
     await page.waitForFunction(() => window.toolyaGuestAccess?.isGuest() === true);
+    // Calendar disclosures must be opened through their real UI before testing inputs.
+    for (const id of ['calendar-legacy','calendar-create']) {
+      const details=page.locator('#'+id);
+      if(await details.count() && !(await details.evaluate(e=>e.open))) {
+        await details.locator(':scope > summary').click();
+        assert.equal(await details.evaluate(e=>e.open),true);
+      }
+    }
     for (const [field,count] of [['#task-text','#task-count'],['#reminder-text','#reminder-count']]) {
       const input=page.locator(field);
       const before=await input.inputValue();

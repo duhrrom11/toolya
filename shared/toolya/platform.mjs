@@ -75,6 +75,9 @@ function attach(img,kind='outfit',role=context.role){
 }
 buddy.image=(img,type)=>{img.hidden=false;img.src=pixel;img.onerror=()=>{if(tool==='wishes')stockImage(img,type);else img.src=pixel}};
 function refreshFrames(){
+ const dashboardMascot=document.querySelector('#dashboard-calendar-mascot');
+ if(dashboardMascot&&!dashboardMascot.dataset.toolyaSprite)attach(dashboardMascot,'outfit',context.role);
+ if(dashboardMascot)dashboardMascot.closest('.calendar-mascot').hidden=buddy.hidden;
  syncToolHeroMascot();for(const r of frames){if(!r.img.isConnected){frames.delete(r);continue}const character=buddy.character==='purple'?1:0;if(r.kind==='dialog'){const index=EMOTIONS.indexOf(r.emotion||'concerned')*2;paint(r,'emotions-'+buddy.character+'.webp',index,index+1,false);}else if(r.kind==='notice'&&buddy.current&&buddy.current.type!=='welcome'){
  const index=EMOTIONS.indexOf(currentEmotion)*2,flip=sequence%2;paint(r,'emotions-'+buddy.character+'.webp',index+flip,index+1-flip,true);
  }else paint(r,'outfits.webp',r.role*2+character);}}
