@@ -250,7 +250,7 @@ test('live operations use only fixed public GETs with no credentials, and distin
   return {ok:true,status:200,text:async()=>item.marker};
  };
  const r=await fetchPublicDevelopment(fetcher);assert.equal(r.pulls.rows[0].url,'https://github.com/duhrrom11/toolya/pull/1');assert.equal(r.runs.rows[0].url,'https://github.com/duhrrom11/toolya/actions/runs/2');assert.equal(r.runs.rows[0].conclusion,'success');
- const site=await checkPublicPages(fetcher);assert.equal(site.rows.length,4);assert.equal(site.rows.find(r=>r.path==='/dashboard/').status,'unexpected');assert.equal(site.rows.find(r=>r.path==='/tools/budget/').http,503);assert.equal(calls.length,6);
+ const site=await checkPublicPages(fetcher);assert.equal(site.rows.length,5);assert.equal(site.rows.find(r=>r.path==='/dashboard/').status,'unexpected');assert.equal(site.rows.find(r=>r.path==='/tools/budget/').http,503);assert.equal(calls.length,7);
  let requests=0;const limit=await fetchPublicDevelopment(async()=>{requests++;return {ok:false,status:429};});assert.equal(requests,1);assert.equal(limit.pulls.status,'limited');assert.equal(limit.runs.status,'limited');
  const controller=new AbortController();controller.abort();const cancelled=await fetchPublicDevelopment(async()=>{throw Error('must not fetch')},controller.signal);assert.equal(cancelled.pulls.status,'unavailable');
 });

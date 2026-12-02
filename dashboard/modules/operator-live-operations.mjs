@@ -4,8 +4,9 @@ const gh='https://github.com/duhrrom11/toolya';
 const site='https://toolya.app';
 export const SITE_TARGETS=Object.freeze([
  {name:'Toolya',path:'/',marker:'id="toolDiscovery"'},
+ {name:'Toolya English',path:'/en/',marker:'id="toolDiscovery"'},
  {name:'Dashboard',path:'/dashboard/',marker:'id="welcome-heading"'},
- {name:'Wunschlisten / Wishlists',path:'/tools/wishes/',marker:'Öffentliche Amazon-Wunschlisten entdecken'},
+ {name:'Wunschlisten / Wishlists',path:'/tools/wishes/public.html',marker:'id="wishlistCloudSection"'},
  {name:'Haushaltsbuch / Budget',path:'/tools/budget/',marker:'id="toolya-auth-title"'}
 ].map(Object.freeze));
 const safeString=(s,max=160)=>typeof s==='string'?s.slice(0,max):'';
