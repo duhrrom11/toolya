@@ -327,7 +327,7 @@ test('full baking markup plus real layout translates fixed copy, CSS captions, p
  await expect(page.locator('.toolya-affiliate-label').first()).toHaveText('Ad');
  await expect(page.locator('#toolya-cloud-gate p')).toContainText('Your saved data could not be loaded.');
  await expect(page.locator('#toolya-cloud-gate button')).toHaveText('Try again');
- expect(await captions()).toEqual(['" Your baking studio"','"Your baking helper"']);
+ expect(await captions()).toEqual(['" Your baking studio"','none']);
  // Check the marked static labels that are actually mounted, including hidden views.
  // Several older controls have synonymous selector translations; check the
  // concrete new markers rather than imposing a second translation on those.
@@ -345,7 +345,7 @@ test('full baking markup plus real layout translates fixed copy, CSS captions, p
  await expect(page.locator('#bs-pantry label').first()).toContainText('für deine Form benötigt');
  await expect(page.locator('.toolya-affiliate-label').first()).toHaveText('Anzeige');
  await expect(page.locator('#toolya-cloud-gate p')).toContainText('Deine gespeicherten Daten konnten gerade nicht geladen werden.');
- expect(await captions()).toEqual(['" Dein Backatelier"','"Dein Backhelfer"']);
+ expect(await captions()).toEqual(['" Dein Backatelier"','none']);
  expect(await page.locator('#recipe-input').inputValue()).toBe(source);
  expect(await page.evaluate(()=>JSON.stringify(window.toolyaBackstudioState))).toBe(before);
 });

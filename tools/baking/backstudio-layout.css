@@ -21,7 +21,6 @@ body.bsui-redesign #tab-rechner.hidden{display:none!important}
 #bsui-app .bsui-nav[aria-current="page"]{background:#ffdfc6;border-color:#f6c39d;color:#743a1f;box-shadow:0 4px 15px #b8622616}
 #bsui-app .bsui-nav-symbol{width:24px;text-align:center;font-size:19px}
 #bsui-app .bsui-side-art{position:relative;margin:40px auto 4px;width:174px;height:215px}
-#bsui-app .bsui-side-art:before{content:"Dein Backhelfer";position:absolute;left:12px;right:12px;top:0;text-align:center;color:#99604a;font-size:12px;font-weight:750}
 #bsui-app .bsui-sprite{display:block;pointer-events:none;background-image:url('../../assets/toolya/outfits.webp?v=20261115-alpha');background-repeat:no-repeat;background-size:800% 400%;filter:drop-shadow(0 12px 15px #986b5040)}
 #bsui-app .bsui-baker{width:176px;height:176px;background-position:85.7142857% 66.666667%;position:absolute;bottom:0;left:0}
 #bsui-app .bsui-baker-girl{width:155px;height:155px;background-position:100% 66.666667%;flex:none}
@@ -239,4 +238,3 @@ body.bsui-redesign #tab-rechner.hidden{display:none!important}
 
 /* Generated captions must follow the interface locale too. */
 html[lang="en"] body.bsui-redesign .b3-tool-title h1:after{content:" Your baking studio"}
-html[lang="en"] #bsui-app .bsui-side-art:before{content:"Your baking helper"}
