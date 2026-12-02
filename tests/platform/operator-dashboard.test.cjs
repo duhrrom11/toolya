@@ -264,3 +264,13 @@ test('public live requests are never started on dashboard mount or for ordinary 
  assert.match(document.querySelector('.operator-panel').textContent,/GitHub · öffentliche Live-Daten/);assert.equal(calls,0);
  syncOperatorDashboard(document,{...fixture,user:{...fixture.user,email:'other@example.invalid'}});assert.equal(document.getElementById('toolya-operator-dashboard'),null);assert.equal(calls,0);
 });
+
+test('provider snapshot rejects invalid scores and drops unexpected secret fields',async()=>{
+ const {validateProviderFeed}=await import('../../dashboard/modules/operator-provider-feed.mjs');
+ const v={format:'toolya-provider-feed-v1',generatedDate:'2026-12-02',bestTimes:{timezone:'Europe/Berlin',from:'2026-12-02',to:'2026-12-08',networks:{facebook:{status:'ok',rows:[{day:3,hour:12,score:10}]},instagram:{status:'no_positive_scores',rows:[]},tiktok:{status:'unavailable',rows:[]},youtube:{status:'unavailable',rows:[]}}},supabase:{functions:[{name:'fixture',status:'ACTIVE',version:1,secret:'synthetic-secret'}]},openseo:{status:'ok',savedCount:3},drive:{status:'ok',items:[{name:'Fixture.mp4',type:'file',url:'https://example.invalid'}]},amplitude:{status:'no_matching_content'},ahrefs:{status:'ok',rating:0}};
+ const r=validateProviderFeed(v);assert.equal(r.ahrefs.rating,0);assert.equal(r.openseo.savedCount,3);assert.equal(r.bestTimes.networks.facebook.rows[0].hour,12);assert.equal(Object.hasOwn(r.supabase.functions[0],'secret'),false);assert.equal(Object.hasOwn(r.drive.items[0],'url'),false);
+ assert.throws(()=>validateProviderFeed({...v,ahrefs:{status:'ok',rating:101}}));
+ assert.throws(()=>validateProviderFeed({...v,bestTimes:{...v.bestTimes,to:'2026-12-10'}}));
+ assert.throws(()=>validateProviderFeed({...v,drive:{status:'unavailable',items:v.drive.items}}));
+ const bad=structuredClone(v);bad.bestTimes.networks.facebook.rows[0].score=0;assert.throws(()=>validateProviderFeed(bad));
+});
