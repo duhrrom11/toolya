@@ -40,7 +40,8 @@ export function mountAccounts(root,picker,api){
    if(result.invalid)root.append(copy('p','Nicht alle Buchungen konnten zugeordnet werden.','Some transactions could not be allocated.'));
    let failed=false;
    const status=bind(el('p'),()=>failed?t('Änderung nicht gespeichert. Eingaben prüfen.','Change not saved. Check inputs.'):'');status.setAttribute('role','status');
-   const field=(de,en,n)=>{const l=el('label');l.className='block space-y-1';n.className='w-full border rounded-lg p-2';l.append(copy('span',de,en),n);return l;};
+   let fieldIndex=0;
+   const field=(de,en,n)=>{const l=el('label'),caption=copy('span',de,en);caption.id='budget-account-field-'+(++fieldIndex);n.setAttribute('aria-labelledby',caption.id);l.className='block space-y-1';n.className='w-full border rounded-lg p-2';l.append(caption,n);return l;};
    const action=(de,en,fn)=>{const b=copy('button',de,en);b.type='button';b.className='border rounded-lg p-2';b.addEventListener('click',async()=>{if(busy||!api.sameContext(ctx)||!b.isConnected)return;busy=true;b.disabled=true;try{await fn();if(api.sameContext(ctx))render();}catch{if(status.isConnected&&api.sameContext(ctx)){failed=true;status.textContent=t('Änderung nicht gespeichert. Eingaben prüfen.','Change not saved. Check inputs.');}}finally{busy=false;b.disabled=false;}});return b;};
    const create=el('details');create.append(copy('summary','Konto hinzufügen','Add account'));
    const n=el('input'),opening=el('input');n.maxLength=120;opening.placeholder='0';
