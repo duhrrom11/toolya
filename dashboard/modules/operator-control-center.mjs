@@ -91,6 +91,7 @@ export function mountControlCenter(doc,root,owner,lang,win){
  const socialView={channel:'Facebook',range:30,metric:'',query:'',group:'all',page:0};
  let registers={};const registerView={editing:null,query:'',page:0};
  const abort=new AbortController();
+ root.canRemount=()=>!dirty&&!cloudBusy;
  root.dispose=()=>{disposed=true;abort.abort();cloudRepo=null;cloudLoaded=false;stats=null;records=[];social={};registers={};activity=[];finder.rows=[];};
  const alive=()=>!disposed&&root.isConnected!==false;
  const el=(tag,cls='',str='')=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(str!==''&&str!=null)n.textContent=String(str);return n;};

@@ -98,3 +98,41 @@ test('verified admin automatically loads existing private snapshot and renders c
  syncOperatorDashboard(document,null);
  assert.equal(document.getElementById('toolya-operator-dashboard'),null);
 });
+
+test('structured private registers validate amounts, currencies, goals, newsletter metrics and affiliate URLs',async()=>{
+ const {validateRegisterRow,validateRegisters,financeSummary,goalProgress,affiliateProductLink,safeHttps,datedEntries,approvalEntries,searchRegisters,moneyCents}=await import('../../dashboard/modules/operator-registers.mjs');
+ const row=(id,amount,direction,currency='EUR')=>({id,title:'Fixture '+id,date:'2026-12-01',direction,amount,currency,category:'test'});
+ const finance=[validateRegisterRow('finance',row('a','10,50','income')),validateRegisterRow('finance',row('b','2.25','expense')),validateRegisterRow('finance',row('c','3','income','USD'))];
+ assert.deepEqual(financeSummary(finance),[{currency:'EUR',income:1050,expense:225,net:825},{currency:'USD',income:300,expense:0,net:300}]);
+ assert.equal(moneyCents('1,005'),null);assert.equal(moneyCents('0.01'),1);
+ assert.throws(()=>validateRegisterRow('finance',row('d','-5','income')));
+ assert.throws(()=>validateRegisterRow('finance',row('d','0','expense')));
+ assert.throws(()=>validateRegisterRow('finance',{...row('d','5','income'),date:'2026-02-30'}));
+ assert.equal(affiliateProductLink('b007459mh6'),'https://www.amazon.de/dp/B007459MH6?tag=duhrrom-21');
+ assert.equal(affiliateProductLink('javascript:'),'');assert.equal(safeHttps('https://user:pass@example.org/'),'');assert.equal(safeHttps('javascript:alert(1)'),'');
+ const goal=validateRegisterRow('goals',{id:'g',title:'Fixture goal',unit:'views',target:'100',current:'35',status:'review',date:'2026-12-15'});
+ assert.deepEqual(goalProgress(goal),{target:100,current:35,percent:35});
+ assert.throws(()=>validateRegisterRow('goals',{...goal,target:'0'}));
+ assert.throws(()=>validateRegisterRow('newsletter',{id:'n',title:'Fixture campaign',language:'en',status:'draft',delivered:'3',opened:'4'}));
+ const registers=validateRegisters({finance,goals:[goal]});
+ assert.equal(approvalEntries(registers).length,1);assert.equal(datedEntries(registers).length,4);assert.equal(searchRegisters(registers,'fixture goal').length,1);
+ assert.throws(()=>validateRegisters({goals:[goal,goal]}));assert.throws(()=>validateRegisters({other:[]}));
+ const {validateWorkspace}=await import('../../dashboard/modules/operator-control-center.mjs');
+ assert.deepEqual(validateWorkspace({records:[],social:{}}),{records:[],social:{}});
+ assert.deepEqual(validateWorkspace({records:[],social:{},registers}).registers,registers);
+});
+test('structured finance and goals render without provider requests',async()=>{
+ const {syncOperatorDashboard}=await import('../../dashboard/modules/operator-dashboard.mjs');
+ const {document,window}=parseHTML('<html><body><main id="main"><h1 id="welcome-heading">Dashboard</h1></main></body></html>');
+ const row={user_id:fixture.user.id,tool:'operator-control-center',revision:1,data:{records:[],social:{},registers:{
+  finance:[{id:'a',title:'Fixture income',date:'2026-12-01',direction:'income',amount:'10.00',currency:'EUR',category:'test'}],
+  goals:[{id:'g',title:'Fixture goal',unit:'views',target:'100',current:'25',status:'review',date:'2026-12-15'}]}}};
+ const query={select(){return this;},eq(){return this;},async maybeSingle(){return {data:row,error:null};}};
+ window.toolyaAccountClient={auth:{getUser:async()=>({data:{user:fixture.user},error:null})},from(){return query;},rpc(){throw Error('No writes');}};
+ syncOperatorDashboard(document,fixture);await new Promise(resolve=>setImmediate(resolve));
+ const open=title=>[...document.querySelectorAll('.operator-nav button')].find(b=>b.textContent===title).click();
+ open('Finanzen');assert.match(document.querySelector('.operator-panel').textContent,/Einnahmen & Ausgaben/);assert.match(document.querySelector('.operator-panel').textContent,/Fixture income/);
+ open('Ziele');assert.ok(document.querySelector('.operator-goal-progress'));assert.match(document.querySelector('.operator-panel').textContent,/25.0%/);
+ open('Freigaben');assert.match(document.querySelector('.operator-panel').textContent,/Fixture goal/);
+ syncOperatorDashboard(document,null);assert.equal(document.getElementById('toolya-operator-dashboard'),null);
+});
