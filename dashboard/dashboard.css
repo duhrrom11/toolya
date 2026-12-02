@@ -205,3 +205,6 @@ main{max-width:1200px}
 
 /* Compact month previews; full event titles remain available in day/week and agenda. */
 @media(max-width:600px){.calendar-grid[data-view=month] .calendar-event{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;min-width:0}.calendar-grid[data-view=month] .calendar-day{min-width:0}.calendar-grid[data-view=month] .calendar-day-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+
+.calendar-weekday{display:none}.calendar-day-weekday{margin-right:.35em}
+@media(max-width:600px){.calendar-grid[data-view=month] .calendar-weekday{display:block;text-align:center;font-size:11px;font-weight:600;color:#245763}.calendar-grid[data-view=month] .calendar-day-weekday{display:none}.calendar-grid[data-view=month] .calendar-day-label{text-align:center;font-size:14px;padding:0;min-height:44px}.calendar-grid[data-view=month] .calendar-event{font-size:0;min-height:6px;padding:0;margin:3px 4px;border-radius:4px;border-left-width:3px}.calendar-grid[data-view=month] .calendar-event:focus-visible{outline:2px solid #163f50;outline-offset:2px}}
