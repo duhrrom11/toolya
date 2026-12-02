@@ -78,10 +78,11 @@ export function syncOperatorDashboard(doc,state,language='de'){
   main.setAttribute('data-toolya-operator-dashboard','active');
 }
 export function bindOperatorDashboard(win=window,doc=document){
-  let state=null;
+  let state=null,sessionKnown=false,sessionId=null;
   const apply=()=>syncOperatorDashboard(doc,state,dashboardLocale());
   const accept=()=>{
-    state=win.toolyaAccountState||null;
+    const candidate=win.toolyaAccountState||null;
+    state=sessionKnown&&candidate?.user?.id!==sessionId?null:candidate;
     apply();
   };
   const clear=()=>{state=null;apply()};
@@ -90,10 +91,11 @@ export function bindOperatorDashboard(win=window,doc=document){
   // Remove the previous view at account switch before the verified getUser
   // result arrives. Never derive entitlement from the auth event's session.
   const client=win.toolyaDashboardAuthClient;
-  const auth=win.toolyaAuth?.forClient(client)||client?.auth;
+  const auth=client?.auth?(win.toolyaAuth?.forClient(client)||client.auth):null;
   auth?.onAuthStateChange?.((event,session)=>{
-    if(event==='PASSWORD_RECOVERY'||!session?.user?.id||
-      (state?.user?.id&&session.user.id!==state.user.id))clear();
+    sessionKnown=true;
+    sessionId=event==='PASSWORD_RECOVERY'?null:session?.user?.id||null;
+    if(!sessionId||(state?.user?.id&&sessionId!==state.user.id))clear();
   });
   accept();
 }
