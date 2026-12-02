@@ -99,21 +99,21 @@ body.b3-home .ty-adventure-panel a,body.b3-home .ty-how-panel .ty-how-eyebrow,bo
 body.b3-home .ty-how-panel .ty-how-eyebrow::before{background:var(--ty-primary,#624077)}
 body.b3-home .ty-adventure-steps li:first-child{--step-bg:#edf9f3;--step-accent:#205541;--step-icon:#c0efda}
 body.b3-home .ty-adventure-nav a:hover,body.b3-home .ty-adventure-nav summary:hover{background:#ddf3e8}
-body.b3-home .ty-adventure-panel .ty-step-action:focus-visible,body.b3-home .ty-inside-cta:focus-visible{outline-color:#007bb8}
+body.b3-home .ty-adventure-panel .ty-step-action:focus-visible,body.b3-home .ty-inside-cta:focus-visible{outline-color:var(--ty-focus,#624077)}
 body.b3-home.b3-dark .ty-how-panel :is(.ty-how-eyebrow,.ty-how-note a){color:#9de3c7}
 
 /* Preserve existing purple fertilizing action: only green actions are recolored. */
 body.b3-pflanzen .b3-plant-card-actions .b3-plant-feed{background:#684192!important;color:#fff!important}
 body.b3-pflanzen .b3-plant-card-actions .b3-plant-feed:hover{background:#543478!important;color:#fff!important}
 
-/* Palette refinement: retain normal control contrast, use a distinct blue hover,
+/* Palette refinement: retain normal control contrast, use a distinct aubergine hover,
    and avoid overriding outline and disabled actions. */
 body.b3:not(.b3-dark) :is(main.b3-dashboard,main.b3-backform-main,#settingsModal,#settings-modal,#editBoxModal,#editModal,#budgetModal,#savingsModal,.b3-tool-dialog,.b3-nav) :is(button.b3-action:not(.b3-outline,.b3-plant-feed),a.b3-action:not(.b3-outline),button[onclick="supabaseLogin()"],button[onclick="loginUser()"],button[onclick="supabaseRegister()"],button[onclick="registerUser()"]):not(.b3-outline):not(:disabled):not([aria-disabled="true"]):hover,
 body.b3:not(.b3-dark) .b3-nav a:first-child:not([aria-disabled="true"]):hover{background:var(--ty-primary-hover,#4d305f)!important;color:#fff!important}
 body.b3:not(.b3-dark) .b3-action.b3-outline{background:var(--b3-surface,#fff);color:var(--b3-ink,#101b36);border-color:var(--b3-line,#cde3e8)}
 body.b3:not(.b3-dark) .b3-action.b3-outline:not(:disabled):hover{background:var(--ty-soft,#ddf3e8);color:var(--ty-primary-hover,#4d305f)}
 body.b3-home .ty-adventure-panel .ty-step-action-primary:hover,body.b3-home .ty-inside-cta:hover{background:var(--ty-primary-hover,#4d305f);color:var(--ty-on-primary,#fff)!important}
-:is(body.b3,body.b3-home,body.wishlist-redesign):not(.b3-dark) :is(.bg-green-50,.bg-emerald-50,.bg-teal-50,.bg-lime-50,.bg-green-100,.bg-emerald-100,.bg-teal-100,.bg-lime-100) :is(.text-green-400,.text-emerald-400,.text-teal-400,.text-lime-400,.text-green-500,.text-emerald-500,.text-teal-500,.text-lime-500){color:var(--ty-primary-hover,#4d305f)!important}
+:is(body.b3,body.b3-home,body.wishlist-redesign):not(.b3-dark) :is(.bg-green-50,.bg-emerald-50,.bg-teal-50,.bg-lime-50,.bg-green-100,.bg-emerald-100,.bg-teal-100,.bg-lime-100) :is(.text-green-400,.text-emerald-400,.text-teal-400,.text-lime-400,.text-green-500,.text-emerald-500,.text-teal-500,.text-lime-500){color:#205541!important}
 
 /* Semantic palette integration. Pair foregrounds and backgrounds, not independent global overrides. */
 body.b3-home:not(.b3-dark){background:var(--ty-bg,#edf9f3);color:var(--ty-text,#30213e)}
@@ -152,3 +152,8 @@ body.b3-home.b3-dark .ty-adventure-steps li:first-child{--step-accent:#205541}
 body.b3-home.b3-dark .ty-adventure-steps .ty-step-action:not(.ty-step-action-primary){color:var(--step-accent)}
 body.b3-home.b3-dark .ty-adventure-panel.ty-how-panel .ty-how-note a{color:#9de3c7}
 body.b3-home.b3-dark .ty-adventure-panel.ty-inside-feature .ty-inside-feature-link{color:#fff}
+
+/* Green utility buttons with bright mint backgrounds need dark ink even when
+   legacy markup includes a white text utility. The darker shades keep white. */
+:is(body.b3,body.b3-home,body.wishlist-redesign) :is(button,a,[role=button]):is(.bg-green-300,.bg-emerald-300,.bg-teal-300,.bg-lime-300,.bg-green-400,.bg-emerald-400,.bg-teal-400,.bg-lime-400,.bg-green-500,.bg-emerald-500,.bg-teal-500,.bg-lime-500){color:#30213e!important}
+:is(body.b3,body.b3-home,body.wishlist-redesign) :is(button,a,[role=button]):is(.bg-green-600,.bg-emerald-600,.bg-teal-600,.bg-lime-600,.bg-green-700,.bg-emerald-700,.bg-teal-700,.bg-lime-700){color:#fff!important}
