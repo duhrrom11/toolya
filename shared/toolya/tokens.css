@@ -35,6 +35,7 @@ body.b3-dark{
   --ty-soft:#29493D;
   --ty-line:#665675;
   --ty-focus:#9DE3C7;
+  --ty-focus-ring:3px solid var(--ty-focus);
 }
 .b3-hub-logo,.ty-tool-wordmark,.ty-footer-brand .ty-footer-wordmark{
   font-family:var(--ty-font-brand)!important;
