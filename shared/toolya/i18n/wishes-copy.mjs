@@ -1,5 +1,15 @@
 /* Source-exact Toolya Wishes interface labels. No translation of user data. */
 export const WISHES_COPY=Object.freeze({
+"Feed auswählen": "Choose feed",
+"Noch nicht gekauft": "Not purchased yet",
+"Produkt oder Geschenkidee": "Product or gift idea",
+"Eigene Reservierungen": "My reservations",
+"Anlassbudgets": "Occasion budgets",
+"Ausgegeben": "Spent",
+"Zeitpunkt": "Time",
+"Aufgabe": "Task",
+"Ereignis": "Event",
+"Likes erhalten": "Likes received",
 "Sammlung wird geladen …": "Loading collection…",
 "Sammlung liken und merken": "Like and bookmark collection",
 "🌈 SOCIAL SHOPPING · KOSTENLOS ENTDECKEN": "🌈 SOCIAL SHOPPING · EXPLORE FOR FREE",
