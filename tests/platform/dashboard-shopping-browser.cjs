@@ -154,6 +154,30 @@ const {chromium}=require('playwright');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'responsive width '+width);
     assert.ok(await page.locator('#calendar-grid').isVisible());
   }
+  const out=process.env.DASHBOARD_VISUAL_DIR;
+  if(out){
+    await fs.mkdir(out,{recursive:true});
+    const reject=page.getByRole('button',{name:'Ablehnen',exact:true});
+    if(await reject.isVisible())await reject.click();
+    await page.locator('#calendar-legacy').evaluate(e=>e.open=false);
+    for(const character of ['turquoise','purple']){
+      await page.evaluate(character=>{
+        const key='helferlein-toolya-preferences-v1';
+        localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage.getItem(key)||'{}'),character,hidden:false}));
+      },character);
+      await page.reload({waitUntil:'domcontentloaded'});
+      await page.waitForFunction(()=>document.querySelectorAll('#calendar-grid .calendar-event').length>0);
+      const frame=page.locator('.calendar-mascot .ty-frame');
+      await frame.waitFor({state:'visible'});
+      await page.waitForFunction(()=>getComputedStyle(document.querySelector('.calendar-mascot .ty-frame')).backgroundImage.includes('outfits-q85'));
+      assert.equal(await reject.isVisible(),false);
+      for(const [name,width,height] of [['phone',375,812],['tablet',768,1024],['desktop',1440,1000]]){
+        await page.setViewportSize({width,height});
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+        await page.screenshot({path:path.join(out,'events-'+character+'-'+name+'.png'),fullPage:true,animations:'disabled'});
+      }
+    }
+  }
   assert.deepEqual(errors,[],'no unhandled browser errors');
   console.log('PASS: DE/EN preserved shopping data, source-owned tasks, responsive calendar and safe locale change');
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
