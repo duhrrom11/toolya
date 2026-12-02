@@ -89,7 +89,7 @@ test('verified admin automatically loads existing private snapshot and renders c
  window.toolyaAccountClient={auth:{getUser:async()=>({data:{user:fixture.user},error:null})},from(name){assert.equal(name,'user_data');reads++;return query;},rpc(){throw Error('No writes in read test');}};
  syncOperatorDashboard(document,fixture);
  await new Promise(resolve=>setImmediate(resolve));
- assert.equal(reads,1);
+ assert.equal(reads,2);
  document.querySelectorAll('.operator-quick button')[0].click();
  assert.match(document.querySelector('.operator-social-summary').textContent,/Page Views/);
  assert.match(document.querySelector('.operator-social-summary').textContent,/17/);
@@ -134,5 +134,29 @@ test('structured finance and goals render without provider requests',async()=>{
  open('Finanzen');assert.match(document.querySelector('.operator-panel').textContent,/Einnahmen & Ausgaben/);assert.match(document.querySelector('.operator-panel').textContent,/Fixture income/);
  open('Ziele');assert.ok(document.querySelector('.operator-goal-progress'));assert.match(document.querySelector('.operator-panel').textContent,/25.0%/);
  open('Freigaben');assert.match(document.querySelector('.operator-panel').textContent,/Fixture goal/);
+ syncOperatorDashboard(document,null);assert.equal(document.getElementById('toolya-operator-dashboard'),null);
+});
+
+test('automatic feed is validated and isolated from manual workspace',async()=>{
+ const {validateAutomationFeed}=await import('../../dashboard/modules/operator-control-center.mjs');
+ const {syncOperatorDashboard}=await import('../../dashboard/modules/operator-dashboard.mjs');
+ const channels=Object.fromEntries(['Facebook','Instagram','TikTok','YouTube','Pinterest','Threads','Bluesky'].map(x=>[x,[]]));
+ channels.Facebook=[{Bereich:'evolution',Status:'ok',Zeitraum:'2026-11-03 – 2026-12-02','Provider dimension':'20261201','Facebook Evolution > Page Views':'17'}];
+ const feed={format:'toolya-automation-feed-v1',generatedAt:'2026-12-02T08:00:00Z',period:{from:'2026-11-03',to:'2026-12-02'},channels,briefing:['Synthetic briefing']};
+ assert.equal(validateAutomationFeed(feed).channels.Facebook[0]['Facebook Evolution > Page Views'],'17');
+ assert.throws(()=>validateAutomationFeed({...feed,period:{from:'2026-10-01',to:'2026-12-02'}}));
+ assert.throws(()=>validateAutomationFeed({...feed,channels:{Facebook:[]}}));
+ const {document,window}=parseHTML('<html><body><main id="main"><h1 id="welcome-heading">Dashboard</h1></main></body></html>');
+ const rows={
+  'operator-control-center':{user_id:fixture.user.id,tool:'operator-control-center',revision:1,data:{records:[],social:{Facebook:[{name:'Manual fixture'}]}}},
+  'operator-automation-feed':{user_id:fixture.user.id,tool:'operator-automation-feed',revision:1,data:feed}
+ };
+ window.toolyaAccountClient={auth:{getUser:async()=>({data:{user:fixture.user},error:null})},from(){return {tool:'',select(){return this;},eq(k,v){if(k==='tool')this.tool=v;return this;},async maybeSingle(){return {data:rows[this.tool]||null,error:null};}};},rpc(){throw Error('Feed must never be written by dashboard');}};
+ syncOperatorDashboard(document,fixture);await new Promise(resolve=>setImmediate(resolve));
+ assert.match(document.querySelector('.operator-panel').textContent,/Synthetic briefing/);
+ document.querySelectorAll('.operator-quick button')[0].click();
+ assert.match(document.querySelector('.operator-social-summary').textContent,/Page Views/);
+ assert.match(document.querySelector('.operator-social-summary').textContent,/17/);
+ assert.doesNotMatch(document.querySelector('.operator-results').textContent,/Manual fixture/);
  syncOperatorDashboard(document,null);assert.equal(document.getElementById('toolya-operator-dashboard'),null);
 });
