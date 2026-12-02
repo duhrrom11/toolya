@@ -15,7 +15,7 @@ async function loadCalendarHistory(force=false){
  finally{if(generation===historyGeneration){historyLoading=false;renderItems();}}
 }
 function clearCalendarHistory(){++historyGeneration;calendarHistory=[];historyOwner=null;historyLoading=false;historyPartial=false;historyRead=0;}
-import { dashboardText,dashboardDateLocale,dashboardLocale } from '../shared/toolya/i18n/dashboard-copy.mjs';
+import { dashboardText,dashboardDateLocale,dashboardLocale,dashboardRecordLabel,dashboardImportConfirmation } from '../shared/toolya/i18n/dashboard-copy.mjs';
 import { formatDueTaskDisplay } from '../shared/toolya/i18n/connect-due-display.mjs';
 const tx=value=>dashboardText(value,dashboardLocale());
 import { createDashboardCloud } from './modules/cloud-sync.mjs';
@@ -181,11 +181,11 @@ function renderItems() {
   for(const t of tasks) {
     const li=element('li',undefined,t.done?'done':'');
     const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!t.done;
-    cb.setAttribute('aria-label','Aufgabe '+t.text+' erledigt');cb.dataset.entryId=t.id;
+    cb.setAttribute('aria-label',dashboardRecordLabel('task',t.text));cb.dataset.entryId=t.id;
     cb.onchange=async()=>{const ok=await mutation('tasks','toggle',t,cb.checked);if(ok)refreshFocus($('tasks'),t.id)};
     const txt=element('span',t.text);
     const del=element('button',tx('Entfernen'));del.type='button';
-    del.setAttribute('aria-label','Aufgabe entfernen: '+t.text);del.dataset.entryId=t.id;
+    del.setAttribute('aria-label',dashboardRecordLabel('removeTask',t.text));del.dataset.entryId=t.id;
     del.onclick=()=>removeWithFocus('tasks',t);
     li.append(cb,txt,del);taskHost.append(li);
   }
@@ -195,7 +195,7 @@ function renderItems() {
     txt.append(element('small',tx('Gießplan · ')+new Date(item.due+'T12:00:00Z').toLocaleDateString(dashboardDateLocale(),{dateStyle:'medium'})+
       (item.overdue?tx(' · überfällig'):''),'date'));
     const button=element('button',tx('Gegossen'));button.type='button';
-    button.setAttribute('aria-label',item.name+' heute gegossen');
+    button.setAttribute('aria-label',dashboardRecordLabel('watering',item.name));
     button.disabled=wateringBusy;
     button.onclick=()=>completeWatering(item);
     li.append(txt,button);taskHost.append(li);
@@ -227,12 +227,12 @@ function renderItems() {
     const overdue=!r.done&&Date.parse(r.due)<=Date.now();
     const li=element('li',undefined,(r.done?'done ':'')+(overdue?'overdue':''));
     const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!r.done;
-    cb.setAttribute('aria-label','Erinnerung '+r.text+' erledigt');cb.dataset.entryId=r.id;
+    cb.setAttribute('aria-label',dashboardRecordLabel('reminder',r.text));cb.dataset.entryId=r.id;
     cb.onchange=async()=>{const ok=await mutation('reminders','toggle',r,cb.checked);if(ok)refreshFocus($('reminders'),r.id)};
     const txt=element('span',r.text);
     txt.append(element('small',new Date(r.due).toLocaleString(dashboardDateLocale(),{dateStyle:'medium',timeStyle:'short'})+(overdue?tx(' · Fällig'):''),'date'));
     const del=element('button',tx('Entfernen'));del.type='button';del.dataset.entryId=r.id;
-    del.setAttribute('aria-label','Erinnerung entfernen: '+r.text);
+    del.setAttribute('aria-label',dashboardRecordLabel('removeReminder',r.text));
     del.onclick=()=>removeWithFocus('reminders',r);
     li.append(cb,txt,del);remindHost.append(li);
   }
@@ -367,7 +367,7 @@ $('import-local').addEventListener('click',async()=>{
   const local={tasks:validLocal(keys.tasks),reminders:validLocal(keys.reminders)};
   if(!local.tasks.length&&!local.reminders.length)return;
   const count=local.tasks.length+local.reminders.length;
-  if(!confirm(count+' lokale Einträge sicher in dieses angemeldete Toolya-Konto übernehmen?\n\nBereits synchronisierte Einträge werden nicht überschrieben. Alle lokalen Einträge bleiben erhalten.'))return;
+  if(!confirm(dashboardImportConfirmation(count)))return;
   pending=true;renderControls();
   try {
     await cloud.importLocal(local);

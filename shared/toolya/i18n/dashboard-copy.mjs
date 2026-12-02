@@ -749,3 +749,20 @@ export function dashboardText(value,lang=dashboardLocale()){
  return value;
 }
 export function dashboardDateLocale(){return dashboardLocale()==='en'?'en-GB':'de-DE'}
+
+/** Fixed accessibility frames; titles are opaque user content, never translated. */
+export function dashboardRecordLabel(kind,title,lang=dashboardLocale()){
+ const frames={
+  task: ['Aufgabe '+title+' erledigt','Mark task '+title+' as completed'],
+  reminder: ['Erinnerung '+title+' erledigt','Mark reminder '+title+' as completed'],
+  removeTask: ['Aufgabe entfernen: '+title,'Remove task: '+title],
+  removeReminder: ['Erinnerung entfernen: '+title,'Remove reminder: '+title],
+  watering: [title+' heute gegossen','Mark '+title+' as watered today']
+ };
+ return frames[kind]?.[lang==='en'?1:0]??title;
+}
+export function dashboardImportConfirmation(count,lang=dashboardLocale()){
+ return lang==='en'
+  ? count+' local entries will be imported securely into this signed-in Toolya account. Continue?\n\nPreviously synchronized entries will not be overwritten. All local entries will be retained.'
+  : count+' lokale Einträge sicher in dieses angemeldete Toolya-Konto übernehmen?\n\nBereits synchronisierte Einträge werden nicht überschrieben. Alle lokalen Einträge bleiben erhalten.';
+}
