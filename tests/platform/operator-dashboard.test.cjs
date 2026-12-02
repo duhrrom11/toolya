@@ -237,3 +237,30 @@ test('CSV exports guard formula-like full-width prefixes and legacy wishlist lin
  assert.match(csvExport([{title:'  ＝1+1'}]),/"'  ＝1\+1"/);
  assert.equal(canonicalWishlistUrl('https://amazon.de/gp/registry/wishlist/abc12345'),'https://www.amazon.de/hz/wishlist/ls/ABC12345');
 });
+
+test('live operations use only fixed public GETs with no credentials, and distinguish errors',async()=>{
+ const {fetchPublicDevelopment,checkPublicPages,SITE_TARGETS}=await import('../../dashboard/modules/operator-live-operations.mjs');
+ const calls=[];
+ const fetcher=async(url,o)=>{calls.push({url,o});assert.equal(o.method,'GET');assert.equal(o.credentials,'omit');assert.equal(o.referrerPolicy,'no-referrer');assert.equal(o.redirect,'error');assert.equal(o.headers,undefined);
+  if(url.includes('/pulls?'))return {ok:true,status:200,json:async()=>[{number:1,title:'Fixture',state:'open',draft:true,html_url:'https://evil.invalid',updated_at:'2026-12-02T08:00:00Z'}]};
+  if(url.includes('/actions/runs?'))return {ok:true,status:200,json:async()=>({workflow_runs:[{id:2,name:'Fixture CI',head_branch:'main',status:'completed',conclusion:'success',html_url:'https://evil.invalid'}]})};
+  const item=SITE_TARGETS.find(t=>url==='https://toolya.app'+t.path);assert.ok(item);
+  if(item.path==='/dashboard/')return {ok:true,status:200,text:async()=>'<html>wrong page</html>'};
+  if(item.path==='/tools/budget/')return {ok:false,status:503};
+  return {ok:true,status:200,text:async()=>item.marker};
+ };
+ const r=await fetchPublicDevelopment(fetcher);assert.equal(r.pulls.rows[0].url,'https://github.com/duhrrom11/toolya/pull/1');assert.equal(r.runs.rows[0].url,'https://github.com/duhrrom11/toolya/actions/runs/2');assert.equal(r.runs.rows[0].conclusion,'success');
+ const site=await checkPublicPages(fetcher);assert.equal(site.rows.length,4);assert.equal(site.rows.find(r=>r.path==='/dashboard/').status,'unexpected');assert.equal(site.rows.find(r=>r.path==='/tools/budget/').http,503);assert.equal(calls.length,6);
+ let requests=0;const limit=await fetchPublicDevelopment(async()=>{requests++;return {ok:false,status:429};});assert.equal(requests,1);assert.equal(limit.pulls.status,'limited');assert.equal(limit.runs.status,'limited');
+ const controller=new AbortController();controller.abort();const cancelled=await fetchPublicDevelopment(async()=>{throw Error('must not fetch')},controller.signal);assert.equal(cancelled.pulls.status,'unavailable');
+});
+test('public live requests are never started on dashboard mount or for ordinary accounts',async()=>{
+ const {syncOperatorDashboard}=await import('../../dashboard/modules/operator-dashboard.mjs');
+ const {document,window}=parseHTML('<html><body><main id="main"><h1 id="welcome-heading">Dashboard</h1></main></body></html>');
+ let calls=0;window.fetch=async()=>{calls++;throw Error('Unexpected public request')};
+ window.toolyaAccountClient={auth:{getUser:async()=>({data:{user:fixture.user},error:null})},from(){return {select(){return this;},eq(){return this;},async maybeSingle(){return {data:null,error:null}}};},rpc(){throw Error('No writes');}};
+ syncOperatorDashboard(document,fixture);await new Promise(resolve=>setImmediate(resolve));assert.equal(calls,0);
+ [...document.querySelectorAll('.operator-nav button')].find(b=>b.textContent==='Entwicklung').click();
+ assert.match(document.querySelector('.operator-panel').textContent,/GitHub · öffentliche Live-Daten/);assert.equal(calls,0);
+ syncOperatorDashboard(document,{...fixture,user:{...fixture.user,email:'other@example.invalid'}});assert.equal(document.getElementById('toolya-operator-dashboard'),null);assert.equal(calls,0);
+});
