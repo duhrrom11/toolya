@@ -22,7 +22,7 @@ const auth=`const user={id:'00000000-0000-4000-8000-000000000001',email:'preview
  }catch{return res.writeHead(404).end()}});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const origin='http://127.0.0.1:'+server.address().port;
- let browser;
+ let browser;const failures=[];
  try{
  browser=await chromium.launch();
  for(const width of [360,390,768,1440]){
@@ -44,7 +44,7 @@ const auth=`const user={id:'00000000-0000-4000-8000-000000000001',email:'preview
  await page.locator('#receiptAccount').selectOption({label:'Vorschau Giro'});
  await page.locator('#receiptTitle').fill('Vorschau Gehalt');
  await page.locator('#receiptPrice').fill('50');
- await page.locator('input[name=entryType][value=einnahme]').check();
+ await page.locator('label').filter({has:page.locator('input[name=entryType][value=einnahme]')}).click();
  assert.equal(await page.locator('[data-budget-purchase-detail]:visible').count(),0);
  await page.locator('#saveBtn').click();
  await page.waitForFunction(()=>window.toolyaCleverBudget.snapshot().entries.length===1);
@@ -52,8 +52,9 @@ const auth=`const user={id:'00000000-0000-4000-8000-000000000001',email:'preview
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow '+width);
  assert.deepEqual(errors,[]);
  await page.screenshot({path:path.join(output,width+'-passed.png'),fullPage:true});
- }catch(e){await page.screenshot({path:path.join(output,width+'-failed.png'),fullPage:true});throw e}
+ }catch(e){await page.screenshot({path:path.join(output,width+'-failed.png'),fullPage:true});failures.push({width,error:String(e)});console.error(width,e)}
  finally{await page.close()}
  }
+ assert.deepEqual(failures,[]);
  }finally{await browser?.close();await new Promise(r=>server.close(r))}
 })().catch(e=>{console.error(e);process.exitCode=1});
