@@ -97,7 +97,7 @@ body.b3-home .ty-connection[data-online="false"]::before{background:#ba552a}
 body.b3-home .ty-adventure .b3-hub-hero h1 span{color:var(--ty-primary,#624077)!important}
 body.b3-home .ty-adventure-panel a,body.b3-home .ty-how-panel .ty-how-eyebrow,body.b3-home .ty-inside-kicker{color:var(--ty-primary-hover,#4d305f)}
 body.b3-home .ty-how-panel .ty-how-eyebrow::before{background:var(--ty-primary,#624077)}
-body.b3-home .ty-adventure-steps li:first-child{--step-bg:#edf9f3;--step-accent:var(--ty-primary-hover,#4d305f);--step-icon:#c0efda}
+body.b3-home .ty-adventure-steps li:first-child{--step-bg:#edf9f3;--step-accent:#205541;--step-icon:#c0efda}
 body.b3-home .ty-adventure-nav a:hover,body.b3-home .ty-adventure-nav summary:hover{background:#ddf3e8}
 body.b3-home .ty-adventure-panel .ty-step-action:focus-visible,body.b3-home .ty-inside-cta:focus-visible{outline-color:#007bb8}
 body.b3-home.b3-dark .ty-how-panel :is(.ty-how-eyebrow,.ty-how-note a){color:#9de3c7}
@@ -138,7 +138,7 @@ body.b3-dark .b3-more[open]>summary{background:#624077;color:#fff}
 body.b3-dark .b3-nav a:not(:first-child):is(:hover,:focus-visible){background:#29493d;color:#f6f0fc}
 body.b3-dark .b3-nav-links>a:first-child,body.b3-dark .b3-nav>a:first-child{background:#624077;color:#fff}
 body.b3:not(.b3-dark) :is(main.b3-dashboard,main.b3-backform-main,#settingsModal,#settings-modal,.b3-tool-dialog) :is(input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[type=file],[type=button],[type=submit],[type=reset],[type=color]),select,textarea){
- color:var(--ty-text,#30213e);border-color:#8ba89b
+ color:var(--ty-text,#30213e);border-color:#728b80
 }
 body.b3:not(.b3-dark) :is(main.b3-dashboard,main.b3-backform-main,#settingsModal,#settings-modal,.b3-tool-dialog) :is(input,textarea)::placeholder{color:#64566d;opacity:1}
 body.b3-dark :is(main.b3-dashboard,main.b3-backform-main,#settingsModal,#settings-modal,.b3-tool-dialog) :is(input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[type=file],[type=button],[type=submit],[type=reset],[type=color]),select,textarea){
@@ -146,3 +146,9 @@ body.b3-dark :is(main.b3-dashboard,main.b3-backform-main,#settingsModal,#setting
 }
 body.b3-dark :is(main.b3-dashboard,main.b3-backform-main,#settingsModal,#settings-modal,.b3-tool-dialog) :is(input,textarea)::placeholder{color:#cbbed7;opacity:1}
 body.b3-dark :is(main.b3-dashboard,main.b3-backform-main,#settingsModal,#settings-modal,.b3-tool-dialog,.b3-nav) :is(input,select,textarea,button,a,summary):focus-visible{outline:3px solid #9de3c7;outline-offset:3px}
+
+/* Dark homepage cards retain deliberately light step surfaces; pair their text accordingly. */
+body.b3-home.b3-dark .ty-adventure-steps li:first-child{--step-accent:#205541}
+body.b3-home.b3-dark .ty-adventure-steps .ty-step-action:not(.ty-step-action-primary){color:var(--step-accent)}
+body.b3-home.b3-dark .ty-adventure-panel.ty-how-panel .ty-how-note a{color:#9de3c7}
+body.b3-home.b3-dark .ty-adventure-panel.ty-inside-feature .ty-inside-feature-link{color:#fff}
