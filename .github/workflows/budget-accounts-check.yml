@@ -1,0 +1,23 @@
+name: Budget accounts and import checks
+on:
+  pull_request:
+    paths:
+      - 'tools/budget/**'
+      - 'shared/toolya/cloud-controller.mjs'
+      - 'tests/budget-*.test.mjs'
+      - '.github/workflows/budget-accounts-check.yml'
+  push:
+    branches: [feat/budget-simple-import]
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          for f in tools/budget/*.mjs shared/toolya/cloud-controller.mjs; do node --check "$f" || exit 1; done
+          node --test tests/budget-accounts.test.mjs tests/budget-format.test.mjs
