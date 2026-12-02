@@ -40,10 +40,10 @@ export function monthlyReport(registers,stats,month){
 export function canonicalWishlistUrl(raw){
  try{
   const u=new URL(String(raw));
-  if(u.protocol!=='https:'||u.port||u.username||u.password||! /^(?:www\.)?amazon\.(?:de|com|co\.uk|fr|it|es|ca|com\.au|co\.jp|nl|se|pl|com\.be|ie)$/.test(u.hostname))return '';
-  const m=/^\/(?:hz\/wishlist\/ls|registry\/wishlist|wishlist)\/([a-z0-9]{6,40})(?:\/)?$/i.exec(u.pathname);
+  if(u.protocol!=='https:'||u.port||u.username||u.password||! /^(?:www\.)?amazon\.(?:de|com|co\.uk|fr|it|es|ca|com\.au|co\.jp|nl|se|pl|com\.be)$/.test(u.hostname))return '';
+  const m=/^\/(?:hz\/wishlist\/ls|gp\/registry\/wishlist|registry\/wishlist)\/([a-z0-9]{6,40})(?:\/)?$/i.exec(u.pathname);
   if(!m)return '';
-  return 'https://'+'www.'+u.hostname.replace(/^www\./,'')+'/hz/wishlist/ls/'+m[1];
+  return 'https://'+'www.'+u.hostname.replace(/^www\./,'')+'/hz/wishlist/ls/'+m[1].toUpperCase();
  }catch{return '';}
 }
 export function addListFavourite(registers,row,id){
@@ -59,7 +59,7 @@ export function notificationSummary({registers={},stats=null,feed=null,planning=
  const overdue=datedEntries(registers).filter(({row})=>row.date<today&&row.status&&!['done','archived','approved'].includes(row.status));
  const soon=datedEntries(registers).filter(({row})=>row.date>=today&&Date.parse(row.date)-Date.parse(today)<=3*86400000&&row.status&&!['done','archived','approved'].includes(row.status));
  const pending=approvalEntries(registers);
- return {overdue,soon,pending,errors:(stats?.sources||[]).filter(s=>s.status==='error'),feedMissing:!feed,plannerMissing:!planning,plannerExpired:!!planning&&planning.period.to<today};
+ return {overdue,soon,pending,errors:(stats?.sources||[]).filter(s=>s.status==='error'),feedMissing:!feed,plannerMissing:!planning,plannerExpired:!!planning&&(planning.period.to<today||planning.period.from>today)};
 }
 export function renderReporting(ctx){
  const {active,registers,stats,feed,planning,en,doc,card,el,note,button,save,csvExport,onOpen,cloudLoaded}=ctx;

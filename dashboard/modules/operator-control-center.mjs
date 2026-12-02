@@ -77,7 +77,7 @@ export function compactResults(rows,query='',size=25,page=0){
 }
 export function csvExport(rows){
  const fields=[...new Set(rows.flatMap(r=>Object.keys(r)))];
- const quote=v=>{let s=String(v??'');if(/^[\s]*[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+ const quote=v=>{let s=String(v??'');if(/^(?:[\t\r\n]|[\s\uFEFF]*[=+\-@＝＋－＠])/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
  return [fields.map(quote).join(','),...rows.map(r=>fields.map(f=>quote(r[f])).join(','))].join('\r\n');
 }
 export function validateWorkspace(value){

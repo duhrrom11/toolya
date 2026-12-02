@@ -217,3 +217,23 @@ test('finder favourites are canonical, duplicate-safe and confined to the admin 
  assert.equal(addListFavourite(r.registers,{name:'Other title',wishlist_url:'https://www.amazon.de/hz/wishlist/ls/ABC12345'},'another-id').added,false);
  assert.throws(()=>addListFavourite({}, {name:'Bad',wishlist_url:'https://example.org/'},'fixture-id'));
 });
+
+test('reports and notices render only in the verified operator surface',async()=>{
+ const {syncOperatorDashboard}=await import('../../dashboard/modules/operator-dashboard.mjs');
+ const {document,window}=parseHTML('<html><body><main id="main"><h1 id="welcome-heading">Dashboard</h1></main></body></html>');
+ const row={user_id:fixture.user.id,tool:'operator-control-center',revision:1,data:{records:[],social:{},registers:{goals:[{id:'review1',title:'Fixture private review',unit:'visits',target:'100',current:'10',status:'review',date:'2026-12-03'}]}}};
+ window.toolyaAccountClient={auth:{getUser:async()=>({data:{user:fixture.user},error:null})},from(){return {tool:'',select(){return this;},eq(k,v){if(k==='tool')this.tool=v;return this;},async maybeSingle(){return {data:this.tool==='operator-control-center'?row:null,error:null};}};},rpc(){throw Error('No writes');}};
+ syncOperatorDashboard(document,fixture);await new Promise(resolve=>setImmediate(resolve));
+ assert.match(document.querySelector('.operator-panel').textContent,/Persönliche KPI-Übersicht/);
+ assert.match(document.querySelector('.operator-panel').textContent,/Benachrichtigungszentrale/);
+ assert.match(document.querySelector('.operator-panel').textContent,/Fixture private review/);
+ const open=title=>[...document.querySelectorAll('.operator-nav button')].find(b=>b.textContent===title).click();
+ open('Erfolgsmessung');assert.match(document.querySelector('.operator-panel').textContent,/Monatsbericht/);assert.match(document.querySelector('.operator-panel').textContent,/SEO-Tagesverläufe/);assert.match(document.querySelector('.operator-panel').textContent,/Werkzeug-Rangliste/);
+ syncOperatorDashboard(document,{...fixture,user:{...fixture.user,email:'other@example.invalid'}});assert.equal(document.getElementById('toolya-operator-dashboard'),null);
+});
+test('CSV exports guard formula-like full-width prefixes and legacy wishlist links normalize',async()=>{
+ const {csvExport}=await import('../../dashboard/modules/operator-control-center.mjs');
+ const {canonicalWishlistUrl}=await import('../../dashboard/modules/operator-reporting.mjs');
+ assert.match(csvExport([{title:'  ＝1+1'}]),/"'  ＝1\+1"/);
+ assert.equal(canonicalWishlistUrl('https://amazon.de/gp/registry/wishlist/abc12345'),'https://www.amazon.de/hz/wishlist/ls/ABC12345');
+});
