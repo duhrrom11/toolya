@@ -1,5 +1,6 @@
 import {createCloudRepository} from '../../shared/toolya/cloud-repository.mjs';
 import {summarizeEvolution,groupSocialRows} from './operator-social-analytics.mjs';
+import {validateRegisters,renderRegisterView,searchRegisters,approvalEntries,datedEntries} from './operator-registers.mjs';
 // No credentials, persistent browser storage or automatic paid provider calls.
 export const sections=[
  ['overview','Übersicht','Overview','Cockpit'],['social','Social Media','Social media','Marketing'],['connections','Verbindungen','Connections','Technik'],
@@ -81,15 +82,16 @@ export function validateWorkspace(value){
  if(!value||typeof value!=='object'||Array.isArray(value)||!Array.isArray(value.records)||value.records.length>1000||!value.social||typeof value.social!=='object'||Array.isArray(value.social))throw Error('Invalid workspace');
  if(value.records.some(r=>!r||!sections.some(s=>s[0]===r.section)||typeof r.text!=='string'||r.text.length>500||!['note','task','goal','draft','approval'].includes(r.type)||typeof r.done!=='boolean'))throw Error('Invalid entries');
  const social={};for(const key of ['Facebook','Instagram','TikTok','YouTube','Pinterest','Threads','Bluesky','Other'])if(Object.hasOwn(value.social,key))social[key]=normalizeImport(value.social[key]);
- return {records:value.records.map(({section,text,type,done})=>({section,text,type,done})),social};
+ return {records:value.records.map(({section,text,type,done})=>({section,text,type,done})),social,...(Object.hasOwn(value,'registers')?{registers:validateRegisters(value.registers)}:{})};
 }
 export function mountControlCenter(doc,root,owner,lang,win){
  const en=lang==='en',t=(de,english)=>en?english:de;
  let disposed=false,active='overview',stats=null,statsError='',statsBusy=false,days=30,records=[],social={},activity=[],finder={offset:0,rows:[],status:'new',query:'',size:25,page:0,error:'',busy:false,loaded:false,quota:null,configured:false};
  let cloudRepo=null,cloudRevision=null,cloudLoaded=false,cloudBusy=false,cloudStatus='',dirty=false;
  const socialView={channel:'Facebook',range:30,metric:'',query:'',group:'all',page:0};
+ let registers={};const registerView={editing:null,query:'',page:0};
  const abort=new AbortController();
- root.dispose=()=>{disposed=true;abort.abort();cloudRepo=null;cloudLoaded=false;stats=null;records=[];social={};activity=[];finder.rows=[];};
+ root.dispose=()=>{disposed=true;abort.abort();cloudRepo=null;cloudLoaded=false;stats=null;records=[];social={};registers={};activity=[];finder.rows=[];};
  const alive=()=>!disposed&&root.isConnected!==false;
  const el=(tag,cls='',str='')=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(str!==''&&str!=null)n.textContent=String(str);return n;};
  const button=(label,fn)=>{const b=el('button','operator-link',label);b.type='button';b.addEventListener('click',fn);return b;};
@@ -114,11 +116,18 @@ export function mountControlCenter(doc,root,owner,lang,win){
    for(const s of list){const b=button(label(s[0]),()=>open(s[0]));if(active===s[0])b.setAttribute('aria-current','page');box.append(b);}
    groups.append(box);
   }
+  if(q){
+   const hits=searchRegisters(registers,q).slice(0,10);
+   const notes=records.filter(r=>r.text.toLowerCase().includes(q)).slice(0,10);
+   if(hits.length||notes.length){const match=el('details','operator-nav-group');match.open=true;match.append(el('summary','',t('Private Einträge','Private entries')));
+    for(const {section,row} of hits)match.append(button(label(section)+' · '+row.title,()=>open(section,row.id)));
+    for(const r of notes)match.append(button(label(r.section)+' · '+r.text.slice(0,70),()=>open(r.section)));groups.append(match);}
+  }
  }
  search.addEventListener('input',renderNav);
  layout.append(nav,panel);root.append(hero,layout);
  const personal=el('nav','operator-workspace');personal.append(el('strong','operator-workspace-title',t('Persönlicher Bereich','Personal workspace')),link(t('Kalender','Calendar'),'#calendar-heading'),link(t('Favoriten','Favourites'),'#fav-heading'));root.append(personal);
- function open(id){active=id;renderNav();render();panel.querySelector('h3')?.focus();}
+ function open(id,editing=null){active=id;registerView.editing=editing;registerView.query='';registerView.page=0;renderNav();render();panel.querySelector('h3')?.focus();}
  function card(title){const c=el('section','operator-card');c.append(el('h4','operator-card-title',title));panel.append(c);return c;}
  function note(parent,msg){parent.append(el('p','operator-note',msg));}
  function save(name,body,type='application/json'){
@@ -146,16 +155,16 @@ export function mountControlCenter(doc,root,owner,lang,win){
    const r=await repository.read();await verifyOwner();
    const v=validateWorkspace(r.exists?r.data:{records:[],social:{}});
    if(!alive())return;
-   records=v.records;social=v.social;cloudRepo=repository;cloudRevision=r.revision;cloudLoaded=true;dirty=false;
+   records=v.records;social=v.social;registers=v.registers||{};cloudRepo=repository;cloudRevision=r.revision;cloudLoaded=true;dirty=false;
    cloudStatus=t('Cloud-Stand geladen.','Cloud version loaded.');log(cloudStatus);
   }catch{cloudRepo=null;cloudLoaded=false;cloudStatus=t('Cloud-Stand nicht geladen. Keine Speicherung freigegeben.','Cloud version could not be loaded. Saving disabled.');}
-  finally{cloudBusy=false;if(alive())render();}
+  finally{cloudBusy=false;if(alive()){renderNav();render();}}
  }
  async function cloudSave(){
   if(cloudBusy||!cloudLoaded||!cloudRepo||!dirty)return;
   cloudBusy=true;cloudStatus='';render();
   try{
-   await verifyOwner();const snapshot=validateWorkspace({records,social});
+   await verifyOwner();const snapshot=validateWorkspace({records,social,registers});
    const r=await cloudRepo.save(snapshot,cloudRevision);await verifyOwner();
    if(!alive())return;
    cloudRevision=r.revision;dirty=false;cloudStatus=t('Cloud-Speicherung bestätigt.','Cloud save confirmed.');log(cloudStatus);
@@ -359,14 +368,17 @@ export function mountControlCenter(doc,root,owner,lang,win){
    note(c,t('Keine Modell-API; Zusammenfassung aus geladenen Daten und Sitzungsaufgaben.','No model API; summary based on loaded data and session tasks.'));
    c.append(el('p','',t('Offene Arbeitseinträge: ','Open workspace items: ')+records.filter(r=>!r.done).length));
    c.append(el('p','',t('Bestätigte Datenquellen: ','Confirmed sources: ')+(stats?stats.sources.filter(s=>s.status==='connected').length:'—')));
-   c.append(el('p','',t('Importierte Social-Media-Kanäle: ','Imported social channels: ')+Object.keys(social).length));
+   c.append(el('p','',t('Importierte Social-Media-Kanäle: ','Imported social channels: ')+(cloudLoaded?Object.keys(social).length:'—')));
+   if(cloudLoaded){const today=new Date().toISOString().slice(0,10);const overdue=datedEntries(registers).filter(({row})=>row.date<today&&row.status&&!['done','archived','approved'].includes(row.status));c.append(el('p','',t('Interne Freigaben offen: ','Internal approvals pending: ')+approvalEntries(registers).length),el('p','',t('Überfällige Projekteinträge: ','Overdue project items: ')+overdue.length));}
+   if(stats){for(const source of stats.sources.filter(s=>s.status==='error'))note(c,t('Datenquelle prüfen: ','Review source: ')+source.label+' · '+source.detail);}
   }
   if(Object.hasOwn(matchMetrics,active)||active==='connections')statsCard();
   if(active==='amazon')amazon();
   if(active==='social')socialCard();
   if(active==='activity'){const c=card(t('Sitzungsprotokoll','Session activity'));for(const a of activity)c.append(el('p','',a.time+' · '+a.message));if(!activity.length)note(c,t('Noch keine Aktivitäten in dieser Sitzung.','No activity in this session.'));}
-  if(active==='assistant'){const c=card(t('KI ohne neue API-Kosten','AI without new API costs'));note(c,t('Bestehenden ChatGPT-Zugang verwenden. Keine integrierte Modell-API, keine automatische Übertragung privater Daten.','Use existing ChatGPT access. No embedded model API or automatic transfer of private data.'));}
+  if(active==='assistant'){const c=card(t('KI ohne neue API-Kosten','AI without new API costs'));note(c,t('Erstelle einen Arbeitsauftrag für deinen vorhandenen ChatGPT-Zugang. Keine automatische Übertragung privater Daten.','Prepare a work request for your existing ChatGPT access. No automatic transfer of private data.'));const prompt=el('textarea','operator-input');prompt.rows=4;prompt.maxLength=2000;prompt.placeholder=t('Was soll der Assistent bearbeiten?','What should the assistant do?');prompt.setAttribute('aria-label',prompt.placeholder);c.append(prompt);const output=el('textarea','operator-input');output.rows=6;output.readOnly=true;output.setAttribute('aria-label',t('Kopierfertiger Arbeitsauftrag','Copy-ready request'));const create=button(t('Arbeitsauftrag erzeugen','Generate request'),()=>{output.value=t('Toolya: Lies zuerst den privaten Knowledge Hub und verwende vorhandene kostenlose Verbindungen. Keine kostenpflichtigen Dienste oder ungeprüften Veröffentlichungen. Aufgabe: ','Toolya: Read the private Knowledge Hub first and use existing free connections. No paid services or unreviewed publications. Task: ')+prompt.value.trim();});c.append(create,output,button(t('Text markieren','Select text'),()=>{output.focus();output.select();}));}
   if(services[active]){const c=card(t('Vorhandene Dienste','Existing services'));const links=el('div','operator-links');for(const [n,u] of services[active])links.append(link(n,u));c.append(links);note(c,t('Externe Dienste öffnen mit eigener Anmeldung; Status und Tarif sind nicht durch einen Link bestätigt.','External services use their own sign-in; a link does not confirm connection or plan.'));}
+  renderRegisterView({doc,active,registers,view:registerView,en,card,el,note,button,link,busy:cloudBusy,onUpdate:next=>{if(cloudBusy)return;registers=validateRegisters(next);markDirty();log(t('Projektregister geändert','Project register changed'));renderNav();render();},onRender:render,onOpen:open,save,pick:filePicker,confirm:msg=>win?.confirm?.(msg)===true});
   workspace();
  }
  renderNav();render();
