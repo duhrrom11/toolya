@@ -17,6 +17,7 @@ const server=http.createServer((req,res)=>{
  res.writeHead(200,{'Content-Type':mime[path.extname(file)],'Cache-Control':'no-store'}).end(fs.readFileSync(file));
 });
 async function verifyPalette(page){
+ await page.mouse.move(0,0); // Compare resting styles, not transient hover colors.
  const values=await page.locator('#cs-root .cs-tab,#cs-root .cs-metric-label,#cs-root .cs-small,#cs-root .cs-muted,#cs-root .cs-bottom-tip,#cs-root .cs-done').evaluateAll(elements=>elements.filter(e=>e.getClientRects().length).map(e=>{
   const style=getComputedStyle(e);
   let bg=style.backgroundColor;
