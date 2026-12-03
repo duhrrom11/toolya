@@ -36,7 +36,7 @@ export function mountPlanning(root,api){
    const from=input('date',period.start),to=input('date',period.end),report=el('div');report.className='space-y-2';
    overview.append(field(()=>t('Von','From'),from),field(()=>t('Bis','To'),to),report);
    function drawForecast(){
-    report.replaceChildren();
+    report.replaceChildren();bindings.refresh();
     try{
      const opening=openingCarryover(entries,p,from.value),f=forecast(entries,p,from.value,to.value,opening);
      for(const [label,value] of [[()=>t('Übertrag','Opening balance'),opening],[()=>t('Tatsächlicher Saldo','Actual balance'),f.actual.balance],[()=>t('Erwartete Einnahmen','Expected income'),f.expectedIncome],[()=>t('Erwartete Ausgaben','Expected expenses'),f.expectedExpense],[()=>t('Rücklagenbedarf (monatlich)','Reserve requirement (monthly)'),f.reserve],[()=>t('Prognostizierter verfügbarer Betrag','Projected available balance'),f.projected]])report.append(el('p',()=>label()+': '+money(value)));
@@ -49,28 +49,28 @@ export function mountPlanning(root,api){
    }
    from.addEventListener('change',drawForecast);to.addEventListener('change',drawForecast);drawForecast();
    const recurring=section('Wiederkehrende Zahlungen und Verträge','Recurring payments and contracts');
-   const planPicker=select([['',t('Neu','New')],...p.plans.map(x=>[x.id,x.title])]),planEditor=el('div');recurring.append(field(()=>t('Zahlungsplan','Payment schedule'),planPicker),planEditor);
+   const planPicker=select([['',()=>t('Neu','New')],...p.plans.map(x=>[x.id,x.title])]),planEditor=el('div');recurring.append(field(()=>t('Zahlungsplan','Payment schedule'),planPicker),planEditor);
    function editPlan(){
-    planEditor.replaceChildren();const old=p.plans.find(x=>x.id===planPicker.value);
+    planEditor.replaceChildren();bindings.refresh();const old=p.plans.find(x=>x.id===planPicker.value);
     const title=input('text',old?.title||''),start=input('date',old?.start||now),end=input('date',old?.end||''),amount=euroInput(old?.cents),cancel=input('date',old?.cancelBy||'');
-    const interval=select([['weekly',t('Wöchentlich','Weekly')],['monthly',t('Monatlich','Monthly')],['quarterly',t('Quartalsweise','Quarterly')],['yearly',t('Jährlich','Yearly')]]);interval.value=old?.interval||'monthly';
-    const direction=select([['expense',t('Ausgabe','Expense')],['income',t('Einnahme','Income')]]);direction.value=old?.direction||'expense';
+    const interval=select([['weekly',()=>t('Wöchentlich','Weekly')],['monthly',()=>t('Monatlich','Monthly')],['quarterly',()=>t('Quartalsweise','Quarterly')],['yearly',()=>t('Jährlich','Yearly')]]);interval.value=old?.interval||'monthly';
+    const direction=select([['expense',()=>t('Ausgabe','Expense')],['income',()=>t('Einnahme','Income')]]);direction.value=old?.direction||'expense';
     const changes=(old?.changes||[]).map(x=>({...x})),changeRows=el('div'),changeDate=input('date',now),changeAmount=euroInput();
-    function drawChanges(){changeRows.replaceChildren();for(const c of changes){const row=el('div');row.append(el('span',()=>c.date+' · '+money(c.cents)+' '),button('Entfernen','Remove',()=>{changes.splice(changes.indexOf(c),1);drawChanges();}));changeRows.append(row);}}
+    function drawChanges(){changeRows.replaceChildren();bindings.refresh();for(const c of changes){const row=el('div');row.append(el('span',()=>c.date+' · '+money(c.cents)+' '),button('Entfernen','Remove',()=>{changes.splice(changes.indexOf(c),1);drawChanges();}));changeRows.append(row);}}
     planEditor.append(field(()=>t('Name','Name'),title),field(()=>t('Erste Fälligkeit','First due date'),start),field(()=>t('Enddatum (optional)','End date (optional)'),end),field(()=>t('Intervall','Interval'),interval),field(()=>t('Richtung','Direction'),direction),field(()=>t('Betrag in EUR','Amount in EUR'),amount),field(()=>t('Kündigen bis (optional)','Cancel by (optional)'),cancel),el('h5',()=>t('Preisänderungen','Price changes')),changeRows,field(()=>t('Gültig ab','Effective from'),changeDate),field(()=>t('Neuer Betrag','New amount'),changeAmount),button('Preisänderung hinzufügen','Add price change',()=>{try{const c=cents(changeAmount);if(c<=0||!changeDate.value)throw Error();const i=changes.findIndex(x=>x.date===changeDate.value);if(i>=0)changes.splice(i,1);changes.push({date:changeDate.value,cents:c});drawChanges();}catch{setStatus('Betrag oder Datum ungültig.','Invalid amount or date.');}}),button('Zahlungsplan speichern','Save schedule',()=>save(s=>({...s,plans:upsert(s.plans,{id:old?.id||crypto.randomUUID(),title:title.value,start:start.value,end:end.value||null,interval:interval.value,direction:direction.value,cents:cents(amount),changes,cancelBy:cancel.value||null})}))));
     drawChanges();if(old){planEditor.append(button('Zahlungsplan löschen','Delete schedule',()=>remove('plans',old.id)));if(old.cancelBy)planEditor.append(el('p',()=>t('Kündigungsfrist: ','Cancellation deadline: ')+old.cancelBy+(old.cancelBy<now?t(' (verstrichen)',' (passed)'):'')));}
    }
    planPicker.addEventListener('change',editPlan);editPlan();
-   const bills=section('Rechnungen','Bills'),billPicker=select([['',t('Neu','New')],...p.bills.map(x=>[x.id,x.title])]),billEditor=el('div');bills.append(field(()=>t('Rechnung','Bill'),billPicker),billEditor);
+   const bills=section('Rechnungen','Bills'),billPicker=select([['',()=>t('Neu','New')],...p.bills.map(x=>[x.id,x.title])]),billEditor=el('div');bills.append(field(()=>t('Rechnung','Bill'),billPicker),billEditor);
    function editBill(){
-    billEditor.replaceChildren();const old=p.bills.find(x=>x.id===billPicker.value),title=input('text',old?.title||''),due=input('date',old?.due||now),amount=euroInput(old?.cents);
+    billEditor.replaceChildren();bindings.refresh();const old=p.bills.find(x=>x.id===billPicker.value),title=input('text',old?.title||''),due=input('date',old?.due||now),amount=euroInput(old?.cents);
     billEditor.append(field(()=>t('Name','Name'),title),field(()=>t('Fälligkeit','Due date'),due),field(()=>t('Betrag in EUR','Amount in EUR'),amount),button('Rechnung speichern','Save bill',()=>save(s=>({...s,bills:upsert(s.bills,{id:old?.id||crypto.randomUUID(),title:title.value,due:due.value,cents:cents(amount),paidBookingId:old?.paidBookingId??null})}))));
     if(old){const paymentStatus=billStatus(entries,old,now,p.bills);billEditor.append(el('p',()=>paymentStatus==='paid'?t('Zahlung zugeordnet','Payment assigned'):paymentStatus==='overdue'?t('Überfällig','Overdue'):t('Offen','Outstanding')),button('Rechnung löschen','Delete bill',()=>remove('bills',old.id)));if(old.paidBookingId!=null)billEditor.append(button('Zahlungszuordnung lösen','Unlink payment',()=>save(s=>({...s,bills:s.bills.map(x=>x.id===old.id?{...x,paidBookingId:null}:x)}))));}
    }
    billPicker.addEventListener('change',editBill);editBill();
-   const reserves=section('Rücklagen','Reserves'),reservePicker=select([['',t('Neu','New')],...p.reserves.map(x=>[x.id,x.title])]),reserveEditor=el('div');reserves.append(field(()=>t('Rücklage','Reserve'),reservePicker),reserveEditor);
+   const reserves=section('Rücklagen','Reserves'),reservePicker=select([['',()=>t('Neu','New')],...p.reserves.map(x=>[x.id,x.title])]),reserveEditor=el('div');reserves.append(field(()=>t('Rücklage','Reserve'),reservePicker),reserveEditor);
    function editReserve(){
-    reserveEditor.replaceChildren();const old=p.reserves.find(x=>x.id===reservePicker.value),title=input('text',old?.title||''),due=input('date',old?.due||now),target=euroInput(old?.target),saved=euroInput(old?.saved??0);
+    reserveEditor.replaceChildren();bindings.refresh();const old=p.reserves.find(x=>x.id===reservePicker.value),title=input('text',old?.title||''),due=input('date',old?.due||now),target=euroInput(old?.target),saved=euroInput(old?.saved??0);
     reserveEditor.append(field(()=>t('Name','Name'),title),field(()=>t('Zieltermin','Target date'),due),field(()=>t('Zielbetrag','Target amount'),target),field(()=>t('Bereits zurückgelegt','Already reserved'),saved),button('Rücklage speichern','Save reserve',()=>save(s=>({...s,reserves:upsert(s.reserves,{id:old?.id||crypto.randomUUID(),title:title.value,due:due.value,target:cents(target),saved:cents(saved)})}))));
     if(old)reserveEditor.append(el('p',()=>t('Monatlicher Bedarf: ','Monthly requirement: ')+money(reserveMonthly(old,now))),button('Rücklage löschen','Delete reserve',()=>remove('reserves',old.id)));
    }
