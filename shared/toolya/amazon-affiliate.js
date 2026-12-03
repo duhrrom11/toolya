@@ -2,9 +2,28 @@
 (function(){
 'use strict';
 const TAG='duhrrom-21';
-// Backstudio affiliate disclosures are application-owned copy, not product names.
-const bakingEnglish=()=>/^\/tools\/baking\/(?:index\.html)?$/.test(location.pathname)&&window.__toolyaUILocale==='en';
-function paintDisclosure(mark){mark.textContent=bakingEnglish()?'Ad':'Anzeige';mark.setAttribute('aria-label',bakingEnglish()?'Advertising link':'Werbelink');}
+// Translate only Toolya-authored copy. Merchant titles and destinations are not translated.
+function english(){
+ const active=window.__toolyaUILocale||window.__toolyaDashboardLocale||window.__toolyaWishesLocale||window.__toolyaEstateLocale||window.__toolyaAdminLocale;
+ if(active==='en'||active==='de')return active==='en';
+ const requested=new URLSearchParams(location.search).get('lang');
+ if(requested==='en'||requested==='de')return requested==='en';
+ if(/^\/en(?:\/|$)/.test(location.pathname))return true;
+ try{const saved=localStorage.getItem('toolya-locale-v1');if(saved==='en'||saved==='de')return saved==='en';}catch{}
+ return document.documentElement.lang==='en';
+}
+const ownedCopy=new Map();
+function bindCopy(node,render){ownedCopy.set(node,render);render(english());}
+function paintDisclosure(mark,isEnglish){mark.textContent=isEnglish?'Ad':'Anzeige';mark.setAttribute('aria-label',isEnglish?'Advertising link':'Werbelink');}
+function setProductCaption(link,title){
+ const caption=document.createTextNode('');
+ link.replaceChildren(caption);
+ bindCopy(caption,isEnglish=>{caption.data=title+(isEnglish?' on Amazon ↗':' bei Amazon ansehen ↗');});
+}
+function refreshCopy(){
+ const isEnglish=english();
+ for(const [node,render] of ownedCopy){if(node.isConnected)render(isEnglish);else ownedCopy.delete(node);}
+}
 const suggestions={
  car:{title:'Praktisches Zubehör für dein Auto',items:[['Reifendruckprüfer','reifendruckprüfer auto'],['Profiltiefenmesser','reifen profiltiefenmesser'],['Kofferraum-Organizer','kofferraum organizer']]},
  moving:{title:'Material für deinen Umzug',items:[['Umzugskartons','umzugskartons stabil'],['Klebeband & Abroller','paketklebeband abroller'],['Beschriftungsetiketten','umzug etiketten beschriften']]},
@@ -44,7 +63,8 @@ function addProductImage(link){
  const picture=document.createElement('img');
  picture.className='toolya-affiliate-picture';
  picture.src=src;
- picture.alt='Produktabbildung: '+(link.getAttribute('data-product-title')||link.querySelector('strong')?.textContent?.trim()||'Empfohlenes Produkt');
+ const imageTitle=link.getAttribute('data-product-title')||link.querySelector('strong')?.textContent?.trim();
+ bindCopy(picture,isEnglish=>{picture.alt=imageTitle?(isEnglish?'Product image: ':'Produktabbildung: ')+imageTitle:(isEnglish?'Recommended product':'Empfohlenes Produkt');});
  picture.width=112;picture.height=112;
  picture.loading='lazy';picture.decoding='async';picture.referrerPolicy='no-referrer';
  link.prepend(picture);
@@ -56,7 +76,7 @@ function mark(link){
  link.setAttribute('rel','noopener noreferrer sponsored');
  const mark=document.createElement('span');
  mark.className='toolya-affiliate-label';
- paintDisclosure(mark);
+ bindCopy(mark,isEnglish=>paintDisclosure(mark,isEnglish));
  link.insertAdjacentElement('beforebegin',mark);
  if(!link.closest('[data-user-content]'))addProductImage(link);
 }
@@ -69,7 +89,7 @@ function upgradeVerified(link){
  const product=verifiedProducts[query.toLocaleLowerCase('de')];
  if(!product)return;
  link.href='https://www.amazon.de/dp/'+product.asin+'?tag='+TAG;
- link.textContent=product.name+' bei Amazon ansehen ↗';
+ setProductCaption(link,product.name);
 }
 function existing(){
  document.querySelectorAll('a[href*="amazon.de"]').forEach(link=>{
@@ -117,13 +137,16 @@ async function loadCatalog(){
  const main=document.querySelector('main');
  if(!main||!products.length)return;
  const section=document.createElement('section');section.className='toolya-affiliate-suggestions';
- const title=document.createElement('h2');title.textContent='Passende Produkte';section.append(title);
+ const title=document.createElement('h2');
+ bindCopy(title,isEnglish=>{title.textContent=isEnglish?'Recommended products':'Passende Produkte';});
+ section.append(title);
  const group=document.createElement('div');group.className='toolya-affiliate-links';
  for(const p of products){
   if(!/^[A-Z0-9]{10}$/.test(p.asin||'')||typeof p.title!=='string'||!p.title.trim())continue;
   const wrapper=document.createElement('div'),a=document.createElement('a');
   a.href='https://www.amazon.de/dp/'+p.asin+'?tag='+TAG;a.target='_blank';
-  a.textContent=p.title+' bei Amazon ansehen ↗';
+  setProductCaption(a,p.title);
+  a.dataset.productTitle=p.title;
   if(typeof p.imageUrl==='string')a.dataset.amazonImage=p.imageUrl;
   wrapper.append(a);group.append(wrapper);
  }
@@ -138,6 +161,6 @@ async function loadCatalog(){
  });
 }
 function start(){existing();loadCatalog();}
-if(/^\/tools\/baking\/(?:index\.html)?$/.test(location.pathname))document.addEventListener('toolya:locale-change',()=>document.querySelectorAll('.toolya-affiliate-label').forEach(paintDisclosure));
+for(const event of ['toolya:locale-change','toolya:dashboard-locale-change','toolya:wishes-locale-change','toolya:estate-locale-change','toolya:admin-locale-change'])document.addEventListener(event,refreshCopy);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
