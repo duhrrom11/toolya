@@ -309,7 +309,7 @@ test('plain reports distinguish observed numbers, missing data and actual plan s
  assert.match(report.paragraphs.join(' '),/2 von 2/);assert.match(report.paragraphs.join(' '),/keine Bestätigung der durchgehenden/);
  assert.match(buildPlainReport({active:'security',cloudLoaded:true,now}).attention.join(' '),/fehlt noch/);
  const plan={generatedDate:'2026-12-02',period:{from:'2026-12-02',to:'2026-12-08'},posts:[{draft:false,networks:[{status:'PENDING'},{status:'PUBLISHED'}]}]};
- const social=buildPlainReport({active:'social',cloudLoaded:true,planning:plan,now});assert.match(social.paragraphs.join(' '),/1 Kanal-Veröffentlichungen als ausstehend und 1 als veröffentlicht/);
+ const social=buildPlainReport({active:'social',cloudLoaded:true,planning:plan,now});assert.match(social.paragraphs.join(' '),/1 Veröffentlichungen auf einzelnen Kanälen als ausstehend und 1 als veröffentlicht/);
  const money=buildPlainReport({active:'finance',cloudLoaded:true,registers:{finance:[]},now});assert.match(money.paragraphs.join(' '),/noch keine Einnahmen oder Ausgaben eingetragen/);
  assert.match(buildPlainReport({active:'overview',en:true,now}).attention.join(' '),/not confirmed/);
 });
