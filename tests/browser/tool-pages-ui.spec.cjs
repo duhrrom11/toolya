@@ -2234,6 +2234,43 @@ for(const slug of ['moving','housemates','loans','plants','baking','budget','car
  });
 }
 
+// Diagnostic read-only state coverage beyond the resting English shell.
+const englishHelpStates=[
+ ['moving','toggleHelp','#helpBox',true],
+ ['housemates','toggleHelpModal','#helpModal',false],
+ ['loans','toggleHelpModal','#helpModal',false],
+ ['plants','toggleHelpModal','#helpModal',false],
+ ['baking','toggleHelp','#help-box',false],
+ ['budget','toggleGuide','#guideSection',false],
+ ['car','toggleHelp','#helpBox',true],
+ ['parking','toggleHelpModal','#helpModal',false],
+ ['meters','toggleAccordion','#accordionContent',false],
+ ['pet-health','toggleHelp','#helpBox',true]
+];
+for(const [slug,handler,selector,inSettings] of englishHelpStates){
+ test('i18n ten-tool shell: '+slug+' audits the opened English help surface',async({page})=>{
+  await isolated(page,true,true);
+  await page.setViewportSize({width:375,height:840});
+  await page.goto(origin+'/tools/'+slug+'/index.html?lang=en',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('.ty-tool-language [data-tool-locale="en"]').first()).toHaveAttribute('aria-pressed','true',{timeout:15000});
+  if(inSettings)await page.evaluate(()=>window.openSettings());
+  await page.evaluate(({handler,selector})=>{
+   const panel=document.querySelector(selector);
+   for(let node=panel?.parentElement;node;node=node.parentElement){
+    if(node.tagName==='DETAILS')node.open=true;
+   }
+   if(panel?.classList.contains('hidden')&&typeof window[handler]==='function')window[handler]();
+   for(const disclosure of panel?.querySelectorAll('details')||[])disclosure.open=true;
+  },{handler,selector});
+  const help=page.locator(selector);
+  await expect(help).toBeVisible({timeout:8000});
+  const {scanEnglishShell}=require('../i18n/scan-english-shell.cjs');
+  const found=await scanEnglishShell(page,selector);
+  if(found.count)console.log('EN MAIN TOOL HELP REVIEW '+JSON.stringify({slug,...found}));
+  expect(await page.evaluate(()=>window.__toolyaMock?.writes?.length||0)).toBe(0);
+ });
+}
+
 test('i18n runtime: home login and registration validation in both public locales',async({page})=>{
  await isolated(page,false);
  for(const lang of ['de','en']){
