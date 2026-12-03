@@ -405,7 +405,7 @@
                     exportBackup:async data=>{
                         const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
                         const url=URL.createObjectURL(blob),a=document.createElement('a');
-                        a.href=url;a.download='toolya-parking-vor-cloud.json';a.click();
+                        a.href=url;a.download=(window.__toolyaUILocale === 'en' ? 'toolya-parking-before-cloud.json' : 'toolya-parking-vor-cloud.json');a.click();
                         setTimeout(()=>URL.revokeObjectURL(url),60000);
                         return confirm('Bitte bestätigen, dass die Sicherung heruntergeladen wurde.');
                     }

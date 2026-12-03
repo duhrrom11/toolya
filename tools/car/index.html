@@ -418,7 +418,7 @@ async function toolyaSafeCloudImport(snapshot) {
     controller:toolyaCloudController,incoming:snapshot,validate:validator,
     confirm:async message => window.confirm(message),
     exportBackup:async previous => {
-      exportJsonBackup(previous,'toolya-cloud-vor-import-autokosten.json');
+      exportJsonBackup(previous,(window.__toolyaUILocale === 'en' ? 'toolya-cloud-before-import-vehicle-costs.json' : 'toolya-cloud-vor-import-autokosten.json'));
       return window.confirm('Bitte bestätigen, dass die Cloud-Sicherung tatsächlich heruntergeladen und sicher gespeichert wurde.');
     }
   });
@@ -445,7 +445,7 @@ async function toolyaCloudBoot(tool) {
       exportBackup: async (data) => {
         const blob = new Blob([JSON.stringify(data)],{type:'application/json'});
         const url = URL.createObjectURL(blob), link=document.createElement('a');
-        link.href=url;link.download='toolya-bestand-vor-cloud.json';link.click();
+        link.href=url;link.download=(window.__toolyaUILocale === 'en' ? 'toolya-vehicle-costs-before-cloud.json' : 'toolya-bestand-vor-cloud.json');link.click();
         setTimeout(()=>URL.revokeObjectURL(url),60000);
         return confirm('Sicherung wurde zum Download angeboten. Bitte erst nach erfolgreichem Speichern bestätigen.');
       }
@@ -1244,7 +1244,7 @@ async function toolyaCloudBoot(tool) {
             let url = URL.createObjectURL(blob);
             let a = document.createElement('a');
             a.href = url;
-            a.download = `kfz-backup-${new Date().toISOString().split('T')[0]}.json`;
+            a.download = `${window.__toolyaUILocale === 'en' ? 'vehicle-costs-backup-' : 'kfz-backup-'}${new Date().toISOString().split('T')[0]}.json`;
             a.click();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
         }

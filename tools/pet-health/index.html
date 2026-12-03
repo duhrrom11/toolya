@@ -485,7 +485,7 @@
                     exportBackup:async data=>{
                         const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
                         const url=URL.createObjectURL(blob),a=document.createElement('a');
-                        a.href=url;a.download='toolya-haustiere-vor-cloud.json';a.click();
+                        a.href=url;a.download=(window.__toolyaUILocale === 'en' ? 'toolya-pets-before-cloud.json' : 'toolya-haustiere-vor-cloud.json');a.click();
                         setTimeout(()=>URL.revokeObjectURL(url),60000);
                         return confirm(window.__toolyaUILocale === 'en' ? 'Please confirm that you downloaded the backup.' : 'Bitte bestätigen, dass die Sicherung heruntergeladen wurde.');
                     }
@@ -1011,7 +1011,7 @@
             let url = URL.createObjectURL(blob);
             let a = document.createElement('a');
             a.href = url;
-            a.download = `haustier-backup-${new Date().toISOString().split('T')[0]}.json`;
+            a.download = `${window.__toolyaUILocale === 'en' ? 'pet-health-backup-' : 'haustier-backup-'}${new Date().toISOString().split('T')[0]}.json`;
             a.click();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
         }

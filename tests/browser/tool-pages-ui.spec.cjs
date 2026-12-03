@@ -3421,7 +3421,7 @@ test('i18n runtime catalogue: budget backup download acknowledgement cancellatio
   try{
    const result=await page.evaluate(async()=>{try{await toolyaSafeCloudImport(toolyaCloudController.snapshot());return {rejected:false};}catch(e){return {rejected:true,message:e.message};}});
    const download=await downloaded;
-   expect(download.suggestedFilename()).toBe('toolya-cloud-vor-import-haushaltsbuch.json');
+   expect(download.suggestedFilename()).toBe(lang==='en'?'toolya-cloud-before-import-household-budget.json':'toolya-cloud-vor-import-haushaltsbuch.json');
    expect(await download.failure()).toBeNull();
    expect(result).toEqual({rejected:true,message:'Cloud-Sicherung nicht bestätigt. Import abgebrochen.'});
    expect(dialogs).toEqual([{type:'confirm',message:lang==='en'?'Import replaces existing cloud data. Download a backup first?':'Import ersetzt vorhandene Cloud-Daten. Zuerst eine Sicherung herunterladen?'},{type:'confirm',message:lang==='en'?en:de}]);
@@ -3509,7 +3509,7 @@ for(const switchAccount of [false,true]){
     const downloaded=page.waitForEvent('download',{timeout:5000});
     await page.evaluate(()=>toolyaCloudBoot('haushaltsbuch-kassenbon'));
     const download=await downloaded;
-    expect(download.suggestedFilename()).toBe('toolya-bestand-vor-cloud.json');
+    expect(download.suggestedFilename()).toBe(lang==='en'?'toolya-household-budget-before-cloud.json':'toolya-bestand-vor-cloud.json');
     expect(await download.failure()).toBeNull();
     expect(messages).toEqual([{type:'confirm',message:lang==='en'?'Import existing device data into your Toolya account? Cloud data will never be overwritten. On shared devices, first check who owns the data.':'Vorhandene Gerätedaten in dein Toolya-Konto übernehmen? Cloud-Daten werden niemals überschrieben. Auf gemeinsam genutzten Geräten bitte zuerst die Zugehörigkeit der Daten prüfen.'},{type:'confirm',message:lang==='en'?en:de}]);
     expect(await page.evaluate(()=>({local:localStorage.getItem('kassenbon_data'),writes:window.__toolyaMock.writes.length}))).toEqual(before);
@@ -3641,7 +3641,7 @@ test('i18n runtime catalogue: budget backup import success in DE and EN',async({
    const downloaded=page.waitForEvent('download',{timeout:5000});
    await page.locator('.b3-backup-input').first().setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'helferlein-haushaltsbuch',version:1,data:[{id:94,title,date:'2026-01-01',price:12,category:'Lebensmittel',photos:[]}]}))});
    const download=await downloaded;
-   expect(download.suggestedFilename()).toBe('toolya-cloud-vor-import-haushaltsbuch.json');
+   expect(download.suggestedFilename()).toBe(lang==='en'?'toolya-cloud-before-import-household-budget.json':'toolya-cloud-vor-import-haushaltsbuch.json');
    expect(await download.failure()).toBeNull();
    const notice=page.getByRole('alertdialog',{name:'Toolya'});
    await expect(notice.locator('#hl-alert-message')).toHaveText(lang==='en'?en:de);
