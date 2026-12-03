@@ -18,6 +18,7 @@ const server=http.createServer((req,res)=>{
 });
 async function verifyPalette(page){
  await page.mouse.move(0,0); // Compare resting styles, not transient hover colors.
+ await page.waitForFunction(()=>Array.from(document.querySelectorAll('#cs-root .cs-tab')).every(e=>getComputedStyle(e).backgroundColor===(e.getAttribute('aria-pressed')==='true'?'rgb(98, 64, 119)':'rgb(255, 255, 255)')),null,{timeout:3000});
  const values=await page.locator('#cs-root .cs-tab,#cs-root .cs-metric-label,#cs-root .cs-small,#cs-root .cs-muted,#cs-root .cs-bottom-tip,#cs-root .cs-done').evaluateAll(elements=>elements.filter(e=>e.getClientRects().length).map(e=>{
   const style=getComputedStyle(e);
   let bg=style.backgroundColor;
@@ -37,7 +38,7 @@ async function run(){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const origin='http://127.0.0.1:'+server.address().port;
   browser=await chromium.launch({headless:true,args:['--no-sandbox']});
-  const desktop=await browser.newContext({viewport:{width:1440,height:900},locale:'de-DE'});
+  const desktop=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce',locale:'de-DE'});
   contexts.push(desktop);
   const page=await desktop.newPage();
   page.on('pageerror',e=>errors.push(e.message));
@@ -81,7 +82,7 @@ async function run(){
   assert.equal(await rows.count(),1);
   assert.equal(await page.evaluate(()=>window.__fixture.get().entries[0].lineItems.length),2,'OCR must not save silently');
   assert.equal(await page.evaluate(()=>window.toolyaCleverBudgetReceiptItems().length),1);
-  const mobile=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,locale:'de-DE'});
+  const mobile=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,reducedMotion:'reduce',locale:'de-DE'});
   contexts.push(mobile);
   const handset=await mobile.newPage();
   handset.on('pageerror',e=>errors.push(e.message));
