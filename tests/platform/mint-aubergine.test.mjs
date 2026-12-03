@@ -89,6 +89,13 @@ test('Inside homepage CTA: original DE/EN card and CSS stay readable in light/da
     await page.setViewportSize({width,height:900});
     for(const dark of [false,true]){
      await page.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+'</style><body class="b3-home'+(dark?' b3-dark':'')+'">'+card+'</body>');
+     const photo=await page.locator('img.ty-inside-feature-photo').evaluate(el=>{
+      const s=getComputedStyle(el),b=el.getBoundingClientRect();
+      return {fit:s.objectFit,width:b.width,height:b.height};
+     });
+     assert.equal(photo.fit,'contain',file+' uncropped photo');
+     assert.ok(photo.width>0&&photo.height>0);
+     assert.ok(Math.abs(photo.height-photo.width*941/1672)<1.5,file+' original photo aspect ratio at '+width);
      const link=page.locator('a.ty-inside-feature-link');
      const verify=async state=>{
       const s=await link.evaluate(el=>{const c=getComputedStyle(el);return {fg:c.color,bg:c.backgroundColor,image:c.backgroundImage,height:el.getBoundingClientRect().height,outline:c.outlineStyle}});
