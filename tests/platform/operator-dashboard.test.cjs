@@ -320,12 +320,16 @@ test('growth radar strictly validates private research, canonicalizes sources an
  const {validateGrowthFeed,GROWTH_SOURCES,growthReport}=await import('../../dashboard/modules/operator-growth-radar.mjs');
  const generatedAt='2026-12-03T08:00:00Z';
  const sources=Object.keys(GROWTH_SOURCES).map(source=>({source,status:source==='reddit'?'partial':'not_checked',note:'Synthetic source check'}));
- const item={source:'reddit',url:'https://www.reddit.com/r/fixture/comments/abc123/example/',observedAt:generatedAt,publishedDate:'2026-12-02',tool:'budget',kind:'question',priority:'high',title:'Synthetic budget question',reason:'Synthetic reason',next:'Review community rules',secret:'must not appear'};
+ const item={source:'reddit',url:'https://www.reddit.com/r/fixture/comments/abc123/example/',observedAt:generatedAt,publishedDate:'2026-12-02',tool:'budget',kind:'question',priority:'high',title:'Synthetic budget question',reason:'Synthetic reason',next:'Review community rules',draft:'Try tracking expenses by category.',secret:'must not appear'};
  const value={format:'toolya-growth-feed-v1',generatedAt,sources,items:[item]};
  const clean=validateGrowthFeed(value);
  assert.equal(clean.items[0].url,'https://www.reddit.com/r/fixture/comments/abc123/');
  assert.equal(Object.hasOwn(clean.items[0],'secret'),false);
  assert.deepEqual(validateGrowthFeed(clean),clean);
+ assert.equal(clean.items[0].draft,item.draft);
+ assert.throws(()=>validateGrowthFeed({...value,items:[{...item,draft:'See https://toolya.app/'}]}));
+ assert.throws(()=>validateGrowthFeed({...value,items:[{...item,kind:'content'}]}));
+ const seo=validateGrowthFeed({...value,sources:sources.map(x=>x.source==='seo'?{...x,status:'checked'}:x),items:[{...item,source:'seo',url:'https://toolya.app/tools/baking/',kind:'seo',draft:null}]});assert.deepEqual(validateGrowthFeed(seo),seo);
  for(const invalid of [{...item,url:'javascript:alert(1)'},{...item,url:'https://www.reddit.com.evil.invalid/r/a/comments/abc/'},{...item,url:item.url+'?token=secret'},{...item,source:'bluesky'},{...item,tool:'unknown'},{...item,observedAt:'2026-11-01T08:00:00Z'},{...item,publishedDate:'2026-12-04'}])assert.throws(()=>validateGrowthFeed({...value,items:[invalid]}));
  assert.throws(()=>validateGrowthFeed({...value,items:[item,{...item,url:'https://reddit.com/r/fixture/comments/abc123/other/'}]}));
  assert.throws(()=>validateGrowthFeed({...value,sources:sources.slice(1)}));
