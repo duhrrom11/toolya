@@ -1,0 +1,127 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const http=require('node:http'),fs=require('node:fs/promises'),path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const fixture=`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:8px}input,select,button{max-width:100%;box-sizing:border-box}label{display:block}</style>
+<input id="receiptTitle"><input id="receiptStore"><input id="receiptCategory"><input id="receiptPrice"><input id="receiptOcrLanguage" value="deu">
+<div id="relations"></div><div id="planning"></div><div id="capture"></div><div id="household"></div>
+<script type="module">
+import {mountRelations} from '/tools/budget/budget-relations-ui.mjs';
+import {mountPlanning} from '/tools/budget/budget-planning-ui.mjs';
+import {mountCapture} from '/tools/budget/budget-capture-ui.mjs';
+import {mountHousehold} from '/tools/budget/budget-household-ui.mjs';
+import {validatePlanning} from '/tools/budget/budget-planning.mjs';
+import {validateCapture} from '/tools/budget/budget-capture.mjs';
+const uid='00000000-0000-4000-8000-000000000001',hid='00000000-0000-4000-8000-000000000002';
+let ctx={user:uid},entries=[{id:1,title:'Private Öl',date:'2026-12-01',price:100,category:'Lebensmittel',entryType:'ausgabe'},{id:2,title:'Private Buchung',date:'2026-12-02',price:20,category:'Sonstiges',entryType:'ausgabe'}],planning=validatePlanning({}),capture=validateCapture({inbox:[{id:'a',name:'Privat.png',photo:'data:image/png;base64,AAAA'}]});
+let writes=0,reads=0;
+const api={context:()=>ctx,sameContext:c=>c===ctx,entries:()=>structuredClone(entries),planning:()=>structuredClone(planning),capture:()=>structuredClone(capture),categoryLabel:k=>k==='Lebensmittel'&&window.__toolyaUILocale==='en'?'Groceries':k,apply:async(c,f)=>{if(c!==ctx)throw Error('session');entries=f(structuredClone(entries)).entries;writes++;},savePlanning:async(c,f)=>{if(c!==ctx)throw Error('session');planning=validatePlanning(f(structuredClone(planning)));writes++;},saveCapture:async(c,f)=>{if(c!==ctx)throw Error('session');capture=validateCapture(f(structuredClone(capture)));writes++;}};
+const records={budget_households:[{id:hid,owner_id:uid,title:'Private Haushaltskasse'}],budget_household_invites:[],budget_household_shares:[]};
+const client={auth:{getUser:async()=>({data:{user:{id:uid}}}),getSession:async()=>({data:{session:{access_token:'fixture-token'}}})},from:table=>({select:()=>({setHeader:async()=>{reads++;return {data:structuredClone(records[table])}}})})};
+window.__toolyaUILocale='de';
+window.state=()=>({entries,planning,capture,writes,reads});
+window.switchLocale=lang=>{window.__toolyaUILocale=lang;document.dispatchEvent(new Event('toolya:locale-change'))};
+window.invalidate=()=>{ctx={user:'other'};window.switchLocale('de')};
+window.SpeechRecognition=class{start(){window.rec=this}abort(){this.aborted=true}};
+mountRelations(document.querySelector('#relations'),api);
+mountPlanning(document.querySelector('#planning'),api);
+mountCapture(document.querySelector('#capture'),api);
+mountHousehold(document.querySelector('#household'),api,client);
+window.ready=true;
+</script>`;
+(async()=>{
+ const server=http.createServer(async(req,res)=>{try{
+  if(req.url==='/'){res.setHeader('Content-Type','text/html');return res.end(fixture)}
+  res.setHeader('Content-Type','text/javascript');
+  if(req.url==='/shared/toolya/receipt-ocr.mjs')return res.end("export async function loadOcrLibrary(){return {createWorker:async()=>({recognize:async()=>({data:{text:'Privater OCR Text'}}),terminate:async()=>{}})}}");
+  if(!/^\/(?:tools\/budget\/[a-z-]+|shared\/toolya\/cloud-auth-gate)\.mjs$/.test(req.url))return res.writeHead(404).end();
+  res.end(await fs.readFile(path.join(root,req.url)));
+ }catch{res.writeHead(500).end()}});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const origin='http://127.0.0.1:'+server.address().port;
+ let browser;
+ try{
+ browser=await chromium.launch();
+ for(const width of [320,390,768]){
+  const page=await browser.newPage({viewport:{width,height:900},serviceWorkers:'block'});const errors=[];
+  page.on('pageerror',e=>errors.push(String(e)));
+  await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+  await page.goto(origin);await page.waitForFunction(()=>window.ready);
+  const rel=page.locator('#relations'),plan=page.locator('#planning'),cap=page.locator('#capture'),house=page.locator('#household');
+  for(const p of [rel,plan,cap,house])await p.locator('summary').click();
+  await house.getByLabel('Name der Haushaltskasse').waitFor();
+  const switchTo=lang=>page.evaluate(lang=>window.switchLocale(lang),lang);
+  const state=()=>page.evaluate(()=>window.state());
+  await rel.getByLabel('Teilbetrag',{exact:true}).nth(0).fill('60,00');
+  await rel.getByLabel('Teilbetrag',{exact:true}).nth(1).fill('30,00');
+  await rel.getByRole('button',{name:'Teilbetrag hinzufügen'}).click();
+  await rel.getByLabel('Teilbetrag',{exact:true}).nth(2).fill('10,00');
+  await rel.getByLabel('Kategorie',{exact:true}).nth(2).selectOption('Sonstiges');
+  const recurring=plan.locator('section').filter({has:plan.locator('h4').filter({hasText:/Wiederkehrende Zahlungen und Verträge|Recurring payments and contracts/})});
+  await recurring.getByLabel('Name',{exact:true}).fill('Privater Vertrag');
+  await recurring.getByLabel('Erste Fälligkeit',{exact:true}).fill('2026-12-01');
+  await recurring.getByLabel('Betrag in EUR',{exact:true}).fill('1.234,56');
+  await recurring.getByLabel('Intervall',{exact:true}).selectOption('quarterly');
+  await recurring.getByLabel('Gültig ab',{exact:true}).fill('2027-01-01');
+  await recurring.getByLabel('Neuer Betrag',{exact:true}).fill('15,50');
+  await recurring.getByRole('button',{name:'Preisänderung hinzufügen'}).click();
+  await cap.getByLabel('Titel und Betrag, z. B. Einkauf 12,50',{exact:true}).fill('Privater Einkauf 12,50');
+  await cap.getByLabel('Preis',{exact:true}).fill('10,00');
+  await cap.getByLabel('Menge',{exact:true}).fill('2,5');
+  await cap.getByLabel('Einheit',{exact:true}).selectOption('kg');
+  await cap.getByRole('button',{name:'Berechnen'}).click();
+  await cap.getByLabel('Belegbilder',{exact:true}).setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:Buffer.from('fixture')});
+  await cap.getByLabel('Anlass',{exact:true}).fill('Privater Anlass');
+  await cap.getByRole('button',{name:'Stapel mit OCR prüfen'}).click();
+  await cap.getByText('Privater OCR Text',{exact:true}).waitFor();
+  await cap.getByRole('button',{name:'Mikrofon starten'}).click();
+  await house.getByLabel('Name der Haushaltskasse').fill('Neuer privater Haushalt');
+  await house.getByLabel('Einladungs-ID des Mitglieds').fill('00000000-0000-4000-8000-000000000003');
+  await house.getByLabel('Ausgabe auswählen').selectOption('2');
+  const before=await state();
+  await recurring.getByLabel('Betrag in EUR',{exact:true}).focus();
+  await switchTo('en');
+  assert.deepEqual(await state(),before);
+  assert.equal(await recurring.getByLabel('Amount in EUR',{exact:true}).evaluate(n=>n===document.activeElement),true);
+  assert.deepEqual(await rel.getByLabel('Split amount',{exact:true}).evaluateAll(nodes=>nodes.map(n=>n.value)),['60,00','30,00','10,00']);
+  assert.equal(await recurring.getByLabel('Amount in EUR',{exact:true}).inputValue(),'1.234,56');
+  assert.equal(await recurring.getByLabel('Interval',{exact:true}).inputValue(),'quarterly');
+  assert.equal(await recurring.getByLabel('Name',{exact:true}).inputValue(),'Privater Vertrag');
+  assert.ok((await recurring.textContent()).includes('2027-01-01'));
+  assert.ok((await recurring.textContent()).includes('€15.50'));
+  assert.equal(await cap.getByLabel('Receipt images',{exact:true}).evaluate(n=>n.files[0].name),'fixture.png');
+  assert.equal(await cap.getByLabel('Occasion',{exact:true}).inputValue(),'Privater Anlass');
+  assert.equal(await cap.getByLabel('Quantity',{exact:true}).inputValue(),'2,5');
+  await cap.getByText('Privater OCR Text',{exact:true}).waitFor();
+  assert.ok((await cap.textContent()).includes('€4.00 / kg'));
+  assert.equal(await page.evaluate(()=>window.rec.aborted===true),false);
+  await page.evaluate(()=>window.rec.onresult({results:[[{transcript:'Privater Einkauf 12,50'}]]}));
+  await cap.getByRole('button',{name:'Apply text'}).click();
+  assert.equal(await page.locator('#receiptTitle').inputValue(),'Privater Einkauf');
+  assert.equal(await page.locator('#receiptPrice').inputValue(),'12.50');
+  assert.equal(await house.getByLabel('Household name').inputValue(),'Neuer privater Haushalt');
+  assert.equal(await house.getByLabel('Member invitation ID').inputValue(),'00000000-0000-4000-8000-000000000003');
+  assert.equal(await house.getByLabel('Choose expense').inputValue(),'2');
+  await switchTo('de');
+  assert.equal(await house.getByLabel('Ausgabe auswählen').inputValue(),'2');
+  await switchTo('en');
+  await rel.getByRole('button',{name:'Save split'}).click();
+  await page.waitForFunction(()=>window.state().entries[0].splits?.length===3);
+  assert.deepEqual((await state()).entries[0].splits.map(p=>p.cents),[6000,3000,1000]);
+  await recurring.getByRole('button',{name:'Save schedule'}).click();
+  await page.waitForFunction(()=>window.state().planning.plans.length===1);
+  assert.equal((await state()).planning.plans[0].cents,123456);
+  assert.equal((await state()).planning.plans[0].changes[0].cents,1550);
+  const writes=(await state()).writes;
+  await page.evaluate(()=>window.invalidate());
+  assert.equal(await house.locator('input').count(),0);
+  assert.equal(await cap.locator('input').count(),0);
+  assert.equal(await plan.locator('input').count(),0);
+  assert.equal(await rel.locator('input').count(),0);
+  assert.equal((await state()).writes,writes);
+  assert.deepEqual(errors,[]);
+  console.log('Four-panel locale drafts passed at '+width+'px');
+  await page.close();
+ }
+ }finally{await browser?.close();await new Promise(r=>server.close(r))}
+})().catch(e=>{console.error(e);process.exitCode=1});
