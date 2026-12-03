@@ -43,7 +43,7 @@ export function mountBankImport(root,api){
     try{
       if(!file.files[0])throw Error();
       const session=api.context();
-      const previous=account.value;account.replaceChildren();for(const a of [{id:'default',name:t('Standardkonto','Default account')},...(api.accounts?.()||[])]){const o=el('option',a.name);o.value=a.id;account.append(o);}if([...account.options].some(o=>o.value===previous))account.value=previous;
+      const previous=account.value;account.replaceChildren();for(const a of [{id:'default',name:t('Standardkonto','Default account')},...(api.accounts?.()||[])]){const o=a.id==='default'?localized('option','Standardkonto','Default account'):el('option',a.name);o.value=a.id;account.append(o);}if([...account.options].some(o=>o.value===previous))account.value=previous;
       const selectedFile=file.files[0];
       let decoded;
       if(automatic&&!activeProfile){
@@ -104,7 +104,7 @@ export function mountBankImport(root,api){
         const line=el('label');line.className='flex gap-2 items-start break-all';
         const check=el('input');check.type='checkbox';check.checked=row.status==='ready';check.disabled=['duplicate','invalid'].includes(row.status);
         const label=el('span');
-        const labelText=()=>t('Zeile ','Row ')+row.index+': '+(row.status==='invalid'?t('Ungültig','Invalid'):row.date+' · '+row.title+' · '+decimalCents(row.cents)+' €'+(row.status==='duplicate'?t(' – bereits vorhanden',' – already present'):row.status==='review'?t(' – mögliche Doppelbuchung',' – possible duplicate'):''));
+        const labelText=()=>t('Zeile ','Row ')+row.index+': '+(row.status==='invalid'?t('Ungültig','Invalid'):row.date+' · '+row.title+' · '+(en()?decimalCents(row.cents):decimalCents(row.cents).replace('.',','))+' €'+(row.status==='duplicate'?t(' – bereits vorhanden',' – already present'):row.status==='review'?t(' – mögliche Doppelbuchung',' – possible duplicate'):''));
         bind(label,()=>{label.textContent=labelText();});label.textContent=labelText();
         line.append(check,label);
         if(row.cents<0&&!check.disabled){

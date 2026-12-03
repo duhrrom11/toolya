@@ -47,8 +47,53 @@ const auth=`const user={id:'00000000-0000-4000-8000-000000000001',email:'preview
  await page.locator('#receiptTitle').waitFor();
  await page.locator('#budgetAccounts').getByText('Konto hinzufügen',{exact:true}).click();
  await page.getByLabel('Kontoname',{exact:true}).fill('Vorschau Giro');
- await page.getByLabel('Anfangssaldo',{exact:true}).fill('100,00');
- await page.getByRole('button',{name:'Konto speichern'}).click();
+ await page.getByLabel('Anfangssaldo',{exact:true}).fill('1.234,56');
+ const panel=page.locator('#budgetAccounts');
+ const switchLanguage=async lang=>{
+   await page.locator('.ty-tool-language [data-tool-locale="'+lang+'"]').first().click();
+   await page.waitForFunction(lang=>window.__toolyaUILocale===lang,lang);
+ };
+ // Real UI switch: preserve the entire draft, including the original numeric syntax.
+ await switchLanguage('en');
+ assert.equal(await panel.getByLabel('Account name',{exact:true}).inputValue(),'Vorschau Giro');
+ assert.equal(await panel.getByLabel('Opening balance',{exact:true}).inputValue(),'1.234,56');
+ assert.equal(await panel.locator('#budget-opening-format').textContent(),'Amount format: 1.234,56');
+ assert.ok(await panel.locator('details').first().evaluate(n=>n.open));
+ await panel.getByRole('button',{name:'Save account',exact:true}).click();
+ await page.waitForFunction(()=>window.toolyaCleverBudget.snapshot().accounts.length===1);
+ assert.equal(await page.evaluate(()=>window.toolyaCleverBudget.snapshot().accounts[0].openingCents),123456);
+ await panel.getByText('Transfer money',{exact:true}).click();
+ await panel.getByLabel('From account',{exact:true}).selectOption('default');
+ await panel.getByLabel('To account',{exact:true}).selectOption({label:'Vorschau Giro'});
+ await panel.getByLabel('Amount',{exact:true}).fill('1,234.50');
+ await panel.getByLabel('Date',{exact:true}).fill('2026-12-01');
+ await page.locator('#receiptAccount').selectOption({label:'Vorschau Giro'});
+ await switchLanguage('de');
+ assert.equal(await panel.getByLabel('Betrag',{exact:true}).inputValue(),'1,234.50');
+ assert.equal(await panel.locator('#budget-transfer-format').textContent(),'Betragsformat: 1,234.56');
+ assert.equal(await panel.getByLabel('Datum',{exact:true}).inputValue(),'2026-12-01');
+ assert.equal(await panel.getByLabel('Von Konto',{exact:true}).inputValue(),'default');
+ const accountId=await page.evaluate(()=>window.toolyaCleverBudget.snapshot().accounts[0].id);
+ assert.equal(await panel.getByLabel('Auf Konto',{exact:true}).inputValue(),accountId);
+ assert.equal(await page.locator('#receiptAccount').inputValue(),accountId);
+ assert.ok(await panel.locator('details').nth(1).evaluate(n=>n.open));
+ // Clearing the numeric draft opts into the currently visible format; incomplete values remain intact.
+ await panel.getByLabel('Betrag',{exact:true}).fill('');
+ assert.equal(await panel.locator('#budget-transfer-format').textContent(),'Betragsformat: 1.234,56');
+ await panel.getByLabel('Betrag',{exact:true}).fill('12,');
+ await switchLanguage('en');
+ assert.equal(await panel.getByLabel('Amount',{exact:true}).inputValue(),'12,');
+ await panel.getByRole('button',{name:'Save transfer',exact:true}).click();
+ await panel.getByText('Change not saved. Check inputs.',{exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>window.toolyaCleverBudget.snapshot().entries.length),0);
+ await switchLanguage('de');
+ await panel.getByText('Änderung nicht gespeichert. Eingaben prüfen.',{exact:true}).waitFor();
+ await panel.getByLabel('Betrag',{exact:true}).fill('20,00');
+ await switchLanguage('en');
+ await panel.getByRole('button',{name:'Save transfer',exact:true}).click();
+ await page.waitForFunction(()=>window.toolyaCleverBudget.snapshot().entries.length===2);
+ assert.ok(await page.evaluate(()=>window.toolyaCleverBudget.snapshot().entries.every(r=>r.price===20)));
+ await switchLanguage('de');
  await page.waitForFunction(()=>window.toolyaCleverBudget.snapshot().accounts.length===1);
  await page.locator('#receiptAccount').selectOption({label:'Vorschau Giro'});
  await page.locator('#receiptTitle').fill('Vorschau Gehalt');
@@ -56,8 +101,8 @@ const auth=`const user={id:'00000000-0000-4000-8000-000000000001',email:'preview
  await page.locator('label').filter({has:page.locator('input[name=entryType][value=einnahme]')}).click();
  assert.equal(await page.locator('[data-budget-purchase-detail]:visible').count(),0);
  await page.locator('#saveBtn').click();
- await page.waitForFunction(()=>window.toolyaCleverBudget.snapshot().entries.length===1);
- assert.equal(await page.evaluate(()=>window.toolyaCleverBudget.snapshot().entries[0].entryType),'einnahme');
+ await page.waitForFunction(()=>window.toolyaCleverBudget.snapshot().entries.length===3);
+ assert.equal(await page.evaluate(()=>window.toolyaCleverBudget.snapshot().entries.find(r=>r.title==='Vorschau Gehalt').entryType),'einnahme');
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow '+width);
  if(width<768){
  const nav=page.locator('.b3-nav-links');
