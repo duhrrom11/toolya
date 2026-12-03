@@ -2,6 +2,8 @@ import {readAppLocale} from './locale.mjs';
 /* Account and dashboard display catalogue; strictly presentation-only.
    Use source-exact keys so arbitrary user data and Supabase diagnostics stay intact. */
 export const DASHBOARD_COPY=Object.freeze(Object.fromEntries([
+["Bitte anmelden","Please sign in"],
+["Melde dich an, um Aufgaben und Erinnerungen zu nutzen.","Sign in to use tasks and reminders."],
 ["Änderungen werden erst beim Erneuern des Kalenderlinks oder beim erneuten Aktivieren von Push gespeichert.","Changes are saved only when you rotate the calendar link or enable push again."],
 
 ["Eigene Dashboard-Erinnerungen sind enthalten. Zusätzliche Quellen nur nach Auswahl. Jeder mit dem geheimen Link kann die freigegebenen Termine lesen. Importierte Kopien bleiben erhalten.","Your own dashboard reminders are included. Additional sources only when selected. Anyone with the secret link can read the shared events. Imported copies remain."],["Weitere Quellen für ICS (optional)","Additional ICS sources (optional)"],["Weitere Quellen für Push (optional)","Additional push sources (optional)"],["Ganztägige Push-Erinnerungen werden ab 09:00 UTC versendet. Nachlassdaten sind ausgeschlossen.","All-day push reminders are sent from 09:00 UTC. Estate data is excluded."],["Umzugskisten","Moving boxes"],["Haushaltsbuch","Household budget"],["Zählerstände","Meter readings"],["Parkplatz-Merker","Parking saver"],["Backform-Rechner","Cake pan calculator"],["Pflanzenpflege","Plant care"],["Autokosten","Vehicle costs"],["Tiergesundheit","Pet health"],["Verliehene Dinge","Lent items"],["Geschenkeplaner","Gift planner"],["Eigene WG-Termine","Owned household events"],

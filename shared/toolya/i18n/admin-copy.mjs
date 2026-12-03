@@ -1,5 +1,8 @@
 /* Administrator interface translations. No role or publishing logic changes. */
 export const ADMIN_COPY=Object.freeze({
+"Indexierungsanträge": "Indexing requests",
+"Tägliche Seitenaufrufe": "Daily page views",
+"Zu prüfende Amazon-Wunschlisten": "Amazon wish lists to review",
 // Standalone directory management: fixed application-owned copy.
 "Eigenständige Finder-Profile verwalten": "Manage standalone finder profiles",
 "Diese Profile besitzen eine eigene öffentliche Identität.": "These profiles have their own public identity.",
@@ -109,6 +112,7 @@ export const ADMIN_COPY=Object.freeze({
  "Google Search Console": "Google Search Console",
  "Bing Webmaster Tools": "Bing Webmaster Tools",
  "SEO · Indexierung der 11 Tool-Seiten": "SEO · Indexing of 11 tool pages",
+ "Tool-Seite": "Tool page",
  "GA4 · Nutzung im Zeitverlauf": "GA4 · Usage over time",
  "Echte, aggregierte GA4-Daten. Klicks erscheinen nur, wenn entsprechende Ereignisse bereits erfasst werden.": "Real aggregated GA4 data. Clicks appear only when corresponding events have already been collected.",
  "Meistgenutzte Tools · tatsächliche Starts": "Most-used tools · actual launches",

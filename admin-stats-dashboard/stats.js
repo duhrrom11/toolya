@@ -26,13 +26,37 @@ const renderSeo=(host,series)=>{host.replaceChildren();const points=Array.isArra
   host.append(svg);const dates=document.createElement('p');dates.className='seo-dates';display(dates,lang=>{dates.textContent=adminDate(points[0].date+'T12:00:00',lang)+' – '+adminDate(points[points.length-1].date+'T12:00:00',lang)+' · Maximum '+adminNumber(max,lang)});host.append(dates);
  }
 };
-const indexingPages=[["Autokosten-Rechner","car/index.html"],["Backform-Rechner","baking/index.html"],["Haushaltsbuch","budget/index.html"],["Haustier-Gesundheit","pet-health/index.html"],["Parkplatz-Merker","parking/index.html"],["Pflanzenpflege","plants/index.html"],["Umzugskisten-Planer","moving/index.html"],["Verleihverwaltung","loans/index.html"],["WG-Organisator","housemates/index.html"],["Zählerstände","meters/index.html"],["Öffentliche Wunschlisten","wishes/public.html"]];
+const indexingPages=[
+ ['Autokosten-Rechner','Vehicle cost tracker','car/index.html'],
+ ['Backform-Rechner','Cake pan calculator','baking/index.html'],
+ ['Haushaltsbuch','Household budget','budget/index.html'],
+ ['Haustier-Gesundheit','Pet health diary','pet-health/index.html'],
+ ['Parkplatz-Merker','Parking spot saver','parking/index.html'],
+ ['Pflanzenpflege','Plant care tracker','plants/index.html'],
+ ['Umzugskisten-Planer','Moving box organizer','moving/index.html'],
+ ['Verleihverwaltung','Lent item tracker','loans/index.html'],
+ ['WG-Organisator','Roommate organizer','housemates/index.html'],
+ ['Zählerstände','Meter readings','meters/index.html'],
+ ['Öffentliche Wunschlisten','Public wish lists','wishes/public.html']
+];
 function renderIndexing(){
- const summary=$('indexing-summary');summary.replaceChildren(tile('Google · beantragt','11 / 11','Betreiberangabe vom 17.11.2026'),tile('Bing · beantragt','11 / 11','Betreiberangabe vom 17.11.2026'),tile('Indexierung bestätigt','Unbekannt','Keine verifizierten URL-Inspektionsdaten'));
+ const detail=['Betreiberangabe vom 17.11.2026','Site owner report dated 17 November 2026'];
+ const cards=[
+  [['Google · beantragt','Google · requested'],['11 / 11','11 / 11'],detail],
+  [['Bing · beantragt','Bing · requested'],['11 / 11','11 / 11'],detail],
+  [['Indexierung bestätigt','Indexing confirmed'],['Unbekannt','Unknown'],['Keine verifizierten URL-Inspektionsdaten','No verified URL inspection data']]
+ ];
+ const localize=(node,copy)=>display(node,lang=>{node.textContent=copy[lang==='en'?1:0]});
+ const summary=$('indexing-summary');
+ summary.replaceChildren(...cards.map(copies=>{
+  const card=tile(...copies.map(values=>values[0]));
+  ['h3','strong','p'].forEach((selector,i)=>localize(card.querySelector(selector),copies[i]));
+  return card;
+ }));
  const rows=$('indexing-rows');rows.replaceChildren();
- for(const [name,path] of indexingPages){
-  const tr=document.createElement('tr'),nameCell=document.createElement('td'),link=document.createElement('a');link.href='https://toolya.app/tools/'+path;link.textContent=name;link.target='_blank';link.rel='noopener noreferrer';nameCell.append(link);tr.append(nameCell);
-  for(const value of ['Beantragt','Beantragt','Nicht verifiziert']){const td=document.createElement('td');td.textContent=value;tr.append(td)}
+ for(const [name,english,path] of indexingPages){
+  const tr=document.createElement('tr'),nameCell=document.createElement('td'),link=document.createElement('a');link.href='https://toolya.app/tools/'+path;link.target='_blank';link.rel='noopener noreferrer';localize(link,[name,english]);nameCell.append(link);tr.append(nameCell);
+  for(const copy of [['Beantragt','Requested'],['Beantragt','Requested'],['Nicht verifiziert','Not verified']]){const td=document.createElement('td');localize(td,copy);tr.append(td)}
   rows.append(tr);
  }
 }

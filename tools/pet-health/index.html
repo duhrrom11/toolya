@@ -86,6 +86,8 @@
 <link rel="stylesheet" href="../../assets/helferlein-unified-settings.css"><script defer src="../../assets/helferlein-unified-settings.js"></script><link rel="stylesheet" href="../../shared/toolya/alpha.css?v=20261115-alpha">
 <script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js"></script><link rel="stylesheet" href="../../shared/toolya/i18n/tool-entry.css">
 <script src="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js"></script><script type="module" src="../../shared/toolya/i18n/tool-entry.mjs"></script>
+<link rel="stylesheet" href="../../shared/toolya/i18n/file-control.css">
+<script type="module" src="../../shared/toolya/i18n/file-control-entry.mjs"></script>
 </head>
 <body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
   <section class="toolya-auth-status" aria-labelledby="toolya-auth-title">
@@ -143,9 +145,9 @@
             <!-- 1. Haustier anlegen -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
                 <h2 class="text-lg font-bold">🐕 1. Haustier-Profil & Tierarzt-Praxis</h2>
-                <label class="helferlein-field" for="petName"><span class="helferlein-field-label" data-tool-en="Pet name">Name des Haustiers</span><input type="text" id="petName" placeholder="Name des Haustiers (z.B. Luna)" class="w-full p-3 border rounded-xl text-sm" aria-label="Name des Haustiers (z.B. Luna)" data-tool-en-placeholder="Pet name (e.g. Luna)"></label>
+                <label class="helferlein-field" for="petName"><span class="helferlein-field-label" data-tool-en="Pet name">Name des Haustiers</span><input type="text" id="petName" placeholder="Name des Haustiers (z.B. Luna)" class="w-full p-3 border rounded-xl text-sm" aria-label="Name des Haustiers (z.B. Luna)" data-tool-en-placeholder="Pet name (e.g. Luna)" data-tool-en-aria-label="Pet name"></label>
                 <div class="grid grid-cols-2 gap-2">
-                    <label class="helferlein-field" for="petSpecies"><span class="helferlein-field-label" data-tool-en="Species / breed">Tierart / Rasse</span><input type="text" id="petSpecies" placeholder="Tierart / Rasse (z.B. Hund / Labrador)" class="p-3 border rounded-xl text-sm" aria-label="Tierart / Rasse (z.B. Hund / Labrador)"></label>
+                    <label class="helferlein-field" for="petSpecies"><span class="helferlein-field-label" data-tool-en="Species / breed">Tierart / Rasse</span><input type="text" id="petSpecies" placeholder="Tierart / Rasse (z.B. Hund / Labrador)" class="p-3 border rounded-xl text-sm" aria-label="Tierart / Rasse (z.B. Hund / Labrador)" data-tool-en-placeholder="Species / breed (e.g. dog / Labrador)" data-tool-en-aria-label="Species / breed"></label>
                     <label class="helferlein-field" for="petChip"><span class="helferlein-field-label" data-tool-en="Microchip number">Chip-Nummer</span><input type="text" id="petChip" placeholder="Chip-Nummer" class="p-3 border rounded-xl text-sm" aria-label="Chip-Nummer" data-tool-en-placeholder="Microchip number" data-tool-en-aria-label="Microchip number"></label>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
@@ -171,11 +173,11 @@
                 <div class="grid grid-cols-2 gap-2 text-xs pt-1">
                     <div>
                         <label for="petPhotoInput" class="block font-semibold text-gray-600 mb-1">Profilbild:</label>
-                        <input type="file" id="petPhotoInput" accept="image/*" class="w-full text-[11px] p-1.5 border rounded-xl file:mr-1 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-semibold file:bg-teal-50 file:text-teal-700">
+                        <div data-toolya-file-control><input type="file" id="petPhotoInput" accept="image/*" class="w-full text-[11px] p-1.5 border rounded-xl file:mr-1 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-semibold file:bg-teal-50 file:text-teal-700"></div>
                     </div>
                     <div>
                         <label for="petPassportInput" class="block font-semibold text-gray-600 mb-1">Foto des EU-Heimtierausweises:</label>
-                        <input type="file" id="petPassportInput" accept="image/*" class="w-full text-[11px] p-1.5 border rounded-xl file:mr-1 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-semibold file:bg-gray-100 file:text-gray-700">
+                        <div data-toolya-file-control><input type="file" id="petPassportInput" accept="image/*" class="w-full text-[11px] p-1.5 border rounded-xl file:mr-1 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-semibold file:bg-gray-100 file:text-gray-700"></div>
                     </div>
                 </div>
                 <button onclick="savePet()" class="b3-action w-full bg-gray-800 hover:bg-gray-900 text-white font-medium py-2.5 rounded-xl text-sm">Haustier speichern</button>
@@ -213,7 +215,7 @@
 
                 <div>
                     <label for="eventReceiptInput" class="block text-xs font-semibold text-gray-600 mb-1">Beleg / Rechnung (Foto optional):</label>
-                    <input type="file" id="eventReceiptInput" accept="image/*" class="text-xs p-2 border rounded-xl w-full file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700">
+                    <div data-toolya-file-control><input type="file" id="eventReceiptInput" accept="image/*" class="text-xs p-2 border rounded-xl w-full file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700"></div>
                 </div>
 
                 <button onclick="saveEvent()" class="b3-action w-full bg-teal-600 hover:bg-teal-700 text-white font-medium py-2.5 rounded-xl text-sm shadow-sm">Eintrag speichern</button>
@@ -225,7 +227,7 @@
             <div class="flex flex-col sm:flex-row justify-between items-center gap-2">
                 <h3 class="font-bold text-lg">💊 Haustier-Apotheke & Medikamenten-Vorrat</h3>
                 <div class="b3-pet-med-fields flex gap-2 w-full sm:w-auto">
-                    <label class="helferlein-field" for="medName"><span class="helferlein-field-label" data-tool-en="Medicine / supplies">Medikament / Vorrat</span><input type="text" id="medName" placeholder="Medikament / Vorrat (z.B. Zeckenschutz)" class="p-2 border rounded-xl text-xs" aria-label="Medikament / Vorrat (z.B. Zeckenschutz)"></label>
+                    <label class="helferlein-field" for="medName"><span class="helferlein-field-label" data-tool-en="Medicine / supplies">Medikament / Vorrat</span><input type="text" id="medName" placeholder="Medikament / Vorrat (z.B. Zeckenschutz)" class="p-2 border rounded-xl text-xs" aria-label="Medikament / Vorrat (z.B. Zeckenschutz)" data-tool-en-placeholder="Medicine / supplies (e.g. tick prevention)" data-tool-en-aria-label="Medicine or supplies"></label>
                     <label class="helferlein-field" for="medStock"><span class="helferlein-field-label" data-tool-en="Units / packs">Stück / Packung</span><input type="text" id="medStock" placeholder="Stück / Packung (z.B. 2)" class="p-2 border rounded-xl text-xs w-28" aria-label="Stück / Packung (z.B. 2)" data-tool-en-placeholder="Units / pack (e.g. 2)" data-tool-en-aria-label="Units / pack (e.g. 2)"></label>
                     <button onclick="saveMedication()" class="b3-action px-3 py-2 bg-teal-600 hover:bg-teal-700 text-white font-medium rounded-xl text-xs">Hinzufügen</button>
                 </div>
@@ -289,8 +291,8 @@
                         Konto wird geprüft …
                     </div>
 
-                    <label class="helferlein-field" for="loginEmail"><span class="helferlein-field-label">E-Mail</span><input type="email" id="loginEmail" placeholder="E-Mail" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs"></label>
-                    <label class="helferlein-field" for="loginPassword"><span class="helferlein-field-label">Passwort</span><input type="password" id="loginPassword" placeholder="Passwort" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs"></label>
+                    <label class="helferlein-field" for="loginEmail"><span class="helferlein-field-label" data-tool-en="Email address">E-Mail</span><input type="email" id="loginEmail" placeholder="E-Mail" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs" data-tool-en-placeholder="Email address"></label>
+                    <label class="helferlein-field" for="loginPassword"><span class="helferlein-field-label" data-tool-en="Password">Passwort</span><input type="password" id="loginPassword" placeholder="Passwort" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs"></label>
 
                     <div class="grid grid-cols-3 gap-2">
                         <button type="button" onclick="registerUser()" class="b3-action b3-outline px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-xs font-semibold">
@@ -312,7 +314,7 @@
                 <div class="b3-backup-actions flex gap-2">
                     <button type="button" onclick="exportBackup()" class="b3-action b3-outline flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold rounded-xl text-white shadow-sm cursor-pointer transition-all flex items-center justify-center gap-1.5">📥 Sicherung</button>
                     <label class="b3-backup-picker b3-action b3-outline flex-1 py-2.5 bg-gray-100 hover:bg-gray-200 text-xs font-semibold rounded-xl border border-gray-300 text-gray-700 cursor-pointer transition-all flex items-center justify-center gap-1.5">
-                        📤 Wiederherstellen <input type="file" accept=".json" onchange="importBackup(event)" class="b3-backup-input">
+                        <span data-tool-en="📤 Restore">📤 Wiederherstellen</span> <input type="file" accept=".json" onchange="importBackup(event)" class="b3-backup-input">
                     </label>
                 </div>
             </div>
@@ -454,16 +456,20 @@
             setTimeout(() => { updateUserDisplay().catch(() => {}); }, 0);
         });
 
+        function syncHelpToggleLocale() {
+            const helpBox = document.getElementById('helpBox');
+            const caption = document.querySelector('#helpToggleBtn span');
+            if (!helpBox || !caption) return;
+            const expanded = !helpBox.classList.contains('hidden');
+            const english = window.__toolyaUILocale === 'en';
+            caption.textContent = expanded
+                ? (english ? 'Hide help and guide' : 'Hilfe & Anleitung ausblenden')
+                : (english ? 'Show help and guide' : 'Hilfe & Anleitung anzeigen');
+        }
         function toggleHelp() {
             const helpBox = document.getElementById('helpBox');
-            const toggleBtn = document.getElementById('helpToggleBtn');
-            if (helpBox.classList.contains('hidden')) {
-                helpBox.classList.remove('hidden');
-                toggleBtn.innerHTML = '📖 <span>Hilfe & Anleitung ausblenden</span>';
-            } else {
-                helpBox.classList.add('hidden');
-                toggleBtn.innerHTML = '📖 <span>Hilfe & Anleitung anzeigen</span>';
-            }
+            helpBox.classList.toggle('hidden');
+            syncHelpToggleLocale();
         }
 
         let petCloudReady=false,petCloudUserId=null,petCloudController=null;
@@ -585,7 +591,9 @@
                 document.getElementById('petVetAddress').value = "";
                 document.getElementById('petTasso').checked = false;
                 document.getElementById('petPhotoInput').value = "";
+            document.getElementById('petPhotoInput').dispatchEvent(new Event('toolya:file-selection-reset'));
                 document.getElementById('petPassportInput').value = "";
+            document.getElementById('petPassportInput').dispatchEvent(new Event('toolya:file-selection-reset'));
 
                 loadPetDropdowns();
                 renderApp();
@@ -698,6 +706,7 @@
             document.getElementById('eventWeight').value='';
             document.getElementById('eventExpiryDate').value='';
             document.getElementById('eventReceiptInput').value='';
+            document.getElementById('eventReceiptInput').dispatchEvent(new Event('toolya:file-selection-reset'));
             renderApp();
             window.toolyaPetConnect?.refresh();
             if(connectRequested)await window.toolyaPetConnect?.transfer(newEventId);
@@ -770,7 +779,7 @@
                         <div class="p-4 bg-gray-50 border rounded-2xl space-y-2">
                             <div class="b3-pet-profile-heading flex items-center justify-between gap-3">
                                 <div class="b3-pet-profile-identity flex items-center space-x-3">
-                                    ${p.photo ? `<button type="button" class="b3-photo-trigger" aria-label="Haustierfoto vergrößern" onclick="zoomImage(this.firstElementChild.src)" data-tool-en-aria-label="Enlarge pet photo"><img alt="${window.__toolyaUILocale === 'en' ? 'Pet photo' : 'Haustierfoto'}" src="${p.photo}" class="w-12 h-12 object-cover rounded-full border shadow-sm cursor-pointer flex-shrink-0"></button>` : defaultPetIcon}
+                                    ${p.photo ? `<button type="button" class="b3-photo-trigger" aria-label="${window.__toolyaUILocale === 'en' ? 'Enlarge pet photo' : 'Haustierfoto vergrößern'}" onclick="zoomImage(this.firstElementChild.src)"><img alt="${window.__toolyaUILocale === 'en' ? 'Pet photo' : 'Haustierfoto'}" src="${p.photo}" class="w-12 h-12 object-cover rounded-full border shadow-sm cursor-pointer flex-shrink-0"></button>` : defaultPetIcon}
                                     <div>
                                         <h4 class="font-bold text-sm text-teal-800">${p.name}</h4>
                                         <p class="text-xs text-gray-600">${english ? ({Hund:'Dog',Katze:'Cat',Vogel:'Bird',Kaninchen:'Rabbit',Pferd:'Horse'})[p.species] || p.species || label('k.A.', 'N/A') : p.species || label('k.A.', 'N/A')} ${p.chip ? '| ' + label('Chip', 'Microchip') + ': ' + p.chip : ''}</p>
@@ -918,6 +927,7 @@
         }
 
         document.addEventListener('toolya:locale-change', () => {
+            syncHelpToggleLocale();
             if (petCloudReady) renderApp();
         });
 

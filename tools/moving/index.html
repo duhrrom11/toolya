@@ -85,7 +85,9 @@
     <script src="../../assets/helferlein-accessibility.js?v=20261112-3" defer></script>
 <script defer src="../../assets/helferlein-dialogs.js"></script>
 <link rel="stylesheet" href="../../assets/helferlein-unified-settings.css"><script defer src="../../assets/helferlein-unified-settings.js"></script><link rel="stylesheet" href="../../shared/toolya/alpha.css?v=20261115-alpha">
-<script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js"></script><link rel="stylesheet" href="/shared/toolya/i18n/tool-entry.css"><script src="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js"></script><script type="module" src="/shared/toolya/i18n/tool-entry.mjs"></script></head>
+<script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js"></script><link rel="stylesheet" href="/shared/toolya/i18n/tool-entry.css"><script src="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js"></script><script type="module" src="/shared/toolya/i18n/tool-entry.mjs"></script>
+<link rel="stylesheet" href="../../shared/toolya/i18n/file-control.css">
+<script type="module" src="../../shared/toolya/i18n/file-control-entry.mjs"></script></head>
 <body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
   <section class="toolya-auth-status" aria-labelledby="toolya-auth-title">
     <p id="toolya-auth-title"><strong>Umzugskisten</strong></p>
@@ -199,7 +201,7 @@
                         <option value="Wertvoll">💎 Wertvoll</option>
                         <option value="Saison">❄️ Saison / Deko</option>
                     </select></label>
-                    <label class="helferlein-field" for="boxPhotoInput"><span class="helferlein-field-label" data-tool-en="Choose box photo">Foto der Kiste auswählen</span><input type="file" id="boxPhotoInput" accept="image/*" capture="environment" class="text-xs p-2 border rounded-xl file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700" aria-label="Foto der Kiste auswählen" data-tool-en-aria-label="Choose box photo"></label>
+                    <label class="helferlein-field" for="boxPhotoInput"><span class="helferlein-field-label" data-tool-en="Choose box photo">Foto der Kiste auswählen</span><span data-toolya-file-control><input type="file" id="boxPhotoInput" accept="image/*" capture="environment" class="text-xs p-2 border rounded-xl file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700" aria-label="Foto der Kiste auswählen" data-tool-en-aria-label="Choose box photo"></span></label>
                     <img id="movingPhotoPreview" hidden class="max-h-40 rounded-xl" alt="Vorschau des Kistenfotos" data-tool-en-alt="Box photo preview">
                 </div>
                 <details>
@@ -221,7 +223,7 @@
                     <summary data-tool-en="Import a CSV list">CSV-Kistenliste einlesen</summary>
                     <p><a id="boxCsvTemplate" href="/umzugskisten/kistenliste.csv" download data-tool-en="Download CSV template">CSV-Vorlage herunterladen</a></p>
                     <label for="boxCsvFile" data-tool-en="Choose a CSV file">CSV-Datei auswählen</label>
-                    <input type="file" id="boxCsvFile" accept=".csv,text/csv" class="block w-full">
+                    <span data-toolya-file-control><input type="file" id="boxCsvFile" accept=".csv,text/csv" class="block w-full"></span>
                     <p id="boxCsvStatus" role="status"></p>
                     <ul id="boxCsvRows" class="space-y-1 max-h-52 overflow-auto break-words"></ul>
                     <button type="button" id="boxCsvSave" class="b3-action b3-outline" disabled data-tool-en="Add valid rows">Gültige Zeilen hinzufügen</button>
@@ -241,7 +243,7 @@
                         <option value="Wertvoll">Wertvoll</option>
                         <option value="Saison">Saison</option>
                     </select></label>
-                    <label class="helferlein-field" for="sortFilter"><span class="helferlein-field-label">Inventar sortieren</span><select id="sortFilter" onchange="renderInventory()" class="p-2 border rounded-xl text-sm bg-white" aria-label="Inventar sortieren">
+                    <label class="helferlein-field" for="sortFilter"><span class="helferlein-field-label" data-tool-en="Sort inventory">Inventar sortieren</span><select id="sortFilter" onchange="renderInventory()" class="p-2 border rounded-xl text-sm bg-white" aria-label="Inventar sortieren" data-tool-en-aria-label="Sort inventory">
                         <option value="name">Sortierung: Name</option>
                         <option value="value-desc" data-tool-en="Highest value first">Höchster Wert zuerst</option>
                         <option value="value-asc">Geringster Wert zuerst</option>
@@ -483,7 +485,7 @@
                     </div>
 
                     <label class="helferlein-field" for="loginEmail"><span class="helferlein-field-label">E-Mail</span><input type="email" id="loginEmail" placeholder="E-Mail" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs"></label>
-                    <label class="helferlein-field" for="loginPassword"><span class="helferlein-field-label">Passwort</span><input type="password" id="loginPassword" placeholder="Passwort" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs"></label>
+                    <label class="helferlein-field" for="loginPassword"><span class="helferlein-field-label" data-tool-en="Password">Passwort</span><input type="password" id="loginPassword" placeholder="Passwort" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs"></label>
 
                     <div class="grid grid-cols-3 gap-2">
                         <button type="button" onclick="registerUser()" class="b3-action b3-outline px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-xs font-semibold">
@@ -505,7 +507,7 @@
                 <div class="b3-backup-actions flex gap-2">
                     <button type="button" onclick="exportBackup()" class="b3-action b3-outline flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold rounded-xl text-white shadow-sm cursor-pointer transition-all flex items-center justify-center gap-1.5">📥 Sicherung</button>
                     <label class="b3-backup-picker b3-action b3-outline flex-1 py-2.5 bg-gray-100 hover:bg-gray-200 text-xs font-semibold rounded-xl border border-gray-300 text-gray-700 cursor-pointer transition-all flex items-center justify-center gap-1.5">
-                        📤 Wiederherstellen <input type="file" accept=".json" onchange="importBackup(event)" class="b3-backup-input">
+                        <span data-tool-en="📤 Restore">📤 Wiederherstellen</span> <input type="file" accept=".json" onchange="importBackup(event)" class="b3-backup-input">
                     </label>
                 </div>
             </div>
@@ -999,7 +1001,7 @@
             document.getElementById('boxValue').value = "";
             document.getElementById('boxBarcode').value = "";
             document.getElementById('boxExpiry').value = "";
-            document.getElementById('boxPhotoInput').value = "";
+            document.getElementById('boxPhotoInput').value = ""; document.getElementById('boxPhotoInput').dispatchEvent(new Event('toolya:file-selection-reset'));
             updateMovingPhotoPreview();
             movingField('movingNewUnboxed').checked = false;
             renderInventory();
@@ -1019,7 +1021,7 @@
         movingField('boxPhotoInput').addEventListener('change', updateMovingPhotoPreview);
         document.addEventListener('toolya:moving-ready', () => {
             if (movingCloudReady) return;
-            movingField('boxPhotoInput').value = '';
+            movingField('boxPhotoInput').value = ''; movingField('boxPhotoInput').dispatchEvent(new Event('toolya:file-selection-reset'));
             updateMovingPhotoPreview();
         });
 
@@ -1208,7 +1210,7 @@
                 }
                 addMovingCsvRows(data, current);
                 if (!await saveData(data)) return;
-                csvInput.value = '';
+                csvInput.value = ''; csvInput.dispatchEvent(new Event('toolya:file-selection-reset'));
                 csvDraft = undefined;
                 csvPreview = [];
                 renderCsvPreview();
@@ -1220,7 +1222,7 @@
         });
         document.addEventListener('toolya:moving-ready', () => {
             if (movingCloudReady) return;
-            csvInput.value = '';
+            csvInput.value = ''; csvInput.dispatchEvent(new Event('toolya:file-selection-reset'));
             csvDraft = undefined;
             csvPreview = [];
             csvError = '';

@@ -82,6 +82,8 @@
 <script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js"></script><link rel="stylesheet" href="../../shared/toolya/i18n/tool-entry.css">
 <script src="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js"></script>
 <script type="module" src="../../shared/toolya/i18n/tool-entry.mjs?v=20261125-nearby"></script>
+<link rel="stylesheet" href="../../shared/toolya/i18n/file-control.css">
+<script type="module" src="../../shared/toolya/i18n/file-control-entry.mjs"></script>
 </head>
 <body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
   <section class="toolya-auth-status" aria-labelledby="toolya-auth-title">
@@ -220,13 +222,13 @@
                     </div>
                 </div>
 
-                <label class="helferlein-field" for="parkDesc"><span class="helferlein-field-label" data-tool-en="Location / car park">Standort / Parkhaus</span><input type="text" id="parkDesc" placeholder="Standort / Parkhaus (z.B. P2 Innenstadt)" class="w-full p-2.5 border rounded-xl text-sm" aria-label="Standort / Parkhaus (z.B. P2 Innenstadt)" data-tool-en-placeholder="Location / car park (e.g. city centre P2)"></label>
+                <label class="helferlein-field" for="parkDesc"><span class="helferlein-field-label" data-tool-en="Location / car park">Standort / Parkhaus</span><input type="text" id="parkDesc" placeholder="Standort / Parkhaus (z.B. P2 Innenstadt)" class="w-full p-2.5 border rounded-xl text-sm" aria-label="Standort / Parkhaus (z.B. P2 Innenstadt)" data-tool-en-placeholder="Location / car park (e.g. city centre P2)" data-tool-en-aria-label="Location / car park"></label>
                 <!-- Tiefgaragen-Ebene & Sektor -->
                 <label class="helferlein-field" for="parkSector"><span class="helferlein-field-label" data-tool-en="Level / zone">Parkebene / Sektor</span><input type="text" id="parkSector" placeholder="Parkebene / Sektor (z.B. Deck 2, Reihe B, Platz 42)" class="w-full p-2.5 border rounded-xl text-sm" aria-label="Parkebene / Sektor (z.B. Deck 2, Reihe B, Platz 42)" data-tool-en-placeholder="Level / zone (e.g. level 2, row B, bay 42)" data-tool-en-aria-label="Level / zone (e.g. level 2, row B, bay 42)"></label>
 
                 <div class="grid grid-cols-2 gap-2">
                     <label class="helferlein-field" for="parkCost"><span class="helferlein-field-label" data-tool-en="Fee in €">Gebühr in €</span><input type="text" id="parkCost" placeholder="Gebühr in € (z.B. 2.50)" class="p-2.5 border rounded-xl text-sm" aria-label="Gebühr in € (z.B. 2.50)" data-tool-en-placeholder="Fee in € (e.g. 2.50)" data-tool-en-aria-label="Fee in € (e.g. 2.50)"></label>
-                    <label class="helferlein-field" for="parkPhotoInput"><span class="helferlein-field-label" data-tool-en="Parking photo">Parkplatzfoto</span><input type="file" id="parkPhotoInput" accept="image/*" capture="environment" class="text-xs p-1.5 border rounded-xl file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700" aria-label="Parkplatzfoto" data-tool-en-aria-label="Parking photo"></label>
+                    <label class="helferlein-field" for="parkPhotoInput"><span class="helferlein-field-label" data-tool-en="Parking photo">Parkplatzfoto</span><div data-toolya-file-control><input type="file" id="parkPhotoInput" accept="image/*" capture="environment" class="text-xs p-1.5 border rounded-xl file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700" aria-label="Parkplatzfoto" data-tool-en-aria-label="Parking photo"></div></label>
                 </div>
                 <button type="button" id="saveParkingGpsBtn" onclick="saveParkingSession(true)" class="b3-action b3-outline w-full bg-blue-50 hover:bg-blue-100 text-blue-700 font-medium py-2.5 rounded-xl text-sm" data-tool-en="📍 Save GPS location">📍 GPS-Standort speichern</button>
                 <p id="parkingGpsFeedback" class="text-xs text-gray-600" role="status" aria-live="polite"></p>
@@ -607,6 +609,7 @@
             document.getElementById('parkSector').value='';
             document.getElementById('parkCost').value='';
             document.getElementById('parkPhotoInput').value='';
+            document.getElementById('parkPhotoInput').dispatchEvent(new Event('toolya:file-selection-reset'));
             renderParkingList();
             window.toolyaParkingConnect?.refresh();
             if(connectRequested)await window.toolyaParkingConnect?.transfer(id);

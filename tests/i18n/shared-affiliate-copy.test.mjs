@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {runInNewContext} from 'node:vm';
+import {parseHTML} from 'linkedom';
+
+test('curated affiliate copy switches language without changing merchant names, targets, photos or disclosure semantics', async () => {
+ const source = await readFile(new URL('../../shared/toolya/amazon-affiliate.js',import.meta.url),'utf8');
+ const {document,window:dom} = parseHTML('<html lang="de"><body><main></main></body></html>');
+ const window = {__toolyaUILocale:'en'};
+ const location = new URL('https://toolya.app/tools/pet-health/index.html');
+ const title = 'Muster Haustier-Transportbox';
+ const asin = 'B000000001';
+ const imageUrl = 'https://m.media-amazon.com/images/I/toolya-test.jpg';
+ const fetch = async path => {
+  assert.equal(path,'/shared/toolya/amazon-catalog.json');
+  return {ok:true,json:async()=>({'pet-health':[{asin,title,imageUrl}]})};
+ };
+ runInNewContext(source,{document,window,location,URL,URLSearchParams,fetch,localStorage:{getItem:()=>null}});
+ document.dispatchEvent(new dom.Event('DOMContentLoaded'));
+ await new Promise(resolve=>setImmediate(resolve));
+ const root=document.querySelector('.toolya-affiliate-suggestions');
+ assert.ok(root);
+ const heading=root.querySelector('h2'),a=root.querySelector('a'),img=root.querySelector('img'),label=root.querySelector('.toolya-affiliate-label');
+ assert.equal(heading.textContent,'Recommended products');
+ assert.equal(a.textContent,title+' on Amazon ↗');
+ assert.equal(img.alt,'Product image: '+title);
+ assert.equal(label.textContent,'Ad');
+ assert.equal(label.getAttribute('aria-label'),'Advertising link');
+ assert.equal(a.getAttribute('href'),'https://www.amazon.de/dp/'+asin+'?tag=duhrrom-21');
+ assert.equal(a.getAttribute('rel'),'noopener noreferrer sponsored');
+ window.__toolyaUILocale='de';
+ document.dispatchEvent(new dom.Event('toolya:locale-change'));
+ assert.equal(heading.textContent,'Passende Produkte');
+ assert.equal(a.textContent,title+' bei Amazon ansehen ↗');
+ assert.equal(img.alt,'Produktabbildung: '+title);
+ assert.equal(label.textContent,'Anzeige');
+ assert.equal(label.getAttribute('aria-label'),'Werbelink');
+ assert.equal(a.getAttribute('href'),'https://www.amazon.de/dp/'+asin+'?tag=duhrrom-21');
+ assert.equal(a.querySelector('img'),img);
+});

@@ -19,6 +19,8 @@ const translation='Discover public Amazon wish lists without having to ask for a
 const legalGerman='Werbung · Amazon-Partnerlinks. Als Amazon-Partner verdiene ich an qualifizierten Verkäufen.';
 const legalEnglish='Advertisement · Amazon affiliate links. As an Amazon Associate, I earn from qualifying purchases.';
 
+const {scanEnglishShell}=require('./scan-english-shell.cjs');
+
 async function run(){
  server=http.createServer((req,res)=>{
   if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
@@ -252,7 +254,42 @@ async function run(){
        assert.match(await page.locator('#seo-google svg title').first().textContent(),en?/1,234 Clicks/:/1\.234 Klicks/);
        assert.equal(await page.locator('#pages').textContent(),en?'No recorded data for this period yet.':'Noch keine erfassten Daten für diesen Zeitraum.');
        assert.equal(await page.locator('#trend').textContent(),en?'No daily values available yet.':'Noch keine Tageswerte verfügbar.');
+       assert.equal(await page.locator('#indexing-summary h3').first().textContent(),en?'Google · requested':'Google · beantragt');
+       const firstIndexingRow=page.locator('#indexing-rows tr').first();
+       assert.equal(await firstIndexingRow.locator('a').textContent(),en?'Vehicle cost tracker':'Autokosten-Rechner');
+       assert.equal(await firstIndexingRow.locator('td').last().textContent(),en?'Not verified':'Nicht verifiziert');
        assert.equal(adminReads,adminReadsBefore,'locale switch must not refetch statistics');
+      }
+      if(lang==='en'&&width===375){
+       row.englishShellCopy=await scanEnglishShell(page);
+       const userFixtureCopy=authenticated&&entry.path==='/tools/wishes/profile.html'
+        ? ['Meine Testbiografie bleibt unverändert','Private Testbeschreibung bleibt unverändert'] : [];
+       assert.equal(row.englishShellCopy.count,row.englishShellCopy.examples.length,'English scan samples truncated; review the reported copy');
+       assert.deepEqual(row.englishShellCopy.examples.filter(({sample})=>!userFixtureCopy.includes(sample)),[],'unexpected German copy in English shell');
+      }
+      const workspaceNav=page.locator('nav.wishes-navigation');
+      if(await workspaceNav.count()){
+       const english=lang==='en';
+       assert.equal(await workspaceNav.getAttribute('aria-label'),english?'Wish list sections':'Wunschlisten-Hauptbereiche');
+       for(const [area,de,en] of [['lists','Meine Listen','My lists'],['discover','Entdecken','Discover'],['gifts','Geschenke','Gifts'],['account','Konto','Account']]){
+        assert.equal(await workspaceNav.locator('a[data-area="'+area+'"]').textContent(),english?en:de);
+       }
+      }
+      const english=lang==='en';
+      if(entry.path==='/tools/wishes/public.html'){
+       assert.equal(await page.locator('#settingsBtn').getAttribute('title'),english?'Settings':'Einstellungen');
+       assert.equal(await page.locator('.ty-tool-hero-copy > p').textContent(),english?translation:source);
+      }
+      if(workspaceNav&&await workspaceNav.count()){
+       assert.equal(await page.locator('.ty-tool-hero-copy > p').textContent(),english?'Room for wishes big and small.':'Hier ist Platz für große und kleine Wünsche.');
+      }
+      if(authenticated&&entry.path==='/tools/wishes/gift-analytics.html'){
+       await page.locator('#budgetDetails .empty').waitFor({state:'visible',timeout:4000});
+       assert.equal(await page.locator('#budgetDetails .empty').textContent(),english?'No occasions for this year.':'Keine Anlässe für dieses Jahr vorhanden.');
+      }
+      if(!authenticated&&entry.path==='/dashboard/index.html'){
+       const expected=english?'Please sign in':'Bitte anmelden';
+       await page.waitForFunction(value=>document.getElementById('sync-status').textContent===value,expected,{timeout:4000});
       }
       const layout=await page.evaluate(()=>({lang:document.documentElement.lang,overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth)}));
       assert.equal(layout.lang,lang,'document language must follow selected language');
@@ -273,6 +310,9 @@ async function run(){
  fs.mkdirSync(dir,{recursive:true});
  const report={schemaVersion:1,scope:authenticated?'Authenticated read-only synthetic shell smoke; not full functional acceptance':'Unauthenticated read-only shell smoke; not full runtime acceptance',results};
  fs.writeFileSync(path.join(dir,authenticated?'authenticated-shell-report.json':'application-shell-report.json'),JSON.stringify(report,null,2)+'\n');
+ for(const row of results){
+  if(row.englishShellCopy?.count)console.log('EN SHELL COPY REVIEW '+JSON.stringify({path:row.path,authenticated,...row.englishShellCopy}));
+ }
  const failures=results.filter(r=>r.errors.length);
  console.log((authenticated?'AUTHENTICATED SHELL REVIEW ':'APPLICATION SHELL REVIEW ')+JSON.stringify({views:results.length,passed:results.length-failures.length,review:failures.map(r=>({path:r.path,width:r.width,errors:r.errors}))}));
  assert.equal(failures.length,0,'application shell failures; see JSON report for individual routes');

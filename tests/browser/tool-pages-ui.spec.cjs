@@ -2211,11 +2211,86 @@ for(const slug of ['moving','housemates','loans','plants','baking','budget','car
     await expect(de).toBeFocused();
     await expect(en).toHaveAttribute('aria-pressed','true');
     await checkLayout('en',width);
+    const translatedFileIds={'pet-health':['petPhotoInput','petPassportInput','eventReceiptInput'],car:['carPhotoInput','carPapersInput','eventReceiptInput'],loans:['itemPhotoInput'],meters:['meterPhotoInput'],parking:['parkPhotoInput'],moving:['boxPhotoInput','boxCsvFile'],housemates:['receiptPhotoInput'],plants:['plantPhotoInput','newGalleryPhoto']};
+    for(const id of translatedFileIds[slug]||[]){
+     const upload=page.locator('[data-toolya-file-ready]').filter({has:page.locator('#'+id)});
+     await expect(upload.locator('.ty-local-file-button')).toHaveText('Choose file');
+     await expect(upload.locator('.ty-local-file-name')).toHaveText('No file selected');
+     await expect(upload.locator('input')).toHaveAttribute('accept',id==='boxCsvFile'?'.csv,text/csv':'image/*');
+    }
+    if(slug==='budget'){
+     const upload=page.locator('[data-toolya-file-ready]').filter({has:page.locator('#receiptPhotoInput')});
+     await expect(upload.locator('.ty-local-file-button')).toHaveText('Choose files');
+     await expect(upload.locator('.ty-local-file-name')).toHaveText('No files selected');
+    }
+    if(slug==='car'||slug==='loans'){
+     await expect(page.locator('button[data-tool-en="Cancel"][onclick="closeEditModal()"]')).toHaveText('Cancel');
+    }
+    if(width===375){
+     const {scanEnglishShell}=require('../i18n/scan-english-shell.cjs');
+     const found=await scanEnglishShell(page);
+     if(found.count)console.log('EN MAIN TOOL COPY REVIEW '+JSON.stringify({slug,...found}));
+  expect(found.examples,slug+' English resting copy').toEqual([]);
+    }
     await expect(page.locator('#i18n-synthetic-unchanged')).toHaveValue(saved);
 
   }
   expect(await page.evaluate(()=>window.__toolyaMock?.writes?.length||0)).toBe(0);
   expect(requests.every(url=>!url.startsWith(origin))).toBe(true);
+ });
+}
+
+// Diagnostic read-only state coverage beyond the resting English shell.
+const englishHelpStates=[
+ ['moving','toggleHelp','#helpBox',true],
+ ['housemates','toggleHelpModal','#helpModal',false],
+ ['loans','toggleHelpModal','#helpModal',false],
+ ['plants','toggleHelpModal','#helpModal',false],
+ ['baking','openHelpFromMenu','#help-box',false],
+ ['budget','toggleGuide','#guideSection',false],
+ ['car','toggleHelp','#helpBox',true],
+ ['parking','toggleHelpModal','#helpModal',false],
+ ['meters','toggleAccordion','#accordionContent',false],
+ ['pet-health','toggleHelp','#helpBox',true]
+];
+for(const [slug,handler,selector,inSettings] of englishHelpStates){
+ test('i18n ten-tool shell: '+slug+' audits the opened English help surface',async({page})=>{
+  await isolated(page,true,true);
+  await page.setViewportSize({width:375,height:840});
+  await page.goto(origin+'/tools/'+slug+'/index.html?lang=en',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('.ty-tool-language [data-tool-locale="en"]').first()).toHaveAttribute('aria-pressed','true',{timeout:15000});
+  if(inSettings)await page.evaluate(()=>window.openSettings());
+  await page.evaluate(({handler,selector})=>{
+   const panel=document.querySelector(selector);
+   for(let node=panel?.parentElement;node;node=node.parentElement){
+    if(node.tagName==='DETAILS')node.open=true;
+   }
+   if(panel?.classList.contains('hidden')&&typeof window[handler]==='function')window[handler]();
+   for(const disclosure of panel?.querySelectorAll('details')||[])disclosure.open=true;
+  },{handler,selector});
+  const help=page.locator(selector);
+  await expect(help).toBeVisible({timeout:8000});
+  const {scanEnglishShell}=require('../i18n/scan-english-shell.cjs');
+  const found=await scanEnglishShell(page,selector);
+  if(found.count)console.log('EN MAIN TOOL HELP REVIEW '+JSON.stringify({slug,...found}));
+  expect(found.examples,slug+' English help copy').toEqual([]);
+  const settingsSelector=slug==='baking'?'#settings-modal':'#settingsModal';
+  const settings=page.locator(settingsSelector);
+  if(!await settings.isVisible()){
+   await page.evaluate(()=>{
+    if(typeof window.openSettings==='function')window.openSettings();
+    else if(typeof window.toggleSettingsModal==='function')window.toggleSettingsModal();
+   });
+  }
+  await expect(settings).toBeVisible({timeout:8000});
+  await settings.evaluate(root=>{
+   for(const disclosure of root.querySelectorAll('details'))disclosure.open=true;
+  });
+  const settingsCopy=await scanEnglishShell(page,settingsSelector);
+  if(settingsCopy.count)console.log('EN MAIN TOOL SETTINGS REVIEW '+JSON.stringify({slug,...settingsCopy}));
+  expect(settingsCopy.examples,slug+' English settings copy').toEqual([]);
+
+  expect(await page.evaluate(()=>window.__toolyaMock?.writes?.length||0)).toBe(0);
  });
 }
 
