@@ -2211,12 +2211,17 @@ for(const slug of ['moving','housemates','loans','plants','baking','budget','car
     await expect(de).toBeFocused();
     await expect(en).toHaveAttribute('aria-pressed','true');
     await checkLayout('en',width);
-    const translatedFileIds={'pet-health':['petPhotoInput','petPassportInput','eventReceiptInput'],car:['carPhotoInput','carPapersInput','eventReceiptInput'],loans:['itemPhotoInput'],meters:['meterPhotoInput'],parking:['parkPhotoInput']};
+    const translatedFileIds={'pet-health':['petPhotoInput','petPassportInput','eventReceiptInput'],car:['carPhotoInput','carPapersInput','eventReceiptInput'],loans:['itemPhotoInput'],meters:['meterPhotoInput'],parking:['parkPhotoInput'],moving:['boxPhotoInput','boxCsvFile'],housemates:['receiptPhotoInput'],plants:['plantPhotoInput','newGalleryPhoto']};
     for(const id of translatedFileIds[slug]||[]){
      const upload=page.locator('[data-toolya-file-ready]').filter({has:page.locator('#'+id)});
      await expect(upload.locator('.ty-local-file-button')).toHaveText('Choose file');
      await expect(upload.locator('.ty-local-file-name')).toHaveText('No file selected');
-     await expect(upload.locator('input')).toHaveAttribute('accept','image/*');
+     await expect(upload.locator('input')).toHaveAttribute('accept',id==='boxCsvFile'?'.csv,text/csv':'image/*');
+    }
+    if(slug==='budget'){
+     const upload=page.locator('[data-toolya-file-ready]').filter({has:page.locator('#receiptPhotoInput')});
+     await expect(upload.locator('.ty-local-file-button')).toHaveText('Choose files');
+     await expect(upload.locator('.ty-local-file-name')).toHaveText('No files selected');
     }
     if(slug==='car'||slug==='loans'){
      await expect(page.locator('button[data-tool-en="Cancel"][onclick="closeEditModal()"]')).toHaveText('Cancel');
@@ -2240,7 +2245,7 @@ const englishHelpStates=[
  ['housemates','toggleHelpModal','#helpModal',false],
  ['loans','toggleHelpModal','#helpModal',false],
  ['plants','toggleHelpModal','#helpModal',false],
- ['baking','toggleHelp','#help-box',false],
+ ['baking','openHelpFromMenu','#help-box',false],
  ['budget','toggleGuide','#guideSection',false],
  ['car','toggleHelp','#helpBox',true],
  ['parking','toggleHelpModal','#helpModal',false],

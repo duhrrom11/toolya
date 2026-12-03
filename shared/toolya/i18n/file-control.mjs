@@ -1,6 +1,6 @@
 import {readAppLocale} from './locale.mjs';
 
-export function mountLocalizedFileControls(document, readLocale=()=>globalThis.__toolyaUILocale||readAppLocale()){
+export function mountLocalizedFileControls(document, readLocale=()=>globalThis.__toolyaUILocale||globalThis.__toolyaEstateLocale||globalThis.__toolyaAdminLocale||readAppLocale()){
  for(const wrapper of document.querySelectorAll('[data-toolya-file-control]')){
   if(wrapper.hasAttribute('data-toolya-file-ready'))continue;
   const input=wrapper.querySelector('input[type="file"]');
@@ -24,7 +24,8 @@ export function mountLocalizedFileControls(document, readLocale=()=>globalThis._
   wrapper.setAttribute('data-toolya-file-ready','');
   input.addEventListener('change',paint);
   input.addEventListener('toolya:file-selection-reset',paint);
-  document.addEventListener('toolya:locale-change',paint);
+  input.form?.addEventListener('reset',()=>queueMicrotask(paint));
+  for(const name of ['toolya:locale-change','toolya:estate-locale-change','toolya:admin-locale-change'])document.addEventListener(name,paint);
   paint();
  }
 }

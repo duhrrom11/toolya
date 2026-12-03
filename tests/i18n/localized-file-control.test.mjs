@@ -51,3 +51,61 @@ test('additional file controls keep their native input, browser filters and rese
   }
  }
 });
+
+test('moving, roommates and plant file fields are localized without replacing the input',async()=>{
+ const fixtures=[['moving','boxPhotoInput','image/*'],['moving','boxCsvFile','.csv,text/csv'],['housemates','receiptPhotoInput','image/*'],['plants','plantPhotoInput','image/*'],['plants','newGalleryPhoto','image/*']];
+ for(const [tool,id,accept] of fixtures){
+  const html=await readFile(new URL('../../tools/'+tool+'/index.html',import.meta.url),'utf8');
+  const {document,window}=parseHTML(html);
+  const input=document.getElementById(id);
+  let locale='de';
+  mountLocalizedFileControls(document,()=>locale);
+  const host=input.closest('[data-toolya-file-ready]');
+  assert.equal(host.querySelector('.ty-local-file-button').textContent,'Datei auswählen');
+  locale='en';
+  document.dispatchEvent(new window.Event('toolya:locale-change'));
+  assert.equal(host.querySelector('.ty-local-file-button').textContent,'Choose file');
+  assert.equal(host.querySelector('.ty-local-file-name').textContent,'No file selected');
+  assert.equal(document.getElementById(id),input);
+  assert.equal(input.getAttribute('accept'),accept);
+ }
+});
+
+test('estate and admin file fields repaint on their own locale events and preserve file types',async()=>{
+ const fixtures=[['tools/estate/index.html','entry-file','image/*,.pdf,.txt,.doc,.docx','estate'],['tools/estate/index.html','import-backup','application/json,.json','estate'],['tools/estate/handover.html','publicKeyFile','.json,application/json','estate'],['tools/estate/handover.html','privateKeyFile','.json,application/json','estate'],['tools/estate/handover.html','estateFile','.json,application/json','estate'],['admin-stats-dashboard/wishlist-finder.html','file','.csv,.json,text/csv,application/json','admin']];
+ for(const [path,id,accept,family] of fixtures){
+  const html=await readFile(new URL('../../'+path,import.meta.url),'utf8');
+  const {document,window}=parseHTML(html);
+  const input=document.getElementById(id);
+  let locale='de';
+  mountLocalizedFileControls(document,() => locale);
+  const host=input.closest('[data-toolya-file-ready]');
+  locale='en';
+  document.dispatchEvent(new window.Event('toolya:'+family+'-locale-change'));
+  assert.equal(host.querySelector('.ty-local-file-button').textContent,'Choose file');
+  assert.equal(host.querySelector('.ty-local-file-name').textContent,'No file selected');
+  assert.equal(host.querySelector('input'),input);
+  assert.equal(input.getAttribute('accept'),accept);
+ }
+});
+
+test('budget receipt picker keeps multiple selection and shows an English selection count',async()=>{
+ const html=await readFile(new URL('../../tools/budget/index.html',import.meta.url),'utf8');
+ const {document,window}=parseHTML(html);
+ const input=document.getElementById('receiptPhotoInput');
+ assert.equal(input.hasAttribute('multiple'),true);
+ assert.equal(input.getAttribute('onchange'),'loadPhotosToCanvas(event)');
+ let files=[];
+ Object.defineProperty(input,'files',{get:()=>files,configurable:true});
+ mountLocalizedFileControls(document,()=>'en');
+ const host=input.closest('[data-toolya-file-ready]');
+ assert.equal(host.querySelector('.ty-local-file-button').textContent,'Choose files');
+ assert.equal(host.querySelector('.ty-local-file-name').textContent,'No files selected');
+ files=[{name:'Preis.png'},{name:'Beleg.jpg'}];
+ input.dispatchEvent(new window.Event('change'));
+ assert.equal(host.querySelector('.ty-local-file-name').textContent,'2 files selected');
+ files=[];
+ input.dispatchEvent(new window.Event('toolya:file-selection-reset'));
+ assert.equal(host.querySelector('.ty-local-file-name').textContent,'No files selected');
+ assert.equal(document.getElementById('receiptPhotoInput'),input);
+});
