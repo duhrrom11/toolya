@@ -281,6 +281,30 @@ async function run(){
        assert.equal(adminReads,adminReadsBefore,'locale switch must not refetch statistics');
       }
       if(lang==='en'&&width===375)row.englishShellCopy=await scanEnglishShell(page);
+      const workspaceNav=page.locator('nav.wishes-navigation');
+      if(await workspaceNav.count()){
+       const english=lang==='en';
+       assert.equal(await workspaceNav.getAttribute('aria-label'),english?'Wish list sections':'Wunschlisten-Hauptbereiche');
+       for(const [area,de,en] of [['lists','Meine Listen','My lists'],['discover','Entdecken','Discover'],['gifts','Geschenke','Gifts'],['account','Konto','Account']]){
+        assert.equal(await workspaceNav.locator('a[data-area="'+area+'"]').textContent(),english?en:de);
+       }
+      }
+      const english=lang==='en';
+      if(entry.path==='/tools/wishes/public.html'){
+       assert.equal(await page.locator('#settingsBtn').getAttribute('title'),english?'Settings':'Einstellungen');
+       assert.equal(await page.locator('.ty-tool-hero-copy > p').textContent(),english?translation:source);
+      }
+      if(workspaceNav&&await workspaceNav.count()){
+       assert.equal(await page.locator('.ty-tool-hero-copy > p').textContent(),english?'Room for wishes big and small.':'Hier ist Platz für große und kleine Wünsche.');
+      }
+      if(authenticated&&entry.path==='/tools/wishes/gift-analytics.html'){
+       await page.locator('#budgetDetails .empty').waitFor({state:'visible',timeout:4000});
+       assert.equal(await page.locator('#budgetDetails .empty').textContent(),english?'No occasions for this year.':'Keine Anlässe für dieses Jahr vorhanden.');
+      }
+      if(!authenticated&&entry.path==='/dashboard/index.html'){
+       const expected=english?'Please sign in':'Bitte anmelden';
+       await page.waitForFunction(value=>document.getElementById('sync-status').textContent===value,expected,{timeout:4000});
+      }
       const layout=await page.evaluate(()=>({lang:document.documentElement.lang,overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth)}));
       assert.equal(layout.lang,lang,'document language must follow selected language');
       assert.ok(layout.overflow<=1,'horizontal overflow: '+layout.overflow+'px');

@@ -319,7 +319,8 @@ function mountToolHero(){
  if(!old)return;
  const heading=old.querySelector('h1');
  const title=heading?.textContent?.trim()||document.title.split('|')[0].trim();
- const description=old.querySelector('.b3-tool-title p')?.textContent?.trim()||context.greeting;
+ const descriptionSource=old.querySelector('.b3-tool-title p');
+ const description=descriptionSource?.textContent?.trim()||context.greeting;
  const icon=old.querySelector('.b3-tool-icon')?.textContent?.trim()||'';
  const hero=document.createElement('section');hero.className='ty-tool-hero';hero.dataset.tool=tool;hero.setAttribute('aria-label',homeCopy('Toolya Themen-Header','Toolya tool header'));
  const inner=document.createElement('div');inner.className='ty-tool-hero-inner';
@@ -355,6 +356,8 @@ function mountToolHero(){
  top.append(logo,actions);
  const h=document.createElement('h1');const symbol=document.createElement('span');symbol.className='ty-tool-hero-icon';symbol.textContent=icon;symbol.setAttribute('aria-hidden','true');h.append(symbol,document.createTextNode(title));
  const p=document.createElement('p');p.textContent=description;
+ if(tool==='wishes'&&descriptionSource?.hasAttribute('data-wishes-copy'))p.setAttribute('data-wishes-copy','');
+ if(tool==='wishes'&&!descriptionSource?.textContent?.trim())p.setAttribute('data-toolya-default-greeting','');
  copy.append(top,h,p);
  const img=document.createElement('img');img.className='ty-tool-hero-mascot';img.alt=homeCopy('Dein ausgewählter Toolya-Begleiter','Your selected Toolya companion');img.width=185;img.height=190;img.src=pixel;img.decoding='async';img.setAttribute('role','button');img.setAttribute('tabindex','0');img.setAttribute('aria-label',homeCopy('Toolya-Maskottchen kitzeln','Tickle Toolya mascot'));img.addEventListener('click',()=>buddy.tickle());img.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!e.repeat){e.preventDefault();if(buddy.tickle())buddy.host.querySelector('.tb-avatar')?.focus({preventScroll:true});}});
  inner.append(copy,img);attach(img,'outfit',context.role);hero.append(inner);
@@ -381,6 +384,8 @@ function refreshPlatformLanguage(){
  const next=platformLocale()==='en';
  if(next===englishHome)return;
  englishHome=next;localizeContext();buddy.setLocale(next?'en':'de');
+ const defaultGreeting=document.querySelector('.ty-tool-hero-copy > p[data-toolya-default-greeting]');
+ if(defaultGreeting)defaultGreeting.textContent=context.greeting;
  const table=next?platformCopy:platformReverse;
  const translate=value=>Object.hasOwn(table,value)?table[value]:value;
  const roots=document.querySelectorAll('.toolya-preferences,.toolya-appearance,.ty-pwa-settings,.ty-settings-kofi-button,.toolya-signature-footer,#toolya-display-settings,.toolya-settings-trigger,.ty-tool-wordmark,.ty-tool-hero-settings,.ty-tool-hero-mascot,.ty-tool-hero');

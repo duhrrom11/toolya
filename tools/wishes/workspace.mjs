@@ -4,7 +4,7 @@ const areas=[['lists','Meine Listen','index.html#listsDashboard'],['discover','E
 const page=location.pathname.split('/').pop()||'index.html';
 const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./workspace.css',import.meta.url).href;document.head.append(css);
 function link(text,href){const a=document.createElement('a');a.textContent=text;a.href=href;return a}
-const nav=document.createElement('nav');nav.className='wishes-navigation';nav.setAttribute('aria-label','Wunschlisten-Hauptbereiche');
+const nav=document.createElement('nav');nav.className='wishes-navigation';nav.setAttribute('aria-label','Wunschlisten-Hauptbereiche');nav.setAttribute('data-wish-owned-copy','');
 for(const [id,title,href] of areas){const a=link(title,'./'+href);a.dataset.area=id;nav.append(a)}
 const main=$('main-content');
 const views=new Map();

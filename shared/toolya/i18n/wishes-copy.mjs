@@ -1,5 +1,11 @@
 /* Source-exact Toolya Wishes interface labels. No translation of user data. */
 export const WISHES_COPY=Object.freeze({
+"Einstellungen": "Settings",
+"Wunschlisten-Hauptbereiche": "Wish list sections",
+"Meine Listen": "My lists",
+"Entdecken": "Discover",
+"Konto": "Account",
+"Keine passende öffentliche Amazon-Wunschliste im Verzeichnis gefunden. Prüfe die Schreibweise oder entferne Filter. Nicht alle öffentlichen Amazon-Listen sind bereits erfasst.": "No matching public Amazon wish list was found in the directory. Check the spelling or remove filters. The directory does not include every public Amazon wish list.",
 "Sehr wichtig": "High priority",
 "Normal": "Normal",
 "Irgendwann": "Someday",

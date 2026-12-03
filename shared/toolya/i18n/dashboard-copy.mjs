@@ -2,6 +2,7 @@ import {readAppLocale} from './locale.mjs';
 /* Account and dashboard display catalogue; strictly presentation-only.
    Use source-exact keys so arbitrary user data and Supabase diagnostics stay intact. */
 export const DASHBOARD_COPY=Object.freeze(Object.fromEntries([
+["Bitte anmelden","Please sign in"],
 ["Melde dich an, um Aufgaben und Erinnerungen zu nutzen.","Sign in to use tasks and reminders."],
 ["Änderungen werden erst beim Erneuern des Kalenderlinks oder beim erneuten Aktivieren von Push gespeichert.","Changes are saved only when you rotate the calendar link or enable push again."],
 
