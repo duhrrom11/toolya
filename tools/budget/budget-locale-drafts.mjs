@@ -1,5 +1,6 @@
 // Bind only application-owned text/attributes. Never traverse or translate user values.
 export function budgetLocaleBindings(root,locale){
+ root.setAttribute('data-tool-locale-managed','');
  const bindings=new Map();
  let serial=0;
  function bind(node,key,read,write){
