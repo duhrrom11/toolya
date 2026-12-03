@@ -587,16 +587,20 @@ async function toolyaCloudBoot(tool) {
             setTimeout(() => { updateUserDisplay().catch(() => {}); }, 0);
         });
 
+        function syncHelpToggleLocale() {
+            const helpBox = document.getElementById('helpBox');
+            const caption = document.querySelector('#helpToggleBtn span');
+            if (!helpBox || !caption) return;
+            const expanded = !helpBox.classList.contains('hidden');
+            const english = window.__toolyaUILocale === 'en';
+            caption.textContent = expanded
+                ? (english ? 'Hide help and guide' : 'Hilfe & Anleitung ausblenden')
+                : (english ? 'Show help and guide' : 'Hilfe & Anleitung anzeigen');
+        }
         function toggleHelp() {
             const helpBox = document.getElementById('helpBox');
-            const toggleBtn = document.getElementById('helpToggleBtn');
-            if (helpBox.classList.contains('hidden')) {
-                helpBox.classList.remove('hidden');
-                toggleBtn.innerHTML = '📖 <span>Hilfe & Anleitung ausblenden</span>';
-            } else {
-                helpBox.classList.add('hidden');
-                toggleBtn.innerHTML = '📖 <span>Hilfe & Anleitung anzeigen</span>';
-            }
+            helpBox.classList.toggle('hidden');
+            syncHelpToggleLocale();
         }
 
         function getData(){return toolyaCloudSnapshot();}
@@ -991,7 +995,7 @@ async function toolyaCloudBoot(tool) {
                         <div class="p-4 bg-gray-50 border rounded-2xl space-y-2">
                             <div class="flex items-center justify-between gap-3 b3-car-card-heading">
                                 <div class="flex items-center space-x-3 b3-car-card-identity">
-                                    ${c.photo ? `<button type="button" class="b3-photo-trigger" aria-label="Fahrzeugfoto vergrößern" onclick="zoomImage(this.firstElementChild.src)" data-tool-en-aria-label="Enlarge vehicle photo"><img alt="${window.__toolyaUILocale === 'en' ? 'Vehicle photo' : 'Fahrzeugfoto'}" src="${c.photo}" class="w-12 h-12 object-cover rounded-full border shadow-sm cursor-pointer flex-shrink-0"></button>` : defaultCarIcon}
+                                    ${c.photo ? `<button type="button" class="b3-photo-trigger" aria-label="${window.__toolyaUILocale === 'en' ? 'Enlarge vehicle photo' : 'Fahrzeugfoto vergrößern'}" onclick="zoomImage(this.firstElementChild.src)"><img alt="${window.__toolyaUILocale === 'en' ? 'Vehicle photo' : 'Fahrzeugfoto'}" src="${c.photo}" class="w-12 h-12 object-cover rounded-full border shadow-sm cursor-pointer flex-shrink-0"></button>` : defaultCarIcon}
                                     <div>
                                         <h4 class="font-bold text-sm text-red-800">${c.name}</h4>
                                         <p class="text-xs text-gray-600">${c.plate || label('k.Kennzeichen','no registration')} ${c.km ? '| ' + c.km + ' km' : ''}</p>
@@ -1151,6 +1155,7 @@ async function toolyaCloudBoot(tool) {
         }
 
         document.addEventListener('toolya:locale-change', () => {
+            syncHelpToggleLocale();
             if (toolyaCloudReady) refreshCarDropdownLocale();
             if (toolyaCloudReady) renderApp();
         });

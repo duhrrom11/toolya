@@ -454,16 +454,20 @@
             setTimeout(() => { updateUserDisplay().catch(() => {}); }, 0);
         });
 
+        function syncHelpToggleLocale() {
+            const helpBox = document.getElementById('helpBox');
+            const caption = document.querySelector('#helpToggleBtn span');
+            if (!helpBox || !caption) return;
+            const expanded = !helpBox.classList.contains('hidden');
+            const english = window.__toolyaUILocale === 'en';
+            caption.textContent = expanded
+                ? (english ? 'Hide help and guide' : 'Hilfe & Anleitung ausblenden')
+                : (english ? 'Show help and guide' : 'Hilfe & Anleitung anzeigen');
+        }
         function toggleHelp() {
             const helpBox = document.getElementById('helpBox');
-            const toggleBtn = document.getElementById('helpToggleBtn');
-            if (helpBox.classList.contains('hidden')) {
-                helpBox.classList.remove('hidden');
-                toggleBtn.innerHTML = '📖 <span>Hilfe & Anleitung ausblenden</span>';
-            } else {
-                helpBox.classList.add('hidden');
-                toggleBtn.innerHTML = '📖 <span>Hilfe & Anleitung anzeigen</span>';
-            }
+            helpBox.classList.toggle('hidden');
+            syncHelpToggleLocale();
         }
 
         let petCloudReady=false,petCloudUserId=null,petCloudController=null;
@@ -770,7 +774,7 @@
                         <div class="p-4 bg-gray-50 border rounded-2xl space-y-2">
                             <div class="b3-pet-profile-heading flex items-center justify-between gap-3">
                                 <div class="b3-pet-profile-identity flex items-center space-x-3">
-                                    ${p.photo ? `<button type="button" class="b3-photo-trigger" aria-label="Haustierfoto vergrößern" onclick="zoomImage(this.firstElementChild.src)" data-tool-en-aria-label="Enlarge pet photo"><img alt="${window.__toolyaUILocale === 'en' ? 'Pet photo' : 'Haustierfoto'}" src="${p.photo}" class="w-12 h-12 object-cover rounded-full border shadow-sm cursor-pointer flex-shrink-0"></button>` : defaultPetIcon}
+                                    ${p.photo ? `<button type="button" class="b3-photo-trigger" aria-label="${window.__toolyaUILocale === 'en' ? 'Enlarge pet photo' : 'Haustierfoto vergrößern'}" onclick="zoomImage(this.firstElementChild.src)"><img alt="${window.__toolyaUILocale === 'en' ? 'Pet photo' : 'Haustierfoto'}" src="${p.photo}" class="w-12 h-12 object-cover rounded-full border shadow-sm cursor-pointer flex-shrink-0"></button>` : defaultPetIcon}
                                     <div>
                                         <h4 class="font-bold text-sm text-teal-800">${p.name}</h4>
                                         <p class="text-xs text-gray-600">${english ? ({Hund:'Dog',Katze:'Cat',Vogel:'Bird',Kaninchen:'Rabbit',Pferd:'Horse'})[p.species] || p.species || label('k.A.', 'N/A') : p.species || label('k.A.', 'N/A')} ${p.chip ? '| ' + label('Chip', 'Microchip') + ': ' + p.chip : ''}</p>
@@ -918,6 +922,7 @@
         }
 
         document.addEventListener('toolya:locale-change', () => {
+            syncHelpToggleLocale();
             if (petCloudReady) renderApp();
         });
 
