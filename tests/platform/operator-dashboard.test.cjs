@@ -51,7 +51,7 @@ test('finder pagination, filtering, CSV import and formula-safe export',async()=
  assert.throws(()=>normalizeImport({}));
  assert.equal(normalizeImport([{views:0}])[0].views,'0');
  assert.match(csvExport([{name:'=1+1'}]),/"'=1\+1"/);
- assert.equal(new Set(sections.map(s=>s[0])).size,26);
+ assert.equal(new Set(sections.map(s=>s[0])).size,27);
  assert.deepEqual(validateWorkspace({records:[],social:{Instagram:[{views:0,likes:null}]}}),{records:[],social:{Instagram:[{views:'0',likes:''}]}});
  assert.throws(()=>validateWorkspace({records:[{section:'invalid',text:'x',type:'note',done:false}],social:{}}));
 });
@@ -89,7 +89,7 @@ test('verified admin automatically loads existing private snapshot and renders c
  window.toolyaAccountClient={auth:{getUser:async()=>({data:{user:fixture.user},error:null})},from(name){assert.equal(name,'user_data');reads++;return query;},rpc(){throw Error('No writes in read test');}};
  syncOperatorDashboard(document,fixture);
  await new Promise(resolve=>setImmediate(resolve));
- assert.equal(reads,5); // Workspace plus four owner-verified saved reports.
+ assert.equal(reads,6); // Workspace plus five owner-verified saved reports.
  document.querySelectorAll('.operator-quick button')[0].click();
  assert.match(document.querySelector('.operator-social-summary').textContent,/Page Views/);
  assert.match(document.querySelector('.operator-social-summary').textContent,/17/);
@@ -314,4 +314,36 @@ test('plain reports distinguish observed numbers, missing data and actual plan s
  assert.match(buildPlainReport({active:'overview',en:true,now}).attention.join(' '),/not confirmed/);
 });
 
-test('all 26 areas have a German and English plain report without data',async()=>{const {sections}=await import('../../dashboard/modules/operator-control-center.mjs');const {buildPlainReport}=await import('../../dashboard/modules/operator-plain-report.mjs');for(const [active] of sections)for(const en of [false,true]){const r=buildPlainReport({active,en,cloudLoaded:true});assert.ok(r.paragraphs.length);assert.ok(r.next);assert.ok(r.paragraphs.every(x=>typeof x==='string'));}});
+test('all 27 areas have a German and English plain report without data',async()=>{const {sections}=await import('../../dashboard/modules/operator-control-center.mjs');const {buildPlainReport}=await import('../../dashboard/modules/operator-plain-report.mjs');for(const [active] of sections)for(const en of [false,true]){const r=buildPlainReport({active,en,cloudLoaded:true});assert.ok(r.paragraphs.length);assert.ok(r.next);assert.ok(r.paragraphs.every(x=>typeof x==='string'));}});
+
+test('growth radar strictly validates private research, canonicalizes sources and never publishes',async()=>{
+ const {validateGrowthFeed,GROWTH_SOURCES,growthReport}=await import('../../dashboard/modules/operator-growth-radar.mjs');
+ const generatedAt='2026-12-03T08:00:00Z';
+ const sources=Object.keys(GROWTH_SOURCES).map(source=>({source,status:source==='reddit'?'partial':'not_checked',note:'Synthetic source check'}));
+ const item={source:'reddit',url:'https://www.reddit.com/r/fixture/comments/abc123/example/',observedAt:generatedAt,publishedDate:'2026-12-02',tool:'budget',kind:'question',priority:'high',title:'Synthetic budget question',reason:'Synthetic reason',next:'Review community rules',draft:'Try tracking expenses by category.',secret:'must not appear'};
+ const value={format:'toolya-growth-feed-v1',generatedAt,sources,items:[item]};
+ const clean=validateGrowthFeed(value);
+ assert.equal(clean.items[0].url,'https://www.reddit.com/r/fixture/comments/abc123/');
+ assert.equal(Object.hasOwn(clean.items[0],'secret'),false);
+ assert.deepEqual(validateGrowthFeed(clean),clean);
+ assert.equal(clean.items[0].draft,item.draft);
+ assert.throws(()=>validateGrowthFeed({...value,items:[{...item,draft:'See https://toolya.app/'}]}));
+ assert.throws(()=>validateGrowthFeed({...value,items:[{...item,kind:'content'}]}));
+ const seo=validateGrowthFeed({...value,sources:sources.map(x=>x.source==='seo'?{...x,status:'checked'}:x),items:[{...item,source:'seo',url:'https://toolya.app/tools/baking/',kind:'seo',draft:null}]});assert.deepEqual(validateGrowthFeed(seo),seo);
+ for(const invalid of [{...item,url:'javascript:alert(1)'},{...item,url:'https://www.reddit.com.evil.invalid/r/a/comments/abc/'},{...item,url:item.url+'?token=secret'},{...item,source:'bluesky'},{...item,tool:'unknown'},{...item,observedAt:'2026-11-01T08:00:00Z'},{...item,publishedDate:'2026-12-04'}])assert.throws(()=>validateGrowthFeed({...value,items:[invalid]}));
+ assert.throws(()=>validateGrowthFeed({...value,items:[item,{...item,url:'https://reddit.com/r/fixture/comments/abc123/other/'}]}));
+ assert.throws(()=>validateGrowthFeed({...value,sources:sources.slice(1)}));
+ assert.match(growthReport(clean,false,new Date('2026-12-05T08:00:00Z')).attention.join(' '),/veraltet/);
+ const {syncOperatorDashboard}=await import('../../dashboard/modules/operator-dashboard.mjs');
+ const {document,window}=parseHTML('<html><body><main id="main"><h1 id="welcome-heading">Dashboard</h1></main></body></html>');
+ const rows={'operator-control-center':{user_id:fixture.user.id,tool:'operator-control-center',revision:1,data:{records:[],social:{}}},'operator-growth-feed':{user_id:fixture.user.id,tool:'operator-growth-feed',revision:1,data:value}};
+ window.toolyaAccountClient={auth:{getUser:async()=>({data:{user:fixture.user},error:null})},from(){return {tool:'',select(){return this;},eq(k,v){if(k==='tool')this.tool=v;return this;},async maybeSingle(){return {data:rows[this.tool]||null,error:null};}};},rpc(){throw Error('Growth Radar must never write');}};
+ window.fetch=()=>{throw Error('No external network on mount');};
+ syncOperatorDashboard(document,fixture);await new Promise(resolve=>setImmediate(resolve));
+ [...document.querySelectorAll('.operator-nav button')].find(x=>x.textContent==='Growth Radar').click();
+ assert.match(document.querySelector('.operator-plain-report').textContent,/Synthetic budget question/);
+ assert.match(document.querySelector('.operator-advanced').textContent,/Keine automatischen Kommentare/);
+ assert.doesNotMatch(document.querySelector('.operator-panel').textContent,/must not appear/);
+ assert.ok([...document.querySelectorAll('.operator-advanced a')].some(a=>a.getAttribute('href')===clean.items[0].url));
+ syncOperatorDashboard(document,null);assert.equal(document.getElementById('toolya-operator-dashboard'),null);
+});

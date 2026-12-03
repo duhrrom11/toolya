@@ -3,6 +3,7 @@ import {summarizeEvolution} from './operator-social-analytics.mjs';
 import {financeSummary,goalProgress,datedEntries,approvalEntries} from './operator-registers.mjs';
 import {toolRanking,seoSeries} from './operator-reporting.mjs';
 import {monitoringState} from './operator-monitoring.mjs';
+import {growthReport} from './operator-growth-radar.mjs';
 const channelMetrics={
  Facebook:['Page Followers','Feed Posts Impressions','Beitragsanzeigen','post impressions'],
  Instagram:['Followers','Views','Aufrufe','views'],
@@ -41,6 +42,7 @@ const actions={
  activity:['Öffne Details, wenn du nachvollziehen möchtest, was du in dieser Sitzung gemacht hast.','Open details to see what you did in this session.']
 };
 export function buildPlainReport(ctx){
+ if(ctx.active==='growth')return growthReport(ctx.growth,ctx.en,ctx.now);
  const {active,en=false,stats=null,feed=null,social={},socialSource='auto',planning=null,provider=null,monitoring=null,registers={},records=[],cloudLoaded=false,development=null,website=null,finder={},activity=[],now=new Date()}=ctx;
  const t=(de,english)=>en?english:de,fmt=n=>Number(n).toLocaleString(en?'en':'de',{maximumFractionDigits:2}),day=s=>{const d=new Date(s);return s&&Number.isFinite(d.getTime())?d.toLocaleDateString(en?'en-GB':'de-DE',{timeZone:'Europe/Berlin'}):t('unbekannt','unknown');};
  const paragraphs=[],attention=[],next=actions[active]?.[en?1:0]||t('Prüfe die Details, wenn du etwas ändern möchtest.','Review details if you want to make changes.');
