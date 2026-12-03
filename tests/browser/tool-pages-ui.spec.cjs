@@ -2211,6 +2211,12 @@ for(const slug of ['moving','housemates','loans','plants','baking','budget','car
     await expect(de).toBeFocused();
     await expect(en).toHaveAttribute('aria-pressed','true');
     await checkLayout('en',width);
+    if(slug==='pet-health'){
+     const upload=page.locator('[data-toolya-file-ready]').filter({has:page.locator('#petPhotoInput')});
+     await expect(upload.locator('.ty-local-file-button')).toHaveText('Choose file');
+     await expect(upload.locator('.ty-local-file-name')).toHaveText('No file selected');
+     await expect(upload.locator('input')).toHaveAttribute('accept','image/*');
+    }
     if(width===375){
      const {scanEnglishShell}=require('../i18n/scan-english-shell.cjs');
      const found=await scanEnglishShell(page);
