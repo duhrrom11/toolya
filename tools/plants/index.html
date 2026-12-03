@@ -31,7 +31,6 @@
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- jsPDF für PDF-Report -->
-    <!-- qrcodejs für QR-Codes -->
     <!-- Supabase JS Client -->
     <script src="../../assets/vendor/supabase-2.119.2.js"></script><script src="../../shared/toolya/supabase-client.js"></script>
 <script src="../../shared/toolya/auth-page-gate.js"></script>
@@ -403,7 +402,7 @@
 
     <div id="qrModal" class="b3-tool-dialog fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 hidden z-50" onclick="closeQrModal()">
         <div class="bg-white p-6 rounded-2xl max-w-sm w-full text-center space-y-4 shadow-2xl" onclick="event.stopPropagation()">
-            <h3 id="qrTitle" class="font-bold text-lg text-lime-800">Pflanzen-Steckbrief</h3>
+            <h3 id="qrTitle" class="font-bold text-lg text-lime-800 break-words">Pflanzen-Steckbrief</h3>
             <div id="qrcode" class="flex justify-center p-4 bg-gray-50 rounded-xl border"></div>
             <button onclick="closeQrModal()" class="b3-action b3-outline w-full py-2 bg-gray-200 rounded-xl text-xs font-semibold" data-tool-en="Close">Schließen</button>
         </div>
@@ -1442,22 +1441,34 @@
         function showQrCodeForPlant(id) {
             const plant = getData().plants.find(item => item && typeof item === 'object' && item.id === id);
             if (!plant) return;
-            showQrCode(plant.name, plant.species, plant.location, plant.interval);
+            return showQrCode(plant.name, plant.interval);
         }
 
-        async function showQrCode(name, species, location, interval) {
-            const { loadQrGenerator } = await import('../../shared/toolya/qr-generator.mjs');
-            const QRCode = await loadQrGenerator();
-            if (!QRCode) {
-                alert(window.__toolyaUILocale === 'en' ? 'The QR code could not be loaded. Please try again.' : 'Der QR-Code konnte nicht geladen werden. Bitte versuche es erneut.');
-                return;
+        async function showQrCode(name, interval) {
+            const controller = plantsCloudController;
+            try {
+                const { loadLocalQrGenerator } = await import('../../shared/toolya/qr-generator.mjs');
+                const generator = await loadLocalQrGenerator();
+                const canvas = document.createElement('canvas');
+                canvas.className = 'w-40 max-w-full h-auto';
+                canvas.setAttribute('role', 'img');
+                canvas.setAttribute('aria-label', careText('QR-Code für ' + name, 'QR code for ' + name));
+                await generator.toCanvas(canvas, `Pflanze: ${name} | Gießen: alle ${interval}T`, { scale: 4, margin: 4 });
+                if (!plantsCloudReady || plantsCloudController !== controller) return;
+                document.getElementById('qrTitle').textContent = name;
+                document.getElementById('qrcode').replaceChildren(canvas);
+                document.getElementById('qrModal').classList.remove('hidden');
+            } catch {
+                if (!plantsCloudReady || plantsCloudController !== controller) return;
+                alert(careText('Der QR-Code konnte nicht erstellt werden. Bitte versuche es erneut.', 'The QR code could not be created. Please try again.'));
             }
-            document.getElementById('qrTitle').innerText = name;
-            document.getElementById('qrcode').innerHTML = "";
-            new QRCode(document.getElementById("qrcode"), { text: `Pflanze: ${name} | Gießen: alle ${interval}T`, width: 160, height: 160 });
-            document.getElementById('qrModal').classList.remove('hidden');
         }
         function closeQrModal() { document.getElementById('qrModal').classList.add('hidden'); }
+        document.addEventListener('toolya:plants-cloud-reset', () => {
+            closeQrModal();
+            document.getElementById('qrTitle').textContent = '';
+            document.getElementById('qrcode').replaceChildren();
+        });
 
         function displayLegacyDate(value, english = window.__toolyaUILocale === 'en') {
             if (typeof value !== 'string') return value;
@@ -1643,7 +1654,7 @@
                                 <button type="button" data-plant-care-action="doctor" data-plant-id="${p.id}" class="b3-action b3-outline" aria-label="${careText('Pflanzendoktor','Plant doctor')}" title="${careText('Pflanzendoktor','Plant doctor')}"><span aria-hidden="true">🩺</span></button>
                                 <button onclick="openGalleryModal(${p.id})" class="b3-action b3-outline px-2.5 py-1.5 bg-sky-50 text-sky-700 hover:bg-sky-100 rounded-xl text-xs font-semibold" title="${window.__toolyaUILocale === 'en' ? 'Gallery' : 'Galerie'}">📸</button>
                                 <button onclick="openDiaryModal(${p.id})" class="b3-action b3-outline px-2.5 py-1.5 bg-amber-50 text-amber-700 hover:bg-amber-100 rounded-xl text-xs font-semibold" title="${window.__toolyaUILocale === 'en' ? 'Diary' : 'Tagebuch'}">📖</button>
-                                <button onclick="showQrCodeForPlant(${p.id})" class="b3-action b3-outline px-2.5 py-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-xl text-xs font-semibold" title="QR-Code">📱</button>
+                                <button type="button" onclick="showQrCodeForPlant(${p.id})" class="b3-action b3-outline px-2.5 py-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-xl text-xs font-semibold" title="${careText('QR-Code','QR code')}" aria-label="${careText('QR-Code anzeigen','Show QR code')}"><span aria-hidden="true">📱</span></button>
                                 <button onclick="openEditModal(${p.id})" class="b3-action b3-outline px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold" title="${window.__toolyaUILocale === 'en' ? 'Edit' : 'Bearbeiten'}">✏️</button>
                                 <button aria-label="${window.__toolyaUILocale === 'en' ? 'Delete plant' : 'Pflanze löschen'}" onclick="deletePlant(${p.id})" class="px-2.5 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-xl text-xs font-semibold">✕</button>
                               </div>
