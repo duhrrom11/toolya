@@ -18,18 +18,23 @@ const list=(v,n)=>{if(!Array.isArray(v)||v.length>n)throw Error('Invalid growth 
 // strings, fragment identifiers, internal addresses or unknown source/host pairs.
 function sourceUrl(source,value){
  const u=new URL(string(value,512));
- if(u.protocol!=='https:'||u.username||u.password||u.port||u.search||u.hash)throw Error('Invalid growth URL');
+ if(u.protocol!=='https:'||u.username||u.password||u.port||u.hash)throw Error('Invalid growth URL');
  const h=u.hostname,p=u.pathname;
+ const ytWatch=(h==='www.youtube.com'||h==='youtube.com')&&p==='/watch'&&/^[A-Za-z0-9_-]{11}$/.test(u.searchParams.get('v')||'')&&[...u.searchParams.keys()].length===1;
+ if(u.search&&!ytWatch)throw Error('Invalid growth URL query');
  const reddit=(h==='www.reddit.com'||h==='reddit.com')&&/^\/r\/[A-Za-z0-9_]+\/comments\/[a-z0-9]+(?:\/[a-z0-9_-]+)?\/?$/.test(p);
  const bsky=h==='bsky.app'&&/^\/profile\/[A-Za-z0-9.:-]+\/post\/[A-Za-z0-9]+\/?$/.test(p);
  const stack=/^(?:cooking|gardening|pets|money|mechanics|diy|lifehacks)\.stackexchange\.com$/.test(h)&&/^\/questions\/\d+(?:\/[a-z0-9-]+)?\/?$/.test(p);
  const own=(h==='www.youtube.com'||h==='youtube.com'||h==='www.instagram.com'||h==='www.facebook.com'||h==='www.threads.com'||h==='threads.net'||h==='www.tiktok.com'||h==='www.pinterest.com')&&p.length>1;
- const site=h==='toolya.app'&&(/^\/tools\/[a-z-]+\/$/.test(p)||p==='/');
- const allowed=source==='reddit'?reddit:source==='bluesky'?bsky:source==='stackexchange'?stack:source==='owned_social'||source==='threads'||source==='tiktok'||source==='pinterest'?own||bsky:source==='seo'?site:source==='web'||source==='alerts'||source==='rss'?reddit||bsky||stack||own||site:false;
+ const site=h==='toolya.app'&&(Object.keys(GROWTH_TOOLS).some(k=>p==='/tools/'+k||p==='/tools/'+k+'/')||p==='/');
+ const publicForum=(['www.gutefrage.net','gutefrage.net','www.quora.com','quora.com','www.baking-forums.com','www.houseplantforum.com','www.gardenweb.com','www.houzz.com'].includes(h)&&p.length>1);
+ const allowed=source==='reddit'?reddit:source==='bluesky'?bsky:source==='stackexchange'?stack:source==='owned_social'||source==='threads'||source==='tiktok'||source==='pinterest'?own||bsky:source==='seo'?site:source==='web'||source==='alerts'||source==='rss'?reddit||bsky||stack||own||site||publicForum:false;
  if(!allowed)throw Error('Unapproved growth URL');
  // Deduplicate Reddit and Stack Exchange links irrespective of title slug.
  if(reddit)return 'https://www.reddit.com'+p.match(/^\/r\/[A-Za-z0-9_]+\/comments\/[a-z0-9]+/)[0]+'/';
  if(stack)return 'https://'+h+p.match(/^\/questions\/\d+/)[0]+'/';
+ if(ytWatch)return 'https://www.youtube.com/watch?v='+u.searchParams.get('v');
+ if(site)return u.origin+(p==='/'?'/':p.replace(/\/$/,'')+'/');
  return u.origin+p.replace(/\/$/,'');
 }
 export function validateGrowthFeed(v){
@@ -47,7 +52,9 @@ export function validateGrowthFeed(v){
   if(i.publishedDate!==null&&(!publishedDate||publishedDate>observedAt.slice(0,10)))throw Error('Invalid growth publication date');
   const tool=enumValue(i.tool,Object.keys(GROWTH_TOOLS)),kind=enumValue(i.kind,kinds),priority=enumValue(i.priority,priorities);
   // Only paraphrased, non-personal topic summaries and internal actions.
-  return {source,url:sourceUrl(source,i.url),observedAt,publishedDate,tool,kind,priority,title:string(i.title,160),reason:string(i.reason,400),next:string(i.next,400)};
+  const draft=i.draft==null?null:string(i.draft,1000);
+  if(draft&&(kind!=='question'||/https?:\/\/|www\.|toolya\.app/i.test(draft)))throw Error('Only link-free question drafts are permitted');
+  return {source,url:sourceUrl(source,i.url),observedAt,publishedDate,tool,kind,priority,title:string(i.title,160),reason:string(i.reason,400),next:string(i.next,400),draft};
  });
  if(new Set(items.map(i=>i.url)).size!==items.length)throw Error('Duplicate growth item');
  return {format:GROWTH_FORMAT,generatedAt,sources,items};
@@ -76,7 +83,9 @@ export function renderGrowthRadar({active,growth,growthStatus,en,card,el,note,li
  for(const item of [...growth.items].sort((a,b)=>rank[a.priority]-rank[b.priority])){
   const d=el('details','operator-details');d.append(el('summary','',item.title+' · '+GROWTH_TOOLS[item.tool][en?1:0]));
   note(d,GROWTH_SOURCES[item.source][en?1:0]+' · '+item.priority+' · '+(item.publishedDate||t('Veröffentlichungsdatum unbekannt','Publication date unknown')));
-  note(d,item.reason);note(d,t('Nächster Schritt: ','Next step: ')+item.next);d.append(link(t('Original öffnen','Open original'),item.url),link(t('Passendes Tool öffnen','Open matching tool'),'/tools/'+item.tool+'/'));c.append(d);
+  note(d,item.reason);note(d,t('Nächster Schritt: ','Next step: ')+item.next);
+  if(item.draft){note(d,t('Antwortentwurf (nur manuell nach Regelprüfung)','Reply draft (manual only after checking rules)'));const draft=el('textarea','operator-input');draft.rows=5;draft.readOnly=true;draft.value=item.draft;draft.setAttribute('aria-label',t('Englischer Antwortentwurf','English reply draft'));d.append(draft,button(t('Entwurf markieren','Select draft'),()=>{draft.focus();draft.select();}));}
+  d.append(link(t('Original öffnen','Open original'),item.url),link(t('Passendes Tool öffnen','Open matching tool'),'/tools/'+item.tool+'/'));c.append(d);
  }
  if(!growth.items.length)note(c,t('Keine geeigneten Hinweise im geprüften Ausschnitt.','No suitable opportunities in the checked sample.'));
  const sources=el('details','operator-details');sources.append(el('summary','',t('Quellen und Einschränkungen','Sources and limitations')));
