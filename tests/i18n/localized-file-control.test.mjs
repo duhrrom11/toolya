@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {parseHTML} from 'linkedom';
 import {mountLocalizedFileControls} from '../../shared/toolya/i18n/file-control.mjs';
+import {applyEstateLocale} from '../../shared/toolya/i18n/estate-dom.mjs';
 
 test('pet diary file hints follow locale and leave native file controls and names untouched',async()=>{
  const html=await readFile(new URL('../../tools/pet-health/index.html',import.meta.url),'utf8');
@@ -78,10 +79,13 @@ test('estate and admin file fields repaint on their own locale events and preser
   const {document,window}=parseHTML(html);
   const input=document.getElementById(id);
   let locale='de';
-  mountLocalizedFileControls(document,() => locale);
+  const offline=path.endsWith('/handover.html');
+  if(offline)applyEstateLocale(document,locale);
+  else mountLocalizedFileControls(document,() => locale);
   const host=input.closest('[data-toolya-file-ready]');
   locale='en';
-  document.dispatchEvent(new window.Event('toolya:'+family+'-locale-change'));
+  if(offline)applyEstateLocale(document,locale);
+  else document.dispatchEvent(new window.Event('toolya:'+family+'-locale-change'));
   assert.equal(host.querySelector('.ty-local-file-button').textContent,'Choose file');
   assert.equal(host.querySelector('.ty-local-file-name').textContent,'No file selected');
   assert.equal(host.querySelector('input'),input);

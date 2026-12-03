@@ -15,9 +15,9 @@ export function mountLocalizedFileControls(document, readLocale=()=>globalThis._
   filename.setAttribute('aria-hidden','true');
   const paint=()=>{
    const en=readLocale()==='en';
-   button.textContent=input.multiple?(en?'Choose files':'Dateien auswählen'):(en?'Choose file':'Datei auswählen');
+   button.textContent=input.hasAttribute('multiple')?(en?'Choose files':'Dateien auswählen'):(en?'Choose file':'Datei auswählen');
    const files=Array.from(input.files||[]);
-   const empty=en?(input.multiple?'No files selected':'No file selected'):(input.multiple?'Keine Dateien ausgewählt':'Keine Datei ausgewählt');
+   const empty=en?(input.hasAttribute('multiple')?'No files selected':'No file selected'):(input.hasAttribute('multiple')?'Keine Dateien ausgewählt':'Keine Datei ausgewählt');
    filename.textContent=files.length===0?empty:files.length===1?files[0].name:(en?files.length+' files selected':files.length+' Dateien ausgewählt');
   };
   wrapper.append(button,filename);
