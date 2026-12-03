@@ -58,7 +58,7 @@ window.ready=true;
   await rel.getByRole('button',{name:'Teilbetrag hinzufügen'}).click();
   await rel.getByLabel('Teilbetrag',{exact:true}).nth(2).fill('10,00');
   await rel.getByLabel('Kategorie',{exact:true}).nth(2).selectOption('Sonstiges');
-  const recurring=plan.locator('section').filter({has:plan.locator('h4').filter({hasText:/Wiederkehrende Zahlungen und Verträge|Recurring payments and contracts/})});
+  const recurring=plan.locator('section').filter({has:page.getByRole('heading',{name:/Wiederkehrende Zahlungen und Verträge|Recurring payments and contracts/})});
   await recurring.getByLabel('Name',{exact:true}).fill('Privater Vertrag');
   await recurring.getByLabel('Erste Fälligkeit',{exact:true}).fill('2026-12-01');
   await recurring.getByLabel('Betrag in EUR',{exact:true}).fill('1.234,56');
