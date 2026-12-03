@@ -70,3 +70,39 @@ test('isolated Chromium: shared CSS renders readable controls on mobile and desk
   }
  }finally{await browser.close()}
 });
+
+test('Inside homepage CTA: original DE/EN card and CSS stay readable in light/dark, hover and keyboard focus',{timeout:60000},async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
+ try{
+  const context=await browser.newContext({reducedMotion:'reduce'});
+  await context.route('**/*',r=>r.abort());
+  const page=await context.newPage();
+  for(const file of ['index.html','en/index.html']){
+   const html=read(file);
+   const card=html.match(/<aside class="ty-adventure-panel ty-inside-feature"[\s\S]*?<\/aside>/)?.[0];
+   assert.ok(card,file+' Inside card');
+   const inline=[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(m=>m[1]).join('\n');
+   const bundled=html.match(/href="(\/assets\/perf\/home-styles\.[a-f0-9]+\.css)"/)?.[1];
+   assert.ok(bundled,file+' homepage stylesheet');
+   const css=[read(bundled.slice(1)),tokens,read('shared/toolya/cyan-utilities.css'),inline].join('\n');
+   for(const width of [320,390,1280]){
+    await page.setViewportSize({width,height:900});
+    for(const dark of [false,true]){
+     await page.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+'</style><body class="b3-home'+(dark?' b3-dark':'')+'">'+card+'</body>');
+     const link=page.locator('a.ty-inside-feature-link');
+     const verify=async state=>{
+      const s=await link.evaluate(el=>{const c=getComputedStyle(el);return {fg:c.color,bg:c.backgroundColor,image:c.backgroundImage,height:el.getBoundingClientRect().height,outline:c.outlineStyle}});
+      assert.equal(s.image,'none',state);check(s.fg,s.bg,file+' '+width+' '+dark+' '+state);
+      assert.ok(s.height>=44,state+' touch target');
+      if(state==='focus')assert.notEqual(s.outline,'none');
+     };
+     await verify('normal');
+     await link.hover();await verify('hover');
+     await page.mouse.move(0,0);
+     await page.keyboard.press('Tab');assert.equal(await link.evaluate(el=>el===document.activeElement),true);
+     await verify('focus');
+    }
+   }
+  }
+ }finally{await browser.close()}
+});
