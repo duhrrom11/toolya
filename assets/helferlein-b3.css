@@ -397,7 +397,13 @@ body.b3 :is(main.b3-dashboard,main.b3-backform-main) :is(input,select,textarea) 
  max-inline-size:100%;
 }
 
-/* Cyan UI accents: dark ink on bright primary action surfaces. */
-body.b3 .b3-action,body.b3 .b3-nav a:first-child{background:#00c8ff;color:#083344}
-body.b3 .b3-action:hover,body.b3 .b3-nav a:first-child:hover{background:#00a8e8;color:#083344}
-body.b3 .b3-action:focus-visible{outline:3px solid #007bb8;outline-offset:3px}
+/* Shared actions pair the semantic background and foreground; outlines stay secondary. */
+body.b3 .b3-action:not(.b3-outline,.b3-plant-feed),body.b3 .b3-nav a:first-child{background:var(--ty-primary,#624077);color:var(--ty-on-primary,#fff)}
+body.b3 .b3-action:not(.b3-outline,.b3-plant-feed):not(:disabled):hover,body.b3 .b3-nav a:first-child:hover{background:var(--ty-primary-hover,#4d305f);color:var(--ty-on-primary,#fff)}
+body.b3 .b3-action:focus-visible{outline:3px solid var(--ty-focus,#624077);outline-offset:3px}
+body.b3.b3-dark .b3-action.b3-outline{background:#30263e;color:#f6f0fc;border:1px solid #9584a4}
+body.b3.b3-dark .b3-action.b3-outline:not(:disabled):hover{background:#29493d;color:#f6f0fc}
+body.b3-dark :is(main.b3-dashboard,main.b3-backform-main,#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModal,#roiModal,#cisternModal) :is(input[type=checkbox],input[type=radio],input[type=range]){accent-color:#9de3c7}
+body.b3-dark main.b3-dashboard [data-b3-panel="calendar"]{background:#29493d!important;border-color:#9584a4!important}
+body.b3-dark main.b3-dashboard [data-b3-panel="calendar"] span:not([class]){color:#f6f0fc}
+

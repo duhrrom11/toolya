@@ -46,3 +46,6 @@ body.b3-dark{
 .ty-tool-wordmark:focus-visible,.ty-footer-wordmark:focus-visible,.ty-footer-links a:focus-visible{
   outline:var(--ty-focus-ring);outline-offset:4px;border-radius:4px;
 }
+
+/* Header/footer retain light themed surfaces in the dark mode. */
+body.b3-dark :is(.ty-tool-wordmark,.ty-footer-wordmark,.ty-footer-links a):focus-visible{outline:3px solid #624077;outline-offset:4px}
