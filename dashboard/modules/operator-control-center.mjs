@@ -10,14 +10,14 @@ import {buildPlainReport} from './operator-plain-report.mjs';
 // No credentials, persistent browser storage or automatic paid provider calls.
 export const sections=[
  ['overview','Übersicht','Overview','Cockpit'],['social','Social Media','Social media','Marketing'],['connections','Verbindungen','Connections','Technik'],
- ['amazon','Amazon','Amazon','Business'],['seo','SEO & GEO','SEO & GEO','Marketing'],['users','Benutzer','Users','Produkt'],
+ ['amazon','Amazon','Amazon','Business'],['seo','Bei Google gefunden werden','Search visibility','Marketing'],['users','Benutzer','Users','Produkt'],
  ['tools','Tool-Verwaltung','Tools','Produkt'],['finance','Finanzen','Finances','Business'],['automation','KI & Automation','AI & automation','Intelligenz'],
  ['newsletter','Newsletter','Newsletter','Marketing'],['development','Entwicklung','Development','Technik'],['ideas','Ideen','Ideas','Kreativbereich'],
  ['knowledge','Projektgedächtnis','Knowledge','Intelligenz'],['creative','Creative Studio','Creative studio','Kreativbereich'],
  ['magazine','Magazin & Content','Magazine & content','Marketing'],['security','Sicherheit','Security','Technik'],
  ['support','Feedback & Support','Feedback & support','Produkt'],['competition','Wettbewerb','Competition','Marketing'],
  ['languages','Sprachen','Languages','Produkt'],['experiments','Experimente','Experiments','Produkt'],
- ['impact','Erfolgsmessung','Impact','Business'],['goals','Ziele','Goals','Cockpit'],['approvals','Freigaben','Approvals','Cockpit'],
+ ['impact','Erfolgsmessung','Results','Business'],['goals','Ziele','Goals','Cockpit'],['approvals','Freigaben','Approvals','Cockpit'],
  ['calendar','Kalender','Calendar','Cockpit'],['assistant','KI-Assistent','AI assistant','Intelligenz'],['activity','Aktivitätsverlauf','Activity','Cockpit']
 ];
 const services={
@@ -42,7 +42,8 @@ const services={
  calendar:[['Kalender / Calendar','#calendar-heading'],['Metricool','https://app.metricool.com/']],
  assistant:[['ChatGPT','https://chatgpt.com/']]
 };
-const groupEn={Cockpit:'Cockpit',Marketing:'Marketing',Technik:'Engineering',Business:'Business',Produkt:'Product',Intelligenz:'Intelligence',Kreativbereich:'Creative'};
+const groupEn={Cockpit:'Your overview',Marketing:'Reach more people',Technik:'Is everything working?',Business:'Money & sales',Produkt:'Website & tools',Intelligenz:'Assistant & knowledge',Kreativbereich:'Create content'};
+const groupDe={Cockpit:'Dein Überblick',Marketing:'Bekannt werden',Technik:'Funktioniert alles?',Business:'Geld & Verkäufe',Produkt:'Website & Werkzeuge',Intelligenz:'Assistent & Wissen',Kreativbereich:'Inhalte erstellen'};
 const matchMetrics={
  overview:()=>true,development:m=>/github|commit|pull request|issues/i.test(m.label),seo:m=>/gsc|bing/i.test(m.label),
  users:m=>/nutzer|sitzungen|user/i.test(m.label),tools:m=>/tool-start|tool-open|seite:|ereignis:/i.test(m.label),
@@ -133,7 +134,7 @@ export function mountControlCenter(doc,root,owner,lang,win){
    const list=sections.filter(s=>s[3]===g&&s.slice(1,3).join(' ').toLowerCase().includes(q));
    if(!list.length)continue;
    const box=el('details','operator-nav-group');box.open=!!q||list.some(s=>s[0]===active)||g==='Cockpit';
-   box.append(el('summary','',en?groupEn[g]:g));
+   box.append(el('summary','',en?groupEn[g]:groupDe[g]||g));
    for(const s of list){const b=button(label(s[0]),()=>open(s[0]));if(active===s[0])b.setAttribute('aria-current','page');box.append(b);}
    groups.append(box);
   }

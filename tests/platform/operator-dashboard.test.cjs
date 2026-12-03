@@ -313,3 +313,5 @@ test('plain reports distinguish observed numbers, missing data and actual plan s
  const money=buildPlainReport({active:'finance',cloudLoaded:true,registers:{finance:[]},now});assert.match(money.paragraphs.join(' '),/noch keine Einnahmen oder Ausgaben eingetragen/);
  assert.match(buildPlainReport({active:'overview',en:true,now}).attention.join(' '),/not confirmed/);
 });
+
+test('all 26 areas have a German and English plain report without data',async()=>{const {sections}=await import('../../dashboard/modules/operator-control-center.mjs');const {buildPlainReport}=await import('../../dashboard/modules/operator-plain-report.mjs');for(const [active] of sections)for(const en of [false,true]){const r=buildPlainReport({active,en,cloudLoaded:true});assert.ok(r.paragraphs.length);assert.ok(r.next);assert.ok(r.paragraphs.every(x=>typeof x==='string'));}});
