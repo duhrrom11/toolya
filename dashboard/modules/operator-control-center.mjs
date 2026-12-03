@@ -7,10 +7,11 @@ import {fetchPublicDevelopment,checkPublicPages,renderLiveOperations} from './op
 import {validateProviderFeed,renderProviderFeed} from './operator-provider-feed.mjs';
 import {validateMonitoringFeed,renderMonitoring} from './operator-monitoring.mjs';
 import {buildPlainReport} from './operator-plain-report.mjs';
+import {validateGrowthFeed,renderGrowthRadar} from './operator-growth-radar.mjs';
 // No credentials, persistent browser storage or automatic paid provider calls.
 export const sections=[
  ['overview','Übersicht','Overview','Cockpit'],['social','Social Media','Social media','Marketing'],['connections','Verbindungen','Connections','Technik'],
- ['amazon','Amazon','Amazon','Business'],['seo','Bei Google gefunden werden','Search visibility','Marketing'],['users','Benutzer','Users','Produkt'],
+ ['amazon','Amazon','Amazon','Business'],['growth','Growth Radar','Growth Radar','Marketing'],['seo','Bei Google gefunden werden','Search visibility','Marketing'],['users','Benutzer','Users','Produkt'],
  ['tools','Tool-Verwaltung','Tools','Produkt'],['finance','Finanzen','Finances','Business'],['automation','KI & Automation','AI & automation','Intelligenz'],
  ['newsletter','Newsletter','Newsletter','Marketing'],['development','Entwicklung','Development','Technik'],['ideas','Ideen','Ideas','Kreativbereich'],
  ['knowledge','Projektgedächtnis','Knowledge','Intelligenz'],['creative','Creative Studio','Creative studio','Kreativbereich'],
@@ -108,12 +109,12 @@ export function mountControlCenter(doc,root,owner,lang,win){
  let cloudRepo=null,cloudRevision=null,cloudLoaded=false,cloudBusy=false,cloudStatus='',dirty=false;
  const socialView={channel:'Facebook',range:30,metric:'',query:'',group:'all',page:0,source:'auto'};
  let feed=null,feedStatus='',planning=null,planningStatus='';
- let provider=null,providerStatus='',monitoring=null,monitoringStatus='';
+ let provider=null,providerStatus='',monitoring=null,monitoringStatus='',growth=null,growthStatus='';
  let development=null,website=null,liveBusy='',liveError='',lastLive={development:0,website:0};
  let detailParent=null,renderedSection=null;let registers={};const registerView={editing:null,query:'',page:0};
  const abort=new AbortController();
  root.canRemount=()=>!dirty&&!cloudBusy;
- root.dispose=()=>{disposed=true;abort.abort();cloudRepo=null;cloudLoaded=false;stats=null;records=[];social={};registers={};feed=null;planning=null;provider=null;monitoring=null;development=null;website=null;activity=[];finder.rows=[];};
+ root.dispose=()=>{disposed=true;abort.abort();cloudRepo=null;cloudLoaded=false;stats=null;records=[];social={};registers={};feed=null;planning=null;provider=null;monitoring=null;growth=null;development=null;website=null;activity=[];finder.rows=[];};
  const alive=()=>!disposed&&root.isConnected!==false;
  const el=(tag,cls='',str='')=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(str!==''&&str!=null)n.textContent=String(str);return n;};
  const button=(label,fn)=>{const b=el('button','operator-link',label);b.type='button';b.addEventListener('click',fn);return b;};
@@ -193,10 +194,14 @@ export function mountControlCenter(doc,root,owner,lang,win){
   try{const r=await createCloudRepository(db,'operator-provider-feed').read();await verifyOwner();if(!alive())return;provider=r.exists?validateProviderFeed(r.data):null;providerStatus=provider?'':t('Noch kein gespeicherter Anbieterbericht.','No saved provider report yet.');}
   catch{provider=null;providerStatus=t('Anbieterbericht nicht bestätigt.','Provider report unconfirmed.');}
  }
+ async function readGrowth(db){
+  try{const r=await createCloudRepository(db,'operator-growth-feed').read();await verifyOwner();if(!alive())return;growth=r.exists?validateGrowthFeed(r.data):null;growthStatus=growth?'':t('Noch kein gespeicherter Growth-Bericht.','No saved growth report yet.');}
+  catch{growth=null;growthStatus=t('Growth-Bericht nicht bestätigt.','Growth report unconfirmed.');}
+ }
  async function refreshReports(){
   if(cloudBusy||!alive())return;cloudBusy=true;render();
-  try{const db=await verifyOwner();await Promise.all([readAutomationFeed(db),readPlanningFeed(db),readMonitoring(db),readProvider(db)]);await verifyOwner();}
-  catch{feed=null;planning=null;monitoring=null;provider=null;feedStatus=planningStatus=monitoringStatus=providerStatus=t('Berichte konnten nicht bestätigt werden.','Reports could not be confirmed.');}
+  try{const db=await verifyOwner();await Promise.all([readAutomationFeed(db),readPlanningFeed(db),readMonitoring(db),readProvider(db),readGrowth(db)]);await verifyOwner();}
+  catch{feed=null;planning=null;monitoring=null;provider=null;growth=null;feedStatus=planningStatus=monitoringStatus=providerStatus=growthStatus=t('Berichte konnten nicht bestätigt werden.','Reports could not be confirmed.');}
   finally{cloudBusy=false;if(alive())render();}
  }
  const refreshMonitoring=refreshReports,refreshProvider=refreshReports;
@@ -218,11 +223,11 @@ export function mountControlCenter(doc,root,owner,lang,win){
    const db=await verifyOwner();const repository=createCloudRepository(db,'operator-control-center');
    const r=await repository.read();await verifyOwner();
    const v=validateWorkspace(r.exists?r.data:{records:[],social:{}});
-   await Promise.all([readAutomationFeed(db),readPlanningFeed(db),readMonitoring(db),readProvider(db)]);await verifyOwner();
+   await Promise.all([readAutomationFeed(db),readPlanningFeed(db),readMonitoring(db),readProvider(db),readGrowth(db)]);await verifyOwner();
    if(!alive())return;
    records=v.records;social=v.social;registers=v.registers||{};cloudRepo=repository;cloudRevision=r.revision;cloudLoaded=true;dirty=false;
    cloudStatus=t('Cloud-Stand geladen.','Cloud version loaded.');log(cloudStatus);
-  }catch{cloudRepo=null;cloudLoaded=false;feed=null;planning=null;monitoring=null;provider=null;cloudStatus=t('Cloud-Stand nicht geladen. Keine Speicherung freigegeben.','Cloud version could not be loaded. Saving disabled.');}
+  }catch{cloudRepo=null;cloudLoaded=false;feed=null;planning=null;monitoring=null;provider=null;growth=null;cloudStatus=t('Cloud-Stand nicht geladen. Keine Speicherung freigegeben.','Cloud version could not be loaded. Saving disabled.');}
   finally{cloudBusy=false;if(alive()){renderNav();render();}}
  }
  async function cloudSave(){
@@ -454,7 +459,7 @@ export function mountControlCenter(doc,root,owner,lang,win){
   const wasOpen=renderedSection===active&&panel.querySelector('.operator-advanced')?.open;
   detailParent=null;panel.replaceChildren();renderedSection=active;
   const h=el('h3','operator-heading-small',label(active));h.tabIndex=-1;panel.append(h);
-  const report=buildPlainReport({active,en,stats,feed,social,socialSource:socialView.source,planning,provider,monitoring,registers,records,cloudLoaded,development,website,finder,activity});
+  const report=buildPlainReport({active,en,stats,feed,social,socialSource:socialView.source,planning,provider,monitoring,growth,registers,records,cloudLoaded,development,website,finder,activity});
   const summary=el('section','operator-plain-report');summary.append(el('h4','',t('Dein Bericht','Your report')));
   for(const p of report.paragraphs)summary.append(el('p','',p));
   if(active==='overview'&&feed?.briefing?.length){summary.append(el('h5','',t('Dein Tagesbriefing','Your daily briefing')));for(const line of feed.briefing)summary.append(el('p','',line));}
@@ -494,6 +499,7 @@ export function mountControlCenter(doc,root,owner,lang,win){
   if(liveError&&['development','automation','security','connections'].includes(active))note(detailParent,liveError);
   renderProviderFeed({active,provider,providerStatus,en,card,el,note,button,link,onReload:refreshProvider,busy:cloudBusy});
   renderMonitoring({active,monitoring,monitoringStatus,en,card,el,note,button,onReload:refreshMonitoring,busy:cloudBusy,save});
+  renderGrowthRadar({active,growth,growthStatus,en,card,el,note,button,link,onReload:refreshReports,busy:cloudBusy});
   workspace();
  }
  renderNav();render();
