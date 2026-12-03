@@ -89,7 +89,7 @@ test('verified admin automatically loads existing private snapshot and renders c
  window.toolyaAccountClient={auth:{getUser:async()=>({data:{user:fixture.user},error:null})},from(name){assert.equal(name,'user_data');reads++;return query;},rpc(){throw Error('No writes in read test');}};
  syncOperatorDashboard(document,fixture);
  await new Promise(resolve=>setImmediate(resolve));
- assert.equal(reads,3);
+ assert.equal(reads,5); // Workspace plus four owner-verified saved reports.
  document.querySelectorAll('.operator-quick button')[0].click();
  assert.match(document.querySelector('.operator-social-summary').textContent,/Page Views/);
  assert.match(document.querySelector('.operator-social-summary').textContent,/17/);
