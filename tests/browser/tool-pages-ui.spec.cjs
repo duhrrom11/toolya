@@ -2230,6 +2230,7 @@ for(const slug of ['moving','housemates','loans','plants','baking','budget','car
      const {scanEnglishShell}=require('../i18n/scan-english-shell.cjs');
      const found=await scanEnglishShell(page);
      if(found.count)console.log('EN MAIN TOOL COPY REVIEW '+JSON.stringify({slug,...found}));
+  expect(found.examples,slug+' English resting copy').toEqual([]);
     }
     await expect(page.locator('#i18n-synthetic-unchanged')).toHaveValue(saved);
 
@@ -2272,6 +2273,7 @@ for(const [slug,handler,selector,inSettings] of englishHelpStates){
   const {scanEnglishShell}=require('../i18n/scan-english-shell.cjs');
   const found=await scanEnglishShell(page,selector);
   if(found.count)console.log('EN MAIN TOOL HELP REVIEW '+JSON.stringify({slug,...found}));
+  expect(found.examples,slug+' English help copy').toEqual([]);
   const settingsSelector=slug==='baking'?'#settings-modal':'#settingsModal';
   const settings=page.locator(settingsSelector);
   if(!await settings.isVisible()){
@@ -2286,6 +2288,7 @@ for(const [slug,handler,selector,inSettings] of englishHelpStates){
   });
   const settingsCopy=await scanEnglishShell(page,settingsSelector);
   if(settingsCopy.count)console.log('EN MAIN TOOL SETTINGS REVIEW '+JSON.stringify({slug,...settingsCopy}));
+  expect(settingsCopy.examples,slug+' English settings copy').toEqual([]);
 
   expect(await page.evaluate(()=>window.__toolyaMock?.writes?.length||0)).toBe(0);
  });

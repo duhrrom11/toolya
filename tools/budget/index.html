@@ -144,7 +144,7 @@
             </div>
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs leading-relaxed">
                 <div class="bg-emerald-900/70 p-4 rounded-xl border border-emerald-700 space-y-2">
-                    <h3 class="font-bold text-sm text-emerald-200">1. Buchungen & Finanzen</h3>
+                    <h3 class="font-bold text-sm text-emerald-200" data-tool-en="1. Transactions &amp; finances">1. Buchungen & Finanzen</h3>
                     <p>Wähle <strong>Ausgabe</strong>, <strong>Einnahme</strong> oder erstelle wiederkehrende <strong>Fixkosten/Abos</strong>. Gib Betrag, Datum, Kategorie und Zahlungsart ein. Alle Monats-Salden und Fixkosten-Quoten werden live berechnet.</p>
                 </div>
                 <div class="bg-emerald-900/70 p-4 rounded-xl border border-emerald-700 space-y-2">
@@ -175,7 +175,7 @@
                 <h3 id="statIncome" class="text-base font-bold text-emerald-600">0,00 €</h3>
             </div>
             <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-gray-200">
-                <p class="text-[11px] text-gray-500 font-medium">Monats-Ausgaben</p>
+                <p class="text-[11px] text-gray-500 font-medium" data-tool-en="Monthly expenses">Monats-Ausgaben</p>
                 <h3 id="statExpense" class="text-base font-bold text-red-600">0,00 €</h3>
             </div>
             <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-gray-200">
@@ -207,7 +207,7 @@
                 <h3 class="font-bold text-base text-gray-900 border-b pb-2">📊 Visuelle Finanz-Analyse</h3>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <p class="text-xs font-semibold text-gray-500 text-center mb-2">Ausgaben nach Kategorie</p>
+                        <p class="text-xs font-semibold text-gray-500 text-center mb-2" data-tool-en="Expenses by category">Ausgaben nach Kategorie</p>
                         <div class="h-48 flex justify-center min-w-0 max-w-full overflow-hidden"><canvas class="max-w-full" id="categoryChart" role="img" aria-label="Diagramm: Haushaltsausgaben nach Kategorie" aria-describedby="categoryChartSummary" data-tool-en-aria-label="Chart: household spending by category"></canvas></div>
                         <p id="categoryChartSummary" class="text-xs text-gray-600 mt-2" aria-live="off"></p>
                     </div>
@@ -292,7 +292,7 @@
                         <option value="Gesundheit">💊 Gesundheit & Drogerie</option>
                         <option value="Haustiere">🐾 Haustiere</option>
                         <option value="Verträge" data-tool-en="📜 Contracts &amp; subscriptions">📜 Verträge & Abos</option>
-                        <option value="Einnahme">💶 Einnahmen & Gehalt</option>
+                        <option value="Einnahme" data-tool-en="💶 Income &amp; salary">💶 Einnahmen & Gehalt</option>
                         <option value="Sonstiges">📦 Sonstiges</option>
                     </select>
                 </div>
@@ -384,7 +384,7 @@
             <div class="flex justify-between items-center flex-wrap gap-2">
                 <h3 class="font-bold text-lg text-gray-900">📋 Buchungshistorie & Kassenbons</h3>
                 <div class="flex gap-2 flex-wrap">
-                    <label class="helferlein-field" for="filterType"><span class="helferlein-field-label">Buchungen nach Typ filtern</span><select id="filterType" onchange="renderApp()" class="p-2 border rounded-xl text-xs bg-white" aria-label="Buchungen nach Typ filtern">
+                    <label class="helferlein-field" for="filterType"><span class="helferlein-field-label" data-tool-en="Filter transactions by type">Buchungen nach Typ filtern</span><select id="filterType" onchange="renderApp()" class="p-2 border rounded-xl text-xs bg-white" aria-label="Buchungen nach Typ filtern" data-tool-en-aria-label="Filter transactions by type">
                         <option value="All" data-tool-en="All types">Alle Typen</option>
                         <option value="ausgabe">🔻 Nur Ausgaben</option>
                         <option value="einnahme">🔺 Nur Einnahmen</option>
@@ -392,7 +392,7 @@
                         <option value="review" data-tool-en="Needs review">Noch prüfen</option>
                         <option value="garantie">🛡️ Nur mit Aktiver Garantie</option>
                     </select></label>
-                    <label class="helferlein-field" for="filterCategory"><span class="helferlein-field-label">Nach Kategorie filtern</span><select id="filterCategory" onchange="renderApp()" class="p-2 border rounded-xl text-xs bg-white" aria-label="Nach Kategorie filtern">
+                    <label class="helferlein-field" for="filterCategory"><span class="helferlein-field-label" data-tool-en="Filter by category">Nach Kategorie filtern</span><select id="filterCategory" onchange="renderApp()" class="p-2 border rounded-xl text-xs bg-white" aria-label="Nach Kategorie filtern" data-tool-en-aria-label="Filter by category">
                         <option value="All" data-tool-en="All categories">Alle Kategorien</option>
                         <option value="Lebensmittel">🛒 Lebensmittel</option>
                         <option value="Wohnen">🏠 Wohnen</option>
@@ -402,7 +402,7 @@
                         <option value="Elektronik">📱 Elektronik</option>
                         <option value="Gesundheit">💊 Gesundheit</option>
                         <option value="Verträge" data-tool-en="📜 Contracts">📜 Verträge</option>
-                        <option value="Einnahme">💶 Einnahmen</option>
+                        <option value="Einnahme" data-tool-en="💶 Income">💶 Einnahmen</option>
                         <option value="Sonstiges">📦 Sonstiges</option>
                     </select></label>
                 </div>
@@ -494,7 +494,7 @@
             </div>
             <div class="flex justify-between gap-2 pt-2">
                 <button onclick="closeQRModal()" class="px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded-xl text-xs font-semibold" data-tool-en="Close">Schließen</button>
-                <button onclick="window.print()" class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold shadow-md b3-action b3-outline">🖨️ Sticker Drucken</button>
+                <button onclick="window.print()" class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold shadow-md b3-action b3-outline" data-tool-en="🖨️ Print stickers">🖨️ Sticker Drucken</button>
             </div>
         </div>
     </div>
@@ -521,7 +521,7 @@
                     </div>
 
                     <label class="helferlein-field" for="loginEmail"><span class="helferlein-field-label">E-Mail</span><input type="email" id="loginEmail" placeholder="E-Mail" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs"></label>
-                    <label class="helferlein-field" for="loginPassword"><span class="helferlein-field-label">Passwort</span><input type="password" id="loginPassword" placeholder="Passwort" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs"></label>
+                    <label class="helferlein-field" for="loginPassword"><span class="helferlein-field-label" data-tool-en="Password">Passwort</span><input type="password" id="loginPassword" placeholder="Passwort" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs"></label>
 
                     <div class="grid grid-cols-3 gap-2">
                         <button type="button" onclick="registerUser()" class="b3-action b3-outline px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-xs font-semibold">
@@ -543,7 +543,7 @@
                 <div class="b3-backup-actions flex gap-2">
                     <button type="button" onclick="exportBackup()" class="b3-action b3-outline flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold rounded-xl text-white shadow-sm cursor-pointer transition-all flex items-center justify-center gap-1.5">📥 Sicherung</button>
                     <label class="b3-backup-picker b3-action b3-outline flex-1 py-2.5 bg-gray-100 hover:bg-gray-200 text-xs font-semibold rounded-xl border border-gray-300 text-gray-700 cursor-pointer transition-all flex items-center justify-center gap-1.5">
-                        📤 Wiederherstellen <input type="file" accept=".json" onchange="importBackup(event)" class="b3-backup-input">
+                        <span data-tool-en="📤 Restore">📤 Wiederherstellen</span> <input type="file" accept=".json" onchange="importBackup(event)" class="b3-backup-input">
                     </label>
                 </div>
             </div>

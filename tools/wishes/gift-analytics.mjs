@@ -173,7 +173,7 @@ function renderChronicle(){
  if(!ordered.length){root.append(el('p',ui("Noch keine gespeicherten Jahresabschlüsse. Erstelle einen Abschluss, um die Chronik zu beginnen."),'empty'));return}
  let previous=null;
  for(const c of ordered){const box=el('article','','chronicle-card'),giftRate=c.gift_count?Math.round(c.gifted_count/c.gift_count*100):0;
- box.append(el('strong','🔒 '+c.closing_year),el('p',ui("Geschenke: ")+c.gifted_count+'/'+c.gift_count+ui(" verschenkt (")+giftRate+' %) · Ausgaben: '+money(c.actual_total)));
+ box.append(el('strong','🔒 '+c.closing_year),el('p',ui("Geschenke: ")+c.gifted_count+'/'+c.gift_count+ui(" verschenkt (")+giftRate+ui(' %) · Ausgaben: ')+money(c.actual_total)));
  if(c.task_count===null){box.append(el('p',ui("Aufgaben-Snapshot für diesen älteren Abschluss nicht vorhanden."),'note'))}
  else{const taskRate=c.task_count?Math.round(c.task_done_count/c.task_count*100):0;box.append(el('p',ui("Aufgaben: ")+c.task_done_count+'/'+c.task_count+ui(" erledigt (")+taskRate+' %)'));const progress=document.createElement('progress');progress.max=c.task_count||1;progress.value=c.task_done_count||0;progress.setAttribute('aria-label',ui("Aufgabenfortschritt ")+c.closing_year);box.append(progress)}
  if(previous){const delta=Number(c.actual_total)-Number(previous.actual_total);box.append(el('p',ui("Gegenüber dem vorherigen Abschluss ")+previous.closing_year+': '+(delta>=0?'+':'')+money(delta)+ui(" Ausgaben")+(previous.task_count!==null&&c.task_count!==null?ui(" · Aufgabenquote ")+((c.task_count?Math.round(c.task_done_count/c.task_count*100):0)-(previous.task_count?Math.round(previous.task_done_count/previous.task_count*100):0))+ui(" Prozentpunkte"):'')))}

@@ -112,6 +112,7 @@ export const ADMIN_COPY=Object.freeze({
  "Google Search Console": "Google Search Console",
  "Bing Webmaster Tools": "Bing Webmaster Tools",
  "SEO · Indexierung der 11 Tool-Seiten": "SEO · Indexing of 11 tool pages",
+ "Tool-Seite": "Tool page",
  "GA4 · Nutzung im Zeitverlauf": "GA4 · Usage over time",
  "Echte, aggregierte GA4-Daten. Klicks erscheinen nur, wenn entsprechende Ereignisse bereits erfasst werden.": "Real aggregated GA4 data. Clicks appear only when corresponding events have already been collected.",
  "Meistgenutzte Tools · tatsächliche Starts": "Most-used tools · actual launches",

@@ -260,7 +260,13 @@ async function run(){
        assert.equal(await firstIndexingRow.locator('td').last().textContent(),en?'Not verified':'Nicht verifiziert');
        assert.equal(adminReads,adminReadsBefore,'locale switch must not refetch statistics');
       }
-      if(lang==='en'&&width===375)row.englishShellCopy=await scanEnglishShell(page);
+      if(lang==='en'&&width===375){
+       row.englishShellCopy=await scanEnglishShell(page);
+       const userFixtureCopy=authenticated&&entry.path==='/tools/wishes/profile.html'
+        ? ['Meine Testbiografie bleibt unverändert','Private Testbeschreibung bleibt unverändert'] : [];
+       assert.equal(row.englishShellCopy.count,row.englishShellCopy.examples.length,'English scan samples truncated; review the reported copy');
+       assert.deepEqual(row.englishShellCopy.examples.filter(({sample})=>!userFixtureCopy.includes(sample)),[],'unexpected German copy in English shell');
+      }
       const workspaceNav=page.locator('nav.wishes-navigation');
       if(await workspaceNav.count()){
        const english=lang==='en';
