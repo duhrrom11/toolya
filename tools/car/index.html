@@ -84,6 +84,8 @@
 <link rel="stylesheet" href="../../assets/helferlein-unified-settings.css"><script defer src="../../assets/helferlein-unified-settings.js"></script><link rel="stylesheet" href="../../shared/toolya/alpha.css?v=20261115-alpha">
 <script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js"></script><link rel="stylesheet" href="../../shared/toolya/i18n/tool-entry.css">
 <script src="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js"></script><script type="module" src="../../shared/toolya/i18n/tool-entry.mjs"></script>
+<link rel="stylesheet" href="../../shared/toolya/i18n/file-control.css">
+<script type="module" src="../../shared/toolya/i18n/file-control-entry.mjs"></script>
 </head>
 <body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
   <section class="toolya-auth-status" aria-labelledby="toolya-auth-title">
@@ -153,11 +155,11 @@
                 <div class="grid grid-cols-2 gap-2 text-xs">
                     <div>
                         <label for="carPhotoInput" class="block font-semibold text-gray-600 mb-1">Fahrzeugfoto:</label>
-                        <input type="file" id="carPhotoInput" accept="image/*" class="w-full text-[11px] p-1.5 border rounded-xl file:mr-1 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-semibold file:bg-red-50 file:text-red-700">
+                        <div data-toolya-file-control><input type="file" id="carPhotoInput" accept="image/*" class="w-full text-[11px] p-1.5 border rounded-xl file:mr-1 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-semibold file:bg-red-50 file:text-red-700"></div>
                     </div>
                     <div>
                         <label for="carPapersInput" class="block font-semibold text-gray-600 mb-1">Fahrzeugschein (Scan):</label>
-                        <input type="file" id="carPapersInput" accept="image/*" class="w-full text-[11px] p-1.5 border rounded-xl file:mr-1 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-semibold file:bg-gray-100 file:text-gray-700">
+                        <div data-toolya-file-control><input type="file" id="carPapersInput" accept="image/*" class="w-full text-[11px] p-1.5 border rounded-xl file:mr-1 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-semibold file:bg-gray-100 file:text-gray-700"></div>
                     </div>
                 </div>
                 <button onclick="saveCar()" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-medium py-2.5 rounded-xl text-sm b3-action">Fahrzeug speichern</button>
@@ -194,7 +196,7 @@
 
                 <div>
                     <label for="eventReceiptInput" class="block text-xs font-semibold text-gray-600 mb-1">Beleg / Rechnung (optional):</label>
-                    <input type="file" id="eventReceiptInput" accept="image/*" class="text-xs p-2 border rounded-xl w-full file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-red-50 file:text-red-700">
+                    <div data-toolya-file-control><input type="file" id="eventReceiptInput" accept="image/*" class="text-xs p-2 border rounded-xl w-full file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-red-50 file:text-red-700"></div>
                 </div>
 
                 <button onclick="saveEvent()" class="w-full bg-red-600 hover:bg-red-700 text-white font-medium py-2.5 rounded-xl text-sm shadow-sm b3-action">Eintrag speichern</button>
@@ -280,7 +282,7 @@
                 <div><label for="editTread" class="block text-xs font-semibold text-gray-600 mb-1">Profiltiefe (mm):</label><input type="text" id="editTread" class="w-full p-3 border rounded-xl text-sm"></div>
             </div>
             <div class="flex flex-wrap justify-end gap-2 pt-2 b3-car-dialog-actions">
-                <button onclick="closeEditModal()" class="px-4 py-2 bg-gray-100 rounded-xl text-sm b3-action b3-outline">Abbrechen</button>
+                <button onclick="closeEditModal()" class="px-4 py-2 bg-gray-100 rounded-xl text-sm b3-action b3-outline" data-tool-en="Cancel">Abbrechen</button>
                 <button onclick="updateEvent()" class="px-5 py-2 bg-red-600 text-white rounded-xl text-sm font-bold b3-action" data-tool-en="Save">Speichern</button>
             </div>
         </div>
@@ -650,7 +652,9 @@ async function toolyaCloudBoot(tool) {
                 document.getElementById('carInsurance').value = "";
                 document.getElementById('carEmergency').value = "";
                 document.getElementById('carPhotoInput').value = "";
+                document.getElementById('carPhotoInput').dispatchEvent(new Event('toolya:file-selection-reset'));
                 document.getElementById('carPapersInput').value = "";
+                document.getElementById('carPapersInput').dispatchEvent(new Event('toolya:file-selection-reset'));
                 loadCarDropdowns();
                 renderApp();
             };
@@ -830,6 +834,7 @@ async function toolyaCloudBoot(tool) {
             document.getElementById('eventKm').value = "";
             document.getElementById('eventLitres').value = "";
             document.getElementById('eventReceiptInput').value = "";
+            document.getElementById('eventReceiptInput').dispatchEvent(new Event('toolya:file-selection-reset'));
             renderApp();
             window.toolyaCarConnectPanel?.refresh();
             // The source is now confirmed. Transfer only the specifically saved event.

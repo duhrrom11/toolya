@@ -2211,11 +2211,15 @@ for(const slug of ['moving','housemates','loans','plants','baking','budget','car
     await expect(de).toBeFocused();
     await expect(en).toHaveAttribute('aria-pressed','true');
     await checkLayout('en',width);
-    if(slug==='pet-health'){
-     const upload=page.locator('[data-toolya-file-ready]').filter({has:page.locator('#petPhotoInput')});
+    const translatedFileIds={'pet-health':['petPhotoInput','petPassportInput','eventReceiptInput'],car:['carPhotoInput','carPapersInput','eventReceiptInput'],loans:['itemPhotoInput'],meters:['meterPhotoInput'],parking:['parkPhotoInput']};
+    for(const id of translatedFileIds[slug]||[]){
+     const upload=page.locator('[data-toolya-file-ready]').filter({has:page.locator('#'+id)});
      await expect(upload.locator('.ty-local-file-button')).toHaveText('Choose file');
      await expect(upload.locator('.ty-local-file-name')).toHaveText('No file selected');
      await expect(upload.locator('input')).toHaveAttribute('accept','image/*');
+    }
+    if(slug==='car'||slug==='loans'){
+     await expect(page.locator('button[data-tool-en="Cancel"][onclick="closeEditModal()"]')).toHaveText('Cancel');
     }
     if(width===375){
      const {scanEnglishShell}=require('../i18n/scan-english-shell.cjs');

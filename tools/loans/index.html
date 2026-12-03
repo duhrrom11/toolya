@@ -85,6 +85,8 @@
 <link rel="stylesheet" href="../../assets/helferlein-unified-settings.css"><script defer src="../../assets/helferlein-unified-settings.js"></script><link rel="stylesheet" href="../../shared/toolya/alpha.css?v=20261115-alpha">
 <script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js"></script><link rel="stylesheet" href="../../shared/toolya/i18n/tool-entry.css">
 <script src="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js"></script><script type="module" src="../../shared/toolya/i18n/tool-entry.mjs"></script>
+<link rel="stylesheet" href="../../shared/toolya/i18n/file-control.css">
+<script type="module" src="../../shared/toolya/i18n/file-control-entry.mjs"></script>
 </head>
 <body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
   <section class="toolya-auth-status" aria-labelledby="toolya-auth-title">
@@ -267,7 +269,7 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                         <label class="helferlein-field" for="itemNote"><span class="helferlein-field-label" data-tool-en="Note (optional)">Notiz (optional)</span><input type="text" id="itemNote" placeholder="Notiz (optional)" class="p-3 border rounded-xl text-sm" aria-label="Notiz (optional)" data-tool-en-placeholder="Note (optional)" data-tool-en-aria-label="Note (optional)"></label>
-                        <label class="helferlein-field" for="itemPhotoInput"><span class="helferlein-field-label" data-tool-en="Choose a photo of the lent item">Foto des verliehenen Gegenstands auswählen</span><input type="file" id="itemPhotoInput" accept="image/*" class="text-xs p-2 border rounded-xl w-full file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700" aria-label="Foto des verliehenen Gegenstands auswählen" data-tool-en-aria-label="Choose a photo of the lent item"></label>
+                        <label class="helferlein-field" for="itemPhotoInput"><span class="helferlein-field-label" data-tool-en="Choose a photo of the lent item">Foto des verliehenen Gegenstands auswählen</span><div data-toolya-file-control><input type="file" id="itemPhotoInput" accept="image/*" class="text-xs p-2 border rounded-xl w-full file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700" aria-label="Foto des verliehenen Gegenstands auswählen" data-tool-en-aria-label="Choose a photo of the lent item"></div></label>
                     </div>
                 </div>
 
@@ -352,7 +354,7 @@
             <div><label for="editDeposit" class="block text-xs font-semibold text-gray-600 mb-1">Kaution / Wert (€):</label><input type="text" id="editDeposit" class="w-full p-3 border rounded-xl text-sm"></div>
             <div><label for="editNote" class="block text-xs font-semibold text-gray-600 mb-1">Notiz:</label><input type="text" id="editNote" class="w-full p-3 border rounded-xl text-sm"></div>
             <div class="flex flex-wrap justify-end gap-2 pt-2 b3-dialog-actions">
-                <button onclick="closeEditModal()" class="px-4 py-2 bg-gray-100 rounded-xl text-sm b3-action b3-outline">Abbrechen</button>
+                <button onclick="closeEditModal()" class="px-4 py-2 bg-gray-100 rounded-xl text-sm b3-action b3-outline" data-tool-en="Cancel">Abbrechen</button>
                 <button onclick="updateItem()" class="px-5 py-2 bg-indigo-600 text-white rounded-xl text-sm font-bold b3-action" data-tool-en="Save">Speichern</button>
             </div>
         </div>
@@ -706,6 +708,7 @@
             document.getElementById('itemNote').value = "";
             document.getElementById('itemReturnDate').value = "";
             document.getElementById('itemPhotoInput').value = "";
+            document.getElementById('itemPhotoInput').dispatchEvent(new Event('toolya:file-selection-reset'));
             document.getElementById('itemDate').valueAsDate = new Date();
             
             loadDropdowns();

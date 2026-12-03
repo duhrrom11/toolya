@@ -32,3 +32,22 @@ test('pet diary file hints follow locale and leave native file controls and name
  assert.equal(host.querySelector('.ty-local-file-name').textContent,'Keine Datei ausgewählt');
  assert.equal(document.getElementById(id),input);
 });
+
+test('additional file controls keep their native input, browser filters and reset handler',async()=>{
+ const tools={car:['carPhotoInput','carPapersInput','eventReceiptInput'],loans:['itemPhotoInput'],meters:['meterPhotoInput'],parking:['parkPhotoInput']};
+ for(const [tool,ids] of Object.entries(tools)){
+  const html=await readFile(new URL('../../tools/'+tool+'/index.html',import.meta.url),'utf8');
+  const {document}=parseHTML(html);
+  mountLocalizedFileControls(document,()=>'en');
+  for(const id of ids){
+   const input=document.getElementById(id);
+   const host=input.closest('[data-toolya-file-ready]');
+   assert.ok(host,tool+' '+id);
+   assert.equal(input.getAttribute('type'),'file');
+   assert.equal(input.getAttribute('accept'),'image/*');
+   assert.equal(host.querySelector('.ty-local-file-button').textContent,'Choose file');
+   assert.equal(host.querySelector('.ty-local-file-name').textContent,'No file selected');
+   assert.ok(html.includes("document.getElementById('"+id+"').dispatchEvent(new Event('toolya:file-selection-reset'))"));
+  }
+ }
+});

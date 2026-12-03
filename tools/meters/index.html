@@ -77,6 +77,8 @@
 <link rel="stylesheet" href="../../assets/helferlein-unified-settings.css"><script defer src="../../assets/helferlein-unified-settings.js"></script><link rel="stylesheet" href="../../shared/toolya/alpha.css?v=20261115-alpha">
 <script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js"></script><link rel="stylesheet" href="../../shared/toolya/i18n/tool-entry.css">
 <script src="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js"></script><script type="module" src="../../shared/toolya/i18n/tool-entry.mjs"></script>
+<link rel="stylesheet" href="../../shared/toolya/i18n/file-control.css">
+<script type="module" src="../../shared/toolya/i18n/file-control-entry.mjs"></script>
 </head>
 <body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
   <section class="toolya-auth-status" aria-labelledby="toolya-auth-title">
@@ -237,7 +239,7 @@
                 </div>
                 <div>
                     <label for="meterPhotoInput" class="block text-xs font-semibold text-gray-600 mb-1" data-tool-en="Meter photo evidence:">Zählerfoto-Nachweis:</label>
-                    <input type="file" id="meterPhotoInput" accept="image/*" class="text-xs p-2 border rounded-xl w-full file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-sky-50 file:text-sky-700">
+                    <div data-toolya-file-control><input type="file" id="meterPhotoInput" accept="image/*" class="text-xs p-2 border rounded-xl w-full file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-sky-50 file:text-sky-700"></div>
                 </div>
                 <div>
                     <label for="meterNote" class="block text-xs font-semibold text-gray-600 mb-1">Notiz / Bemerkung:</label>
@@ -772,6 +774,7 @@
             document.getElementById('meterNote').value = "";
             document.getElementById('meterExchangeCheck').checked = false;
             document.getElementById('meterPhotoInput').value = "";
+            document.getElementById('meterPhotoInput').dispatchEvent(new Event('toolya:file-selection-reset'));
             document.getElementById('meterDate').valueAsDate = new Date();
 
             renderApp();
