@@ -1,8 +1,8 @@
 /* Wishlist A+B: compact search-first landing page and living discovery cloud.
    This stylesheet deliberately does not change shared Toolya headers or the homepage. */
 body.wishlist-redesign{
- --wish-navy:#142c4d;--wish-teal:#087f91;--wish-cyan:#dcf7ff;
- background:linear-gradient(150deg,#f7fbff 0%,#f5f8fd 55%,#f9f3fd 100%);
+ --wish-navy:#30213e;--wish-teal:#624077;--wish-cyan:#ddf3e8;
+ background:linear-gradient(150deg,#edf9f3 0%,#f4faf7 55%,#f9f3fd 100%);
  color:var(--wish-navy);
 }
 body.wishlist-redesign main{max-width:1140px;padding:0 clamp(12px,2vw,22px) 32px}
@@ -10,9 +10,9 @@ body.wishlist-redesign main>section{margin:18px 0;border-radius:25px;box-shadow:
 body.wishlist-redesign .ty-tool-hero[data-tool=wishes]{
  width:min(1140px,calc(100% - 24px));max-width:calc(100% - 24px);
  margin:14px auto 8px;border-radius:29px;
- --ty-accent:#0a8997;--ty-soft:#eee5f8;
+ --ty-accent:#624077;--ty-soft:#eee5f8;
  background:radial-gradient(ellipse at 76% 75%,#f6e8f7 0%,transparent 48%),
- radial-gradient(ellipse at 8% 5%,#d8f7ff 0%,transparent 55%),#f9fcff;
+ radial-gradient(ellipse at 8% 5%,#ddf3e8 0%,transparent 55%),#f7fcf9;
  border-color:#d0e8f6;
  box-shadow:0 18px 48px #285b7117;
 }
@@ -21,10 +21,10 @@ body.wishlist-redesign .ty-tool-hero[data-tool=wishes] .ty-tool-hero-inner{
 }
 body.wishlist-redesign .ty-tool-hero[data-tool=wishes] h1{
  max-width:720px;font-size:clamp(29px,4.5vw,51px);
- line-height:1.13;letter-spacing:-.045em;color:#15294b
+ line-height:1.13;letter-spacing:-.045em;color:#30213e
 }
 body.wishlist-redesign .ty-tool-hero[data-tool=wishes] p{
- max-width:640px;font-size:clamp(14px,1.7vw,18px);line-height:1.55;color:#435a70
+ max-width:640px;font-size:clamp(14px,1.7vw,18px);line-height:1.55;color:#64566d
 }
 body.wishlist-redesign .ty-tool-hero[data-tool=wishes] .ty-tool-hero-mascot{
  flex:0 0 clamp(135px,21vw,235px);width:clamp(135px,21vw,235px);
@@ -35,7 +35,7 @@ body.wishlist-redesign>header .b3-tool-title{display:none}
 body.wishlist-redesign .public-wish-nav{justify-content:center;align-items:center;gap:8px}
 body.wishlist-redesign .public-wish-nav a{
  min-height:40px;padding:7px 13px;border-radius:999px;
- background:#fff;color:#12546d;border:1px solid #d0e5ef;
+ background:#fff;color:#624077;border:1px solid #d0e5ef;
  font-size:.89rem;font-weight:700;box-shadow:0 3px 8px #1748630a
 }
 body.wishlist-redesign .public-wish-nav a:hover{background:#e7f7ff}
@@ -47,7 +47,7 @@ body.wishlist-redesign .wish-section-heading{display:flex;justify-content:space-
 body.wishlist-redesign .wish-section-heading h2{font-size:clamp(24px,3.1vw,34px);margin:4px 0 8px}
 body.wishlist-redesign .wish-section-intro{margin:0 0 12px;color:#54677a;max-width:750px}
 body.wishlist-redesign .wish-search-symbol{
- font-size:3.2rem;line-height:1;color:#07909c;
+ font-size:3.2rem;line-height:1;color:#624077;
  background:linear-gradient(140deg,#dff7ff,#f4eaff);border-radius:20px;
  display:grid;place-items:center;width:68px;height:68px;flex:0 0 68px
 }
@@ -71,7 +71,7 @@ body.wishlist-redesign .filters label{
 }
 body.wishlist-redesign .filters select{padding:11px 12px;margin-top:6px;border-radius:13px}
 body.wishlist-redesign .filters #resetFilters{margin:0;min-height:46px;border-radius:13px}
-body.wishlist-redesign #searchStatus{font-size:.86rem;color:#597184;margin:12px 0 3px}
+body.wishlist-redesign #searchStatus{font-size:.86rem;color:#64566d;margin:12px 0 3px}
 body.wishlist-redesign #results{margin-top:16px}
 body.wishlist-redesign #resultPagination{margin-top:14px}
 body.wishlist-redesign #wishlistCloudSection{
@@ -83,7 +83,7 @@ body.wishlist-redesign .wish-cloud-top{
  display:flex;align-items:flex-start;justify-content:space-between;gap:16px;
 }
 body.wishlist-redesign .wish-cloud-top h2{font-size:clamp(24px,3vw,33px);margin:5px 0 9px}
-body.wishlist-redesign .wish-cloud-top h2 span{color:#06a3ad}
+body.wishlist-redesign .wish-cloud-top h2 span{color:#624077}
 body.wishlist-redesign .wish-cloud-top p{color:#43627a;margin:0;max-width:650px}
 body.wishlist-redesign #refreshCloud{
  border-radius:14px;white-space:nowrap;min-height:44px;
@@ -100,9 +100,9 @@ body.wishlist-redesign .wishlist-cloud{
  radial-gradient(ellipse at 50% 87%,#d9f7ff,transparent 50%),#eef7ff;
  border:1px solid #c8effd;border-radius:27px;box-shadow:inset 0 2px 17px #ffffff90
 }
-body.wishlist-redesign .cloud-entry:nth-child(6n+1) .cloud-word{color:#075b77;background:#e8f7ff;border-color:#b2e6f0}
+body.wishlist-redesign .cloud-entry:nth-child(6n+1) .cloud-word{color:#205541;background:#edf9f3;border-color:#b2e6f0}
 body.wishlist-redesign .cloud-entry:nth-child(6n+2) .cloud-word{color:#573079;background:#f5eaff;border-color:#e5cbf6}
-body.wishlist-redesign .cloud-entry:nth-child(6n+3) .cloud-word{color:#087ca5;background:#e7f7ff;border-color:#b8e8f9}
+body.wishlist-redesign .cloud-entry:nth-child(6n+3) .cloud-word{color:#205541;background:#edf9f3;border-color:#b8e8f9}
 body.wishlist-redesign .cloud-entry:nth-child(6n+4) .cloud-word{color:#9b4c42;background:#fff2e9;border-color:#f3d7c5}
 body.wishlist-redesign .cloud-entry:nth-child(6n+5) .cloud-word{color:#21559b;background:#e8f3ff;border-color:#c7dfff}
 body.wishlist-redesign .cloud-entry:nth-child(6n) .cloud-word{color:#954e73;background:#ffeaf6;border-color:#f2cce4}
