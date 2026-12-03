@@ -1,5 +1,8 @@
 /* Source-exact Toolya Wishes interface labels. No translation of user data. */
 export const WISHES_COPY=Object.freeze({
+"Einstellungen öffnen": "Open settings",
+"z. B. Buch": "e.g. book",
+"z. B. Geburtstag": "e.g. birthday",
 "Feed auswählen": "Choose feed",
 "Noch nicht gekauft": "Not purchased yet",
 "Produkt oder Geschenkidee": "Product or gift idea",

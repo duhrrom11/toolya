@@ -1,5 +1,8 @@
 /* Administrator interface translations. No role or publishing logic changes. */
 export const ADMIN_COPY=Object.freeze({
+"Indexierungsanträge": "Indexing requests",
+"Tägliche Seitenaufrufe": "Daily page views",
+"Zu prüfende Amazon-Wunschlisten": "Amazon wish lists to review",
 // Standalone directory management: fixed application-owned copy.
 "Eigenständige Finder-Profile verwalten": "Manage standalone finder profiles",
 "Diese Profile besitzen eine eigene öffentliche Identität.": "These profiles have their own public identity.",

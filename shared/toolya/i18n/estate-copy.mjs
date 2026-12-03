@@ -1,6 +1,7 @@
 /* Source-exact presentation copy only for the encrypted-estate views.
    Key material, documents, ciphertext and form data are never translated. */
 export const ESTATE_COPY=Object.freeze({
+"Toolya Startseite": "Toolya home",
 "Optional: Nur das nächste Überprüfungsdatum auf diesem Gerät für den Dashboard-Kalender freigeben. Änderungen am Termin bitte erneut freigeben. Das Datum wird außerhalb des verschlüsselten Tresors gespeichert.": "Optional: Share only the next review date on this device with the dashboard calendar. Share the date again after changes. The date is stored outside the encrypted vault.",
 "Überprüfungstermin freigeben": "Share review date",
 "Kalenderfreigabe widerrufen": "Revoke calendar sharing",
