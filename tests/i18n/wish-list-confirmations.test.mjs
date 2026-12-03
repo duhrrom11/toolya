@@ -43,7 +43,7 @@ test('share confirmation and export footer keep the privacy and verification war
 test('current public Amazon directory shows its no-results message in English',async()=>{
  const {wishesText}=await import('../../shared/toolya/i18n/wishes-copy.mjs');
  const de="Keine passende öffentliche Amazon-Wunschliste im Verzeichnis gefunden. Prüfe die Schreibweise oder entferne Filter. Nicht alle öffentlichen Amazon-Listen sind bereits erfasst.";
- assert.ok((await read('tools/wishes/public-amazon.mjs')).includes(de));
+ assert.ok((await readFile(new URL('../../tools/wishes/public-amazon.mjs',import.meta.url),'utf8')).includes(de));
  assert.equal(wishesText(de,'en'),"No matching public Amazon wish list was found in the directory. Check the spelling or remove filters. The directory does not include every public Amazon wish list.");
  assert.equal(wishesText(de,'de'),de);
 });

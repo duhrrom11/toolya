@@ -2211,6 +2211,11 @@ for(const slug of ['moving','housemates','loans','plants','baking','budget','car
     await expect(de).toBeFocused();
     await expect(en).toHaveAttribute('aria-pressed','true');
     await checkLayout('en',width);
+    if(width===375){
+     const {scanEnglishShell}=require('../i18n/scan-english-shell.cjs');
+     const found=await scanEnglishShell(page);
+     if(found.count)console.log('EN MAIN TOOL COPY REVIEW '+JSON.stringify({slug,...found}));
+    }
     await expect(page.locator('#i18n-synthetic-unchanged')).toHaveValue(saved);
 
   }
