@@ -19,6 +19,28 @@ const translation='Discover public Amazon wish lists without having to ask for a
 const legalGerman='Werbung · Amazon-Partnerlinks. Als Amazon-Partner verdiene ich an qualifizierten Verkäufen.';
 const legalEnglish='Advertisement · Amazon affiliate links. As an Amazon Associate, I earn from qualifying purchases.';
 
+// Diagnostic only. Runs against the isolated fixtures, not a live account.
+async function scanEnglishShell(page){
+ return page.evaluate(()=>{
+  const german=/(?:[äöüß]|\b(?:bitte|keine|speichern|löschen|abbrechen|schließen|auswählen|zurück|anmelden|abmelden|einstellungen|wunschlisten|tierarzt|hinzufügen|weiterlesen|nicht verfügbar|noch nicht|nicht verifiziert|beantragt|wird geladen|dein(?:e|en)?|deutsch|wochentag)\b)/i;
+  const skip='[lang="de"],[hidden],[aria-hidden="true"],[inert],[data-user-content],[data-private],[contenteditable],.ty-wishes-language,.ty-estate-locale,.ty-admin-locale,.ty-dashboard-locale,#events article,#finder-results,#results,.profile-card,.gift-card,.wishlist-result,script,style,template,code,pre,select option';
+  const output=[], seen=new Set();
+  for(const node of document.querySelectorAll('body *')){
+   if(node.closest(skip)||!node.getClientRects().length||getComputedStyle(node).visibility!=='visible')continue;
+   const sources=[['text',Array.from(node.childNodes).filter(child=>child.nodeType===3).map(child=>child.nodeValue).join(' ')]];
+   for(const name of ['aria-label','placeholder','title','alt'])if(node.hasAttribute(name))sources.push([name,node.getAttribute(name)]);
+   // Never collect input values, stored data, URLs or browser/OS-provided widget strings.
+   for(const [kind,value] of sources){
+    const sample=value.replace(/\s+/g,' ').trim().slice(0,125);
+    if(!sample||!german.test(sample)||seen.has(kind+':'+sample))continue;
+    seen.add(kind+':'+sample);
+    if(output.length<18)output.push({element:node.tagName.toLowerCase()+(node.id?'#'+node.id:''),kind,sample});
+   }
+  }
+  return {count:seen.size,examples:output};
+ });
+}
+
 async function run(){
  server=http.createServer((req,res)=>{
   if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
@@ -252,8 +274,13 @@ async function run(){
        assert.match(await page.locator('#seo-google svg title').first().textContent(),en?/1,234 Clicks/:/1\.234 Klicks/);
        assert.equal(await page.locator('#pages').textContent(),en?'No recorded data for this period yet.':'Noch keine erfassten Daten für diesen Zeitraum.');
        assert.equal(await page.locator('#trend').textContent(),en?'No daily values available yet.':'Noch keine Tageswerte verfügbar.');
+       assert.equal(await page.locator('#indexing-summary h3').first().textContent(),en?'Google · requested':'Google · beantragt');
+       const firstIndexingRow=page.locator('#indexing-rows tr').first();
+       assert.equal(await firstIndexingRow.locator('a').textContent(),en?'Vehicle cost tracker':'Autokosten-Rechner');
+       assert.equal(await firstIndexingRow.locator('td').last().textContent(),en?'Not verified':'Nicht verifiziert');
        assert.equal(adminReads,adminReadsBefore,'locale switch must not refetch statistics');
       }
+      if(lang==='en'&&width===375)row.englishShellCopy=await scanEnglishShell(page);
       const layout=await page.evaluate(()=>({lang:document.documentElement.lang,overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth)}));
       assert.equal(layout.lang,lang,'document language must follow selected language');
       assert.ok(layout.overflow<=1,'horizontal overflow: '+layout.overflow+'px');
@@ -273,6 +300,9 @@ async function run(){
  fs.mkdirSync(dir,{recursive:true});
  const report={schemaVersion:1,scope:authenticated?'Authenticated read-only synthetic shell smoke; not full functional acceptance':'Unauthenticated read-only shell smoke; not full runtime acceptance',results};
  fs.writeFileSync(path.join(dir,authenticated?'authenticated-shell-report.json':'application-shell-report.json'),JSON.stringify(report,null,2)+'\n');
+ for(const row of results){
+  if(row.englishShellCopy?.count)console.log('EN SHELL COPY REVIEW '+JSON.stringify({path:row.path,authenticated,...row.englishShellCopy}));
+ }
  const failures=results.filter(r=>r.errors.length);
  console.log((authenticated?'AUTHENTICATED SHELL REVIEW ':'APPLICATION SHELL REVIEW ')+JSON.stringify({views:results.length,passed:results.length-failures.length,review:failures.map(r=>({path:r.path,width:r.width,errors:r.errors}))}));
  assert.equal(failures.length,0,'application shell failures; see JSON report for individual routes');
