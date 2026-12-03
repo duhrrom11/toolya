@@ -59,3 +59,15 @@
 #toolya-operator-dashboard textarea.operator-input{resize:vertical;min-height:75px}
 #toolya-operator-dashboard .operator-goal-progress{width:100%;accent-color:#087c9f}
 #toolya-operator-dashboard .operator-details .operator-link{margin:4px 0}
+
+/* Read-first reports: keep the complete editing surface behind one native disclosure. */
+#toolya-operator-dashboard .operator-plain-report{padding:clamp(16px,3vw,26px);border:1px solid #d8e8ee;border-radius:17px;background:#fff;line-height:1.65;overflow-wrap:anywhere;min-width:0}
+#toolya-operator-dashboard .operator-plain-report h4{font-size:1.25rem;margin:0 0 12px;color:inherit}
+#toolya-operator-dashboard .operator-plain-report h5{font-size:1rem;margin:18px 0 5px;color:inherit}
+#toolya-operator-dashboard .operator-plain-report p{margin:0 0 10px;font-size:1rem}
+#toolya-operator-dashboard .operator-report-attention{border-inline-start:3px solid #9a6a24;padding-inline-start:10px}
+#toolya-operator-dashboard .operator-report-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+#toolya-operator-dashboard .operator-advanced{min-width:0;border:1px solid #d8e8ee;border-radius:12px;padding:4px 10px}
+#toolya-operator-dashboard .operator-advanced-content{display:grid;gap:12px;padding:6px 0;min-width:0}
+@media(max-width:480px){#toolya-operator-dashboard .operator-report-actions .operator-link{width:100%;box-sizing:border-box}}
+@media(prefers-color-scheme:dark){#toolya-operator-dashboard .operator-plain-report{background:#162e3c;border-color:#41606e}#toolya-operator-dashboard .operator-advanced{border-color:#41606e}#toolya-operator-dashboard .operator-report-attention{border-inline-start-color:#f0bb70}}

@@ -89,7 +89,7 @@ test('verified admin automatically loads existing private snapshot and renders c
  window.toolyaAccountClient={auth:{getUser:async()=>({data:{user:fixture.user},error:null})},from(name){assert.equal(name,'user_data');reads++;return query;},rpc(){throw Error('No writes in read test');}};
  syncOperatorDashboard(document,fixture);
  await new Promise(resolve=>setImmediate(resolve));
- assert.equal(reads,3);
+ assert.equal(reads,5); // Workspace plus four owner-verified saved reports.
  document.querySelectorAll('.operator-quick button')[0].click();
  assert.match(document.querySelector('.operator-social-summary').textContent,/Page Views/);
  assert.match(document.querySelector('.operator-social-summary').textContent,/17/);
@@ -285,3 +285,33 @@ test('monitoring validates observations, missing data, stale reports and private
  assert.equal(monitoringState(validateMonitoringFeed({...fixture,alerts:[{...fixture.alerts[0],pending:true}]}),Date.parse(time)),'attention');
  const empty=validateMonitoringFeed({...fixture,dispatcher:{samples:0,ok:0,errors:0,earliest:null,latest:null,max_ms:null,mean_ms:null}});assert.equal(monitoringState(empty,Date.parse(time)),'incomplete');
 });
+
+test('plain report is the visible default and complete details remain available',async()=>{
+ const {syncOperatorDashboard}=await import('../../dashboard/modules/operator-dashboard.mjs');
+ const {document}=parseHTML('<html><body><main id="main"><h1 id="welcome-heading">Dashboard</h1></main></body></html>');
+ syncOperatorDashboard(document,fixture);
+ assert.equal(document.querySelectorAll('.operator-plain-report').length,1);
+ assert.equal(document.querySelector('.operator-advanced').open,false);
+ assert.match(document.querySelector('.operator-plain-report').textContent,/Dein Bericht/);
+ assert.match(document.querySelector('.operator-plain-report').textContent,/noch nicht abgerufen/);
+ document.querySelectorAll('.operator-quick button')[0].click();
+ assert.equal(document.querySelectorAll('.operator-plain-report').length,1);
+ assert.equal(document.querySelector('.operator-advanced').open,false);
+ assert.match(document.querySelector('.operator-advanced').textContent,/Social-Media-Statistiken/);
+ assert.match(document.querySelector('.operator-plain-report').textContent,/noch keine bestätigten Social-Media-Zahlen/);
+ syncOperatorDashboard(document,null);assert.equal(document.querySelector('.operator-plain-report'),null);
+});
+test('plain reports distinguish observed numbers, missing data and actual plan statuses',async()=>{
+ const {buildPlainReport}=await import('../../dashboard/modules/operator-plain-report.mjs');
+ const now=new Date('2026-12-03T08:00:00Z');
+ const m={generatedAt:'2026-12-02T12:00:00Z',dispatcher:{samples:2,ok:2,errors:0,latest:'2026-12-02T11:59:00Z'},cron:[],alerts:[]};
+ const report=buildPlainReport({active:'security',cloudLoaded:true,monitoring:m,now});
+ assert.match(report.paragraphs.join(' '),/2 von 2/);assert.match(report.paragraphs.join(' '),/keine Bestätigung der durchgehenden/);
+ assert.match(buildPlainReport({active:'security',cloudLoaded:true,now}).attention.join(' '),/fehlt noch/);
+ const plan={generatedDate:'2026-12-02',period:{from:'2026-12-02',to:'2026-12-08'},posts:[{draft:false,networks:[{status:'PENDING'},{status:'PUBLISHED'}]}]};
+ const social=buildPlainReport({active:'social',cloudLoaded:true,planning:plan,now});assert.match(social.paragraphs.join(' '),/1 Veröffentlichungen auf einzelnen Kanälen als ausstehend und 1 als veröffentlicht/);
+ const money=buildPlainReport({active:'finance',cloudLoaded:true,registers:{finance:[]},now});assert.match(money.paragraphs.join(' '),/noch keine Einnahmen oder Ausgaben eingetragen/);
+ assert.match(buildPlainReport({active:'overview',en:true,now}).attention.join(' '),/not confirmed/);
+});
+
+test('all 26 areas have a German and English plain report without data',async()=>{const {sections}=await import('../../dashboard/modules/operator-control-center.mjs');const {buildPlainReport}=await import('../../dashboard/modules/operator-plain-report.mjs');for(const [active] of sections)for(const en of [false,true]){const r=buildPlainReport({active,en,cloudLoaded:true});assert.ok(r.paragraphs.length);assert.ok(r.next);assert.ok(r.paragraphs.every(x=>typeof x==='string'));}});
