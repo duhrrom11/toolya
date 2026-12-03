@@ -143,9 +143,9 @@
             <!-- 1. Haustier anlegen -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
                 <h2 class="text-lg font-bold">🐕 1. Haustier-Profil & Tierarzt-Praxis</h2>
-                <label class="helferlein-field" for="petName"><span class="helferlein-field-label" data-tool-en="Pet name">Name des Haustiers</span><input type="text" id="petName" placeholder="Name des Haustiers (z.B. Luna)" class="w-full p-3 border rounded-xl text-sm" aria-label="Name des Haustiers (z.B. Luna)" data-tool-en-placeholder="Pet name (e.g. Luna)"></label>
+                <label class="helferlein-field" for="petName"><span class="helferlein-field-label" data-tool-en="Pet name">Name des Haustiers</span><input type="text" id="petName" placeholder="Name des Haustiers (z.B. Luna)" class="w-full p-3 border rounded-xl text-sm" aria-label="Name des Haustiers (z.B. Luna)" data-tool-en-placeholder="Pet name (e.g. Luna)" data-tool-en-aria-label="Pet name"></label>
                 <div class="grid grid-cols-2 gap-2">
-                    <label class="helferlein-field" for="petSpecies"><span class="helferlein-field-label" data-tool-en="Species / breed">Tierart / Rasse</span><input type="text" id="petSpecies" placeholder="Tierart / Rasse (z.B. Hund / Labrador)" class="p-3 border rounded-xl text-sm" aria-label="Tierart / Rasse (z.B. Hund / Labrador)"></label>
+                    <label class="helferlein-field" for="petSpecies"><span class="helferlein-field-label" data-tool-en="Species / breed">Tierart / Rasse</span><input type="text" id="petSpecies" placeholder="Tierart / Rasse (z.B. Hund / Labrador)" class="p-3 border rounded-xl text-sm" aria-label="Tierart / Rasse (z.B. Hund / Labrador)" data-tool-en-placeholder="Species / breed (e.g. dog / Labrador)" data-tool-en-aria-label="Species / breed"></label>
                     <label class="helferlein-field" for="petChip"><span class="helferlein-field-label" data-tool-en="Microchip number">Chip-Nummer</span><input type="text" id="petChip" placeholder="Chip-Nummer" class="p-3 border rounded-xl text-sm" aria-label="Chip-Nummer" data-tool-en-placeholder="Microchip number" data-tool-en-aria-label="Microchip number"></label>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
@@ -225,7 +225,7 @@
             <div class="flex flex-col sm:flex-row justify-between items-center gap-2">
                 <h3 class="font-bold text-lg">💊 Haustier-Apotheke & Medikamenten-Vorrat</h3>
                 <div class="b3-pet-med-fields flex gap-2 w-full sm:w-auto">
-                    <label class="helferlein-field" for="medName"><span class="helferlein-field-label" data-tool-en="Medicine / supplies">Medikament / Vorrat</span><input type="text" id="medName" placeholder="Medikament / Vorrat (z.B. Zeckenschutz)" class="p-2 border rounded-xl text-xs" aria-label="Medikament / Vorrat (z.B. Zeckenschutz)"></label>
+                    <label class="helferlein-field" for="medName"><span class="helferlein-field-label" data-tool-en="Medicine / supplies">Medikament / Vorrat</span><input type="text" id="medName" placeholder="Medikament / Vorrat (z.B. Zeckenschutz)" class="p-2 border rounded-xl text-xs" aria-label="Medikament / Vorrat (z.B. Zeckenschutz)" data-tool-en-placeholder="Medicine / supplies (e.g. tick prevention)" data-tool-en-aria-label="Medicine or supplies"></label>
                     <label class="helferlein-field" for="medStock"><span class="helferlein-field-label" data-tool-en="Units / packs">Stück / Packung</span><input type="text" id="medStock" placeholder="Stück / Packung (z.B. 2)" class="p-2 border rounded-xl text-xs w-28" aria-label="Stück / Packung (z.B. 2)" data-tool-en-placeholder="Units / pack (e.g. 2)" data-tool-en-aria-label="Units / pack (e.g. 2)"></label>
                     <button onclick="saveMedication()" class="b3-action px-3 py-2 bg-teal-600 hover:bg-teal-700 text-white font-medium rounded-xl text-xs">Hinzufügen</button>
                 </div>
@@ -289,7 +289,7 @@
                         Konto wird geprüft …
                     </div>
 
-                    <label class="helferlein-field" for="loginEmail"><span class="helferlein-field-label">E-Mail</span><input type="email" id="loginEmail" placeholder="E-Mail" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs"></label>
+                    <label class="helferlein-field" for="loginEmail"><span class="helferlein-field-label" data-tool-en="Email address">E-Mail</span><input type="email" id="loginEmail" placeholder="E-Mail" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs" data-tool-en-placeholder="Email address"></label>
                     <label class="helferlein-field" for="loginPassword"><span class="helferlein-field-label">Passwort</span><input type="password" id="loginPassword" placeholder="Passwort" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs"></label>
 
                     <div class="grid grid-cols-3 gap-2">
