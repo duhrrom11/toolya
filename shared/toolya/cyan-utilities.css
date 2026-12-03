@@ -180,3 +180,11 @@ body.b3-home.b3-dark .ty-adventure-panel.ty-inside-feature a.ty-inside-feature-l
  background:#dfcdff;color:#30213e!important;border-color:#dfcdff
 }
 body.b3-home.b3-dark .ty-adventure-panel.ty-inside-feature a.ty-inside-feature-link:focus-visible{outline-color:#9de3c7}
+
+/* Inside photo: retain the original 1672:941 composition at every viewport.
+   Override the old 96–148px cover crop without changing the responsive assets. */
+body.b3-home .ty-adventure-panel.ty-inside-feature img.ty-inside-feature-photo{
+ display:block;width:100%;height:auto;min-height:0;max-height:none;
+ aspect-ratio:1672 / 941;object-fit:contain;object-position:center;
+ flex-shrink:0
+}
