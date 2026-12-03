@@ -27,7 +27,7 @@ export function budgetLocaleBindings(root,locale){
  function field(label,node){
   const wrapper=el('label'),caption=el('span',label);
   caption.id=root.id+'-locale-field-'+(++serial);
-  node.setAttribute('aria-labelledby',caption.id);
+  if(!node.hasAttribute('aria-label')&&!node.hasAttribute('aria-labelledby'))node.setAttribute('aria-labelledby',caption.id);
   wrapper.className='block space-y-1';node.className='w-full border rounded-lg p-2';
   wrapper.append(caption,node);return wrapper;
  }
