@@ -360,7 +360,12 @@ body.b3-home.b3-dark .ty-inside-feature :is(p,.ty-inside-feature-kicker){color:#
 
 body.b3-home .ty-adventure .b3-dashboard-teaser{margin:0 auto;width:100%;max-width:1440px}
 @media(max-width:1100px){body.b3-home .ty-adventure .b3-hub-topbar{grid-template-columns:1fr auto}.ty-adventure-nav{grid-row:2;grid-column:1/-1;justify-content:flex-start}}
-@media(max-width:680px){body.b3-home .ty-adventure .b3-hub-topbar{margin-bottom:0;padding:10px;gap:8px}.ty-adventure-nav{gap:2px}.ty-adventure-nav a,.ty-adventure-nav summary{padding:7px 8px;font-size:13px}.ty-adventure-nav details:nth-last-child(-n+2) .ty-adventure-dropdown{left:auto;right:0}.ty-adventure .ty-language-switcher{min-width:60px!important}.ty-connection{font-size:12px}body.b3-home .ty-adventure .b3-hub-nav{gap:4px}body.b3-home .ty-adventure .b3-hub-hero{grid-template-columns:1fr;padding:20px 0;gap:0}body.b3-home .ty-adventure .ty-hero-copy{text-align:left}.ty-adventure-panels{grid-template-columns:1fr}.ty-adventure-steps{grid-template-columns:1fr}.ty-adventure-panel{padding:16px}}
+/* Keep menus inside the full navigation row when the header wraps. */
+.ty-adventure-dropdown{box-sizing:border-box;width:max-content;max-width:min(320px,calc(100vw - 32px))}
+.ty-adventure-dropdown a{white-space:normal;overflow-wrap:break-word;min-width:0}
+.ty-adventure-nav details:last-child .ty-adventure-dropdown{left:auto;right:0}
+@media(max-width:1100px){.ty-adventure-nav{position:relative}.ty-adventure-nav details{position:static}.ty-adventure-nav details .ty-adventure-dropdown,.ty-adventure-nav details:last-child .ty-adventure-dropdown{top:100%;left:0;right:auto;width:min(280px,100%);min-width:0;max-width:100%}}
+@media(max-width:680px){body.b3-home .ty-adventure .b3-hub-topbar{margin-bottom:0;padding:10px;gap:8px}.ty-adventure-nav{gap:2px}.ty-adventure-nav a,.ty-adventure-nav summary{padding:7px 8px;font-size:13px}.ty-adventure .ty-language-switcher{min-width:60px!important}.ty-connection{font-size:12px}body.b3-home .ty-adventure .b3-hub-nav{gap:4px}body.b3-home .ty-adventure .b3-hub-hero{grid-template-columns:1fr;padding:20px 0;gap:0}body.b3-home .ty-adventure .ty-hero-copy{text-align:left}.ty-adventure-panels{grid-template-columns:1fr}.ty-adventure-steps{grid-template-columns:1fr}.ty-adventure-panel{padding:16px}}
 
 body.b3-home #toolsGrid .ty-tool-card{display:flex;flex-direction:column;align-items:stretch}
 body.b3-home #toolsGrid .ty-tool-card .ty-tool-link{flex:1 0 auto}
