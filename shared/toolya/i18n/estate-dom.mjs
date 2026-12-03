@@ -18,8 +18,10 @@ function applyHandoverFileCopy(document,lang){
    view={button,filename,lang};
    view.paint=()=>{
     const en=view.lang==='en';
-    button.textContent=en?'Choose file':'Datei auswählen';
-    filename.textContent=input.files?.[0]?.name||(en?'No file selected':'Keine Datei ausgewählt');
+    const buttonText=en?'Choose file':'Datei auswählen';
+    const filenameText=input.files?.[0]?.name||(en?'No file selected':'Keine Datei ausgewählt');
+    if(button.textContent!==buttonText)button.textContent=buttonText;
+    if(filename.textContent!==filenameText)filename.textContent=filenameText;
    };
    handoverFileViews.set(input,view);
    input.addEventListener('change',view.paint);

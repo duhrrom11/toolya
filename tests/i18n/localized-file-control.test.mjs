@@ -113,3 +113,20 @@ test('budget receipt picker keeps multiple selection and shows an English select
  assert.equal(host.querySelector('.ty-local-file-name').textContent,'No files selected');
  assert.equal(document.getElementById('receiptPhotoInput'),input);
 });
+
+test('refreshing the offline handover locale is idempotent under the DOM observer',async()=>{
+ const html=await readFile(new URL('../../tools/estate/handover.html',import.meta.url),'utf8');
+ const {document,window}=parseHTML(html);
+ applyEstateLocale(document,'en');
+ const caption=document.querySelector('[data-toolya-handover-file] .ty-local-file-button');
+ assert.equal(caption.textContent,'Choose file');
+ const original=caption.firstChild;
+ const seen=[];
+ const observer=new window.MutationObserver(records=>seen.push(...records));
+ observer.observe(caption,{characterData:true,childList:true,subtree:true});
+ applyEstateLocale(document,'en');
+ await Promise.resolve();
+ observer.disconnect();
+ assert.equal(caption.firstChild,original);
+ assert.equal(seen.length,0);
+});

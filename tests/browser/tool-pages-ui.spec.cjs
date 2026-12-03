@@ -2272,6 +2272,21 @@ for(const [slug,handler,selector,inSettings] of englishHelpStates){
   const {scanEnglishShell}=require('../i18n/scan-english-shell.cjs');
   const found=await scanEnglishShell(page,selector);
   if(found.count)console.log('EN MAIN TOOL HELP REVIEW '+JSON.stringify({slug,...found}));
+  const settingsSelector=slug==='baking'?'#settings-modal':'#settingsModal';
+  const settings=page.locator(settingsSelector);
+  if(!await settings.isVisible()){
+   await page.evaluate(()=>{
+    if(typeof window.openSettings==='function')window.openSettings();
+    else if(typeof window.toggleSettingsModal==='function')window.toggleSettingsModal();
+   });
+  }
+  await expect(settings).toBeVisible({timeout:8000});
+  await settings.evaluate(root=>{
+   for(const disclosure of root.querySelectorAll('details'))disclosure.open=true;
+  });
+  const settingsCopy=await scanEnglishShell(page,settingsSelector);
+  if(settingsCopy.count)console.log('EN MAIN TOOL SETTINGS REVIEW '+JSON.stringify({slug,...settingsCopy}));
+
   expect(await page.evaluate(()=>window.__toolyaMock?.writes?.length||0)).toBe(0);
  });
 }
