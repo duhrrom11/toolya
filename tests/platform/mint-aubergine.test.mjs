@@ -1,0 +1,72 @@
+// Contrast contracts for the shared theme. The browser test uses only local CSS
+// and synthetic markup; it never loads app scripts or production data.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, mkdirSync } from 'node:fs';
+import { chromium } from 'playwright';
+const read = p => readFileSync(new URL('../../'+p, import.meta.url), 'utf8');
+const tokens = read('shared/toolya/tokens.css');
+function channels(value) {
+  if (value.startsWith('#')) return value.slice(1).match(/../g).map(v=>parseInt(v,16));
+  return (value.match(/[\d.]+/g)||[]).slice(0,3).map(Number);
+}
+function lum(value) {
+  const values = channels(value).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+  assert.equal(values.length,3,value);
+  return values[0]*.2126+values[1]*.7152+values[2]*.0722;
+}
+function contrast(a,b){const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+function check(a,b,label,min=4.5){assert(contrast(a,b)>=min,label+': '+a+' / '+b+' = '+contrast(a,b).toFixed(2))}
+function roles(block){return Object.fromEntries([...block.matchAll(/--ty-([\w-]+):\s*(#[0-9a-f]{6})\s*;/gi)].map(m=>[m[1],m[2]]))}
+test('semantic palette: text, controls, hover and focus meet WCAG contrast thresholds',()=>{
+ const light=roles(tokens.split('body.b3-dark')[0]);
+ const dark={...light,...roles(tokens.split('body.b3-dark')[1].split('}')[0])};
+ assert.equal(light.bg,'#EDF9F3');assert.equal(light.primary,'#624077');assert.equal(light.accent,'#9DE3C7');
+ for(const [mode,t] of Object.entries({light,dark})){
+  for(const bg of ['bg','surface']){
+   check(t.text,t[bg],mode+' text '+bg);
+   check(t['text-muted'],t[bg],mode+' secondary '+bg);
+   check(t.focus,t[bg],mode+' focus '+bg,3);
+  }
+  check(t['on-primary'],t.primary,mode+' action');
+  check(t['on-primary'],t['primary-hover'],mode+' hover');
+  check(t['on-accent'],t.accent,mode+' mint');
+ }
+ for(const color of ['#4d305f','#624077','#76528a'])check('#ffffff',color,'legacy header gradient');
+ check('#30213e','#9de3c7','bright legacy utility');
+ check('#ffffff','#27634f','dark legacy utility');
+ check('#9de3c7','#29493d','dark positive status');
+ check('#728b80','#ffffff','light input boundary',3);
+ check('#9584a4','#30263e','dark input boundary',3);
+});
+test('isolated Chromium: shared CSS renders readable controls on mobile and desktop',{timeout:60000},async()=>{
+ const styles=['assets/helferlein-b3.css','assets/helferlein-b3-haushaltsbuch.css','shared/toolya/tokens.css','shared/toolya/header.css','shared/toolya/footer.css','shared/toolya/cyan-utilities.css'].map(read).join('\n');
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
+ try{
+  const context=await browser.newContext({reducedMotion:'reduce'});
+  await context.route('**/*',r=>r.abort());
+  const page=await context.newPage();
+  mkdirSync('test-results/mint-aubergine',{recursive:true});
+  for(const width of [320,390,1280]){
+   await page.setViewportSize({width,height:900});
+   for(const dark of [false,true]){
+    await page.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+styles+'</style><body class="b3 b3-haushaltsbuch'+(dark?' b3-dark':'')+'"><header class="b3-header"><div class="b3-tool-title"><h1>Haushaltsbuch</h1><p>Deine Finanzen im Blick</p></div></header><main class="b3-dashboard"><section class="bg-white" style="padding:16px"><p id="ink">Beispieltext</p><button id="primary" class="b3-action">Speichern</button> <button id="secondary" class="b3-action b3-outline">Abbrechen</button><p><label>Bezeichnung <input id="field" placeholder="Buchung" value="Einkauf"></label></p><button id="mint" class="bg-emerald-400 text-white">Mint</button> <button id="green" class="bg-emerald-600 text-white">Bestätigen</button><p><a id="donate" class="toolya-donation" href="#donate">Unterstützen</a></p></section></main></body>');
+    const pairs=await page.evaluate(()=>{
+     const result={};
+     for(const id of ['ink','primary','secondary','field','mint','green','donate']){
+      const el=document.getElementById(id),s=getComputedStyle(el);
+      const gradient=s.backgroundImage.match(/rgba?\([^)]+\)/g);
+      let surface=s.backgroundColor;
+      for(let p=el.parentElement;surface==='rgba(0, 0, 0, 0)'&&p;p=p.parentElement)surface=getComputedStyle(p).backgroundColor;
+      result[id]={fg:s.color,bg:gradient||[surface]};
+     }
+     return result;
+    });
+    for(const [id,p] of Object.entries(pairs))for(const bg of p.bg)check(p.fg,bg,width+' '+(dark?'dark':'light')+' '+id);
+    await page.locator('#field').focus();
+    assert.notEqual(await page.locator('#field').evaluate(el=>getComputedStyle(el).outlineStyle),'none');
+    await page.screenshot({path:'test-results/mint-aubergine/'+width+'-'+(dark?'dark':'light')+'.png',fullPage:true});
+   }
+  }
+ }finally{await browser.close()}
+});

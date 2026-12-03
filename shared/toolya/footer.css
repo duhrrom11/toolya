@@ -1,13 +1,13 @@
 /* The Ko-fi entry in settings uses the same new visual language without duplicating the large footer strip. */
-.toolya-donation{background:linear-gradient(120deg,#065c6d,#069cc9)!important;color:#fff!important;border:2px solid #55eaff!important;border-radius:20px!important;box-shadow:0 4px 16px #007da370!important;font-weight:750!important;text-decoration:none!important;transition:transform .2s,box-shadow .2s}
-.toolya-donation:hover{transform:translateY(-2px);box-shadow:0 8px 22px #007da390!important}
+.toolya-donation{background:linear-gradient(120deg,#4d305f,#624077)!important;color:#fff!important;border:2px solid #9de3c7!important;border-radius:20px!important;box-shadow:0 4px 16px #62407755!important;font-weight:750!important;text-decoration:none!important;transition:transform .2s,box-shadow .2s}
+.toolya-donation:hover{transform:translateY(-2px);box-shadow:0 8px 22px #62407775!important}
 .toolya-donation:focus-visible{outline:3px solid #ffcc65!important;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.toolya-donation{transition:none}}
 
 .toolya-signature-footer {
   --ticket-ink: #102b38;
-  --ticket-mint: #b4f2ff;
-  --ticket-violet: #54238a;
+  --ticket-mint: #9de3c7;
+  --ticket-violet: #624077;
   box-sizing: border-box;
   width: min(calc(100% - 24px), 1440px);
   min-width: 0;
@@ -49,7 +49,7 @@
   height: 7px;
   margin-top: 4px;
   border-radius: 100% 55% 60% 50%;
-  background: #18c8fd;
+  background: #9de3c7;
   transform: rotate(-5deg);
 }
 
@@ -134,7 +134,7 @@
 }
 
 .ty-kofi-action:hover {
-  background: #3e176a;
+  background: #4d305f;
   color: #fff;
   transform: translateY(-2px);
 }
