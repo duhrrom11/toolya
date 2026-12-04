@@ -347,3 +347,5 @@ test('growth radar strictly validates private research, canonicalizes sources an
  assert.ok([...document.querySelectorAll('.operator-advanced a')].some(a=>a.getAttribute('href')===clean.items[0].url));
  syncOperatorDashboard(document,null);assert.equal(document.getElementById('toolya-operator-dashboard'),null);
 });
+
+require('../dashboard-kofi-webhook.test.cjs');
