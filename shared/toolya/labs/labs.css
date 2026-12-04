@@ -21,3 +21,5 @@
   .lab fieldset { break-inside: avoid; border: 1px solid black; }
   .lab li, .lab fieldset label { min-height: 0; }
 }
+
+.lab .lab-jump a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: .5rem; }

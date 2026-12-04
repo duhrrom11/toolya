@@ -31,6 +31,18 @@ const server = http.createServer((req, res) => {
       if (new URL(route.request().url()).origin === host) return route.continue();
       external.push(route.request().url()); return route.abort();
     });
+    for (const [url, skip] of [['/labs/', 'Zum Inhalt'], ['/en/labs/', 'Skip to content']]) {
+      for (const width of [320, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(host + url);
+        await page.keyboard.press('Tab');
+        assert.equal(await page.getByRole('link', {name: skip, exact: true}).evaluate(el => el === document.activeElement), true);
+        await page.keyboard.press('Enter');
+        assert.equal(await page.getByRole('main').evaluate(el => el === document.activeElement), true);
+        assert.equal(await page.locator('.lab-jump a').evaluate(el => el.getBoundingClientRect().height >= 44), true);
+      }
+    }
+    await page.setViewportSize({ width: 320, height: 800 });
     for (const [url, pattern, print, add, remove] of [
       ['/en/labs/first-night/', /1 of 10 packed/, 'Print checklist', 'Add item', 'Remove'],
       ['/labs/erste-nacht/', /1 von 10 eingepackt/, 'Packliste drucken', 'Hinzufügen', 'Entfernen']
