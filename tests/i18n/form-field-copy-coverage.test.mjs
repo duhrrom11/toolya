@@ -6,6 +6,34 @@ import {applyToolInterfaceLocale} from '../../shared/toolya/i18n/interface.mjs';
 
 const cases = [
   [
+    "moving",
+    'label[for="tagFilter"] span',
+    null,
+    "Inventar nach Kennzeichnung filtern",
+    "Filter inventory by label"
+  ],
+  [
+    "housemates",
+    'label[for="filterType"] span',
+    null,
+    "Buchungen nach Typ filtern",
+    "Filter transactions by type"
+  ],
+  [
+    "plants",
+    'label[for="invItemQty"] span',
+    null,
+    "Menge",
+    "Quantity"
+  ],
+  [
+    "plants",
+    "#amazonSeedSearch",
+    null,
+    "🛒 Saatgut auf Amazon suchen",
+    "🛒 Search for seeds on Amazon"
+  ],
+  [
     "car",
     "#carName",
     "placeholder",
