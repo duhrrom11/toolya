@@ -1,0 +1,163 @@
+import { AMAZON, canonicalList, publicUrl } from './model.mjs';
+
+export const regions = {
+ DE:['Deutschland','de'], AT:['Österreich','de'], CH:['Schweiz','de','fr','it'], LI:['Liechtenstein','de'],
+ LU:['Luxemburg','fr','de','lb'], FR:['France','fr'], BE:['Belgique','fr','nl'], NL:['Nederland','nl'],
+ GB:['United Kingdom','en'], IE:['Ireland','en'], US:['United States','en'], CA:['Canada','en','fr'],
+ AU:['Australia','en'], ES:['España','es'], IT:['Italia','it'], JP:['日本','ja'], SE:['Sverige','sv'], PL:['Polska','pl'],
+};
+const phrases = {
+ de:'Wunschliste', en:'wish list', fr:'liste de souhaits', nl:'verlanglijst', es:'lista de deseos',
+ it:'lista desideri', ja:'ほしい物リスト', sv:'önskelista', pl:'lista życzeń', lb:'Wonschlëscht',
+};
+export const categories = {
+ creator:['Creator & Podcasts','Podcast','Creator','blog','streamer','YouTube','Twitch'],
+ hobby:['Bücher & Hobby','Bücher','books','livres','hobby','crafts','DIY','Basteln','libros','libri'],
+ education:['Schulen & Bibliotheken','Schule','school','classroom','library','Bibliothek','école','bibliothèque','scuola'],
+ clubs:['Sport & Vereine','Sport','Verein','club','équipe','equipo','squadra'],
+ occasions:['Hochzeit & Baby','Hochzeit','Geburtstag','baby','wedding','registry','mariage','boda','matrimonio'],
+ charity:['Charity & Tierhilfe','Charity','Spenden','Tierheim','animal shelter','rescue','Tierschutz','refuge','association'],
+};
+export const occasions = {
+ wedding:['Hochzeit','wedding','mariage','boda','matrimonio'], baby:['Baby','baby shower','naissance','nascita'],
+ birthday:['Geburtstag','birthday','anniversaire','cumpleaños','compleanno'],
+ housewarming:['Einzug','housewarming','pendaison de crémaillère','inauguración de casa'],
+ project:['Projektbedarf','Projekt','project','projet','proyecto','materialbedarf'],
+};
+const countryAliases = {
+ DE:['Germany','Allemagne','Deutschland'], AT:['Austria','Autriche','Österreich','Oesterreich'],
+ CH:['Switzerland','Suisse','Svizzera','Schweiz'], GB:['UK','Great Britain','England','United Kingdom','Vereinigtes Königreich'],
+ US:['USA','United States','Vereinigte Staaten'], FR:['France','Frankreich'], CA:['Kanada','Canada'],
+ NL:['Netherlands','Nederland','Niederlande'], BE:['Belgium','Belgique','België','Belgien'],
+ ES:['Spanien','Spain','España'], IT:['Italien','Italy','Italia'], JP:['Japan','日本'],
+ AU:['Australia','Australien'], IE:['Ireland','Irland'], LU:['Luxembourg','Lëtzebuerg','Luxemburg'],
+ LI:['Liechtenstein'], SE:['Sweden','Schweden','Sverige'], PL:['Poland','Polen','Polska'],
+};
+const lower = value => String(value ?? '').normalize('NFKC').toLowerCase();
+export const compact = (value, limit=200) => String(value ?? '').replace(/\s+/gu,' ').trim().slice(0,limit);
+const normalizeWords = value => lower(value).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const matches = (text,value) => {
+ const term=normalizeWords(value);
+ return term!=='' && (' '+normalizeWords(text)+' ').includes(' '+term+' ');
+};
+function terms(value, limit=8) {
+ const input=Array.isArray(value)?value:typeof value==='string'?value.split(/[,\n]+/u):[];
+ return [...new Set(input.filter(x=>typeof x==='string').map(x=>compact(x,72).replace(/["“”]/gu,'')).filter(x=>normalizeWords(x)))].slice(0,limit);
+}
+const keys = (value, options, max) => Array.isArray(value)
+ ? [...new Set(value.filter(x=>typeof x==='string'&&Object.hasOwn(options,x)))].slice(0,max) : [];
+export function sourceUrl(value) {
+ const href=publicUrl(value);
+ if (!href || href.length>2048) return '';
+ const url=new URL(href);
+ if (url.hostname.endsWith('.') || !/^[a-z0-9.-]+$/iu.test(url.hostname)) return '';
+ return url.href;
+}
+export function normalizeSearch(input={}) {
+ const value=input&&typeof input==='object'?input:{};
+ return {
+   terms:terms(value.terms), exact:terms(value.exact), exclusions:terms(value.exclusions),
+   countries:keys(value.countries,regions,5), categories:keys(value.categories,categories,6),
+   occasions:keys(value.occasions,occasions,5), items:terms(value.items,4),
+   includeUnknown:value.includeUnknown===true, alternatives:value.alternatives===true,
+   source:sourceUrl(value.source),
+ };
+}
+
+export function searchPlan(filters) {
+ const regionsToSearch=filters.countries.length?filters.countries:[''];
+ const languages=code=>code?regions[code].slice(1):['de','en','fr','es','it'];
+ const topics=filters.categories.length?filters.categories:Object.keys(categories);
+ const quoted=value=>'"'+value+'"';
+ const suffix=[...filters.exact.map(quoted),...filters.exclusions.map(term=>'-'+quoted(term))].join(' ');
+ const plans=[];
+ const localizedTopic={
+  creator:{de:'Creator',en:'creator',fr:'créateur',it:'creator',es:'creador',nl:'creator'},
+  hobby:{de:'Hobby',en:'crafts',fr:'loisirs',it:'hobby',es:'aficiones',nl:'hobby'},
+  education:{de:'Schule',en:'school',fr:'école',it:'scuola',es:'escuela',nl:'school'},
+  clubs:{de:'Verein',en:'club',fr:'club',it:'club',es:'club',nl:'vereniging'},
+  occasions:{de:'Geschenke',en:'gifts',fr:'cadeaux',it:'regali',es:'regalos',nl:'cadeaus'},
+  charity:{de:'Spenden',en:'charity',fr:'association',it:'associazione',es:'donaciones',nl:'donaties'},
+ };
+ const add=(query,category,language,country,alternative=false)=>{
+  if(!plans.some(item=>item.query===query&&item.alternative===alternative))plans.push({query,category,language,country,alternative});
+ };
+ if(!filters.categories.length||filters.source){
+  for(const code of regionsToSearch){
+   const language=languages(code)[0];
+   add(['Amazon',quoted(phrases[language]),filters.terms[0]&&quoted(filters.terms[0]),code&&regions[code][0],
+    filters.source&&'site:'+new URL(filters.source).hostname,suffix].filter(Boolean).join(' '),'',language,code);
+  }
+ }
+ // Rotate across countries, then give each category and each supplied term an early query.
+ const rounds=Math.max(topics.length, ...regionsToSearch.map(code=>languages(code).length),filters.terms.length||1,filters.occasions.length||1);
+ for(let i=0;i<rounds;i++){
+  for(const [j,code] of regionsToSearch.entries()){
+   const language=languages(code)[i%languages(code).length];
+   const category=topics[(i+j)%topics.length];
+   const term=filters.terms[i%filters.terms.length]||'';
+   const occasion=filters.occasions[i%filters.occasions.length];
+   const topic=localizedTopic[category][language]||categories[category][2];
+   const query=['Amazon',quoted(phrases[language]),topic,term&&quoted(term),occasion&&occasions[occasion]?.[language==='de'?0:1],
+    code&&regions[code][0],filters.source&&'site:'+new URL(filters.source).hostname,suffix].filter(Boolean).join(' ');
+   add(query,category,language,code);
+  }
+ }
+ if(filters.alternatives&&!filters.source)for(const code of regionsToSearch){
+  const language=languages(code)[0];
+  add([quoted(phrases[language]),filters.terms[0]&&quoted(filters.terms[0]),code&&regions[code][0],suffix].filter(Boolean).join(' '),'',language,code,true);
+ }
+ return plans;
+}
+
+export function countryCode(value) {
+ const name=compact(typeof value==='object'?value?.name:value,100);
+ if(Object.hasOwn(regions,name.toUpperCase()))return name.toUpperCase();
+ return Object.keys(countryAliases).find(code=>countryAliases[code].some(alias=>lower(alias)===lower(name)))||'';
+}
+
+export function matchResult(result, filters) {
+ const text=[result.name,result.evidence,result.context,result.listTitle].filter(Boolean).join(' ');
+ if (filters.exclusions.some(term=>matches(text,term))) return 'excluded';
+ if (filters.exact.some(term=>!matches(text,term)) || (filters.terms.length&&!filters.terms.some(term=>matches(text,term)))) return 'terms';
+ if (filters.countries.length) {
+  if (result.countryCode&&!filters.countries.includes(result.countryCode)) return 'country';
+  if (!result.countryCode&&!filters.includeUnknown) return 'countryUnknown';
+ }
+ if (filters.categories.length&&!result.categories.some(value=>filters.categories.includes(value))) return 'category';
+ if (filters.occasions.length&&!result.occasions.some(value=>filters.occasions.includes(value))) return 'occasion';
+ if (filters.items.length) {
+  if (!result.items.length) return 'itemsUnknown';
+  if (!filters.items.every(value=>matches(result.items.join(' '),value))) return 'items';
+ }
+ return 'match';
+}
+
+export const classify = (text, definitions) => Object.entries(definitions)
+ .filter(([, labels])=>labels.slice(definitions===categories?1:0).some(label=>matches(text,label))).map(([key])=>key);
+
+export function listLink(value, alternatives=false) {
+ const amazon=canonicalList(value);
+ if (amazon) return {...amazon,platform:'Amazon',market:new URL(amazon.url).hostname.replace(/^www\.amazon\./u,'')};
+ if (!alternatives || !sourceUrl(value)) return null;
+ const u=new URL(value);
+ const routes={
+  'www.giftster.com':[/^\/gift\/public\/([\w-]+)\/?$/u,'Giftster'],
+  'giftster.com':[/^\/gift\/public\/([\w-]+)\/?$/u,'Giftster'],
+  'throne.com':[/^\/([a-z0-9_][a-z0-9_-]{1,39})(?:\/wishlist)?\/?$/iu,'Throne'],
+ };
+ const entry=Object.hasOwn(routes,u.hostname)?routes[u.hostname]:null;
+ const match=entry?.[0].exec(u.pathname);
+ if(!match || (entry[1]==='Throne'&&['about','blog','terms','privacy','login','signup','discover','support','help','shop','explore','twitch-wishlist','gift-store','search','creators','partners','jobs','careers','contact'].includes(match[1].toLowerCase())))return null;
+ u.hostname=entry[1]==='Giftster'?'www.giftster.com':'throne.com';
+ u.pathname=entry[1]==='Throne'?'/'+match[1].toLowerCase():'/gift/public/'+match[1]+'/';u.search='';
+ return {key:entry[1].toUpperCase()+':'+(entry[1]==='Throne'?match[1].toLowerCase():match[1]),url:u.href,platform:entry[1],market:''};
+}
+
+export const amazonShort = value => {
+ const url=sourceUrl(value);
+ return !!url&&['amzn.to','a.co'].includes(new URL(url).hostname);
+};
+export const amazonHost = value => !!sourceUrl(value)&&AMAZON.test(new URL(value).hostname);
+export const sameSite = (a,b) => a.hostname.replace(/^www\./u,'')===b.hostname.replace(/^www\./u,'');
+export const linkLanguage = text => /wunschlist|wunschzettel|wish[\s-]*list|geschenklist|gift\s+registr|liste\s+(?:de souhaits|d['’]envies)|lista\s+(?:de deseos|desideri)|verlanglijst|ほしい物リスト|önskelista|lista życzeń/iu.test(text);

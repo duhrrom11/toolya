@@ -1,3 +1,4 @@
+import {publicUrl} from '../../supabase/functions/wishlist-discovery/model.mjs';
 import {createCloudRepository} from '../../shared/toolya/cloud-repository.mjs';
 import {summarizeEvolution,groupSocialRows,isoDay} from './operator-social-analytics.mjs';
 import {validateRegisters,renderRegisterView,searchRegisters,approvalEntries,datedEntries} from './operator-registers.mjs';
@@ -300,10 +301,9 @@ export function mountControlCenter(doc,root,owner,lang,win){
   for(const s of stats.sources)d.append(el('p','',s.label+' · '+s.status+' · '+s.detail));if(active==='connections')d.open=true;c.append(d);
   c.append(button('CSV',()=>save('toolya-stats.csv',csvExport(rows),'text/csv')));
  }
- async function loadFinder(offset=finder.offset,action='list'){
+ async function loadFinder(offset=finder.offset){
   if(finder.busy)return;finder.busy=true;finder.error='';render();
   try{
-   if(action==='search'){const x=await request('wishlist-discovery',{action:'search'});log(t('Listenfinder-Suchlauf angefragt','Finder search requested'));finder.message=String(x.message||t('Suchlauf beantwortet.','Search request completed.'));}
    const r=await request('wishlist-discovery',{action:'list',status:finder.status,offset});
    if(!Array.isArray(r.rows))throw Error('Format');
    finder.rows=r.rows;finder.offset=offset;finder.page=0;finder.loaded=true;finder.quota=r.quota;finder.configured=r.configured===true;finder.health=r.health;
@@ -317,9 +317,9 @@ export function mountControlCenter(doc,root,owner,lang,win){
   for(const v of ['new','published','duplicate','dismissed','all']){const o=el('option','',v);o.value=v;filter.append(o);}for(const option of filter.options)option.selected=option.value===finder.status;filter.disabled=finder.busy;
   filter.addEventListener('change',()=>{finder.status=filter.value;finder.rows=[];finder.loaded=false;finder.offset=0;finder.page=0;loadFinder(0);});
   const reload=button(t('Resultate laden','Load results'),()=>loadFinder(0));reload.disabled=finder.busy;c.append(filter,reload);
-  if(finder.loaded){const scan=button(t('Einen Suchlauf starten','Start one search'),()=>loadFinder(0,'search'));scan.disabled=finder.busy||!finder.configured||!(Number(finder.quota?.remaining)>0);c.append(scan);note(c,t('Restkontingent: ','Remaining quota: ')+(finder.quota?.remaining??'—'));}
+  if(finder.loaded)note(c,t('Restkontingent: ','Remaining quota: ')+(finder.quota?.remaining??'—'));
   if(finder.health)note(c,t('Linkprüfung: ','Link health: ')+['total','http_reachable','review','unknown','not_checked'].map(k=>k+': '+(finder.health[k]??'—')).join(' · '));
-  c.append(link(t('Vollständigen Listenfinder öffnen (Import, Freigabe, Archiv)','Open full finder (import, approval, archive)'),'/admin-stats-dashboard/wishlist-finder.html'));
+  c.append(link(t('Wunschlisten suchen und prüfen','Search and review wishlists'),'/admin-stats-dashboard/wishlist-finder.html'));
   if(finder.message)note(c,finder.message);if(finder.error)note(c,finder.error);if(finder.busy)note(c,t('Wird geladen …','Loading …'));
   if(!finder.loaded)return;
   const q=el('input','operator-input');q.type='search';q.value=finder.query;q.placeholder=t('Geladene Resultate filtern','Filter loaded results');q.setAttribute('aria-label',q.placeholder);
@@ -331,7 +331,16 @@ export function mountControlCenter(doc,root,owner,lang,win){
    const grouped=new Map();for(const row of r.rows){const key=String(row.country||row.type||t('Unbekannt','Unknown'));if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(row);}
    for(const [key,items] of grouped){
     const group=el('details','operator-details');group.append(el('summary','',key+' · '+items.length));
-    for(const row of items){const item=el('details','operator-details');item.append(el('summary','',String(row.name||'—')+' · '+String(row.status||'')));note(item,[row.country,row.type,row.found_at].filter(Boolean).join(' · '));
+    for(const row of items){const item=el('details','operator-details');const summary=el('summary','');
+     const avatar=el('span','operator-finder-avatar'),image=el('img'),placeholder=el('span','',Array.from(String(row.name||'W'))[0]?.toLocaleUpperCase());
+     const review=row.finder_review||{},details=row.finder_details||{};
+     const images=[...new Set([review.image,...(review.extraImages||[]).map(x=>x.url),...(details.imageOptions||[]).map(x=>x.url),row.logo_url])]
+      .filter(url=>publicUrl(url)&&!(review.rejectedImages||[]).includes(url));
+     image.alt='';image.loading='lazy';image.referrerPolicy='no-referrer';
+     const nextImage=()=>{const url=images.shift();image.hidden=!url;placeholder.hidden=!!url;if(url)image.src=url;};
+     image.onerror=nextImage;nextImage();avatar.append(image,placeholder);
+     summary.append(avatar,el('span','',String(row.name||'—')+' · '+String(row.status||'')));item.append(summary);
+     note(item,[row.country,row.type,row.found_at].filter(Boolean).join(' · '));
      for(const [name,value] of [['Amazon',row.wishlist_url],[t('Quelle','Source'),row.source_url]]){try{const u=new URL(value);if(u.protocol==='https:'&&!u.username&&!u.password)item.append(link(name,u.href));}catch{}}
      const favoriteUrl=canonicalWishlistUrl(row.wishlist_url);
      if(favoriteUrl){const saved=(registers.amazon||[]).some(r=>r.kind==='list'&&canonicalWishlistUrl(r.url)===favoriteUrl);const fav=button(saved?t('Bereits gespeichert','Already saved'):t('Als privaten Favoriten merken','Save private favourite'),()=>{if(cloudBusy||!cloudLoaded)return;try{const id=globalThis.crypto?.randomUUID?.()||'entry-'+Date.now()+'-'+Math.random().toString(36).slice(2);const result=addListFavourite(registers,row,id);if(result.added){registers=result.registers;markDirty();log(t('Listenfavorit vorgemerkt','List favourite added'));renderNav();render();}}catch{note(item,t('Favorit konnte nicht angelegt werden.','Favourite could not be added.'));}});fav.disabled=saved||cloudBusy||!cloudLoaded;item.append(fav);}

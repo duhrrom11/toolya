@@ -71,3 +71,7 @@
 #toolya-operator-dashboard .operator-advanced-content{display:grid;gap:12px;padding:6px 0;min-width:0}
 @media(max-width:480px){#toolya-operator-dashboard .operator-report-actions .operator-link{width:100%;box-sizing:border-box}}
 @media(prefers-color-scheme:dark){#toolya-operator-dashboard .operator-plain-report{background:#162e3c;border-color:#41606e}#toolya-operator-dashboard .operator-advanced{border-color:#41606e}#toolya-operator-dashboard .operator-report-attention{border-inline-start-color:#f0bb70}}
+
+.operator-finder-avatar{display:inline-grid;place-items:center;vertical-align:middle;width:32px;height:32px;margin-inline-end:8px;border-radius:8px;background:#dff0ee;color:#075b64}
+.operator-finder-avatar img{width:32px;height:32px;border-radius:8px;object-fit:contain}
+.operator-finder-avatar [hidden]{display:none}
