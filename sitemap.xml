@@ -321,4 +321,20 @@
   <url><loc>https://toolya.app/tools/parking/index.html</loc><lastmod>2026-12-01</lastmod></url>
   <url><loc>https://toolya.app/tools/pet-health/index.html</loc><lastmod>2026-12-01</lastmod></url>
   <url><loc>https://toolya.app/tools/plants/index.html</loc><lastmod>2026-12-01</lastmod></url>
+  <url><loc>https://toolya.app/labs/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/labs/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/labs/"/>
+  </url>
+  <url><loc>https://toolya.app/en/labs/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/labs/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/labs/"/>
+  </url>
+  <url><loc>https://toolya.app/labs/erste-nacht/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/labs/erste-nacht/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/labs/first-night/"/>
+  </url>
+  <url><loc>https://toolya.app/en/labs/first-night/</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/labs/erste-nacht/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/labs/first-night/"/>
+  </url>
 </urlset>
