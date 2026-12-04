@@ -1,9 +1,6 @@
-import { get } from 'node:https';
-import { Readable } from 'node:stream';
 import ipaddr from 'npm:ipaddr.js@2.2.0';
 import { amazonHost, amazonShort, listLink, sameSite, sourceUrl } from './guided-model.mjs';
 import { robotsAllowed } from './model.mjs';
-import { officialHost } from './guided-source.mjs';
 
 export class FinderHttpError extends Error {
  status: number;
@@ -15,44 +12,22 @@ export class FinderHttpError extends Error {
 
 const redirectStatuses=[301,302,303,307,308];
 
-export function networkForStep() {
+export function networkForStep({resolveDns=Deno.resolveDns, fetchPage=fetch}={}) {
  const budget=AbortSignal.timeout(10500);
  const robots=new Map<string,Promise<string>>();
 
  async function request(url: string) {
   const signal=AbortSignal.any([budget,AbortSignal.timeout(3800)]);
   const host=new URL(url).hostname;
-  const dns=Promise.allSettled([Deno.resolveDns(host,'A'),Deno.resolveDns(host,'AAAA')]);
+  const dns=Promise.allSettled([resolveDns(host,'A'),resolveDns(host,'AAAA')]);
   const answers=await Promise.race([dns,new Promise<never>((_,reject)=>{
    signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
    if(signal.aborted)reject(signal.reason);
   })]);
   const ips=answers.flatMap(result=>result.status==='fulfilled'?result.value:[]);
   if(!ips.length||ips.some(ip=>!ipaddr.isValid(ip)||ipaddr.process(ip).range()!=='unicast'))throw Error('Netzwerkadresse nicht erlaubt.');
-  const target=new URL(url);
-  const connect=(ip:string)=>new Promise<Response>((resolve,reject)=>{
-   // The socket connects to the validated IP. TLS and HTTP still use the original hostname.
-   const request=get({hostname:ip,servername:host,port:443,path:target.pathname+target.search,
-    agent:false,signal,headers:{Host:host,'User-Agent':'ToolyaWishlistFinder/1.0 (+https://toolya.app)',
-     Accept:'text/html,text/plain','Accept-Encoding':'identity'}},
-   response=>{
-    try {
-     const status=response.statusCode||502;
-     const headers=new Headers();
-     for(const [name,value] of Object.entries(response.headers)){
-      for(const entry of [value].flat())if(entry!==undefined)headers.append(name,String(entry));
-     }
-     if([204,205,304].includes(status)){response.resume();resolve(new Response(null,{status,headers}));return;}
-     const stream=Readable.toWeb(response) as ReadableStream<Uint8Array>;
-     resolve(new Response(stream,{status,headers}));
-    }catch(error){response.destroy();reject(error);}
-   });
-   request.once('error',reject);
-  });
-  const primary=ips.find(ip=>ipaddr.parse(ip).kind()==='ipv4')||ips[0];
-  const secondary=ips.find(ip=>ip!==primary);
-  try {return await connect(primary);}
-  catch(error){if(!secondary||signal.aborted)throw error;return await connect(secondary);}
+  return await fetchPage(url,{redirect:'manual',signal,credentials:'omit',
+   headers:{'User-Agent':'ToolyaWishlistFinder/1.0 (+https://toolya.app)','Accept':'text/html,text/plain'}});
  }
 
  async function body(response: Response, limit: number) {
@@ -87,6 +62,7 @@ export function networkForStep() {
     url=next;continue;
    }
    if(response.status===404||response.status===410){await response.body?.cancel();return '';}
+   if(response.status===204)return '';
    if(response.ok)return await body(response,100000);
    await response.body?.cancel();throw new FinderHttpError(response.status);
   }
@@ -118,7 +94,8 @@ export function networkForStep() {
     url=next;continue;
    }
    if(!response.ok){await response.body?.cancel();throw new FinderHttpError(response.status);}
-   if(!/^(?:text\/html|application\/xhtml\+xml)\b/i.test(response.headers.get('content-type')||'')){
+   const mediaType=response.headers.get('content-type');
+   if(mediaType&&!/^(?:text\/html|application\/xhtml\+xml|text\/plain)\b/i.test(mediaType)){
     await response.body?.cancel();throw Error('Kein HTML-Dokument.');
    }
    return {html:await body(response,850000),url};
@@ -141,5 +118,5 @@ export function networkForStep() {
   return null;
  }
 
- return {page,resolveAlias,officialHost};
+ return {page,resolveAlias};
 }

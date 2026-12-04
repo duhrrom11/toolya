@@ -103,12 +103,12 @@ async function stage(db:any,result:any) {
  if(result.platform!=='Amazon'||result.health==='unavailable')return null;
  return must(await db.rpc('wishlist_finder_record',{
   p_candidate:{list_key:result.key,name:result.name,type:result.ownerType,source_url:result.source,
-   wishlist_url:result.url,country:result.countryCode?regions[result.countryCode as keyof typeof regions][0]:''},
+   wishlist_url:result.url,country:result.countryCode&&result.countryEvidence?.kind!=='domain'?regions[result.countryCode as keyof typeof regions][0]:''},
   p_details:detailsFor(result),
  }));
 }
 
-function track(state:any,result:any,filters:any) {
+function track(state:any,result:any,filters:any,fromSearch:boolean) {
  const previous=state.findings[result.key];
  const checkedAt=new Date().toISOString();
  const entry={...result,checkedAt,
@@ -116,7 +116,7 @@ function track(state:any,result:any,filters:any) {
  // A generic duplicate source should not erase a more specific identity or country proof.
  if(previous?.identity&&!entry.identity)Object.assign(entry,{identity:previous.identity,ownerType:previous.ownerType,name:previous.name,
   source:previous.source,evidence:previous.evidence,imageOptions:previous.imageOptions,official:previous.official});
- if(previous?.countryCode&&!entry.countryCode&&previous.identity&&entry.identity===previous.identity){
+ if(previous?.countryCode&&(!entry.countryCode||entry.countryEvidence?.kind==='domain'&&previous.countryEvidence?.kind==='address')&&previous.identity&&entry.identity===previous.identity){
   entry.countryCode=previous.countryCode;entry.countryEvidence=previous.countryEvidence;
  }
  if(previous?.reason==='match'&&previous.source!==result.source){
@@ -124,7 +124,7 @@ function track(state:any,result:any,filters:any) {
   entry.occasions=unique([...previous.occasions,...entry.occasions]);
  }
  for(const field of ['context','label','explicitOwner'])delete entry[field];
- const reason=entry.health==='unavailable'?'unavailable':matchResult({...entry,context:result.context},filters);
+ const reason=entry.health==='unavailable'?'unavailable':matchResult({...entry,context:result.context},filters,{fromSearch});
  if(previous===undefined)state.counts.lists++;
  else state.counts[previous.reason]--;
  state.counts[reason]++;
@@ -237,7 +237,7 @@ export async function guidedAction(db:any, actor:string, body:any, key:string, r
      state.seen.push(current.url);state.counts.sources++;
      let result;
      try {result=await scanSource(current.url,filters);}
-     catch(error){state.counts.failed++;state.message='Quelle nicht lesbar: '+(error instanceof FinderHttpError?error.message:'Zeitlimit, robots.txt oder Dokumentformat.');}
+     catch(error){state.counts.failed++;state.message='Quelle nicht lesbar: '+(error instanceof FinderHttpError?error.message:'Netzwerk, Zeitlimit, robots.txt oder Dokumentformat.');}
      if(result){
       const keys=result.candidates.filter((x:any)=>x.platform==='Amazon').map((x:any)=>x.key);
       const prior=keys.length?must(await db.from('wishlist_discovery_candidates').select('list_key,finder_review').in('list_key',keys)):[];
@@ -246,7 +246,7 @@ export async function guidedAction(db:any, actor:string, body:any, key:string, r
        const review=reviews.get(finding.key);
        if(Array.isArray(review?.categories))finding.categories=review.categories;
        if(!state.findings[finding.key]&&Object.keys(state.findings).length>=MAX_RESULTS){state.truncated=true;break;}
-       const entry=track(state,finding,filters);
+       const entry=track(state,finding,filters,current.fromSearch===true);
        if(entry.reason==='match'&&entry.platform==='Amazon')entry.id=await stage(db,entry);
        state.findings[entry.key]=entry;
       }
@@ -265,7 +265,7 @@ export async function guidedAction(db:any, actor:string, body:any, key:string, r
      const preferred=must(await db.from(PREFS).select('hostname').eq('actor_id',actor).limit(100));
      const ranks=new Set(preferred.map((row:any)=>row.hostname));
      urls.sort((a,b)=>Number(ranks.has(host(b)))-Number(ranks.has(host(a))));
-     state.queue=urls.filter(url=>!state.seen.includes(url)).slice(0,4).map(url=>({url,depth:0}));
+     state.queue=urls.filter(url=>!state.seen.includes(url)).slice(0,6).map(url=>({url,depth:0,fromSearch:true}));
      state.lastQuery=query.query;state.counts.queries++;
     }
     const status=state.queue.length===0&&(state.plan.length===state.counts.queries||state.truncated)?'complete':'active';

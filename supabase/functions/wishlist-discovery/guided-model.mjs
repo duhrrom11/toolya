@@ -44,6 +44,11 @@ function terms(value, limit=8) {
  const input=Array.isArray(value)?value:typeof value==='string'?value.split(/[,\n]+/u):[];
  return [...new Set(input.filter(x=>typeof x==='string').map(x=>compact(x,72).replace(/["“”]/gu,'')).filter(x=>normalizeWords(x)))].slice(0,limit);
 }
+function additionalTerms(value) {
+ return terms(value).map(term=>term.replace(
+  /^(?:amazon(?:\s*[-–]\s*|\s+))?(?:wunschliste|wunschzettel|wish[\s-]*list)(?=$|\s)\s*(?:amazon(?=$|\s)\s*)?/iu,''
+ )).filter(term=>normalizeWords(term)&&lower(term)!=='amazon');
+}
 const keys = (value, options, max) => Array.isArray(value)
  ? [...new Set(value.filter(x=>typeof x==='string'&&Object.hasOwn(options,x)))].slice(0,max) : [];
 export function sourceUrl(value) {
@@ -56,7 +61,7 @@ export function sourceUrl(value) {
 export function normalizeSearch(input={}) {
  const value=input&&typeof input==='object'?input:{};
  return {
-   terms:terms(value.terms), exact:terms(value.exact), exclusions:terms(value.exclusions),
+   terms:additionalTerms(value.terms), exact:terms(value.exact), exclusions:terms(value.exclusions),
    countries:keys(value.countries,regions,5), categories:keys(value.categories,categories,6),
    occasions:keys(value.occasions,occasions,5), items:terms(value.items,4),
    includeUnknown:value.includeUnknown===true, alternatives:value.alternatives===true,
@@ -82,16 +87,31 @@ export function searchPlan(filters) {
  const add=(query,category,language,country,alternative=false)=>{
   if(!plans.some(item=>item.query===query&&item.alternative===alternative))plans.push({query,category,language,country,alternative});
  };
- if(!filters.categories.length||filters.source){
-  for(const code of regionsToSearch){
+ const site=filters.source?'site:'+new URL(filters.source).hostname:'';
+ if(!filters.categories.length){
+  const words=filters.terms.length?filters.terms:[''];
+  for(const [index,term] of words.entries()){
+   for(const code of regionsToSearch){
+    const language=languages(code)[0];
+    add(['Amazon',quoted(phrases[language]),term&&quoted(term),code&&regions[code][0],site,suffix].filter(Boolean).join(' '),'',language,code);
+    if(index===0){
+     const fallback=language==='de'?'Wunschzettel':language==='en'?'wishlist':phrases[language];
+     add(['Amazon',quoted(fallback),term&&quoted(term),code&&regions[code][0],site,suffix].filter(Boolean).join(' '),'',language,code);
+     for(const other of code?languages(code).slice(1):['en','fr','es','it']){
+      add(['Amazon',quoted(phrases[other]),term&&quoted(term),code&&regions[code][0],site,suffix].filter(Boolean).join(' '),'',other,code);
+     }
+    }
+   }
+  }
+  if(filters.occasions.length)for(const occasion of filters.occasions)for(const code of regionsToSearch){
    const language=languages(code)[0];
-   add(['Amazon',quoted(phrases[language]),filters.terms[0]&&quoted(filters.terms[0]),code&&regions[code][0],
-    filters.source&&'site:'+new URL(filters.source).hostname,suffix].filter(Boolean).join(' '),'',language,code);
+   add(['Amazon',quoted(phrases[language]),quoted(occasions[occasion][language==='de'?0:1]),
+    filters.terms[0]&&quoted(filters.terms[0]),code&&regions[code][0],site,suffix].filter(Boolean).join(' '),'',language,code);
   }
  }
  // Rotate across countries, then give each category and each supplied term an early query.
  const rounds=Math.max(topics.length, ...regionsToSearch.map(code=>languages(code).length),filters.terms.length||1,filters.occasions.length||1);
- for(let i=0;i<rounds;i++){
+ for(let i=0;filters.categories.length&&i<rounds;i++){
   for(const [j,code] of regionsToSearch.entries()){
    const language=languages(code)[i%languages(code).length];
    const category=topics[(i+j)%topics.length];
@@ -116,10 +136,10 @@ export function countryCode(value) {
  return Object.keys(countryAliases).find(code=>countryAliases[code].some(alias=>lower(alias)===lower(name)))||'';
 }
 
-export function matchResult(result, filters) {
+export function matchResult(result, filters, {fromSearch=false}={}) {
  const text=[result.name,result.evidence,result.context,result.listTitle].filter(Boolean).join(' ');
  if (filters.exclusions.some(term=>matches(text,term))) return 'excluded';
- if (filters.exact.some(term=>!matches(text,term)) || (filters.terms.length&&!filters.terms.some(term=>matches(text,term)))) return 'terms';
+ if (filters.exact.some(term=>!matches(text,term)) || (!fromSearch&&filters.terms.length&&!filters.terms.some(term=>matches(text,term)))) return 'terms';
  if (filters.countries.length) {
   if (result.countryCode&&!filters.countries.includes(result.countryCode)) return 'country';
   if (!result.countryCode&&!filters.includeUnknown) return 'countryUnknown';

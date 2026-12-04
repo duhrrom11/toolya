@@ -70,9 +70,13 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
   }
   target.append(set);return set;
  }
- field('terms','Suchbegriffe (kommagetrennt, einer genügt)','Search terms (comma-separated, match any)');
+ field('terms','Zusatzbegriff (optional)','Keyword (optional)',form,{placeholder:'z. B. Podcast'});
+ const countryFilters=el('details');
+ const countrySummary=text(el('summary'),'Länder eingrenzen (optional)','Limit to countries (optional)');
+ countryFilters.append(countrySummary);
  choices('countries','Länder (bis zu fünf)','Countries (up to five)',
-  Object.entries(regions).map(([code,[name]])=>[code,name,new Intl.DisplayNames(['en'],{type:'region'}).of(code)]));
+  Object.keys(regions).map(code=>[code,new Intl.DisplayNames(['de'],{type:'region'}).of(code),new Intl.DisplayNames(['en'],{type:'region'}).of(code)]),countryFilters);
+ form.append(countryFilters);
  choices('categories','Kategorien','Categories',Object.entries(categoryNames).map(([value,names])=>[value,...names]));
  field('exact','Genaue Phrasen (alle, kommagetrennt)','Exact phrases (all, comma-separated)',filtersBody);
  field('exclusions','Begriffe ausschließen (kommagetrennt)','Exclude terms (comma-separated)',filtersBody);
@@ -81,7 +85,6 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
  choices('occasions','Anlässe','Occasions',Object.entries(occasionNames).map(([value,names])=>[value,...names]));
  checkRow('includeUnknown','Funde ohne Länderbeleg mit anzeigen','Include results without country evidence');
  checkRow('alternatives','Auch andere Wunschlisten-Plattformen suchen','Include other wishlist platforms');
- form.append(showFilters);
  form.onsubmit=event=>{event.preventDefault();execute()};
  const controls=el('div');controls.className='toolbar';
  const planText=el('div');planText.className='guided-plan';planText.hidden=true;
@@ -91,7 +94,7 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
   planText.replaceChildren(p(plan.length+' Suchabfragen · je ein Tavily-Credit',plan.length+' queries · one Tavily credit each'),lines);
   planText.hidden=false;
  }));
- controls.append(start,stop,resume,preview);form.append(controls,planText);
+ controls.append(start,stop,resume);form.append(controls,showFilters,planText);showFilters.append(preview);
 
  const presets=el('details');presets.append(text(el('summary'),'Suchprofile und bisherige Läufe','Search profiles and recent runs'));
  const presetSelect=el('select'),runSelect=el('select');
@@ -166,7 +169,8 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
    else if(node.type==='checkbox')node.checked=value===true;
    else node.value=Array.isArray(value)?value.join(', '):value||'';
   }
-  showFilters.open=!!(filters.countries?.length||filters.categories?.length||filters.source||filters.occasions?.length||filters.items?.length||filters.exact?.length||filters.exclusions?.length||filters.alternatives||filters.includeUnknown);
+  countryFilters.open=!!filters.countries?.length;
+  showFilters.open=!!(filters.categories?.length||filters.source||filters.occasions?.length||filters.items?.length||filters.exact?.length||filters.exclusions?.length||filters.alternatives||filters.includeUnknown);
  }
  function setSource(url){
   if(!sourceUrl(url))return;
@@ -224,7 +228,9 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
     while(running&&generation===epoch){
      const result=await api('guided_step',{id:run.id});
      if(generation!==epoch)return;
+     const showMatches=run.counts.match!==result.run.counts.match;
      run=result.run;showProgress(run);
+     if(showMatches&&run.status==='active')await showResults();
      if(result.paused){progress.textContent=result.paused;break}
      if(run.status==='complete')break;
      if(result.busy){progress.textContent=t('Der Lauf wird bereits in einem anderen Tab bearbeitet.','This run is already active in another tab.');break}
@@ -271,7 +277,10 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
    if(item.reason!=='match')body.append(p(...(reasons[item.reason]||reasons.unavailable)));
    if(view==='changes')body.append(item.change==='reachable'?p('Jetzt öffentlich lesbar','Now publicly readable'):
     item.change==='changed'?p('Seit dem letzten Lauf geändert','Changed since the last run'):p('Neu in diesem Lauf','New to this run'));
-   if(item.countryEvidence)body.append(link(t('Länderbeleg: ','Country evidence: ')+item.countryEvidence.value,item.countryEvidence.source));
+   if(item.countryEvidence){
+    const label=item.countryEvidence.kind==='domain'?t('Länderhinweis aus der Domain: ','Country hint from domain: '):t('Länderbeleg: ','Country evidence: ');
+    body.append(link(label+item.countryEvidence.value,item.countryEvidence.source));
+   }
    else body.append(p('Land nicht belegt','Country not verified'));
    body.append(link(item.listTitle||t('Wunschliste ansehen ↗','Open wishlist ↗'),item.url,item.platform==='Amazon'));
    if(item.items?.length)body.append(el('p',item.items.slice(0,6).join(' · ')));
@@ -320,7 +329,8 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
   }
   cards.replaceChildren(...[...groups.values()].map(group));
   if(!groups.size)cards.append(view==='changes'&&!run.previous?p('Für diese Suche gibt es noch keinen früheren Lauf zum Vergleich.','There is no previous run to compare yet.')
-   :p('Keine Funde in dieser Ansicht.','No results in this view.'));
+   :count.sources>0&&count.failed===count.sources?p('Die Suche hat Quellseiten gefunden. Ihr Abruf ist fehlgeschlagen.','Search found source pages, but they could not be loaded.')
+    :p('Keine Funde in dieser Ansicht.','No results in this view.'));
   back.disabled=offset===0;next.disabled=offset+25>=response.total;
   updateButtons();
  }
