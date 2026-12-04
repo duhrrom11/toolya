@@ -162,3 +162,29 @@ body.b3-home.b3-dark .ty-adventure-panel.ty-inside-feature .ty-inside-feature-li
 :is(body.b3,body.b3-home,body.wishlist-redesign).b3-dark :is(.hover\:text-green-400,.hover\:text-green-500,.hover\:text-green-600,.hover\:text-green-700,.hover\:text-green-800,.hover\:text-green-900,.hover\:text-emerald-400,.hover\:text-emerald-500,.hover\:text-emerald-600,.hover\:text-emerald-700,.hover\:text-emerald-800,.hover\:text-emerald-900,.hover\:text-teal-400,.hover\:text-teal-500,.hover\:text-teal-600,.hover\:text-teal-700,.hover\:text-teal-800,.hover\:text-teal-900,.hover\:text-lime-400,.hover\:text-lime-500,.hover\:text-lime-600,.hover\:text-lime-700,.hover\:text-lime-800,.hover\:text-lime-900):not(button,a,[role=button]):hover{color:#9de3c7!important}
 body.b3-dark .b3-action.b3-outline{background:#30263e;color:#f6f0fc;border-color:#9584a4}
 body.b3-dark .b3-action.b3-outline:not(:disabled):hover{background:#29493d;color:#f6f0fc}
+
+/* Inside feature CTA: generic panel link color must never replace button ink. */
+body.b3-home .ty-adventure-panel.ty-inside-feature a.ty-inside-feature-link{
+ background:#624077;color:#fff!important;border-color:#624077
+}
+body.b3-home .ty-adventure-panel.ty-inside-feature a.ty-inside-feature-link:is(:hover,:active){
+ background:#4d305f;color:#fff!important;border-color:#4d305f
+}
+body.b3-home .ty-adventure-panel.ty-inside-feature a.ty-inside-feature-link:focus-visible{
+ outline:3px solid #624077;outline-offset:3px
+}
+body.b3-home.b3-dark .ty-adventure-panel.ty-inside-feature a.ty-inside-feature-link{
+ background:#c9aeff;color:#30213e!important;border-color:#c9aeff
+}
+body.b3-home.b3-dark .ty-adventure-panel.ty-inside-feature a.ty-inside-feature-link:is(:hover,:active){
+ background:#dfcdff;color:#30213e!important;border-color:#dfcdff
+}
+body.b3-home.b3-dark .ty-adventure-panel.ty-inside-feature a.ty-inside-feature-link:focus-visible{outline-color:#9de3c7}
+
+/* Inside photo: retain the original 1672:941 composition at every viewport.
+   Override the old 96–148px cover crop without changing the responsive assets. */
+body.b3-home .ty-adventure-panel.ty-inside-feature img.ty-inside-feature-photo{
+ display:block;width:100%;height:auto;min-height:0;max-height:none;
+ aspect-ratio:1672 / 941;object-fit:contain;object-position:center;
+ flex-shrink:0
+}
