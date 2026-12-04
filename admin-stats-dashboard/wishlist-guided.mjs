@@ -1,0 +1,377 @@
+import {normalizeSearch, regions, sourceUrl} from '../supabase/functions/wishlist-discovery/guided-model.mjs';
+
+const categoryNames={
+ creator:['Creator & Podcasts','Creators & podcasts'], hobby:['Bücher & Hobby','Books & hobbies'],
+ education:['Schulen & Bibliotheken','Schools & libraries'], clubs:['Sport & Vereine','Sports & clubs'],
+ occasions:['Hochzeit & Baby','Weddings & babies'], charity:['Charity & Tierhilfe','Charity & animal rescue'],
+};
+const occasionNames={
+ wedding:['Hochzeit','Wedding'],baby:['Baby','Baby'],birthday:['Geburtstag','Birthday'],
+ housewarming:['Einzug','Housewarming'],project:['Projektbedarf','Project supplies'],
+};
+const reasons={
+ excluded:['Ausschlussbegriff','Excluded term'],terms:['Suchbegriff fehlt im Beleg','Search term missing from evidence'],
+ country:['Anderes Land','Different country'],countryUnknown:['Länderbeleg fehlt','Country evidence missing'],
+ category:['Andere Kategorie','Different category'],occasion:['Anderer Anlass','Different occasion'],
+ items:['Andere Listeninhalte','Different list items'],itemsUnknown:['Inhalte nicht lesbar','Items could not be read'],
+ unavailable:['Liste nicht öffentlich erreichbar','List publicly unavailable'],
+};
+const health={public:['Öffentliche Liste erkannt','Public list detected'],unknown:['Öffentlichkeit noch prüfen','Verify public access'],unavailable:reasons.unavailable};
+const imageKinds={logo:['Logo','Logo'],profile:['Profilbild','Profile image'],icon:['Website-Icon','Website icon']};
+
+export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch,isBusy,withAction,refreshCandidates,queueReview}) {
+ const t=(de,en)=>lang()==='en'?en:de;
+ const el=(name,value)=>Object.assign(document.createElement(name),value?{textContent:value}:{});
+ const text=(node,de,en)=>presentation.bind(node,language=>{node.textContent=language==='en'?en:de},lang());
+ const p=(de,en)=>text(el('p'),de,en);
+ const btn=(de,en,action,id)=>{
+  const button=text(el('button'),de,en);button.type='button';
+  if(id)button.id=id;
+  button.addEventListener('click',action);
+  return button;
+ };
+ const link=(label,value,sponsored=false)=>{
+  const url=sourceUrl(value);
+  if(!url)return el('span',label);
+  const a=el('a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer'+(sponsored?' sponsored':'');return a;
+ };
+ const date=value=>value?new Intl.DateTimeFormat(lang()==='en'?'en-GB':'de-DE',{dateStyle:'medium',timeStyle:'short'}).format(new Date(value)):'';
+ const list=(text,defs)=>text.map(value=>defs[value]?t(...defs[value]):value).join(', ');
+ let running=false,run=null,view='matches',offset=0,overview={presets:[],runs:[]},epoch=0,formProfile='';
+
+ const form=el('form');form.className='guided-form';
+ const fields={};
+ const start=btn('Suche starten','Start search',()=>execute(), 'start');
+ const stop=btn('Suche pausieren','Pause search',()=>{
+  running=false;
+  stop.disabled=true;
+  progress.textContent=t('Wird nach dem aktuellen Schritt pausiert.','Pausing after the current step.');
+ },'stop');
+ const resume=btn('Lauf fortsetzen','Resume run',()=>execute({resume:true}));
+ const showFilters=el('details');showFilters.append(text(el('summary'),'Weitere Suchfilter','More search filters'));
+ const filtersBody=el('div');filtersBody.className='guided-filter-grid';showFilters.append(filtersBody);
+ function field(key,de,en,target=form,attrs={}){
+  const label=el('label');label.append(text(el('span'),de,en));
+  const box=Object.assign(el('input'),{type:'text',name:key,maxLength:320},attrs);
+  fields[key]=box;label.append(box);target.append(label);return box;
+ }
+ function checkRow(key,de,en){
+  const label=el('label');label.className='guided-check';
+  const box=Object.assign(el('input'),{type:'checkbox',name:key});fields[key]=box;
+  label.append(box,text(el('span'),de,en));showFilters.append(label);
+ }
+ function choices(key,de,en,entries,target=filtersBody){
+  const set=el('fieldset');set.className='guided-picker';set.append(text(el('legend'),de,en));
+  fields[key]=new Map();
+  for(const [value,german,english] of entries){
+   const label=el('label');label.className='guided-check';
+   const check=Object.assign(el('input'),{type:'checkbox',value});
+   label.append(check,text(el('span'),german,english));set.append(label);fields[key].set(value,check);
+  }
+  target.append(set);return set;
+ }
+ field('terms','Suchbegriffe (kommagetrennt, einer genügt)','Search terms (comma-separated, match any)');
+ choices('countries','Länder (bis zu fünf)','Countries (up to five)',
+  Object.entries(regions).map(([code,[name]])=>[code,name,new Intl.DisplayNames(['en'],{type:'region'}).of(code)]));
+ choices('categories','Kategorien','Categories',Object.entries(categoryNames).map(([value,names])=>[value,...names]));
+ field('exact','Genaue Phrasen (alle, kommagetrennt)','Exact phrases (all, comma-separated)',filtersBody);
+ field('exclusions','Begriffe ausschließen (kommagetrennt)','Exclude terms (comma-separated)',filtersBody);
+ field('items','Listeninhalte (kommagetrennt)','List items (comma-separated)',filtersBody);
+ field('source','Auf dieser Website suchen (HTTPS)','Search this website (HTTPS)',filtersBody,{type:'url'});
+ choices('occasions','Anlässe','Occasions',Object.entries(occasionNames).map(([value,names])=>[value,...names]));
+ checkRow('includeUnknown','Funde ohne Länderbeleg mit anzeigen','Include results without country evidence');
+ checkRow('alternatives','Auch andere Wunschlisten-Plattformen suchen','Include other wishlist platforms');
+ form.append(showFilters);
+ form.onsubmit=event=>{event.preventDefault();execute()};
+ const controls=el('div');controls.className='toolbar';
+ const planText=el('div');planText.className='guided-plan';planText.hidden=true;
+ const preview=btn('Suchplan ansehen','Preview search plan',()=>act(async()=>{
+  const {plan}=await api('guided_preview',{filters:criteria()});
+  const lines=el('ol');for(const item of plan)lines.append(el('li',item.query));
+  planText.replaceChildren(p(plan.length+' Suchabfragen · je ein Tavily-Credit',plan.length+' queries · one Tavily credit each'),lines);
+  planText.hidden=false;
+ }));
+ controls.append(start,stop,resume,preview);form.append(controls,planText);
+
+ const presets=el('details');presets.append(text(el('summary'),'Suchprofile und bisherige Läufe','Search profiles and recent runs'));
+ const presetSelect=el('select'),runSelect=el('select');
+ let labelNumber=0;
+ const selectable=(de,en,node)=>{
+  const label=el('label'),name=text(el('span'),de,en);
+  name.id='guided-label-'+ ++labelNumber;
+  node.setAttribute('aria-labelledby',name.id);
+  label.append(name,node);return label;
+ };
+ const presetName=Object.assign(el('input'),{type:'text',maxLength:80});
+ const profileInput=selectable('Name des Suchprofils','Search profile name',presetName);
+ const presetButtons=el('div');presetButtons.className='toolbar';
+ const savePreset=btn('Suchprofil speichern','Save search profile',()=>act(async()=>{
+  const {preset}=await api('guided_preset_save',{id:formProfile||undefined,name:presetName.value,filters:criteria()});
+  formProfile=preset.id;await loadOverview();
+ }));
+ const deletePreset=btn('Suchprofil entfernen','Remove search profile',()=>act(async()=>{
+  if(!formProfile||!confirm(t('Dieses Suchprofil entfernen? Bisherige Läufe bleiben abrufbar.','Remove this search profile? Past runs remain available.')))return;
+  await api('guided_preset_delete',{id:formProfile});formProfile='';presetName.value='';await loadOverview();
+ }));
+ presetButtons.append(savePreset,deletePreset);
+ presetSelect.onchange=()=>{
+  const chosen=overview.presets.find(x=>x.id===presetSelect.value);
+  formProfile=chosen?.id||'';presetName.value=chosen?.name||'';
+  if(chosen)fill(chosen.filters);
+  updateButtons();
+ };
+ runSelect.onchange=()=>{if(runSelect.value)act(async()=>{
+  run={id:runSelect.value};offset=0;view='matches';await showResults();
+ })};
+ presets.addEventListener('toggle',()=>{if(presets.open&&!isBusy()&&!running)act(loadOverview)});
+ presets.append(selectable('Gespeichertes Suchprofil','Saved search profile',presetSelect),profileInput,presetButtons,
+  selectable('Bisherigen Lauf ansehen oder fortsetzen','Open or resume a past run',runSelect));
+
+ const results=el('section');results.hidden=true;
+ results.append(text(el('h3'),'Suchergebnisse','Search results'));
+ const stats=el('p');stats.setAttribute('role','status');
+ const breakdown=el('details'),breakdownText=el('ul');
+ breakdown.append(text(el('summary'),'Warum wurden Funde ausgefiltert?','Why were results filtered?'),breakdownText);
+ const resultsToolbar=el('div');resultsToolbar.className='toolbar';
+ const scope=el('select');
+ for(const [value,de,en] of [['matches','Passende Funde','Matching results'],['changes','Seit meiner letzten Suche','Since my last search'],
+  ['unknown','Ohne Länderbeleg','Without country evidence'],['rejected','Ausgefiltert','Filtered out'],['all','Alle gefundenen Links','All discovered links']]){
+  const option=text(el('option'),de,en);option.value=value;scope.append(option);
+ }
+ scope.onchange=()=>act(async()=>{view=scope.value;offset=0;await showResults()});
+ const relax=btn('Nur Länderfilter weglassen','Remove country filter only',()=>{
+  for(const checkbox of fields.countries.values())checkbox.checked=false;
+  execute({usePreset:false});
+ });
+ resultsToolbar.append(selectable('Ansicht','View',scope),relax);
+ const cards=el('div');cards.className='guided-results';
+ const pagination=el('div');pagination.className='toolbar';
+ const back=btn('Vorherige Funde','Previous results',()=>act(async()=>{offset=Math.max(0,offset-25);await showResults()}));
+ const next=btn('Weitere Funde','More results',()=>act(async()=>{offset+=25;await showResults()}));
+ pagination.append(back,next);
+ results.append(stats,breakdown,resultsToolbar,cards,pagination);
+ root.append(form,presets,results);
+
+ function criteria(){
+  if(!form.reportValidity())throw Error(t('Bitte die Eingaben prüfen.','Check the search fields.'));
+  const values=Object.fromEntries(Object.entries(fields).map(([key,node])=>[key,node instanceof Map?
+   [...node].filter(([,box])=>box.checked).map(([value])=>value):node.type==='checkbox'?node.checked:node.value.trim()]));
+  if(values.countries.length>5)throw Error(t('Bitte höchstens fünf Länder auswählen.','Select up to five countries.'));
+  return values;
+ }
+ function fill(filters){
+  for(const [key,node] of Object.entries(fields)){
+   const value=filters[key];
+   if(node instanceof Map){for(const [id,checkbox] of node)checkbox.checked=Array.isArray(value)&&value.includes(id);}
+   else if(node.type==='checkbox')node.checked=value===true;
+   else node.value=Array.isArray(value)?value.join(', '):value||'';
+  }
+  showFilters.open=!!(filters.countries?.length||filters.categories?.length||filters.source||filters.occasions?.length||filters.items?.length||filters.exact?.length||filters.exclusions?.length||filters.alternatives||filters.includeUnknown);
+ }
+ function setSource(url){
+  if(!sourceUrl(url))return;
+  fields.source.value=url;showFilters.open=true;formProfile='';presetSelect.value='';presetName.value='';
+  fields.source.scrollIntoView({block:'center'});fields.source.focus();
+ }
+ function updateButtons(){
+  const blocked=isBusy()||running;
+  start.disabled=blocked||!canSearch();resume.disabled=blocked||run?.status!=='active';
+  stop.disabled=!running;preview.disabled=blocked;
+  presetSelect.disabled=blocked;runSelect.disabled=blocked;scope.disabled=blocked;
+  savePreset.disabled=blocked;deletePreset.disabled=blocked||!formProfile;
+  relax.disabled=blocked||!run?.filters?.countries?.length||!canSearch();
+ }
+ const act=task=>withAction(async()=>{try{await task()}finally{updateButtons()}});
+ async function loadOverview(){
+  const ticket=epoch;
+  const latest=await api('guided_overview');
+  if(ticket!==epoch)return;
+  overview=latest;
+  presetSelect.replaceChildren(text(el('option'),'Neues Suchprofil','New search profile'));
+  presetSelect.firstChild.value='';
+  for(const item of overview.presets){const option=el('option',item.name);option.value=item.id;presetSelect.append(option);}
+  presetSelect.value=formProfile;
+  runSelect.replaceChildren(text(el('option'),'Lauf auswählen','Select a run'));runSelect.firstChild.value='';
+  for(const item of overview.runs){
+   const filters=item.filters, info=[...filters.terms,...filters.countries].join(', ');
+   const option=el('option',[date(item.created_at),info||t('Allgemeine Suche','General search'),
+    item.status==='active'?t('offen','open'):t('abgeschlossen','complete')].join(' · '));option.value=item.id;runSelect.append(option);
+  }
+  runSelect.value=run?.id||'';
+ }
+ function showProgress(state){
+  const count=state.counts;
+  progress.textContent=t( count.queries+'/'+state.planned+' Suchabfragen · '+count.sources+' Quellen geprüft · '+count.match+' passende Funde',
+   count.queries+'/'+state.planned+' queries · '+count.sources+' sources checked · '+count.match+' matches');
+  if(state.status==='complete')progress.textContent+=t(' · Abgeschlossen.',' · Complete.');
+  if(state.message)progress.textContent+=' '+state.message;
+ }
+ async function execute({resume:continueRun=false,urls,usePreset=true}={}){
+  if(isBusy()||running)return;
+  const generation=++epoch;
+  await withAction(async()=>{
+   running=true;updateButtons();
+   try{
+    if(!continueRun){
+     const filters=urls?{}:criteria();
+     const saved=overview.presets.find(item=>item.id===formProfile);
+     const normalized=normalizeSearch(filters);
+     const identical=saved&&JSON.stringify(normalizeSearch(saved.filters))===JSON.stringify(normalized);
+     const result=await api('guided_start',{filters,urls,profileId:usePreset&&identical?saved.id:undefined});
+     if(generation!==epoch)return;
+     run=result.run;view='matches';offset=0;
+    }
+    while(running&&generation===epoch){
+     const result=await api('guided_step',{id:run.id});
+     if(generation!==epoch)return;
+     run=result.run;showProgress(run);
+     if(result.paused){progress.textContent=result.paused;break}
+     if(run.status==='complete')break;
+     if(result.busy){progress.textContent=t('Der Lauf wird bereits in einem anderen Tab bearbeitet.','This run is already active in another tab.');break}
+    }
+   }finally{
+    running=false;
+    if(generation===epoch){
+     await Promise.all([run?showResults():null,refreshCandidates()]).catch(()=>{});
+     if(presets.open)await loadOverview().catch(()=>{});
+     updateButtons();
+    }
+   }
+  });
+  updateButtons();
+ }
+ function avatar(heading,images){
+  const box=el('span');box.className='guided-avatar';
+  const image=el('img');image.alt='';image.loading='lazy';image.referrerPolicy='no-referrer';
+  const initials=el('span',heading.split(/\s+/u).slice(0,2).map(word=>Array.from(word)[0]||'').join('').toLocaleUpperCase()||'W');
+  initials.setAttribute('aria-label',t('Platzhalter','Placeholder'));
+  box.append(image,initials);
+  let i=0;
+  const advance=()=>{
+   if(i>=images.length){image.hidden=true;initials.hidden=false;image.onerror=null;image.onload=null;return;}
+   initials.hidden=true;image.hidden=false;image.src=images[i++];
+  };
+  image.onerror=advance;image.onload=()=>{if(image.naturalWidth<16||image.naturalHeight<16)advance();};advance();return box;
+ }
+ function imageOrder(data){
+  const review=data.candidate?.finder_review||{};
+  return [...new Set([review.image,...(review.extraImages||[]).map(x=>x.url),...(data.imageOptions||[]).map(x=>x.url)])]
+   .filter(url=>sourceUrl(url)&&!(review.rejectedImages||[]).includes(url));
+ }
+ function group(linked){
+  const box=el('article');box.className='guided-card';
+  const first=linked[0],heading=el('div');heading.className='guided-card-heading';
+  heading.append(avatar(first.candidate?.name||first.name,imageOrder(first)),el('h4',first.candidate?.name||first.name));box.append(heading);
+  for(const item of linked){
+   const body=el('div');body.className='guided-finding';
+   const labels=list(item.candidate?.finder_review?.categories||item.categories,categoryNames);
+   const when=list(item.occasions,occasionNames);
+   const badge=[item.platform,item.market,t(...health[item.health]),item.language,labels,when].filter(Boolean).join(' · ');
+   body.append(el('p',badge));
+   if(item.reason!=='match')body.append(p(...(reasons[item.reason]||reasons.unavailable)));
+   if(view==='changes')body.append(item.change==='reachable'?p('Jetzt öffentlich lesbar','Now publicly readable'):
+    item.change==='changed'?p('Seit dem letzten Lauf geändert','Changed since the last run'):p('Neu in diesem Lauf','New to this run'));
+   if(item.countryEvidence)body.append(link(t('Länderbeleg: ','Country evidence: ')+item.countryEvidence.value,item.countryEvidence.source));
+   else body.append(p('Land nicht belegt','Country not verified'));
+   body.append(link(item.listTitle||t('Wunschliste ansehen ↗','Open wishlist ↗'),item.url,item.platform==='Amazon'));
+   if(item.items?.length)body.append(el('p',item.items.slice(0,6).join(' · ')));
+   if(item.checkedAt)body.append(el('p',t('Geprüft: ','Checked: ')+date(item.checkedAt)));
+   const evidence=el('details');evidence.append(text(el('summary'),'Fundstellen','Sources'));
+   for(const source of item.sources||[]){
+    const entry=el('p');entry.append(link(new URL(source.url).hostname,source.url));
+    if(source.evidence)entry.append(document.createTextNode(' · '+source.evidence));evidence.append(entry);
+   }
+   body.append(evidence);
+   const actions=el('div');actions.className='toolbar';
+   actions.append(btn('Von hier aus weitersuchen','Search from this source',()=>setSource(item.source)));
+   if(item.candidate){
+    if(item.candidate.status==='new')actions.append(btn('Für die Prüfung auswählen','Select for review',()=>queueReview(item.candidate)));
+    actions.append(btn('Mehr aus dieser Quelle','More from this source',()=>act(async()=>{
+     await api('guided_feedback',{id:item.candidate.id,kind:'preferSource'});
+     progress.textContent=t('Quelle für künftige Suchen bevorzugt.','Source preferred for future searches.');
+    })));
+    if(item.candidate.status==='new')body.append(reviewTools(item.candidate,showResults));
+   }else if(item.reason==='countryUnknown'&&item.platform==='Amazon'){
+    actions.append(btn('Ohne Länderbeleg übernehmen','Stage without country evidence',()=>act(async()=>{
+     await api('guided_stage',{id:run.id,key:item.key});await showResults();await refreshCandidates();
+    })));
+   }
+   body.append(actions);box.append(body);
+  }
+  return box;
+ }
+ async function showResults(){
+  if(!run?.id)return;
+  const ticket=epoch;
+  const response=await api('guided_view',{id:run.id,offset,view});
+  if(ticket!==epoch)return;
+  run=response.run;results.hidden=false;scope.value=view;offset=response.offset;
+  const count=run.counts;
+  stats.textContent=t(count.sources+' Quellen · '+count.lists+' Listen · '+count.match+' passend · '+count.failed+' Quellen nicht lesbar',
+   count.sources+' sources · '+count.lists+' lists · '+count.match+' matching · '+count.failed+' unreadable sources');
+  if(run.truncated)stats.textContent+=t(' · Trefferlimit erreicht.',' · Result limit reached.');
+  breakdownText.replaceChildren(...Object.entries(reasons).filter(([reason])=>count[reason]>0).map(([reason,names])=>el('li',t(...names)+' · '+count[reason])));
+  breakdown.hidden=!breakdownText.children.length;
+  const groups=new Map();
+  for(const item of response.rows){
+   const groupId=item.identity?'profile:'+item.identity:'list:'+item.key;
+   if(!groups.has(groupId))groups.set(groupId,[]);
+   groups.get(groupId).push(item);
+  }
+  cards.replaceChildren(...[...groups.values()].map(group));
+  if(!groups.size)cards.append(view==='changes'&&!run.previous?p('Für diese Suche gibt es noch keinen früheren Lauf zum Vergleich.','There is no previous run to compare yet.')
+   :p('Keine Funde in dieser Ansicht.','No results in this view.'));
+  back.disabled=offset===0;next.disabled=offset+25>=response.total;
+  updateButtons();
+ }
+ function reviewTools(candidate,refresh=refreshCandidates) {
+  const box=el('details');box.className='guided-review';
+  box.append(text(el('summary'),'Bild und Kategorie prüfen','Review image and category'));
+  const d=candidate.finder_details||{},review=candidate.finder_review||{};
+  const images=[...new Map([...(review.extraImages||[]),...(d.imageOptions||[])].map(item=>[item.url,item])).values()]
+   .filter(item=>sourceUrl(item.url)&&!(review.rejectedImages||[]).includes(item.url));
+  const pictureControls=el('div');pictureControls.className='guided-images';
+  const approve=Object.assign(el('input'),{type:'checkbox',checked:review.imageApproved===true});
+  const consent=el('label');consent.className='guided-check';
+  consent.append(approve,text(el('span'),'Rechte für öffentliche Verwendung geprüft','Rights for public use checked'));
+  box.append(consent,pictureControls);
+  for(const option of images){
+   const card=el('div'),image=el('img');image.alt='';image.loading='lazy';image.referrerPolicy='no-referrer';image.src=option.url;
+   card.className='guided-image';image.onerror=()=>{image.hidden=true;use.disabled=true;card.append(p('Bild lädt nicht.','Image failed to load.'));};
+   const use=btn(review.image===option.url?'Bildauswahl speichern':'Bild auswählen',review.image===option.url?'Save image selection':'Choose image',()=>act(async()=>{
+    await api('guided_feedback',{id:candidate.id,kind:'image',url:option.url,approved:approve.checked});await refresh();
+   }));
+   card.append(image,link(t(...(imageKinds[option.kind]||imageKinds.logo)),option.source),use,btn('Verwerfen','Reject',()=>act(async()=>{
+    await api('guided_feedback',{id:candidate.id,kind:'rejectImage',url:option.url});await refresh();
+   })));
+   pictureControls.append(card);
+  }
+  if(!images.length)pictureControls.append(p('Noch kein zugeordnetes Bild.','No matching image yet.'));
+  if(review.image)box.append(review.imageApproved?p('Zur öffentlichen Verwendung freigegeben.','Approved for public use.')
+   :p('Bild dient nur der internen Prüfung.','Image is for internal review.'));
+  box.append(btn('Bild neu suchen','Find another image',()=>act(async()=>{
+   const finding=await api('guided_images',{id:candidate.id});await refresh();
+   progress.textContent=t(finding.count+' Bildvorschläge geprüft.',finding.count+' image suggestions checked.');
+  })));
+  const edit=el('fieldset');edit.append(text(el('legend'),'Kategorie korrigieren','Correct category'));
+  const values=new Map();
+  for(const [key,labels] of Object.entries(categoryNames)){
+   const label=el('label');label.className='guided-check';
+   const checkbox=Object.assign(el('input'),{type:'checkbox',checked:(review.categories||d.categories||[]).includes(key)});
+   values.set(key,checkbox);label.append(checkbox,text(el('span'),...labels));edit.append(label);
+  }
+  edit.append(btn('Kategorie speichern','Save category',()=>act(async()=>{
+   await api('guided_feedback',{id:candidate.id,kind:'category',categories:[...values].filter(([,box])=>box.checked).map(([key])=>key)});
+   await refresh();
+  })));
+  box.append(edit);
+  return box;
+ }
+ function reset(){
+  epoch++;running=false;run=null;overview={presets:[],runs:[]};formProfile='';offset=0;
+  cards.replaceChildren();presets.open=false;presetSelect.replaceChildren();runSelect.replaceChildren();
+  form.reset();fill({});planText.replaceChildren();planText.hidden=true;results.hidden=true;updateButtons();
+ }
+ updateButtons();
+ return {updateButtons,reset,reviewTools,setSource,scanKnown:urls=>execute({urls,usePreset:false})};
+}

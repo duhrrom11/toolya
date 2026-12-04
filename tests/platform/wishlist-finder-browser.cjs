@@ -34,6 +34,7 @@ const assert = require('node:assert/strict');
     let searchConfigured=false;
     const searchRequests=[];
     const discoveryActions=[];
+    let runNumber=0,steps=0,run;
     const row = {
       id: '00000000-0000-4000-8000-000000000001',
       name: 'Isolierter Verein',
@@ -72,8 +73,27 @@ const assert = require('node:assert/strict');
       if (url.pathname.endsWith('/admin-stats')) return route.fulfill({ headers, json: { sources: [], metrics: [] } });
       const body = JSON.parse(route.request().postData() || '{}');
       calls.push(body);
-      if(body.action==='next'){discoveryActions.push('next');return route.fulfill({headers,json:{results:[],pending:0}})}
-      if(body.action==='search'){discoveryActions.push('search');searchRequests.push(body.restartCompleted);return route.fulfill({headers,json:body.restartCompleted===true?{query:'Isolierter Suchplan',found:0}:{done:true,message:'Suchplan abgeschlossen. Es besteht keine Vollständigkeitsgarantie.'}})}
+      if(body.action==='guided_start'){
+        discoveryActions.push('start');searchRequests.push(body.filters);steps=0;
+        run={id:'fixture-'+ ++runNumber,status:'active',planned:1,filters:{countries:body.filters.countries||[]},
+          counts:{queries:0,sources:0,lists:0,match:0,failed:0,category:0,countryUnknown:0}};
+        return route.fulfill({headers,json:{run}});
+      }
+      if(body.action==='guided_step'){
+        discoveryActions.push('step');
+        if(++steps===2){
+          run.status='complete';
+          Object.assign(run.counts,{sources:2,lists:2,match:1,countryUnknown:1});
+        }
+        run.counts.queries=1;
+        return route.fulfill({headers,json:{run}});
+      }
+      if(body.action==='guided_view'){
+        const data={key:'ABC',name:'Isolierter Verein',reason:'match',countryEvidence:{value:'Luxemburg',source:row.source_url},
+          platform:'Amazon',health:'public',countryCode:'LU',source:row.source_url,url:row.wishlist_url,
+          sources:[{url:row.source_url,evidence:'Hier ist unsere Beispiel-Wunschliste'}],categories:['creator'],occasions:[],candidate:{...row,status}};
+        return route.fulfill({headers,json:{run,offset:0,total:1,rows:[body.view==='unknown'?{...data,reason:'countryUnknown',countryEvidence:null}:data]}});
+      }
       if (body.action === 'dismiss') {
         status = 'dismissed';
         return route.fulfill({ headers, json: { ok: true, dismissed: 1 } });
@@ -118,8 +138,9 @@ const assert = require('node:assert/strict');
     assert.match(await page.locator('#healthStatus').innerText(), /66 erfasst.*1 zur manuellen Prüfung/);
     assert.match(await page.locator('#healthReview a').innerText(), /Isolierter Verein.*HTTP 404/);
     assert.equal(await page.locator('#start').isDisabled(), true);
+    await page.locator('.finder-row > img').scrollIntoViewIfNeeded();
     await page.waitForFunction(() => {
-      const src = document.querySelector('.finder-row img')?.getAttribute('src') || '';
+      const src = document.querySelector('.finder-row > img')?.getAttribute('src') || '';
       return src.includes('toolya_wishlist_turquoise');
     });
     await checkNavigation('← Admin-Dashboard', 'finder-navigation', 'Quelle ↗');
@@ -152,7 +173,7 @@ const assert = require('node:assert/strict');
         assert.deepEqual(kind==='csv'?parseCsv(content):JSON.parse(content),[expected]);
         if(lang==='en')baseline[kind]=content;else assert.equal(content,baseline[kind]);
       }
-      assert.equal(await page.locator('.finder-row input[type=checkbox]').isChecked(),true);
+      assert.equal(await page.locator('.finder-row > input[type=checkbox]').isChecked(),true);
     }
     assert.equal(calls.length,exportCalls);
     console.log('Admin CSV/JSON actual downloads passed in DE/EN with stable schema and no API calls.');
@@ -185,14 +206,28 @@ const assert = require('node:assert/strict');
     searchConfigured=true;
     await page.goto(origin+'/admin-stats-dashboard/wishlist-finder.html?lang=de');
     await page.locator('#finder').waitFor({state:'visible'});
-    for(let run=0;run<2;run++){
+    await page.getByLabel('Suchbegriffe').fill('Podcast, Studio');
+    await page.getByText('Weitere Suchfilter',{exact:true}).click();
+    await page.getByLabel('Schweiz',{exact:true}).check();
+    await page.getByLabel('Creator & Podcasts',{exact:true}).check();
+    for(let i=0;i<2;i++){
       await page.locator('#start').click();
-      await page.waitForFunction(()=>document.getElementById('progress').textContent.includes('Suchplan abgeschlossen'));
+      await page.waitForFunction(()=>document.getElementById('progress').textContent.includes('Abgeschlossen'));
       await page.waitForFunction(()=>!document.getElementById('start').disabled);
     }
-    assert.deepEqual(searchRequests,[true,false,true,false]);
-    assert.deepEqual(discoveryActions,['next','search','next','search','next','search','next','search']);
-    console.log('PASS: each deliberate run requests one restart, after pending drain.');
+    assert.equal(searchRequests.length,2);
+    assert.deepEqual(searchRequests[0].countries,['CH']);
+    assert.deepEqual(searchRequests[0].categories,['creator']);
+    assert.equal(searchRequests[0].terms,'Podcast, Studio');
+    assert.deepEqual(discoveryActions,['start','step','step','start','step','step']);
+    await page.locator('.guided-results').getByRole('link',{name:'Länderbeleg: Luxemburg'}).waitFor();
+    await page.locator('.guided-results').getByRole('button',{name:'Von hier aus weitersuchen'}).click();
+    assert.equal(await page.getByLabel('Auf dieser Website suchen').inputValue(),row.source_url);
+    await page.getByLabel('Ansicht',{exact:true}).selectOption('unknown');
+    await page.locator('.guided-results').getByText('Land nicht belegt').waitFor();
+    await page.setViewportSize({width:320,height:900});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'guided search fits on a 320 px viewport');
+    console.log('PASS: guided filters, bounded steps, evidence, rerouting and mobile layout.');
     allowAdmin = false;
     await page.goto(origin+'/admin-stats-dashboard/index.html');
     await page.reload();
