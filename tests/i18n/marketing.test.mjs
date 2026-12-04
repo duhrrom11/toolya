@@ -88,12 +88,13 @@ test('German pages have exact matching English navigation and no auto-redirects'
   }
 });
 
-test('English guides link to existing applications and disclose partial translation',()=>{
+test('English guides open the applications in English and explain account requirements',()=>{
   const apps=['moving','housemates','plants','baking'];
   for(const [i,slug] of Object.keys(pages).slice(1,5).entries()){
     const html=read(pages[slug]);
     assertEnglishToolLinks(html,'/tools/'+apps[i]+'/index.html',apps[i]==='baking'?1:2,slug);
-    assert.ok(html.includes('offers a partial English interface'),slug);
+    assert.match(html,/Some features require a free Toolya account\./,slug);
+    assert.doesNotMatch(html,/partial English interface|still appear in German/,slug);
   }
 });
 

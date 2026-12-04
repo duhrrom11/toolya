@@ -30,7 +30,7 @@ function renderBackstudioStaticCopy(){
  const host=el('bsui-app')||el('toolya-backstudio');if(!host)return;
  // #bs-message is a live status. Reusing its initial text as a static source
  // would silently replace a later action result on every locale change.
- for(const target of host.querySelectorAll('h2,h3,article > p,article > label,article > button,article option')){
+ for(const target of host.querySelectorAll('h2,h3,#toolya-backstudio > .bs-intro,article > p,article > label,article > button,article option')){
   if(target.closest('[data-user-content],[contenteditable]'))continue;
   // Only source-owned, direct text nodes; never touch user data or nested controls.
   for(const node of target.childNodes){
@@ -186,7 +186,7 @@ window.toolyaBackstudioRenderLogs=logs;
 function init(){
  const root=el('tab-rechner');if(!root)return;
  const host=document.createElement('section');host.id='toolya-backstudio';
- host.innerHTML='<h2>🍰 Toolya Backstudio</h2><p>Alles für deinen Kuchen auf einen Blick.</p><div class="bs-grid">'+
+ host.innerHTML='<h2>🍰 Toolya Backstudio</h2><p class="bs-intro">Alles für deinen Kuchen auf einen Blick.</p><div class="bs-grid">'+
  '<article><h3>1 · Meine Backformen</h3><label>Typ<select id="bs-pan-shape"><option value="round">Rund</option><option value="rect">Rechteck</option><option value="volume">Spezialform (ml)</option><option value="muffin">Muffinmulden</option></select></label><label>Durchmesser / Länge / ml / Anzahl<input id="bs-pan-a" type="number" min="1" value="24"></label><label>Breite bei Rechteck<input id="bs-pan-b" type="number" min="1" value="12"></label><button id="bs-pan-save">Form speichern</button><div id="bs-garage-items"></div></article>'+
  '<article><h3>2 · Wie voll wird die Form?</h3><div class="bs-tank" role="img" aria-label="Schematischer Füllstand"><div id="bs-fillbar"></div></div><label>Teigmenge (Liter)<input id="bs-volume" type="number" min=".1" step=".1" value="1.5"></label><label>Höhe der Form (cm)<input id="bs-form-height" type="number" min="1" value="7"></label><label>Wie voll darf die Form sein?<select id="bs-maxfill"><option value=".6">60 %</option><option value=".7" selected>70 %</option><option value=".75">75 %</option></select></label><p id="bs-filltext"></p></article>'+
  '<article><h3>3 · Zutaten</h3><label><input id="bs-practical" type="checkbox" checked> Mengen einfach runden</label><p id="bs-ratio"></p><div id="bs-scaled"></div><button id="bs-shopping-all">Zutaten auf die Einkaufsliste</button><p class="bs-hint">Mit Amazon-Suche bei jeder Zutat (Anzeige).</p></article>'+

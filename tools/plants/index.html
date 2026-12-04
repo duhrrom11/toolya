@@ -325,7 +325,7 @@
             <p class="text-xs text-gray-500" data-tool-en="Keep track of what is in your garden shed. Use the reorder button to buy supplies on Amazon through the affiliate link:">Verwalte dein Schuppen-Inventar. Nutze den Nachbestell-Button, um Artikel direkt über deine Partner-ID bei Amazon zu ordern:</p>
             <div class="grid grid-cols-3 gap-2">
                 <label class="helferlein-field col-span-2" for="invItemName"><span class="helferlein-field-label">Artikel</span><input type="text" id="invItemName" placeholder="Artikel (z.B. Tomatendünger)" class="p-2.5 border rounded-xl text-xs " data-tool-en-placeholder="Item (e.g. tomato fertiliser)"></label>
-                <label class="helferlein-field" for="invItemQty"><span class="helferlein-field-label">Menge</span><input type="text" id="invItemQty" placeholder="Menge (z.B. 2 L)" class="p-2.5 border rounded-xl text-xs" data-tool-en-placeholder="Quantity (e.g. 2 L)"></label>
+                <label class="helferlein-field" for="invItemQty"><span class="helferlein-field-label" data-tool-en="Quantity">Menge</span><input type="text" id="invItemQty" placeholder="Menge (z.B. 2 L)" class="p-2.5 border rounded-xl text-xs" data-tool-en-placeholder="Quantity (e.g. 2 L)"></label>
             </div>
             <button onclick="addInventoryItem()" class="b3-action w-full py-2 bg-lime-600 text-white rounded-xl text-xs font-bold">Artikel ins Lager aufnehmen</button>
             <div id="inventoryList" class="space-y-2 pt-2"></div>
@@ -341,7 +341,7 @@
             </div>
             <div class="flex justify-between items-center bg-amber-50 p-3 rounded-xl border border-amber-200">
                 <span class="text-xs text-amber-900 font-medium">Neues Saatgut gesucht?</span>
-                <a id="amazonSeedSearch" href="https://www.amazon.de/s?k=gemüsesamen+bio+saatgut&tag=duhrrom-21" target="_blank" rel="noopener noreferrer" class="text-xs bg-amber-600 hover:bg-amber-700 text-white font-bold px-3 py-1.5 rounded-xl">🛒 Saatgut auf Amazon suchen</a>
+                <a id="amazonSeedSearch" data-tool-en="🛒 Search for seeds on Amazon" href="https://www.amazon.de/s?k=gemüsesamen+bio+saatgut&tag=duhrrom-21" target="_blank" rel="noopener noreferrer" class="text-xs bg-amber-600 hover:bg-amber-700 text-white font-bold px-3 py-1.5 rounded-xl">🛒 Saatgut auf Amazon suchen</a>
             </div>
             <div class="grid grid-cols-2 gap-2">
                 <label class="helferlein-field" for="seedName"><span class="helferlein-field-label">Sorte</span><input type="text" id="seedName" placeholder="Sorte" class="p-2.5 border rounded-xl text-xs"></label>
