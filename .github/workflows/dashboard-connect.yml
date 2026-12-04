@@ -9,9 +9,6 @@ on:
       - 'tools/plants/index.html'
       - 'tools/housemates/index.html'
       - 'supabase/migrations/*dashboard*'
-      - 'supabase/migrations/*kofi*'
-      - 'supabase/functions/kofi-webhook/**'
-      - 'tests/dashboard-kofi-*'
       - 'tests/connect-*.test.mjs'
       - 'tests/cloud-plants.test.mjs'
       - 'tests/dashboard-cloud.test.mjs'
@@ -54,8 +51,7 @@ jobs:
           node --check dashboard/modules/operator-control-center.mjs
           node --check dashboard/modules/operator-social-analytics.mjs
           node --check dashboard/modules/operator-registers.mjs
-          node --check dashboard/modules/operator-kofi.mjs
-          node --test tests/platform/operator-dashboard.test.cjs tests/dashboard-kofi-webhook.test.mjs
+          node --test tests/platform/operator-dashboard.test.cjs
           DASHBOARD_VISUAL_DIR="$RUNNER_TEMP/dashboard-visual" CHROME_PATH=/usr/bin/google-chrome node tests/platform/dashboard-local-smoke.cjs
           DASHBOARD_VISUAL_DIR="$RUNNER_TEMP/dashboard-visual" CHROME_PATH=/usr/bin/google-chrome node tests/platform/dashboard-shopping-browser.cjs
       - uses: actions/upload-artifact@v4
@@ -88,11 +84,10 @@ jobs:
       - uses: actions/checkout@v4
       - run: psql -v ON_ERROR_STOP=1 -f tests/dashboard-calendar-delivery-security.sql
       - run: python3 tests/dashboard-push-queue-parallel.py
-      - run: psql -v ON_ERROR_STOP=1 -f tests/dashboard-kofi-security.sql
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno check --config supabase/functions/dashboard-delivery-deno.json supabase/functions/dashboard-calendar/index.ts supabase/functions/dashboard-push-dispatch/index.ts supabase/functions/dashboard-monitor-watchdog/index.ts supabase/functions/kofi-webhook/index.ts
+      - run: deno check --config supabase/functions/dashboard-delivery-deno.json supabase/functions/dashboard-calendar/index.ts supabase/functions/dashboard-push-dispatch/index.ts supabase/functions/dashboard-monitor-watchdog/index.ts
       - run: node --check dashboard/modules/calendar-delivery.mjs && node --check sw.js
   calendar-edge-bundle:
     runs-on: ubuntu-latest

@@ -1,6 +1,6 @@
-import assert from 'node:assert/strict';
-import test from 'node:test';
-import { createKofiHandler } from '../supabase/functions/kofi-webhook/handler.mjs';
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const handlerModule = import('../supabase/functions/kofi-webhook/handler.mjs');
 
 const verificationToken = 'isolated-webhook-fixture';
 const url = 'https://test.invalid/functions/v1/kofi-webhook?month=2026-12';
@@ -31,6 +31,7 @@ const read = (token, address = url) => new Request(address, {
 const unexpected = () => assert.fail('Unexpected privileged operation');
 
 test('accepts form-encoded Ko-fi notifications and stores only validated financial fields', async () => {
+  const { createKofiHandler } = await handlerModule;
   const calls = [];
   const handler = createKofiHandler({
     verificationToken, getUser: unexpected, readPayments: unexpected,
@@ -49,6 +50,7 @@ test('accepts form-encoded Ko-fi notifications and stores only validated financi
 });
 
 test('rejects missing secrets, bad tokens, malformed and oversized data before accessing the database', async () => {
+  const { createKofiHandler } = await handlerModule;
   const deps = { getUser: unexpected, readPayments: unexpected, storePayment: unexpected };
   assert.equal((await createKofiHandler(deps)(submit())).status, 503);
   const handler = createKofiHandler({ ...deps, verificationToken });
@@ -64,6 +66,7 @@ test('rejects missing secrets, bad tokens, malformed and oversized data before a
 });
 
 test('reports failed writes so Ko-fi can retry with the same message ID', async () => {
+  const { createKofiHandler } = await handlerModule;
   let failing = true;
   const handler = createKofiHandler({
     verificationToken, getUser: unexpected, readPayments: unexpected,
@@ -75,6 +78,7 @@ test('reports failed writes so Ko-fi can retry with the same message ID', async 
 });
 
 test('only the confirmed owner account can read a report', async () => {
+  const { createKofiHandler } = await handlerModule;
   let account = null;
   let reads = 0;
   const handler = createKofiHandler({
