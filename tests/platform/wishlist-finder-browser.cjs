@@ -138,8 +138,9 @@ const assert = require('node:assert/strict');
     assert.match(await page.locator('#healthStatus').innerText(), /66 erfasst.*1 zur manuellen Prüfung/);
     assert.match(await page.locator('#healthReview a').innerText(), /Isolierter Verein.*HTTP 404/);
     assert.equal(await page.locator('#start').isDisabled(), true);
+    await page.locator('.finder-row > img').scrollIntoViewIfNeeded();
     await page.waitForFunction(() => {
-      const src = document.querySelector('.finder-row img')?.getAttribute('src') || '';
+      const src = document.querySelector('.finder-row > img')?.getAttribute('src') || '';
       return src.includes('toolya_wishlist_turquoise');
     });
     await checkNavigation('← Admin-Dashboard', 'finder-navigation', 'Quelle ↗');
