@@ -55,6 +55,31 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
  }
 if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(staticHosts.has(u.hostname)&&r.request().method()==='GET')return r.continue();if(r.request().method()!=='GET'&&(u.pathname.includes('/rest/v1/')||u.pathname.includes('/functions/v1/'))&&!['/rest/v1/rpc/search_public_amazon_wishlists','/rest/v1/rpc/search_wishlist_profiles','/rest/v1/rpc/wishlist_profile_filters','/rest/v1/rpc/search_wishlist_directory','/rest/v1/rpc/wishlist_directory_filters'].includes(u.pathname)){blockedWrites++;blockedWriteUrls.push(r.request().method()+' '+u.hostname+u.pathname)}return r.abort()};await context.route('**/*',guard);
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ async function verifyHomeDropdowns(p){
+  const menus=p.locator('.ty-adventure-nav details');
+  assert.equal(await menus.count(),3,'home navigation menus');
+  for(let i=0;i<3;i++){
+   const menu=menus.nth(i),summary=menu.locator('summary'),popup=menu.locator('.ty-adventure-dropdown');
+   await summary.click();await popup.waitFor({state:'visible'});
+   const geometry=await popup.evaluate(e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width,viewport:innerWidth,items:[...e.querySelectorAll('a')].every(a=>a.scrollWidth<=a.clientWidth+1)}});
+   assert(geometry.left>=-1&&geometry.right<=geometry.viewport+1&&geometry.width>=200&&geometry.items,'home dropdown '+JSON.stringify(geometry));
+   await p.keyboard.press('Escape');
+   assert.equal(await menu.evaluate(e=>e.open),false,'Escape closes home dropdown');
+   assert(await summary.evaluate(e=>document.activeElement===e),'focus returns to menu trigger');
+  }
+ }
+ async function verifyMoreTools(p,route){
+  const menu=p.locator('.b3-more:visible').first();
+  if(!await menu.count())return false;
+  const summary=menu.locator('summary'),popup=menu.locator('.b3-more-content');
+  await summary.click();await popup.waitFor({state:'visible'});
+  const g=await popup.evaluate(e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width,viewport:innerWidth,items:[...e.querySelectorAll('.b3-more-item')].map(a=>({width:a.getBoundingClientRect().width,scroll:a.scrollWidth,client:a.clientWidth,height:a.getBoundingClientRect().height}))}});
+  assert(g.left>=-1&&g.right<=g.viewport+1&&g.width>=Math.min(280,g.viewport-36),route+' dropdown '+JSON.stringify(g));
+  assert(g.items.length&&g.items.every(a=>a.width>=g.width-32&&a.scroll<=a.client+1&&a.height>=44),route+' readable dropdown items '+JSON.stringify(g));
+  await summary.click();assert.equal(await menu.evaluate(e=>e.open),false,route+' dropdown closes');
+  return true;
+ }
+
  // Verify real native keyboard copy, paste and cut without injecting clipboard handlers.
  // The browser runs against the local static server; no production accounts or data.
  await context.grantPermissions(['clipboard-read','clipboard-write'],{origin});
@@ -212,6 +237,7 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  await page.locator('#cancelSettingsBtn').click();
  assert.equal(await page.locator('body').getAttribute('data-home-motion'),'off');
  assert(await page.locator('.ty-tool-card').evaluateAll(cards=>cards.every(e=>e.getBoundingClientRect().right<=innerWidth+1)),'every mobile card fits the viewport');
+ await verifyHomeDropdowns(page);
  await page.screenshot({path:'test-results/mascot-home-mobile.png',fullPage:true});
  const desktopContext=await browser.newContext({viewport:{width:1440,height:1024},storageState:await context.storageState()});
  await desktopContext.route('**/*',guard);const desktop=await desktopContext.newPage();desktop.on('pageerror',e=>errors.push(e.message));
@@ -224,15 +250,18 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  assert.equal(await desktop.locator('.ty-hero-character').count(),2,'both independent characters');
  await desktop.locator('.b3-hub-logo').hover();
  await desktop.waitForFunction(()=>!document.querySelector('.ty-hero-stage').dataset.reaction&&getComputedStyle(document.querySelector('.ty-hero-art')).opacity==='1'&&getComputedStyle(document.querySelector('.ty-live-duo')).opacity==='0');
+ for(const width of [320,390,680,768,1024,1101,1440]){await desktop.setViewportSize({width,height:1024});await verifyHomeDropdowns(desktop)}
  await desktop.screenshot({path:'test-results/mascot-home-desktop.png',fullPage:true});
  await desktop.locator('.ty-tool-card[data-id="wishlist"]').hover();
  await desktop.screenshot({path:'test-results/mascot-home-hover.png'});await desktopContext.close();
 
+ let checkedMoreMenus=0;
  for(const route of routes){await page.goto(origin+'/tools/'+route+'/');await page.waitForFunction(()=>window.toolyaBuddy);if(route==='wishes'){
    // Public wishlist uses the real SDK with no session; only selected controls require login.
    await page.waitForFunction(()=>window.toolyaGuestAccess?.isGuest());
    assert.equal(await page.evaluate(()=>window.toolyaGuestAccess.isVerified()),false,'public wishlist remains anonymous');
   }else if(await page.evaluate(()=>!!window.toolyaGuestAccess))await page.waitForFunction(()=>window.toolyaGuestAccess.isVerified());await verifyClipboard('tools/'+route);await page.locator('.toolya-signature-footer .ty-footer-wordmark').waitFor();assert.equal(await page.locator('.ty-footer-brand img').count(),0,route+' no mascot in the wordmark');assert.equal(await page.locator('.toolya-buddy').count(),1,route);await page.evaluate(()=>toolyaBuddy.dismiss());await page.waitForFunction(()=>{const f=document.querySelector('.toolya-idle .ty-frame');return f&&!f.hidden});
+  if(await verifyMoreTools(page,route)){checkedMoreMenus++;if(checkedMoreMenus===1){await page.setViewportSize({width:1024,height:812});await verifyMoreTools(page,route+' desktop');await page.setViewportSize({width:320,height:812})}}
   const measurement=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:innerWidth,overflow:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();if(r.right<=321||r.width===0)return false;for(let p=e.parentElement;p;p=p.parentElement){if(/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowX)&&p.getBoundingClientRect().right<=321)return false}return true}).slice(0,20).map(e=>({tag:e.tagName,id:e.id,class:e.className,right:e.getBoundingClientRect().right}))}));
   if(route==='wishes')await page.screenshot({path:'test-results/mascot-wishes-mobile.png',fullPage:true});
   assert(measurement.scroll<=322,route+' overflow '+JSON.stringify(measurement));assert.equal(await page.evaluate(()=>toolyaBuddy.character),'purple');
@@ -374,7 +403,9 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
 
  for(const route of ['/privacy.html','/legal.html','/tools/wishes/dashboard.html','/tools/estate/heirs.html','/tools/estate/handover.html']){await page.goto(origin+route);await page.waitForFunction(()=>window.toolyaBuddy);await verifyClipboard(route);assert.equal(await page.locator('.toolya-settings').count(),0,route);await page.getByRole('button',{name:'Einstellungen öffnen',exact:true}).click();await page.locator('details.toolya-appearance').evaluate(e=>{e.open=true});await page.getByLabel('Begleiter',{exact:true}).waitFor({state:'visible'});assert.equal(await page.locator('.toolya-preferences').count(),1,route);await page.keyboard.press('Escape');}
  // Retired galleries are deliberately absent; test the replacement settings on the English home.
+ assert(checkedMoreMenus>0,'shared Weitere Tools menu exercised on real tool routes');
  await page.goto(origin+'/en/');await page.waitForFunction(()=>window.toolyaBuddy);
+ await verifyHomeDropdowns(page);
  await page.locator('#settingsBtn').click();
  const enMascots=page.locator('#settingsModal details.toolya-appearance');
  assert.equal(await enMascots.count(),1,'English home has one mascot settings section');

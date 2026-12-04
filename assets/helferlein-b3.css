@@ -390,7 +390,11 @@ body.b3 main.b3-backform-main {
 }
 body.b3 .b3-shell {max-inline-size:min(100%,1320px)}
 body.b3 main.b3-backform-main {max-inline-size:min(100%,1280px)}
-body.b3 .b3-more-content > * {min-width:0;max-inline-size:100%;overflow-wrap:anywhere}
+/* An absolute dropdown is sized against the viewport, not its narrow summary. */
+body.b3 .b3-more-content {width:min(320px,calc(100vw - 2rem));max-inline-size:calc(100vw - 2rem);max-height:65vh;max-height:65dvh;overflow-y:auto;grid-template-columns:minmax(0,1fr)}
+body.b3 .b3-more-content > * {min-width:0;max-inline-size:100%;white-space:normal;word-break:normal;overflow-wrap:break-word}
+body.b3 .b3-more-item {width:100%;min-height:44px;line-height:1.4}
+@media(max-width:767px){body.b3 .b3-more-content{width:auto;max-inline-size:calc(100vw - 2rem)}}
 body.b3 :is(main.b3-dashboard,main.b3-backform-main) :is(input,select,textarea) {
  box-sizing:border-box;
  min-width:0;
