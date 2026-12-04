@@ -25,6 +25,23 @@ test('selected countries, categories, localized searches and user keywords appea
  assert.ok(searchPlan(normalizeSearch({source:base})).every(x=>x.query.includes('site:studio.example.com')));
 });
 
+test('one additional term accepts a full Amazon-style query without adding categories',()=>{
+ const filters=normalizeSearch({terms:'Amazon "Wunschliste" "domina"'});
+ assert.deepEqual(filters.terms,['domina']);
+ const plan=searchPlan(filters);
+ assert.equal(plan[0].query,'Amazon "Wunschliste" "domina"');
+ assert.ok(plan.every(x=>x.category===''&&x.query.includes('"domina"')));
+ assert.ok(searchPlan(normalizeSearch({countries:['DE']})).some(x=>x.query==='Amazon "Wunschliste" Deutschland'));
+ assert.equal(matchResult({name:'Example',countryCode:'',categories:[],occasions:[],items:[]},filters,{fromSearch:true}),'match');
+});
+
+test('a country domain is a labelled hint and yields to address metadata',()=>{
+ const page='https://studio.example.de/about';
+ assert.deepEqual(websiteDetails(doc('<h1>Studio</h1>'),page).countryEvidence,{kind:'domain',value:'.de',source:page});
+ assert.equal(websiteDetails(doc('<address>Studio, Österreich</address>'),page).countryEvidence.kind,'address');
+ assert.equal(websiteDetails(doc('<address>Studio, Österreich</address>'),page).countryCode,'AT');
+});
+
 test('filtering requires actual country and item evidence and preserves exclusion reasons',()=>{
  const result={name:'Basel Podcast',evidence:'Unsere Wunschliste für Studio Zubehör',countryCode:'CH',categories:['creator'],occasions:['project'],items:['Mikrofon und Bastelmaterial']};
  const criteria=normalizeSearch({terms:'Podcast, Film',exact:'Studio Zubehör',countries:['CH','AT'],categories:['creator'],occasions:['project'],items:'Mikrofon'});

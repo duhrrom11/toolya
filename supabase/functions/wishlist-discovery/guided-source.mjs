@@ -1,4 +1,4 @@
-import { amazonHost, amazonShort, categories, classify, compact, countryCode, linkLanguage, listLink, occasions, sameSite, sourceUrl } from './guided-model.mjs';
+import { amazonHost, amazonShort, categories, classify, compact, countryCode, regions, linkLanguage, listLink, occasions, sameSite, sourceUrl } from './guided-model.mjs';
 
 const secureLink=(value,base)=>{
  try {return value?sourceUrl(new URL(value,base).href):''} catch {return ''}
@@ -38,7 +38,12 @@ export function websiteDetails(doc,base) {
  const explicitAddress=owner?.address?.addressCountry||content(doc,'meta[itemprop="addressCountry"]')
   ||doc.querySelector('address [itemprop="addressCountry"]')?.textContent||labeledCountry
   ||(new Set(addressCountry).size===1?addressLines.find(line=>countryCode(line)):'');
- const country=countryCode(explicitAddress);
+ const declared=countryCode(explicitAddress);
+ const domain=new URL(base).hostname.split('.').at(-1)?.toUpperCase();
+ const hint=domain==='UK'?'GB':domain;
+ const country=declared||(Object.hasOwn(regions,hint)?hint:'');
+ const countryEvidence=declared?{kind:'address',value:compact(typeof explicitAddress==='object'?explicitAddress.name:explicitAddress,100),source:base}
+  :country?{kind:'domain',value:'.'+domain.toLowerCase(),source:base}:null;
  const candidates=[];
  const add=(raw,kind,evidence)=>{
   const url=secureLink(asImage(raw),base);
@@ -69,7 +74,7 @@ export function websiteDetails(doc,base) {
  return {
   name:compact(owner?.name||content(doc,'meta[property="og:site_name"]')||rawText(doc.querySelector('h1'))||rawText(doc.querySelector('title'))||new URL(base).hostname,160),
   ownerType:owner?([owner['@type']].flat().includes('Person')?'person':'organization'):'unknown',
-  identity, explicitOwner:!!owner?.name, countryCode:country, countryEvidence:country?{value:compact(typeof explicitAddress==='object'?explicitAddress.name:explicitAddress,100),source:base}:null,
+  identity, explicitOwner:!!owner?.name, countryCode:country,countryEvidence,
   language:compact(doc.documentElement?.getAttribute('lang')||'',18),
   imageOptions:candidates.slice(0,8), official,
  };
