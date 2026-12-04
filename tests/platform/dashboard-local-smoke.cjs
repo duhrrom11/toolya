@@ -114,6 +114,52 @@ const {chromium}=require('playwright');
         }
       }
     }
+    await page.setViewportSize({width:320,height:900});
+    let kofiRequests=0;
+    await page.route('**/functions/v1/kofi-webhook?*',async route=>{
+      const req=route.request();
+      assert.equal(req.method(),'GET');
+      assert.equal(req.headers().authorization,'Bearer isolated-session');
+      const month=new URL(req.url()).searchParams.get('month');
+      kofiRequests++;
+      await route.fulfill({json:{
+        month,configured:true,count:1,firstReceivedAt:'2026-12-01T10:00:00Z',lastReceivedAt:'2026-12-01T10:00:00Z',
+        totals:[{amount:'12.34',currency:'EUR'}],
+        payments:[{paid_at:month+'-01T10:00:00Z',amount:'12.34',currency:'EUR',payment_type:'Donation'}],
+      }});
+    });
+    const mountAdmin=lang=>page.evaluate(async ({lang,origin})=>{
+      const {syncOperatorDashboard}=await import('/dashboard/modules/operator-dashboard.mjs?v=10');
+      const user={id:'isolated-admin',email:'info@toolya.app',email_confirmed_at:'2026-12-01T09:00:00Z',
+        app_metadata:{toolya_stats_admin:true}};
+      window.toolyaAccountClient={
+        supabaseUrl:origin,supabaseKey:'isolated-api-key',
+        auth:{getUser:async()=>({data:{user}}),getSession:async()=>({data:{session:{user,access_token:'isolated-session'}}})},
+        from(){return {select(){return this;},eq(){return this;},async maybeSingle(){return {data:null,error:null};}};},
+      };
+      syncOperatorDashboard(document,{error:false,recovery:false,user},lang);
+    },{lang,origin});
+    assert.equal(kofiRequests,0);
+    await mountAdmin('de');
+    await page.locator('.operator-quick').getByRole('button',{name:'Verbindungen'}).click();
+    await page.getByText('Zuletzt erfolgreich empfangen am', {exact:false}).waitFor();
+    assert.equal(await page.getByLabel('Webhook-URL').inputValue(),origin+'/functions/v1/kofi-webhook');
+    assert.equal(await page.getByRole('link',{name:'Webhook bei Ko-fi verwalten'}).getAttribute('href'),'https://ko-fi.com/manage/webhooks');
+    await page.getByRole('button',{name:'Ko-fi-Eingänge öffnen'}).press('Enter');
+    await page.getByText('Monatssummen brutto').waitFor();
+    assert.match(await page.locator('.operator-panel').innerText(),/12,34\s+EUR/);
+    const monthRequest=page.waitForRequest(req=>req.url().includes('month=2026-09'));
+    await page.getByLabel('Monat',{exact:true}).fill('2026-09');
+    await monthRequest;
+    await page.getByText('Monatssummen brutto').waitFor();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await mountAdmin('en');
+    await page.locator('.operator-quick').getByRole('button',{name:'Connections'}).click();
+    await page.getByRole('button',{name:'Open Ko-fi payments'}).click();
+    await page.getByText('Gross totals for the month').waitFor();
+    assert.match(await page.locator('.operator-panel').innerText(),/EUR\s+12\.34/);
+    assert.equal(kofiRequests,3);
+    console.log('PASS: Ko-fi in Connections and Finances, keyboard navigation, month selection and DE/EN at 320px');
     await context.close();
   }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(err=>{console.error(err);process.exitCode=1});

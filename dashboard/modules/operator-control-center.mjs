@@ -5,6 +5,7 @@ import {renderInsights,validatePlannerFeed,renderPlanner} from './operator-insig
 import {renderReporting,canonicalWishlistUrl,addListFavourite} from './operator-reporting.mjs';
 import {fetchPublicDevelopment,checkPublicPages,renderLiveOperations} from './operator-live-operations.mjs';
 import {validateProviderFeed,renderProviderFeed} from './operator-provider-feed.mjs';
+import {currentKofiMonth,renderKofi,validateKofiReport} from './operator-kofi.mjs';
 import {validateMonitoringFeed,renderMonitoring} from './operator-monitoring.mjs';
 import {buildPlainReport} from './operator-plain-report.mjs';
 import {validateGrowthFeed,renderGrowthRadar} from './operator-growth-radar.mjs';
@@ -28,7 +29,7 @@ const services={
  seo:[['Search Console','https://search.google.com/search-console/'],['Bing Webmaster','https://www.bing.com/webmasters/'],['Ahrefs','https://app.ahrefs.com/']],
  users:[['Supabase','https://supabase.com/dashboard'],['Analytics','https://analytics.google.com/']],
  tools:[['Toolya','/#toolDiscovery'],['Analytics','https://analytics.google.com/']],
- finance:[['Amazon PartnerNet','https://partnernet.amazon.de/'],['Ko-fi','https://ko-fi.com/']],
+ finance:[['Amazon PartnerNet','https://partnernet.amazon.de/']],
  automation:[['GitHub Actions','https://github.com/duhrrom11/toolya/actions'],['ChatGPT','https://chatgpt.com/']],
  newsletter:[['Brevo','https://app.brevo.com/']],
  development:[['Admin-Statistik','/admin-stats-dashboard/'],['Repository','https://github.com/duhrrom11/toolya'],['Pull Requests','https://github.com/duhrrom11/toolya/pulls'],['CI','https://github.com/duhrrom11/toolya/actions'],['Issues','https://github.com/duhrrom11/toolya/issues']],
@@ -110,6 +111,7 @@ export function mountControlCenter(doc,root,owner,lang,win){
  const socialView={channel:'Facebook',range:30,metric:'',query:'',group:'all',page:0,source:'auto'};
  let feed=null,feedStatus='',planning=null,planningStatus='';
  let provider=null,providerStatus='',monitoring=null,monitoringStatus='',growth=null,growthStatus='';
+ const kofi={month:currentKofiMonth(),report:null,busy:false,error:false};
  let development=null,website=null,liveBusy='',liveError='',lastLive={development:0,website:0};
  let detailParent=null,renderedSection=null;let registers={};const registerView={editing:null,query:'',page:0};
  const abort=new AbortController();
@@ -150,7 +152,12 @@ export function mountControlCenter(doc,root,owner,lang,win){
  search.addEventListener('input',renderNav);
  layout.append(nav,panel);root.append(hero,layout);
  const personal=el('nav','operator-workspace');personal.append(el('strong','operator-workspace-title',t('Persönlicher Bereich','Personal workspace')),link(t('Kalender','Calendar'),'#calendar-heading'),link(t('Favoriten','Favourites'),'#fav-heading'));root.append(personal);
- function open(id,editing=null){active=id;registerView.editing=editing;registerView.query='';registerView.page=0;renderNav();render();panel.querySelector('h3')?.focus();}
+ function open(id,editing=null){
+  active=id;registerView.editing=editing;registerView.query='';registerView.page=0;renderNav();
+  if(['finance','connections'].includes(id)&&!kofi.report&&!kofi.busy&&win?.toolyaAccountClient)void loadKofi();
+  else render();
+  panel.querySelector('h3')?.focus();
+ }
  function card(title){const c=el('section','operator-card');c.append(el('h4','operator-card-title',title));(detailParent||panel).append(c);return c;}
  function note(parent,msg){parent.append(el('p','operator-note',msg));}
  function save(name,body,type='application/json'){
@@ -248,19 +255,44 @@ export function mountControlCenter(doc,root,owner,lang,win){
   if(cloudStatus)note(c,cloudStatus);
   if(dirty)note(c,t('Ungespeicherte Änderungen','Unsaved changes'));
  }
- async function request(name,body){
-  if(!alive()||!['admin-stats','wishlist-discovery'].includes(name))throw Error('Unavailable');
+ async function request(name,body,month){
+  if(!alive()||!['admin-stats','wishlist-discovery','kofi-webhook'].includes(name))throw Error('Unavailable');
   const db=win?.toolyaAccountClient;
   if(!db?.auth||!db.supabaseUrl||!db.supabaseKey)throw Error('Unavailable');
   const {data,error}=await (win.toolyaAuth?.forClient(db)||db.auth).getSession();
   if(error||data?.session?.user?.id!==owner||!data.session.access_token||!alive())throw Error('Session');
   const url=new URL('/functions/v1/'+name,db.supabaseUrl);
   if(name==='admin-stats')url.searchParams.set('days',String(days));
+  if(name==='kofi-webhook')url.searchParams.set('month',month);
   const headers={Authorization:'Bearer '+data.session.access_token,apikey:db.supabaseKey};
   if(body)headers['Content-Type']='application/json';
   const response=await win.fetch(url,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,signal:abort.signal,cache:'no-store',redirect:'error'});
   if(!response.ok||!alive())throw Error('HTTP '+response.status);
   const result=await response.json();if(!alive())throw Error('Closed');return result;
+ }
+ async function loadKofi(month=kofi.month){
+  if(!alive()||(month===kofi.month&&kofi.busy))return;
+  const focus=doc.activeElement?.id;
+  const pending={};kofi.pending=pending;
+  kofi.month=month;kofi.report=null;kofi.error=false;kofi.busy=true;render();
+  if(focus==='operator-kofi-month'||focus==='operator-kofi-refresh')doc.getElementById(focus)?.focus();
+  try{
+   const result=validateKofiReport(await request('kofi-webhook',null,month),month);
+   if(kofi.pending===pending&&alive())kofi.report=result;
+  }catch{if(kofi.pending===pending)kofi.error=true;}
+  finally{
+   if(alive()&&kofi.pending===pending){
+    kofi.busy=false;
+    if(['finance','connections'].includes(active)){
+     const focused=doc.activeElement;
+     const focusedId=focused?.id;
+     const heading=focused?.classList.contains('operator-heading-small');
+     render();
+     if(heading)panel.querySelector('h3')?.focus();
+     else if(focusedId?.startsWith('operator-kofi-'))doc.getElementById(focusedId)?.focus();
+    }
+   }
+  }
  }
  async function loadStats(){
   if(statsBusy)return;statsBusy=true;statsError='';stats=null;render();
@@ -472,6 +504,11 @@ export function mountControlCenter(doc,root,owner,lang,win){
   if(['security','development','connections'].includes(active)){const b=button(t('Website prüfen','Check website'),()=>loadLive('website'));b.disabled=!!liveBusy||typeof win?.fetch!=='function';controls.append(b);}
   if(['development','connections'].includes(active)){const b=button(t('Entwicklungsstand prüfen','Check development status'),()=>loadLive('development'));b.disabled=!!liveBusy||typeof win?.fetch!=='function';controls.append(b);}
   if(dirty){summary.append(el('p','operator-report-attention',t('Deine Änderungen sind noch nicht gespeichert.','Your changes are not saved yet.')));const b=button(t('Änderungen speichern','Save changes'),cloudSave);b.disabled=cloudBusy||!cloudLoaded;controls.append(b);}
+  if(['finance','connections'].includes(active)){
+   const apiUrl=win?.toolyaAccountClient?.supabaseUrl;
+   const webhookUrl=apiUrl?new URL('/functions/v1/kofi-webhook',apiUrl).href:'';
+   renderKofi({active,state:kofi,en,card,el,note,button,link,reload:loadKofi,open,onMonth:loadKofi,webhookUrl});
+  }
   const advanced=el('details','operator-advanced');advanced.open=!!wasOpen||!!registerView.editing;advanced.append(el('summary','',t('Details & Bearbeiten','Details & editing')));
   detailParent=el('div','operator-advanced-content');advanced.append(detailParent);panel.append(advanced);
 
