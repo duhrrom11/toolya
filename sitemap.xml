@@ -324,17 +324,21 @@
   <url><loc>https://toolya.app/labs/</loc>
     <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/labs/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/labs/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/labs/"/>
   </url>
   <url><loc>https://toolya.app/en/labs/</loc>
     <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/labs/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/labs/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/labs/"/>
   </url>
   <url><loc>https://toolya.app/labs/erste-nacht/</loc>
     <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/labs/erste-nacht/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/labs/first-night/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/labs/erste-nacht/"/>
   </url>
   <url><loc>https://toolya.app/en/labs/first-night/</loc>
     <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/labs/erste-nacht/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/labs/first-night/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/labs/erste-nacht/"/>
   </url>
 </urlset>
