@@ -64,3 +64,13 @@ test('sitemap has reciprocal alternates, self references and an existing fallbac
  }
  assert.equal(count,66);
 });
+test('Tools dropdown links to Toolya Labs in the current locale',()=>{
+ for (const [page, target] of [['index.html','/labs/'],['en/index.html','/en/labs/']]) {
+  const menu=read(page).match(/<details><summary>Tools<\/summary>([\s\S]*?)<\/details>/);
+  assert.ok(menu,page+' Tools menu');
+  assert.equal((menu[1].match(/>Toolya Labs<\/a>/g) ?? []).length,1);
+  assert.ok(menu[1].includes('<a href="'+target+'">Toolya Labs</a>'));
+  const landing=read(target.slice(1)+'index.html');
+  assert.match(landing,/<h1>Toolya Labs<\/h1>/);
+ }
+});
