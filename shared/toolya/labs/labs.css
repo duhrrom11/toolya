@@ -1,0 +1,23 @@
+.lab { max-width: 46rem; margin-inline: auto; padding: 1.1rem; overflow-wrap: anywhere; }
+.lab-brand { display: inline-block; font-weight: 800; color: #173a39; }
+.lab fieldset { border: 1px solid #6b8281; border-radius: .75rem; margin: 1rem 0; padding: .8rem 1rem; min-width: 0; }
+.lab legend { font-weight: bold; padding-inline: .35rem; }
+.lab ul { padding-inline-start: 1rem; }
+.lab li { margin-block: .4rem; }
+.lab fieldset label { display: flex; align-items: center; gap: .55rem; min-height: 44px; cursor: pointer; }
+.lab input[type="checkbox"] { width: 1.25rem; height: 1.25rem; flex-shrink: 0; accent-color: #145a53; }
+.lab input[type="text"], .lab button { box-sizing: border-box; min-height: 44px; padding: .45rem .7rem; font: inherit; max-width: 100%; }
+.lab input[type="text"] { border: 1px solid #637a78; border-radius: .35rem; inline-size: min(100%, 22rem); }
+.lab button { background: #e4f6ed; color: #123b36; border: 1px solid #416860; border-radius: .35rem; }
+.lab button:focus-visible, .lab a:focus-visible, .lab input:focus-visible { outline: 3px solid #66209b; outline-offset: 3px; }
+.lab form label { display: block; font-weight: bold; margin-bottom: .3rem; }
+.lab .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.lab #custom-items button { margin: .2rem 0; }
+.lab #progress { font-weight: bold; }
+@media print {
+  header, footer, .no-print, .skip, .lab button, .lab h2.related { display: none !important; }
+  body { background: white !important; color: black !important; }
+  .lab { max-width: none; padding: 0; }
+  .lab fieldset { break-inside: avoid; border: 1px solid black; }
+  .lab li, .lab fieldset label { min-height: 0; }
+}
