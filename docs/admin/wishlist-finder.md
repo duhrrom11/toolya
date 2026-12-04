@@ -13,7 +13,7 @@ Der Finder ist im Control Center unter Amazon und direkt unter `/admin-stats-das
 
 ## Betrieb und Veröffentlichung
 
-Die Edge Function `wishlist-discovery` benötigt die Migration `20261204150000_wishlist_guided_discovery.sql` nach den bestehenden Finder-Migrationen. Die bisherige Gateway-Konfiguration bleibt bestehen. Der Handler validiert jeden Bearer-Token über Auth und prüft das serververwaltete Admin-Merkmal. Neue Datenbanktabellen sind ausschließlich für `service_role` freigegeben.
+Die Edge Function `wishlist-discovery` benötigt die Migration `20261204135837_wishlist_guided_discovery.sql` nach den bestehenden Finder-Migrationen. Die bisherige Gateway-Konfiguration bleibt bestehen. Der Handler validiert jeden Bearer-Token über Auth und prüft das serververwaltete Admin-Merkmal. Neue Datenbanktabellen sind ausschließlich für `service_role` freigegeben.
 
 Tavily-Zugang über den bestehenden verschlüsselten Schlüssel und maximal 900 Basic-Credits pro UTC-Monat. Online-Suchläufe werden in begrenzten Schritten vom geöffneten Browser weitergeführt. Quellzugriffe beachten robots.txt, öffentliche Adressen, Redirect-Grenzen, begrenzte Antwortgrößen und Zeitlimits. Ein unlesbarer, blockierter oder nicht eindeutig öffentlicher Amazon-Aufruf ist kein Beleg dafür, wem eine Liste gehört. Eine bekannte unzugängliche Liste wird im Lauf als ausgefiltert angezeigt.
 
