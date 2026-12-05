@@ -104,3 +104,19 @@
 .ty-tool-hero h1{font-size:clamp(22px,2.7vw,34px)}
 .ty-tool-hero .ty-tool-wordmark{color:#344db1!important}
 @media(max-width:500px){.ty-tool-hero-inner{min-height:110px}.ty-tool-hero-inner>.ty-sprite-wrap{flex-basis:76px;width:76px;height:96px}}
+
+/* Tool accents remain decorative and use dark ink on pastel surfaces. */
+.ty-tool-hero[data-tool="budget"]{--ty-soft:#F8E3A0;--ty-accent:#344db1}
+.ty-tool-hero[data-tool="wishes"]{--ty-soft:#F5D5E4;--ty-accent:#344db1}
+.ty-tool-hero[data-tool="moving"]{--ty-soft:#F4D6BF;--ty-accent:#344db1}
+.ty-tool-hero[data-tool="plants"]{--ty-soft:#CBE9DC;--ty-accent:#344db1}
+.ty-tool-hero[data-tool="housemates"]{--ty-soft:#DCE4FF;--ty-accent:#344db1}
+.ty-tool-hero[data-tool="estate"]{--ty-soft:#DDD9EE;--ty-accent:#344db1}
+.ty-tool-hero[data-tool="car"]{--ty-soft:#CCE0F3;--ty-accent:#344db1}
+.ty-tool-hero[data-tool="pet-health"]{--ty-soft:#F7DFCC;--ty-accent:#344db1}
+.ty-tool-hero[data-tool="parking"]{--ty-soft:#CEE9ED;--ty-accent:#344db1}
+.ty-tool-hero[data-tool="loans"]{--ty-soft:#DDE8BF;--ty-accent:#344db1}
+.ty-tool-hero[data-tool="meters"]{--ty-soft:#F9E8BF;--ty-accent:#344db1}
+.ty-tool-hero[data-tool="baking"]{--ty-soft:#F4CBD0;--ty-accent:#344db1}
+body.b3-dark .ty-tool-hero{background:linear-gradient(115deg,var(--ty-surface),var(--ty-soft));border-color:var(--ty-line);color:var(--ty-text)}
+body.b3-dark .ty-tool-hero h1{color:var(--ty-text)}body.b3-dark .ty-tool-hero p{color:var(--ty-text-muted)}body.b3-dark .ty-tool-hero .ty-tool-wordmark{color:var(--ty-primary)!important;outline-color:var(--ty-focus)}
