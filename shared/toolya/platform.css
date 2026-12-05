@@ -153,3 +153,10 @@ body[data-ty-ux-mounted=true] :is(#calendar-create,#calendar-delivery,#task-text
  body:has(#settingsModal.flex:not(.hidden),#settingsModal[aria-hidden=false]:not(.hidden)) .ty-ux-mobile-nav{visibility:hidden}
  body:has(.toolya-soft-auth-dialog[open]) .ty-ux-mobile-nav{visibility:hidden}
 }
+
+/* Put the primary action before explanatory copy and leave the tool list unobstructed. */
+body.b3-home .ty-hero-copy a.ty-cobalt-primary{margin:0 0 12px}
+.ty-ux-start{margin-block:20px;scroll-margin-block:16px 85px}
+.ty-ux-quick-grid a span:first-child{flex:0 0 20px;text-align:center}
+.ty-ux-quick-grid a span:last-child{min-width:0;hyphens:auto;overflow-wrap:break-word}
+@media(max-width:420px){.ty-ux-quick-grid a{padding:10px 8px;gap:6px;line-height:1.3}}
