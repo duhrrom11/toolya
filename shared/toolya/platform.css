@@ -132,3 +132,24 @@ body.ty-ux-dashboard section[hidden]{display:none!important}
 body.b3-dark details.toolya-appearance{background:var(--ty-surface);color:var(--ty-text);border-color:var(--ty-line)}
 body.b3-dark details.toolya-appearance>summary{color:var(--ty-text);border-color:var(--ty-line)}
 @media(max-width:600px){.ty-ux-welcome-picks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Presentation-only controls. No data or authentication gating is changed. */
+html[data-ty-ux-theme="dark"]{color-scheme:dark!important;background:#101625;color:#f1f4ff}
+html[data-ty-ux-theme="light"]{color-scheme:light!important}
+body.ty-ux-dashboard .ty-ux-widget-hidden{display:none!important}
+.ty-ux-connect-link{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;color:var(--ty-primary,#344db1);text-decoration:underline;text-underline-offset:3px;font-weight:650;font-size:.875rem}
+.ty-ux-connect-link:focus-visible{outline:var(--ty-focus-ring);outline-offset:3px}
+.ty-ux-demo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ty-ux-demo-grid section{min-width:0;border:1px solid var(--ty-line);border-radius:12px;padding:12px}
+.ty-ux-demo-grid h3{margin:0 0 8px;font-size:1rem}
+.ty-ux-demo-grid label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:.875rem}
+.ty-ux-demo-grid input[type=checkbox]{width:18px;height:18px;flex:0 0 18px;accent-color:var(--ty-primary)}
+.ty-ux-demo-grid input[type=number]{min-height:44px;min-width:0;width:85px;background:var(--ty-surface);color:var(--ty-text);border:1px solid var(--ty-line);border-radius:10px;padding:8px}
+.ty-ux-demo-grid input:focus-visible{outline:var(--ty-focus-ring);outline-offset:3px}
+body[data-ty-ux-mounted=true] :is(#calendar-create,#calendar-delivery,#task-text,#wish-profiles,#wish-cards,#receiptTitle,#meterValue){scroll-margin-block:16px 85px}
+@media(max-width:600px){.ty-ux-demo-grid{grid-template-columns:1fr}}
+@media(max-width:767px){
+ .ty-ux-mobile-nav{margin:0!important}
+ body:has(#settingsModal:not([hidden]):not(.hidden):not(dialog)) .ty-ux-mobile-nav{visibility:hidden}
+ body:has(.toolya-soft-auth-dialog[open]) .ty-ux-mobile-nav{visibility:hidden}
+}
