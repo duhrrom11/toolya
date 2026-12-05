@@ -786,9 +786,12 @@
     {
       "start": 1161,
       "target": 1499,
-      "before": [],
+      "before": [
+        "</body>"
+      ],
       "after": [
-        "<script>(function(){const el=document.getElementById('ty-connection');function sync(){const online=navigator.onLine;el.dataset.online=String(online);el.textContent=online?'Online':'Offline';el.setAttribute('aria-label',online?'Internetverbindung: online':'Internetverbindung: offline');}sync();window.addEventListener('online',sync);window.addEventListener('offline',sync);const nav=document.querySelector('.ty-adventure-nav');nav.addEventListener('toggle',event=>{if(event.target.open)for(const d of nav.querySelectorAll('details'))if(d!==event.target)d.open=false;},true);document.addEventListener('keydown',event=>{if(event.key==='Escape'){const d=nav.querySelector('details[open]');if(d){d.open=false;d.querySelector('summary').focus();}}});document.addEventListener('click',event=>{if(!nav.contains(event.target))for(const d of nav.querySelectorAll('details'))d.open=false;});})();</script>"
+        "<script>(function(){const el=document.getElementById('ty-connection');function sync(){const online=navigator.onLine;el.dataset.online=String(online);el.textContent=online?'Online':'Offline';el.setAttribute('aria-label',online?'Internetverbindung: online':'Internetverbindung: offline');}sync();window.addEventListener('online',sync);window.addEventListener('offline',sync);const nav=document.querySelector('.ty-adventure-nav');nav.addEventListener('toggle',event=>{if(event.target.open)for(const d of nav.querySelectorAll('details'))if(d!==event.target)d.open=false;},true);document.addEventListener('keydown',event=>{if(event.key==='Escape'){const d=nav.querySelector('details[open]');if(d){d.open=false;d.querySelector('summary').focus();}}});document.addEventListener('click',event=>{if(!nav.contains(event.target))for(const d of nav.querySelectorAll('details'))d.open=false;});})();</script>",
+        "</body>"
       ]
     }
   ],
@@ -1566,9 +1569,12 @@
     {
       "start": 1131,
       "target": 1469,
-      "before": [],
+      "before": [
+        "</body>"
+      ],
       "after": [
-        "<script>(function(){const el=document.getElementById('ty-connection');function sync(){const online=navigator.onLine;el.dataset.online=String(online);el.textContent=online?'Online':'Offline';el.setAttribute('aria-label',online?'Internet connection: online':'Internet connection: offline');}sync();window.addEventListener('online',sync);window.addEventListener('offline',sync);const nav=document.querySelector('.ty-adventure-nav');nav.addEventListener('toggle',event=>{if(event.target.open)for(const d of nav.querySelectorAll('details'))if(d!==event.target)d.open=false;},true);document.addEventListener('keydown',event=>{if(event.key==='Escape'){const d=nav.querySelector('details[open]');if(d){d.open=false;d.querySelector('summary').focus();}}});document.addEventListener('click',event=>{if(!nav.contains(event.target))for(const d of nav.querySelectorAll('details'))d.open=false;});})();</script>"
+        "<script>(function(){const el=document.getElementById('ty-connection');function sync(){const online=navigator.onLine;el.dataset.online=String(online);el.textContent=online?'Online':'Offline';el.setAttribute('aria-label',online?'Internet connection: online':'Internet connection: offline');}sync();window.addEventListener('online',sync);window.addEventListener('offline',sync);const nav=document.querySelector('.ty-adventure-nav');nav.addEventListener('toggle',event=>{if(event.target.open)for(const d of nav.querySelectorAll('details'))if(d!==event.target)d.open=false;},true);document.addEventListener('keydown',event=>{if(event.key==='Escape'){const d=nav.querySelector('details[open]');if(d){d.open=false;d.querySelector('summary').focus();}}});document.addEventListener('click',event=>{if(!nav.contains(event.target))for(const d of nav.querySelectorAll('details'))d.open=false;});})();</script>",
+        "</body>"
       ]
     }
   ]
