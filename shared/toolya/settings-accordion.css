@@ -273,3 +273,10 @@ body:not(.b3-home) #settingsModal.ty-native-settings .ty-unified-settings-panel{
 }
 
 #settingsModal.ty-native-settings .ty-unified-settings-content input:not([type=checkbox],[type=radio],[type=file]),#settingsModal.ty-native-settings .ty-unified-settings-content select{border-color:var(--ty-line,#75829d)}
+
+/* Keep controls and their explanatory text readable when the appearance switches inside a dialog. */
+body.b3-dark #settingsModal.ty-native-settings .ty-unified-settings-panel{background:var(--ty-surface);color:var(--ty-text)}
+body.b3-dark #settingsModal.ty-native-settings :is(.ty-settings-group,.ty-settings-content .toolya-preferences){background:var(--ty-surface);color:var(--ty-text);border-color:var(--ty-line)}
+body.b3-dark #settingsModal.ty-native-settings :is(.ty-settings-group>summary,.ty-settings-heading){color:var(--ty-text);border-color:var(--ty-line)}
+body.b3-dark #settingsModal.ty-native-settings .ty-unified-settings-content :is(input:not([type=checkbox],[type=radio],[type=file],[type=hidden]),select,textarea){background:var(--ty-surface);color:var(--ty-text);border-color:var(--ty-line)}
+body.b3-dark #settingsModal.ty-native-settings :is(button,input,select,textarea,a,summary):focus-visible{outline:3px solid var(--ty-focus);outline-offset:3px}
