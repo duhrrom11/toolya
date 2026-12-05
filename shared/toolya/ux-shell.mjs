@@ -28,6 +28,23 @@ export function mountUxShell({locale,tools}){
   const select=label.querySelector('select');select.replaceChildren(...[['light',tr('Hell','Light')],['dark',tr('Dunkel','Dark')],['system',tr('System','System')]].map(([v,n])=>new Option(n,v)));select.value=mode;
  };
  const element=(tag,text,className)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;if(className)el.className=className;return el};
+ const mountExtraDemos=(host,tr)=>{
+  const panel=element('details',null,'ty-ux-welcome ty-ux-extra-demos');panel.id='ty-ux-extra-demos';
+  panel.append(element('summary',tr('Weitere Tools ausprobieren','Try more tools')),element('p',tr('Fiktive Beispiele – keine Speicherung und keine Übertragung.','Fictional examples – no storage or transmission.')));
+  const grid=element('div',null,'ty-ux-demo-grid');
+  const checklist=element('section');checklist.append(element('h3',tr('Umzugskisten','Moving boxes')));
+  const items=[tr('Bücher einpacken','Pack books'),tr('Küchenkiste beschriften','Label kitchen box'),tr('Schlüssel bereitlegen','Prepare keys')];
+  const state=element('output',null,'ty-ux-demo-output');state.setAttribute('aria-live','polite');
+  const checks=items.map(label=>{const row=element('label');const input=element('input');input.type='checkbox';row.append(input,element('span',label));checklist.append(row);return input});
+  const update=()=>{const n=checks.filter(i=>i.checked).length;state.textContent=tr(n+' von 3 erledigt',n+' of 3 completed')};
+  checks.forEach(input=>input.addEventListener('change',update));update();checklist.append(state);
+  const plants=element('section');plants.append(element('h3',tr('Pflanzenpflege','Plant care')),element('p',tr('Beispiel: vor 4 Tagen gegossen.','Example: watered 4 days ago.')));
+  const field=element('label',tr('Gießintervall (Tage)','Watering interval (days)'));const interval=element('input');interval.type='number';interval.min='1';interval.max='30';interval.step='1';interval.value='7';field.append(interval);
+  const result=element('output',null,'ty-ux-demo-output');result.setAttribute('aria-live','polite');
+  const water=()=>{const v=interval.valueAsNumber;if(!Number.isInteger(v)||v<1||v>30){result.textContent=tr('Bitte 1 bis 30 Tage eingeben.','Enter 1 to 30 days.');return}const left=v-4;result.textContent=left>0?tr('Nächster Beispieltermin in '+left+' Tagen','Next example date in '+left+' days'):left===0?tr('Beispieltermin heute','Example date today'):tr('Beispieltermin vor '+(-left)+' Tagen','Example date '+(-left)+' days ago')};
+  interval.addEventListener('input',water);water();plants.append(field,result);
+  grid.append(checklist,plants);panel.append(grid);host.append(panel);
+ };
  const mountWelcome=()=>{
   if(!home||document.getElementById('ty-ux-welcome'))return;
   const host=document.getElementById('toolDiscovery');if(!host)return;
@@ -35,7 +52,7 @@ export function mountUxShell({locale,tools}){
   details.append(element('summary',tr('Neu bei Toolya? Richte deine Lieblings-Tools ein','New to Toolya? Choose your favourite tools')));
   const intro=element('p',tr('Wähle passende Tools aus. Deine Auswahl wird nur in diesem Browser als Favoriten gespeichert. Du kannst alles später ändern.','Choose the tools that fit you. Your favourites are saved only in this browser. You can change them later.'));
   const picks=element('div',null,'ty-ux-welcome-picks');
-  const categories=[['kassenbon','Finanzen','Finances'],['wishlist','Wünsche','Wishes'],['pflanzen','Pflanzen','Plants'],['wg-kasse','Haushalt & WG','Home & roommates'],['haustier','Haustiere','Pets'],['kfz','Auto','Car'],['kisten','Umzug','Moving'],['energie','Zählerstände','Meter readings'],['backen','Backen','Baking']].filter(([id])=>document.querySelector('#toolsGrid .tool-card[data-id="'+id+'"]'));
+  const categories=[['kassenbon','Finanzen','Finances'],['wishlist','Wünsche','Wishes'],['pflanzen','Pflanzen','Plants'],['wg-kasse','Haushalt & WG','Home & roommates'],['haustier','Haustiere','Pets'],['kfz','Auto','Car'],['kisten','Umzug','Moving'],['energie','Zählerstände','Meter readings'],['backform','Backen','Baking'],['notizen','Vorsorge','Estate planning'],['parken','Parken','Parking'],['verleih','Verleihen','Lending']].filter(([id])=>document.querySelector('#toolsGrid .tool-card[data-id="'+id+'"]'));
   for(const [id,de,en] of categories){const label=element('label');const input=element('input');input.type='checkbox';input.value=id;label.append(input,element('span',tr(de,en)));picks.append(label)}
   const action=element('button',tr('Auswahl zu Favoriten hinzufügen','Add selection to favourites'),'ty-ux-action');action.type='button';
   const status=element('p');status.setAttribute('role','status');
@@ -53,22 +70,23 @@ export function mountUxShell({locale,tools}){
   const output=element('output');output.setAttribute('aria-live','polite');output.className='ty-ux-demo-output';
   const calculate=()=>{const v=amount.valueAsNumber;if(!Number.isFinite(v)||v<0||v>2400){output.textContent=tr('Bitte gib einen Betrag zwischen 0 und 2.400 € ein.','Enter an amount between €0 and €2,400.');return}const result=new Intl.NumberFormat(locale()==='en'?'en-IE':'de-DE',{style:'currency',currency:'EUR'}).format(2400-v);output.textContent=tr('Verbleibend bei 2.400 € Einnahmen: ','Remaining from €2,400 income: ')+result};amount.addEventListener('input',calculate);calculate();
   demo.append(label,output);host.append(demo);
+  mountExtraDemos(host,tr);
  };
  const mountWidgets=quick=>{
   const details=element('details',null,'ty-ux-widget-settings');details.append(element('summary',tr('Dashboard anpassen','Customise dashboard')));
   let hidden=[];try{const v=JSON.parse(localStorage.getItem('toolya_dashboard_widget_visibility_v1')||'[]');if(Array.isArray(v))hidden=v.filter(k=>['favorites','recent','wish-profiles','wish-cards'].includes(k))}catch{}
   const controls=[['favorites','Favoriten','Favourites'],['recent','Zuletzt verwendet','Recently used'],['wish-profiles','Wunschprofile','Wish profiles'],['wish-cards','Wunschkarten','Wish cards']].filter(([id])=>document.getElementById(id));
   const applyVisibility=()=>{for(const [id] of controls){const panel=document.getElementById(id)?.closest('section');if(panel)panel.classList.toggle('ty-ux-widget-hidden',hidden.includes(id)&&location.hash!=='#'+id)}};
-  for(const [id,de,en] of controls){const label=element('label');const check=element('input');check.type='checkbox';check.checked=!hidden.includes(id);label.append(check,element('span',tr(de,en)));check.addEventListener('change',()=>{hidden=hidden.filter(k=>k!==id);if(!check.checked)hidden.push(id);try{localStorage.setItem('toolya_dashboard_widget_visibility_v1',JSON.stringify(hidden))}catch{}applyVisibility()});details.append(label)}
+  for(const [id,de,en] of controls){const label=element('label');const check=element('input');check.type='checkbox';check.checked=!hidden.includes(id);check.value=id;label.append(check,element('span',tr(de,en)));check.addEventListener('change',()=>{hidden=hidden.filter(k=>k!==id);if(!check.checked)hidden.push(id);if(location.hash==='#'+id&&!check.checked)history.replaceState(null,'',location.pathname+location.search);try{localStorage.setItem('toolya_dashboard_widget_visibility_v1',JSON.stringify(hidden))}catch{}applyVisibility()});details.append(label)}
   quick.append(details);applyVisibility();
  };
  const nav=document.createElement('nav');nav.className='ty-ux-mobile-nav';document.body.append(nav);
  const makeLink=(de,en,icon,href,active)=>{const a=document.createElement('a');a.href=href;if(active)a.setAttribute('aria-current','page');const mark=document.createElement('span');mark.setAttribute('aria-hidden','true');mark.textContent=icon;const title=document.createElement('span');title.textContent=tr(de,en);a.append(mark,title);return a};
  const render=()=>{
   nav.setAttribute('aria-label',tr('Mobile Hauptnavigation','Mobile main navigation'));
-  const dash=makeLink('Heute','Today','⌂',url('/dashboard/'),dashboard);
+  const dash=makeLink('Heute','Today','⌂',url('/dashboard/'),dashboard&&!location.hash.startsWith('#calendar'));
   const finder=makeLink('Tools','Tools','▦',url(locale()==='en'?'/en/':'/','toolDiscovery'),home);
-  const calendar=makeLink('Kalender','Calendar','▣',url('/dashboard/','calendar-heading'),false);
+  const calendar=makeLink('Kalender','Calendar','▣',url('/dashboard/','calendar-heading'),dashboard&&location.hash.startsWith('#calendar'));
   nav.replaceChildren(dash,finder,calendar);
   const target=opener();
   if(target){const button=document.createElement('button');button.type='button';button.setAttribute('aria-haspopup','dialog');button.setAttribute('data-toolya-guest-allow','');const icon=document.createElement('span');icon.setAttribute('aria-hidden','true');icon.textContent='⚙';const title=document.createElement('span');title.textContent=tr('Profil','Profile');button.append(icon,title);button.addEventListener('click',()=>opener()?.click());nav.append(button)}
