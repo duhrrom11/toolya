@@ -151,10 +151,13 @@ test('isolated UX shell: settings, navigation, shortcuts and browser-local widge
   assert.equal(await page.locator('#ty-ux-theme').inputValue(),'dark');
   assert.equal(await page.locator('#favorites').isVisible(),false);
   await page.getByRole('link',{name:'Add event'}).click();
+  await page.locator('#calendar-create[open]').waitFor();
   assert.equal(await page.locator('#calendar-create').getAttribute('open'),'');
   await page.getByRole('link',{name:'Connect calendar: subscription & push'}).click();
+  await page.locator('#calendar-delivery[open]').waitFor();
   assert.equal(await page.locator('#calendar-delivery').getAttribute('open'),'');
   await page.getByRole('link',{name:'Add task'}).click();
+  await page.locator('#calendar-legacy[open]').waitFor();
   assert.equal(await page.locator('#calendar-legacy').getAttribute('open'),'');
   assert.equal(await page.locator('#task-text').evaluate(el=>el===document.activeElement),true);
   for(const width of [320,390,768,1280]){
