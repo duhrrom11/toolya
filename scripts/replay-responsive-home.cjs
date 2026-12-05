@@ -107,7 +107,7 @@ const cobaltEdits={
     ],
     [
       "   <p>Toolya vereint praktische, kostenlose Online-Tools für Finanzen, Haushalt, Organisation und unterwegs. Entdecke passende Helfer, lerne ihre Funktionen kennen und organisiere deinen Alltag einfacher.</p>\n  </div>",
-      "   <p>Toolya vereint praktische, kostenlose Online-Tools für Finanzen, Haushalt, Organisation und unterwegs. Entdecke passende Helfer, lerne ihre Funktionen kennen und organisiere deinen Alltag einfacher.</p>\n   <a class=\"ty-cobalt-primary\" href=\"#toolDiscovery\">Tools entdecken <span aria-hidden=\"true\">→</span></a>\n  </div>"
+      "   <a class=\"ty-cobalt-primary\" href=\"#toolDiscovery\">Tools entdecken <span aria-hidden=\"true\">→</span></a>\n   <p>Toolya vereint praktische, kostenlose Online-Tools für Finanzen, Haushalt, Organisation und unterwegs. Entdecke passende Helfer, lerne ihre Funktionen kennen und organisiere deinen Alltag einfacher.</p>\n  </div>"
     ],
     [
       " </div>\n <p id=\"anleitungen\" class=\"ty-card-guide-intro\">Zu jedem Tool findest du die passende Anleitung direkt auf der Toolkarte.</p>",
@@ -129,7 +129,7 @@ const cobaltEdits={
     ],
     [
       "   <p>Toolya brings together practical, free online tools for finances, home, organisation and on the go. Discover helpful tools, learn how they work and simplify everyday life.</p>\n  </div>",
-      "   <p>Toolya brings together practical, free online tools for finances, home, organisation and on the go. Discover helpful tools, learn how they work and simplify everyday life.</p>\n   <a class=\"ty-cobalt-primary\" href=\"#toolDiscovery\">Explore tools <span aria-hidden=\"true\">→</span></a>\n  </div>"
+      "   <a class=\"ty-cobalt-primary\" href=\"#toolDiscovery\">Explore tools <span aria-hidden=\"true\">→</span></a>\n   <p>Toolya brings together practical, free online tools for finances, home, organisation and on the go. Discover helpful tools, learn how they work and simplify everyday life.</p>\n  </div>"
     ],
     [
       " </div>\n <p id=\"anleitungen\" class=\"ty-card-guide-intro\">Each tool card links directly to its guide.</p>",
