@@ -6,16 +6,17 @@ export function mountUxShell({locale,tools}){
  const path=location.pathname;
  const home=/^\/(?:index\.html|en\/(?:index\.html)?)?$/.test(path);
  const dashboard=/^\/dashboard\/(?:index\.html)?$/.test(path);
- const slug=path.match(/^\/tools\/([^/]+)\/(?:index\.html)?$/)?.[1];
+ const slug=path.match(/^\/tools\/([^/]+)\/(?:index\.html|public\.html)?$/)?.[1];
  if(!home&&!dashboard&&(!slug||!Object.hasOwn(tools,slug)))return;
  if(document.body.dataset.tyUxMounted)return;
  document.body.dataset.tyUxMounted='true';
+ if(slug)document.body.dataset.tyUxTool=slug;
  if(dashboard)document.body.classList.add('ty-ux-dashboard');
  const media=window.matchMedia('(prefers-color-scheme: dark)');
  let mode='light';try{mode=normalizeTheme(localStorage.getItem(THEME_KEY))}catch{}
  const tr=(de,en)=>locale()==='en'?en:de;
  const url=(p,hash='')=>{const target=new URL(p,location.origin);if(locale()==='en'&&!target.pathname.startsWith('/en/'))target.searchParams.set('lang','en');target.hash=hash;return target.pathname+target.search+target.hash};
- const apply=()=>{const theme=resolveTheme(mode,media.matches);document.body.classList.toggle('b3-dark',theme==='dark');document.documentElement.style.colorScheme=theme;const select=document.getElementById('ty-ux-theme');if(select)select.value=mode};
+ const apply=()=>{const theme=resolveTheme(mode,media.matches);document.body.classList.toggle('b3-dark',theme==='dark');document.documentElement.dataset.tyUxTheme=theme;const select=document.getElementById('ty-ux-theme');if(select)select.value=mode};
  const change=v=>{mode=normalizeTheme(v);try{localStorage.setItem(THEME_KEY,mode)}catch{}apply()};
  const opener=()=>document.querySelector('#settingsBtn,.ty-tool-hero .ty-tool-hero-settings,.ty-tool-hero .b3-settings-trigger,.toolya-settings-trigger');
  const mountAppearance=()=>{
@@ -34,7 +35,7 @@ export function mountUxShell({locale,tools}){
   details.append(element('summary',tr('Neu bei Toolya? Richte deine Lieblings-Tools ein','New to Toolya? Choose your favourite tools')));
   const intro=element('p',tr('Wähle passende Tools aus. Deine Auswahl wird nur in diesem Browser als Favoriten gespeichert. Du kannst alles später ändern.','Choose the tools that fit you. Your favourites are saved only in this browser. You can change them later.'));
   const picks=element('div',null,'ty-ux-welcome-picks');
-  const categories=[['kassenbon','Finanzen','Finances'],['wishlist','Wünsche','Wishes'],['pflanzen','Pflanzen','Plants'],['wg-kasse','Haushalt & WG','Home & roommates'],['haustier','Haustiere','Pets'],['kfz','Auto','Car']];
+  const categories=[['kassenbon','Finanzen','Finances'],['wishlist','Wünsche','Wishes'],['pflanzen','Pflanzen','Plants'],['wg-kasse','Haushalt & WG','Home & roommates'],['haustier','Haustiere','Pets'],['kfz','Auto','Car'],['kisten','Umzug','Moving'],['energie','Zählerstände','Meter readings'],['backen','Backen','Baking']].filter(([id])=>document.querySelector('#toolsGrid .tool-card[data-id="'+id+'"]'));
   for(const [id,de,en] of categories){const label=element('label');const input=element('input');input.type='checkbox';input.value=id;label.append(input,element('span',tr(de,en)));picks.append(label)}
   const action=element('button',tr('Auswahl zu Favoriten hinzufügen','Add selection to favourites'),'ty-ux-action');action.type='button';
   const status=element('p');status.setAttribute('role','status');
@@ -55,9 +56,9 @@ export function mountUxShell({locale,tools}){
  };
  const mountWidgets=quick=>{
   const details=element('details',null,'ty-ux-widget-settings');details.append(element('summary',tr('Dashboard anpassen','Customise dashboard')));
-  let hidden=[];try{const v=JSON.parse(localStorage.getItem('toolya_dashboard_widget_visibility_v1')||'[]');if(Array.isArray(v))hidden=v.filter(k=>['favorites','recent'].includes(k))}catch{}
-  const controls=[['favorites','Favoriten','Favourites'],['recent','Zuletzt verwendet','Recently used']];
-  const applyVisibility=()=>{for(const [id] of controls){const panel=document.getElementById(id)?.closest('section');if(panel)panel.hidden=hidden.includes(id)}};
+  let hidden=[];try{const v=JSON.parse(localStorage.getItem('toolya_dashboard_widget_visibility_v1')||'[]');if(Array.isArray(v))hidden=v.filter(k=>['favorites','recent','wish-profiles','wish-cards'].includes(k))}catch{}
+  const controls=[['favorites','Favoriten','Favourites'],['recent','Zuletzt verwendet','Recently used'],['wish-profiles','Wunschprofile','Wish profiles'],['wish-cards','Wunschkarten','Wish cards']].filter(([id])=>document.getElementById(id));
+  const applyVisibility=()=>{for(const [id] of controls){const panel=document.getElementById(id)?.closest('section');if(panel)panel.classList.toggle('ty-ux-widget-hidden',hidden.includes(id)&&location.hash!=='#'+id)}};
   for(const [id,de,en] of controls){const label=element('label');const check=element('input');check.type='checkbox';check.checked=!hidden.includes(id);label.append(check,element('span',tr(de,en)));check.addEventListener('change',()=>{hidden=hidden.filter(k=>k!==id);if(!check.checked)hidden.push(id);try{localStorage.setItem('toolya_dashboard_widget_visibility_v1',JSON.stringify(hidden))}catch{}applyVisibility()});details.append(label)}
   quick.append(details);applyVisibility();
  };
@@ -70,10 +71,11 @@ export function mountUxShell({locale,tools}){
   const calendar=makeLink('Kalender','Calendar','▣',url('/dashboard/','calendar-heading'),false);
   nav.replaceChildren(dash,finder,calendar);
   const target=opener();
-  if(target){const button=document.createElement('button');button.type='button';button.setAttribute('aria-haspopup','dialog');const icon=document.createElement('span');icon.setAttribute('aria-hidden','true');icon.textContent='⚙';const title=document.createElement('span');title.textContent=tr('Profil','Profile');button.append(icon,title);button.addEventListener('click',()=>opener()?.click());nav.append(button)}
+  if(target){const button=document.createElement('button');button.type='button';button.setAttribute('aria-haspopup','dialog');button.setAttribute('data-toolya-guest-allow','');const icon=document.createElement('span');icon.setAttribute('aria-hidden','true');icon.textContent='⚙';const title=document.createElement('span');title.textContent=tr('Profil','Profile');button.append(icon,title);button.addEventListener('click',()=>opener()?.click());nav.append(button)}
   if(dashboard){let quick=document.getElementById('ty-ux-quick');if(!quick){quick=document.createElement('section');quick.id='ty-ux-quick';quick.className='ty-ux-quick';const sync=document.querySelector('.sync-panel');sync?.after(quick)}
    const heading=document.createElement('h2');heading.textContent=tr('Schnellzugriffe','Quick access');const links=document.createElement('div');links.className='ty-ux-quick-grid';
-   links.append(makeLink('Buchung erfassen','Add transaction','＋',url('/tools/budget/','receiptTitle'),false),makeLink('Wunschliste öffnen','Open wishlist','☆',url('/tools/wishes/'),false),makeLink('Pflanzenpflege','Plant care','♧',url('/tools/plants/','plant-care-calendar-title'),false),makeLink('Zählerstand erfassen','Add meter reading','◷',url('/tools/meters/','meterValue'),false));quick.replaceChildren(heading,links);mountWidgets(quick);
+   links.append(makeLink('Termin hinzufügen','Add event','＋',url('/dashboard/','calendar-create'),false),makeLink('Aufgabe hinzufügen','Add task','✓',url('/dashboard/','task-text'),false),makeLink('Buchung erfassen','Add transaction','＋',url('/tools/budget/','receiptTitle'),false),makeLink('Wunschliste hinzufügen','Add wish list','☆',url('/dashboard/?wishes=add','wish-profiles'),false),makeLink('Pflanzenpflege','Plant care','♧',url('/tools/plants/','plant-care-calendar-title'),false),makeLink('Zählerstand erfassen','Add meter reading','◷',url('/tools/meters/','meterValue'),false));quick.replaceChildren(heading,links);mountWidgets(quick);
+   const connect=element('a',tr('Kalender verbinden: Abonnement & Push','Connect calendar: subscription & push'),'ty-ux-connect-link');connect.href=url('/dashboard/','calendar-delivery');quick.append(connect);
   }
   mountWelcome();mountAppearance();apply();
  };
@@ -81,5 +83,6 @@ export function mountUxShell({locale,tools}){
  window.addEventListener('storage',e=>{if(e.key===THEME_KEY||e.key===null){mode=normalizeTheme(e.key===null?null:e.newValue);apply()}});
  for(const name of ['toolya:locale-change','toolya:wishes-locale-change','toolya:estate-locale-change','toolya:dashboard-locale-change'])document.addEventListener(name,render);
  document.addEventListener('toolya:pwa-settings-mounted',mountAppearance);
- render();window.addEventListener('load',apply,{once:true});
+ const revealHash=()=>{if(!dashboard)return;const id=location.hash.slice(1);if(!['calendar-create','calendar-delivery','task-text','wish-profiles','wish-cards'].includes(id))return;const target=document.getElementById(id);if(!target)return;for(let parent=target;parent&&parent!==document.body;parent=parent.parentElement){if(parent.tagName==='DETAILS')parent.open=true;if(parent.classList.contains('ty-ux-widget-hidden'))parent.classList.remove('ty-ux-widget-hidden')}target.scrollIntoView({block:'start'});if(id==='task-text'&&!target.disabled)target.focus({preventScroll:true});};
+ window.addEventListener('hashchange',revealHash);render();revealHash();window.addEventListener('load',()=>{apply();revealHash()},{once:true});
 }
