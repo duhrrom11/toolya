@@ -74,3 +74,39 @@ details.toolya-appearance .toolya-preferences{max-width:100%;margin:0;padding:7p
 }
 .ty-kofi-action .ty-frame.ty-sprite-fallback{font-size:28px}
 .toolya-idle .ty-frame.ty-sprite-fallback{font-size:32px}
+
+/* Cobalt & Sunshine: shared UX additions are scoped to the mounted app shell. */
+.ty-ux-mobile-nav{display:none}
+.ty-ux-theme-label{display:grid;grid-template-columns:1fr minmax(100px,1fr);align-items:center;gap:12px;padding:8px 0;color:var(--ty-text,#222d49);font-weight:650;font-size:.875rem}
+.ty-ux-theme-label select{min-height:44px;min-width:0;max-width:100%;border:1px solid var(--ty-line,#75829d);border-radius:12px;background:var(--ty-surface,#fff);color:var(--ty-text,#222d49);padding:8px;font:inherit}
+.ty-ux-theme-label select:focus-visible,.ty-ux-quick a:focus-visible,.ty-ux-mobile-nav :is(a,button):focus-visible,.ty-tool-finder input:focus-visible,.ty-cobalt-primary:focus-visible{outline:3px solid var(--ty-focus,#344db1);outline-offset:3px}
+.ty-ux-quick{padding:16px;margin:16px 0;border:1px solid var(--ty-line,#75829d);border-radius:16px;background:var(--ty-surface,#fff);color:var(--ty-text,#222d49)}
+.ty-ux-quick h2{margin:0 0 12px;font-size:1.15rem}
+.ty-ux-quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ty-ux-quick-grid a{display:flex;align-items:center;gap:8px;padding:12px;border-radius:12px;min-height:48px;color:var(--ty-text,#222d49);background:var(--ty-soft,#e9edfa);font-size:.875rem;font-weight:650;text-decoration:none;overflow-wrap:anywhere}
+.ty-ux-quick-grid a:hover{text-decoration:underline}
+.ty-ux-quick-grid a span:first-child{color:var(--ty-primary,#344db1);font-size:1.25rem}
+.ty-tool-finder{display:grid;gap:6px;margin:12px 0;max-width:680px;color:var(--ty-text,#222d49)}
+.ty-tool-finder label{font-weight:700;font-size:.9rem}
+.ty-tool-finder input{box-sizing:border-box;width:100%;min-width:0;min-height:48px;padding:12px 14px;border:1px solid var(--ty-line,#75829d);border-radius:12px;background:var(--ty-surface,#fff);color:var(--ty-text,#222d49);font:inherit}
+.ty-tool-finder input::placeholder{color:var(--ty-text-muted,#52617a);opacity:1}
+.ty-search-empty{padding:12px;background:var(--ty-soft,#e9edfa);color:var(--ty-text,#222d49);border-radius:12px}
+.ty-search-empty.hidden{display:none!important}
+body.b3-home .ty-hero-copy a.ty-cobalt-primary{display:inline-flex;align-items:center;gap:12px;min-height:44px;margin:12px 0 0;padding:10px 20px;box-sizing:border-box;border-radius:12px;background:var(--ty-primary,#344db1);color:var(--ty-on-primary,#fff)!important;font-size:1rem;font-weight:750;text-decoration:none}
+body.b3-home .ty-hero-copy a.ty-cobalt-primary:hover{background:var(--ty-primary-hover,#283d94)}
+body.b3-home #toolDiscovery{scroll-margin-top:16px}
+body.b3-home .ty-tool-card{border-radius:16px}
+body.b3-dark .ty-ux-theme-label{color:var(--ty-text)}
+/* Mobile navigation remains below dialogs and auth/consent overlays. */
+@media(max-width:767px){
+ body[data-ty-ux-mounted=true]{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+ .ty-ux-mobile-nav{position:fixed;z-index:35;inset:auto 0 0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:var(--ty-surface,#fff);border-top:1px solid var(--ty-line,#75829d);box-shadow:0 -4px 20px #10162518}
+ .ty-ux-mobile-nav :is(a,button){box-sizing:border-box;min-width:0;min-height:56px;display:grid;justify-items:center;align-content:center;gap:3px;padding:4px;border:0;border-radius:12px;background:transparent;color:var(--ty-text,#222d49);text-decoration:none;font:650 .75rem/1.2 system-ui,sans-serif;cursor:pointer;box-shadow:none;transform:none}
+ .ty-ux-mobile-nav :is(a,button):hover{background:var(--ty-soft,#e9edfa);color:var(--ty-text,#222d49);box-shadow:none;transform:none}
+ .ty-ux-mobile-nav [aria-current=page]{background:#f8e3a0;color:#493a10}
+ .ty-ux-mobile-nav :is(a,button)>span:first-child{font-size:1.25rem;line-height:1}
+ body:has(dialog[open]) .ty-ux-mobile-nav,body.dashboard-modal-open .ty-ux-mobile-nav{visibility:hidden}
+ .ty-ux-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{.ty-ux-mobile-nav{display:none!important}}
+@media(prefers-reduced-motion:reduce){.ty-ux-mobile-nav *, .ty-cobalt-primary,.ty-ux-quick *{transition:none!important;animation:none!important}}
