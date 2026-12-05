@@ -1,5 +1,6 @@
 import '../../assets/toolya-consent.js?v=20261127-metricool';
 import {ToolyaBuddy} from './buddy.mjs';
+import {mountUxShell} from './ux-shell.mjs';
 import {unifyToolSettings} from './settings-unify.mjs?v=20261126-shared-settings';
 import {readAppLocale} from './i18n/locale.mjs';
 const magazineFooterOnly=document.documentElement.hasAttribute('data-toolya-magazine');
@@ -410,3 +411,7 @@ function refreshPlatformLanguage(){
 }
 for(const event of ['toolya:locale-change','toolya:wishes-locale-change','toolya:estate-locale-change','toolya:dashboard-locale-change','toolya:admin-locale-change'])document.addEventListener(event,refreshPlatformLanguage);
 refreshPlatformLanguage();
+
+// Run after legacy page initializers; the existing settings opener remains authoritative.
+const mountCobaltUx=()=>setTimeout(()=>mountUxShell({locale:platformLocale,tools:TOOLS}),0);
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountCobaltUx,{once:true});else mountCobaltUx();
