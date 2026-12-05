@@ -150,6 +150,6 @@ body[data-ty-ux-mounted=true] :is(#calendar-create,#calendar-delivery,#task-text
 @media(max-width:600px){.ty-ux-demo-grid{grid-template-columns:1fr}}
 @media(max-width:767px){
  .ty-ux-mobile-nav{margin:0!important}
- body:has(#settingsModal:not([hidden]):not(.hidden):not(dialog)) .ty-ux-mobile-nav{visibility:hidden}
+ body:has(#settingsModal.flex:not(.hidden),#settingsModal[aria-hidden=false]:not(.hidden)) .ty-ux-mobile-nav{visibility:hidden}
  body:has(.toolya-soft-auth-dialog[open]) .ty-ux-mobile-nav{visibility:hidden}
 }
