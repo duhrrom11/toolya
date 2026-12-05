@@ -115,3 +115,39 @@ test('Inside homepage CTA: original DE/EN card and CSS stay readable in light/da
   }
  }finally{await browser.close()}
 });
+
+test('UX shell resolves supported theme choices without reading account data',async()=>{
+ const {normalizeTheme,resolveTheme}=await import('../../shared/toolya/ux-shell.mjs');
+ assert.equal(normalizeTheme('invalid'),'light');
+ assert.equal(resolveTheme('light',true),'light');
+ assert.equal(resolveTheme('dark',false),'dark');
+ assert.equal(resolveTheme('system',true),'dark');
+ assert.equal(resolveTheme('system',false),'light');
+});
+test('isolated UX shell: settings, navigation, shortcuts and browser-local widget preferences',{timeout:60000},async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
+ try{
+  const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
+  const styles=read('shared/toolya/tokens.css')+read('shared/toolya/platform.css');
+  const shell=read('shared/toolya/ux-shell.mjs');
+  await context.route('https://toolya.invalid/**',async route=>{
+   if(route.request().url().endsWith('/ux-shell.mjs'))return route.fulfill({contentType:'text/javascript',body:shell});
+   if(route.request().url().endsWith('/dashboard/'))return route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+styles+'</style><body><button id="settingsBtn">Settings</button><main><section class="sync-panel">Status</section><section><div id="favorites">Favourites</div></section><section><div id="recent">Recent</div></section><h2 id="calendar-heading">Calendar</h2></main><details class="toolya-appearance" open><summary>Appearance</summary><div class="ty-settings-content"></div></details><script type="module">import {mountUxShell} from "/ux-shell.mjs";mountUxShell({locale:()=>"en",tools:{}})</script></body>'});
+   return route.abort();
+  });
+  await context.route('**/*',route=>route.request().url().startsWith('https://toolya.invalid/')?route.fallback():route.abort());
+  const page=await context.newPage();await page.goto('https://toolya.invalid/dashboard/');
+  await page.locator('#ty-ux-theme').selectOption('dark');
+  assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('b3-dark')),true);
+  await page.locator('#ty-ux-widget-settings, .ty-ux-widget-settings summary').first().click();
+  await page.locator('.ty-ux-widget-settings input').first().uncheck();
+  assert.equal(await page.locator('#favorites').isVisible(),false);
+  assert.equal(await page.locator('.ty-ux-mobile-nav').isVisible(),true);
+  assert.equal(await page.locator('.ty-ux-quick a').count(),4);
+  await page.reload();
+  await page.locator('#ty-ux-theme').waitFor();
+  assert.equal(await page.locator('#ty-ux-theme').inputValue(),'dark');
+  assert.equal(await page.locator('#favorites').isVisible(),false);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+ }finally{await browser.close()}
+});
