@@ -87,6 +87,7 @@ async function matchedCard(browser,site,locale,width,file){
   await page.goto(url,{waitUntil:'load'});
   const card=page.locator('.ty-tool-card').first();
   await card.waitFor();
+  if(redesign&&site.root===candidate)await page.locator('#ty-ux-welcome').waitFor({state:'attached'});
   // Same scroll sequence on the real and header-matched documents.
   const photo=page.locator('.ty-inside-feature-photo');
   await photo.scrollIntoViewIfNeeded();await photo.evaluate(e=>e.decode());
@@ -171,9 +172,20 @@ async function serve(root){
      sameCardLayout(natural,matched);
     }else await first.screenshot({path:cardFile,animations:'disabled'});
     if(redesign){
-     // Preserve the actual, unchanged illustration independently from card chrome.
+     // Preserve the real illustration capture for review. Decoded pixels are
+     // compared at intrinsic size, independently of subpixel page placement.
+     // The rendered element must also remain visible and undistorted.
      const art=first.locator('img.ty-tool-art');await art.evaluate(e=>e.decode());
-     await art.screenshot({path:path.join(report,locale+'-'+width+'-'+label+'-art.png'),animations:'disabled'});
+     const decoded=await art.evaluate(e=>{
+      const r=e.getBoundingClientRect(),s=getComputedStyle(e);
+      if(r.width<=0||r.height<=0||!e.naturalWidth||!e.naturalHeight||s.visibility==='hidden'||s.display==='none')throw Error('art not visible');
+      if(Math.abs(r.width/r.height-e.naturalWidth/e.naturalHeight)>0.02&&!['contain','cover','scale-down'].includes(s.objectFit))throw Error('distorted card illustration');
+      const canvas=document.createElement('canvas');canvas.width=e.naturalWidth;canvas.height=e.naturalHeight;
+      canvas.getContext('2d').drawImage(e,0,0);
+      return canvas.toDataURL('image/png').split(',')[1];
+     });
+     fs.writeFileSync(path.join(report,locale+'-'+width+'-'+label+'-art.png'),Buffer.from(decoded,'base64'));
+     await art.screenshot({path:path.join(report,locale+'-'+width+'-'+label+'-rendered-art.png'),animations:'disabled'});
      if(label==='candidate'){
       assert.equal(data.overflow,false,'redesigned page fits viewport');
       for(const [i,card] of data.cards.entries()){
