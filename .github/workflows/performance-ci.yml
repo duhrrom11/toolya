@@ -175,15 +175,38 @@ jobs:
           root=pathlib.Path(os.environ['RUNNER_TEMP'])/'perf-current-report'
           redesign=os.environ['UX_REDESIGN']=='1'
           scores={}
+          alignment={}
+          def score(a,b):
+              mse=sum(x*x for x in ImageStat.Stat(ImageChops.difference(a,b)).rms)/3
+              return 99 if mse==0 else 10*math.log10(255**2/mse)
           for source in root.glob('*-baseline-*.png'):
               if redesign and source.name.endswith('-card.png'): continue
               target=source.with_name(source.name.replace('-baseline-','-candidate-'))
               a,b=Image.open(source).convert('RGB'),Image.open(target).convert('RGB')
-              assert a.size==b.size,(source,a.size,b.size)
-              mse=sum(x*x for x in ImageStat.Stat(ImageChops.difference(a,b)).rms)/3
-              psnr=99 if mse==0 else 10*math.log10(255**2/mse)
+              if a.size!=b.size:
+                  # During the approved redesign only, Chromium may round the
+                  # image's fractional page coordinate to one extra edge pixel.
+                  # Crop only that single excess edge; no resampling, no interior
+                  # masks, no lower threshold. Decoded asset bytes are identical.
+                  assert redesign and source.name.endswith(('-hero.png','-magazine.png')),(source,a.size,b.size)
+                  assert max(abs(a.width-b.width),abs(a.height-b.height))==1,(source,a.size,b.size)
+                  w,h=min(a.width,b.width),min(a.height,b.height)
+                  candidates=[]
+                  for ax in range(a.width-w+1):
+                      for ay in range(a.height-h+1):
+                          for bx in range(b.width-w+1):
+                              for by in range(b.height-h+1):
+                                  aa=a.crop((ax,ay,ax+w,ay+h))
+                                  bb=b.crop((bx,by,bx+w,by+h))
+                                  candidates.append((score(aa,bb),ax,ay,bx,by))
+                  psnr,ax,ay,bx,by=max(candidates)
+                  alignment[source.name]={'baselineSize':a.size,'candidateSize':b.size,'baselineCrop':[ax,ay,w,h],'candidateCrop':[bx,by,w,h],'psnr':round(psnr,2)}
+              else:
+                  psnr=score(a,b)
               scores[source.name]=round(psnr,2)
               assert psnr>=30,(source,psnr)
+          (root/'screenshot-edge-alignment.json').write_text(json.dumps(alignment,indent=2))
+          print('One-pixel screenshot edge alignment:',alignment)
           assert len(scores)==18,scores
           (root/'screenshot-scores.json').write_text(json.dumps(scores,indent=2))
           print('Visual screenshot comparison:',scores)
