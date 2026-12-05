@@ -1,18 +1,18 @@
 /* The Ko-fi entry in settings uses the same new visual language without duplicating the large footer strip. */
-.toolya-donation{background:linear-gradient(120deg,#4d305f,#624077)!important;color:#fff!important;border:2px solid #9de3c7!important;border-radius:20px!important;box-shadow:0 4px 16px #62407755!important;font-weight:750!important;text-decoration:none!important;transition:transform .2s,box-shadow .2s}
-.toolya-donation:hover{transform:translateY(-2px);box-shadow:0 8px 22px #62407775!important}
+.toolya-donation{background:linear-gradient(120deg,#283d94,#344DB1)!important;color:#fff!important;border:2px solid #f8e3a0!important;border-radius:20px!important;box-shadow:0 4px 16px #344DB155!important;font-weight:750!important;text-decoration:none!important;transition:transform .2s,box-shadow .2s}
+.toolya-donation:hover{transform:translateY(-2px);box-shadow:0 8px 22px #344DB175!important}
 .toolya-donation:focus-visible{outline:3px solid #ffcc65!important;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.toolya-donation{transition:none}}
 
 .toolya-signature-footer {
   --ticket-ink: #102b38;
-  --ticket-mint: #9de3c7;
-  --ticket-violet: #624077;
+  --ticket-mint: #f8e3a0;
+  --ticket-violet: #344DB1;
   box-sizing: border-box;
   width: min(calc(100% - 24px), 1440px);
   min-width: 0;
   margin: clamp(24px, 4vw, 52px) auto 0;
-  border: 1px solid #dfd2ef;
+  border: 1px solid #d6ddef;
   border-radius: 22px;
   background: #fff;
   color: var(--ticket-ink);
@@ -26,7 +26,7 @@
   gap: clamp(18px, 3vw, 46px);
   padding: clamp(24px, 4vw, 54px);
   border-radius: 21px 21px 0 0;
-  background-color: #fcf8ff;
+  background-color: #f6f7fb;
 }
 
 .ty-footer-brand {
@@ -49,7 +49,7 @@
   height: 7px;
   margin-top: 4px;
   border-radius: 100% 55% 60% 50%;
-  background: #9de3c7;
+  background: #f8e3a0;
   transform: rotate(-5deg);
 }
 
@@ -79,7 +79,7 @@
   width: 13px;
   height: 26px;
   border: 3px solid var(--ticket-ink);
-  background: #fcf8ff;
+  background: #f6f7fb;
   transform: translateY(-50%);
   content: "";
 }
@@ -134,7 +134,7 @@
 }
 
 .ty-kofi-action:hover {
-  background: #4d305f;
+  background: #283d94;
   color: #fff;
   transform: translateY(-2px);
 }
@@ -171,7 +171,7 @@
   width: 44px;
   height: 44px;
   place-items: center;
-  border: 1px solid #dfd2ef;
+  border: 1px solid #d6ddef;
   border-radius: 12px;
   background: #fff;
   color: var(--ticket-ink);
@@ -179,7 +179,7 @@
 
 .ty-footer-social a:hover {
   border-color: var(--ticket-violet);
-  background: #f0dff9;
+  background: #e9edfa;
   color: var(--ticket-violet);
 }
 
@@ -284,3 +284,5 @@
     border-color: LinkText;
   }
 }
+
+.toolya-signature-footer{--ticket-ink:#222d49;--ticket-mint:#f8e3a0;--ticket-violet:#344db1;border-radius:16px}.ty-footer-inner{border-top-color:#f8e3a0}
