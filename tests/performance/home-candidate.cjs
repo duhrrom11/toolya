@@ -185,7 +185,7 @@ async function serve(root){
       return canvas.toDataURL('image/png').split(',')[1];
      });
      fs.writeFileSync(path.join(report,locale+'-'+width+'-'+label+'-art.png'),Buffer.from(decoded,'base64'));
-     await art.screenshot({path:path.join(report,locale+'-'+width+'-'+label+'-rendered-art.png'),animations:'disabled'});
+     await art.screenshot({path:path.join(report,locale+'-'+width+'-review-'+label+'-art.png'),animations:'disabled'});
      if(label==='candidate'){
       assert.equal(data.overflow,false,'redesigned page fits viewport');
       for(const [i,card] of data.cards.entries()){
