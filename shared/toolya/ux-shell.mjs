@@ -47,7 +47,8 @@ export function mountUxShell({locale,tools}){
  };
  const mountWelcome=()=>{
   if(!home||document.getElementById('ty-ux-welcome'))return;
-  const host=document.getElementById('toolDiscovery');if(!host)return;
+  const grid=document.getElementById('toolsGrid');if(!grid)return;
+  const host=element('section',null,'ty-ux-start');host.id='ty-ux-start';host.setAttribute('aria-label',tr('Einstieg und Demos','Getting started and demos'));grid.after(host);
   const details=element('details',null,'ty-ux-welcome');details.id='ty-ux-welcome';
   details.append(element('summary',tr('Neu bei Toolya? Richte deine Lieblings-Tools ein','New to Toolya? Choose your favourite tools')));
   const intro=element('p',tr('Wähle passende Tools aus. Deine Auswahl wird nur in diesem Browser als Favoriten gespeichert. Du kannst alles später ändern.','Choose the tools that fit you. Your favourites are saved only in this browser. You can change them later.'));
@@ -92,7 +93,7 @@ export function mountUxShell({locale,tools}){
   if(target){const button=document.createElement('button');button.type='button';button.setAttribute('aria-haspopup','dialog');button.setAttribute('data-toolya-guest-allow','');const icon=document.createElement('span');icon.setAttribute('aria-hidden','true');icon.textContent='⚙';const title=document.createElement('span');title.textContent=tr('Profil','Profile');button.append(icon,title);button.addEventListener('click',()=>opener()?.click());nav.append(button)}
   if(dashboard){let quick=document.getElementById('ty-ux-quick');if(!quick){quick=document.createElement('section');quick.id='ty-ux-quick';quick.className='ty-ux-quick';const sync=document.querySelector('.sync-panel');sync?.after(quick)}
    const heading=document.createElement('h2');heading.textContent=tr('Schnellzugriffe','Quick access');const links=document.createElement('div');links.className='ty-ux-quick-grid';
-   links.append(makeLink('Termin hinzufügen','Add event','＋','#calendar-create',false),makeLink('Aufgabe hinzufügen','Add task','✓','#task-text',false),makeLink('Buchung erfassen','Add transaction','＋',url('/tools/budget/','receiptTitle'),false),makeLink('Wunschliste hinzufügen','Add wish list','☆',url('/dashboard/?wishes=add','wish-profiles'),false),makeLink('Pflanzenpflege','Plant care','♧',url('/tools/plants/','plant-care-calendar-title'),false),makeLink('Zählerstand erfassen','Add meter reading','◷',url('/tools/meters/','meterValue'),false));quick.replaceChildren(heading,links);mountWidgets(quick);
+   links.append(makeLink('Termin hinzufügen','Add event','+','#calendar-create',false),makeLink('Aufgabe hinzufügen','Add task','✓','#task-text',false),makeLink('Buchung erfassen','Add transaction','+',url('/tools/budget/','receiptTitle'),false),makeLink('Wunschliste hinzufügen','Add wish list','☆',url('/dashboard/?wishes=add','wish-profiles'),false),makeLink('Pflanzen pflegen','Plant care','♧',url('/tools/plants/','plant-care-calendar-title'),false),makeLink('Zählerstand erfassen','Add meter reading','◷',url('/tools/meters/','meterValue'),false));quick.replaceChildren(heading,links);mountWidgets(quick);
    const connect=element('a',tr('Kalender verbinden: Abonnement & Push','Connect calendar: subscription & push'),'ty-ux-connect-link');connect.href='#calendar-delivery';quick.append(connect);
   }
   mountWelcome();mountAppearance();apply();
