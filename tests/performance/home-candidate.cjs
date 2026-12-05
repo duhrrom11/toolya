@@ -199,12 +199,15 @@ async function serve(root){
       assert.ok(await page.locator('#ty-ux-welcome').isVisible());
       assert.ok(await page.locator('#ty-ux-demo').isVisible());
       assert.ok(await page.locator('#ty-ux-extra-demos').isVisible());
+      assert.ok(await page.locator('#toolsGrid').evaluate(e=>Boolean(e.compareDocumentPosition(document.getElementById('ty-ux-start'))&Node.DOCUMENT_POSITION_FOLLOWING)),'tool cards precede optional onboarding');
       await search.fill(locale==='de'?'gießen':'water');
       assert.ok(await page.locator('.tool-card[data-id="pflanzen"]').isVisible(),'synonym finds plants');
       assert.equal(await page.locator('.tool-card[data-id="kassenbon"]').isVisible(),false);
       await search.fill('zzzz-no-match');assert.equal(await page.locator('.ty-tool-card:visible').count(),0);assert.ok(await page.locator('#searchEmptyState').isVisible());
       await search.fill('');assert.equal(await page.locator('.ty-tool-card:visible').count(),12);
-      await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(report,locale+'-'+width+'-review-top.png'),animations:'disabled'});
+      await page.evaluate(()=>scrollTo(0,0));
+      assert.ok(await cta.evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight-(innerWidth<768?76:0)+1}),'primary action available in initial viewport');
+      await page.screenshot({path:path.join(report,locale+'-'+width+'-review-top.png'),animations:'disabled'});
       await search.scrollIntoViewIfNeeded();await page.screenshot({path:path.join(report,locale+'-'+width+'-review-finder.png'),animations:'disabled'});
      }
     }
