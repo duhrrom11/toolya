@@ -86,14 +86,14 @@ export function mountUxShell({locale,tools}){
   nav.setAttribute('aria-label',tr('Mobile Hauptnavigation','Mobile main navigation'));
   const dash=makeLink('Heute','Today','⌂',url('/dashboard/'),dashboard&&!location.hash.startsWith('#calendar'));
   const finder=makeLink('Tools','Tools','▦',url(locale()==='en'?'/en/':'/','toolDiscovery'),home);
-  const calendar=makeLink('Kalender','Calendar','▣',url('/dashboard/','calendar-heading'),dashboard&&location.hash.startsWith('#calendar'));
+  const calendar=makeLink('Kalender','Calendar','▣',dashboard?'#calendar-heading':url('/dashboard/','calendar-heading'),dashboard&&location.hash.startsWith('#calendar'));
   nav.replaceChildren(dash,finder,calendar);
   const target=opener();
   if(target){const button=document.createElement('button');button.type='button';button.setAttribute('aria-haspopup','dialog');button.setAttribute('data-toolya-guest-allow','');const icon=document.createElement('span');icon.setAttribute('aria-hidden','true');icon.textContent='⚙';const title=document.createElement('span');title.textContent=tr('Profil','Profile');button.append(icon,title);button.addEventListener('click',()=>opener()?.click());nav.append(button)}
   if(dashboard){let quick=document.getElementById('ty-ux-quick');if(!quick){quick=document.createElement('section');quick.id='ty-ux-quick';quick.className='ty-ux-quick';const sync=document.querySelector('.sync-panel');sync?.after(quick)}
    const heading=document.createElement('h2');heading.textContent=tr('Schnellzugriffe','Quick access');const links=document.createElement('div');links.className='ty-ux-quick-grid';
-   links.append(makeLink('Termin hinzufügen','Add event','＋',url('/dashboard/','calendar-create'),false),makeLink('Aufgabe hinzufügen','Add task','✓',url('/dashboard/','task-text'),false),makeLink('Buchung erfassen','Add transaction','＋',url('/tools/budget/','receiptTitle'),false),makeLink('Wunschliste hinzufügen','Add wish list','☆',url('/dashboard/?wishes=add','wish-profiles'),false),makeLink('Pflanzenpflege','Plant care','♧',url('/tools/plants/','plant-care-calendar-title'),false),makeLink('Zählerstand erfassen','Add meter reading','◷',url('/tools/meters/','meterValue'),false));quick.replaceChildren(heading,links);mountWidgets(quick);
-   const connect=element('a',tr('Kalender verbinden: Abonnement & Push','Connect calendar: subscription & push'),'ty-ux-connect-link');connect.href=url('/dashboard/','calendar-delivery');quick.append(connect);
+   links.append(makeLink('Termin hinzufügen','Add event','＋','#calendar-create',false),makeLink('Aufgabe hinzufügen','Add task','✓','#task-text',false),makeLink('Buchung erfassen','Add transaction','＋',url('/tools/budget/','receiptTitle'),false),makeLink('Wunschliste hinzufügen','Add wish list','☆',url('/dashboard/?wishes=add','wish-profiles'),false),makeLink('Pflanzenpflege','Plant care','♧',url('/tools/plants/','plant-care-calendar-title'),false),makeLink('Zählerstand erfassen','Add meter reading','◷',url('/tools/meters/','meterValue'),false));quick.replaceChildren(heading,links);mountWidgets(quick);
+   const connect=element('a',tr('Kalender verbinden: Abonnement & Push','Connect calendar: subscription & push'),'ty-ux-connect-link');connect.href='#calendar-delivery';quick.append(connect);
   }
   mountWelcome();mountAppearance();apply();
  };
@@ -102,5 +102,5 @@ export function mountUxShell({locale,tools}){
  for(const name of ['toolya:locale-change','toolya:wishes-locale-change','toolya:estate-locale-change','toolya:dashboard-locale-change'])document.addEventListener(name,render);
  document.addEventListener('toolya:pwa-settings-mounted',mountAppearance);
  const revealHash=()=>{if(!dashboard)return;const id=location.hash.slice(1);if(!['calendar-create','calendar-delivery','task-text','wish-profiles','wish-cards'].includes(id))return;const target=document.getElementById(id);if(!target)return;for(let parent=target;parent&&parent!==document.body;parent=parent.parentElement){if(parent.tagName==='DETAILS')parent.open=true;if(parent.classList.contains('ty-ux-widget-hidden'))parent.classList.remove('ty-ux-widget-hidden')}target.scrollIntoView({block:'start'});if(id==='task-text'&&!target.disabled)target.focus({preventScroll:true});};
- window.addEventListener('hashchange',revealHash);render();revealHash();window.addEventListener('load',()=>{apply();revealHash()},{once:true});
+ window.addEventListener('hashchange',()=>{revealHash();if(dashboard){const active=location.hash.startsWith('#calendar');const links=nav.querySelectorAll('a');for(const [index,on] of [[0,!active],[2,active]]){if(on)links[index]?.setAttribute('aria-current','page');else links[index]?.removeAttribute('aria-current')}}});render();revealHash();window.addEventListener('load',()=>{apply();revealHash()},{once:true});
 }
