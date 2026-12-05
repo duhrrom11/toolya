@@ -26,6 +26,41 @@ export function mountUxShell({locale,tools}){
   label.firstElementChild.textContent=tr('Farbschema','Colour scheme');
   const select=label.querySelector('select');select.replaceChildren(...[['light',tr('Hell','Light')],['dark',tr('Dunkel','Dark')],['system',tr('System','System')]].map(([v,n])=>new Option(n,v)));select.value=mode;
  };
+ const element=(tag,text,className)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;if(className)el.className=className;return el};
+ const mountWelcome=()=>{
+  if(!home||document.getElementById('ty-ux-welcome'))return;
+  const host=document.getElementById('toolDiscovery');if(!host)return;
+  const details=element('details',null,'ty-ux-welcome');details.id='ty-ux-welcome';
+  details.append(element('summary',tr('Neu bei Toolya? Richte deine Lieblings-Tools ein','New to Toolya? Choose your favourite tools')));
+  const intro=element('p',tr('Wähle passende Tools aus. Deine Auswahl wird nur in diesem Browser als Favoriten gespeichert. Du kannst alles später ändern.','Choose the tools that fit you. Your favourites are saved only in this browser. You can change them later.'));
+  const picks=element('div',null,'ty-ux-welcome-picks');
+  const categories=[['kassenbon','Finanzen','Finances'],['wishlist','Wünsche','Wishes'],['pflanzen','Pflanzen','Plants'],['wg-kasse','Haushalt & WG','Home & roommates'],['haustier','Haustiere','Pets'],['kfz','Auto','Car']];
+  for(const [id,de,en] of categories){const label=element('label');const input=element('input');input.type='checkbox';input.value=id;label.append(input,element('span',tr(de,en)));picks.append(label)}
+  const action=element('button',tr('Auswahl zu Favoriten hinzufügen','Add selection to favourites'),'ty-ux-action');action.type='button';
+  const status=element('p');status.setAttribute('role','status');
+  action.addEventListener('click',()=>{if(typeof window.toggleFavorite!=='function'){status.textContent=tr('Die Toolübersicht wird noch geladen. Bitte erneut versuchen.','Tools are still loading. Please try again.');return}
+   const chosen=[...picks.querySelectorAll('input:checked')];if(!chosen.length){status.textContent=tr('Wähle zuerst ein Tool aus.','Choose a tool first.');return}
+   for(const input of chosen){const star=document.querySelector('#toolsGrid .tool-card[data-id="'+input.value+'"] .fav-btn');if(star&&star.getAttribute('aria-pressed')!=='true')window.toggleFavorite(input.value)}
+   const ok=chosen.every(input=>document.querySelector('#toolsGrid .tool-card[data-id="'+input.value+'"] .fav-btn')?.getAttribute('aria-pressed')==='true');
+   status.textContent=ok?tr('Auswahl gespeichert. Deine Favoriten erscheinen im Dashboard.','Selection saved. Your favourites appear in the dashboard.'):tr('Nicht alle Favoriten konnten gespeichert werden.','Not all favourites could be saved.');
+  });
+  const account=element('button',tr('Kostenlos anmelden oder registrieren','Sign in or register for free'),'ty-ux-secondary');account.type='button';account.addEventListener('click',()=>opener()?.click());
+  details.append(intro,picks,action,account,status);host.append(details);
+  const demo=element('details',null,'ty-ux-welcome');demo.id='ty-ux-demo';
+  demo.append(element('summary',tr('Ohne Konto ausprobieren: Haushaltsbuch-Demo','Try without an account: budget demo')),element('p',tr('Nur fiktive Beispieldaten. Nichts wird gespeichert oder an Toolya gesendet.','Fictional example data only. Nothing is saved or sent to Toolya.')));
+  const label=element('label',tr('Beispielausgaben in Euro','Example expenses in euros'));const amount=element('input');amount.type='number';amount.min='0';amount.max='2400';amount.step='0.01';amount.value='980';label.append(amount);
+  const output=element('output');output.setAttribute('aria-live','polite');output.className='ty-ux-demo-output';
+  const calculate=()=>{const v=amount.valueAsNumber;if(!Number.isFinite(v)||v<0||v>2400){output.textContent=tr('Bitte gib einen Betrag zwischen 0 und 2.400 € ein.','Enter an amount between €0 and €2,400.');return}const result=new Intl.NumberFormat(locale()==='en'?'en-IE':'de-DE',{style:'currency',currency:'EUR'}).format(2400-v);output.textContent=tr('Verbleibend bei 2.400 € Einnahmen: ','Remaining from €2,400 income: ')+result};amount.addEventListener('input',calculate);calculate();
+  demo.append(label,output);host.append(demo);
+ };
+ const mountWidgets=quick=>{
+  const details=element('details',null,'ty-ux-widget-settings');details.append(element('summary',tr('Dashboard anpassen','Customise dashboard')));
+  let hidden=[];try{const v=JSON.parse(localStorage.getItem('toolya_dashboard_widget_visibility_v1')||'[]');if(Array.isArray(v))hidden=v.filter(k=>['favorites','recent'].includes(k))}catch{}
+  const controls=[['favorites','Favoriten','Favourites'],['recent','Zuletzt verwendet','Recently used']];
+  const applyVisibility=()=>{for(const [id] of controls){const panel=document.getElementById(id)?.closest('section');if(panel)panel.hidden=hidden.includes(id)}};
+  for(const [id,de,en] of controls){const label=element('label');const check=element('input');check.type='checkbox';check.checked=!hidden.includes(id);label.append(check,element('span',tr(de,en)));check.addEventListener('change',()=>{hidden=hidden.filter(k=>k!==id);if(!check.checked)hidden.push(id);try{localStorage.setItem('toolya_dashboard_widget_visibility_v1',JSON.stringify(hidden))}catch{}applyVisibility()});details.append(label)}
+  quick.append(details);applyVisibility();
+ };
  const nav=document.createElement('nav');nav.className='ty-ux-mobile-nav';document.body.append(nav);
  const makeLink=(de,en,icon,href,active)=>{const a=document.createElement('a');a.href=href;if(active)a.setAttribute('aria-current','page');const mark=document.createElement('span');mark.setAttribute('aria-hidden','true');mark.textContent=icon;const title=document.createElement('span');title.textContent=tr(de,en);a.append(mark,title);return a};
  const render=()=>{
@@ -38,9 +73,9 @@ export function mountUxShell({locale,tools}){
   if(target){const button=document.createElement('button');button.type='button';button.setAttribute('aria-haspopup','dialog');const icon=document.createElement('span');icon.setAttribute('aria-hidden','true');icon.textContent='⚙';const title=document.createElement('span');title.textContent=tr('Profil','Profile');button.append(icon,title);button.addEventListener('click',()=>opener()?.click());nav.append(button)}
   if(dashboard){let quick=document.getElementById('ty-ux-quick');if(!quick){quick=document.createElement('section');quick.id='ty-ux-quick';quick.className='ty-ux-quick';const sync=document.querySelector('.sync-panel');sync?.after(quick)}
    const heading=document.createElement('h2');heading.textContent=tr('Schnellzugriffe','Quick access');const links=document.createElement('div');links.className='ty-ux-quick-grid';
-   links.append(makeLink('Buchung erfassen','Add transaction','＋',url('/tools/budget/','receiptTitle'),false),makeLink('Wunschliste öffnen','Open wishlist','☆',url('/tools/wishes/'),false),makeLink('Pflanzenpflege','Plant care','♧',url('/tools/plants/','plant-care-calendar-title'),false),makeLink('Zählerstand erfassen','Add meter reading','◷',url('/tools/meters/','meterValue'),false));quick.replaceChildren(heading,links);
+   links.append(makeLink('Buchung erfassen','Add transaction','＋',url('/tools/budget/','receiptTitle'),false),makeLink('Wunschliste öffnen','Open wishlist','☆',url('/tools/wishes/'),false),makeLink('Pflanzenpflege','Plant care','♧',url('/tools/plants/','plant-care-calendar-title'),false),makeLink('Zählerstand erfassen','Add meter reading','◷',url('/tools/meters/','meterValue'),false));quick.replaceChildren(heading,links);mountWidgets(quick);
   }
-  mountAppearance();apply();
+  mountWelcome();mountAppearance();apply();
  };
  media.addEventListener?.('change',apply);
  window.addEventListener('storage',e=>{if(e.key===THEME_KEY||e.key===null){mode=normalizeTheme(e.key===null?null:e.newValue);apply()}});
