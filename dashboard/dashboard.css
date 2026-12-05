@@ -208,3 +208,31 @@ main{max-width:1200px}
 
 .calendar-weekday{display:none}.calendar-day-weekday{margin-right:.35em}
 @media(max-width:600px){.calendar-grid[data-view=month] .calendar-weekday{display:block;text-align:center;font-size:11px;font-weight:600;color:#245766}.calendar-grid[data-view=month] .calendar-day-weekday{display:none}.calendar-grid[data-view=month] .calendar-day-label{text-align:center;font-size:14px;padding:0;min-height:44px}.calendar-grid[data-view=month] .calendar-event{font-size:0;min-height:6px;padding:0;margin:3px 4px;border-radius:4px;border-left-width:3px}.calendar-grid[data-view=month] .calendar-event:focus-visible{outline:2px solid #163f50;outline-offset:2px}}
+
+/* Dashboard follows the shared appearance setting; status colours remain semantic. */
+body.ty-ux-dashboard{background:var(--ty-bg);color:var(--ty-text)}
+body.ty-ux-dashboard .dashboard-heading{color:var(--ty-text)}
+body.ty-ux-dashboard .sync-panel{background:var(--ty-soft);border-color:var(--ty-line)}
+body.ty-ux-dashboard .sync-panel-main strong{color:var(--ty-text)}
+body.ty-ux-dashboard .sync-panel-main span{color:var(--ty-text-muted)}
+body.ty-ux-dashboard .stat strong{color:var(--ty-primary)}
+body.ty-ux-dashboard .calendar-panel{background:var(--ty-surface)}
+body.ty-ux-dashboard .calendar-day.today{border-color:var(--ty-primary);background:var(--ty-soft)}
+body.ty-ux-dashboard .calendar-intro a{background:var(--ty-primary);color:var(--ty-on-primary)}
+body.ty-ux-dashboard .calendar-switch button[aria-pressed=true]{background:var(--ty-primary);color:var(--ty-on-primary)}
+body.ty-ux-dashboard :is(.panel,.stat){border-radius:16px}
+body.ty-ux-dashboard.b3-dark :is(.panel,.stat,.buddy-panel,.dashboard-settings-panel,.calendar-day){background:var(--ty-surface);color:var(--ty-text);border-color:var(--ty-line)}
+body.ty-ux-dashboard.b3-dark :is(.tool-item,.empty,.items li,.calendar-day.outside){background:var(--ty-soft);color:var(--ty-text);border-color:var(--ty-line)}
+body.ty-ux-dashboard.b3-dark :is(.hint,.date,.stat span,.tool-item small,.privacy,.bottom,.calendar-kicker,.calendar-weekday,.calendar-agenda-heading,.reminder-form label,.sync-panel-main span,.dashboard-backup p){color:var(--ty-text-muted)}
+body.ty-ux-dashboard.b3-dark :is(.panel-head a,.settings-text-button,.calendar-panel summary){color:var(--ty-primary)}
+body.ty-ux-dashboard.b3-dark :is(input:not([type=checkbox],[type=radio]),select,textarea){background:var(--ty-surface);color:var(--ty-text);border-color:var(--ty-line)}
+body.ty-ux-dashboard.b3-dark :is(.calendar-nav button,.calendar-switch button:not([aria-pressed=true]),.calendar-day-label,.items li button){background:var(--ty-soft);color:var(--ty-text);border-color:var(--ty-line)}
+body.ty-ux-dashboard.b3-dark .calendar-event{background:var(--ty-soft);color:var(--ty-text);border-color:var(--ty-primary)}
+body.ty-ux-dashboard.b3-dark .calendar-event small{color:var(--ty-text-muted)}
+body.ty-ux-dashboard.b3-dark .calendar-event[data-category="2"]{border-color:var(--ty-accent)}
+body.ty-ux-dashboard.b3-dark .calendar-event.completed{color:var(--ty-text-muted);border-color:var(--ty-line)}
+body.ty-ux-dashboard.b3-dark .notice{background:var(--ty-accent);color:var(--ty-on-accent)}
+body.ty-ux-dashboard.b3-dark :is(.calendar-panel,.dashboard-settings-panel) details{border-color:var(--ty-line)}
+body.ty-ux-dashboard.b3-dark .dashboard-settings-panel #cloudStatus{background:var(--ty-soft);color:var(--ty-text)}
+body.ty-ux-dashboard.b3-dark main a:not(.calendar-event,.calendar-intro a,.tool-item,.ty-ux-quick a){color:var(--ty-primary)}
+body.ty-ux-dashboard.b3-dark :is(main,.dashboard-settings-panel) :is(a,button,input,select,summary):focus-visible{outline:3px solid var(--ty-focus);outline-offset:3px}
