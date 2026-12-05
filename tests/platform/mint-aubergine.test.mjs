@@ -21,23 +21,25 @@ function roles(block){return Object.fromEntries([...block.matchAll(/--ty-([\w-]+
 test('semantic palette: text, controls, hover and focus meet WCAG contrast thresholds',()=>{
  const light=roles(tokens.split('body.b3-dark')[0]);
  const dark={...light,...roles(tokens.split('body.b3-dark')[1].split('}')[0])};
- assert.equal(light.bg,'#EDF9F3');assert.equal(light.primary,'#624077');assert.equal(light.accent,'#9DE3C7');
+ assert.equal(light.bg,'#F6F7FB');assert.equal(light.primary,'#344DB1');assert.equal(light.accent,'#F8E3A0');
  for(const [mode,t] of Object.entries({light,dark})){
-  for(const bg of ['bg','surface']){
+  for(const bg of ['bg','surface','soft']){
    check(t.text,t[bg],mode+' text '+bg);
    check(t['text-muted'],t[bg],mode+' secondary '+bg);
    check(t.focus,t[bg],mode+' focus '+bg,3);
+   check(t.line,t[bg],mode+' input boundary '+bg,3);
   }
   check(t['on-primary'],t.primary,mode+' action');
   check(t['on-primary'],t['primary-hover'],mode+' hover');
-  check(t['on-accent'],t.accent,mode+' mint');
+  check(t['on-accent'],t.accent,mode+' accent');
  }
- for(const color of ['#4d305f','#624077','#76528a'])check('#ffffff',color,'legacy header gradient');
- check('#30213e','#9de3c7','bright legacy utility');
+ for(const color of ['#283d94','#344DB1','#4059bc'])check('#ffffff',color,'legacy header gradient');
+ check('#222d49','#f8e3a0','bright legacy utility');
+ check('#493a10','#f8e3a0','semantic accent');
  check('#ffffff','#27634f','dark legacy utility');
- check('#9de3c7','#29493d','dark positive status');
- check('#728b80','#ffffff','light input boundary',3);
- check('#9584a4','#30263e','dark input boundary',3);
+ check('#83d6aa','#26334e','dark positive status');
+ check('#75829d','#ffffff','light input boundary',3);
+ check('#7888a9','#1a2338','dark input boundary',3);
 });
 test('isolated Chromium: shared CSS renders readable controls on mobile and desktop',{timeout:60000},async()=>{
  const styles=['assets/helferlein-b3.css','assets/helferlein-b3-haushaltsbuch.css','shared/toolya/tokens.css','shared/toolya/header.css','shared/toolya/footer.css','shared/toolya/cyan-utilities.css'].map(read).join('\n');
@@ -46,11 +48,11 @@ test('isolated Chromium: shared CSS renders readable controls on mobile and desk
   const context=await browser.newContext({reducedMotion:'reduce'});
   await context.route('**/*',r=>r.abort());
   const page=await context.newPage();
-  mkdirSync('test-results/mint-aubergine',{recursive:true});
+  mkdirSync('test-results/cobalt-sunshine',{recursive:true});
   for(const width of [320,390,1280]){
    await page.setViewportSize({width,height:900});
    for(const dark of [false,true]){
-    await page.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+styles+'</style><body class="b3 b3-haushaltsbuch'+(dark?' b3-dark':'')+'"><header class="b3-header"><div class="b3-tool-title"><h1>Haushaltsbuch</h1><p>Deine Finanzen im Blick</p></div></header><main class="b3-dashboard"><section class="bg-white" style="padding:16px"><p id="ink">Beispieltext</p><button id="primary" class="b3-action">Speichern</button> <button id="secondary" class="b3-action b3-outline">Abbrechen</button><p><label>Bezeichnung <input id="field" placeholder="Buchung" value="Einkauf"></label></p><button id="mint" class="bg-emerald-400 text-white">Mint</button> <button id="green" class="bg-emerald-600 text-white">Bestätigen</button><p><a id="donate" class="toolya-donation" href="#donate">Unterstützen</a></p></section></main></body>');
+    await page.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+styles+'</style><body class="b3 b3-haushaltsbuch'+(dark?' b3-dark':'')+'"><header class="b3-header"><div class="b3-tool-title"><h1>Haushaltsbuch</h1><p>Deine Finanzen im Blick</p></div></header><main class="b3-dashboard"><section class="bg-white" style="padding:16px"><p id="ink">Beispieltext</p><button id="primary" class="b3-action">Speichern</button> <button id="secondary" class="b3-action b3-outline">Abbrechen</button><p><label>Bezeichnung <input id="field" placeholder="Buchung" value="Einkauf"></label></p><button id="mint" class="bg-emerald-400 text-white">Akzent</button> <button id="green" class="bg-emerald-600 text-white">Bestätigen</button><p><a id="donate" class="toolya-donation" href="#donate">Unterstützen</a></p></section></main></body>');
     const pairs=await page.evaluate(()=>{
      const result={};
      for(const id of ['ink','primary','secondary','field','mint','green','donate']){
@@ -65,7 +67,7 @@ test('isolated Chromium: shared CSS renders readable controls on mobile and desk
     for(const [id,p] of Object.entries(pairs))for(const bg of p.bg)check(p.fg,bg,width+' '+(dark?'dark':'light')+' '+id);
     await page.locator('#field').focus();
     assert.notEqual(await page.locator('#field').evaluate(el=>getComputedStyle(el).outlineStyle),'none');
-    await page.screenshot({path:'test-results/mint-aubergine/'+width+'-'+(dark?'dark':'light')+'.png',fullPage:true});
+    await page.screenshot({path:'test-results/cobalt-sunshine/'+width+'-'+(dark?'dark':'light')+'.png',fullPage:true});
    }
   }
  }finally{await browser.close()}
