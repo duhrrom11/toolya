@@ -185,7 +185,7 @@ async function serve(root){
       return canvas.toDataURL('image/png').split(',')[1];
      });
      fs.writeFileSync(path.join(report,locale+'-'+width+'-'+label+'-art.png'),Buffer.from(decoded,'base64'));
-     await art.screenshot({path:path.join(report,locale+'-'+width+'-review-'+label+'-art.png'),animations:'disabled'});
+     await art.screenshot({path:path.join(report,locale+'-'+width+'-review-art-'+label+'.png'),animations:'disabled'});
      if(label==='candidate'){
       assert.equal(data.overflow,false,'redesigned page fits viewport');
       for(const [i,card] of data.cards.entries()){
@@ -205,7 +205,8 @@ async function serve(root){
       assert.equal(await page.locator('.tool-card[data-id="kassenbon"]').isVisible(),false);
       await search.fill('zzzz-no-match');assert.equal(await page.locator('.ty-tool-card:visible').count(),0);assert.ok(await page.locator('#searchEmptyState').isVisible());
       await search.fill('');assert.equal(await page.locator('.ty-tool-card:visible').count(),12);
-      await page.evaluate(()=>scrollTo(0,0));
+      await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+      await page.waitForFunction(()=>window.scrollY<=1);
       assert.ok(await cta.evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight-(innerWidth<768?76:0)+1}),'primary action available in initial viewport');
       await page.screenshot({path:path.join(report,locale+'-'+width+'-review-top.png'),animations:'disabled'});
       await search.scrollIntoViewIfNeeded();await page.screenshot({path:path.join(report,locale+'-'+width+'-review-finder.png'),animations:'disabled'});
