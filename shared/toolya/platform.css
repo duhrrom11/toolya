@@ -110,3 +110,25 @@ body.b3-dark .ty-ux-theme-label{color:var(--ty-text)}
 }
 @media print{.ty-ux-mobile-nav{display:none!important}}
 @media(prefers-reduced-motion:reduce){.ty-ux-mobile-nav *, .ty-cobalt-primary,.ty-ux-quick *{transition:none!important;animation:none!important}}
+
+/* Voluntary setup and demo never write cloud data. */
+.ty-ux-welcome,.ty-ux-widget-settings{margin:12px 0;padding:12px 14px;background:var(--ty-surface,#fff);color:var(--ty-text,#222d49);border:1px solid var(--ty-line,#75829d);border-radius:16px}
+.ty-ux-welcome summary,.ty-ux-widget-settings summary{font-weight:750;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
+.ty-ux-welcome summary::before,.ty-ux-widget-settings summary::before{content:'+';font-size:1.25rem;color:var(--ty-primary,#344db1)}
+.ty-ux-welcome[open] summary::before,.ty-ux-widget-settings[open] summary::before{content:'−'}
+.ty-ux-welcome p{font-size:.875rem;line-height:1.5;color:var(--ty-text-muted,#52617a);margin:8px 0}
+.ty-ux-welcome-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.ty-ux-welcome-picks label,.ty-ux-widget-settings label{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px;background:var(--ty-soft,#e9edfa);color:var(--ty-text,#222d49);border-radius:12px;box-sizing:border-box;font-size:.875rem}
+.ty-ux-welcome-picks input,.ty-ux-widget-settings input{flex:0 0 18px;width:18px;height:18px;accent-color:var(--ty-primary,#344db1)}
+.ty-ux-welcome :is(.ty-ux-action,.ty-ux-secondary){min-height:44px;border-radius:12px;padding:10px 14px;font:650 .875rem/1.3 system-ui,sans-serif;cursor:pointer;margin:4px 8px 4px 0}
+.ty-ux-welcome .ty-ux-action{background:var(--ty-primary,#344db1);color:var(--ty-on-primary,#fff);border:1px solid var(--ty-primary,#344db1)}
+.ty-ux-welcome .ty-ux-secondary{background:var(--ty-surface,#fff);color:var(--ty-primary,#344db1);border:1px solid var(--ty-primary,#344db1)}
+#ty-ux-demo label{display:grid;gap:6px;max-width:320px;font-size:.875rem;font-weight:650}
+#ty-ux-demo input{min-height:44px;border:1px solid var(--ty-line,#75829d);border-radius:12px;padding:8px 12px;color:var(--ty-text,#222d49);background:var(--ty-surface,#fff);font:inherit}
+.ty-ux-demo-output{display:block;background:var(--ty-soft,#e9edfa);border-radius:12px;padding:14px;margin:12px 0 0;color:var(--ty-text,#222d49);font-weight:750;overflow-wrap:anywhere}
+.ty-ux-welcome :is(input,summary,button):focus-visible,.ty-ux-widget-settings :is(input,summary):focus-visible{outline:3px solid var(--ty-focus,#344db1);outline-offset:3px}
+.ty-ux-widget-settings{margin-bottom:0}.ty-ux-widget-settings label{margin:8px 0}
+body.ty-ux-dashboard section[hidden]{display:none!important}
+body.b3-dark details.toolya-appearance{background:var(--ty-surface);color:var(--ty-text);border-color:var(--ty-line)}
+body.b3-dark details.toolya-appearance>summary{color:var(--ty-text);border-color:var(--ty-line)}
+@media(max-width:600px){.ty-ux-welcome-picks{grid-template-columns:repeat(2,minmax(0,1fr))}}
