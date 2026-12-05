@@ -132,7 +132,7 @@ test('isolated UX shell: settings, navigation, shortcuts and browser-local widge
   const shell=read('shared/toolya/ux-shell.mjs');
   await context.route('https://toolya.invalid/**',async route=>{
    if(route.request().url().endsWith('/ux-shell.mjs'))return route.fulfill({contentType:'text/javascript',body:shell});
-   if(route.request().url().endsWith('/dashboard/'))return route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+styles+'</style><body><button id="settingsBtn">Settings</button><main><section class="sync-panel">Status</section><section><div id="favorites">Favourites</div></section><section><div id="recent">Recent</div></section><h2 id="calendar-heading">Calendar</h2></main><details class="toolya-appearance" open><summary>Appearance</summary><div class="ty-settings-content"></div></details><script type="module">import {mountUxShell} from "/ux-shell.mjs";mountUxShell({locale:()=>"en",tools:{}})</script></body>'});
+   if(route.request().url().endsWith('/dashboard/'))return route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+styles+'</style><body><button id="settingsBtn">Settings</button><main><section class="sync-panel">Status</section><section><div id="favorites">Favourites</div></section><section><div id="recent">Recent</div></section><h2 id="calendar-heading">Calendar</h2><details id="calendar-create"><summary>Add event</summary><input id="event" /></details><details id="calendar-delivery"><summary>Connect</summary><p>Read-only example</p></details><details id="calendar-legacy"><summary>Tasks</summary><input id="task-text" /></details><section id="wish-profiles">Profiles</section><section id="wish-cards">Cards</section></main><details class="toolya-appearance" open><summary>Appearance</summary><div class="ty-settings-content"></div></details><script type="module">import {mountUxShell} from "/ux-shell.mjs";mountUxShell({locale:()=>"en",tools:{}})</script></body>'});
    return route.abort();
   });
   await context.route('**/*',route=>route.request().url().startsWith('https://toolya.invalid/')?route.fallback():route.abort());
@@ -143,11 +143,59 @@ test('isolated UX shell: settings, navigation, shortcuts and browser-local widge
   await page.locator('.ty-ux-widget-settings input').first().uncheck();
   assert.equal(await page.locator('#favorites').isVisible(),false);
   assert.equal(await page.locator('.ty-ux-mobile-nav').isVisible(),true);
-  assert.equal(await page.locator('.ty-ux-quick a').count(),4);
+  assert.equal(await page.locator('.ty-ux-quick-grid a').count(),6);
+  assert.match(await page.getByRole('link',{name:'Add wish list'}).getAttribute('href'),/\/dashboard\/\?wishes=add&lang=en#wish-profiles$/);
+  assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).colorScheme),'dark');
   await page.reload();
   await page.locator('#ty-ux-theme').waitFor();
   assert.equal(await page.locator('#ty-ux-theme').inputValue(),'dark');
   assert.equal(await page.locator('#favorites').isVisible(),false);
-  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+  await page.getByRole('link',{name:'Add event'}).click();
+  assert.equal(await page.locator('#calendar-create').getAttribute('open'),'');
+  await page.getByRole('link',{name:'Connect calendar: subscription & push'}).click();
+  assert.equal(await page.locator('#calendar-delivery').getAttribute('open'),'');
+  await page.getByRole('link',{name:'Add task'}).click();
+  assert.equal(await page.locator('#calendar-legacy').getAttribute('open'),'');
+  assert.equal(await page.locator('#task-text').evaluate(el=>el===document.activeElement),true);
+  for(const width of [320,390,768,1280]){
+   await page.setViewportSize({width,height:900});
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+   assert.equal(await page.locator('.ty-ux-mobile-nav').isVisible(),width<768);
+  }
+ }finally{await browser.close()}
+});
+
+test('guest onboarding and demos: real home markup, no external requests or stored demo values',{timeout:60000},async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
+ try{
+  for(const lang of ['de','en']){
+   const context=await browser.newContext({viewport:{width:320,height:900},reducedMotion:'reduce'});
+   const styles=read('shared/toolya/tokens.css')+read('shared/toolya/platform.css');
+   const home=read(lang==='de'?'index.html':'en/index.html');
+   const cards=[...home.matchAll(/class="tool-card ty-tool-card" data-id="([^"]+)"/g)].map(m=>m[1]);
+   assert.equal(cards.length,12);
+   const html='<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+styles+'</style><body><main id="toolDiscovery"></main><div id="toolsGrid">'+cards.map(id=>'<div class="tool-card" data-id="'+id+'"><button class="fav-btn" aria-pressed="false"></button></div>').join('')+'</div><script type="module">import {mountUxShell} from "/ux-shell.mjs";mountUxShell({locale:()=>'+JSON.stringify(lang)+',tools:{}})</script></body>';
+   await context.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!=='https://toolya.invalid')return route.abort();
+    if(url.pathname==='/ux-shell.mjs')return route.fulfill({contentType:'text/javascript',body:read('shared/toolya/ux-shell.mjs')});
+    if(url.pathname==='/'||url.pathname==='/en/')return route.fulfill({contentType:'text/html',body:html});
+    return route.abort();
+   });
+   const page=await context.newPage();await page.goto('https://toolya.invalid'+(lang==='de'?'/':'/en/'));
+   await page.locator('#ty-ux-welcome summary').click();
+   assert.equal(await page.locator('#ty-ux-welcome input[type=checkbox]').count(),12);
+   await page.locator('#ty-ux-demo summary').click();
+   await page.locator('#ty-ux-demo input').fill('1400');
+   assert.match(await page.locator('#ty-ux-demo output').textContent(),/1[.,]000/);
+   await page.locator('#ty-ux-extra-demos summary').click();
+   await page.locator('#ty-ux-extra-demos input[type=checkbox]').first().check();
+   assert.match(await page.locator('#ty-ux-extra-demos output').first().textContent(),/1 (von|of) 3/);
+   await page.locator('#ty-ux-extra-demos input[type=number]').fill('4');
+   assert.match(await page.locator('#ty-ux-extra-demos output').last().textContent(),/heute|today/);
+   assert.equal(await page.evaluate(()=>localStorage.length),0);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+   await context.close();
+  }
  }finally{await browser.close()}
 });
