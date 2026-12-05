@@ -172,7 +172,7 @@ const root=path.resolve(__dirname,'../..');
    }
    const summary=page.locator('#settings summary');await summary.focus();await page.keyboard.press('Enter');
    assert.equal(await page.evaluate(()=>document.activeElement.tagName),'SUMMARY');
-   assert.equal(await summary.evaluate(e=>getComputedStyle(e).outlineColor),'rgb(98, 64, 119)');
+   assert.equal(await summary.evaluate(e=>getComputedStyle(e).outlineColor),'rgb(52, 77, 177)');
    await page.locator('#new-vault-password').scrollIntoViewIfNeeded();
    await page.screenshot({path:'test-results/estate-design-password-'+width+'.png'});await summary.click();
    await page.locator('[data-tab=documents]').click();await page.locator('#new-entry').click();await page.locator('#entry-form').scrollIntoViewIfNeeded();
