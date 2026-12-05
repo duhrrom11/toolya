@@ -48,8 +48,17 @@ const server=http.createServer((req,res)=>{
    await guide.click();await page.waitForURL(base+'/en/publish-amazon-wishlist/');
    await page.goto(base+'/en/',{waitUntil:'load'});
    assert.equal(await page.locator('#toolsGrid .tool-card h3').first().textContent(),'Find Amazon wish lists');
-   // Current homepage deliberately exposes all tools without search/category controls.
-   assert.equal(await page.locator('[data-b3-category-filter],#toolSearch,#b3-reset-filters').count(),0);
+   // The approved UX redesign restores the search, with all tools visible by default.
+   assert.equal(await page.locator('#toolSearch').count(),1);
+   assert.equal(await page.locator('#toolsGrid .tool-card:visible').count(),12);
+   assert.equal(await page.locator('#b3-result-count').textContent(),'12 of 12 tools');
+   await page.locator('#toolSearch').fill('expenses');
+   assert.equal(await page.locator('#toolsGrid .tool-card[data-id="kassenbon"]').isVisible(),true);
+   assert.equal(await page.locator('#toolsGrid .tool-card[data-id="pflanzen"]').isVisible(),false);
+   await page.locator('#toolSearch').fill('no-such-tool-xyz');
+   assert.equal(await page.locator('#toolsGrid .tool-card:visible').count(),0);
+   assert.equal(await page.locator('#searchEmptyState').isVisible(),true);
+   await page.locator('#toolSearch').fill('');
    assert.equal(await page.locator('#toolsGrid .tool-card:visible').count(),12);
    assert.equal(await page.locator('#b3-result-count').textContent(),'12 of 12 tools');
    const cards=await page.locator('#toolsGrid .tool-card').evaluateAll(nodes=>nodes.map(n=>({id:n.dataset.id,category:n.dataset.category,href:n.querySelector('a.ty-tool-link').getAttribute('href'),title:n.querySelector('h3').textContent.trim()})));
@@ -73,6 +82,11 @@ const server=http.createServer((req,res)=>{
    await german.click();
    await page.waitForURL(base+'/');
    assert.equal(await page.locator('html').getAttribute('lang'),'de');
+   await page.locator('#toolSearch').fill('ausgaben');
+   assert.equal(await page.locator('#toolsGrid .tool-card[data-id="kassenbon"]').isVisible(),true);
+   assert.equal(await page.locator('#toolsGrid .tool-card[data-id="pflanzen"]').isVisible(),false);
+   await page.locator('#toolSearch').fill('');
+   assert.equal(await page.locator('#toolsGrid .tool-card:visible').count(),12);
    for(const url of pages.slice(2)){
     await page.goto(base+url,{waitUntil:'domcontentloaded'});
     assert.equal(await page.locator('html').getAttribute('lang'),'en');

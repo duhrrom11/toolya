@@ -183,8 +183,15 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  assert.equal(await page.locator('.ty-duo-message').isVisible(),false,'four taps do not trigger Easter egg');
  await tickleButton.tap();assert.match(await page.locator('.ty-duo-message').textContent(),/kitzlig/);
  assert.equal(await hero.getAttribute('data-reaction'),null,'reduced motion does not animate');
- // The current home intentionally has no category/search controls.
- assert.equal(await page.locator('[data-b3-category-filter],#toolSearch,#b3-reset-filters').count(),0);
+ // The approved redesign provides a real search without hiding tools by default.
+ assert.equal(await page.locator('#toolSearch').count(),1);
+ await page.locator('#toolSearch').fill('gießen');
+ assert.equal(await page.locator('#toolsGrid .tool-card[data-id="pflanzen"]').isVisible(),true);
+ assert.equal(await page.locator('#toolsGrid .tool-card[data-id="kassenbon"]').isVisible(),false);
+ await page.locator('#toolSearch').fill('zzzz-kein-tool');
+ assert.equal(await page.locator('#searchEmptyState').isVisible(),true);
+ await page.locator('#toolSearch').fill('');
+ assert.equal(await page.locator('#searchEmptyState').isVisible(),false);
  assert.equal(await page.locator('#toolsGrid .tool-card:visible').count(),12,'all original tools retained');
  assert.equal(await page.locator('#toolsGrid .tool-card[data-category="finanzen"]:visible').count(),3,'finance tools remain visible');
  assert.equal(await page.locator('#toolsGrid .tool-card[data-category="tiere"]:visible').count(),1,'pet tool remains visible');

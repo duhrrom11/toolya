@@ -97,10 +97,58 @@ const stableHeaderEdits={
     ]
   ]
 };
+// Apply the explicitly approved UX edits only after the historical image/header replay.
+// Reverse in exact opposite order before historical snapshot comparisons.
+const cobaltEdits={
+  "index.html": [
+    [
+      "    <link rel=\"stylesheet\" href=\"/assets/perf/home-styles.6446e70faa0c117d3cfa6a3a5f684ffe8b28c4bf127f75ace73384647039bd1b.css\">\n    <link rel=\"stylesheet\" href=\"/shared/toolya/cyan-utilities.css?v=20261202\">\n    <script defer src=\"/assets/perf/helferlein-b3-startseite.12c2a2917916c2823a18a725acf5e2d080703801202fb50bf8c6db569d8431e4.js\"></script>",
+      "    <link rel=\"stylesheet\" href=\"/assets/perf/home-styles.6446e70faa0c117d3cfa6a3a5f684ffe8b28c4bf127f75ace73384647039bd1b.css\">\n    <link rel=\"stylesheet\" href=\"/shared/toolya/cyan-utilities.css?v=20261205-cobalt\">\n    <script defer src=\"/assets/perf/helferlein-b3-startseite.12c2a2917916c2823a18a725acf5e2d080703801202fb50bf8c6db569d8431e4.js\"></script>"
+    ],
+    [
+      "   <p>Toolya vereint praktische, kostenlose Online-Tools für Finanzen, Haushalt, Organisation und unterwegs. Entdecke passende Helfer, lerne ihre Funktionen kennen und organisiere deinen Alltag einfacher.</p>\n  </div>",
+      "   <a class=\"ty-cobalt-primary\" href=\"#toolDiscovery\">Tools entdecken <span aria-hidden=\"true\">→</span></a>\n   <p>Toolya vereint praktische, kostenlose Online-Tools für Finanzen, Haushalt, Organisation und unterwegs. Entdecke passende Helfer, lerne ihre Funktionen kennen und organisiere deinen Alltag einfacher.</p>\n  </div>"
+    ],
+    [
+      " </div>\n <p id=\"anleitungen\" class=\"ty-card-guide-intro\">Zu jedem Tool findest du die passende Anleitung direkt auf der Toolkarte.</p>",
+      " </div>\n <div class=\"ty-tool-finder\"><label for=\"toolSearch\">Tool finden</label><input id=\"toolSearch\" type=\"search\" autocomplete=\"off\" placeholder=\"z. B. Ausgaben, Pflanzen, Geschenke\" aria-controls=\"toolsGrid\" oninput=\"filterTools()\"></div>\n <p id=\"searchEmptyState\" class=\"hidden ty-search-empty\">Keine passenden Tools. Versuche einen anderen Begriff oder lösche deine Suche.</p>\n <p id=\"anleitungen\" class=\"ty-card-guide-intro\">Zu jedem Tool findest du die passende Anleitung direkt auf der Toolkarte.</p>"
+    ],
+    [
+      "            const category = document.querySelector('[data-b3-category-filter][aria-pressed=\"true\"]')?.getAttribute('data-b3-category-filter') || 'alle';\n            const query = (document.getElementById('toolSearch')?.value || '').trim().toLocaleLowerCase();\n            let matches = 0;",
+      "            const category = document.querySelector('[data-b3-category-filter][aria-pressed=\"true\"]')?.getAttribute('data-b3-category-filter') || 'alle';\n            const normalize = value => String(value || '').toLocaleLowerCase().replace(/ß/g,'ss').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');\n            const query = normalize(document.getElementById('toolSearch')?.value).trim().split(/\\s+/).filter(Boolean);\n            const aliases = {wishlist:'geschenk wünsche wunschzettel amazon gift wishlist presents',kassenbon:'finanzen budget ausgaben einnahmen geld konto haushaltsbuch expense spending income',kisten:'umzug karton packen moving boxes',pflanzen:'giessen gießen pflanzenpflege düngen plant water garden', 'wg-kasse':'mitbewohner haushalt wg miete roommate shared flat',notizen:'nachlass vorsorge testament estate legacy',kfz:'auto fahrzeug tanken kosten car fuel vehicle',haustier:'tier hund katze tierarzt pet dog cat vet',parken:'parkplatz parkzeit parking',verleih:'ausleihen verleihen zurückgeben loan borrow lend',energie:'zähler strom wasser gas verbrauch meter energy electricity',backform:'backen rezept kuchen umrechnen baking cake recipe'};\n            let matches = 0;"
+    ],
+    [
+      "                const categoryMatches = category === 'alle' || card.getAttribute('data-category') === category;\n                const visible = categoryMatches && (!query || card.querySelector('.ty-tool-copy').textContent.toLocaleLowerCase().includes(query));\n                card.style.display = visible ? 'flex' : 'none';",
+      "                const categoryMatches = category === 'alle' || card.getAttribute('data-category') === category;\n                const visible = categoryMatches && query.every(term => normalize((card.querySelector('.ty-tool-copy')?.textContent || '') + ' ' + (aliases[card.dataset.id] || '')).includes(term));\n                card.style.display = visible ? 'flex' : 'none';"
+    ]
+  ],
+  "en/index.html": [
+    [
+      "    <link rel=\"stylesheet\" href=\"/assets/perf/home-styles.6446e70faa0c117d3cfa6a3a5f684ffe8b28c4bf127f75ace73384647039bd1b.css\">\n    <link rel=\"stylesheet\" href=\"/shared/toolya/cyan-utilities.css?v=20261202\">\n    <script defer src=\"/assets/perf/helferlein-b3-startseite.12c2a2917916c2823a18a725acf5e2d080703801202fb50bf8c6db569d8431e4.js\"></script>",
+      "    <link rel=\"stylesheet\" href=\"/assets/perf/home-styles.6446e70faa0c117d3cfa6a3a5f684ffe8b28c4bf127f75ace73384647039bd1b.css\">\n    <link rel=\"stylesheet\" href=\"/shared/toolya/cyan-utilities.css?v=20261205-cobalt\">\n    <script defer src=\"/assets/perf/helferlein-b3-startseite.12c2a2917916c2823a18a725acf5e2d080703801202fb50bf8c6db569d8431e4.js\"></script>"
+    ],
+    [
+      "   <p>Toolya brings together practical, free online tools for finances, home, organisation and on the go. Discover helpful tools, learn how they work and simplify everyday life.</p>\n  </div>",
+      "   <a class=\"ty-cobalt-primary\" href=\"#toolDiscovery\">Explore tools <span aria-hidden=\"true\">→</span></a>\n   <p>Toolya brings together practical, free online tools for finances, home, organisation and on the go. Discover helpful tools, learn how they work and simplify everyday life.</p>\n  </div>"
+    ],
+    [
+      " </div>\n <p id=\"anleitungen\" class=\"ty-card-guide-intro\">Each tool card links directly to its guide.</p>",
+      " </div>\n <div class=\"ty-tool-finder\"><label for=\"toolSearch\">Find a tool</label><input id=\"toolSearch\" type=\"search\" autocomplete=\"off\" placeholder=\"e.g. expenses, plants, gifts\" aria-controls=\"toolsGrid\" oninput=\"filterTools()\"></div>\n <p id=\"searchEmptyState\" class=\"hidden ty-search-empty\">No tools match. Try another word or clear your search.</p>\n <p id=\"anleitungen\" class=\"ty-card-guide-intro\">Each tool card links directly to its guide.</p>"
+    ],
+    [
+      "            const category = document.querySelector('[data-b3-category-filter][aria-pressed=\"true\"]')?.getAttribute('data-b3-category-filter') || 'alle';\n            const query = (document.getElementById('toolSearch')?.value || '').trim().toLocaleLowerCase();\n            let matches = 0;",
+      "            const category = document.querySelector('[data-b3-category-filter][aria-pressed=\"true\"]')?.getAttribute('data-b3-category-filter') || 'alle';\n            const normalize = value => String(value || '').toLocaleLowerCase().replace(/ß/g,'ss').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');\n            const query = normalize(document.getElementById('toolSearch')?.value).trim().split(/\\s+/).filter(Boolean);\n            const aliases = {wishlist:'geschenk wünsche wunschzettel amazon gift wishlist presents',kassenbon:'finanzen budget ausgaben einnahmen geld konto haushaltsbuch expense spending income',kisten:'umzug karton packen moving boxes',pflanzen:'giessen gießen pflanzenpflege düngen plant water garden', 'wg-kasse':'mitbewohner haushalt wg miete roommate shared flat',notizen:'nachlass vorsorge testament estate legacy',kfz:'auto fahrzeug tanken kosten car fuel vehicle',haustier:'tier hund katze tierarzt pet dog cat vet',parken:'parkplatz parkzeit parking',verleih:'ausleihen verleihen zurückgeben loan borrow lend',energie:'zähler strom wasser gas verbrauch meter energy electricity',backform:'backen rezept kuchen umrechnen baking cake recipe'};\n            let matches = 0;"
+    ],
+    [
+      "                const categoryMatches = category === 'alle' || card.getAttribute('data-category') === category;\n                const visible = categoryMatches && (!query || card.querySelector('.ty-tool-copy').textContent.toLocaleLowerCase().includes(query));\n                card.style.display = visible ? 'flex' : 'none';",
+      "                const categoryMatches = category === 'alle' || card.getAttribute('data-category') === category;\n                const visible = categoryMatches && query.every(term => normalize((card.querySelector('.ty-tool-copy')?.textContent || '') + ' ' + (aliases[card.dataset.id] || '')).includes(term));\n                card.style.display = visible ? 'flex' : 'none';"
+    ]
+  ]
+};
 for(const file of ['index.html','en/index.html']){
  const p=path.join(root,file);let s=fs.readFileSync(p,'utf8');
  const cyanEdit=["    <link rel=\"stylesheet\" href=\"/assets/perf/home-styles.6446e70faa0c117d3cfa6a3a5f684ffe8b28c4bf127f75ace73384647039bd1b.css\">\n","    <link rel=\"stylesheet\" href=\"/assets/perf/home-styles.6446e70faa0c117d3cfa6a3a5f684ffe8b28c4bf127f75ace73384647039bd1b.css\">\n    <link rel=\"stylesheet\" href=\"/shared/toolya/cyan-utilities.css?v=20261202\">\n"];
- const pageEdits=reverse?[cyanEdit,...edits,...stableHeaderEdits[file]]:[...edits,...stableHeaderEdits[file],cyanEdit];
+ const pageEdits=reverse?[...cobaltEdits[file].slice().reverse(),cyanEdit,...edits,...stableHeaderEdits[file]]:[...edits,...stableHeaderEdits[file],cyanEdit,...cobaltEdits[file]];
  for(const [a,b] of pageEdits){const [from,to]=reverse?[b,a]:[a,b];assert.equal(s.split(from).length,2,file+' ambiguous responsive edit');s=s.replace(from,to);}
  fs.writeFileSync(p,s);
 }

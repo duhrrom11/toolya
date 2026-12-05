@@ -1,7 +1,7 @@
 /* Toolya B3 pilot: visual layer only; no business data changes. */
 :root{color-scheme:light}
-body.b3{--b3-ink:var(--ty-text,#30213e);--b3-bg:var(--ty-bg,#edf9f3);--b3-surface:var(--ty-surface,#fff);--b3-line:var(--ty-line,#b7d7c8);--b3-accent:var(--ty-primary,#624077);--b3-accent-2:var(--ty-accent,#9de3c7);background:var(--b3-bg);color:var(--b3-ink);font-family:var(--ty-font-brand,Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif)}
-body.b3 .b3-header{background:linear-gradient(112deg,#4d305f 0%,#624077 56%,#76528a 100%);color:white;box-shadow:0 6px 20px #06466b25;padding:1rem clamp(1rem,3vw,2.25rem);text-align:left}
+body.b3{--b3-ink:var(--ty-text,#222d49);--b3-bg:var(--ty-bg,#f6f7fb);--b3-surface:var(--ty-surface,#fff);--b3-line:var(--ty-line,#d6ddef);--b3-accent:var(--ty-primary,#344DB1);--b3-accent-2:var(--ty-accent,#f8e3a0);background:var(--b3-bg);color:var(--b3-ink);font-family:var(--ty-font-brand,Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif)}
+body.b3 .b3-header{background:linear-gradient(112deg,#283d94 0%,#344DB1 56%,#4059bc 100%);color:white;box-shadow:0 6px 20px #06466b25;padding:1rem clamp(1rem,3vw,2.25rem);text-align:left}
 .b3-header-inner{max-width:1320px;margin:auto;display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
 .b3-brand{display:inline-flex;align-items:center;gap:.5rem;font-size:1.25rem;font-weight:850;color:white;text-decoration:none}
 .b3-brand-mark{font-size:1.6rem}
@@ -13,7 +13,7 @@ body.b3 .b3-header{background:linear-gradient(112deg,#4d305f 0%,#624077 56%,#765
 .b3-nav{background:var(--b3-surface);border:1px solid var(--b3-line);border-radius:20px;padding:.75rem;align-self:start;position:sticky;top:1rem;box-shadow:0 4px 20px #0d45600d}
 .b3-nav a{display:flex;align-items:center;gap:.6rem;padding:.8rem;border-radius:12px;font-weight:650;font-size:.86rem;color:var(--b3-ink);text-decoration:none}
 .b3-nav a:hover,.b3-nav a:focus-visible{background:#d4f3ff;outline-offset:2px}
-.b3-nav a:first-child{background:linear-gradient(120deg,#4d305f,#624077);color:white}
+.b3-nav a:first-child{background:linear-gradient(120deg,#283d94,#344DB1);color:white}
 body.b3 main.b3-dashboard{max-width:none;margin:0;min-width:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));align-content:start;gap:1rem;padding:0 0 6rem}
 body.b3 main.b3-dashboard>:not([data-b3-panel]){grid-column:1/-1}
 body.b3 main.b3-dashboard>[data-b3-panel]{grid-column:span 12;min-width:0;order:var(--b3-order,0)}
@@ -35,7 +35,7 @@ body.b3 main.b3-dashboard>[data-b3-panel]{grid-column:span 12;min-width:0;order:
 }
 body.b3 main.b3-dashboard>[data-b3-hidden="true"]{display:none!important}
 body.b3 .b3-edit-toolbar{grid-column:1/-1;order:-999;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;background:var(--b3-surface);border:1px solid var(--b3-line);padding:.75rem;border-radius:16px}
-.b3-action{border-radius:12px;padding:.65rem .85rem;background:linear-gradient(120deg,#4d305f,#624077);color:#fff;font-size:.82rem;font-weight:750;min-height:40px}
+.b3-action{border-radius:12px;padding:.65rem .85rem;background:linear-gradient(120deg,#283d94,#344DB1);color:#fff;font-size:.82rem;font-weight:750;min-height:40px}
 .b3-action.b3-outline{background:var(--b3-surface);border:1px solid var(--b3-line);color:var(--b3-ink)}
 .b3-editor{grid-column:1/-1;order:-998;background:var(--b3-surface);border:2px dashed var(--b3-accent);border-radius:18px;padding:1rem}
 .b3-editor-list{display:grid;gap:.5rem;margin:.75rem 0}
@@ -47,7 +47,7 @@ body.b3 .b3-edit-toolbar{grid-column:1/-1;order:-999;display:flex;align-items:ce
 .b3-mobile-nav{display:none}
 body.b3 main.b3-dashboard .bg-white{background:var(--b3-surface)}
 body.b3 main.b3-dashboard>div{border-radius:18px}
-body.b3-dark{color-scheme:dark;--b3-bg:var(--ty-bg,#211a2d);--b3-surface:var(--ty-surface,#30263e);--b3-line:var(--ty-line,#665675);--b3-ink:var(--ty-text,#f6f0fc);background:var(--b3-bg);color:var(--b3-ink)}
+body.b3-dark{color-scheme:dark;--b3-bg:var(--ty-bg,#101625);--b3-surface:var(--ty-surface,#1a2338);--b3-line:var(--ty-line,#7888A9);--b3-ink:var(--ty-text,#f1f4ff);background:var(--b3-bg);color:var(--b3-ink)}
 body.b3-dark main.b3-dashboard .text-gray-800,body.b3-dark main.b3-dashboard .text-gray-700,body.b3-dark main.b3-dashboard .text-gray-600,body.b3-dark main.b3-dashboard .text-gray-500,body.b3-dark main.b3-dashboard .text-lime-900,body.b3-dark main.b3-dashboard .text-lime-800{color:#e0eaf3}
 body.b3-dark main.b3-dashboard .bg-gray-50,body.b3-dark main.b3-dashboard .bg-lime-50,body.b3-dark main.b3-dashboard .bg-emerald-50{background:#233d49}
 body.b3-dark main.b3-dashboard input,body.b3-dark main.b3-dashboard select,body.b3-dark main.b3-dashboard textarea{background:#172a3c;color:#f2f8ff;border-color:#4d6476}
@@ -123,7 +123,7 @@ body.b3-dark .b3-preferences .b3-action.b3-outline{background:#24374a;color:#f2f
 body.b3 .b3-nav{display:flex;flex-wrap:nowrap;align-items:center}
 body.b3 .b3-nav-links{display:flex;flex:1 1 auto;min-width:0;align-items:center;gap:.25rem;flex-wrap:wrap}
 body.b3 .b3-nav-links>a{display:inline-flex;align-items:center;white-space:nowrap;border-radius:12px;padding:.65rem .8rem;min-height:42px;font-size:.85rem;font-weight:650;color:var(--b3-ink);text-decoration:none}
-body.b3 .b3-nav-links>a:first-child{background:linear-gradient(120deg,#4d305f,#624077);color:white}
+body.b3 .b3-nav-links>a:first-child{background:linear-gradient(120deg,#283d94,#344DB1);color:white}
 body.b3 .b3-nav .b3-more{flex:0 0 auto;margin-left:auto}
 @media(min-width:768px) and (max-width:1100px){body.b3 .b3-nav-links>a{padding:.55rem .5rem;font-size:.78rem}}
 @media(max-width:767px){
@@ -139,7 +139,7 @@ body.b3 .b3-settings-footer{display:grid;gap:.75rem;margin-top:.55rem;padding-to
 body.b3 .b3-kofi-link{display:flex;justify-content:center;align-items:center;min-height:46px;padding:.75rem 1rem;border-radius:12px;background:#f59e0b;color:#201302;text-align:center;text-decoration:none;font-size:.9rem;font-weight:800;box-shadow:0 3px 10px #0001}
 body.b3 .b3-kofi-link:hover,body.b3 .b3-kofi-link:focus-visible{background:#fbbf24;color:#201302;outline:2px solid var(--b3-ink);outline-offset:2px}
 body.b3 .b3-settings-footer .b3-home-link{display:block;text-align:center;padding:.6rem .5rem;font-weight:750;min-height:40px}
-body.b3-dark{--b3-ink:var(--ty-text,#f6f0fc);--b3-bg:var(--ty-bg,#211a2d);--b3-surface:var(--ty-surface,#30263e);--b3-line:var(--ty-line,#665675);--b3-accent:var(--ty-accent,#9de3c7);color:var(--b3-ink)}
+body.b3-dark{--b3-ink:var(--ty-text,#f1f4ff);--b3-bg:var(--ty-bg,#101625);--b3-surface:var(--ty-surface,#1a2338);--b3-line:var(--ty-line,#7888A9);--b3-accent:var(--ty-accent,#f8e3a0);color:var(--b3-ink)}
 body.b3-dark main.b3-dashboard .bg-white,body.b3-dark .b3-shell .bg-white,
 body.b3-dark :is(#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModal,#roiModal,#cisternModal) .bg-white{background-color:var(--b3-surface)!important;color:var(--b3-ink)}
 body.b3-dark main.b3-dashboard :is(.bg-gray-50,.bg-gray-100,.bg-gray-200),
@@ -195,8 +195,8 @@ body.b3-dark #settingsModal button[onclick="supabaseLogout()"]{background:#4b293
 
 /* Shared light-mode controls. Header themes and semantic warning colours remain independent. */
 body.b3:not(.b3-dark){
- --b3-control-accent:var(--ty-primary,#624077);
- --b3-control-soft:var(--ty-soft,#ddf3e8);
+ --b3-control-accent:var(--ty-primary,#344DB1);
+ --b3-control-soft:var(--ty-soft,#e9edfa);
 }
 body.b3:not(.b3-dark) .b3-nav-links>a:first-child,
 body.b3:not(.b3-dark) .b3-nav>a:first-child,
@@ -398,12 +398,16 @@ body.b3 :is(main.b3-dashboard,main.b3-backform-main) :is(input,select,textarea) 
 }
 
 /* Shared actions pair the semantic background and foreground; outlines stay secondary. */
-body.b3 .b3-action:not(.b3-outline,.b3-plant-feed),body.b3 .b3-nav a:first-child{background:var(--ty-primary,#624077);color:var(--ty-on-primary,#fff)}
-body.b3 .b3-action:not(.b3-outline,.b3-plant-feed):not(:disabled):hover,body.b3 .b3-nav a:first-child:hover{background:var(--ty-primary-hover,#4d305f);color:var(--ty-on-primary,#fff)}
-body.b3 .b3-action:focus-visible{outline:3px solid var(--ty-focus,#624077);outline-offset:3px}
-body.b3.b3-dark .b3-action.b3-outline{background:#30263e;color:#f6f0fc;border:1px solid #9584a4}
-body.b3.b3-dark .b3-action.b3-outline:not(:disabled):hover{background:#29493d;color:#f6f0fc}
-body.b3-dark :is(main.b3-dashboard,main.b3-backform-main,#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModal,#roiModal,#cisternModal) :is(input[type=checkbox],input[type=radio],input[type=range]){accent-color:#9de3c7}
-body.b3-dark main.b3-dashboard [data-b3-panel="calendar"]{background:#29493d!important;border-color:#9584a4!important}
-body.b3-dark main.b3-dashboard [data-b3-panel="calendar"] span:not([class]){color:#f6f0fc}
+body.b3 .b3-action:not(.b3-outline,.b3-plant-feed),body.b3 .b3-nav a:first-child{background:var(--ty-primary,#344DB1);color:var(--ty-on-primary,#fff)}
+body.b3 .b3-action:not(.b3-outline,.b3-plant-feed):not(:disabled):hover,body.b3 .b3-nav a:first-child:hover{background:var(--ty-primary-hover,#283d94);color:var(--ty-on-primary,#fff)}
+body.b3 .b3-action:focus-visible{outline:3px solid var(--ty-focus,#344DB1);outline-offset:3px}
+body.b3.b3-dark .b3-action.b3-outline{background:#1a2338;color:#f1f4ff;border:1px solid #7888a9}
+body.b3.b3-dark .b3-action.b3-outline:not(:disabled):hover{background:#26334e;color:#f1f4ff}
+body.b3-dark :is(main.b3-dashboard,main.b3-backform-main,#settingsModal,#helpModal,#inventoryModal,#seedsModal,#beetModal,#roiModal,#cisternModal) :is(input[type=checkbox],input[type=radio],input[type=range]){accent-color:#f8e3a0}
+body.b3-dark main.b3-dashboard [data-b3-panel="calendar"]{background:#26334e!important;border-color:#7888a9!important}
+body.b3-dark main.b3-dashboard [data-b3-panel="calendar"] span:not([class]){color:#f1f4ff}
 
+
+/* Consistent shared action targets; compact desktop layout remains intact. */
+body.b3 .b3-action,body.b3 .b3-nav a{min-height:44px;box-sizing:border-box}body.b3 .b3-nav{border-radius:var(--ty-radius-card,16px)}
+@media(prefers-reduced-motion:reduce){body.b3 .b3-action,body.b3 .b3-nav a{transition:none!important}}

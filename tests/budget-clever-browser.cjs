@@ -18,7 +18,7 @@ const server=http.createServer((req,res)=>{
 });
 async function verifyPalette(page){
  await page.mouse.move(0,0); // Compare resting styles, not transient hover colors.
- await page.waitForFunction(()=>Array.from(document.querySelectorAll('#cs-root .cs-tab')).every(e=>getComputedStyle(e).backgroundColor===(e.getAttribute('aria-pressed')==='true'?'rgb(98, 64, 119)':'rgb(255, 255, 255)')),null,{timeout:3000});
+ await page.waitForFunction(()=>Array.from(document.querySelectorAll('#cs-root .cs-tab')).every(e=>getComputedStyle(e).backgroundColor===(e.getAttribute('aria-pressed')==='true'?'rgb(52, 77, 177)':'rgb(255, 255, 255)')),null,{timeout:3000});
  const values=await page.locator('#cs-root .cs-tab,#cs-root .cs-metric-label,#cs-root .cs-small,#cs-root .cs-muted,#cs-root .cs-bottom-tip,#cs-root .cs-done').evaluateAll(elements=>elements.filter(e=>e.getClientRects().length).map(e=>{
   const style=getComputedStyle(e);
   let bg=style.backgroundColor;
@@ -28,7 +28,7 @@ async function verifyPalette(page){
   return {text:e.textContent.trim(),tab:e.classList.contains('cs-tab'),active:e.getAttribute('aria-pressed'),bg,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
  }));
  const tabs=values.filter(v=>v.tab);assert.equal(tabs.length,4);assert.equal(tabs.filter(v=>v.active==='true').length,1);
- for(const v of tabs)assert.equal(v.bg,v.active==='true'?'rgb(98, 64, 119)':'rgb(255, 255, 255)','Tab must visually indicate its state: '+v.text);
+ for(const v of tabs)assert.equal(v.bg,v.active==='true'?'rgb(52, 77, 177)':'rgb(255, 255, 255)','Tab must visually indicate its state: '+v.text);
  for(const v of values)assert(v.ratio>=4.5,'Insufficient Clever sparen text contrast: '+JSON.stringify(v));
 }
 async function run(){
