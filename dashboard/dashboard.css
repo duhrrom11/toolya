@@ -236,3 +236,6 @@ body.ty-ux-dashboard.b3-dark :is(.calendar-panel,.dashboard-settings-panel) deta
 body.ty-ux-dashboard.b3-dark .dashboard-settings-panel #cloudStatus{background:var(--ty-soft);color:var(--ty-text)}
 body.ty-ux-dashboard.b3-dark main a:not(.calendar-event,.calendar-intro a,.tool-item,.ty-ux-quick a){color:var(--ty-primary)}
 body.ty-ux-dashboard.b3-dark :is(main,.dashboard-settings-panel) :is(a,button,input,select,summary):focus-visible{outline:3px solid var(--ty-focus);outline-offset:3px}
+
+/* Keep the calendar heading and action from competing for the same narrow row. */
+@media(max-width:600px){body.ty-ux-dashboard .calendar-intro{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:12px}body.ty-ux-dashboard .calendar-intro:has(.calendar-mascot[hidden]){grid-template-columns:1fr}body.ty-ux-dashboard .calendar-intro>a{grid-column:1/-1;justify-self:start}}
