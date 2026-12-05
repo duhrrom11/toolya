@@ -162,3 +162,16 @@ body.wishlist-redesign .faq details:last-child{padding-bottom:4px}
  body.wishlist-redesign .public-wish-nav a{font-size:.78rem}
 }
 @media(prefers-reduced-motion:reduce){body.wishlist-redesign .cloud-word{transition:none}}
+
+/* Actual wish-list landing route now participates in the shared appearance. */
+body.wishlist-redesign.b3-dark{background:var(--ty-bg);color:var(--ty-text)}
+body.wishlist-redesign.b3-dark .ty-tool-hero[data-tool=wishes]{--ty-accent:#a8baff;--ty-soft:#26334e;background:linear-gradient(115deg,var(--ty-surface),var(--ty-soft));border-color:var(--ty-line)}
+body.wishlist-redesign.b3-dark .ty-tool-hero[data-tool=wishes] h1{color:var(--ty-text)}
+body.wishlist-redesign.b3-dark .ty-tool-hero[data-tool=wishes] p{color:var(--ty-text-muted)}
+body.wishlist-redesign.b3-dark :is(main>section,section#discover,.wish-creation-feature,.wish-creation-tile,.faq){background:var(--ty-surface);color:var(--ty-text);border-color:var(--ty-line)}
+body.wishlist-redesign.b3-dark :is(.wish-section-intro,.wish-creation-tile p,.wish-creation-intro p,.wish-profile-title p,.wish-creation-footer,.wish-creation-adnote){color:var(--ty-text-muted)}
+body.wishlist-redesign.b3-dark :is(.wish-creation-tile h3,.faq summary){color:var(--ty-text)}
+body.wishlist-redesign.b3-dark :is(.wish-creation-tag,.wish-creation-kicker,.wish-creation-footer a,.public-wish-nav a){color:var(--ty-primary)}
+body.wishlist-redesign.b3-dark .public-wish-nav a{background:var(--ty-surface);border-color:var(--ty-line)}
+body.wishlist-redesign.b3-dark :is(main,dialog) :is(input:not([type=hidden],[type=checkbox],[type=radio]),select,textarea){background:var(--ty-surface);color:var(--ty-text);border-color:var(--ty-line)}
+body.wishlist-redesign.b3-dark :is(main,dialog) :is(input,select,textarea,button,a,summary):focus-visible{outline:3px solid var(--ty-focus);outline-offset:3px}
