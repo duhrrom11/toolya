@@ -286,3 +286,14 @@
 }
 
 .toolya-signature-footer{--ticket-ink:#222d49;--ticket-mint:#f8e3a0;--ticket-violet:#344db1;border-radius:16px}.ty-footer-inner{border-top-color:#f8e3a0}
+
+body.b3-dark .toolya-signature-footer{background:var(--ty-surface);color:var(--ty-text);border-color:var(--ty-line)}
+body.b3-dark .ty-footer-feature{background:var(--ty-bg)}
+body.b3-dark .ty-footer-brand .ty-footer-wordmark,body.b3-dark .ty-footer-social h2{color:var(--ty-text)}
+body.b3-dark .ty-footer-brand small{color:var(--ty-text-muted)}
+body.b3-dark :is(.ty-footer-social a,.ty-footer-top){background:var(--ty-surface);color:var(--ty-primary);border-color:var(--ty-line)}
+body.b3-dark :is(.ty-footer-social a:hover,.ty-footer-top:hover){background:var(--ty-soft)}
+body.b3-dark .ty-footer-links :is(a,.toolya-consent-settings-link){color:var(--ty-primary)}
+body.b3-dark :is(.ty-footer-wordmark,.ty-footer-links a,.ty-footer-social a,.ty-footer-top):focus-visible{outline:3px solid var(--ty-focus);outline-offset:3px}
+/* Keep the voluntary yellow ticket and its dark text intact in both modes. */
+body.b3-dark .ty-kofi-banner:before,body.b3-dark .ty-kofi-banner:after{background:var(--ty-bg)}
