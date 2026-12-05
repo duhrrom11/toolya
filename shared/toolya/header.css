@@ -118,5 +118,5 @@
 .ty-tool-hero[data-tool="loans"]{--ty-soft:#DDE8BF;--ty-accent:#344db1}
 .ty-tool-hero[data-tool="meters"]{--ty-soft:#F9E8BF;--ty-accent:#344db1}
 .ty-tool-hero[data-tool="baking"]{--ty-soft:#F4CBD0;--ty-accent:#344db1}
-body.b3-dark .ty-tool-hero{background:linear-gradient(115deg,var(--ty-surface),var(--ty-soft));border-color:var(--ty-line);color:var(--ty-text)}
+body.b3-dark .ty-tool-hero{--ty-soft:#26334e;--ty-accent:#a8baff;background:linear-gradient(115deg,var(--ty-surface),var(--ty-soft));border-color:var(--ty-line);color:var(--ty-text)}
 body.b3-dark .ty-tool-hero h1{color:var(--ty-text)}body.b3-dark .ty-tool-hero p{color:var(--ty-text-muted)}body.b3-dark .ty-tool-hero .ty-tool-wordmark{color:var(--ty-primary)!important;outline-color:var(--ty-focus)}
