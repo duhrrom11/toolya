@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync, readdirSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync} from 'node:fs';
+import {join, relative, sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {tmpdir} from 'node:os';
 import {createHash} from 'node:crypto';
 import {parseHTML} from 'linkedom';
 import {PUBLIC_LANGUAGE_RELEASES} from '../../shared/toolya/i18n/public-language-releases.mjs';
@@ -56,4 +59,52 @@ test('shared switcher mounts once; explicit navigation only, no private text or 
  ui.querySelector('button').click();
  assert.deepEqual(calls,['/translated/fr/parking-spot/']);assert.deepEqual(writes,[]);
  assert.equal(document.querySelector('main p').textContent,'private note');
+});
+
+
+// GitHub Pages serves checked-in files even if the UI does not link to them.
+// Keep every new public translation file behind the exact reviewed manifest.
+function assertPublishedInventory(root, manifest){
+ const expected=new Set();
+ for(const record of manifest){
+  for(const variant of record.variants){
+   assert.equal(variant.approved,true,'unapproved variant in manifest');
+   const path='translated/'+variant.locale+'/'+record.key+'/index.html';
+   assert.equal(variant.path,'/'+path.slice(0,-10));
+   assert(!expected.has(path),'duplicate translation release path: '+path);
+   expected.add(path);
+  }
+ }
+ const actual=new Set();
+ const walk=dir=>{
+  for(const entry of readdirSync(dir,{withFileTypes:true})){
+   const file=join(dir,entry.name);
+   assert(!entry.isSymbolicLink(),'symlink in translated public tree: '+file);
+   if(entry.isDirectory())walk(file);
+   else {
+    assert(entry.isFile(),'non-regular file in translated public tree: '+file);
+    actual.add(relative(root,file).split(sep).join('/'));
+   }
+  }
+ };
+ if(existsSync(join(root,'translated')))walk(join(root,'translated'));
+ assert.deepEqual([...actual].sort(),[...expected].sort(),'published translation tree must exactly match approved manifest; keep drafts in test-results');
+}
+test('no directly reachable unapproved translation files on static hosting',()=>{
+ assertPublishedInventory(fileURLToPath(new URL('../..',import.meta.url)),PUBLIC_LANGUAGE_RELEASES);
+});
+
+test('release inventory gate rejects orphan drafts and missing approved files',()=>{
+ const root=mkdtempSync(join(tmpdir(),'toolya-public-language-'));
+ try{
+  assert.doesNotThrow(()=>assertPublishedInventory(root,[]));
+  const folder=join(root,'translated','fr','parking-spot');
+  mkdirSync(folder,{recursive:true});
+  assert.throws(()=>assertPublishedInventory(root,fixture),/published translation tree/);
+  writeFileSync(join(folder,'index.html'),'synthetic fixture');
+  assert.throws(()=>assertPublishedInventory(root,[]),/published translation tree/);
+  assert.doesNotThrow(()=>assertPublishedInventory(root,fixture));
+  writeFileSync(join(folder,'draft.html'),'unapproved candidate');
+  assert.throws(()=>assertPublishedInventory(root,fixture),/published translation tree/);
+ }finally{rmSync(root,{recursive:true,force:true})}
 });
