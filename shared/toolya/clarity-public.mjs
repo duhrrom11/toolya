@@ -31,7 +31,7 @@ export function isClarityPage(path) { return allowed.has(normalized(path)); }
 export function mayLoadClarity(href, referrer = '') {
   try {
     const url = new URL(href);
-    if (url.origin !== 'https://toolya.app' || !isClarityPage(url.pathname) || url.search || url.hash) return false;
+    if (url.origin !== 'https://toolya.app' || url.username || url.password || !isClarityPage(url.pathname) || url.search || url.hash) return false;
     if (!referrer) return true;
     const source = new URL(referrer);
     if (source.search || source.hash || source.username || source.password) return false;
@@ -68,7 +68,7 @@ export function stopClarity(win, doc) {
   }
   for (const name of ['_clck', '_clsk']) {
     for (const domain of ['', '; domain=toolya.app', '; domain=.toolya.app']) {
-      doc.cookie = name + '=; Max-Age=0; path=/; SameSite=Lax; Secure' + domain;
+      try { doc.cookie = name + '=; Max-Age=0; path=/; SameSite=Lax; Secure' + domain; } catch {}
     }
   }
   // Denied consent alone can leave limited tracking active; unload the page.
@@ -79,8 +79,13 @@ const COPY = {
   en: { title: 'Optional Microsoft Clarity analytics', description: 'Clarity helps us improve public content pages with click maps and masked session recordings. Clarity is loaded only with your separate consent. Private accounts and tools are excluded. You can change your decision at any time.', accept: 'Allow Clarity', reject: 'Reject Clarity', settings: 'Clarity settings', privacy: 'Privacy notice', href: '/en/privacy.html', error: 'Your setting could not be saved. Clarity remains disabled.' }
 };
 function storedChoice(win) {
-  try { const v = win.localStorage.getItem(CLARITY_KEY); return v === 'yes' || v === 'no' ? v : null; }
-  catch { return null; }
+  try {
+    if (win.sessionStorage?.getItem('toolya.clarity.withdrawn') === '1') return 'no';
+    const v = win.localStorage.getItem(CLARITY_KEY);
+    // A readable but unwritable store cannot safely persist a subsequent withdrawal.
+    if (v === 'yes') win.localStorage.setItem(CLARITY_KEY, v);
+    return v === 'yes' || v === 'no' ? v : null;
+  } catch { return null; }
 }
 export function initClarity(win, doc) {
   if (win.location.origin !== 'https://toolya.app' || !isClarityPage(win.location.pathname) ||
@@ -113,15 +118,25 @@ export function initClarity(win, doc) {
   }
   placeLink();
   // Shared platform can replace the original footer after module initialization.
-  if (win.MutationObserver) {
-    const observer = new win.MutationObserver(placeLink);
+  if (win.MutationObserver && !doc.querySelector('.toolya-signature-footer') &&
+      doc.querySelector('script[src*="platform.mjs"]')) {
+    const observer = new win.MutationObserver(() => {
+      placeLink();
+      if (doc.querySelector('.toolya-signature-footer')) observer.disconnect();
+    });
     observer.observe(doc.body, { childList: true, subtree: true });
     win.addEventListener('pagehide', () => observer.disconnect(), { once: true });
   }
   link.addEventListener('click', () => { panel.hidden = false; reject.focus(); });
   function decide(value) {
-    try { win.localStorage.setItem(CLARITY_KEY, value); }
-    catch {
+    try {
+      win.localStorage.setItem(CLARITY_KEY, value);
+      try { win.sessionStorage?.removeItem('toolya.clarity.withdrawn'); } catch {}
+    } catch {
+      if (value === 'no') {
+        try { win.sessionStorage?.setItem('toolya.clarity.withdrawn','1'); } catch {}
+        try { win.localStorage.removeItem(CLARITY_KEY); } catch {}
+      }
       choice = null;
       status.textContent = copy.error;
       stopClarity(win, doc);
@@ -141,6 +156,14 @@ export function initClarity(win, doc) {
     choice = next; panel.hidden = choice !== null;
     if (choice === 'yes') startClarity(win, doc, choice);
     else stopClarity(win, doc);
+  });
+  // Back/forward-cache restoration must re-check consent after a frozen tab resumes.
+  win.addEventListener('pageshow', event => {
+    if (!event.persisted) return;
+    choice = storedChoice(win);
+    panel.hidden = choice !== null;
+    if (choice !== 'yes' || !mayLoadClarity(win.location.href, doc.referrer)) stopClarity(win, doc);
+    else startClarity(win, doc, choice);
   });
   startClarity(win, doc, choice);
 }
