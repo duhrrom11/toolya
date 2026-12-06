@@ -13,3 +13,9 @@
 .toolya-affiliate-links>div{min-width:min(100%,230px);flex:1 1 230px}
 .toolya-affiliate-links>div>a{width:100%}
 @media(max-width:600px){.toolya-affiliate-picture{width:76px;height:60px;flex-basis:76px}.toolya-affiliate-links>div{flex-basis:100%}}
+
+/* An advertising disclosure must remain legible on dark tool surfaces. */
+body.b3-dark .toolya-affiliate-label{color:var(--ty-warning,#F6CC78)!important}
+body.b3-dark .toolya-affiliate-suggestions{background:var(--ty-surface,#1A2338);color:var(--ty-text,#F1F4FF);border-color:var(--ty-line,#7888A9)}
+body.b3-dark .toolya-affiliate-links a{background:var(--ty-soft,#26334E);color:var(--ty-warning,#F6CC78);border-color:var(--ty-line,#7888A9)}
+body.b3-dark .toolya-affiliate-links a:hover{background:var(--ty-bg,#101625)}

@@ -74,3 +74,6 @@ html[data-toolya-magazine] .article p:not(.byline){max-width:70ch;line-height:1.
 html[data-toolya-magazine] .article-nav .button{min-height:44px;max-width:100%;overflow-wrap:anywhere}
 html[data-toolya-magazine] .article h2[id^=ty-reading-]{scroll-margin-block-start:1rem}
 @media(prefers-reduced-motion:reduce){html[data-toolya-magazine]{scroll-behavior:auto}}
+
+/* Breadcrumbs are separate navigation targets, not inline article prose. */
+html[data-toolya-magazine] .crumb>a{display:inline-flex;align-items:center;min-height:32px;padding:2px 3px;max-width:100%;overflow-wrap:anywhere}

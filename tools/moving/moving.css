@@ -85,3 +85,8 @@
   #mv-journey .mv-phase-number{width:23px;height:23px;flex-basis:23px}
   #mv-journey .mv-phase-tools button{width:100%;text-align:center}
 }
+
+body.b3-dark #mv-journey .mv-journey-top p{color:var(--ty-text-muted)}
+body.b3-dark #mv-journey .mv-journey-eyebrow{color:var(--ty-primary)!important}
+body.b3-dark #mv-journey :is(.mv-phase-intro,.mv-inventory-intro){background:var(--ty-soft);color:var(--ty-text)}
+body.b3-dark #mv-journey :is(.mv-phase-intro,.mv-inventory-intro) p,body.b3-dark #mv-journey .mv-phase-header p{color:var(--ty-text-muted)}

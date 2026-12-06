@@ -12,6 +12,9 @@ export function mountToolSections(doc,lang){
  if(!nav){nav=doc.createElement('nav');nav.id='ty-section-nav';nav.className='ty-section-nav';main.prepend(nav)}
  const make=(tag,text,cls)=>{const node=doc.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node};
  const oldOpen=nav.querySelector('details')?.open===true;
+ const previous=doc.activeElement;
+ const focusedLink=nav.contains(previous)&&previous?.tagName==='A'?previous.getAttribute('href'):null;
+ const focusedSummary=nav.contains(previous)&&previous?.tagName==='SUMMARY';
  const heading=make('h2',en?'Quick access':'Schnellzugriff');heading.id='ty-section-nav-title';nav.setAttribute('aria-labelledby',heading.id);
  const links=make('div',null,'ty-section-links'),extra=make('div',null,'ty-section-links');
  const status=make('p',null,'ty-section-status');status.setAttribute('role','status');
@@ -29,4 +32,7 @@ export function mountToolSections(doc,lang){
  }
  nav.replaceChildren(heading,links,status);
  if(extra.children.length){const more=make('details');more.open=oldOpen;more.append(make('summary',en?'More sections':'Weitere Bereiche'),extra);nav.append(more)}
+ // Locale updates must not strand keyboard focus on the document body.
+ if(focusedLink)[...nav.querySelectorAll('a')].find(a=>a.getAttribute('href')===focusedLink)?.focus({preventScroll:true});
+ else if(focusedSummary)nav.querySelector('summary')?.focus({preventScroll:true});
 }
