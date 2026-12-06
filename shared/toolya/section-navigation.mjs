@@ -14,17 +14,19 @@ export function mountToolSections(doc,lang){
  const oldOpen=nav.querySelector('details')?.open===true;
  const heading=make('h2',en?'Quick access':'Schnellzugriff');heading.id='ty-section-nav-title';nav.setAttribute('aria-labelledby',heading.id);
  const links=make('div',null,'ty-section-links'),extra=make('div',null,'ty-section-links');
+ const status=make('p',null,'ty-section-status');status.setAttribute('role','status');
+ const unavailable=()=>{status.textContent=en?'This section is currently hidden. Check your tool layout or account status.':'Dieser Bereich ist derzeit ausgeblendet. Prüfe deine Tool-Ansicht oder deinen Kontostatus.'};
  for(const [index,target] of targets.entries()){
   const a=make('a',en?target.dataset.tyJumpEn:target.dataset.tyJumpDe,index===0?'ty-section-primary':null);a.href='#'+encodeURIComponent(target.id);
   a.addEventListener('click',event=>{
    // Never unhide protected panels or open custom dialogs. Native disclosure only.
-   if(target.closest('[hidden],.hidden,[inert],dialog,[role="dialog"]')){event.preventDefault();return}
+   if(target.closest('[hidden],.hidden,[inert],dialog,[role="dialog"]')){event.preventDefault();unavailable();return}
    for(let p=target.parentElement;p&&p!==main;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
    if(!target.getClientRects().length){event.preventDefault();return}
-   target.tabIndex=-1;target.focus({preventScroll:true});
+   status.textContent='';target.tabIndex=-1;target.focus({preventScroll:true});
   });
   (index<4?links:extra).append(a);
  }
- nav.replaceChildren(heading,links);
+ nav.replaceChildren(heading,links,status);
  if(extra.children.length){const more=make('details');more.open=oldOpen;more.append(make('summary',en?'More sections':'Weitere Bereiche'),extra);nav.append(more)}
 }

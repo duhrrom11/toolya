@@ -411,3 +411,9 @@ body.b3-dark main.b3-dashboard [data-b3-panel="calendar"] span:not([class]){colo
 /* Consistent shared action targets; compact desktop layout remains intact. */
 body.b3 .b3-action,body.b3 .b3-nav a{min-height:44px;box-sizing:border-box}body.b3 .b3-nav{border-radius:var(--ty-radius-card,16px)}
 @media(prefers-reduced-motion:reduce){body.b3 .b3-action,body.b3 .b3-nav a{transition:none!important}}
+
+/* More tools popover is bounded by the viewport, not its narrow summary. */
+body.b3 .b3-more-content{width:min(320px,calc(100vw - 2rem));max-inline-size:calc(100vw - 2rem);max-height:65vh;max-height:65dvh;overflow-y:auto;grid-template-columns:minmax(0,1fr)}
+body.b3 .b3-more-content > *{min-width:0;max-inline-size:100%;white-space:normal;word-break:normal;overflow-wrap:break-word}
+body.b3 .b3-more-item{width:100%;min-height:44px;line-height:1.4}
+@media(max-width:767px){body.b3 .b3-more-content{width:auto;max-inline-size:calc(100vw - 2rem)}}
