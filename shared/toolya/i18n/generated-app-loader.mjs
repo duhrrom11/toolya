@@ -30,25 +30,46 @@ export async function verifyGeneratedAppBytes(bytes,record,crypto=globalThis.cry
   return validateGeneratedAppBundle(bundle,sourceHash);
  }catch{return null;}
 }
-/** Explicitly opt in only at an app-owned rendering call site after verification.
- * Kept separate from normal DE/EN initialization; no fetching for absent releases.
+/** Fetch the same reviewed resource bundle for static public-page renderers.
+ * The public home deliberately has no i18next runtime dependency.
  */
-export async function loadGeneratedAppResources(instance,locale,{
+export async function fetchVerifiedGeneratedAppResources(locale,{
  manifest=GENERATED_APP_RELEASES,fetcher=globalThis.fetch,crypto=globalThis.crypto
 }={}){
  const record=generatedAppRelease(locale,manifest);
- if(!record||!instance?.isInitialized||typeof instance.addResourceBundle!=='function'||typeof fetcher!=='function')return false;
+ if(!record||typeof fetcher!=='function')return null;
+ try{
+  const url=new URL('./generated-app/'+locale+'.json',import.meta.url);
+  const response=await fetcher(url,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-cache'});
+  if(!response.ok||Number(response.headers?.get('content-length'))>256000)return null;
+  let bytes;
+  // Bound streamed responses before allocating the complete buffer.
+  if(response.body?.getReader){
+   const reader=response.body.getReader(),chunks=[];let size=0;
+   try{
+    while(true){
+     const {done,value}=await reader.read();if(done)break;
+     size+=value.byteLength;
+     if(size>256000){await reader.cancel();return null;}
+     chunks.push(value);
+    }
+   }finally{reader.releaseLock();}
+   bytes=new Uint8Array(size);let offset=0;
+   for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+  }else bytes=new Uint8Array(await response.arrayBuffer());
+  return await verifyGeneratedAppBytes(bytes,record,crypto);
+ }catch{return null;}
+}
+/** Explicitly opt in only at an app-owned rendering call site after verification.
+ * No fetching for absent releases; existing DE/EN initialization is unchanged.
+ */
+export async function loadGeneratedAppResources(instance,locale,options={}){
+ const record=generatedAppRelease(locale,options.manifest??GENERATED_APP_RELEASES);
+ if(!record||!instance?.isInitialized||typeof instance.addResourceBundle!=='function')return false;
  let state=loaded.get(instance);
  if(state?.get(locale)?.hash===record.outputSha256)return true;
  try{
-  // Fixed path; no query parameters, referrer, credentials or arbitrary URL input.
-  const url=new URL('./generated-app/'+locale+'.json',import.meta.url);
-  const response=await fetcher(url,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-cache'});
-  if(!response.ok)return false;
-  const announced=Number(response.headers?.get('content-length'));
-  if(announced>256000)return false;
-  const bytes=new Uint8Array(await response.arrayBuffer());
-  const resources=await verifyGeneratedAppBytes(bytes,record,crypto);
+  const resources=await fetchVerifiedGeneratedAppResources(locale,options);
   if(!resources)return false;
   for(const [namespace,entries] of Object.entries(resources))instance.addResourceBundle(locale,namespace,entries,true,true);
   if(!state){state=new Map();loaded.set(instance,state);}
