@@ -1,5 +1,4 @@
-import './clarity-public.mjs?v=20261206';
-import '../../assets/toolya-consent.js?v=20261127-metricool';
+import '../../assets/toolya-consent.js?v=20261206-clarity';
 import {ToolyaBuddy} from './buddy.mjs';
 import {mountUxShell} from './ux-shell.mjs';
 import {unifyToolSettings} from './settings-unify.mjs?v=20261126-shared-settings';
