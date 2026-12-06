@@ -24,7 +24,7 @@ export function toolSurfaceLocale(scope,tool,manifest=GENERATED_APP_RELEASES){
  */
 export function generatedToolBindingElements(doc,binding){
  if(binding.legacyMarker)return [...doc.querySelectorAll(binding.selector)].filter(e=>e.getAttribute('data-tool-en')===binding.referenceEn);
- return [...doc.querySelectorAll('[data-i18n-generated-tool], [data-tool-en]')].filter(e=>e.getAttribute('data-i18n-generated-tool')===binding.source);
+ return [...doc.querySelectorAll('[data-i18n-generated-tool]')].filter(e=>e.getAttribute('data-i18n-generated-tool')===binding.source);
 }
 export function applyGeneratedToolLabels(doc,tool,locale,lookup){
  const bindings=generatedToolBindings(tool);
@@ -49,7 +49,7 @@ export function applyGeneratedToolLabels(doc,tool,locale,lookup){
  return edits.length;
 }
 export function restoreGeneratedToolLabels(doc){
- for(const el of doc.querySelectorAll('[data-i18n-generated-tool]')){
+ for(const el of doc.querySelectorAll('[data-i18n-generated-tool], [data-tool-en]')){
   const prev=originals.get(el);if(!prev)continue;
   if(el.textContent===prev.rendered){el.textContent=prev.original;if(prev.lang===null)el.removeAttribute('lang');else el.setAttribute('lang',prev.lang);}
   originals.delete(el);
