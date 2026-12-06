@@ -2,27 +2,58 @@
 // Account tools, sign-in/backup home pages and user-generated content are excluded.
 export const CLARITY_ID = 'zg3qhq036h';
 export const PUBLIC_CLARITY_PATHS = Object.freeze([
-  '/amazon-wunschliste-veroeffentlichen/','/autokosten/','/backform-rechner/',
-  '/digitaler-nachlass/','/haushaltsbuch/','/parkplatz-merker/','/pflanzenpflege/',
-  '/tiergesundheit/','/toolya-dashboard/','/umzugskisten/','/verliehene-dinge/',
-  '/wg-organisator/','/zaehlerstaende/','/legal.html','/privacy.html',
-  '/en/moving-boxes/','/en/roommate-organizer/','/en/plant-care/',
-  '/en/cake-pan-calculator/','/en/vehicle-costs/','/en/household-budget/',
-  '/en/digital-estate/','/en/parking-spot/','/en/pet-health/','/en/lent-items/',
-  '/en/meter-readings/','/en/publish-amazon-wishlist/','/en/toolya-dashboard/',
-  '/en/legal.html','/en/privacy.html','/hautnah/','/en/unplugged/',
-  '/hautnah/autor/','/en/unplugged/author/','/hautnah/ueber-romi/',
-  '/en/unplugged/about-romi/','/hautnah/internet-der-90er/','/en/unplugged/internet-in-the-90s/',
-  '/hautnah/entstehung-amazon-wunschlistensuche/','/en/unplugged/origins-of-amazon-wish-list-search/',
-  '/hautnah/entstehungsgeschichte/','/en/unplugged/toolya-origin-story/',
-  '/hautnah/toolya-und-toolina/','/en/unplugged/toolya-and-toolina/',
-  '/hautnah/warum-toolya-kostenlos-ist/','/en/unplugged/why-toolya-is-free/',
-  '/hautnah/softwareentwicklung-mit-ki/','/en/unplugged/software-development-with-ai/',
-  '/hautnah/zurueck-in-die-80er/','/en/unplugged/back-to-the-eighties/',
-  '/hautnah/zukunft/','/en/unplugged/future/','/hautnah/stories/','/en/unplugged/stories/',
-  '/hautnah/making-of/','/en/unplugged/making-of/','/hautnah/tipps-und-einblicke/',
-  '/en/unplugged/tips-and-insights/','/hautnah/team-und-werte/',
-  '/en/unplugged/team-and-values/','/labs/','/en/labs/'
+  "/amazon-wunschliste-veroeffentlichen/",
+  "/parkplatz-merker/",
+  "/pflanzenpflege/",
+  "/toolya-dashboard/",
+  "/umzugskisten/",
+  "/verliehene-dinge/",
+  "/wg-organisator/",
+  "/zaehlerstaende/",
+  "/legal.html",
+  "/privacy.html",
+  "/en/moving-boxes/",
+  "/en/roommate-organizer/",
+  "/en/plant-care/",
+  "/en/parking-spot/",
+  "/en/lent-items/",
+  "/en/meter-readings/",
+  "/en/publish-amazon-wishlist/",
+  "/en/toolya-dashboard/",
+  "/en/legal.html",
+  "/en/privacy.html",
+  "/hautnah/",
+  "/en/unplugged/",
+  "/hautnah/autor/",
+  "/en/unplugged/author/",
+  "/hautnah/ueber-romi/",
+  "/en/unplugged/about-romi/",
+  "/hautnah/internet-der-90er/",
+  "/en/unplugged/internet-in-the-90s/",
+  "/hautnah/entstehung-amazon-wunschlistensuche/",
+  "/en/unplugged/origins-of-amazon-wish-list-search/",
+  "/hautnah/entstehungsgeschichte/",
+  "/en/unplugged/toolya-origin-story/",
+  "/hautnah/toolya-und-toolina/",
+  "/en/unplugged/toolya-and-toolina/",
+  "/hautnah/warum-toolya-kostenlos-ist/",
+  "/en/unplugged/why-toolya-is-free/",
+  "/hautnah/softwareentwicklung-mit-ki/",
+  "/en/unplugged/software-development-with-ai/",
+  "/hautnah/zurueck-in-die-80er/",
+  "/en/unplugged/back-to-the-eighties/",
+  "/hautnah/zukunft/",
+  "/en/unplugged/future/",
+  "/hautnah/stories/",
+  "/en/unplugged/stories/",
+  "/hautnah/making-of/",
+  "/en/unplugged/making-of/",
+  "/hautnah/tipps-und-einblicke/",
+  "/en/unplugged/tips-and-insights/",
+  "/hautnah/team-und-werte/",
+  "/en/unplugged/team-and-values/",
+  "/labs/",
+  "/en/labs/"
 ]);
 const allowed = new Set(PUBLIC_CLARITY_PATHS);
 const normalized = path => path.replace(/\/index\.html$/, '/');
@@ -46,7 +77,7 @@ const consentSignal = granted => ({
 });
 export function startClarity(win, doc, choice) {
   if (choice !== 'yes' || !mayLoadClarity(win.location.href, doc.referrer) ||
-      doc.getElementById('toolya-clarity-tag') || doc.querySelector('[data-clarity-unmask]') ||
+      doc.getElementById('toolya-clarity-tag') || doc.querySelector('[data-clarity-unmask], input:not([type="hidden"]), textarea, select, [contenteditable="true"]') ||
       win.clarity) return false;
   // Explicit whole-document masking precedes the first vendor request.
   doc.documentElement.setAttribute('data-clarity-mask', 'True');

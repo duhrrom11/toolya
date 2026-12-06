@@ -10,15 +10,15 @@ test('allowlisted public routes and exact index aliases only',()=>{
     assert.equal(mayLoadClarity(origin+path),true,path);
     if(path.endsWith('/')) assert.equal(mayLoadClarity(origin+path+'index.html'),true,path);
   }
-  for(const path of ['/','/en/','/dashboard/','/admin-stats-dashboard/','/tools/baking/','/tools/budget/','/tools/estate/','/tools/pet-health/','/tools/wishes/public.html','/labs/erste-nacht/','/unknown/','/haushaltsbuch/?token=fake','/haushaltsbuch/#secret']) {
+  for(const path of ['/','/en/','/dashboard/','/admin-stats-dashboard/','/tools/baking/','/tools/budget/','/tools/estate/','/tools/pet-health/','/tools/wishes/public.html','/labs/erste-nacht/','/unknown/','/backform-rechner/','/en/cake-pan-calculator/','/haushaltsbuch/','/en/household-budget/','/autokosten/','/en/vehicle-costs/','/digitaler-nachlass/','/en/digital-estate/','/tiergesundheit/','/en/pet-health/','/umzugskisten/?token=fake','/umzugskisten/#secret']) {
     assert.equal(mayLoadClarity(origin+path),false,path);
   }
-  assert.equal(mayLoadClarity('https://example.test/haushaltsbuch/'),false);
-  assert.equal(mayLoadClarity(origin+'/haushaltsbuch/',origin+'/tools/budget/'),false);
-  assert.equal(mayLoadClarity(origin+'/haushaltsbuch/',origin+'/?code=synthetic'),false);
-  assert.equal(mayLoadClarity(origin+'/haushaltsbuch/','https://example.test/private'),false);
+  assert.equal(mayLoadClarity('https://example.test/umzugskisten/'),false);
+  assert.equal(mayLoadClarity(origin+'/umzugskisten/',origin+'/tools/budget/'),false);
+  assert.equal(mayLoadClarity(origin+'/umzugskisten/',origin+'/?code=synthetic'),false);
+  assert.equal(mayLoadClarity(origin+'/umzugskisten/','https://example.test/private'),false);
 });
-function fixture(path='/haushaltsbuch/') {
+function fixture(path='/umzugskisten/') {
   const elements=new Map(),attributes=[],cookies=[];
   const doc={referrer:'',documentElement:{setAttribute:(...x)=>attributes.push(x)},body:{setAttribute:(...x)=>attributes.push(x)},head:{appendChild:tag=>elements.set(tag.id,tag)},getElementById:id=>elements.get(id),querySelector:()=>null,createElement:()=>({}),set cookie(v){cookies.push(v)}};
   const win={location:{href:origin+path}};
@@ -50,7 +50,7 @@ test('shared consent does not inherit v2 approval, preserves refusal',()=>{
   for (const [prior,expected] of [['yes',undefined],['no','no']]) {
     const store=new Map([['toolya.analytics.consent.v2',prior]]);
     const window={};
-    const context={window,location:{href:origin+'/haushaltsbuch/',pathname:'/haushaltsbuch/'},URL,URLSearchParams,localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},sessionStorage:{getItem:()=>null},document:{readyState:'loading',addEventListener(){}}};
+    const context={window,location:{href:origin+'/umzugskisten/',pathname:'/umzugskisten/'},URL,URLSearchParams,localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},sessionStorage:{getItem:()=>null},document:{readyState:'loading',addEventListener(){}}};
     vm.runInNewContext(source,context);
     assert.equal(store.get('toolya.analytics.consent.v3'),expected);
     assert.equal(window.gtag,undefined);
