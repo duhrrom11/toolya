@@ -11,6 +11,20 @@ spec=importlib.util.spec_from_file_location("opus",Path(__file__).with_name("com
 opus=importlib.util.module_from_spec(spec);spec.loader.exec_module(opus)
 SRC=ROOT/"test-results/generated-app-inventory/sources.json"
 OUT=ROOT/"test-results/generated-app-candidates"
+# German application context only. No target-language dictionaries.
+PROMPTS={
+    "Einstellungen":"Konfiguration der Anwendung",
+    "Parkplatz-Merker":"Werkzeug zum Speichern des Standorts eines geparkten Autos",
+    "Verliehene Dinge":"Gegenstände, die ich anderen Personen vorübergehend geliehen habe",
+    "Gießen und Pflanzenpflege im Blick behalten":"Das Bewässern und Pflegen der Zimmerpflanzen überwachen",
+    "Verliehene Dinge und Rückgabetermine verwalten":"Gegenstände verwalten, die ich anderen Personen geliehen habe, und ihre Rückgabetermine verfolgen",
+    "+ Termin hinzufügen":"+ Einen neuen Kalendereintrag hinzufügen",
+    "Tag":"Ein Tag im Kalender",
+    "Eigenen Termin hinzufügen":"Einen eigenen Kalendereintrag hinzufügen",
+    "Undatierte Einträge":"Einträge ohne Datum",
+    "Gespeicherte Termine":"Gespeicherte Kalendereinträge",
+}
+def prompt_for(source):return PROMPTS.get(source,source)
 def load():
     data=json.loads(SRC.read_text(encoding="utf-8"))
     rows=data["entries"]
@@ -26,6 +40,8 @@ def checked(source,output):
     output=validate(source,output)
     if output==source:raise ValueError("Untranslated")
     if any(c in output for c in "<>{}"):raise ValueError("Unsafe output")
+    if source.startswith("+ ") and not output.startswith("+ "):raise ValueError("Lost add-action symbol")
+    if len(output)>500:raise ValueError("App output bound")
     return output
 def run():
     import torch
@@ -42,9 +58,10 @@ def run():
             t=time.monotonic();tok=mod=None;pending=[];result=[]
             for row in rows:
                 source=row["source"]
-                item={**row,"model":model,"revision":revision,"needsSemanticReview":True}
+                prompt=prompt_for(source)
+                item={**row,"prompt":prompt,"model":model,"revision":revision,"needsSemanticReview":True}
                 result.append(item)
-                k=key(revision,source,lang,"generated-app-v1:"+profile)
+                k=key(revision,source,lang,"generated-app-v1:"+profile+(":"+digest(prompt) if prompt!=source else ""))
                 if k in memory.data:
                     try:item.update(output=checked(source,memory.data[k]),structuralValid=True);memory.hits+=1;continue
                     except ValueError:pass
@@ -58,7 +75,7 @@ def run():
                         tok=M2M100Tokenizer.from_pretrained(model,revision=revision,src_lang="de",trust_remote_code=False)
                         mod=M2M100ForConditionalGeneration.from_pretrained(model,revision=revision,trust_remote_code=False,weights_only=True).eval()
                 chunk=pending[n:n+4]
-                batch=tok([item["source"] for item,k in chunk],return_tensors="pt",padding=True,truncation=False)
+                batch=tok([item["prompt"] for item,k in chunk],return_tensors="pt",padding=True,truncation=False)
                 if batch.input_ids.shape[1]>256:raise ValueError("Input bound")
                 options={"num_beams":4 if profile=="opus" else 3,"max_new_tokens":192}
                 if profile=="m2m":options["forced_bos_token_id"]=tok.get_lang_id(lang)
@@ -79,6 +96,9 @@ def run():
     print(json.dumps(report,ensure_ascii=False,indent=2))
 def self_test():
     assert len(load()["entries"])==27
+    assert set(PROMPTS)<=set(r["source"] for r in load()["entries"])
+    assert prompt_for("Tag")!="Tag"
+    assert prompt_for("Heute")=="Heute"
     assert checked("Toolya 42","Toolya número 42")=="Toolya número 42"
     for value in ("Toolya 43","Toolya 42","<b>Toolya 42</b>"):
         try:checked("Toolya 42",value)
