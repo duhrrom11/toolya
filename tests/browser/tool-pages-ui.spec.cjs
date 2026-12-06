@@ -4198,7 +4198,7 @@ for(const item of tools){
    const settings=page.locator('#toolya-consent-settings');
    const key='toolya.analytics.consent.v2';
    const readChoice=()=>page.evaluate(k=>localStorage.getItem(k),key);
-   const tracking=()=>outbound.filter(url=>/google-analytics\\.com|googletagmanager\\.com|tracker\\.metricool\\.com/.test(url));
+   const tracking=()=>outbound.filter(url=>/google-analytics\.com|googletagmanager\.com|tracker\.metricool\.com/.test(url));
    await expect(panel).toBeVisible();
    await expect(panel).toHaveAttribute('lang',lang);
    await expect(panel.locator('.reject')).toHaveText(lang==='en'?'Reject':'Ablehnen');
