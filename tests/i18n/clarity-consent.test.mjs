@@ -52,8 +52,8 @@ test('shared consent does not inherit v2 approval, preserves refusal',()=>{
     const window={};
     const context={window,location:{href:origin+'/umzugskisten/',pathname:'/umzugskisten/'},URL,URLSearchParams,localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},sessionStorage:{getItem:()=>null},document:{readyState:'loading',addEventListener(){}}};
     vm.runInNewContext(source,context);
-    const saved=store.get('toolya.analytics.consent.v4');
-    if(expected==='no'){const v=JSON.parse(saved);assert.equal(v.statistics,false);assert.equal(v.clarity,false);assert.equal(v.version,4);}else assert.equal(saved,undefined);
+    const saved=store.get('toolya.analytics.consent.v5');
+    if(expected==='no'){const v=JSON.parse(saved);assert.equal(v.statistics.decision,'denied');assert.equal(v.clarity.decision,'denied');assert.equal(v.schemaVersion,5);}else assert.equal(saved,undefined);
     assert.equal(window.gtag,undefined);
     assert.equal(window.clarity,undefined);
   }
