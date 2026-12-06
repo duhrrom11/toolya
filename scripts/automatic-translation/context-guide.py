@@ -256,6 +256,11 @@ def restore(soup,target,tags,plain,spans,lang):
         tag.string=plain[start:end];target.append(tag);pos=end
     target.append(NavigableString(plain[pos:]));target["lang"]=lang
 def self_test():
+    assert exact_plain_override("First. Second.",{"Second.":"Changed."},{"First.":"Start."})=="Start. Changed."
+    assert exact_plain_override("First.",{"First.":None},{}) is None
+    try:exact_plain_override("First. Second.",{"Second.":"Changed."},{})
+    except ValueError:pass
+    else:raise AssertionError("Missing sentence accepted")
     sample='<main><p>Öffne <strong>Toolya</strong> und wähle <a href="#x">Start</a>.</p><p data-private>PRIVATE</p></main>'
     s=guide.prepare(sample);[(i,node,source,marked,tags)]=list(blocks(s))
     assert "PRIVATE" not in source and "[[1]]Toolya[[/1]]" in marked
@@ -327,6 +332,57 @@ def self_test():
     assert TEMPLATE_BODY in [r[0] for r in guide.slots(real)]
     guide.configure_page("moving-boxes")
     print("PASS contextual markup restoration, protected shortcuts, profile scope and sensitive block exclusion")
+
+# Exact-source routing from reviewed regression evidence, not a language-wide
+# quality decision. No target strings are checked in. The French watering
+# action has no acceptable candidate in this experiment and is withheld.
+REVIEW_ROUTES={
+    "lending-title":"opus-en-active","lending-cta":"opus-en-active",
+    "recipient":"opus-en-active","handover-date":"opus-en-active",
+    "returned":"opus-en-active","calendar-once":"opus-en-active",
+    "duration":"opus-en-active","add-plant":"opus-en-reference",
+    "water-interval":"opus-en-active","water-schedule":"m2m-de-active",
+    "water-action":"opus-en-active",
+}
+def reviewed_routes(page,raw,lang):
+    spec=importlib.util.spec_from_file_location("semantic_regressions",Path(__file__).with_name("semantic-regressions.py"))
+    regression=importlib.util.module_from_spec(spec);spec.loader.exec_module(regression)
+    report=json.loads((regression.OUT/"report.json").read_text(encoding="utf-8"))
+    expected=regression.load_cases()
+    if report.get("schema")!=1 or report.get("releaseApproved") is not False or report.get("selection") is not None or report.get("cases")!=expected:
+        raise ValueError("Regression evidence missing, changed or unexpectedly approved")
+    values={};evidence=[]
+    for row in expected:
+        if row["page"]!=page or row["id"] not in REVIEW_ROUTES:continue
+        if row["sourceSha256"]!=digest(raw):raise ValueError("Stale public source evidence")
+        source=row["source"];profile=REVIEW_ROUTES[row["id"]]
+        item={"id":row["id"],"source":source,"profile":profile,"needs_review":True}
+        if row["id"]=="water-action" and lang=="fr":
+            values[source]=None;item["reason"]="No acceptable French candidate in regression review";evidence.append(item);continue
+        model,revision,source_locale=regression.profile_config(profile,lang)
+        p=report["languages"][lang][profile]
+        if (p["model"],p["revision"],p["sourceLocale"])!=(model,revision,source_locale):raise ValueError("Model provenance mismatch")
+        matches=[x for x in p["candidates"] if x["id"]==row["id"]]
+        if len(matches)!=1:raise ValueError("Missing regression candidate")
+        x=matches[0];prompt=regression.prompt_for(row,profile)
+        if x["source"]!=source or x["prompt"]!=prompt or x["structuralValid"] is not True or x["needsSemanticReview"] is not True:raise ValueError("Invalid regression evidence")
+        value=regression.checked(row,x["output"],prompt)
+        values[source]=value;item.update(model=model,revision=revision,prompt=prompt,candidate=value);evidence.append(item)
+    return values,evidence
+
+def exact_plain_override(source,routes,translated_units):
+    """For a plain slot, preserve every sentence; never replace a substring."""
+    if source in routes:return routes[source]
+    units=sentence_units(normalize(source))
+    if not any(s in routes for s,_,_ in units):return None
+    if any(ids for _,_,ids in units):raise ValueError("Unexpected inline markers")
+    results=[]
+    for sentence,_,_ in units:
+        value=routes[sentence] if sentence in routes else translated_units.get(sentence)
+        if value is None:raise ValueError("Untranslated sentence in reviewed plain slot")
+        results.append(sentence_valid(sentence,value))
+    return candidate_valid(source," ".join(results))
+
 def run(profile="m2m100",page="moving-boxes"):
     import gc
     guide.configure_page(page)
@@ -384,6 +440,7 @@ def run(profile="m2m100",page="moving-boxes"):
         return results
     for lang in ("fr","es"):
         start=time.monotonic();base={}
+        routes,route_evidence=reviewed_routes(page,raw,lang) if page!="moving-boxes" and profile=="m2m100" else ({},[])
         if profile=="opus":
             prompts={i:CLARIFY.get(s,s) for i,s in model_unique.items()}
             generated=cached(list(prompts.values()),lang,"opus-baseline-v1")
@@ -421,12 +478,31 @@ def run(profile="m2m100",page="moving-boxes"):
                 item["selected"]="clarified"
             except ValueError as exc:item["selected"]="previous";item["error"]=str(exc)
             baseline_comparisons.append(item)
+        # Route only complete exact slots. Split affected plain prose into
+        # complete sentences so the one-time calendar import cannot disappear.
+        plain_plans={}
+        for i,source in model_unique.items():
+            if source in routes:
+                if routes[source] is None:base.pop(i,None)
+                else:base[i]=candidate_valid(source,routes[source])
+            elif routes:
+                units=sentence_units(normalize(source))
+                if any(s in routes for s,_,_ in units):
+                    plain_plans[i]=units
+        other_sentences=[s for units in plain_plans.values() for s,_,_ in units if s not in routes]
+        other_prompts={s:SENTENCE_CLARIFY.get(s,CLARIFY.get(s,s)) for s in other_sentences}
+        other_outputs=cached(list(other_prompts.values()),lang,"context-plain-v1")
+        for i,units in plain_plans.items():
+            try:base[i]=exact_plain_override(model_unique[i],routes,{s:other_outputs[p] for s,p in other_prompts.items()})
+            except ValueError:base.pop(i,None)
         template_evidence=None
         if template_rows:
             fields=cached(TEMPLATE_PROMPTS,lang,"context-template-fields-v1")
-            template_evidence={"source":TEMPLATE_BODY,"fields":[{"source":s,"prompt":p,"candidate":fields[p]} for s,p in zip(TEMPLATE_FIELDS,TEMPLATE_PROMPTS,strict=True)],"needs_review":True}
+            selected=[routes[s] if s in routes else fields[p] for s,p in zip(TEMPLATE_FIELDS,TEMPLATE_PROMPTS,strict=True)]
+            template_evidence={"source":TEMPLATE_BODY,"fields":[{"source":s,"prompt":p,"candidate":value,"regression_route":s in routes} for s,p,value in zip(TEMPLATE_FIELDS,TEMPLATE_PROMPTS,selected,strict=True)],"needs_review":True}
             try:
-                base[digest(TEMPLATE_BODY)]=join_template([fields[p] for p in TEMPLATE_PROMPTS])
+                if any(v is None for v in selected):raise ValueError("Withheld template field")
+                base[digest(TEMPLATE_BODY)]=join_template(selected)
                 template_evidence["candidate"]=base[digest(TEMPLATE_BODY)]
             except ValueError as exc:template_evidence["error"]=str(exc)
         # A cache miss is explicitly a missing baseline, not a fabricated complete page.
@@ -453,7 +529,7 @@ def run(profile="m2m100",page="moving-boxes"):
             title_outputs=cached(title_options,lang,"context-plain-v1")
             title_alternatives=[{"prompt":p,"candidate":title_outputs[p],"needs_review":True} for p in title_options]
             # Deterministic preferred source phrasing, not a claim of correctness.
-            title_candidate=title_outputs[title_options[-1]]
+            title_candidate=routes.get(title_base.replace(" & "," und "),title_outputs[title_options[-1]])
             try:
                 translated_title=validate(title_base,title_candidate)
                 soup.title.string=translated_title+separator+brand
@@ -483,12 +559,17 @@ def run(profile="m2m100",page="moving-boxes"):
                     item.update(selected="german-fallback",error=str(exc))
                 samples.append(item)
                 continue
+            # Do not let a marker fallback reintroduce a known incorrect or
+            # inconsistent UI label. Exact reviewed labels must align.
+            routed_tags={n+1:routes[normalize(t.get_text())] for n,t in enumerate(tags) if normalize(t.get_text()) in routes}
             results=[];failed=False
             for sentence,local_prompt,ids in plans[index]:
                 sentence_count+=1
                 direct_prompt=SENTENCE_CLARIFY.get(sentence,CLARIFY.get(sentence,sentence))
-                output=direct[direct_prompt]
+                output=routes.get(sentence,direct[direct_prompt])
                 record={"source":sentence,"direct":output,"tag_ids":ids}
+                if any(n in routed_tags and routed_tags[n] is None for n in ids) or output is None:
+                    failed=True;sentence_failures+=1;record["selected"]="german-fallback";record["reason"]="Withheld regression candidate";item["sentences"].append(record);continue
                 try:
                     sentence_valid(sentence,output)
                     if ids:
@@ -532,7 +613,10 @@ def run(profile="m2m100",page="moving-boxes"):
                         if record["selected"]=="german-fallback":
                             failed=True;sentence_failures+=1
                 if record["selected"]!="german-fallback":
-                    record["restored"]=plain;results.append((plain,spans,ids))
+                    if any(n in routed_tags and plain[a:b]!=routed_tags[n] for a,b,n_local in spans for n in [ids[n_local-1]]):
+                        failed=True;sentence_failures+=1;record["selected"]="german-fallback";record["reason"]="Reviewed UI label mismatch"
+                    else:
+                        record["restored"]=plain;results.append((plain,spans,ids))
                 method_counts[record["selected"]]=method_counts.get(record["selected"],0)+1
                 item["sentences"].append(record)
             if not failed:
@@ -549,7 +633,7 @@ def run(profile="m2m100",page="moving-boxes"):
                 restore(soup,target,tags,plain,spans,lang);item["selected"]="sentence-context";item["restored"]=plain;accepted+=1
             samples.append(item)
         (dest/f"{lang}.html").write_text(str(soup),encoding="utf-8")
-        report["languages"][lang]={"model":model_config(profile,lang)[0],"revision":model_config(profile,lang)[1],"seconds":round(time.monotonic()-start,3),"baseline_slots":count,"baseline_missing":len(missing),"restored_blocks":accepted,"fallback_blocks":len(rows)-accepted,"sentence_count":sentence_count,"sentence_failures":sentence_failures,"methods":method_counts,"title":title_evidence,"title_alternatives":title_alternatives,"baseline_comparisons":baseline_comparisons,"template":template_evidence,"baseline_candidates":[{"source":source,"output":base.get(i)} for i,source in base_unique.items()],"samples":samples}
+        report["languages"][lang]={"model":model_config(profile,lang)[0],"revision":model_config(profile,lang)[1],"seconds":round(time.monotonic()-start,3),"baseline_slots":count,"baseline_missing":len(missing),"restored_blocks":accepted,"fallback_blocks":len(rows)-accepted,"sentence_count":sentence_count,"sentence_failures":sentence_failures,"methods":method_counts,"title":title_evidence,"title_alternatives":title_alternatives,"baseline_comparisons":baseline_comparisons,"regression_routes":route_evidence,"template":template_evidence,"baseline_candidates":[{"source":source,"output":base.get(i)} for i,source in base_unique.items()],"samples":samples}
     original_html,_,_=guide.render(raw,"de",base_unique);(dest/"de.html").write_text(original_html,encoding="utf-8")
     report.update({"segmentation":"sentence-v5-clarified","model_loads":loads,"cache":{"hits":memory.hits,"misses":memory.misses}})
     (dest/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")

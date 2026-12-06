@@ -136,3 +136,16 @@ active voice; synthetic contrast pairs test distinct outbound/inbound
 meaning. The report retains all alternatives, exact source and prompt hashes
 in the cache, structural errors, and contrast distinctness, which is not a
 semantic verdict. No automatic selection, runtime changes or release approval.
+
+## Exact reviewed regression routing (draft)
+Run 47703648688 generated 148 candidates (147 structurally valid). The
+contextual review preview now reuses exact source/prompt/model routes from
+that comparison, reproducing the report from its versioned cache. Only the
+specified public source cases are routed, with source hash and provenance
+checks. FR watering action is withheld; affected inline blocks fall back to
+German if their reviewed labels cannot be aligned exactly. Plain paragraphs
+containing the reviewed calendar/interval sentence are reconstructed from
+complete sentences, and the lending template keeps its deterministic pipes.
+The English OPUS path is not a blanket replacement; the Spanish outbound
+role probe still reversed the return direction, and all routes remain review
+only. No runtime bundle, new language or release approval is activated.

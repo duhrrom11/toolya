@@ -4,6 +4,7 @@ on:
     branches: [prototype/translation-public-inventory-2026-12-06]
     paths:
       - 'scripts/automatic-translation/context-guide.py'
+      - 'scripts/automatic-translation/semantic-regressions.py'
       - 'scripts/automatic-translation/full-guide.py'
       - 'scripts/automatic-translation/full-guide-mobile.cjs'
       - 'pflanzenpflege/index.html'
@@ -45,6 +46,13 @@ jobs:
           restore-keys: |
             translation-context-series-v1-
             translation-context-guide-v1-
+      - uses: actions/cache@v4
+        with:
+          path: test-results/semantic-regression-cache/memory.json
+          key: semantic-translation-regressions-v1-${{ github.sha }}
+          restore-keys: semantic-translation-regressions-v1-
+      - name: Reproduce reviewed comparison from versioned cache
+        run: python scripts/automatic-translation/semantic-regressions.py
       - name: Generate FR and ES contextual candidates
         run: |
           python scripts/automatic-translation/context-guide.py --page plant-care
