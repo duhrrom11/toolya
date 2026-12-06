@@ -189,9 +189,21 @@ function enableAnalytics() {
   document.head.appendChild(tag);
   enableMetricool();
 }
+function metricoolAllowedLocation() {
+  // Unlike the explicitly sanitized GA4 events, Metricool may read the raw URL
+  // and document.referrer. A script's referrerPolicy does not hide those DOM values.
+  const privatePath = /^\/(?:admin(?:-stats-dashboard)?|auth|dashboard|tools\/estate)(?:[/.]|$)/i;
+  if (location.search || location.hash || privatePath.test(location.pathname)) return false;
+  if (!document.referrer) return true;
+  try {
+    const source = new URL(document.referrer);
+    if (!['https:', 'http:'].includes(source.protocol) || source.username || source.password || source.search || source.hash) return false;
+    if (source.origin !== location.origin) return source.pathname === '/';
+    return !privatePath.test(source.pathname) && !/^\/tools(?:[/.]|$)/i.test(source.pathname);
+  } catch { return false; }
+}
 function enableMetricool() {
-  // Avoid transmitting token-bearing URLs, sensitive areas or referrers.
-  if (!consentCurrent('statistics') || location.search || location.hash || document.referrer && new URL(document.referrer).origin === location.origin && /[?#]/.test(document.referrer) || /^\/(?:admin|auth|tools\/estate)(?:\/|$)/.test(location.pathname)) return;
+  if (!consentCurrent('statistics') || !metricoolAllowedLocation()) return;
   if (document.getElementById('toolya-metricool-tracker')) return;
   const script = document.createElement('script');
   script.id = 'toolya-metricool-tracker';
@@ -199,7 +211,7 @@ function enableMetricool() {
   script.referrerPolicy = 'no-referrer';
   script.src = 'https://tracker.metricool.com/resources/be.js';
   script.addEventListener('load', () => {
-    if (consentCurrent('statistics') && safeAnalyticsLocation() && typeof window.beTracker?.t === 'function') window.beTracker.t({hash:'c17030a8691ab8f36f0825a6c61cc118'});
+    if (consentCurrent('statistics') && metricoolAllowedLocation() && typeof window.beTracker?.t === 'function') window.beTracker.t({hash:'c17030a8691ab8f36f0825a6c61cc118'});
   }, {once:true});
   document.head.appendChild(script);
 }
@@ -350,7 +362,7 @@ function init() {
     if(!event.persisted)return;
     const next=readDecision();
     if(!samePurposes(choice,next)){applyDecision(next);return;}
-    if((loaded&&!safeAnalyticsLocation()) || (document.getElementById('toolya-clarity-tag') &&
+    if((loaded&&!safeAnalyticsLocation()) || (document.getElementById('toolya-metricool-tracker') && !metricoolAllowedLocation()) || (document.getElementById('toolya-clarity-tag') &&
       !clarityModule?.mayLoadClarity(location.href,document.referrer))){
       disableGoogle();disableClarity();location.reload();
     }
