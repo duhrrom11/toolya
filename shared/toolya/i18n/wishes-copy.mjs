@@ -1210,6 +1210,7 @@ export const WISHES_RUNTIME_COPY=Object.freeze({
  "Titel": "Title",
  "Gespeichert.": "Saved.",
  "Meine Profile": "My profiles",
+ "Mein Dashboard": "My dashboard",
  "Meine Karten": "My cards",
  "Privat": "Private",
  "Im Verzeichnis auffindbar": "Discoverable in the directory",
