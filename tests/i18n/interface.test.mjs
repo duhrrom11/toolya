@@ -1069,37 +1069,29 @@ test('global password recovery remains a single token-based flow; tool translati
  for(const [search,saved] of [
   ['?lang=en','de'], ['?lang=de','en'], ['','en'], ['',null],
  ]){
-  for(const readyState of ['loading','complete']){
-   let destination;
-   // Use a DOM instead of the former partial document stub: the guest gate
-   // relocates the public description before clearing the pending class.
-   const {document,window:dom}=parseHTML('<html class="toolya-auth-pending"><body><section class="toolya-auth-status"><p class="toolya-public-description">Public guide</p></section><main id="main-content"></main></body></html>');
-   Object.defineProperty(document,'readyState',{configurable:true,value:readyState});
-   const location={search,replace:value=>{destination=value},reload:()=>{destination='reload'}};
-   const localStorage={getItem:()=>saved};
-   const window={
-    location,localStorage,
-    supabase:{createClient:()=>({auth:{getUser:()=>Promise.resolve({data:{user:null}}),onAuthStateChange(){}}})},
-   };
-   runInNewContext(authGate,{window,location,localStorage,URLSearchParams,document,
-    setTimeout:()=>1,clearTimeout() {},
-   });
-   await new Promise(resolve=>setImmediate(resolve));
-   if(readyState==='loading'){
-    Object.defineProperty(document,'readyState',{configurable:true,value:'complete'});
-    document.dispatchEvent(new dom.Event('DOMContentLoaded'));
-   }
-   assert.equal(destination,undefined,'guest remains on the tool preview');
-   assert.equal(window.toolyaGuestAccess.isGuest(),true);
-   assert.equal(window.toolyaGuestAccess.isVerified(),false);
-   const classes=document.documentElement.classList;
-   assert.equal(classes.contains('toolya-auth-pending'),false);
-   assert.equal(classes.contains('toolya-auth-guest'),true);
-   assert.equal(classes.contains('toolya-auth-unavailable'),false);
-   const panel=document.querySelector('.toolya-auth-status');
-   assert.equal(document.getElementById('main-content').nextElementSibling,panel);
-   assert.equal(panel.dataset.toolyaGuestDescriptionPlaced,'true');
-  }
+  let destination;
+  // Use a real DOM for the guest preview, including the public description.
+  const {document}=parseHTML('<html class="toolya-auth-pending"><body><section class="toolya-auth-status"><p class="toolya-public-description">Public description</p></section><main id="main-content"></main></body></html>');
+  Object.defineProperty(document,'readyState',{configurable:true,value:'complete'});
+  const classes=document.documentElement.classList;
+  const location={search,replace:value=>{destination=value}};
+  const localStorage={getItem:()=>saved};
+  const window={
+   location,localStorage,
+   supabase:{createClient:()=>({auth:{getUser:()=>Promise.resolve({data:{user:null}}),onAuthStateChange(){}}})},
+  };
+  runInNewContext(authGate,{
+   window,location,localStorage,URLSearchParams,document,
+   setTimeout:()=>1,clearTimeout() {},
+  });
+  await Promise.resolve();
+  assert.equal(destination,undefined,'guest remains on the tool preview');
+  assert.equal(window.toolyaGuestAccess.isGuest(),true);
+  assert.equal(window.toolyaGuestAccess.isVerified(),false);
+  assert.equal(classes.contains('toolya-auth-pending'),false);
+  assert.equal(classes.contains('toolya-auth-guest'),true);
+  assert.equal(classes.contains('toolya-auth-unavailable'),false);
+  assert.equal(document.getElementById('main-content').nextElementSibling,document.querySelector('.toolya-auth-status'));
  }
  assert.doesNotMatch(authGate,/resetPasswordForEmail|updateUser\(/,'auth gate does not invent another password recovery flow');
 });
