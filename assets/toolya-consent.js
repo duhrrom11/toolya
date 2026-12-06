@@ -84,7 +84,8 @@ function effectiveNow() {
 const denied = () => ({decision:'denied'});
 const unknown = (renewal=false) => ({decision:'unknown',...(renewal?{renewal:true}:{})});
 function grant(purpose) {
-  const now=Math.floor(effectiveNow());
+  effectiveNow();
+  const now=Date.now();
   return {decision:'granted',noticeVersion:NOTICE[purpose],decidedAt:new Date(now).toISOString(),expiresAt:new Date(now+TTL).toISOString(),language:consentLocale()};
 }
 function canonicalTime(value) {
