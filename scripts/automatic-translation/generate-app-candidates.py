@@ -106,7 +106,9 @@ def run():
     (OUT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(report,ensure_ascii=False,indent=2))
 def self_test():
-    assert len(load()["entries"])==168
+    rows=load()["entries"]
+    assert len(rows)==166
+    assert not any(r["namespace"]=="tool_baking" and r["source"] in {"Faktor","So voll wird die Form:"} for r in rows)
     assert set(PROMPTS)<=set(r["source"] for r in load()["entries"])
     assert prompt_for("Tag")!="Tag"
     assert prompt_for("Heute")=="Heute"

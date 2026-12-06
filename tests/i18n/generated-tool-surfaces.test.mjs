@@ -23,7 +23,9 @@ test('all twelve canonical tools have exact checked-in markers; overlay is rever
   assert.deepEqual([...doc.querySelectorAll('input,textarea,select,a[href]')].map(e=>e.outerHTML),privateValues,t.slug);
   total+=bindings.length;
  }
- assert.equal(total,138);
+ assert.equal(total,136);
+ const baking=generatedToolBindings('baking');
+ assert(!baking.some(r=>['Faktor','So voll wird die Form:'].includes(r.source)), 'excluded calculated-result labels must not enter the overlay');
 });
 test('dynamic label bridge only accepts reviewed literal source keys and escapes HTML context',()=>{
  let count=0;
