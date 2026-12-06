@@ -189,15 +189,28 @@ try {
 } catch { /* Blocked storage or history: regular GA behavior remains unchanged. */ }
 let loaded = false;
 let gaScriptReady = false;
+let statisticsStopped = false;
+let metricoolStarted = false;
 let stopping = false;
 let clarityStarted = false;
 let clarityModule;
+let publicModulePromise;
+// Only explicitly vetted public content is eligible for vendors that require
+// a document reload to stop. Editable tools, home/account and unknown routes
+// must never start these vendors. No generic capture of private form drafts.
+const publicModule = () => publicModulePromise ||= import('/shared/toolya/clarity-public.mjs?v=20261206-purpose-v5');
+function hasEditableSurface() {
+  return !!document.querySelector('input:not([type="hidden"]):not(#toolya-consent-panel input), textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [data-clarity-unmask]');
+}
+function reloadSafePublicPage() {
+  return Boolean(clarityModule?.isClarityPage(location.pathname)) && !hasEditableSurface();
+}
 const requestRevalidation=()=>window.dispatchEvent(new Event('toolya:consent-revalidate'));
 function enableClarity() {
   if (stopping || !consentCurrent('clarity') || !analyticsAllowed || !safeAnalyticsLocation()) return;
-  const start = () => import('/shared/toolya/clarity-public.mjs?v=20261206-purpose-v5').then(mod => {
+  const start = () => publicModule().then(mod => {
     clarityModule = mod;
-    if (!stopping && consentCurrent('clarity') && safeAnalyticsLocation()) clarityStarted=mod.startClarity(window, document, 'yes')||clarityStarted;
+    if (!stopping && consentCurrent('clarity') && safeAnalyticsLocation() && reloadSafePublicPage()) clarityStarted=mod.startClarity(window, document, 'yes')||clarityStarted;
     else requestRevalidation();
   }).catch(() => { /* Optional analytics must not break Toolya. */ });
   if (document.body) start();
@@ -207,7 +220,7 @@ function disableClarity() {
   clarityModule?.stopClarity(window, document);
 }
 function consentCurrent(purpose) {
-  return !stopping && isGranted(choice,purpose) && isGranted(readDecision(),purpose);
+  return !stopping && !(purpose==='statistics'&&statisticsStopped) && isGranted(choice,purpose) && isGranted(readDecision(),purpose);
 }
 function safeAnalyticsLocation() {
   if (location.hash) return false;
@@ -221,6 +234,7 @@ function safeAnalyticsLocation() {
 function disableGoogle() {
   window[GA_DISABLED] = true;
   if (loaded) {
+    statisticsStopped=true;
     // Do not let a delayed GA script drain queued grants/events after expiry.
     if(!gaScriptReady&&Array.isArray(window.dataLayer))window.dataLayer.length=0;
     window.gtag?.('consent', 'update', { analytics_storage: 'denied' });
@@ -229,7 +243,7 @@ function disableGoogle() {
   }
 }
 function enableAnalytics() {
-  if (loaded || !consentCurrent('statistics') || !analyticsAllowed || !safeAnalyticsLocation()) return;
+  if (loaded || statisticsStopped || !consentCurrent('statistics') || !analyticsAllowed || !safeAnalyticsLocation()) return;
   window[GA_DISABLED] = false;
   loaded = true;
   window.dataLayer = window.dataLayer || [];
@@ -269,13 +283,14 @@ function enableAnalytics() {
     tag.addEventListener('error', () => { status.textContent = status.textContent.replace('wird geladen', 'blockiert oder nicht erreichbar'); });
   }
   document.head.appendChild(tag);
-  enableMetricool();
+  // Metricool has no verified live-stop API. Never load it into an editor.
+  publicModule().then(mod=>{clarityModule=mod;if(reloadSafePublicPage())enableMetricool();}).catch(()=>{});
 }
 function metricoolAllowedLocation() {
   // Unlike the explicitly sanitized GA4 events, Metricool may read the raw URL
   // and document.referrer. A script's referrerPolicy does not hide those DOM values.
   const privatePath = /^\/(?:admin(?:-stats-dashboard)?|auth|dashboard|tools\/estate)(?:[/.]|$)/i;
-  if (location.search || location.hash || privatePath.test(location.pathname)) return false;
+  if (!reloadSafePublicPage() || location.search || location.hash || privatePath.test(location.pathname)) return false;
   if (!document.referrer) return true;
   try {
     const source = new URL(document.referrer);
@@ -296,6 +311,7 @@ function enableMetricool() {
     if (consentCurrent('statistics') && metricoolAllowedLocation() && typeof window.beTracker?.t === 'function') window.beTracker.t({hash:'c17030a8691ab8f36f0825a6c61cc118'});
     else if(!consentCurrent('statistics'))requestRevalidation();
   }, {once:true});
+  metricoolStarted=true;
   document.head.appendChild(script);
 }
 // Record a tool opening on the destination page, not during navigation.
@@ -380,14 +396,16 @@ function init() {
     if(deadlines.length)expiryTimer=setTimeout(revalidate,Math.max(1,Math.min(60000,...deadlines.map(t=>t-now))));
   }
   function applyDecision(next,{initial=false,manual=false}={}) {
-    const withdrawnStatistics=loaded && !isGranted(next,'statistics');
+    const withdrawnStatistics=metricoolStarted && !isGranted(next,'statistics');
     const withdrawnClarity=(clarityStarted||Boolean(document.getElementById('toolya-clarity-tag'))) && !isGranted(next,'clarity');
     const changed=!samePurposes(choice,next);
     choice=next;
     if(!isGranted(choice,'statistics')){disableGoogle();clearPurposeCookies('statistics');}
     if(!isGranted(choice,'clarity')){disableClarity();clearPurposeCookies('clarity');}
-    // Reload is required to remove already executing third-party code/listeners.
-    // Do not reload for a purpose that never started on this page.
+    // GA4's documented ga-disable flag stops sending without a reload. Keep
+    // this document disabled even if consent is later renewed; restart only
+    // on normal navigation, without replaying outcomes. Metricool/Clarity
+    // require unloading and may start only on vetted non-editor pages.
     if(withdrawnStatistics||withdrawnClarity){
       clearTimeout(expiryTimer);
       if(!stopping){stopping=true;location.reload();}
@@ -497,10 +515,12 @@ function init() {
   document.addEventListener('visibilitychange',revalidate);
   window.addEventListener('pageshow', event => {
     if(stopping)return;
-    if((loaded&&!safeAnalyticsLocation()) || (document.getElementById('toolya-metricool-tracker') && !metricoolAllowedLocation()) || (document.getElementById('toolya-clarity-tag') &&
-      !clarityModule?.mayLoadClarity(location.href,document.referrer))){
-      disableGoogle();disableClarity();location.reload();return;
+    const unsafeMetricool=metricoolStarted&&!metricoolAllowedLocation();
+    const unsafeClarity=clarityStarted&&(!reloadSafePublicPage()||!clarityModule?.mayLoadClarity(location.href,document.referrer));
+    if(unsafeMetricool||unsafeClarity){
+      disableGoogle();disableClarity();stopping=true;location.reload();return;
     }
+    if(loaded&&!safeAnalyticsLocation()){disableGoogle();clearPurposeCookies('statistics');}
     revalidate();
   });
   applyDecision(choice,{initial:true});
