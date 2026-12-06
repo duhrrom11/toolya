@@ -44,7 +44,7 @@ jobs:
           npm run i18n:check
           npm run i18n:report
           npm run test:i18n
-          sha256sum -c assets/toolya/originals/SHA256SUMS
+          (cd assets/toolya/originals && sha256sum -c SHA256SUMS)
       - name: Isolated mobile switcher
         run: |
           npx playwright install --with-deps chromium
