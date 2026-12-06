@@ -2650,7 +2650,7 @@ test('i18n runtime: cookie settings follow tool language without changing grante
   expect(await page.evaluate(key=>{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null?null:v.statistics?.decision==='granted'&&v.clarity?.decision==='granted'?'yes':v.statistics?.decision==='denied'&&v.clarity?.decision==='denied'?'no':'partial';},key)).toBe('yes');
  }
  expect(outbound.some(url=>url.includes('www.googletagmanager.com/gtag/js'))).toBe(true);
- expect(outbound.some(url=>url.includes('tracker.metricool.com/resources/be.js'))).toBe(true);
+ expect(outbound.some(url=>url.includes('tracker.metricool.com/resources/be.js'))).toBe(false); // reload-only tracker excluded from editable tool
  // isolated() aborts every external analytics request, even after consent.
  expect(await page.evaluate(()=>window.dataLayer.filter(e=>e[0]==='consent'&&e[1]==='update'&&e[2].analytics_storage==='granted').length)).toBe(1);
  expect(await page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(0);
@@ -4233,7 +4233,11 @@ for(const item of tools){
    await expect.poll(()=>tracking().some(url=>url.includes('googletagmanager.com/gtag/js'))).toBe(true);
    await settings.click();
    await expect(panel).toBeVisible();
-   await Promise.all([page.waitForNavigation(),panel.locator('.reject').click()]);
+   await page.evaluate(()=>{window.__consentDocumentMarker={live:true};});
+   await panel.locator('.reject').click();
+   await expect.poll(()=>page.evaluate(()=>window['ga-disable-G-11L9Y8YK7B'])).toBe(true);
+   expect(await page.evaluate(()=>window.__consentDocumentMarker?.live)).toBe(true);
+   expect(tracking().some(url=>url.includes('tracker.metricool.com'))).toBe(false);
    await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
    await expect(panel).toBeHidden();
    await expect(dialog).toBeHidden();
