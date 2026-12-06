@@ -4,6 +4,7 @@
  * A source allowlist is not a target-language dictionary or release approval.
  */
 import {LEGACY_I18NEXT_RESOURCES as legacy} from './i18next-legacy-resources.mjs';
+import {generatedToolSourceEntries} from './generated-tool-sources.mjs';
 
 const allowed=Object.freeze({
  marketing:Object.freeze(['Alle Tools','Mein Dashboard','Einstellungen','Direkt zum Inhalt springen','Anleitung zum Toolya-Dashboard','Parkplatz-Merker','Umzugskisten','Pflanzenpflege','Verliehene Dinge','Parkplatz finden und merken','Umzugskisten mit QR-Etiketten organisieren','Gießen und Pflanzenpflege im Blick behalten','Verliehene Dinge und Rückgabetermine verwalten']),
@@ -19,7 +20,7 @@ export function generatedAppSourceEntries(){
    rows.push(Object.freeze({namespace,key,source:de,referenceEn:en}));
   }
  }
- return Object.freeze(rows);
+ return Object.freeze([...rows,...generatedToolSourceEntries()]);
 }
 const forbidden=/[<>{}\u0000-\u001f\u007f]/u;
 function safeValue(value){
