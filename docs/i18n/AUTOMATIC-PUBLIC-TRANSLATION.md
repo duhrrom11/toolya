@@ -119,3 +119,20 @@ German. The contextual validator also protects Google/ICS identifiers and
 keeps numeric date ordinals together. Exact German prompts clarify observed
 watering and lending-direction ambiguities. These candidates require semantic
 review; none are target-language dictionaries or automatic release approvals.
+
+## Independent semantic regression comparison (draft)
+The bounded semantic-regressions.py comparison validates exact public guide
+source cases against the filtered slots and known template fields. Existing
+English reference excerpts are checked against the registered public pages.
+It compares M2M100 German/raw and active source prompts, German OPUS, M2M100
+English active prompts and independent English OPUS active/reference paths.
+The English-to-French and English-to-Spanish OPUS models are pinned at
+3b91f0dc557f41326e3c608efe860ca8893ac844 and
+f10bb6c27d33d69a18eddb2371b9a4cc0963b6c0 respectively; their upstream model
+cards identify Apache-2.0. CPU weights are loaded with weights_only=True,
+trust_remote_code=False, without a hosted inference endpoint. The models are
+comparison-only, not a production dependency. Source roles are expressed in
+active voice; synthetic contrast pairs test distinct outbound/inbound
+meaning. The report retains all alternatives, exact source and prompt hashes
+in the cache, structural errors, and contrast distinctness, which is not a
+semantic verdict. No automatic selection, runtime changes or release approval.
