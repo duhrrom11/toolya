@@ -1049,6 +1049,11 @@
             recipes.push({name,text,factor,note:'',date:new Date().toLocaleDateString()});
             if(!await persistRecipes(recipes))return;
             renderSavedRecipes();
+            // The existing controller confirmed the save. Emit only a local signal,
+            // never the recipe, identifier, amount or factor. Consent is checked separately.
+            if(typeof text==='string' && text.trim() && Number.isFinite(factor) && factor>0){
+                document.dispatchEvent(new Event('toolya:baking-save-confirmed'));
+            }
         }
 
         function escapeRecipeHtml(value) {
