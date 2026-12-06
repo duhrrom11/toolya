@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'"><title>Toolya – Übersetzungspilot</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6fc;color:#202b4a;font:16px/1.5 system-ui,sans-serif}main{max-width:760px;margin:auto;padding:20px}header,.panel{background:white;border:1px solid #dfe3ef;border-radius:16px;padding:20px;margin:12px 0}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}strong.brand{font-size:26px;color:#304eb8}.tag{font-size:13px;color:#59637a}h1{font-size:clamp(25px,5vw,36px);line-height:1.2;margin:0 0 12px}.hero{background:#304eb8;color:#fff4b1}button,select,input{font:inherit;border:1px solid #aeb8d4;border-radius:8px;padding:10px 12px;max-width:100%}button{background:#304eb8;color:white;cursor:pointer}button:disabled{opacity:.55}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #bc7700;outline-offset:3px}.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}label{display:block;margin:8px 0}#status{min-height:1.5em;color:#39465c}small{display:block;color:#59637a}input{width:100%}
+</style></head><body><main><header><strong class="brand" translate="no">Toolya</strong><span class="tag">Isolierter Pilot · keine Kontoverbindung</span></header><section class="panel"><label for="language">Sprache / Language</label><div class="controls"><select id="language"><option value="de">Deutsch</option></select><button id="apply" type="button">Übersetzen / Translate</button></div><p id="status" role="status" aria-live="polite"></p><small>Lokales Browser-Modell. Keine Übersetzungs-API-Anfragen dieser Seite. Nur die ausdrücklich freigegebenen Beispieltexte werden übersetzt.</small></section><section class="panel hero" id="copy"><h1 data-copy>Deine digitalen Alltagshelfer</h1><p data-copy>Behalte deine Ausgaben im Blick und organisiere deinen Alltag.</p><h2 data-copy>Haushaltsbuch</h2><p data-copy>Erstelle eine Übersicht über deine Einnahmen und Ausgaben.</p><button id="dynamic" type="button" data-copy>Beispielmeldung anzeigen</button><p id="message" role="status"></p></section><section class="panel" translate="no"><h2>Privater Beispielbereich (ausgeschlossen)</h2><label for="private">Dein eigener Eintrag</label><input id="private" value="Privater Beispielsatz – unverändert"><p id="private-text">Private Beispieldaten: 42,50 €</p></section></main><script>
+'use strict';
+// Only app-owned, static leaf elements in this fixture are captured. No general DOM scan.
+const copy = document.querySelector('#copy');
+const language = document.querySelector('#language');
+const status = document.querySelector('#status');
+const apply = document.querySelector('#apply');
+const originals = new Map([...copy.querySelectorAll('[data-copy]')].map(el => [el, el.textContent]));
+const cache = new Map();
+const languages = 'ar bg bn ca cs da el en es et fa fi fr he hi hr hu id it ja ko lt lv ms nl no pl pt ro ru sk sl sr sv ta th tr uk ur vi zh'.split(' ');
+const names = new Intl.DisplayNames(['de'], {type:'language'});
+for (const code of languages) {const option = document.createElement('option');option.value=code;option.textContent=names.of(code);language.append(option);}
+const initial = (navigator.languages || []).map(x => x.toLowerCase().split('-')[0]).find(x => x==='de'||languages.includes(x));
+language.value=initial||'de';
+let active='de', session=null, sequence=0;
+function restore(){for(const [el,source] of originals){el.textContent=source;el.removeAttribute('lang');}copy.lang='de';copy.dir='ltr';active='de';}
+function release(){try{session?.destroy?.()}catch{}session=null;}
+async function translated(source, target, engine){const key=JSON.stringify([target,source]);if(cache.has(key))return cache.get(key);const result=await engine.translate(source);if(typeof result!=='string'||!result.trim())throw Error('Empty translation');cache.set(key,result);return result;}
+async function run(target){const ticket=++sequence;apply.disabled=true;language.disabled=true;document.querySelector('#dynamic').disabled=true;restore();release();try{
+ if(target==='de'){status.textContent='Originalsprache aktiv.';return;}
+ if(!globalThis.Translator?.availability||!globalThis.Translator?.create){status.textContent='Lokale Übersetzung in diesem Browser nicht verfügbar. Original bleibt erhalten.';return;}
+ const options={sourceLanguage:'de',targetLanguage:target};
+ const availability=await Translator.availability(options);
+ if(availability==='unavailable'){status.textContent='Dieses Sprachpaar ist lokal nicht verfügbar. Original bleibt erhalten.';return;}
+ status.textContent='Lokales Sprachmodell wird vorbereitet …';
+ session=await Translator.create({...options,monitor(m){m.addEventListener('downloadprogress',e=>{status.textContent='Sprachmodell: '+Math.round(e.loaded*100)+' %';});}});
+ const entries=[...originals];const results=[];for(const [,source] of entries)results.push(await translated(source,target,session));
+ if(ticket!==sequence)return;
+ entries.forEach(([el],i)=>{el.textContent=results[i];el.lang=target;});copy.lang=target;copy.dir=['ar','fa','he','ur'].includes(target)?'rtl':'ltr';active=target;status.textContent='Lokale Übersetzung aktiv.';
+ }catch{restore();release();status.textContent='Übersetzung nicht möglich. Original bleibt erhalten.';}
+ finally{if(ticket===sequence){apply.disabled=false;language.disabled=false;document.querySelector('#dynamic').disabled=false;}}}
+apply.addEventListener('click',()=>run(language.value));
+// App-owned dynamic messages are registered by the trusted renderer, never from user input.
+document.querySelector('#dynamic').addEventListener('click',async()=>{const el=document.querySelector('#message');const source='Deine Übersicht ist bereit.';originals.set(el,source);el.textContent=source;el.lang='de';const ticket=sequence,target=active,engine=session;if(target!=='de'&&engine){try{const result=await translated(source,target,engine);if(ticket===sequence){el.textContent=result;el.lang=target;}}catch{status.textContent='Beispielmeldung bleibt in der Originalsprache.';}}});
+// Auto-select the browser language. If a model is already installed, start automatically;
+// otherwise the explicit button provides the user gesture needed for model installation.
+(async()=>{if(language.value==='de'){status.textContent='Originalsprache aktiv.';return;}if(!globalThis.Translator?.availability){status.textContent='Lokale Übersetzung nicht verfügbar. Original bleibt erhalten.';return;}try{const target=language.value;const state=await Translator.availability({sourceLanguage:'de',targetLanguage:target});if(sequence!==0||language.value!==target)return;if(state==='available')await run(target);else status.textContent='Sprache erkannt. Übersetzen wählen, um das lokale Sprachmodell zu starten.';}catch{status.textContent='Lokale Übersetzung nicht verfügbar.';}})();
+</script></body></html>
