@@ -306,8 +306,8 @@
                 <label class="block text-xs font-bold text-gray-700">🔎 Unterartikel in dieser Kiste:</label>
                 <div id="subItemsContainer" class="space-y-2 max-h-36 overflow-y-auto pr-1"></div>
                 <div class="flex gap-2 pt-1 b3-moving-subitem-form">
-                    <input type="text" id="newSubItemName" placeholder="Artikel-Name (z.B. Bohrhammer)" class="p-2 border rounded-xl text-xs flex-grow" data-tool-en-placeholder="Item name (e.g. hammer drill)">
-                    <input type="text" id="newSubItemVal" placeholder="Wert €" class="p-2 border rounded-xl text-xs w-20" data-tool-en-placeholder="Value in €">
+                    <input type="text" id="newSubItemName" aria-label="Artikelname" data-tool-en-aria-label="Item name" placeholder="Artikel-Name (z.B. Bohrhammer)" class="p-2 border rounded-xl text-xs flex-grow" data-tool-en-placeholder="Item name (e.g. hammer drill)">
+                    <input type="text" id="newSubItemVal" aria-label="Wert in Euro" data-tool-en-aria-label="Value in euros" placeholder="Wert €" class="p-2 border rounded-xl text-xs w-20" data-tool-en-placeholder="Value in €">
                     <input type="number" id="newSubItemQuantity" min="1" max="999" value="1" class="p-2 border rounded-xl text-xs w-16" aria-label="Menge" data-tool-en-aria-label="Quantity">
                     <button onclick="addSubItem()" class="px-3 py-2 bg-gray-800 text-white rounded-xl text-xs font-bold b3-action">+ Hinzufügen</button>
                 </div>

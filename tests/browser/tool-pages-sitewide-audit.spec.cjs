@@ -13,6 +13,13 @@ for(const path of files)test('editorial accessibility inventory: '+path,async({p
  const response=await page.goto(origin+'/'+path,{waitUntil:'domcontentloaded'});
  expect(response?.ok()).toBe(true);
  const report=[];
+ if(path==='404.html'){
+  await expect(page.locator('h1:visible')).toHaveCount(1);
+  await page.evaluate(()=>localStorage.setItem('toolya-locale-v1','en'));
+  await page.reload({waitUntil:'domcontentloaded'});
+  await expect(page.locator('h1:visible')).toHaveCount(1);
+  await expect(page.locator('h1:visible')).toHaveText("We couldn't find this page");
+ }
  for(const [width,scheme] of [[320,'light'],[390,'dark'],[768,'light'],[1440,'dark']]){
   await page.setViewportSize({width,height:900});
   await page.emulateMedia({colorScheme:scheme,reducedMotion:'reduce'});

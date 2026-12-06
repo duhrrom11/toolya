@@ -6,7 +6,7 @@ export function mountRelations(root,api){
  const el=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
  const money=c=>new Intl.NumberFormat(en()?'en-GB':'de-DE',{style:'currency',currency:'EUR'}).format(c/100);
  const details=el('details');details.className='border rounded-xl p-3 space-y-3';
- const summary=el('summary','Buchungen aufteilen und verknüpfen');summary.dataset.toolEn='Split and link transactions';details.append(summary);
+ const summary=el('summary');const refreshHeading=()=>{summary.textContent=t('Buchungen aufteilen und verknüpfen','Split and link transactions');};refreshHeading();document.addEventListener('toolya:locale-change',refreshHeading);details.append(summary);
  const body=el('div'),status=el('p');status.setAttribute('role','status');details.append(body,status);root.append(details);
  let busy=false,generation=0;
  function render(){

@@ -22,6 +22,7 @@ test('inventory all tracked non-fixture HTML pages and produce accessibility rev
  }
  assert.ok(paths.length>=100,'complete tracked HTML inventory expected');
  assert.equal(rows.length,paths.length);
+ assert.deepEqual(rows.flatMap(r=>r.unlabelledCandidates.map(id=>r.path+'#'+id)),[],'all static form fields have explicit names');
  mkdirSync(resolve(root,'test-results/i18n-quality'),{recursive:true});
  writeFileSync(resolve(root,'test-results/i18n-quality/sitewide-accessibility-inventory.json'),JSON.stringify({scope:'static markup only; runtime, visibility, accessible name computation and manual WCAG review remain separate',total:rows.length,pages:rows},null,2));
  console.log('Sitewide accessibility inventory: '+JSON.stringify({pages:rows.length,unlabelledCandidates:rows.reduce((n,r)=>n+r.unlabelledCandidates.length,0),imagesWithoutAlt:rows.reduce((n,r)=>n+r.imagesWithoutAlt.length,0),duplicateIdPages:rows.filter(r=>r.duplicateIds.length).length}));

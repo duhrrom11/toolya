@@ -2,7 +2,7 @@ import {createHouseholdApi,sharedBooking} from './budget-household.mjs';
 export function mountHousehold(root,context,client){
  const api=createHouseholdApi(client),en=()=>window.__toolyaUILocale==='en',t=(a,b)=>en()?b:a;
  const el=(tag,txt)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;return n;};
- const details=el('details'),summary=el('summary','Gemeinsame Haushaltskasse'),body=el('div'),status=el('p');summary.dataset.toolEn='Shared household budget';details.className='border rounded-xl p-3 space-y-3';body.className='space-y-3';status.setAttribute('role','status');details.append(summary,body,status);root.append(details);
+ const details=el('details'),summary=el('summary'),body=el('div'),status=el('p');const refreshHeading=()=>{summary.textContent=t('Gemeinsame Haushaltskasse','Shared household budget');};refreshHeading();document.addEventListener('toolya:locale-change',refreshHeading);details.className='border rounded-xl p-3 space-y-3';body.className='space-y-3';status.setAttribute('role','status');details.append(summary,body,status);root.append(details);
  let generation=0,busy=false;
  const clear=()=>{generation++;body.replaceChildren();status.textContent='';};
  async function render(){
