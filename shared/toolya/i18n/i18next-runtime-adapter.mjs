@@ -4,6 +4,7 @@
  */
 import {I18N_LEGACY_TOOL_CATALOGUES as legacy,translateToolDialog} from './interface.mjs';
 import {initializeToolyaI18next} from './i18next-singleton.mjs';
+import {loadGeneratedAppResources,generatedAppExact} from './generated-app-loader.mjs';
 
 const safeTool=/^[a-z0-9_-]+$/i;
 export function createToolyaI18nextAdapter(i18next){
@@ -42,5 +43,9 @@ export function createToolyaI18nextAdapter(i18next){
   }
   return value;
  };
- return Object.freeze({translateExact,translateTool,translateAccount,translatePrefix,translateDialog});
+ // Separate explicit path for future reviewed static application labels.
+ // Do not invoke for account values, dynamic prefixes or arbitrary DOM text.
+ const prepareGeneratedLocale=locale=>loadGeneratedAppResources(i18next,locale);
+ const translateGeneratedLabel=(locale,namespace,key)=>generatedAppExact(i18next,locale,namespace,key)??key;
+ return Object.freeze({translateExact,translateTool,translateAccount,translatePrefix,translateDialog,prepareGeneratedLocale,translateGeneratedLabel});
 }
