@@ -382,11 +382,6 @@ export const AUTO_TOOL_ROWS={
   ],
   [
    "span",
-   "Füge Kisten hinzu und erfasse bei Bedarf feine",
-   "Add boxes and, if needed, list their"
-  ],
-  [
-   "span",
    "3. QR-Code drucken",
    "3. Print the QR code"
   ],
@@ -416,11 +411,6 @@ export const AUTO_TOOL_ROWS={
    "span",
    "Parkhistorie nach Zeitraum filtern",
    "Filter parking history by period"
-  ],
-  [
-   "p",
-   "Anker Prime MagSafe Autohalterung",
-   "Anker Prime MagSafe car mount"
   ]
  ],
  "pet-health": [
