@@ -503,6 +503,7 @@ test('Metricool rejects sensitive destinations and referrers and rechecks delaye
   let hold=false, release, requested;
   let count=0;
   let invocations=0;
+  ctx.on('request',request=>{if(new URL(request.url()).hostname==='fixture.invalid')invocations++;});
   const mock='window.beTracker={t(){window.metricoolFixtureCalls=(window.metricoolFixtureCalls||0)+1;const img=new Image();img.src="https://fixture.invalid/metricool-invoked";}};';
   const moduleSource=fs.readFileSync(path.join(root,'shared/toolya/clarity-public.mjs'),'utf8');
   await ctx.addInitScript(()=>{
@@ -523,7 +524,6 @@ test('Metricool rejects sensitive destinations and referrers and rechecks delaye
       return route.fulfill({contentType:'text/javascript',body:mock});
     }
     // Every other external request is intercepted too.
-    if(u.hostname==='fixture.invalid')invocations++;
     return route.fulfill({contentType:'text/javascript',body:''});
   });
   try {
@@ -532,10 +532,11 @@ test('Metricool rejects sensitive destinations and referrers and rechecks delaye
       // Inject a synthetic DOM referrer to cover values browsers may otherwise trim.
       await page.addInitScript(value=>Object.defineProperty(document,'referrer',{value,configurable:true}),referrer);
       const before=count;
+      const marker=expected?page.waitForRequest(request=>new URL(request.url()).hostname==='fixture.invalid'):null;
       await page.goto(base+pathname);
       assert.equal(await page.evaluate(()=>document.referrer),referrer);
       await page.waitForFunction(()=>typeof window.gtag==='function');
-      if(expected)await page.waitForFunction(()=>window.metricoolFixtureCalls===1);
+      if(expected){await page.waitForFunction(()=>window.metricoolFixtureCalls===1);await marker;}
       else {await page.waitForTimeout(150);assert.equal(await page.locator('#toolya-metricool-tracker').count(),0);}
       assert.equal(count-before,expected?1:0,pathname+' / '+referrer);
       await page.close();
@@ -802,6 +803,7 @@ test('v5 draft-safe stop: all canonical tools, home and account routes retain th
       if(!await page.locator('#toolya-consent-panel').isVisible())await page.locator('#toolya-consent-settings').click();
       await page.locator('#toolya-consent-panel .accept').click();
       await page.waitForFunction(()=>window['ga-disable-G-11L9Y8YK7B']===false&&!!window.gtag);
+      await page.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>e.name.includes('googletagmanager.com/gtag/js')));
       await page.locator('#draft').fill('unsaved synthetic draft');
       await page.locator('#notes').fill('synthetic notes');
       await page.locator('#attachment').setInputFiles({name:'fixture.txt',mimeType:'text/plain',buffer:Buffer.from('synthetic attachment')});
