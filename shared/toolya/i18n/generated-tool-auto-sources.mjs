@@ -84,16 +84,6 @@ export const AUTO_TOOL_ROWS={
   ],
   [
    "span",
-   "Faktor",
-   "Factor"
-  ],
-  [
-   "strong",
-   "So voll wird die Form:",
-   "How full the pan will be:"
-  ],
-  [
-   "span",
    "Drucken",
    "Print"
   ],
