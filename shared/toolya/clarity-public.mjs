@@ -77,7 +77,7 @@ const consentSignal = granted => ({
 });
 export function startClarity(win, doc, choice) {
   if (choice !== 'yes' || !mayLoadClarity(win.location.href, doc.referrer) ||
-      doc.getElementById('toolya-clarity-tag') || doc.querySelector('[data-clarity-unmask], input:not([type="hidden"]), textarea, select, [contenteditable="true"]') ||
+      doc.getElementById('toolya-clarity-tag') || doc.querySelector('[data-clarity-unmask], input:not([type="hidden"]):not(#toolya-consent-panel input), textarea, select, [contenteditable]:not([contenteditable="false"])') ||
       win.clarity) return false;
   // Explicit whole-document masking precedes the first vendor request.
   doc.documentElement.setAttribute('data-clarity-mask', 'True');
