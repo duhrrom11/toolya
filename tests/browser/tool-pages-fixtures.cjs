@@ -48,6 +48,11 @@ async function isolated(page,authenticated,displayCss=false,initialSnapshot=null
                   const q={select(){return q},eq(){return q},is(){return q},order(){return q},async limit(){return {data:rows,error:null}}};
                   return q;
                 }
+                if(m.fixture?.__wishDirectory && ['wishlist_directory_profiles','wishlist_directory_lists','wishlist_card_drafts'].includes(table)){
+                  const read={select(){return read},order(){return Promise.resolve({data:[],error:null})}};
+                  for(const method of ['insert','update','upsert','delete'])read[method]=()=>{m.writes.push({table,method});throw Error('Unexpected wishlist draft write')};
+                  return read;
+                }
                 if(table!=='user_data')throw Error('unexpected table '+table);
                 return {select(){return this},eq(key,value){if(key==='tool')this.tool=value;return this},async maybeSingle(){return {data:m.fixture&&!m.fixture.__dashboard?{id:1,user_id:'ui-fixture-user',tool:this.tool,data:m.fixture,revision:1}:null,error:null}}};
               },
@@ -127,4 +132,47 @@ async function isolatedEstate(page,authenticated){
   return route.abort();
  });
 }
-module.exports={origin,tools,isolated,isolatedWishlist,isolatedEstate};
+async function isolatedEstateDraft(page){
+ const outbound=[],actions=[];
+ await page.route('**/*',async route=>{
+  const url=new URL(route.request().url());
+  if(url.origin===origin){
+   if(/^\/assets\/vendor\/supabase-2\.(?:57\.0|119\.2)\.js$/.test(url.pathname))return route.fulfill({contentType:'text/javascript',body:`
+    const user={id:'fixture-estate-owner',email:'estate@example.invalid',is_anonymous:false};
+    const session={access_token:'synthetic-estate-token',user};
+    const state=window.__estateDraftMock={writes:[],remote:null};
+    const db={auth:{
+      async getUser(){return {data:{user},error:null}},
+      async getSession(){return {data:{session},error:null}},
+      async signInWithPassword(){return {data:{user,session},error:null}},
+      onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}}
+    },from(table){
+      if(table!=='vault_cloud_snapshots')throw Error('Unexpected estate fixture table');
+      let write=null;
+      const q={select(){return q},eq(){return q},insert(v){write=v;return q},update(v){write=v;return q},
+        async maybeSingle(){return {data:state.remote,error:null}},
+        async single(){return {data:state.remote,error:null}},
+        then(resolve,reject){
+          if(!write)return Promise.resolve({data:[],error:null}).then(resolve,reject);
+          state.writes.push(structuredClone(write));state.remote={...state.remote,...structuredClone(write)};
+          return Promise.resolve({data:[{updated_at:state.remote.updated_at}],error:null}).then(resolve,reject);
+        }};
+      return q;
+    }};
+    window.supabase={createClient:()=>db};
+   `});
+   return route.continue();
+  }
+  if(url.hostname==='yheogmeaosuigyaxkwth.supabase.co'&&url.pathname==='/functions/v1/estate-emergency'){
+   const headers={'access-control-allow-origin':origin,'access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'content-type, apikey, authorization'};
+   if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+   const action=route.request().postDataJSON()?.action;actions.push(action);
+   if(!['status','publish'].includes(action))return route.fulfill({status:400,headers,json:{error:'Unexpected fixture action'}});
+   return route.fulfill({headers,json:{status:'normal',version:1,notifications:false}});
+  }
+  outbound.push(url.href);
+  return route.abort();
+ });
+ return {outbound,actions};
+}
+module.exports={origin,tools,isolated,isolatedWishlist,isolatedEstate,isolatedEstateDraft};
