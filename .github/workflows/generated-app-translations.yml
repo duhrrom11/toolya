@@ -7,6 +7,8 @@ on:
       - 'scripts/automatic-translation/export-app-sources.mjs'
       - 'shared/toolya/i18n/generated-app-contract.mjs'
       - 'shared/toolya/i18n/generated-tool-sources.mjs'
+      - 'shared/toolya/i18n/generated-tool-auto-sources.mjs'
+      - 'scripts/automatic-translation/compile-tool-sources.mjs'
       - 'tests/i18n/generated-app-contract.test.mjs'
       - '.github/workflows/generated-app-translations.yml'
 permissions:
@@ -32,7 +34,9 @@ jobs:
           node-version: '22'
       - name: Export exact app-owned source entries
         run: |
-          node --test tests/i18n/generated-app-contract.test.mjs
+          npm ci --ignore-scripts
+          node scripts/automatic-translation/compile-tool-sources.mjs --check
+          node --test tests/i18n/generated-app-contract.test.mjs tests/i18n/generated-tool-surfaces.test.mjs
           node scripts/automatic-translation/export-app-sources.mjs
       - uses: actions/setup-python@v5
         with:
