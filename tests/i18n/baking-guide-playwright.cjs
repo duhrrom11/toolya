@@ -21,16 +21,28 @@ const server=createServer((req,res)=>{
  if(!live)await new Promise(done=>server.listen(0,'127.0.0.1',done));
  const origin=live?production:'http://127.0.0.1:'+server.address().port;
  if(live){
+  // Pages builds and health jobs may start in parallel after a merge.
+  const deadline=Date.now()+180000;
   for(const [urlPath,localPath] of [
    ['/backform-rechner/','backform-rechner/index.html'],
    ['/en/cake-pan-calculator/','en/cake-pan-calculator/index.html'],
    ...['recipe-resize.mjs','pan-calculator.mjs','pan-calculator.css'].map(name=>['/shared/toolya/i18n/'+name,'shared/toolya/i18n/'+name])
   ]){
-   const response=await fetch(origin+urlPath,{redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(25000)});
-   assert.equal(response.status,200,urlPath+' live HTTP status');
-   const actual=hash(Buffer.from(await response.arrayBuffer()));
-   assert.equal(actual,hash(readFileSync(resolve(root,localPath))),urlPath+' published bytes differ from checkout');
-   console.log('RECIPE_LIVE_BYTES',JSON.stringify({path:urlPath,status:response.status,sha256:actual}));
+   const expectedHash=hash(readFileSync(resolve(root,localPath)));
+   for(;;){
+    try{
+     const response=await fetch(origin+urlPath,{redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(25000)});
+     assert.equal(response.status,200,urlPath+' live HTTP status');
+     const actual=hash(Buffer.from(await response.arrayBuffer()));
+     assert.equal(actual,expectedHash,urlPath+' published bytes differ from checkout');
+     console.log('RECIPE_LIVE_BYTES',JSON.stringify({path:urlPath,status:response.status,sha256:actual}));
+     break;
+    }catch(error){
+     if(Date.now()>=deadline)throw error;
+     console.log('RECIPE_LIVE_RETRY',urlPath,error.message);
+     await new Promise(done=>setTimeout(done,12000));
+    }
+   }
   }
  }
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
