@@ -195,6 +195,8 @@ let stopping = false;
 let clarityStarted = false;
 let clarityModule;
 let publicModulePromise;
+let editorObserver;
+const EDITOR_BLOCK = 'toolya.analytics.reload-vendors-blocked.v5';
 // Only explicitly vetted public content is eligible for vendors that require
 // a document reload to stop. Editable tools, home/account and unknown routes
 // must never start these vendors. No generic capture of private form drafts.
@@ -203,14 +205,43 @@ function hasEditableSurface() {
   return !!document.querySelector('input:not([type="hidden"]):not(#toolya-consent-panel input), textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [data-clarity-unmask]');
 }
 function reloadSafePublicPage() {
-  return Boolean(clarityModule?.isClarityPage(location.pathname)) && !hasEditableSurface();
+  // German legal pages mount editable platform settings asynchronously.
+  if(['/legal.html','/privacy.html'].includes(location.pathname))return false;
+  if(!clarityModule?.isClarityPage(location.pathname)||hasEditableSurface())return false;
+  try {
+    if(sessionStorage.getItem(EDITOR_BLOCK)==='1')return false;
+    // Do not start a reload-only vendor when the tab's quarantine cannot be persisted.
+    if(sessionStorage.getItem(EDITOR_BLOCK)!=='0')sessionStorage.setItem(EDITOR_BLOCK,'0');
+    return sessionStorage.getItem(EDITOR_BLOCK)==='0';
+  }catch{return false;}
+}
+function quarantineUnexpectedEditor() {
+  if(stopping||!(metricoolStarted||clarityStarted)||!hasEditableSurface())return false;
+  // A public non-editor document has become ineligible. Stop the optional
+  // vendors before further user interaction; do not capture form values.
+  // Persist only a tab-level block, not a path, identifier or draft.
+  stopping=true;
+  editorObserver?.disconnect();
+  try{sessionStorage.setItem(EDITOR_BLOCK,'1');}catch{}
+  disableGoogle();disableClarity();
+  clearPurposeCookies('statistics');clearPurposeCookies('clarity');
+  location.reload();
+  return true;
+}
+function watchReloadOnlyVendors() {
+  if(editorObserver)return;
+  editorObserver=new MutationObserver(quarantineUnexpectedEditor);
+  editorObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['type','contenteditable','role','data-clarity-unmask']});
 }
 const requestRevalidation=()=>window.dispatchEvent(new Event('toolya:consent-revalidate'));
 function enableClarity() {
   if (stopping || !consentCurrent('clarity') || !analyticsAllowed || !safeAnalyticsLocation()) return;
   const start = () => publicModule().then(mod => {
     clarityModule = mod;
-    if (!stopping && consentCurrent('clarity') && safeAnalyticsLocation() && reloadSafePublicPage()) clarityStarted=mod.startClarity(window, document, 'yes')||clarityStarted;
+    if (!stopping && consentCurrent('clarity') && safeAnalyticsLocation() && reloadSafePublicPage()) {
+      clarityStarted=mod.startClarity(window, document, 'yes')||clarityStarted;
+      if(clarityStarted)watchReloadOnlyVendors();
+    }
     else requestRevalidation();
   }).catch(() => { /* Optional analytics must not break Toolya. */ });
   if (document.body) start();
@@ -309,9 +340,10 @@ function enableMetricool() {
   script.src = 'https://tracker.metricool.com/resources/be.js';
   script.addEventListener('load', () => {
     if (consentCurrent('statistics') && metricoolAllowedLocation() && typeof window.beTracker?.t === 'function') window.beTracker.t({hash:'c17030a8691ab8f36f0825a6c61cc118'});
-    else if(!consentCurrent('statistics'))requestRevalidation();
+    else if(!quarantineUnexpectedEditor()&&!consentCurrent('statistics'))requestRevalidation();
   }, {once:true});
   metricoolStarted=true;
+  watchReloadOnlyVendors();
   document.head.appendChild(script);
 }
 // Record a tool opening on the destination page, not during navigation.
@@ -514,7 +546,7 @@ function init() {
   window.addEventListener('focus',revalidate);
   document.addEventListener('visibilitychange',revalidate);
   window.addEventListener('pageshow', event => {
-    if(stopping)return;
+    if(stopping||quarantineUnexpectedEditor())return;
     const unsafeMetricool=metricoolStarted&&!metricoolAllowedLocation();
     const unsafeClarity=clarityStarted&&(!reloadSafePublicPage()||!clarityModule?.mayLoadClarity(location.href,document.referrer));
     if(unsafeMetricool||unsafeClarity){
