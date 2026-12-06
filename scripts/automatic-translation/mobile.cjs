@@ -22,6 +22,16 @@ const {pathToFileURL} = require('node:url');
      await page.screenshot({path:path.join(root,name.replace(/[^a-z0-9]/gi,'-')+'-'+lang+'.png'),fullPage:true});
     }
     await page.locator('nav a[lang="de"]').click();assert.equal(await page.locator('html').getAttribute('lang'),'de');
+    for(const lang of ['de','en','fr','es','pl','ar','ja']){
+     const start=Date.now();await page.goto(pathToFileURL(path.join(root,'integrated',lang+'.html')).href);await page.locator('main h1').waitFor();
+     const metrics=await page.evaluate(()=>({viewport:innerWidth,scroll:document.documentElement.scrollWidth,resources:performance.getEntriesByType('resource').length}));
+     assert(metrics.scroll<=metrics.viewport+1,JSON.stringify(metrics));assert.equal(await page.locator('main h1').getAttribute('lang'),lang);
+     assert.equal(await page.locator('meta[name=robots]').getAttribute('content'),'noindex,nofollow');assert.equal(await page.locator('script,input,form,iframe').count(),0);
+     assert.equal(external.length,0);assert.equal(await page.locator('a[href^="/"]').count(),0);
+     report.push({name,lang,surface:'original-layout-partial-preview',...metrics,localLoadMs:Date.now()-start,htmlBytes:fs.statSync(path.join(root,'integrated',lang+'.html')).size});
+     await page.screenshot({path:path.join(root,'integrated',name.replace(/[^a-z0-9]/gi,'-')+'-'+lang+'.png'),fullPage:true});
+    }
+    await page.locator('header nav a[lang="de"]').click();assert.equal(await page.locator('main h1').getAttribute('lang'),'de');
    }finally{await ctx.close()}
   }
  }finally{await browser.close();fs.writeFileSync(path.join(root,'mobile-report.json'),JSON.stringify(report,null,2))}
