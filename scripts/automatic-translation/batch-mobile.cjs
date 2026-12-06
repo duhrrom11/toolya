@@ -25,11 +25,14 @@ const {pathToFileURL}=require('node:url');
       assert.equal(await page.locator('script,input,form,iframe').count(),0);
       assert.equal(await page.locator('meta[name=robots]').getAttribute('content'),'noindex,nofollow');
       assert.equal(external.length,0);
-      await page.locator('header nav a[aria-current="page"]').focus();
-      assert(await page.locator('header nav a[aria-current="page"]').evaluate(el=>document.activeElement===el));
+      await page.locator('header nav[aria-label="Sprache"] a[aria-current="page"]').focus();
+      assert(await page.locator('header nav[aria-label="Sprache"] a[aria-current="page"]').evaluate(el=>document.activeElement===el));
       checks.push({width,key,lang,...m,localLoadMs:Date.now()-start});
       if(width===390)await page.screenshot({path:path.join(root,key,lang+'-390.png'),fullPage:true});
-      await page.locator('header nav a[lang="de"]').click();
+      assert.equal(await page.locator('header nav[aria-label="Pilot-Seiten"] a').count(),Object.keys(report.pages).length);
+      const next=Object.keys(report.pages).find(k=>k!==key);
+      if(next){await page.locator('header nav[aria-label="Pilot-Seiten"] a').filter({hasText:next}).click();assert(page.url().endsWith('/'+next+'/'+lang+'.html'));}
+      await page.locator('header nav[aria-label="Sprache"] a[lang="de"]').click();
       assert.equal(await page.locator('main [lang="'+lang+'"]').count(),0);
      }
     }
