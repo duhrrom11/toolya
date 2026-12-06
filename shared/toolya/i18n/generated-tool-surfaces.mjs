@@ -22,12 +22,16 @@ export function toolSurfaceLocale(scope,tool,manifest=GENERATED_APP_RELEASES){
 /** Collect a complete explicit batch. A changed/missing/duplicate binding
  * blocks the overlay rather than writing into unrelated dynamic text.
  */
+export function generatedToolBindingElements(doc,binding){
+ if(binding.legacyMarker)return [...doc.querySelectorAll(binding.selector)].filter(e=>e.getAttribute('data-tool-en')===binding.referenceEn);
+ return [...doc.querySelectorAll('[data-i18n-generated-tool], [data-tool-en]')].filter(e=>e.getAttribute('data-i18n-generated-tool')===binding.source);
+}
 export function applyGeneratedToolLabels(doc,tool,locale,lookup){
  const bindings=generatedToolBindings(tool);
  if(!bindings.length||typeof lookup!=='function')return 0;
  const edits=[];
  for(const binding of bindings){
-  const marked=[...doc.querySelectorAll('[data-i18n-generated-tool]')].filter(e=>e.getAttribute('data-i18n-generated-tool')===binding.source);
+  const marked=generatedToolBindingElements(doc,binding);
   if(marked.length!==1)return 0;
   const el=marked[0];
   if(!el.matches(binding.selector)||!safeTag.test(el.tagName)||el.children.length||el.closest(excluded))return 0;
