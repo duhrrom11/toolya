@@ -116,8 +116,23 @@ def marked_spans(source,output,tag_count):
         cursor=m.end()
     plain.append(output[cursor:]);plain="".join(plain)
     if opened is not None or seen!=set(range(1,tag_count+1)) or "[[" in plain or "]]" in plain:raise ValueError("Missing or damaged marker")
+    if "[" in plain or "]" in plain:raise ValueError("Unexpected residual bracket")
     validate(source,plain)
     return plain,spans
+
+# Repair only a missing final bracket of an otherwise recognizable closing
+# marker. Never reconstruct lost IDs, lost words, or missing opening markers.
+PARTIAL_CLOSE=re.compile(r"\[\[/([1-9][0-9]*)\](?!\])")
+def recover_marker_spans(source,output,tag_count):
+    try:
+        plain,spans=marked_spans(source,output,tag_count)
+        return plain,spans,False
+    except ValueError as original:
+        corrected,count=PARTIAL_CLOSE.subn(lambda m:"[[/"+m[1]+"]]",output)
+        if not count or count>tag_count:raise original
+        plain,spans=marked_spans(source,corrected,tag_count)
+        return plain,spans,True
+
 def aligned_spans(source,output,phrases):
     validate(source,output);spans=[]
     for n,phrase in enumerate(phrases,1):
@@ -170,7 +185,13 @@ def self_test():
         try:quoted_span("Tippe auf Speichern.",bad)
         except ValueError:pass
         else:raise AssertionError("Invalid quote accepted")
-    print("PASS contextual markup restoration, sentence boundaries, local markers, strict quoted-label fallback, private exclusion")
+    assert recover_marker_spans("Tippe auf Speichern.","Pulse en [[1]]Guardar[[/1].",1)==("Pulse en Guardar.",[(9,16,1)],True)
+    assert recover_marker_spans("Tippe auf Speichern.","Pulse en [[1]]Guardar[[/1]].",1)[2] is False
+    for bad in ["Pulse en [[1]]Guardar[[/2].","Pulse en Guardar[[/1].","Pulse en [[1]]Guardar[[/1]. [9]","Pulse en [[1]]Guardar[[/1]. [[1]]Otra[[/1].","Pulse en [[1]][[/1]."]:
+        try:recover_marker_spans("Tippe auf Speichern.",bad,1)
+        except ValueError:pass
+        else:raise AssertionError("Unsafe marker repair accepted")
+    print("PASS contextual markup restoration, sentence boundaries, local markers, quoted-label fallback, limited marker repair, private exclusion")
 def run():
     raw=guide.SOURCE.read_text(encoding="utf-8");original=guide.prepare(raw);rows=list(blocks(original))
     if not rows or len(rows)>40:raise ValueError("Mixed block count outside bound")
@@ -238,13 +259,13 @@ def run():
                 translated_title=validate(title_base,title_candidate)
                 soup.title.string=translated_title+separator+brand
                 # The guide heading and social title refer to the same exact source.
-                if original.select_one("main h1").get_text(strip=True)==title_base.replace(" & "," und "):
+                if original.select_one("main h1") and original.select_one("main h1").get_text(strip=True)==title_base.replace(" & "," und "):
                     soup.select_one("main h1").string=translated_title
-                if original.select_one("meta[property='og:title']").get("content")==title_base.replace(" & "," und "):
+                if original.select_one("meta[property='og:title']") and original.select_one("meta[property='og:title']").get("content")==title_base.replace(" & "," und "):
                     soup.select_one("meta[property='og:title']")["content"]=translated_title
             except ValueError:
                 soup.title.string=source_title
-        samples=[];accepted=0;sentence_count=0;sentence_failures=0
+        samples=[];accepted=0;sentence_count=0;sentence_failures=0;title_evidence={"source":source_title,"candidate":soup.title.get_text()};method_counts={}
         for index,node,source,prompt,tags in rows:
             target=target_nodes[index];item={"index":index,"source":source,"sentences":[],"needs_review":True}
             results=[];failed=False
@@ -269,9 +290,9 @@ def run():
                     try:
                         if not ids:raise ValueError("No inline marker candidate")
                         record["marked"]=marked[local_prompt]
-                        plain,spans=marked_spans(sentence,record["marked"],len(ids))
+                        plain,spans,repaired=recover_marker_spans(sentence,record["marked"],len(ids))
                         sentence_valid(sentence,plain)
-                        record["selected"]="sentence-marked"
+                        record["selected"]="sentence-marker-repaired" if repaired else "sentence-marked"
                     except ValueError as err:
                         record["marker_error"]=str(err);record["selected"]="german-fallback"
                         alternative=quote_prompt(local_prompt) if ids else None
@@ -286,6 +307,7 @@ def run():
                             failed=True;sentence_failures+=1
                 if record["selected"]!="german-fallback":
                     record["restored"]=plain;results.append((plain,spans,ids))
+                method_counts[record["selected"]]=method_counts.get(record["selected"],0)+1
                 item["sentences"].append(record)
             if not failed:
                 try:
@@ -301,9 +323,9 @@ def run():
                 restore(soup,target,tags,plain,spans,lang);item["selected"]="sentence-context";item["restored"]=plain;accepted+=1
             samples.append(item)
         (OUT/f"{lang}.html").write_text(str(soup),encoding="utf-8")
-        report["languages"][lang]={"seconds":round(time.monotonic()-start,3),"baseline_slots":count,"baseline_missing":len(missing),"restored_blocks":accepted,"fallback_blocks":len(rows)-accepted,"sentence_count":sentence_count,"sentence_failures":sentence_failures,"samples":samples}
+        report["languages"][lang]={"seconds":round(time.monotonic()-start,3),"baseline_slots":count,"baseline_missing":len(missing),"restored_blocks":accepted,"fallback_blocks":len(rows)-accepted,"sentence_count":sentence_count,"sentence_failures":sentence_failures,"methods":method_counts,"title":title_evidence,"baseline_candidates":[{"source":source,"output":base.get(i)} for i,source in base_unique.items()],"samples":samples}
     original_html,_,_=guide.render(raw,"de",base_unique);(OUT/"de.html").write_text(original_html,encoding="utf-8")
-    report.update({"segmentation":"sentence-v3-quoted","model_loads":loads,"cache":{"hits":memory.hits,"misses":memory.misses}})
+    report.update({"segmentation":"sentence-v4-marker-repair","model_loads":loads,"cache":{"hits":memory.hits,"misses":memory.misses}})
     (OUT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps({**report,"languages":{k:{a:b for a,b in v.items() if a!="samples"} for k,v in report["languages"].items()}},ensure_ascii=False,indent=2))
 if __name__=="__main__":
