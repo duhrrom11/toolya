@@ -1,0 +1,65 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {mayLoadClarity,startClarity,stopClarity,PUBLIC_CLARITY_PATHS} from '../../shared/toolya/clarity-public.mjs';
+
+const origin='https://toolya.app';
+test('allowlisted public routes and exact index aliases only',()=>{
+  for(const path of PUBLIC_CLARITY_PATHS) {
+    assert.equal(mayLoadClarity(origin+path),true,path);
+    if(path.endsWith('/')) assert.equal(mayLoadClarity(origin+path+'index.html'),true,path);
+  }
+  for(const path of ['/','/en/','/dashboard/','/admin-stats-dashboard/','/tools/baking/','/tools/budget/','/tools/estate/','/tools/pet-health/','/tools/wishes/public.html','/labs/erste-nacht/','/unknown/','/haushaltsbuch/?token=fake','/haushaltsbuch/#secret']) {
+    assert.equal(mayLoadClarity(origin+path),false,path);
+  }
+  assert.equal(mayLoadClarity('https://example.test/haushaltsbuch/'),false);
+  assert.equal(mayLoadClarity(origin+'/haushaltsbuch/',origin+'/tools/budget/'),false);
+  assert.equal(mayLoadClarity(origin+'/haushaltsbuch/',origin+'/?code=synthetic'),false);
+  assert.equal(mayLoadClarity(origin+'/haushaltsbuch/','https://example.test/private'),false);
+});
+function fixture(path='/haushaltsbuch/') {
+  const elements=new Map(),attributes=[],cookies=[];
+  const doc={referrer:'',documentElement:{setAttribute:(...x)=>attributes.push(x)},body:{setAttribute:(...x)=>attributes.push(x)},head:{appendChild:tag=>elements.set(tag.id,tag)},getElementById:id=>elements.get(id),querySelector:()=>null,createElement:()=>({}),set cookie(v){cookies.push(v)}};
+  const win={location:{href:origin+path}};
+  return {doc,win,elements,attributes,cookies};
+}
+test('consent gate, masking, analytics-only consent and duplicate suppression',()=>{
+  const f=fixture();
+  assert.equal(startClarity(f.win,f.doc,null),false);
+  assert.equal(startClarity(f.win,f.doc,'no'),false);
+  assert.equal(f.elements.size,0);
+  assert.equal(startClarity(f.win,f.doc,'yes'),true);
+  assert.equal(f.elements.get('toolya-clarity-tag').src,'https://www.clarity.ms/tag/zg3qhq036h');
+  assert.equal(f.attributes.length,2);
+  assert.deepEqual(Array.from(f.win.clarity.q[0]),['consentv2',{ad_Storage:'denied',analytics_Storage:'granted'}]);
+  assert.equal(startClarity(f.win,f.doc,'yes'),false);
+  assert.equal(stopClarity(f.win,f.doc),true);
+  assert.deepEqual(Array.from(f.win.clarity.q[1]),['consentv2',{ad_Storage:'denied',analytics_Storage:'denied'}]);
+  assert.ok(f.cookies.some(s=>s.startsWith('_clck=')));
+  assert.ok(f.cookies.some(s=>s.startsWith('_clsk=')));
+});
+test('private routes and explicit unmask elements never request Clarity',()=>{
+  const f=fixture('/tools/budget/');
+  assert.equal(startClarity(f.win,f.doc,'yes'),false);
+  const g=fixture();g.doc.querySelector=()=>({});
+  assert.equal(startClarity(g.win,g.doc,'yes'),false);
+});
+const source=readFileSync(new URL('../../assets/toolya-consent.js',import.meta.url),'utf8');
+test('shared consent does not inherit v2 approval, preserves refusal',()=>{
+  for (const [prior,expected] of [['yes',undefined],['no','no']]) {
+    const store=new Map([['toolya.analytics.consent.v2',prior]]);
+    const window={};
+    const context={window,location:{href:origin+'/haushaltsbuch/',pathname:'/haushaltsbuch/'},URL,URLSearchParams,localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},sessionStorage:{getItem:()=>null},document:{readyState:'loading',addEventListener(){}}};
+    vm.runInNewContext(source,context);
+    assert.equal(store.get('toolya.analytics.consent.v3'),expected);
+    assert.equal(window.gtag,undefined);
+    assert.equal(window.clarity,undefined);
+  }
+});
+test('single existing consent UI includes all three providers',()=>{
+  assert.match(source,/Google Analytics, Metricool und Microsoft Clarity/);
+  assert.match(source,/Google Analytics, Metricool and Microsoft Clarity/);
+  assert.match(source,/toolya-consent-panel/);
+  assert.doesNotMatch(source,/toolya-clarity-panel|toolya\.clarity\.consent/);
+});
