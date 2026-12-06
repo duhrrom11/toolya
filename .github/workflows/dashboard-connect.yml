@@ -2,7 +2,7 @@ name: Dashboard Connect CI
 on:
   workflow_call:
   push:
-    branches: [main, feature/connect-deadlines-and-returns, feature/connect-dashboard-watering-v1, feature/dashboard-unified-shopping-and-task-connect, feature/dashboard-sprint1-cloud-sync]
+    branches: [main]
     paths:
       - 'dashboard/**'
       - 'shared/toolya/connect-*.mjs'
@@ -23,8 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - name: Syntax and isolated contracts
@@ -54,7 +54,7 @@ jobs:
           node --test tests/platform/operator-dashboard.test.cjs
           DASHBOARD_VISUAL_DIR="$RUNNER_TEMP/dashboard-visual" CHROME_PATH=/usr/bin/google-chrome node tests/platform/dashboard-local-smoke.cjs
           DASHBOARD_VISUAL_DIR="$RUNNER_TEMP/dashboard-visual" CHROME_PATH=/usr/bin/google-chrome node tests/platform/dashboard-shopping-browser.cjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: dashboard-visual-acceptance
@@ -81,7 +81,7 @@ jobs:
       PGUSER: postgres
       PGPASSWORD: isolated-calendar-fixture
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: psql -v ON_ERROR_STOP=1 -f tests/dashboard-calendar-delivery-security.sql
       - run: python3 tests/dashboard-push-queue-parallel.py
       - uses: denoland/setup-deno@v2
@@ -93,8 +93,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - uses: denoland/setup-deno@v2
@@ -144,7 +144,7 @@ jobs:
             chunks.forEach((chunk,i)=>console.log('EDGE_BUNDLE '+f.name+' '+i+' '+chunk));
           }
           EOF
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: calendar-edge-bundles
           path: dist/calendar-edge/

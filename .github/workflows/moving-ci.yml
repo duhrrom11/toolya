@@ -2,7 +2,7 @@ name: Moving CI
 on:
   workflow_call:
   push:
-    branches: [main, feature/moving-helper-release2-20261121, feature/moving-incidents-20261121, feature/moving-planner-release1-20261121, feature/i18n-de-en-foundation-20261121]
+    branches: [main]
     paths: ['tools/moving/**', 'supabase/migrations/*moving*', 'supabase/functions/moving-helper/**', 'tests/moving-*', 'tests/browser/moving-*', 'tests/cloud-*.test.mjs', 'shared/toolya/cloud-controller.mjs', '.github/workflows/moving-ci.yml']
   workflow_dispatch:
 permissions:
@@ -29,7 +29,7 @@ jobs:
       PGUSER: postgres
       PGPASSWORD: isolated-moving-fixture
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: psql -v ON_ERROR_STOP=1 -f tests/moving-sql-bootstrap.sql
       - run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261121074155_moving_control_release2.sql
       - run: psql -v ON_ERROR_STOP=1 -f tests/moving-helper-security.sql
@@ -41,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
@@ -54,8 +54,8 @@ jobs:
     env:
       CI: 'true'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
