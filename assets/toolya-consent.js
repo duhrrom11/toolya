@@ -188,12 +188,17 @@ try {
   debugEnabled = sessionStorage.getItem(DEBUG_KEY) === '1';
 } catch { /* Blocked storage or history: regular GA behavior remains unchanged. */ }
 let loaded = false;
+let gaScriptReady = false;
+let stopping = false;
+let clarityStarted = false;
 let clarityModule;
+const requestRevalidation=()=>window.dispatchEvent(new Event('toolya:consent-revalidate'));
 function enableClarity() {
-  if (!consentCurrent('clarity') || !analyticsAllowed || !safeAnalyticsLocation()) return;
+  if (stopping || !consentCurrent('clarity') || !analyticsAllowed || !safeAnalyticsLocation()) return;
   const start = () => import('/shared/toolya/clarity-public.mjs?v=20261206-purpose-v5').then(mod => {
     clarityModule = mod;
-    if (consentCurrent('clarity') && safeAnalyticsLocation()) mod.startClarity(window, document, 'yes');
+    if (!stopping && consentCurrent('clarity') && safeAnalyticsLocation()) clarityStarted=mod.startClarity(window, document, 'yes')||clarityStarted;
+    else requestRevalidation();
   }).catch(() => { /* Optional analytics must not break Toolya. */ });
   if (document.body) start();
   else document.addEventListener('DOMContentLoaded', start, { once: true });
@@ -202,7 +207,7 @@ function disableClarity() {
   clarityModule?.stopClarity(window, document);
 }
 function consentCurrent(purpose) {
-  return isGranted(choice,purpose) && isGranted(readDecision(),purpose);
+  return !stopping && isGranted(choice,purpose) && isGranted(readDecision(),purpose);
 }
 function safeAnalyticsLocation() {
   if (location.hash) return false;
@@ -215,7 +220,13 @@ function safeAnalyticsLocation() {
 }
 function disableGoogle() {
   window[GA_DISABLED] = true;
-  if (loaded) window.gtag?.('consent', 'update', { analytics_storage: 'denied' });
+  if (loaded) {
+    // Do not let a delayed GA script drain queued grants/events after expiry.
+    if(!gaScriptReady&&Array.isArray(window.dataLayer))window.dataLayer.length=0;
+    window.gtag?.('consent', 'update', { analytics_storage: 'denied' });
+    document.getElementById('toolya-ga-tag')?.remove();
+    document.getElementById('toolya-metricool-tracker')?.remove();
+  }
 }
 function enableAnalytics() {
   if (loaded || !consentCurrent('statistics') || !analyticsAllowed || !safeAnalyticsLocation()) return;
@@ -238,6 +249,8 @@ function enableAnalytics() {
   window.gtag('event', 'page_view', { page_location: location.origin + location.pathname, page_referrer: '', page_title: metadata.page_title, ...(debugEnabled ? { debug_mode: true } : {}) });
   recordToolOpen();
   const tag = document.createElement('script');
+  tag.id='toolya-ga-tag';
+  tag.addEventListener('load',()=>{gaScriptReady=true;if(!consentCurrent('statistics'))requestRevalidation();},{once:true});
   tag.async = true;
   tag.referrerPolicy = 'no-referrer';
   tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA_ID);
@@ -281,6 +294,7 @@ function enableMetricool() {
   script.src = 'https://tracker.metricool.com/resources/be.js';
   script.addEventListener('load', () => {
     if (consentCurrent('statistics') && metricoolAllowedLocation() && typeof window.beTracker?.t === 'function') window.beTracker.t({hash:'c17030a8691ab8f36f0825a6c61cc118'});
+    else if(!consentCurrent('statistics'))requestRevalidation();
   }, {once:true});
   document.head.appendChild(script);
 }
@@ -367,14 +381,18 @@ function init() {
   }
   function applyDecision(next,{initial=false,manual=false}={}) {
     const withdrawnStatistics=loaded && !isGranted(next,'statistics');
-    const withdrawnClarity=Boolean(document.getElementById('toolya-clarity-tag')) && !isGranted(next,'clarity');
+    const withdrawnClarity=(clarityStarted||Boolean(document.getElementById('toolya-clarity-tag'))) && !isGranted(next,'clarity');
     const changed=!samePurposes(choice,next);
     choice=next;
     if(!isGranted(choice,'statistics')){disableGoogle();clearPurposeCookies('statistics');}
     if(!isGranted(choice,'clarity')){disableClarity();clearPurposeCookies('clarity');}
     // Reload is required to remove already executing third-party code/listeners.
     // Do not reload for a purpose that never started on this page.
-    if(withdrawnStatistics||withdrawnClarity){clearTimeout(expiryTimer);location.reload();return;}
+    if(withdrawnStatistics||withdrawnClarity){
+      clearTimeout(expiryTimer);
+      if(!stopping){stopping=true;location.reload();}
+      return;
+    }
     if(initial||changed||manual){
       syncPanel();
       if(manual)panel.hidden=!!choice&&!needsChoice();
@@ -474,9 +492,11 @@ function init() {
       applyDecision(persist(next));
     }else revalidate();
   });
+  window.addEventListener('toolya:consent-revalidate',revalidate);
   window.addEventListener('focus',revalidate);
   document.addEventListener('visibilitychange',revalidate);
   window.addEventListener('pageshow', event => {
+    if(stopping)return;
     if((loaded&&!safeAnalyticsLocation()) || (document.getElementById('toolya-metricool-tracker') && !metricoolAllowedLocation()) || (document.getElementById('toolya-clarity-tag') &&
       !clarityModule?.mayLoadClarity(location.href,document.referrer))){
       disableGoogle();disableClarity();location.reload();return;
