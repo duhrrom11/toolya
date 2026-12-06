@@ -256,6 +256,12 @@ def restore(soup,target,tags,plain,spans,lang):
         tag.string=plain[start:end];target.append(tag);pos=end
     target.append(NavigableString(plain[pos:]));target["lang"]=lang
 def self_test():
+    p,sp=restore_label_anchor("Tippe auf Start.",'Tap "ZXQLABEL".','Press "ZXQLABEL".',"Begin")
+    assert p=='Press "Begin".' and p[sp[0][0]:sp[0][1]]=="Begin"
+    for value in ("Press.", "ZXQLABEL ZXQLABEL.", "Press XZXQLABEL."):
+        try:restore_label_anchor("Tippe auf Start.","Tap ZXQLABEL.",value,"Begin")
+        except ValueError:pass
+        else:raise AssertionError("Invalid anchor accepted")
     assert exact_plain_override("First. Second.",{"Second.":"Changed."},{"First.":"Start."})=="Start. Changed."
     assert exact_plain_override("First.",{"First.":None},{}) is None
     try:exact_plain_override("First. Second.",{"Second.":"Changed."},{})
@@ -330,6 +336,10 @@ def self_test():
     assert guide.review_evidence(real) and list(blocks(real)) and guide.slots(real)
     assert sum(source==TEMPLATE_SOURCE for _,_,source,_,_ in blocks(real))==1
     assert TEMPLATE_BODY in [r[0] for r in guide.slots(real)]
+    followup_scope("lent-items",{digest(s):s for s,*_ in guide.slots(real)},list(blocks(real)))
+    guide.configure_page("plant-care")
+    real=guide.prepare(guide.SOURCE.read_text(encoding="utf-8"))
+    followup_scope("plant-care",{digest(s):s for s,*_ in guide.slots(real)},list(blocks(real)))
     guide.configure_page("moving-boxes")
     print("PASS contextual markup restoration, protected shortcuts, profile scope and sensitive block exclusion")
 
@@ -383,6 +393,122 @@ def exact_plain_override(source,routes,translated_units):
         results.append(sentence_valid(sentence,value))
     return candidate_valid(source," ".join(results))
 
+
+# Exact source follow-up cases from run 47704654906. English prompts are
+# source-language clarifications only. All newly generated candidates are
+# unreviewed and remain restricted to isolated, noindex previews.
+FOLLOWUP_PLAIN={
+    "lent-items":{
+        "Verleih eintragen":"Record an item you lend to another person",
+        "Vorlage für die Verleihliste":"Template for a list of items you lend to others",
+        "Verliehene Dinge erfassen und als zurückgegeben markieren":"Record items you lend to others and mark them as returned",
+        "Verleih-Zentrale & Historie":"Overview and history of items you lend to others",
+        "Verleihliste für Gegenstände: Vorlage zum Kopieren":"List of items lent to others: copyable template",
+        "Häufige Fragen zu verliehenen Gegenständen":"Frequently asked questions about items you lend to others",
+        "Unterscheiden sich Rückgabetermin und Ausleihdauer?":"Are the agreed return date and the length of the loan different?",
+        "Für eine einfache Verleihliste reichen Gegenstand, Name, Ausleihdatum und geplanter Rückgabetermin.":"A simple list of items you lend to others only needs the item, the person's name, the date you lent it and the planned return date.",
+        "Wenn sich die Rückgabe vom 10. auf den 12. Mai verschiebt, ändere das Datum im Verleih-Eintrag und passe den gespeicherten Termin auch im Kalender an.":"If the return date changes from 10 May to 12 May, change the date in the lending record and also update the saved event in your calendar.",
+        "Wenn du einen Akkuschrauber am 3. Mai verleihst und die Rückgabe für den 10. Mai vereinbarst, ist der 10. Mai dein Termin.":"If you lend a cordless electric screwdriver on 3 May and agree on a return date of 10 May, your due date is 10 May.",
+        "Die Anzeige „Über 30 Tage verliehen“ zählt separat die Dauer seit dem Ausleihdatum.":"The display for items on loan for over 30 days separately counts the time since you lent the item.",
+        "Sie zählt aktive Ausleihen, die vor mehr als 30 Tagen begonnen haben.":"It counts active loans of your items that began more than 30 days ago.",
+    },
+    "plant-care":{
+        "Pflanzenpflege öffnen":"Open the plant care tracker",
+        "Prüfe das zuletzt eingetragene Gießdatum, falls der angezeigte Termin unerwartet ist.":"Check the last recorded watering date if the displayed due date is unexpected.",
+        "Jede behält ihren eigenen Gießrhythmus.":"Each plant keeps its own watering schedule.",
+        "Ob die Pflanze Wasser braucht, prüfst du vor dem Gießen an der Erde.":"Check the soil before watering to see whether the plant needs water.",
+    },
+}
+# Use the actual UI meaning, not a long descriptive status as a button label.
+# Checked-in DE/EN app labels remain unchanged. Candidate labels are not
+# activated in the app until a separate reviewed runtime bundle is ready.
+FOLLOWUP_LABELS={
+    "lent-items":{"Zurückgegeben":"Already returned"},
+    "plant-care":{"Gießen":"Record watering"},
+}
+ANCHOR="ZXQLABEL"
+FOLLOWUP_SENTENCES={
+    "lent-items":{
+        "Sobald der Gegenstand wieder bei dir ist, wähle am Eintrag Zurückgegeben.":("Zurückgegeben",'Once you get your item back, select "ZXQLABEL" in the record.'),
+        "Kommt der Akkuschrauber am 12. Mai zurück, öffnest du den Eintrag in der Verleih-Zentrale und wählst Zurückgegeben.":("Zurückgegeben",'When you get the cordless electric screwdriver back on 12 May, open the record in the lending overview and select "ZXQLABEL".'),
+    },
+    "plant-care":{
+        "Suche unter Pflanze anlegen nach einem Namen wie Monstera oder Orchidee.":("Pflanze anlegen",'In the "ZXQLABEL" section, search for a plant name such as Monstera or orchid.'),
+        "Wenn du die Pflanze gegossen hast, tippe auf Gießen.":("Gießen",'After watering the plant, tap "ZXQLABEL".'),
+    },
+}
+def restore_label_anchor(source,prompt,output,label):
+    # The opaque anchor is not markup. Restore only one exact occurrence,
+    # never guess a lost position or a translated marker.
+    candidate_valid(prompt,output)
+    if prompt.count(ANCHOR)!=1 or output.count(ANCHOR)!=1 or not label or ANCHOR in label:
+        raise ValueError("Missing or duplicated exact label anchor")
+    if len(label)>80 or "\n" in label or "\r" in label or label.endswith((".", "!", "?")):
+        raise ValueError("Invalid UI label")
+    a=output.index(ANCHOR)
+    if (a and output[a-1].isalnum()) or (a+len(ANCHOR)<len(output) and output[a+len(ANCHOR)].isalnum()):
+        raise ValueError("Anchor is not a standalone token")
+    plain=output[:a]+label+output[a+len(ANCHOR):]
+    if ANCHOR in plain:raise ValueError("Leaked label anchor")
+    sentence_valid(source,plain)
+    return plain,[(a,a+len(label),1)]
+
+def followup_scope(page,model_unique,rows):
+    # Both sentence and slot scopes are restricted to the already filtered
+    # guide. Never translate prose that was withheld by specialist policy.
+    allowed=set(model_unique.values())
+    for s in list(allowed):
+        allowed.update(unit for unit,_,_ in sentence_units(normalize(s)))
+    marked={}
+    for _,_,_,prompt,tags in rows:
+        for unit,_,ids in sentence_units(prompt):
+            if len(ids)==1:marked[unit]=normalize(tags[ids[0]-1].get_text())
+    plain=FOLLOWUP_PLAIN.get(page,{})
+    labels=FOLLOWUP_LABELS.get(page,{})
+    sentences=FOLLOWUP_SENTENCES.get(page,{})
+    if not set(plain).issubset(allowed) or not set(labels).issubset(allowed):
+        raise ValueError("Follow-up source changed or was excluded")
+    if any(marked.get(source)!=label for source,(label,_) in sentences.items()):
+        raise ValueError("Follow-up inline scope changed or was excluded")
+    if any(guide.SENSITIVE.search(source) for source in [*plain,*labels,*sentences]):
+        raise ValueError("Sensitive follow-up source")
+    return plain,labels,sentences
+
+def get_followup(page,lang,model_unique,rows,routes,cached):
+    plain,labels,sentences=followup_scope(page,model_unique,rows)
+    if not plain and not labels and not sentences:return {},{},[]
+    spec=importlib.util.spec_from_file_location("semantic_regressions",Path(__file__).with_name("semantic-regressions.py"))
+    regression=importlib.util.module_from_spec(spec);spec.loader.exec_module(regression)
+    model,revision,_=regression.profile_config("opus-en-active",lang)
+    engine=(model,revision)
+    prompts={**plain,**labels}
+    raw=cached(list(prompts.values())+[p for _,p in sentences.values()],lang,"context-followup-en-v1",alternate=engine)
+    overrides={};anchored={};evidence=[]
+    for source,prompt in prompts.items():
+        item={"source":source,"prompt":prompt,"output":raw[prompt],"model":model,"revision":revision,"needs_review":True}
+        try:
+            value=candidate_valid(source,raw[prompt])
+            if source==value or value==prompt:raise ValueError("Untranslated")
+            if source in labels and (len(value)>80 or value.endswith((".", "!", "?"))):raise ValueError("Invalid UI label")
+            # ES watering already had a reviewed short action. Keep it.
+            if source=="Gießen" and lang=="es" and routes.get(source):
+                item["selected"]="existing-reviewed";overrides[source]=routes[source]
+            else:
+                item["selected"]="new-review-candidate";overrides[source]=value
+        except ValueError as exc:
+            item["error"]=str(exc);item["selected"]="german-fallback";overrides[source]=None
+        evidence.append(item)
+    for source,(label,prompt) in sentences.items():
+        item={"source":source,"label_source":label,"prompt":prompt,"output":raw[prompt],"model":model,"revision":revision,"needs_review":True}
+        try:
+            value=overrides[label] if label in overrides else routes.get(label)
+            plain,spans=restore_label_anchor(source,prompt,raw[prompt],value)
+            anchored[source]=(plain,spans)
+            item.update(selected="anchored-review-candidate",candidate=plain,label=value)
+        except ValueError as exc:item.update(selected="german-fallback",error=str(exc));anchored[source]=None
+        evidence.append(item)
+    return overrides,anchored,evidence
+
 def run(profile="m2m100",page="moving-boxes"):
     import gc
     guide.configure_page(page)
@@ -399,14 +525,15 @@ def run(profile="m2m100",page="moving-boxes"):
     cache_folder="context-guide-cache" if profile=="m2m100" else "context-guide-opus-cache"
     memory=Memory(ROOT/"test-results"/cache_folder/"memory.json")
     engine=None;engine_id=None;loads=0
-    def infer(inputs,lang):
+    def infer(inputs,lang,alternate=None):
         nonlocal engine,engine_id,loads
-        model,revision=model_config(profile,lang)
+        model,revision=alternate or model_config(profile,lang)
+        is_opus=profile=="opus" or alternate is not None
         if engine is None or engine_id!=(model,revision):
             engine=None;gc.collect()
             import torch
             torch.set_num_threads(4)
-            if profile=="opus":
+            if is_opus:
                 from transformers import MarianTokenizer,MarianMTModel
                 tok=MarianTokenizer.from_pretrained(model,revision=revision,trust_remote_code=False)
                 mod=MarianMTModel.from_pretrained(model,revision=revision,trust_remote_code=False,weights_only=True).eval()
@@ -418,22 +545,22 @@ def run(profile="m2m100",page="moving-boxes"):
         torch,tok,mod=engine
         batch=tok(inputs,return_tensors="pt",padding=True,truncation=False)
         if batch.input_ids.shape[1]>384:raise ValueError("Context token limit")
-        options={"num_beams":4 if profile=="opus" else 3,"max_new_tokens":384}
-        if profile=="m2m100":options["forced_bos_token_id"]=tok.get_lang_id(lang)
+        options={"num_beams":4 if is_opus else 3,"max_new_tokens":384}
+        if not is_opus:options["forced_bos_token_id"]=tok.get_lang_id(lang)
         with torch.inference_mode():
             output=mod.generate(**batch,**options)
         return tok.batch_decode(output,skip_special_tokens=True)
     dest.mkdir(parents=True,exist_ok=True)
     report={"page":page,"image_count":len(original.select("img[src]")),"review_only":guide.review_evidence(original),"profile":profile,"model":MODEL if profile=="m2m100" else "OPUS-MT","revision":REVISION if profile=="m2m100" else None,"source_sha256":digest(raw),"mixed_blocks":len(rows),"release_approved":False,"languages":{}}
-    def cached(inputs,lang,method):
+    def cached(inputs,lang,method,alternate=None):
         results={};pending=[]
         for s in dict.fromkeys(inputs):
-            k=key(model_config(profile,lang)[1],s,lang,method)
+            k=key((alternate or model_config(profile,lang))[1],s,lang,method)
             if k in memory.data:results[s]=memory.data[k];memory.hits+=1
             else:pending.append((s,k))
         for n in range(0,len(pending),4):
             chunk=pending[n:n+4]
-            for (s,k),out in zip(chunk,infer([s for s,k in chunk],lang),strict=True):
+            for (s,k),out in zip(chunk,infer([s for s,k in chunk],lang,alternate),strict=True):
                 if not isinstance(out,str) or not out.strip() or len(out)>5000:raise ValueError("Invalid raw model output")
                 memory.data[k]=out;results[s]=out;memory.misses+=1
             memory.save()
@@ -478,6 +605,8 @@ def run(profile="m2m100",page="moving-boxes"):
                 item["selected"]="clarified"
             except ValueError as exc:item["selected"]="previous";item["error"]=str(exc)
             baseline_comparisons.append(item)
+        followup,anchored,followup_evidence=get_followup(page,lang,model_unique,rows,routes,cached) if page!="moving-boxes" and profile=="m2m100" else ({},{},[])
+        routes={**routes,**followup}
         # Route only complete exact slots. Split affected plain prose into
         # complete sentences so the one-time calendar import cannot disappear.
         plain_plans={}
@@ -568,6 +697,14 @@ def run(profile="m2m100",page="moving-boxes"):
                 direct_prompt=SENTENCE_CLARIFY.get(sentence,CLARIFY.get(sentence,sentence))
                 output=routes.get(sentence,direct[direct_prompt])
                 record={"source":sentence,"direct":output,"tag_ids":ids}
+                if sentence in anchored:
+                    candidate=anchored[sentence]
+                    if candidate is None or len(ids)!=1:
+                        failed=True;sentence_failures+=1;record.update(selected="german-fallback",reason="Unrestorable label anchor")
+                    else:
+                        plain,spans=candidate;results.append((plain,spans,ids));record.update(selected="anchored-review-candidate",restored=plain)
+                        method_counts["anchored-review-candidate"]=method_counts.get("anchored-review-candidate",0)+1
+                    item["sentences"].append(record);continue
                 if any(n in routed_tags and routed_tags[n] is None for n in ids) or output is None:
                     failed=True;sentence_failures+=1;record["selected"]="german-fallback";record["reason"]="Withheld regression candidate";item["sentences"].append(record);continue
                 try:
@@ -633,7 +770,7 @@ def run(profile="m2m100",page="moving-boxes"):
                 restore(soup,target,tags,plain,spans,lang);item["selected"]="sentence-context";item["restored"]=plain;accepted+=1
             samples.append(item)
         (dest/f"{lang}.html").write_text(str(soup),encoding="utf-8")
-        report["languages"][lang]={"model":model_config(profile,lang)[0],"revision":model_config(profile,lang)[1],"seconds":round(time.monotonic()-start,3),"baseline_slots":count,"baseline_missing":len(missing),"restored_blocks":accepted,"fallback_blocks":len(rows)-accepted,"sentence_count":sentence_count,"sentence_failures":sentence_failures,"methods":method_counts,"title":title_evidence,"title_alternatives":title_alternatives,"baseline_comparisons":baseline_comparisons,"regression_routes":route_evidence,"template":template_evidence,"baseline_candidates":[{"source":source,"output":base.get(i)} for i,source in base_unique.items()],"samples":samples}
+        report["languages"][lang]={"model":model_config(profile,lang)[0],"revision":model_config(profile,lang)[1],"seconds":round(time.monotonic()-start,3),"baseline_slots":count,"baseline_missing":len(missing),"restored_blocks":accepted,"fallback_blocks":len(rows)-accepted,"sentence_count":sentence_count,"sentence_failures":sentence_failures,"methods":method_counts,"title":title_evidence,"title_alternatives":title_alternatives,"baseline_comparisons":baseline_comparisons,"regression_routes":route_evidence,"followup_candidates":followup_evidence,"template":template_evidence,"baseline_candidates":[{"source":source,"output":base.get(i)} for i,source in base_unique.items()],"samples":samples}
     original_html,_,_=guide.render(raw,"de",base_unique);(dest/"de.html").write_text(original_html,encoding="utf-8")
     report.update({"segmentation":"sentence-v5-clarified","model_loads":loads,"cache":{"hits":memory.hits,"misses":memory.misses}})
     (dest/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")

@@ -149,3 +149,18 @@ complete sentences, and the lending template keeps its deterministic pipes.
 The English OPUS path is not a blanket replacement; the Spanish outbound
 role probe still reversed the return direction, and all routes remain review
 only. No runtime bundle, new language or release approval is activated.
+
+## Consistent UI anchors and remaining lending/watering cases (draft)
+The integrated guide run 47704654906 was technically green but kept eight
+of 18 mixed blocks in German because model-generated action names diverged.
+The next preview experiments with a single exact opaque label anchor in
+four known source sentences, using pinned English OPUS source prompts.
+A lost, duplicated, joined or invalid anchor fails closed. The label is
+model-generated independently and restored in the original inline tag;
+no target-language text is checked in. Exact remaining lending headings,
+calendar/FAQ and watering sentences also receive explicit English source
+prompts after the same filtered-slot check. The new candidate labels and
+sentences are **unreviewed**, not semantic approvals, and the report retains
+provenance and fallback reasons. The previously reviewed ES watering label
+is preserved. Existing DE/EN runtime UI is not modified; consistency with
+future app bundles must still be verified before release.
