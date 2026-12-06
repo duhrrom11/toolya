@@ -12,6 +12,21 @@ from compare_large import MODEL,REVISION
 spec=importlib.util.spec_from_file_location("full_guide",Path(__file__).with_name("full-guide.py"))
 guide=importlib.util.module_from_spec(spec);spec.loader.exec_module(guide)
 OUT=ROOT/"test-results/context-guide"
+# Same pinned model revisions as the independently verified OPUS benchmark.
+OPUS_MODELS={
+    "fr":("Helsinki-NLP/opus-mt-de-fr","2b4fe242d21e50e89d2917fa4d0b3616d157e339"),
+    "es":("Helsinki-NLP/opus-mt-de-es","0c0187af74abb222c9d53a672e41dec7dc867b3f"),
+}
+def model_config(profile,lang):
+    if profile=="opus":return OPUS_MODELS[lang]
+    if profile=="m2m100":return MODEL,REVISION
+    raise ValueError("Unknown model profile")
+def candidate_valid(source,output):
+    output=validate(source,output)
+    # A previous model silently dropped the Mac Command-key glyph.
+    if source.count("⌘+P")!=output.count("⌘+P"):
+        raise ValueError("Protected keyboard shortcut mismatch")
+    return output
 SELECTOR="main p, main li, main aside"
 INLINE={"strong","b","em","i","span","a","time","small","sup","sub"}
 MARKER=re.compile(r"\[\[\s*(/?)\s*([0-9]+)\s*\]\]")
@@ -101,7 +116,7 @@ def join_sentences(results):
         spans.extend((a+offset,b+offset,ids[n-1]) for a,b,n in local_spans)
     return plain,spans
 def sentence_valid(source,value):
-    value=validate(source,value)
+    value=candidate_valid(source,value)
     if value==source and re.search(r"[a-zäöüß]{3,}",source) and source not in {"Toolya","Amazon"}:
         raise ValueError("Untranslated sentence")
     if source.endswith((".","!","?")) and not value.endswith((".","!","?")):
@@ -228,35 +243,53 @@ def self_test():
         assert ids==list(range(1,len(ids)+1))
         assert sorted(re.findall(r"\d+",MARKER.sub("",prompt)))==sorted(re.findall(r"\d+",source))
     assert len(TITLE_PROMPTS)==2 and len(set(TITLE_PROMPTS))==2
-    print("PASS contextual markup restoration, sentence boundaries, marker repair, exact-source clarification contracts, private exclusion")
-def run():
+    assert model_config("opus","fr")[0]=="Helsinki-NLP/opus-mt-de-fr"
+    assert model_config("opus","es")[1]!=model_config("opus","fr")[1]
+    assert candidate_valid("Strg+P und ⌘+P","Ctrl+P et ⌘+P")=="Ctrl+P et ⌘+P"
+    try:candidate_valid("Strg+P und ⌘+P","Ctrl+P et +P")
+    except ValueError:pass
+    else:raise AssertionError("Lost shortcut accepted")
+    print("PASS contextual markup restoration, sentence boundaries, marker repair, engine profiles, protected shortcuts and private exclusion")
+def run(profile="m2m100"):
+    import gc
+    dest=OUT if profile=="m2m100" else ROOT/"test-results/context-guide-opus"
     raw=guide.SOURCE.read_text(encoding="utf-8");original=guide.prepare(raw);rows=list(blocks(original))
     if not rows or len(rows)>40:raise ValueError("Mixed block count outside bound")
     base_unique={digest(s):s for s,*_ in guide.slots(original)}
     old=Memory(ROOT/"test-results/full-guide-cache/memory.json")
-    memory=Memory(ROOT/"test-results/context-guide-cache/memory.json")
-    engine=None;loads=0
+    cache_folder="context-guide-cache" if profile=="m2m100" else "context-guide-opus-cache"
+    memory=Memory(ROOT/"test-results"/cache_folder/"memory.json")
+    engine=None;engine_id=None;loads=0
     def infer(inputs,lang):
-        nonlocal engine,loads
-        if engine is None:
+        nonlocal engine,engine_id,loads
+        model,revision=model_config(profile,lang)
+        if engine is None or engine_id!=(model,revision):
+            engine=None;gc.collect()
             import torch
-            from transformers import M2M100Tokenizer,M2M100ForConditionalGeneration
             torch.set_num_threads(4)
-            tok=M2M100Tokenizer.from_pretrained(MODEL,revision=REVISION,src_lang="de",trust_remote_code=False)
-            mod=M2M100ForConditionalGeneration.from_pretrained(MODEL,revision=REVISION,trust_remote_code=False,weights_only=True).eval()
-            engine=(torch,tok,mod);loads+=1
+            if profile=="opus":
+                from transformers import MarianTokenizer,MarianMTModel
+                tok=MarianTokenizer.from_pretrained(model,revision=revision,trust_remote_code=False)
+                mod=MarianMTModel.from_pretrained(model,revision=revision,trust_remote_code=False,weights_only=True).eval()
+            else:
+                from transformers import M2M100Tokenizer,M2M100ForConditionalGeneration
+                tok=M2M100Tokenizer.from_pretrained(model,revision=revision,src_lang="de",trust_remote_code=False)
+                mod=M2M100ForConditionalGeneration.from_pretrained(model,revision=revision,trust_remote_code=False,weights_only=True).eval()
+            engine=(torch,tok,mod);engine_id=(model,revision);loads+=1
         torch,tok,mod=engine
         batch=tok(inputs,return_tensors="pt",padding=True,truncation=False)
         if batch.input_ids.shape[1]>384:raise ValueError("Context token limit")
+        options={"num_beams":4 if profile=="opus" else 3,"max_new_tokens":384}
+        if profile=="m2m100":options["forced_bos_token_id"]=tok.get_lang_id(lang)
         with torch.inference_mode():
-            output=mod.generate(**batch,forced_bos_token_id=tok.get_lang_id(lang),num_beams=3,max_new_tokens=384)
+            output=mod.generate(**batch,**options)
         return tok.batch_decode(output,skip_special_tokens=True)
-    OUT.mkdir(parents=True,exist_ok=True)
-    report={"model":MODEL,"revision":REVISION,"source_sha256":digest(raw),"mixed_blocks":len(rows),"release_approved":False,"languages":{}}
+    dest.mkdir(parents=True,exist_ok=True)
+    report={"profile":profile,"model":MODEL if profile=="m2m100" else "OPUS-MT","revision":REVISION if profile=="m2m100" else None,"source_sha256":digest(raw),"mixed_blocks":len(rows),"release_approved":False,"languages":{}}
     def cached(inputs,lang,method):
         results={};pending=[]
         for s in dict.fromkeys(inputs):
-            k=key(REVISION,s,lang,method)
+            k=key(model_config(profile,lang)[1],s,lang,method)
             if k in memory.data:results[s]=memory.data[k];memory.hits+=1
             else:pending.append((s,k))
         for n in range(0,len(pending),4):
@@ -268,11 +301,18 @@ def run():
         return results
     for lang in ("fr","es"):
         start=time.monotonic();base={}
-        for i,s in base_unique.items():
-            k=key(REVISION,s,lang,"full-guide-v1:"+digest(CLARIFY.get(s,s)))
-            if k in old.data:
-                try:base[i]=validate(s,old.data[k])
+        if profile=="opus":
+            prompts={i:CLARIFY.get(s,s) for i,s in base_unique.items()}
+            generated=cached(list(prompts.values()),lang,"opus-baseline-v1")
+            for i,s in base_unique.items():
+                try:base[i]=candidate_valid(s,generated[prompts[i]])
                 except ValueError:pass
+        else:
+            for i,s in base_unique.items():
+                k=key(REVISION,s,lang,"full-guide-v1:"+digest(CLARIFY.get(s,s)))
+                if k in old.data:
+                    try:base[i]=candidate_valid(s,old.data[k])
+                    except ValueError:pass
         # Re-evaluate known bad baseline labels, leaving the previous candidate
         # visible in the report. Never replace the cache for the original prompt.
         baseline_comparisons=[]
@@ -282,7 +322,7 @@ def run():
             source=base_unique[i];candidate=alternatives[prompt]
             item={"source":source,"previous":base.get(i),"prompt":prompt,"candidate":candidate,"needs_review":True}
             try:
-                base[i]=validate(source,candidate)
+                base[i]=candidate_valid(source,candidate)
                 item["selected"]="clarified"
             except ValueError as exc:item["selected"]="previous";item["error"]=str(exc)
             baseline_comparisons.append(item)
@@ -306,6 +346,7 @@ def run():
         if separator and brand=="Toolya":
             title_prompt="Organisiere Kartons für den Wohnungsumzug und versehe sie mit Etiketten." if title_base.replace(" & "," und ")=="Umzugskisten organisieren und beschriften" else CLARIFY.get(title_base.replace(" & "," und "),title_base.replace(" & "," und "))
             title_options=[title_prompt,*TITLE_PROMPTS] if title_base.replace(" & "," und ")=="Umzugskisten organisieren und beschriften" else [title_prompt]
+            if profile=="opus":title_options.append(title_base.replace(" & "," und "))
             title_outputs=cached(title_options,lang,"context-plain-v1")
             title_alternatives=[{"prompt":p,"candidate":title_outputs[p],"needs_review":True} for p in title_options]
             # Deterministic preferred source phrasing, not a claim of correctness.
@@ -388,12 +429,12 @@ def run():
             else:
                 restore(soup,target,tags,plain,spans,lang);item["selected"]="sentence-context";item["restored"]=plain;accepted+=1
             samples.append(item)
-        (OUT/f"{lang}.html").write_text(str(soup),encoding="utf-8")
-        report["languages"][lang]={"seconds":round(time.monotonic()-start,3),"baseline_slots":count,"baseline_missing":len(missing),"restored_blocks":accepted,"fallback_blocks":len(rows)-accepted,"sentence_count":sentence_count,"sentence_failures":sentence_failures,"methods":method_counts,"title":title_evidence,"title_alternatives":title_alternatives,"baseline_comparisons":baseline_comparisons,"baseline_candidates":[{"source":source,"output":base.get(i)} for i,source in base_unique.items()],"samples":samples}
-    original_html,_,_=guide.render(raw,"de",base_unique);(OUT/"de.html").write_text(original_html,encoding="utf-8")
+        (dest/f"{lang}.html").write_text(str(soup),encoding="utf-8")
+        report["languages"][lang]={"model":model_config(profile,lang)[0],"revision":model_config(profile,lang)[1],"seconds":round(time.monotonic()-start,3),"baseline_slots":count,"baseline_missing":len(missing),"restored_blocks":accepted,"fallback_blocks":len(rows)-accepted,"sentence_count":sentence_count,"sentence_failures":sentence_failures,"methods":method_counts,"title":title_evidence,"title_alternatives":title_alternatives,"baseline_comparisons":baseline_comparisons,"baseline_candidates":[{"source":source,"output":base.get(i)} for i,source in base_unique.items()],"samples":samples}
+    original_html,_,_=guide.render(raw,"de",base_unique);(dest/"de.html").write_text(original_html,encoding="utf-8")
     report.update({"segmentation":"sentence-v5-clarified","model_loads":loads,"cache":{"hits":memory.hits,"misses":memory.misses}})
-    (OUT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+    (dest/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps({**report,"languages":{k:{a:b for a,b in v.items() if a!="samples"} for k,v in report["languages"].items()}},ensure_ascii=False,indent=2))
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--self-test",action="store_true");a=p.parse_args()
-    self_test() if a.self_test else run()
+    p=argparse.ArgumentParser();p.add_argument("--self-test",action="store_true");p.add_argument("--engine",choices=("m2m100","opus"),default="m2m100");a=p.parse_args()
+    self_test() if a.self_test else run(a.engine)
