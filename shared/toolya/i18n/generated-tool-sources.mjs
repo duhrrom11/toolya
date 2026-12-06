@@ -1,3 +1,4 @@
+import {AUTO_TOOL_ROWS} from './generated-tool-auto-sources.mjs';
 /** Explicit low-risk source bindings in the checked-in canonical tool pages.
  * Existing English reference copy only; no new target-language dictionaries.
  * All generated candidates require review; sensitive messages are excluded.
@@ -245,9 +246,14 @@ const dynamicRows={
  ]
 };
 export const GENERATED_TOOL_SLUGS=Object.freeze(Object.keys(staticRows));
-export function generatedToolBindings(tool){
+export function generatedToolExplicitBindings(tool){
  if(!Object.hasOwn(staticRows,tool))return [];
  return staticRows[tool].map(([selector,source,referenceEn])=>({selector,source,referenceEn}));
+}
+export function generatedToolBindings(tool){
+ if(!Object.hasOwn(staticRows,tool))return [];
+ const automatic=(AUTO_TOOL_ROWS[tool]||[]).map(([tag,source,referenceEn])=>({selector:tag+'[data-tool-en]',source,referenceEn,legacyMarker:true}));
+ return [...generatedToolExplicitBindings(tool),...automatic];
 }
 export function generatedToolDynamicEntries(tool){
  return Object.hasOwn(dynamicRows,tool)?dynamicRows[tool].map(([source,referenceEn])=>({source,referenceEn})):[];
