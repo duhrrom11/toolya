@@ -421,3 +421,7 @@ body.b3 .b3-more-item{width:100%;min-height:44px;line-height:1.4}
 /* Task order is also reading and keyboard order on explicitly migrated dashboards. */
 body.b3 main.b3-dashboard.b3-dom-order>[data-b3-panel]{order:0}
 body.b3 main.b3-dashboard>.ty-section-nav{order:-5}
+
+/* Increase common native controls without changing hidden/file proxy controls. */
+body.b3 :is(main.b3-dashboard,main.b3-backform-main) :is(input[type=checkbox],input[type=radio]):not(.sr-only){min-width:24px;min-height:24px;flex-shrink:0}
+body.b3 :is(main.b3-dashboard,main.b3-backform-main) summary{min-height:44px;align-content:center}
