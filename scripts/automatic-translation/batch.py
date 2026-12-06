@@ -46,6 +46,9 @@ def render(raw,lang,values,langs):
     soup=BeautifulSoup(raw,"html.parser")
     main=soup.select_one("main")
     if main is None:raise ValueError("No main element")
+    if blocked(main):raise ValueError("Blocked main element")
+    for node in list(main.find_all(True)):
+        if node.name is not None and blocked(node):node.decompose()
     main["lang"]="de"
     count=0
     for node in main.find_all(TAGS):
@@ -114,7 +117,7 @@ def run(profile,langs,limit):
 def self_test():
     sample='<main><h1>Öffentlicher Titel</h1><p>Öffentlicher Text</p><p><strong>Gemischt</strong></p><p data-private>PRIVATE</p><form><input value="PRIVATE"><p>PRIVATE</p></form><a href="/tools/parking/">Konto</a></main>'
     rows=extract(sample);page,count=render(sample,"fr",{digest("Öffentlicher Titel"):"Titre public"},["fr"])
-    assert count==1 and 'lang="fr">Titre public' in page and 'href="/tools/' not in page and '<input' not in page and '<form' not in page
+    assert count==1 and 'lang="fr">Titre public' in page and 'href="/tools/' not in page and '<input' not in page and '<form' not in page and 'PRIVATE' not in page
     assert len(rows)==3 and rows[2]["mixed_markup"]
     print("PASS bounded batch, original links disabled, safe partial rendering")
 if __name__=="__main__":
