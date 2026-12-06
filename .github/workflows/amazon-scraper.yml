@@ -51,14 +51,18 @@ jobs:
         image: postgres:17
         env:
           POSTGRES_PASSWORD: local-fixture-only
+          POSTGRES_USER: fixture_cluster_admin
+          POSTGRES_DB: postgres
         options: >-
-          --health-cmd "pg_isready -U postgres"
+          --health-cmd "pg_isready -U fixture_cluster_admin -d postgres"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
+      - name: Create a separate disposable migration owner
+        run: docker exec ${{ job.services.postgres.id }} psql -U fixture_cluster_admin -d postgres -v ON_ERROR_STOP=1 -c "create role postgres login superuser"
       - name: Verify captured Toolya visibility policies in disposable PostgreSQL
         run: |
           docker exec -i ${{ job.services.postgres.id }} psql -U postgres -v ON_ERROR_STOP=1 < tests/amazon/live-policy-schema.sql

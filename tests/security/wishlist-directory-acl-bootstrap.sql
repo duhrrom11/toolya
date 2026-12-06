@@ -13,6 +13,5 @@ end $capture$;
 create temp table directory_view_contract as select 'public.wishlist_directory'::regclass::oid original_oid;
 -- Match the managed Supabase migration user: database owner, CREATEROLE and BYPASSRLS,
 -- but NOT SUPERUSER. These statements run only in the throwaway CI container.
-create role fixture_cluster_admin login superuser;
 grant anon, authenticated, service_role to postgres with inherit false, set true;
 alter role postgres nosuperuser createrole createdb bypassrls;
