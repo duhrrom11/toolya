@@ -54,8 +54,8 @@ test('GA4 opt-in lifecycle: reject, accept, withdraw, reload, cross-tab', { time
     await second.goto(url);
     await second.locator('#toolya-consent-settings').click();
     await second.getByRole('button', { name: 'Akzeptieren' }).click();
-    await page.waitForFunction(() => localStorage.getItem('toolya.analytics.consent.v2') === 'yes');
-    assert.equal(await page.evaluate(() => localStorage.getItem('toolya.analytics.consent.v2')), 'yes', 'Cross-tab consent must sync');
+    await page.waitForFunction(() => localStorage.getItem('toolya.analytics.consent.v3') === 'yes');
+    assert.equal(await page.evaluate(() => localStorage.getItem('toolya.analytics.consent.v3')), 'yes', 'Cross-tab consent must sync');
     // Current production policy permits consent-gated, data-minimized page
     // statistics on estate pages too. No keys, queries, fragments or form data.
     const sensitive = await context.newPage();
@@ -124,7 +124,7 @@ test('English consent copy follows UI language and preserves opt-in, privacy lin
       document.dispatchEvent(new Event('toolya:admin-locale-change'));
     });
     assert.equal(await page.locator('#toolya-consent-panel').getAttribute('lang'),'en');
-    assert.equal(await page.evaluate(()=>localStorage.getItem('toolya.analytics.consent.v2')),null);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('toolya.analytics.consent.v3')),null);
     assert.equal(google.length,0);
     await page.goto(base+'?lang=en');
     await page.evaluate(()=>localStorage.setItem('synthetic-private-note','Nicht übersetzen: <Meins>'));
@@ -133,12 +133,12 @@ test('English consent copy follows UI language and preserves opt-in, privacy lin
     assert.equal(await panel.getAttribute('lang'),'en');
     assert.equal(await panel.getAttribute('aria-label'),'Analytics settings');
     assert.equal(await panel.locator('strong').textContent(),'Analytics at Toolya');
-    assert.match(await panel.locator('p').textContent(),/Without your consent, neither service is loaded/);
+    assert.match(await panel.locator('p').textContent(),/Without consent, these services are not loaded/);
     assert.equal(await panel.locator('a').getAttribute('href'),'/en/privacy.html');
     assert.equal(await page.locator('#toolya-consent-settings').textContent(),'Cookie settings');
     assert.equal(await page.locator('#toolya-consent-settings').getAttribute('lang'),'en');
     assert.equal(google.length,0,'No Google request before an explicit choice');
-    assert.equal(await page.evaluate(()=>localStorage.getItem('toolya.analytics.consent.v2')),null);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('toolya.analytics.consent.v3')),null);
 
     // A page-level language switch must update copy only, not change consent,
     // the current user input, the panel's button handlers or the privacy URL.
@@ -153,7 +153,7 @@ test('English consent copy follows UI language and preserves opt-in, privacy lin
     assert.equal(await page.locator('#toolya-consent-settings').textContent(),'Cookie-Einstellungen');
     assert.equal(await page.evaluate(()=>localStorage.getItem('synthetic-private-note')),
       'Nicht übersetzen: <Meins>');
-    assert.equal(await page.evaluate(()=>localStorage.getItem('toolya.analytics.consent.v2')),null);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('toolya.analytics.consent.v3')),null);
     assert.equal(google.length,0);
 
     await page.evaluate(()=>{
@@ -163,11 +163,11 @@ test('English consent copy follows UI language and preserves opt-in, privacy lin
     });
     assert.equal(await panel.locator('.reject').textContent(),'Reject');
     await panel.getByRole('button',{name:'Reject'}).click();
-    assert.equal(await page.evaluate(()=>localStorage.getItem('toolya.analytics.consent.v2')),'no');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('toolya.analytics.consent.v3')),'no');
     assert.equal(google.length,0,'Reject must still block Google requests');
     await page.locator('#toolya-consent-settings').click();
     await panel.getByRole('button',{name:'Accept'}).click();
-    assert.equal(await page.evaluate(()=>localStorage.getItem('toolya.analytics.consent.v2')),'yes');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('toolya.analytics.consent.v3')),'yes');
     await page.waitForFunction(()=>Array.from(document.scripts).some(s=>s.src.includes('googletagmanager.com/gtag/js')));
     assert.equal(google.filter(url=>url.includes('googletagmanager.com/gtag/js')).length,1,
       'Analytics should only load after English acceptance');
