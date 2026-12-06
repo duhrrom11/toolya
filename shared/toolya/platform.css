@@ -179,3 +179,7 @@ body.b3-home .ty-hero-copy a.ty-cobalt-primary{margin:0 0 12px}
 .ty-admin-jump{margin-block:1rem;padding:1rem;background:var(--ty-surface,#fff);color:var(--ty-text,#222D49);border:1px solid var(--ty-line,#75829D);border-radius:16px}.ty-admin-jump p{font-weight:750;margin:0 0 .4rem}.ty-admin-jump>div,.ty-dashboard-sections>div{display:flex;flex-wrap:wrap;gap:8px}.ty-admin-jump a,.ty-dashboard-sections a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;padding:8px 12px;box-sizing:border-box;border:1px solid var(--ty-line,#75829D);border-radius:12px;background:var(--ty-soft,#E9EDFA);color:var(--ty-text,#222D49);text-decoration:none;font-weight:650;overflow-wrap:anywhere;white-space:normal}.ty-admin-jump a:hover,.ty-dashboard-sections a:hover{text-decoration:underline}.ty-admin-jump a:focus-visible,.ty-dashboard-sections a:focus-visible,.ty-estate-setup summary:focus-visible{outline:3px solid var(--ty-focus,#344DB1);outline-offset:3px}.ty-dashboard-sections{margin-block:12px}.ty-dashboard-sections h3{margin:0 0 6px;font-size:.95rem}
 .ty-section-status:empty{margin:0;padding:0}.ty-section-status:not(:empty){margin:.5rem 0 0;font-size:.875rem;line-height:1.4}
 @media print{.ty-admin-jump,.ty-dashboard-sections{display:none!important}}
+
+/* Keep focused jump headings clear of the mobile navigation and preserve reduced motion. */
+[data-ty-jump]{scroll-margin-block-start:1.5rem;scroll-margin-block-end:6rem}
+@media(prefers-reduced-motion:reduce){.ty-section-nav *{scroll-behavior:auto!important}}
