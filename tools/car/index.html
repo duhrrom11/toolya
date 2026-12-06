@@ -120,7 +120,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4" data-b3-panel="stats" id="b3-stats">
             <div class="bg-white p-4 rounded-2xl shadow-sm border flex items-center space-x-4">
                 <div class="p-3 bg-red-50 text-red-700 rounded-xl font-bold">🚙</div>
-                <div><p class="text-xs text-gray-500" data-tool-en="Registered vehicles">Registrierte Fahrzeuge</p><h3 id="statCars" class="text-lg font-bold">0</h3></div>
+                <div><p class="text-xs text-gray-500" data-tool-en="Registered vehicles" data-i18n-generated-tool="Registrierte Fahrzeuge">Registrierte Fahrzeuge</p><h3 id="statCars" class="text-lg font-bold">0</h3></div>
             </div>
             <div class="bg-white p-4 rounded-2xl shadow-sm border flex items-center space-x-4">
                 <div class="p-3 bg-amber-50 text-amber-600 rounded-xl font-bold">🛠️</div>
@@ -143,7 +143,7 @@
             <!-- 1. Fahrzeug anlegen -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
                 <h2 class="text-lg font-bold">🚗 Fahrzeug anlegen und Unterlagen ablegen</h2>
-                <label class="helferlein-field" for="carName"><span class="helferlein-field-label" data-tool-en="Vehicle name">Fahrzeugname</span><input type="text" id="carName" placeholder="Fahrzeugname (z.B. Familien-Golf)" class="w-full p-3 border rounded-xl text-sm" aria-label="Fahrzeugname (z.B. Familien-Golf)" data-tool-en-placeholder="Vehicle name (e.g. family car)" data-tool-en-aria-label="Vehicle name"></label>
+                <label class="helferlein-field" for="carName"><span class="helferlein-field-label" data-tool-en="Vehicle name" data-i18n-generated-tool="Fahrzeugname">Fahrzeugname</span><input type="text" id="carName" placeholder="Fahrzeugname (z.B. Familien-Golf)" class="w-full p-3 border rounded-xl text-sm" aria-label="Fahrzeugname (z.B. Familien-Golf)" data-tool-en-placeholder="Vehicle name (e.g. family car)" data-tool-en-aria-label="Vehicle name"></label>
                 <div class="grid grid-cols-2 gap-2">
                     <label class="helferlein-field" for="carPlate"><span class="helferlein-field-label" data-tool-en="Registration number">Kennzeichen</span><input type="text" id="carPlate" placeholder="Kennzeichen (z.B. B-AB 1234)" class="p-3 border rounded-xl text-sm" aria-label="Kennzeichen (z.B. B-AB 1234)" data-tool-en-placeholder="Registration number (e.g. B-AB 1234)" data-tool-en-aria-label="Registration number"></label>
                     <label class="helferlein-field" for="carKm"><span class="helferlein-field-label" data-tool-en="Odometer reading">KM-Stand</span><input type="text" id="carKm" placeholder="KM-Stand (z.B. 125000)" class="p-3 border rounded-xl text-sm" aria-label="KM-Stand (z.B. 125000)" data-tool-en-placeholder="Odometer reading (e.g. 125000)" data-tool-en-aria-label="Odometer reading"></label>
@@ -172,7 +172,7 @@
                     <option value="" data-tool-en="-- Select vehicle --">-- Fahrzeug wählen --</option>
                 </select></label>
                 <div class="grid grid-cols-2 gap-2">
-                    <label class="helferlein-field" for="eventType"><span class="helferlein-field-label" data-tool-en="Entry type">Art des Eintrags</span><select id="eventType" class="p-3 border rounded-xl text-sm bg-white" onchange="updateEventFormFields()" aria-label="Art des Eintrags" data-tool-en-aria-label="Entry type">
+                    <label class="helferlein-field" for="eventType"><span class="helferlein-field-label" data-tool-en="Entry type" data-i18n-generated-tool="Art des Eintrags">Art des Eintrags</span><select id="eventType" class="p-3 border rounded-xl text-sm bg-white" onchange="updateEventFormFields()" aria-label="Art des Eintrags" data-tool-en-aria-label="Entry type">
                         <option value="TÜV / HU" data-tool-en="🔍 Vehicle inspection">🔍 TÜV / Hauptuntersuchung</option>
                         <option value="Inspektion" data-tool-en="⚙️ Inspection &amp; service">⚙️ Inspektion & Service</option>
                         <option value="Versicherung" data-tool-en="🛡️ Insurance (fixed cost)">🛡️ Versicherung (Fixkosten)</option>
@@ -969,7 +969,7 @@ async function toolyaCloudBoot(tool) {
             document.getElementById('statCars').innerText = data.cars.length;
 
             if (data.cars.length === 0) {
-                carsContainer.innerHTML = `<p class="text-sm text-gray-400 text-center py-4">${label('Noch keine Fahrzeuge erfasst.','No vehicles recorded yet.')}</p>`;
+                carsContainer.innerHTML = `<p class="text-sm text-gray-400 text-center py-4">${(window.toolyaGeneratedToolHtmlLabel?.('car','Noch keine Fahrzeuge erfasst.') ?? label('Noch keine Fahrzeuge erfasst.','No vehicles recorded yet.'))}</p>`;
                 tiresContainer.innerHTML = `<p class="text-xs text-gray-400 text-center">${label('Keine Reifensätze.','No tyre sets.')}</p>`;
             } else {
                 carsContainer.innerHTML = data.cars.map(c => {
@@ -1160,6 +1160,11 @@ async function toolyaCloudBoot(tool) {
         }
 
         document.addEventListener('toolya:locale-change', () => {
+            syncHelpToggleLocale();
+            if (toolyaCloudReady) refreshCarDropdownLocale();
+            if (toolyaCloudReady) renderApp();
+        });
+        document.addEventListener('toolya:generated-labels-ready', () => {
             syncHelpToggleLocale();
             if (toolyaCloudReady) refreshCarDropdownLocale();
             if (toolyaCloudReady) renderApp();
