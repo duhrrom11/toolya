@@ -29,6 +29,52 @@ def blocks(soup):
                 n+=1;parts.append(f"[[{n}]]{c.get_text()}[[/{n}]]")
             else:parts.append(str(c))
         yield index,node,source,normalize("".join(parts)),tags
+# Sentence boundaries are conservative: never split inside a marked inline node.
+# Keep tag ids global across the paragraph; remap locally for each model call.
+BOUNDARY=re.compile(r'(?<=[.!?])\s+(?=[A-ZÄÖÜ„“])')
+SENTENCE_CLARIFY={
+    "Melde dich an.":"Melde dich bei deinem Benutzerkonto an.",
+    "Beschrifte eine Seite, die auch im Stapel sichtbar bleibt.":"Schreibe die Kennzeichnung auf eine Seite des Kartons, die auch im Stapel sichtbar bleibt.",
+}
+def sentence_units(marked):
+    positions=[];opened=None;cursor=0
+    for m in MARKER.finditer(marked):
+        if opened is None:
+            positions.extend((b.start(),b.end()) for b in BOUNDARY.finditer(marked,cursor,m.start()))
+        n=int(m[2])
+        if m[1]:
+            if opened!=n:raise ValueError("Malformed source markers")
+            opened=None
+        else:
+            if opened is not None:raise ValueError("Nested source markers")
+            opened=n
+        cursor=m.end()
+    if opened is not None:raise ValueError("Unclosed source marker")
+    positions.extend((b.start(),b.end()) for b in BOUNDARY.finditer(marked,cursor))
+    start=0;units=[]
+    for end,next_start in [*positions,(len(marked),len(marked))]:
+        part=marked[start:end].strip();start=next_start
+        if not part:continue
+        ids=[int(m[2]) for m in MARKER.finditer(part) if not m[1]]
+        local=MARKER.sub(lambda m:"[["+m[1]+str(ids.index(int(m[2]))+1)+"]]",part)
+        units.append((normalize(MARKER.sub("",part)),local,ids))
+    if not units:raise ValueError("Empty sentence split")
+    return units
+def join_sentences(results):
+    plain="";spans=[]
+    for value,local_spans,ids in results:
+        if plain:plain+=" "
+        offset=len(plain);plain+=value
+        spans.extend((a+offset,b+offset,ids[n-1]) for a,b,n in local_spans)
+    return plain,spans
+def sentence_valid(source,value):
+    value=validate(source,value)
+    if value==source and re.search(r"[a-zäöüß]{3,}",source) and source not in {"Toolya","Amazon"}:
+        raise ValueError("Untranslated sentence")
+    if source.endswith((".","!","?")) and not value.endswith((".","!","?")):
+        raise ValueError("Missing sentence termination")
+    return value
+
 def marked_spans(source,output,tag_count):
     plain=[];spans=[];pos=0;opened=None;seen=set();cursor=0
     for m in MARKER.finditer(output):
@@ -81,7 +127,16 @@ def self_test():
     try:aligned_spans(source,"Toolya Toolya Départ",["Toolya","Départ"])
     except ValueError:pass
     else:raise AssertionError("Ambiguous alignment accepted")
-    print("PASS contextual markup restoration, exact alignment, malformed marker rejection, private exclusion")
+    units=sentence_units("Melde dich an. Gib bei [[1]]Standort Name[[/1]] den Raum ein. Tippe auf [[2]]Speichern[[/2]].")
+    assert [u[0] for u in units]==["Melde dich an.","Gib bei Standort Name den Raum ein.","Tippe auf Speichern."]
+    assert units[2][1]=="Tippe auf [[1]]Speichern[[/1]]." and units[2][2]==[2]
+    assert len(sentence_units("Lies [[1]]Abschnitt A. Abschnitt B[[/1]]. Dann weiter."))==2
+    plain,spans=join_sentences([("A.",[],[]),("B C.",[(2,3,1)],[2])])
+    assert plain=="A. B C." and spans==[(5,6,2)]
+    try:sentence_valid("Melde dich an.","Connectez-vous")
+    except ValueError:pass
+    else:raise AssertionError("Missing termination accepted")
+    print("PASS contextual markup restoration, sentence boundaries, local markers, private exclusion")
 def run():
     raw=guide.SOURCE.read_text(encoding="utf-8");original=guide.prepare(raw);rows=list(blocks(original))
     if not rows or len(rows)>40:raise ValueError("Mixed block count outside bound")
@@ -131,31 +186,76 @@ def run():
         soup=BeautifulSoup(baseline,"html.parser")
         target_nodes=soup.select(SELECTOR)
         if len(target_nodes)!=len(original.select(SELECTOR)):raise ValueError("Block structure changed")
-        direct=cached([r[2] for r in rows],lang,"context-plain-v1")
-        marked=cached([r[3] for r in rows],lang,"context-marked-v1")
-        samples=[];accepted=0
-        for index,node,source,prompt,tags in rows:
-            target=target_nodes[index];item={"index":index,"source":source,"direct":direct[source],"marked":marked[prompt],"needs_review":True}
-            phrases=[]
-            for tag in tags:
-                text=normalize(tag.get_text())
-                phrases.append(text if text in {"Toolya","Amazon"} else base.get(digest(text)))
+        # Translate complete sentence units, not whole paragraphs: the model
+        # previously omitted entire instructions even with valid inline markers.
+        plans={index:sentence_units(prompt) for index,node,source,prompt,tags in rows}
+        units=[u for plan in plans.values() for u in plan]
+        if len(units)>100:raise ValueError("Sentence count outside bound")
+        inputs=[SENTENCE_CLARIFY.get(source,CLARIFY.get(source,source)) for source,_,_ in units]
+        direct=cached(inputs,lang,"context-plain-v1")
+        marked=cached([prompt for _,prompt,ids in units if ids],lang,"context-marked-v1")
+        # Title punctuation and brand are deterministic, not model input.
+        source_title=original.title.get_text()
+        title_base,separator,brand=source_title.rpartition(" | ")
+        if separator and brand=="Toolya":
+            title_prompt=CLARIFY.get(title_base.replace(" & "," und "),title_base.replace(" & "," und "))
+            title_candidate=cached([title_prompt],lang,"context-plain-v1")[title_prompt]
             try:
-                plain,spans=aligned_spans(source,direct[source],phrases);item["selected"]="context-aligned"
-            except ValueError as e:
-                item["alignment_error"]=str(e)
-                try:plain,spans=marked_spans(source,marked[prompt],len(tags));item["selected"]="context-marked"
-                except ValueError as err:
-                    item["marker_error"]=str(err);item["selected"]="german-fallback"
-            if item["selected"]=="german-fallback":
+                translated_title=validate(title_base,title_candidate)
+                soup.title.string=translated_title+separator+brand
+            except ValueError:
+                soup.title.string=source_title
+        samples=[];accepted=0;sentence_count=0;sentence_failures=0
+        for index,node,source,prompt,tags in rows:
+            target=target_nodes[index];item={"index":index,"source":source,"sentences":[],"needs_review":True}
+            results=[];failed=False
+            for sentence,local_prompt,ids in plans[index]:
+                sentence_count+=1
+                direct_prompt=SENTENCE_CLARIFY.get(sentence,CLARIFY.get(sentence,sentence))
+                output=direct[direct_prompt]
+                record={"source":sentence,"direct":output,"tag_ids":ids}
+                try:
+                    sentence_valid(sentence,output)
+                    if ids:
+                        phrases=[]
+                        for n in ids:
+                            phrase=normalize(tags[n-1].get_text())
+                            phrases.append(phrase if phrase in {"Toolya","Amazon"} or phrase.isdecimal() else base.get(digest(phrase)))
+                        plain,spans=aligned_spans(sentence,output,phrases)
+                        record["selected"]="sentence-aligned"
+                    else:
+                        plain,spans=output,[];record["selected"]="sentence-plain"
+                except ValueError as exc:
+                    record["direct_error"]=str(exc)
+                    try:
+                        if not ids:raise ValueError("No inline marker candidate")
+                        record["marked"]=marked[local_prompt]
+                        plain,spans=marked_spans(sentence,record["marked"],len(ids))
+                        sentence_valid(sentence,plain)
+                        record["selected"]="sentence-marked"
+                    except ValueError as err:
+                        record["marker_error"]=str(err);record["selected"]="german-fallback"
+                        failed=True;sentence_failures+=1
+                if record["selected"]!="german-fallback":
+                    record["restored"]=plain;results.append((plain,spans,ids))
+                item["sentences"].append(record)
+            if not failed:
+                try:
+                    plain,spans=join_sentences(results)
+                    validate(source,plain)
+                    if sorted(n for _,_,n in spans)!=list(range(1,len(tags)+1)):raise ValueError("Incomplete inline coverage")
+                except ValueError as exc:
+                    failed=True;item["join_error"]=str(exc)
+            if failed:
+                item["selected"]="german-fallback"
                 fallback=copy.copy(node);fallback["lang"]="de";target.replace_with(fallback)
             else:
-                restore(soup,target,tags,plain,spans,lang);item["restored"]=plain;accepted+=1
+                restore(soup,target,tags,plain,spans,lang);item["selected"]="sentence-context";item["restored"]=plain;accepted+=1
             samples.append(item)
         (OUT/f"{lang}.html").write_text(str(soup),encoding="utf-8")
-        report["languages"][lang]={"seconds":round(time.monotonic()-start,3),"baseline_slots":count,"baseline_missing":len(missing),"restored_blocks":accepted,"fallback_blocks":len(rows)-accepted,"samples":samples}
+        report["languages"][lang]={"seconds":round(time.monotonic()-start,3),"baseline_slots":count,"baseline_missing":len(missing),"restored_blocks":accepted,"fallback_blocks":len(rows)-accepted,"sentence_count":sentence_count,"sentence_failures":sentence_failures,"samples":samples}
     original_html,_,_=guide.render(raw,"de",base_unique);(OUT/"de.html").write_text(original_html,encoding="utf-8")
-    report.update({"model_loads":loads,"cache":{"hits":memory.hits,"misses":memory.misses}})
+    report.update({"segmentation":"sentence-v2","model_loads":loads,"cache":{"hits":memory.hits,"misses":memory.misses}})
     (OUT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps({**report,"languages":{k:{a:b for a,b in v.items() if a!="samples"} for k,v in report["languages"].items()}},ensure_ascii=False,indent=2))
 if __name__=="__main__":
