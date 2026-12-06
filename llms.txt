@@ -2,20 +2,50 @@
 
 > Kostenlose deutschsprachige Online-Tools und Ratgeber für Alltag, Haushalt und Organisation. Die Ratgeber, der einfache Backform-Rechner und die öffentliche Wunschlisten-Suche sind ohne Anmeldung zugänglich. Für die meisten Apps brauchst du ein Konto.
 
+Toolya (https://toolya.app) ist eine Sammlung von zwölf kostenlosen Web-Apps, die im Browser laufen, plus öffentliche Schritt-für-Schritt-Anleitungen auf Deutsch und Englisch. Alle Tools und das Toolya-Konto sind kostenlos; freiwillige Unterstützung über Ko-fi ist möglich, einige Produktlinks sind Partnerlinks. Betreiber ist Romain Duhr („Romi“), siehe Impressum. Die englischen Seiten liegen unter /en/.
+
 ## Start und Ratgeber
 
-- [Startseite](https://toolya.app/)
-- [Backform-Rechner](https://toolya.app/backform-rechner/)
-- [Haushaltsbuch](https://toolya.app/haushaltsbuch/)
-- [Autokosten](https://toolya.app/autokosten/)
-- [Zählerstände](https://toolya.app/zaehlerstaende/)
-- [Umzugskisten](https://toolya.app/umzugskisten/)
-- [WG-Organisator](https://toolya.app/wg-organisator/)
-- [Parkplatz-Merker](https://toolya.app/parkplatz-merker/)
-- [Pflanzenpflege](https://toolya.app/pflanzenpflege/)
-- [Tiergesundheit](https://toolya.app/tiergesundheit/)
-- [Verliehene Dinge](https://toolya.app/verliehene-dinge/)
-- [Digitaler Nachlass](https://toolya.app/digitaler-nachlass/)
-- [Toolya-Dashboard](https://toolya.app/toolya-dashboard/)
-- [Eigene Amazon-Wunschliste veröffentlichen](https://toolya.app/amazon-wunschliste-veroeffentlichen/)
-- [Öffentliche Amazon-Wunschlisten finden](https://toolya.app/tools/wishes/public.html)
+- [Startseite](https://toolya.app/): Toolya bietet zwölf kostenlose Tools für Haushalt, Finanzen und Organisation – vom Haushaltsbuch bis zu öffentlichen Amazon-Wunschlisten.
+- [Backform-Rechner](https://toolya.app/backform-rechner/): Backform und ganzes Rezept kostenlos umrechnen: Springform, Kastenform oder Blech. Zutatenliste, Faktorentabelle und Beispiele – ohne Anmeldung.
+- [Haushaltsbuch](https://toolya.app/haushaltsbuch/): Erfasse Einnahmen und Ausgaben, scanne Kassenbons und plane Monatsbudgets und Sparziele. Kostenloses Online-Haushaltsbuch mit Toolya-Konto.
+- [Autokosten](https://toolya.app/autokosten/): Dokumentiere Tankkosten, Reparaturen, Kfz-Steuer und Versicherung. Führe dein Tankbuch und behalte Wartung und Reifen im Blick.
+- [Zählerstände](https://toolya.app/zaehlerstaende/): Erfasse Zählerstände für Strom, Gas und Wasser, vergleiche Ablesungen und erstelle einen PDF-Übergabebericht. Mit Schritt-für-Schritt-Anleitung und Beispiel.
+- [Umzugskisten](https://toolya.app/umzugskisten/): Erstelle eine Inventarliste für deine Umzugskisten, drucke QR-Etiketten und finde Inhalte über die Suche wieder. Kostenlos mit Toolya-Konto.
+- [WG-Organisator](https://toolya.app/wg-organisator/): WG-Ausgaben fair aufteilen, offene Beträge berechnen und den Putzplan erstellen. Die Anleitung erklärt alles Schritt für Schritt mit Rechenbeispiel.
+- [Parkplatz-Merker](https://toolya.app/parkplatz-merker/): Speichere deinen Parkplatz mit GPS, Parkebene oder Foto. Finde dein Auto wieder und behalte Parkzeit und Gebühren im Blick. Kostenlos mit Toolya-Konto.
+- [Pflanzenpflege](https://toolya.app/pflanzenpflege/): Erstelle einen Gieß- und Düngeplan für Zimmerpflanzen. Die Toolya-Anleitung zeigt, wie du Pflanzen anlegst, Gießen einträgst und Pflegenotizen sammelst.
+- [Tiergesundheit](https://toolya.app/tiergesundheit/): Dokumentiere Impfungen, Tierarztbesuche, Gewicht und Kosten für Hund oder Katze. So legst du ein Haustierprofil und ein Gesundheitstagebuch an.
+- [Verliehene Dinge](https://toolya.app/verliehene-dinge/): Halte fest, an wen du Werkzeug, Bücher oder andere Dinge verliehen hast. Erfasse Rückgabetermine, Kautionen und Rückgaben in der Toolya-Verleihliste.
+- [Digitaler Nachlass](https://toolya.app/digitaler-nachlass/): Organisiere deinen digitalen Nachlass mit Toolya: Unterlagen im Tresor ablegen, Vertrauenspersonen benennen und die Freigabe im Notfall verstehen.
+- [Toolya-Dashboard](https://toolya.app/toolya-dashboard/): So nutzt du dein Toolya-Dashboard: Lieblings-Tools merken, zuletzt verwendete Tools öffnen, Aufgaben abhaken und Termine eintragen.
+- [Eigene Amazon-Wunschliste veröffentlichen](https://toolya.app/amazon-wunschliste-veroeffentlichen/): So erstellst du eine Amazon-Wunschliste, kopierst ihren öffentlichen Link und trägst ihn bei Toolya ein. Mit Schritten für Handy und Computer.
+- [Öffentliche Amazon-Wunschlisten finden](https://toolya.app/tools/wishes/public.html): Öffentliche Amazon-Wunschlisten nach Vorname, Nachname oder Organisation suchen – ohne nach dem Link zu fragen. Die Originalliste direkt bei Amazon öffnen.
+
+## English guides
+
+- [Toolya in English](https://toolya.app/en/): Toolya offers twelve free tools for home, finances and organisation, from household budgets to public Amazon wish lists.
+- [Cake pan calculator](https://toolya.app/en/cake-pan-calculator/): Resize a whole cake recipe or single ingredients for round, loaf or rectangular pans. Free cake pan calculator with examples and scaling factors, no sign-in.
+- [Household budget](https://toolya.app/en/household-budget/): Manage your household finances with income and expense records, monthly category budgets, savings goals and optional receipt photos.
+- [Vehicle costs](https://toolya.app/en/vehicle-costs/): Record fuel, insurance, tax, repairs and tyre costs in Toolya. Keep a practical vehicle expense history and track fuel consumption.
+- [Meter readings](https://toolya.app/en/meter-readings/): Log dated electricity, gas and water meter readings, compare consumption and prepare a handover report when moving.
+- [Moving boxes](https://toolya.app/en/moving-boxes/): Keep a clear inventory of what goes into each moving box. Label boxes, find items faster and make unpacking less stressful.
+- [Roommate organizer](https://toolya.app/en/roommate-organizer/): Stay on top of shared household spending, balances and chores with a practical organizer for roommates.
+- [Parking spot](https://toolya.app/en/parking-spot/): Save a parking location, floor or bay number, optional photo and GPS coordinates; keep an eye on parking time and fees.
+- [Plant care](https://toolya.app/en/plant-care/): Find houseplants, flowering plants, bonsai and windowsill herbs. Create watering and feeding plans and track care in your calendar.
+- [Pet health](https://toolya.app/en/pet-health/): Organise dog and cat profiles, vaccinations, veterinary visits, weight records and pet-care expenses in one place.
+- [Lent items](https://toolya.app/en/lent-items/): Keep a record of things you have lent out, who has them, planned return dates, deposits and completed returns.
+- [Digital estate](https://toolya.app/en/digital-estate/): Keep important digital estate notes and documents in the Toolya vault and prepare access instructions for trusted people.
+- [Toolya dashboard](https://toolya.app/en/toolya-dashboard/): Keep favourite tools, recently used tools, to-dos and dated reminders together in your Toolya dashboard.
+- [Publish an Amazon wish list](https://toolya.app/en/publish-amazon-wishlist/): Learn how to share an eligible public Amazon wish list in Toolya's directory while continuing to manage list items on Amazon.
+
+## Toolya Inside (Magazin / magazine)
+
+- [Toolya Inside](https://toolya.app/hautnah/): Der Blick hinter die Kulissen von Toolya: persönliche Geschichten, Gedanken, Erfahrungen und ein bisschen Alltag zwischen Ideen, Code und Kaffeetassen.
+- [Über Romi](https://toolya.app/hautnah/autor/): Lerne Romi kennen, den Gründer und autodidaktischen Entwickler hinter Toolya.
+- [Toolya Inside in English](https://toolya.app/en/unplugged/): Behind the scenes of Toolya: personal stories, thoughts, experiences and everyday life between ideas, code and cups of coffee.
+
+## Rechtliches / Legal
+
+- [Impressum](https://toolya.app/legal.html): Impressum und rechtliche Angaben zu Toolya, den kostenlosen Online-Tools und Rechnern für den Alltag von Romain Duhr.
+- [Datenschutzerklärung](https://toolya.app/privacy.html): Datenschutz bei Toolya: welche Daten die kostenlosen Online-Tools verarbeiten, wie sie geschützt werden und was du zu Affiliate-Links wissen solltest.
