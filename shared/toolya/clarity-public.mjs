@@ -56,6 +56,7 @@ export const PUBLIC_CLARITY_PATHS = Object.freeze([
   "/en/labs/"
 ]);
 const allowed = new Set(PUBLIC_CLARITY_PATHS);
+const pendingStubs = new WeakMap();
 const normalized = path => path.replace(/\/index\.html$/, '/');
 export function isClarityPage(path) { return allowed.has(normalized(path)); }
 export function mayLoadClarity(href, referrer = '') {
@@ -83,6 +84,7 @@ export function startClarity(win, doc, choice) {
   doc.documentElement.setAttribute('data-clarity-mask', 'True');
   doc.body.setAttribute('data-clarity-mask', 'True');
   win.clarity = function () { (win.clarity.q ||= []).push(arguments); };
+  pendingStubs.set(win,win.clarity);
   win.clarity('consentv2', consentSignal(true));
   const tag = doc.createElement('script');
   tag.id = 'toolya-clarity-tag';
@@ -94,7 +96,12 @@ export function startClarity(win, doc, choice) {
 }
 export function stopClarity(win, doc) {
   if (doc.getElementById('toolya-clarity-tag')) {
-    try { win.clarity?.('consentv2', consentSignal(false)); } catch {}
+    try {
+      // A pending vendor response must not replay a queued grant after withdrawal.
+      if(win.clarity===pendingStubs.get(win)&&Array.isArray(win.clarity?.q))win.clarity.q.length=0;
+      win.clarity?.('consentv2', consentSignal(false));
+      doc.getElementById('toolya-clarity-tag')?.remove?.();
+    } catch {}
   }
   for (const name of ['_clck', '_clsk']) {
     for (const domain of ['', '; domain=toolya.app', '; domain=.toolya.app']) {
@@ -102,5 +109,5 @@ export function stopClarity(win, doc) {
     }
   }
   // The shared consent controller reloads the document on withdrawal.
-  return Boolean(doc.getElementById('toolya-clarity-tag'));
+  return pendingStubs.has(win)||Boolean(doc.getElementById('toolya-clarity-tag'));
 }
