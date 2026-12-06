@@ -9,13 +9,13 @@ window.__toolyaConsentV4Initialized = true;
 const CONSENT_COPY=Object.freeze({
  de:{dialog:'Statistik-Einstellungen',heading:'Statistik bei Toolya',
   message:'Beide Zwecke sind freiwillig. Wähle einzeln und speichere deine Auswahl. Akzeptieren erlaubt beide, Ablehnen keinen. Zustimmung gilt je Zweck höchstens 180 Tage. Ablehnung bleibt gespeichert. ',
-  stats:'Nutzungsstatistik (Google Analytics, Metricool)',statsDetail:'Seitenaufrufe und bestätigte Nutzungserfolge messen.',
+  stats:'Nutzungsstatistik (Google Analytics, Metricool)',statsDetail:'Seitenaufrufe und bestätigte Nutzungserfolge messen. Metricool nur auf öffentlichen Inhaltsseiten.',
   clarity:'Bedienbarkeit (Microsoft Clarity)',clarityDetail:'Klickkarten und maskierte Sitzungsaufzeichnungen nur auf freigegebenen öffentlichen Seiten.',save:'Auswahl speichern',error:'Deine Entscheidung konnte nicht gespeichert werden. Optionale Dienste bleiben deaktiviert.' ,
   privacy:'Datenschutz',privacyHref:'/privacy.html',reject:'Ablehnen',
   accept:'Akzeptieren',settings:'Cookie-Einstellungen'},
  en:{dialog:'Analytics settings',heading:'Analytics at Toolya',
   message:'Both purposes are optional. Select them individually and save your selection. Accept allows both; Reject allows neither. Without consent, these services are not loaded. Consent lasts up to 180 days per purpose. Refusal is remembered. ',
-  stats:'Usage statistics (Google Analytics, Metricool)',statsDetail:'Measure page views and confirmed usage outcomes.',
+  stats:'Usage statistics (Google Analytics, Metricool)',statsDetail:'Measure page views and confirmed usage outcomes. Metricool on public content pages only.',
   clarity:'Usability (Microsoft Clarity)',clarityDetail:'Click maps and masked session recordings on approved public pages only.',save:'Save selection',error:'Your decision could not be saved. Optional services remain disabled.' ,
   privacy:'Privacy notice',privacyHref:'/en/privacy.html',reject:'Reject',
   accept:'Accept',settings:'Cookie settings'}
