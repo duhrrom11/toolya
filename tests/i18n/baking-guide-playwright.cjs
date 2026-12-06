@@ -48,12 +48,18 @@ const server=createServer((req,res)=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
  try{
   const context=await browser.newContext({serviceWorkers:'block'});
+  // Only the disposable local test may inject consent. Live checks stay read-only.
+  if(!live)await context.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v3','yes'));
   const page=await context.newPage();
+  const vendorRequests=[];
   let writes=0;
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await context.route('**/*',route=>{
    const request=route.request();
-   if(new URL(request.url()).origin!==origin)return route.abort();
+   if(new URL(request.url()).origin!==origin){
+    if(/googletagmanager\.com|google-analytics\.com|analytics\.google\.com|metricool\.com|clarity\.ms/.test(request.url()))vendorRequests.push(request.url());
+    return route.abort();
+   }
    if(!['GET','HEAD'].includes(request.method())){writes++;return route.abort();}
    return route.continue();
   });
@@ -87,6 +93,13 @@ const server=createServer((req,res)=>{
    await page.locator(form+' [name="'+fieldName+'"]').fill('20');
    assert.equal(await page.locator('[data-recipe-result]').innerText(),'');
    assert.ok(await batch.evaluate(el=>el.getBoundingClientRect().right<=window.innerWidth),path+' mobile batch field');
+   if(!live){
+    assert.equal(await page.locator('#toolya-consent-panel').count(),0,path+' offline guide must not acquire consent UI');
+    assert.equal(await page.evaluate(()=>typeof window.gtag),'undefined',path+' no GA4 runtime');
+    assert.equal(await page.evaluate(()=>typeof window.clarity),'undefined',path+' no Clarity runtime');
+    assert.equal(await page.locator('#toolya-metricool-tracker').count(),0,path+' no Metricool runtime');
+    assert.deepEqual(vendorRequests,[],path+' no analytics vendor requests even with stored opt-in');
+   }
    if(live)console.log('RECIPE_LIVE_BROWSER',JSON.stringify({path,viewport:390,calculation:true,invalidInput:true,staleResultCleared:true}));
   }
   assert.equal(errors.length,0,'page script must not throw');

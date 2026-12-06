@@ -9,8 +9,8 @@ const consent = fs.readFileSync(path.join(root, 'assets/toolya-consent.js'), 'ut
 const GA = /google-analytics\.com|googletagmanager\.com|doubleclick\.net/;
 test('GA4 opt-in lifecycle: reject, accept, withdraw, reload, cross-tab', { timeout: 120000 }, async () => {
   const server = http.createServer((req, res) => {
-    if (req.url === '/assets/toolya-consent.js') { res.setHeader('content-type','text/javascript'); res.end(consent); return; }
-    res.setHeader('content-type','text/html');
+    if (req.url === '/assets/toolya-consent.js') { res.setHeader('content-type','text/javascript; charset=utf-8'); res.end(consent); return; }
+    res.setHeader('content-type','text/html; charset=utf-8');
     res.end('<!doctype html><html><head><title>Toolya Test</title><script src="/assets/toolya-consent.js" defer></script></head><body><main>Test</main><footer></footer></body></html>');
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -90,9 +90,9 @@ test('GA4 opt-in lifecycle: reject, accept, withdraw, reload, cross-tab', { time
 test('English consent copy follows UI language and preserves opt-in, privacy links and private state', {timeout:60000}, async()=>{
   const server=http.createServer((req,res)=>{
     if(new URL(req.url,'http://localhost').pathname==='/assets/toolya-consent.js'){
-      res.setHeader('content-type','text/javascript');res.end(consent);return;
+      res.setHeader('content-type','text/javascript; charset=utf-8');res.end(consent);return;
     }
-    res.setHeader('content-type','text/html');
+    res.setHeader('content-type','text/html; charset=utf-8');
     res.end('<!doctype html><html lang="de"><head><title>Toolya test</title><script src="/assets/toolya-consent.js" defer></script></head><body><main>Private synthetic fixture</main><footer></footer></body></html>');
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -287,8 +287,8 @@ test('Baking success signal comes only after a confirmed nonempty recipe save', 
 test('Baking outcome is consent-gated, deduplicated and limited to the exact route and fixed payload', {timeout:60000}, async()=>{
   const server=http.createServer((req,res)=>{
     const u=new URL(req.url,'http://localhost');
-    if(u.pathname==='/assets/toolya-consent.js'){res.setHeader('content-type','text/javascript');res.end(consent);return;}
-    res.setHeader('content-type','text/html');
+    if(u.pathname==='/assets/toolya-consent.js'){res.setHeader('content-type','text/javascript; charset=utf-8');res.end(consent);return;}
+    res.setHeader('content-type','text/html; charset=utf-8');
     res.end('<!doctype html><html lang="de"><head><title>private-title-sentinel</title><script src="/assets/toolya-consent.js" defer></script></head><body><main>private-content-sentinel</main><footer></footer></body></html>');
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
