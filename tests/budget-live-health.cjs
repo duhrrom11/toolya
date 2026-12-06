@@ -13,7 +13,14 @@ const items=[
  {remote:'/tools/budget/',local:'tools/budget/index.html',type:'text/html'},
  {remote:'/tools/budget/clever-core.js',local:'tools/budget/clever-core.js',type:'javascript'},
  {remote:'/tools/budget/clever-ui.js',local:'tools/budget/clever-ui.js',type:'javascript'},
- {remote:'/tools/budget/clever.css',local:'tools/budget/clever.css',type:'text/css'}
+ {remote:'/tools/budget/clever.css',local:'tools/budget/clever.css',type:'text/css'},
+ {remote:'/shared/toolya/auth-page-gate.js',local:'shared/toolya/auth-page-gate.js',type:'javascript'},
+ {remote:'/shared/toolya/auth-page-gate.css',local:'shared/toolya/auth-page-gate.css',type:'text/css'},
+ {remote:'/tools/budget/budget-bulk-ui.mjs',local:'tools/budget/budget-bulk-ui.mjs',type:'javascript'},
+ {remote:'/tools/budget/budget-household-ui.mjs',local:'tools/budget/budget-household-ui.mjs',type:'javascript'},
+ {remote:'/tools/budget/budget-integrations-ui.mjs',local:'tools/budget/budget-integrations-ui.mjs',type:'javascript'},
+ {remote:'/tools/budget/budget-planning-ui.mjs',local:'tools/budget/budget-planning-ui.mjs',type:'javascript'},
+ {remote:'/tools/budget/budget-relations-ui.mjs',local:'tools/budget/budget-relations-ui.mjs',type:'javascript'}
 ];
 const digest=data=>createHash('sha256').update(data).digest('hex');
 const pathSafe=item=>resolve(process.cwd(),item.local);

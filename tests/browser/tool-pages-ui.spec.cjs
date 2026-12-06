@@ -4146,3 +4146,100 @@ for(const fixture of [
   }
  });
 }
+
+
+for(const item of tools){
+ test(item.tool+': guest public information is below the tool in both languages',async({page},testInfo)=>{
+  await isolated(page,false,false);
+  // Model a returning guest who has already declined optional analytics.
+  // Consent handling is tested separately; do not trigger account actions here.
+  await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(origin+item.path+'?lang=en');
+  await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
+  const panel=page.locator('body > .toolya-auth-status');
+  const main=page.locator('main#main-content');
+  await expect(panel).toHaveAttribute('data-toolya-guest-description-placed','true');
+  await expect(page.locator('body > .b3-shell')).toBeVisible();
+  await expect(page.locator('#toolya-consent-panel')).toBeHidden();
+  await expect(page.locator('.toolya-soft-auth-dialog')).toBeHidden();
+  await expect(page.locator('.ty-tool-hero')).toBeVisible();
+  for(const lang of ['en','de']){
+   await page.locator('.ty-tool-language [data-tool-locale="'+lang+'"]').click();
+   await expect(page.locator('html')).toHaveAttribute('lang',lang);
+   await expect(panel.locator('.toolya-public-description [lang="'+lang+'"]')).toBeVisible();
+   await expect(panel.locator('.toolya-public-description [lang="'+(lang==='en'?'de':'en')+'"]')).toBeHidden();
+   for(const width of [320,768,1440]){
+    await page.setViewportSize({width,height:900});
+    await expect(panel).toBeVisible();
+    expect(await main.evaluate((m)=>Boolean(m.compareDocumentPosition(document.querySelector('.toolya-auth-status'))&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+    const geometry=await panel.evaluate(p=>({top:p.getBoundingClientRect().top,mainBottom:document.getElementById('main-content').getBoundingClientRect().bottom,width:p.getBoundingClientRect().width,viewport:innerWidth}));
+    expect(geometry.top).toBeGreaterThanOrEqual(geometry.mainBottom-1);
+    expect(geometry.width).toBeLessThanOrEqual(geometry.viewport);
+   }
+  }
+  await page.evaluate(()=>scrollTo(0,0));
+  await page.screenshot({path:testInfo.outputPath('guest-tool-header-'+item.tool+'.png')});
+  expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
+ });
+}
+
+
+for(const item of tools){
+ for(const lang of ['de','en']){
+  test(item.tool+': guest can reject, accept and withdraw analytics without sign-in ('+lang+')',async({page})=>{
+   const outbound=await isolated(page,false,false);
+   await page.addInitScript(language=>localStorage.setItem('toolya-locale-v1',language),lang);
+   await page.setViewportSize({width:320,height:900});
+   await page.goto(origin+item.path+'?lang='+lang);
+   await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
+   const panel=page.locator('#toolya-consent-panel');
+   const dialog=page.locator('.toolya-soft-auth-dialog');
+   const settings=page.locator('#toolya-consent-settings');
+   const key='toolya.analytics.consent.v2';
+   const readChoice=()=>page.evaluate(k=>localStorage.getItem(k),key);
+   const tracking=()=>outbound.filter(url=>/google-analytics\.com|googletagmanager\.com|tracker\.metricool\.com/.test(url));
+   await expect(panel).toBeVisible();
+   await expect(panel).toHaveAttribute('lang',lang);
+   await expect(panel.locator('.reject')).toHaveText(lang==='en'?'Reject':'Ablehnen');
+   await expect(panel.locator('.accept')).toHaveText(lang==='en'?'Accept':'Akzeptieren');
+   expect(await readChoice()).toBeNull();
+   expect(tracking()).toEqual([]);
+   await panel.locator('.reject').click();
+   await expect(panel).toBeHidden();
+   await expect(dialog).toBeHidden();
+   expect(await readChoice()).toBe('no');
+   expect(tracking()).toEqual([]);
+   await page.reload();
+   await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
+   await expect(panel).toBeHidden();
+   expect(await readChoice()).toBe('no');
+   await settings.click();
+   await expect(panel).toBeVisible();
+   await expect(panel.locator('.reject')).toBeFocused();
+   // Keyboard acceptance must work too; all analytics network requests are intercepted.
+   await panel.locator('.accept').focus();
+   await panel.locator('.accept').press('Enter');
+   await expect(panel).toBeHidden();
+   await expect(dialog).toBeHidden();
+   expect(await readChoice()).toBe('yes');
+   await expect.poll(()=>tracking().some(url=>url.includes('googletagmanager.com/gtag/js'))).toBe(true);
+   await settings.click();
+   await expect(panel).toBeVisible();
+   await Promise.all([page.waitForNavigation(),panel.locator('.reject').click()]);
+   await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
+   await expect(panel).toBeHidden();
+   await expect(dialog).toBeHidden();
+   expect(await readChoice()).toBe('no');
+   const before=tracking().length;
+   await page.reload();
+   await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
+   await expect(panel).toBeHidden();
+   expect(tracking().length).toBe(before);
+   // A real protected tool input must still open the existing sign-in dialog.
+   await page.locator(item.form).click();
+   await expect(dialog).toBeVisible();
+   expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
+  });
+ }
+}
