@@ -12,6 +12,12 @@ async function isolated(page,authenticated,displayCss=false,initialSnapshot=null
   await page.route('**/*',async route=>{
     const url=route.request().url();
     if(url.startsWith('http://127.0.0.1:4173/')){
+      // Chart.js is a display-only dependency. Replace the vendored bundle with a
+      // deterministic inert chart to keep the real budget UI executable offline.
+      if(/^\/assets\/vendor\/chart-[0-9.]+\.umd\.min\.js$/.test(new URL(url).pathname)){
+        return route.fulfill({status:200,contentType:'text/javascript',
+          body:'window.Chart=class{constructor(ctx,config){this.data=config.data;this.options=config.options}update(){}destroy(){}};'});
+      }
       if(/^\/assets\/vendor\/supabase-2\.(?:57\.0|119\.2)\.js$/.test(new URL(url).pathname)){
         return route.fulfill({status:200,contentType:'text/javascript',body:`
           window.__toolyaMock={writes:[],signedIn:${authenticated},fixture:${JSON.stringify(initialSnapshot)}};
@@ -70,12 +76,6 @@ async function isolated(page,authenticated,displayCss=false,initialSnapshot=null
     }
     // Only design checks allow the existing display-only Tailwind CDN; application traffic stays intercepted.
     if(displayCss && new URL(url).hostname==='cdn.tailwindcss.com' && route.request().method()==='GET')return route.continue();
-    // Chart.js is a display-only dependency. Replace its CDN script with a
-    // deterministic inert chart to keep the real budget UI executable offline.
-    if(url.startsWith('https://cdn.jsdelivr.net/npm/chart.js')){
-      return route.fulfill({status:200,contentType:'text/javascript',
-        body:'window.Chart=class{constructor(ctx,config){this.data=config.data;this.options=config.options}update(){}destroy(){}};'});
-    }
     outbound.push(url);
     return route.abort();
   });
