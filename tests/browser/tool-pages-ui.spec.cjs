@@ -2549,7 +2549,7 @@ test('i18n runtime: home backup password and wrong file type validation in DE an
 
 test('i18n runtime: cookie settings follow tool language without changing denied consent',async({page})=>{
  const outbound=await isolated(page,true);
- const key='toolya.analytics.consent.v2';
+ const key='toolya.analytics.consent.v3';
  // Legacy refusal must migrate, without enabling either analytics service.
  await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
  await page.goto(origin+'/tools/car/index.html');
@@ -2608,9 +2608,9 @@ test('i18n runtime: homepage backup rejects invalid format and decryption withou
 
 test('i18n runtime: cookie settings follow tool language without changing granted consent',async({page})=>{
  const outbound=await isolated(page,true);
- const key='toolya.analytics.consent.v2';
- // A previous GA-only approval must not authorize the additional Metricool service.
- await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','yes'));
+ const key='toolya.analytics.consent.v3';
+ // A previous GA4 and Metricool approval must not authorize Clarity.
+ await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v2','yes'));
  // Establish consent through the actual UI, then test the persisted opt-in
  // on a fresh document. Do not rely on an injected storage write at startup.
  await page.goto(origin+'/tools/car/index.html');
