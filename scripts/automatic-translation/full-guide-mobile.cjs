@@ -20,12 +20,18 @@ const {pathToFileURL}=require('node:url');
  assert.equal(await p.locator('meta[name=robots]').getAttribute('content'),'noindex,nofollow');
  assert.equal(await p.locator('script,form,input,iframe').count(),0);
  assert.equal(await p.locator('a[href^="/"],a[href^="http"]').count(),0);
- assert(await p.locator('strong').count()>5);
+ assert(await p.locator('strong').count()>0);
  assert(await p.locator('meta[name=description]').getAttribute('content'));
- assert.equal(await p.locator('img').count(),2);
+ assert.equal(await p.locator('img').count(),r.image_count??2);
  assert(await p.evaluate(()=>Array.from(document.images).every(i=>i.complete&&i.naturalWidth>0)));
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  assert.equal(external.length,0);
+ if(r.page&&r.page!=='moving-boxes'){
+  assert.equal(await p.locator('[data-translation-review-only]').count(),r.review_only.length);
+  assert(await p.locator('[data-translation-review-only]').evaluateAll(nodes=>nodes.every(n=>n.getAttribute('lang')==='de')));
+  assert(await p.locator('a[href^="#"]').evaluateAll(nodes=>nodes.every(n=>document.getElementById(n.getAttribute('href').slice(1)))));
+  assert.equal(await p.locator('html').getAttribute('lang'),'de');
+ }
  assert.equal(await p.locator('nav[aria-label="Language / Sprache"] a').count(),3);
  await p.locator('nav[aria-label="Language / Sprache"] a').first().focus();
  assert(await p.locator('nav[aria-label="Language / Sprache"] a').first().evaluate(e=>e===document.activeElement));

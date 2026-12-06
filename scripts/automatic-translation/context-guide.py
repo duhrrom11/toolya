@@ -33,6 +33,7 @@ MARKER=re.compile(r"\[\[\s*(/?)\s*([0-9]+)\s*\]\]")
 def normalize(s):return " ".join(s.split())
 def blocks(soup):
     for index,node in enumerate(soup.select(SELECTOR)):
+        if guide.review_only(node) or node.select_one("["+guide.REVIEW_ATTR+"]"):continue
         tags=[c for c in node.children if isinstance(c,Tag)]
         if not tags or any(t.name not in INLINE or t.find(True) or not normalize(t.get_text()) for t in tags):continue
         source=normalize(node.get_text("",strip=False))
@@ -249,13 +250,27 @@ def self_test():
     try:candidate_valid("Strg+P und ⌘+P","Ctrl+P et +P")
     except ValueError:pass
     else:raise AssertionError("Lost shortcut accepted")
-    print("PASS contextual markup restoration, sentence boundaries, marker repair, engine profiles, protected shortcuts and private exclusion")
-def run(profile="m2m100"):
+    # Real profile scope and synthetic sensitive mixed-block regression.
+    guide.configure_page("plant-care")
+    guarded=guide.prepare('<html lang="de"><head><title>Pflanzenpflege</title><meta name="description" content="Düngung und Dosierung"></head><body><main><p>Öffne <strong>Pflanzenliste</strong>.</p><p>Prüfe die <strong>Dosierung</strong> des Düngers.</p><p data-private>PRIVATE</p></main><footer>Datenschutz</footer></body></html>')
+    assert [r[0] for r in blocks(guarded)]==[0]
+    allowed=[r[0] for r in guide.slots(guarded)]
+    assert not any("Dosierung" in s or "Düng" in s or "PRIVATE" in s or "Datenschutz" in s for s in allowed)
+    assert len(guide.review_evidence(guarded))==3
+    guide.configure_page("lent-items")
+    real=guide.prepare(guide.SOURCE.read_text(encoding="utf-8"))
+    assert guide.review_evidence(real) and list(blocks(real)) and guide.slots(real)
+    guide.configure_page("moving-boxes")
+    print("PASS contextual markup restoration, protected shortcuts, profile scope and sensitive block exclusion")
+def run(profile="m2m100",page="moving-boxes"):
     import gc
+    guide.configure_page(page)
     dest=OUT if profile=="m2m100" else ROOT/"test-results/context-guide-opus"
+    if page!="moving-boxes":dest=ROOT/"test-results/context-guide-series"/page
     raw=guide.SOURCE.read_text(encoding="utf-8");original=guide.prepare(raw);rows=list(blocks(original))
     if not rows or len(rows)>40:raise ValueError("Mixed block count outside bound")
     base_unique={digest(s):s for s,*_ in guide.slots(original)}
+    if not base_unique or len(base_unique)>180:raise ValueError("Baseline slot bound")
     old=Memory(ROOT/"test-results/full-guide-cache/memory.json")
     cache_folder="context-guide-cache" if profile=="m2m100" else "context-guide-opus-cache"
     memory=Memory(ROOT/"test-results"/cache_folder/"memory.json")
@@ -285,7 +300,7 @@ def run(profile="m2m100"):
             output=mod.generate(**batch,**options)
         return tok.batch_decode(output,skip_special_tokens=True)
     dest.mkdir(parents=True,exist_ok=True)
-    report={"profile":profile,"model":MODEL if profile=="m2m100" else "OPUS-MT","revision":REVISION if profile=="m2m100" else None,"source_sha256":digest(raw),"mixed_blocks":len(rows),"release_approved":False,"languages":{}}
+    report={"page":page,"image_count":len(original.select("img[src]")),"review_only":guide.review_evidence(original),"profile":profile,"model":MODEL if profile=="m2m100" else "OPUS-MT","revision":REVISION if profile=="m2m100" else None,"source_sha256":digest(raw),"mixed_blocks":len(rows),"release_approved":False,"languages":{}}
     def cached(inputs,lang,method):
         results={};pending=[]
         for s in dict.fromkeys(inputs):
@@ -313,6 +328,18 @@ def run(profile="m2m100"):
                 if k in old.data:
                     try:base[i]=candidate_valid(s,old.data[k])
                     except ValueError:pass
+        # New pages do not require a separate baseline model workflow. Generate
+        # only missing exact allowed slots; reuse the versioned context cache.
+        if page!="moving-boxes" and profile=="m2m100":
+            prompts={i:CLARIFY.get(s,s) for i,s in base_unique.items() if i not in base}
+            generated=cached(list(prompts.values()),lang,"context-series-baseline-v1")
+            for i,prompt in prompts.items():
+                source=base_unique[i]
+                try:
+                    value=candidate_valid(source,generated[prompt])
+                    if value==source:raise ValueError("Untranslated baseline")
+                    base[i]=value
+                except ValueError:pass
         # Re-evaluate known bad baseline labels, leaving the previous candidate
         # visible in the report. Never replace the cache for the original prompt.
         baseline_comparisons=[]
@@ -343,7 +370,7 @@ def run(profile="m2m100"):
         source_title=original.title.get_text()
         title_base,separator,brand=source_title.rpartition(" | ")
         title_alternatives=[]
-        if separator and brand=="Toolya":
+        if separator and brand=="Toolya" and not guide.review_only(original.title):
             title_prompt="Organisiere Kartons für den Wohnungsumzug und versehe sie mit Etiketten." if title_base.replace(" & "," und ")=="Umzugskisten organisieren und beschriften" else CLARIFY.get(title_base.replace(" & "," und "),title_base.replace(" & "," und "))
             title_options=[title_prompt,*TITLE_PROMPTS] if title_base.replace(" & "," und ")=="Umzugskisten organisieren und beschriften" else [title_prompt]
             if profile=="opus":title_options.append(title_base.replace(" & "," und "))
@@ -355,9 +382,9 @@ def run(profile="m2m100"):
                 translated_title=validate(title_base,title_candidate)
                 soup.title.string=translated_title+separator+brand
                 # The guide heading and social title refer to the same exact source.
-                if original.select_one("main h1") and original.select_one("main h1").get_text(strip=True)==title_base.replace(" & "," und "):
+                if original.select_one("main h1") and not guide.review_only(original.select_one("main h1")) and original.select_one("main h1").get_text(strip=True)==title_base.replace(" & "," und "):
                     soup.select_one("main h1").string=translated_title
-                if original.select_one("meta[property='og:title']") and original.select_one("meta[property='og:title']").get("content")==title_base.replace(" & "," und "):
+                if original.select_one("meta[property='og:title']") and not guide.review_only(original.select_one("meta[property='og:title']")) and original.select_one("meta[property='og:title']").get("content")==title_base.replace(" & "," und "):
                     soup.select_one("meta[property='og:title']")["content"]=translated_title
             except ValueError:
                 soup.title.string=source_title
@@ -436,5 +463,5 @@ def run(profile="m2m100"):
     (dest/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps({**report,"languages":{k:{a:b for a,b in v.items() if a!="samples"} for k,v in report["languages"].items()}},ensure_ascii=False,indent=2))
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--self-test",action="store_true");p.add_argument("--engine",choices=("m2m100","opus"),default="m2m100");a=p.parse_args()
-    self_test() if a.self_test else run(a.engine)
+    p=argparse.ArgumentParser();p.add_argument("--self-test",action="store_true");p.add_argument("--engine",choices=("m2m100","opus"),default="m2m100");p.add_argument("--page",choices=guide.PROFILES,default="moving-boxes");a=p.parse_args()
+    self_test() if a.self_test else run(a.engine,a.page)

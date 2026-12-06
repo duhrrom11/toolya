@@ -94,3 +94,19 @@ restored from the original; changed or duplicate prefixes are rejected.
 All candidates still pass the original German protected-token checks. The two
 existing DE-source profiles are unchanged. All six bundles remain unapproved;
 no automatic selection or semantic acceptance based on agreement is allowed.
+
+## Additional contextual public-guide profiles (draft)
+The existing contextual renderer now accepts the checked-in public registry
+profiles plant-care and lent-items in addition to moving-boxes. A separate
+bounded standard-runner workflow generates FR/ES review previews, using the
+same pinned M2M100 and incremental memory; baseline misses are generated in
+that workflow rather than requiring a separate full-guide cache run.
+Whole sensitive paragraphs/list items, metadata, footers and example asides
+are retained in German with a specialist-review marker. They are excluded
+before either slot or mixed-sentence inference. This conservative policy is
+not a guarantee that every remaining phrase is semantically correct. Existing
+brand images are read only from exact per-page allowlists; original files are
+never overwritten. Local previews remain noindex, with inert external and
+account links, original internal anchors and no production network requests.
+The report and mobile screenshots document both candidate output and withheld
+blocks. No full coverage, semantic approval or new live route is implied.

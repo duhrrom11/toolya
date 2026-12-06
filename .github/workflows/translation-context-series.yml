@@ -1,0 +1,67 @@
+name: Contextual public guide series
+on:
+  push:
+    branches: [prototype/translation-public-inventory-2026-12-06]
+    paths:
+      - 'scripts/automatic-translation/context-guide.py'
+      - 'scripts/automatic-translation/full-guide.py'
+      - 'scripts/automatic-translation/full-guide-mobile.cjs'
+      - 'pflanzenpflege/index.html'
+      - 'verliehene-dinge/index.html'
+      - '.github/workflows/translation-context-series.yml'
+permissions:
+  contents: read
+concurrency:
+  group: translation-context-series
+  cancel-in-progress: false
+jobs:
+  candidates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate profiles and install CPU model
+        run: |
+          python -m pip install beautifulsoup4==4.13.4
+          python -m py_compile scripts/automatic-translation/full-guide.py scripts/automatic-translation/context-guide.py
+          python scripts/automatic-translation/full-guide.py --self-test
+          python scripts/automatic-translation/context-guide.py --self-test
+          python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install transformers==4.57.3 sentencepiece==0.2.1
+      - uses: actions/cache@v4
+        with:
+          path: test-results/context-guide-cache/memory.json
+          key: translation-context-series-v1-${{ github.sha }}
+          restore-keys: |
+            translation-context-series-v1-
+            translation-context-guide-v1-
+      - name: Generate FR and ES contextual candidates
+        run: |
+          python scripts/automatic-translation/context-guide.py --page plant-care
+          python scripts/automatic-translation/context-guide.py --page lent-items
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Offline mobile checks on both real guide previews
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+          node scripts/automatic-translation/full-guide-mobile.cjs test-results/context-guide-series/plant-care
+          node scripts/automatic-translation/full-guide-mobile.cjs test-results/context-guide-series/lent-items
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: translation-context-series-evidence
+          path: test-results/context-guide-series/
+          if-no-files-found: warn
+          retention-days: 7

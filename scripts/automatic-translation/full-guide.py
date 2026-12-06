@@ -4,7 +4,7 @@ Preserve inline markup using text-node slots; flag fragmented context for review
 import argparse,base64,html,json,re,time
 from pathlib import Path
 from bs4 import BeautifulSoup,NavigableString,Comment
-from inventory import ROOT,blocked,digest
+from inventory import ROOT,REGISTRY,blocked,digest
 from pilot import validate
 from quality import Memory,CLARIFY
 from compare_large import MODEL,REVISION
@@ -14,6 +14,47 @@ OUT=ROOT/"test-results/full-guide"
 NAMES={"de":"Deutsch","fr":"Français","es":"Español"}
 IMAGES={"/assets/toolya/home/moving.webp":("assets/toolya/home/moving.webp","image/webp"),"./musteretikett-qr.png":("umzugskisten/musteretikett-qr.png","image/png")}
 ATTRS={"aria-label","alt","title"}
+# Explicit page profiles, checked against the existing public route registry.
+# New pages remain mixed-language review previews where a sensitive block is
+# retained in German. Never send that block or its fragments to the model.
+PAGE="moving-boxes"
+PROFILES={
+    "moving-boxes":("umzugskisten/index.html",{
+        "/assets/toolya/home/moving.webp":("assets/toolya/home/moving.webp","image/webp"),
+        "./musteretikett-qr.png":("umzugskisten/musteretikett-qr.png","image/png")}),
+    "plant-care":("pflanzenpflege/index.html",{
+        "/assets/toolya/home/plants.webp":("assets/toolya/home/plants.webp","image/webp")}),
+    "lent-items":("verliehene-dinge/index.html",{
+        "/assets/toolya/home/verliehene-dinge.webp":("assets/toolya/home/verliehene-dinge.webp","image/webp")}),
+}
+REVIEW_ATTR="data-translation-review-only"
+SENSITIVE=re.compile(r"gesundheit|medikament|diagnos|tierarzt|nachlass|testament|erbe[nr]?\b|rechtlich|datenschutz|impressum|passwort|sicherheits|notfall|finanz|budget|haushaltsbuch|euro|kosten|zahlung|steuer|versicherung|tüv|fahrzeug|zähler|strom|gaszähler|allerg|rezept|temperatur|giftig|schädlich|ausgaben|einnahmen|beträge|betrag|kaution|schulden|geld|düng|dosier|konto|anmeld|anmelden|melde dich an|telefon|whatsapp|privat|zugriff|berechtig|authentifiz|GPS|koordinat|personenbezogen|haftung|garantie",re.I)
+def configure_page(page):
+    global PAGE,SOURCE,IMAGES
+    if page not in PROFILES:raise ValueError("Unsupported guide profile")
+    relative,images=PROFILES[page]
+    registry=json.loads(REGISTRY.read_text(encoding="utf-8"))
+    matches=[r for r in registry["marketingPages"] if r["key"]==page and r["de"]==relative]
+    if len(matches)!=1:raise ValueError("Guide registry changed")
+    source=(ROOT/relative).resolve()
+    if not source.is_relative_to(ROOT) or not source.is_file():raise ValueError("Invalid guide source")
+    PAGE,SOURCE,IMAGES=page,source,images
+def review_only(node):
+    return any(p.has_attr(REVIEW_ATTR) for p in [node,*node.parents] if getattr(p,"attrs",None) is not None)
+def mark_review_only(soup):
+    # Evaluate whole authored paragraphs/lists, not isolated label fragments.
+    # Metadata and fixed navigation labels are also in scope. This is a
+    # conservative exclusion, not proof that other text is safe or approved.
+    selector="title,meta[name=description],meta[property='og:title'],meta[property='og:description'],main h1,main h2,main h3,main h4,main p,main li,main aside,main nav,header,footer,body > a"
+    for node in soup.select(selector):
+        if node.name is None or review_only(node):continue
+        source=node.get("content","") if node.name=="meta" else node.get_text(" ",strip=True)
+        attrs=" ".join(str(n.get(a,"")) for n in [node,*node.find_all(True)] for a in ATTRS)
+        if node.name=="footer" or node.name=="aside" or SENSITIVE.search(source+" "+attrs):
+            node[REVIEW_ATTR]="specialist-review";node["lang"]="de"
+def review_evidence(soup):
+    return [{"tag":n.name,"source":n.get("content","") if n.name=="meta" else n.get_text(" ",strip=True),"reason":"specialist-review"} for n in soup.select("["+REVIEW_ATTR+"]")]
+
 def prepare(raw):
     soup=BeautifulSoup(raw,"html.parser")
     for node in list(soup.find_all(True)):
@@ -28,12 +69,13 @@ def prepare(raw):
         href=node["href"]
         if not re.fullmatch(r"#[a-zA-Z0-9_-]+",href):
             node.name="span";node.attrs.pop("href",None);node.attrs.pop("download",None)
-            if node.get("lang"):node.attrs.pop("lang",None)
+            if node.get("lang") and PAGE=="moving-boxes":node.attrs.pop("lang",None)
     for node in soup.select("img"):
         # Only the two explicitly allowed repository-owned images survive.
         if node.get("src") not in IMAGES:node.decompose()
     for node in soup.select("[hreflang]"):
         node.attrs.pop("hreflang",None)
+    if PAGE!="moving-boxes":mark_review_only(soup)
     return soup
 def slots(soup):
     rows=[]
@@ -46,12 +88,12 @@ def slots(soup):
         if isinstance(node,Comment) or not isinstance(node,NavigableString):continue
         parent=node.parent
         if parent.name in {"title"} or any(p.name=="body" for p in node.parents):
-            if any(blocked(p) or p.get("lang") in {"en","fr","es"} for p in node.parents if getattr(p,"attrs",None) is not None):continue
+            if any(blocked(p) or p.get("lang") in {"en","fr","es"} or p.has_attr(REVIEW_ATTR) for p in node.parents if getattr(p,"attrs",None) is not None):continue
             add(str(node),node,fragment=bool(parent.find(True) or parent.name in {"strong","b","em","span","a"}))
     for node in soup.select("meta[name=description],meta[property='og:title'],meta[property='og:description']"):
-        add(node.get("content",""),node,"content")
+        if not review_only(node):add(node.get("content",""),node,"content")
     for node in soup.select("body *"):
-        if any(blocked(p) for p in [node,*node.parents] if getattr(p,"attrs",None) is not None):continue
+        if any(blocked(p) or p.has_attr(REVIEW_ATTR) or p.get("lang") in {"en","fr","es"} for p in [node,*node.parents] if getattr(p,"attrs",None) is not None):continue
         for attr in ATTRS:
             if node.has_attr(attr):add(node[attr],node,attr)
     return rows
@@ -68,14 +110,17 @@ def render(raw,lang,values):
         if attr:node[attr]=value
         else:
             rawtext=str(node)
-            node.replace_with(re.match(r"^\s*",rawtext).group()+value+re.search(r"\s*$",rawtext).group())
+            translated=re.match(r"^\s*",rawtext).group()+value+re.search(r"\s*$",rawtext).group()
+            if PAGE!="moving-boxes" and node.parent.name!="title":
+                span=soup.new_tag("span",lang=lang);span.string=translated;node.replace_with(span)
+            else:node.replace_with(translated)
         count+=1
     for node in soup.select("img[src]"):
         rel,mime=IMAGES[node["src"]];raw_image=(ROOT/rel).read_bytes()
         if len(raw_image)>1_000_000:raise ValueError("Image exceeds preview bound")
         node["src"]="data:"+mime+";base64,"+base64.b64encode(raw_image).decode("ascii")
     # Mixed-language drafts are explicitly labelled, never released.
-    soup.html["lang"]=lang if not missing else "de"
+    soup.html["lang"]=lang if not missing and not soup.select_one("["+REVIEW_ATTR+"]") else "de"
     soup.html["dir"]="ltr"
     meta=soup.new_tag("meta",attrs={"name":"robots","content":"noindex,nofollow"});soup.head.append(meta)
     meta=soup.new_tag("meta",attrs={"http-equiv":"Content-Security-Policy","content":"default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"});soup.head.append(meta)
