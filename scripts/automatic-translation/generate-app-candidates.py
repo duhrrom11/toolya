@@ -33,7 +33,7 @@ def load():
     if digest(json.dumps(canonical,ensure_ascii=False,separators=(",",":")))!=data["sourceSha256"]:raise ValueError("Source hash mismatch")
     if len({(r["namespace"],r["key"]) for r in rows})!=len(rows):raise ValueError("Duplicate key")
     for r in rows:
-        if r["namespace"] not in {"marketing","dashboard"} or r["key"]!=r["source"] or r["id"]!=digest(r["source"]) or not r["referenceEn"].strip():raise ValueError("Unexpected source")
+        if r["namespace"] not in {"marketing","dashboard","tool_baking","tool_budget","tool_car","tool_estate","tool_housemates","tool_loans","tool_meters","tool_moving","tool_parking","tool_pet-health","tool_plants","tool_wishes"} or r["key"]!=r["source"] or r["id"]!=digest(r["source"]) or not r["referenceEn"].strip():raise ValueError("Unexpected source")
         if not 1<=len(r["source"])<=500 or any(c in r["source"] for c in "<>{}"):raise ValueError("Unsafe source")
     return data
 def checked(source,output):
@@ -95,7 +95,7 @@ def run():
     (OUT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(report,ensure_ascii=False,indent=2))
 def self_test():
-    assert len(load()["entries"])==27
+    assert len(load()["entries"])==69
     assert set(PROMPTS)<=set(r["source"] for r in load()["entries"])
     assert prompt_for("Tag")!="Tag"
     assert prompt_for("Heute")=="Heute"
