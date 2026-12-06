@@ -33,9 +33,9 @@ jobs:
       - run: psql -v ON_ERROR_STOP=1 -f tests/moving-sql-bootstrap.sql
       - run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261121074155_moving_control_release2.sql
       - run: psql -v ON_ERROR_STOP=1 -f tests/moving-helper-security.sql
-      - run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261121093000_moving_incidents.sql
+      - run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261121080355_moving_incidents.sql
       - run: psql -v ON_ERROR_STOP=1 -f tests/moving-incidents-security.sql
-      - run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261128154349_moving_helper_assignment_scopes.sql
+      - run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261128155945_moving_helper_assignment_scopes.sql
       - run: psql -v ON_ERROR_STOP=1 -f tests/moving-helper-scope-security.sql
   edge-typecheck:
     runs-on: ubuntu-latest

@@ -5,15 +5,15 @@ create role service_role nologin bypassrls;
 create schema auth;
 create table auth.users(id uuid primary key);
 insert into auth.users values ('11111111-1111-4111-8111-111111111111'),('22222222-2222-4222-8222-222222222222');
-\ir ../supabase/migrations/20261130180000_dashboard_calendar_delivery.sql
-\ir ../supabase/migrations/20261130190000_dashboard_calendar_source_consent.sql
+\ir ../supabase/migrations/20261201214137_dashboard_calendar_delivery.sql
+\ir ../supabase/migrations/20261201214139_dashboard_calendar_source_consent.sql
 create table public.dashboard_reminders(id uuid primary key,user_id uuid not null,due_at timestamptz not null,completed boolean not null default false,deleted_at timestamptz);
 grant select on public.dashboard_reminders to service_role;
-\ir ../supabase/migrations/20261130200000_dashboard_push_queue.sql
-\ir ../supabase/migrations/20261130201000_dashboard_push_discovery.sql
-\ir ../supabase/migrations/20261201190000_dashboard_push_monitor.sql
-\ir ../supabase/migrations/20261201200000_dashboard_push_monitor_reliability.sql
-\ir ../supabase/migrations/20261201203000_dashboard_push_monitor_atomic.sql
+\ir ../supabase/migrations/20261201214141_dashboard_push_queue.sql
+\ir ../supabase/migrations/20261201214143_dashboard_push_discovery.sql
+\ir ../supabase/migrations/20261201214145_dashboard_push_monitor.sql
+\ir ../supabase/migrations/20261201214147_dashboard_push_monitor_reliability.sql
+\ir ../supabase/migrations/20261201214149_dashboard_push_monitor_atomic.sql
 begin;
 do $$
 declare t text; r text;

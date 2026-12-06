@@ -25,7 +25,7 @@ test('organization profiles require an organization and country, not a personal 
 
 test('dashboard profile editor requires the chosen identity and the database enforces one per kind',()=>{
  const js=readFileSync('tools/wishes/directory-dashboard.mjs','utf8');
- const migration=readFileSync('supabase/migrations/20261128110000_wishlist_profiles_and_cards.sql','utf8');
+ const migration=readFileSync('supabase/migrations/20261128102137_wishlist_profiles_and_cards.sql','utf8');
  assert.match(js,/\['person', 'Für mich'\], \['organization', 'Für einen Verein'\]/);
  assert.match(js,/field\(form, 'country', 'Land', p\.country, \{required: true\}\)/);
  assert.match(js,/profileIdentity\(values\.get\('kind'\)/);

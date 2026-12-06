@@ -63,7 +63,7 @@ const path=require('node:path');
   assert.equal(document.querySelector('#toolya-connect-car-budget'),null);
 
   const fs=require('node:fs');
-  const migration=fs.readFileSync('supabase/migrations/20261117180000_toolya_connect_car_budget.sql','utf8');
+  const migration=fs.readFileSync('supabase/migrations/20261117154057_toolya_connect_car_budget.sql','utf8');
   for (const rule of [
     /create table if not exists public\.connect_transfers/,
     /constraint connect_transfer_unique unique/,
