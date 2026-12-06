@@ -486,3 +486,67 @@ test('Independent purpose matrix, keyboard and selective cross-tab withdrawal', 
     console.log('TOOLYA_PURPOSE_CONSENT_MATRIX_PASS');
   }finally{await ctx.close();await browser.close();}
 });
+
+
+test('Metricool rejects sensitive destinations and referrers and rechecks delayed start', {timeout:60000}, async()=>{
+  const browser=await chromium.launch({headless:true});
+  const ctx=await browser.newContext({serviceWorkers:'block'});
+  const base='https://toolya.app';
+  let hold=false, release, requested;
+  let count=0;
+  const mock='window.beTracker={t(){window.metricoolFixtureCalls=(window.metricoolFixtureCalls||0)+1;}};';
+  await ctx.addInitScript(()=>{
+    localStorage.setItem('toolya.analytics.consent.v4',JSON.stringify({version:4,statistics:true,clarity:false,decidedAt:new Date().toISOString()}));
+  });
+  await ctx.route('**/*',async route=>{
+    const u=new URL(route.request().url());
+    if(u.origin===base){
+      if(u.pathname==='/assets/toolya-consent.js')return route.fulfill({contentType:'text/javascript',body:consent});
+      if(u.pathname==='/assets/toolya-consent.css')return route.fulfill({contentType:'text/css',body:''});
+      return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><script src="/assets/toolya-consent.js" defer></script></head><body><main>Fixture</main><footer></footer></body></html>'});
+    }
+    if(u.origin==='https://tracker.metricool.com'){
+      count++;
+      if(hold){requested();await new Promise(resolve=>{release=resolve;});}
+      return route.fulfill({contentType:'text/javascript',body:mock});
+    }
+    // Every other external request is intercepted too.
+    return route.fulfill({contentType:'text/javascript',body:''});
+  });
+  try {
+    async function check(pathname,referrer,expected){
+      const page=await ctx.newPage();
+      // Inject a synthetic DOM referrer to cover values browsers may otherwise trim.
+      await page.addInitScript(value=>Object.defineProperty(document,'referrer',{value,configurable:true}),referrer);
+      const before=count;
+      await page.goto(base+pathname);
+      assert.equal(await page.evaluate(()=>document.referrer),referrer);
+      await page.waitForFunction(()=>typeof window.gtag==='function');
+      if(expected)await page.waitForFunction(()=>window.metricoolFixtureCalls===1);
+      else assert.equal(await page.locator('#toolya-metricool-tracker').count(),0);
+      assert.equal(count-before,expected?1:0,pathname+' / '+referrer);
+      await page.close();
+    }
+    await check('/','',true);
+    await check('/umzugskisten/','https://toolya.app/',true);
+    await check('/umzugskisten/','https://example.test/',true);
+    for(const pathname of ['/admin-stats-dashboard/','/admin/','/dashboard/','/auth/','/tools/estate/','/?lang=de']){
+      await check(pathname,'',false);
+    }
+    for(const referrer of ['https://toolya.app/tools/baking/','https://toolya.app/admin-stats-dashboard/','https://toolya.app/dashboard/','https://toolya.app/?private=fixture','https://example.test/private-fixture','https://example.test/?private=fixture','https://example.test/#fixture','not-a-url']){
+      await check('/umzugskisten/',referrer,false);
+    }
+    // Simulate a delayed third-party script after a same-document URL change.
+    const page=await ctx.newPage();
+    hold=true;
+    const pending=new Promise(resolve=>{requested=resolve;});
+    await page.goto(base+'/',{waitUntil:'domcontentloaded'});
+    await pending;
+    await page.evaluate(()=>history.replaceState(null,'','/?lang=de'));
+    release();
+    await page.waitForFunction(()=>typeof window.beTracker?.t==='function');
+    assert.equal(await page.evaluate(()=>window.metricoolFixtureCalls||0),0,'Delayed start must recheck Metricool-specific URL constraints');
+    await page.close();
+    console.log('METRICOOL_LOCATION_GUARD_PASS');
+  } finally { if(release)release();await ctx.close();await browser.close(); }
+});
