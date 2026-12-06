@@ -14,7 +14,7 @@ function discover(tool,raw,reserved){
  const sensitive=["budget","car","estate","housemates","meters","pet-health"].includes(tool);
  const rows=[];
  for(const v of found){
-  if(v.de.length<3||v.de.length>85||v.en.length<2||v.en.length>110||v.de===v.en||reserved.includes(v.de))continue;
+  if(/Füge Kisten hinzu und erfasse bei Bedarf feine|Anker Prime MagSafe/i.test(v.de)||v.de.length<3||v.de.length>85||v.en.length<2||v.en.length>110||v.de===v.en||reserved.includes(v.de))continue;
   if(!/[\p{L}]/u.test(v.de)||/[\r\n\t<>{}]/.test(v.de+v.en)||/&(?:#|[a-z]+;)/i.test(v.de+v.en)||risk.test(v.de+" "+v.en))continue;
   if(/[\d!?]|\.(?!$)/.test(v.de.replace(/^\d+\.\s*/,""))||/[!?]/.test(v.en))continue;
   if(v.de.endsWith(".")||v.en.endsWith(".")||v.de.split(/\s+/).length>9||v.en.split(/\s+/).length>11)continue;
