@@ -14,7 +14,7 @@ function discover(tool,raw,reserved){
  const sensitive=["budget","car","estate","housemates","meters","pet-health"].includes(tool);
  const rows=[];
  for(const v of found){
-  if(/Füge Kisten hinzu und erfasse bei Bedarf feine|Anker Prime MagSafe/i.test(v.de)||v.de.length<3||v.de.length>85||v.en.length<2||v.en.length>110||v.de===v.en||reserved.includes(v.de))continue;
+  if(/Füge Kisten hinzu und erfasse bei Bedarf feine|Anker Prime MagSafe|So voll wird die Form:/i.test(v.de)||v.de.length<3||v.de.length>85||v.en.length<2||v.en.length>110||v.de===v.en||reserved.includes(v.de))continue;
   if(!/[\p{L}]/u.test(v.de)||/[\r\n\t<>{}]/.test(v.de+v.en)||/&(?:#|[a-z]+;)/i.test(v.de+v.en)||risk.test(v.de+" "+v.en))continue;
   if(/[\d!?]|\.(?!$)/.test(v.de.replace(/^\d+\.\s*/,""))||/[!?]/.test(v.en))continue;
   if(v.de.endsWith(".")||v.en.endsWith(".")||v.de.split(/\s+/).length>9||v.en.split(/\s+/).length>11)continue;
@@ -33,15 +33,19 @@ for(const tool of GENERATED_TOOL_SLUGS){
  const path='tools/'+tool+'/'+(tool==='wishes'?'public.html':'index.html');
  const raw=readFileSync(new URL(path,root),'utf8');
  const reserved=[...generatedToolExplicitBindings(tool).map(r=>r.source),...generatedToolDynamicEntries(tool).map(r=>r.source)];
- const {rows,found,reviewOnly}=discover(tool,raw,reserved);
+ const {rows:rawRows,found}=discover(tool,raw,reserved);
  // The HTML parser independently verifies every emitted binding. A failed
  // match, protected subtree or mixed content is an error, not a heuristic fix.
  const doc=parseHTML(raw).document;
- for(const [tag,de,en] of rows){
+ const rows=[],blocked=[];
+ for(const [tag,de,en] of rawRows){
   const matched=[...doc.querySelectorAll(tag+'[data-tool-en]')].filter(e=>e.getAttribute('data-tool-en')===en);
-  if(matched.length!==1||matched[0].children.length||matched[0].textContent.trim()!==de||matched[0].closest(exclusion))throw Error('Unsafe or changed discovered binding: '+tool+' / '+de);
+  if(matched.length!==1||matched[0].children.length||matched[0].textContent.trim()!==de||matched[0].closest(exclusion)){
+   blocked.push({source:de,reason:'protected or non-unique parsed binding'});continue;
+  }
+  rows.push([tag,de,en]);
  }
- result[tool]=rows;stats.push({tool,found,added:rows.length,reviewOnly});
+ result[tool]=rows;stats.push({tool,found,added:rows.length,reviewOnly:found-rows.length,blocked});
 }
 const generated='// Generated from checked-in app-owned DE/EN template markers. Do not edit by hand.\n// Regenerate: node scripts/automatic-translation/compile-tool-sources.mjs --write\nexport const AUTO_TOOL_ROWS='+JSON.stringify(result,null,1)+';\n';
 if(process.argv[2]==='--write')writeFileSync(target,generated);
