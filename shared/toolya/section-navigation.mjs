@@ -20,7 +20,7 @@ export function mountToolSections(doc,lang){
   const a=make('a',en?target.dataset.tyJumpEn:target.dataset.tyJumpDe,index===0?'ty-section-primary':null);a.href='#'+encodeURIComponent(target.id);
   a.addEventListener('click',event=>{
    // Never unhide protected panels or open custom dialogs. Native disclosure only.
-   if(target.closest('[hidden],.hidden,[inert],dialog,[role="dialog"]')){event.preventDefault();unavailable();return}
+   if(target.closest('[hidden],.hidden,[inert],[data-b3-hidden="true"],dialog,[role="dialog"]')){event.preventDefault();unavailable();return}
    for(let p=target.parentElement;p&&p!==main;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
    if(!target.getClientRects().length){event.preventDefault();unavailable();return}
    status.textContent='';target.tabIndex=-1;target.focus({preventScroll:true});

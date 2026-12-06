@@ -417,3 +417,7 @@ body.b3 .b3-more-content{width:min(320px,calc(100vw - 2rem));max-inline-size:cal
 body.b3 .b3-more-content > *{min-width:0;max-inline-size:100%;white-space:normal;word-break:normal;overflow-wrap:break-word}
 body.b3 .b3-more-item{width:100%;min-height:44px;line-height:1.4}
 @media(max-width:767px){body.b3 .b3-more-content{width:auto;max-inline-size:calc(100vw - 2rem)}}
+
+/* Task order is also reading and keyboard order on explicitly migrated dashboards. */
+body.b3 main.b3-dashboard.b3-dom-order>[data-b3-panel]{order:0}
+body.b3 main.b3-dashboard>.ty-section-nav{order:-5}
