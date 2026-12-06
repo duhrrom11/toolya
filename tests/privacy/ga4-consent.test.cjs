@@ -59,7 +59,7 @@ test('GA4 opt-in lifecycle: reject, accept, withdraw, reload, cross-tab', { time
     // Current production policy permits consent-gated, data-minimized page
     // statistics on estate pages too. No keys, queries, fragments or form data.
     const sensitive = await context.newPage();
-    for (const route of ['tools/estate/index.html?key=synthetic-private#synthetic-secret', 'tools/estate']) {
+    for (const route of ['tools/estate/index.html','tools/estate']) {
       const beforeSensitive = requests.length;
       await sensitive.goto(url + route);
       await sensitive.waitForFunction(() => window.dataLayer?.some(entry => entry[0] === 'event' && entry[1] === 'page_view'));
@@ -72,7 +72,7 @@ test('GA4 opt-in lifecycle: reject, accept, withdraw, reload, cross-tab', { time
       await sensitive.reload();
       assert.equal(requests.length, beforeSensitive + 2, 'Consent remains effective after reload');
     }
-    for (const route of ['tools/estate/handover.html', 'tools/estate/print-key.html']) {
+    for (const route of ['tools/estate/handover.html', 'tools/estate/print-key.html','tools/estate/index.html?key=synthetic-private#synthetic-secret']) {
       const beforeLocal = requests.length;
       await sensitive.goto(url + route);
       await sensitive.reload();
@@ -205,7 +205,7 @@ test('Unified consent: Clarity on public pages only, no vendor network in test',
   const key='toolya.analytics.consent.v3';
   try {
     const page=await context.newPage();
-    await page.goto(base+'/haushaltsbuch/');
+    await page.goto(base+'/umzugskisten/');
     await page.evaluate(()=>localStorage.setItem('toolya.analytics.consent.v2','yes'));
     await page.reload();
     await page.locator('#toolya-consent-panel').waitFor({state:'visible'});
@@ -229,12 +229,17 @@ test('Unified consent: Clarity on public pages only, no vendor network in test',
     await privatePage.goto(base+'/tools/budget/');
     await privatePage.waitForFunction(()=>!!window.gtag);
     assert.equal(await privatePage.locator('#toolya-clarity-tag').count(),0);
-    for(const url of ['/dashboard/','/tools/estate/','/tools/wishes/public.html','/haushaltsbuch/?token=synthetic','/haushaltsbuch/#synthetic']){
+    for(const url of ['/dashboard/','/tools/estate/','/tools/wishes/public.html','/backform-rechner/','/en/cake-pan-calculator/','/haushaltsbuch/','/digitaler-nachlass/']){
       await privatePage.goto(base+url);
       await privatePage.waitForFunction(()=>!!window.gtag);
       assert.equal(await privatePage.locator('#toolya-clarity-tag').count(),0,url);
     }
-    assert.equal(clarityRequests().length,1,'Private and token-bearing routes never request Clarity');
+    for(const url of ['/umzugskisten/?token=synthetic','/umzugskisten/#synthetic']){
+      await privatePage.goto(base+url);
+      assert.equal(await privatePage.evaluate(()=>typeof window.gtag),'undefined');
+      assert.equal(await privatePage.locator('#toolya-clarity-tag').count(),0);
+    }
+    assert.equal(clarityRequests().length,1,'Private, excluded and token-bearing routes never request Clarity');
     await page.evaluate(()=>{document.cookie='_clck=synthetic; path=/; Secure';document.cookie='_clsk=synthetic; path=/; Secure';});
     await page.locator('#toolya-consent-settings').click();
     await Promise.all([page.waitForNavigation(),page.locator('#toolya-consent-panel .reject').click()]);
@@ -244,4 +249,107 @@ test('Unified consent: Clarity on public pages only, no vendor network in test',
     assert.equal(clarityRequests().length,1,'No further vendor requests after withdrawal');
     assert.equal(await page.locator('#toolya-clarity-tag').count(),0);
   }finally{await context.close();await browser.close();}
+});
+
+test('Baking success signal comes only after a confirmed nonempty recipe save', async()=>{
+  const {runInNewContext}=require('node:vm');
+  const html=fs.readFileSync(path.join(root,'tools/baking/index.html'),'utf8');
+  const start=html.indexOf('async function saveRecipeToStorage(name,text,factor){');
+  const end=html.indexOf('function escapeRecipeHtml(value)',start);
+  assert.ok(start>=0&&end>start,'Actual production save handler present');
+  const source=html.slice(start,end);
+  const events=[];
+  let confirmed=false, renders=0;
+  let resolveSave;
+  const sandbox={getRecipes:()=>[],persistRecipes:()=>new Promise(resolve=>{resolveSave=resolve}),renderSavedRecipes:()=>{renders++},
+    document:{dispatchEvent:event=>events.push({type:event.type,detail:event.detail})},Event};
+  runInNewContext(source,sandbox);
+  async function save(text,factor,ok){
+    const before=events.length;
+    const pending=sandbox.saveRecipeToStorage('private-name-sentinel',text,factor);
+    assert.equal(events.length,before,'No event while save is unconfirmed');
+    confirmed=ok;
+    resolveSave(confirmed);
+    await pending;
+  }
+  await save('private-recipe-sentinel',2,false);
+  assert.equal(events.length,0);
+  assert.equal(renders,0);
+  await save('  ',2,true);
+  await save('private-recipe-sentinel',NaN,true);
+  await save('private-recipe-sentinel',0,true);
+  assert.equal(events.length,0,'Empty/invalid result is not a success');
+  await save('private-recipe-sentinel',2,true);
+  assert.deepEqual(events,[{type:'toolya:baking-save-confirmed',detail:undefined}]);
+  assert.equal(renders,4);
+});
+
+test('Baking outcome is consent-gated, deduplicated and limited to the exact route and fixed payload', {timeout:60000}, async()=>{
+  const server=http.createServer((req,res)=>{
+    const u=new URL(req.url,'http://localhost');
+    if(u.pathname==='/assets/toolya-consent.js'){res.setHeader('content-type','text/javascript');res.end(consent);return;}
+    res.setHeader('content-type','text/html');
+    res.end('<!doctype html><html lang="de"><head><title>private-title-sentinel</title><script src="/assets/toolya-consent.js" defer></script></head><body><main>private-content-sentinel</main><footer></footer></body></html>');
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const origin='http://127.0.0.1:'+server.address().port;
+  const browser=await chromium.launch({headless:true});
+  const context=await browser.newContext({serviceWorkers:'block'});
+  const external=[];
+  await context.route('**/*',route=>{
+    const url=route.request().url();
+    if(new URL(url).origin===origin)return route.continue();
+    external.push(url);
+    return route.fulfill({status:200,contentType:'application/javascript',body:''});
+  });
+  try{
+    const page=await context.newPage();
+    const outcome=()=>page.evaluate(()=>Array.from(window.dataLayer||[]).filter(e=>e[0]==='event'&&e[1]==='tool_success').map(e=>e[2]));
+    const signal=()=>page.evaluate(()=>document.dispatchEvent(new CustomEvent('toolya:baking-save-confirmed',{detail:{recipe:'private-recipe-sentinel',user_id:'private-user-sentinel'}})));
+    await page.goto(origin+'/tools/baking/index.html?lang=de');
+    await page.evaluate(()=>localStorage.setItem('toolya.analytics.consent.v2','yes'));
+    await page.reload();
+    await signal();
+    assert.deepEqual(await outcome(),[]);
+    assert.deepEqual(external,[]);
+    await page.locator('#toolya-consent-panel .reject').click();
+    await signal();
+    assert.deepEqual(await outcome(),[]);
+    assert.deepEqual(external,[]);
+    await page.locator('#toolya-consent-settings').click();
+    await page.locator('#toolya-consent-panel .accept').click();
+    assert.deepEqual(await outcome(),[],'Acceptance does not replay earlier outcomes');
+    await signal();await signal();
+    assert.deepEqual(await outcome(),[{tool_name:'baking',page_location:origin+'/tools/baking/index.html',page_referrer:'',page_title:'Toolya Baking'}]);
+    assert.ok(!JSON.stringify(await outcome()).includes('sentinel'));
+    const config=await page.evaluate(()=>Array.from(window.dataLayer).find(e=>e[0]==='config')[2]);
+    assert.equal(config.page_location,origin+'/tools/baking/index.html');
+    assert.equal(config.page_referrer,'');
+    assert.equal(config.page_title,'Toolya · baking');
+    assert.equal(config.allow_google_signals,false);
+    assert.equal(config.allow_ad_personalization_signals,false);
+    assert.equal(await page.locator('#toolya-clarity-tag').count(),0);
+    await page.reload();
+    await page.evaluate(()=>localStorage.setItem('toolya.analytics.consent.v3','no'));
+    await signal();
+    assert.deepEqual(await outcome(),[],'Stored refusal blocks even before a storage event');
+    await page.reload();
+    await signal();
+    assert.deepEqual(await outcome(),[]);
+    await page.locator('#toolya-consent-settings').click();
+    await page.locator('#toolya-consent-panel .accept').click();
+    for(const route of ['/tools/budget/index.html','/tools/estate/handover.html','/backform-rechner/','/en/cake-pan-calculator/','/tools/baking/index.html?token=private-token-sentinel','/tools/baking/index.html#private-fragment-sentinel']){
+      await page.goto(origin+route);
+      await signal();
+      assert.deepEqual(await outcome(),[],'No success outside allowed context: '+route);
+    }
+    await page.goto(origin+'/tools/baking/?lang=en&utm_source=fixture');
+    await signal();
+    assert.deepEqual(await outcome(),[{tool_name:'baking',page_location:origin+'/tools/baking/',page_referrer:'',page_title:'Toolya Baking'}]);
+    await page.locator('#toolya-consent-settings').click();
+    await Promise.all([page.waitForNavigation(),page.locator('#toolya-consent-panel .reject').click()]);
+    await signal();
+    assert.deepEqual(await outcome(),[],'Withdrawal blocks subsequent outcomes');
+    console.log('BAKING_SUCCESS_CONSENT_PASS');
+  }finally{await context.close();await browser.close();await new Promise(resolve=>server.close(resolve));}
 });
