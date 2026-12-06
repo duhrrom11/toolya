@@ -4183,3 +4183,63 @@ for(const item of tools){
   expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
  });
 }
+
+
+for(const item of tools){
+ for(const lang of ['de','en']){
+  test(item.tool+': guest can reject, accept and withdraw analytics without sign-in ('+lang+')',async({page})=>{
+   const outbound=await isolated(page,false,false);
+   await page.addInitScript(language=>localStorage.setItem('toolya-locale-v1',language),lang);
+   await page.setViewportSize({width:320,height:900});
+   await page.goto(origin+item.path+'?lang='+lang);
+   await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
+   const panel=page.locator('#toolya-consent-panel');
+   const dialog=page.locator('.toolya-soft-auth-dialog');
+   const settings=page.locator('#toolya-consent-settings');
+   const key='toolya.analytics.consent.v2';
+   const readChoice=()=>page.evaluate(k=>localStorage.getItem(k),key);
+   const tracking=()=>outbound.filter(url=>/google-analytics\\.com|googletagmanager\\.com|tracker\\.metricool\\.com/.test(url));
+   await expect(panel).toBeVisible();
+   await expect(panel).toHaveAttribute('lang',lang);
+   await expect(panel.locator('.reject')).toHaveText(lang==='en'?'Reject':'Ablehnen');
+   await expect(panel.locator('.accept')).toHaveText(lang==='en'?'Accept':'Akzeptieren');
+   expect(await readChoice()).toBeNull();
+   expect(tracking()).toEqual([]);
+   await panel.locator('.reject').click();
+   await expect(panel).toBeHidden();
+   await expect(dialog).toBeHidden();
+   expect(await readChoice()).toBe('no');
+   expect(tracking()).toEqual([]);
+   await page.reload();
+   await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
+   await expect(panel).toBeHidden();
+   expect(await readChoice()).toBe('no');
+   await settings.click();
+   await expect(panel).toBeVisible();
+   await expect(panel.locator('.reject')).toBeFocused();
+   // Keyboard acceptance must work too; all analytics network requests are intercepted.
+   await panel.locator('.accept').focus();
+   await panel.locator('.accept').press('Enter');
+   await expect(panel).toBeHidden();
+   await expect(dialog).toBeHidden();
+   expect(await readChoice()).toBe('yes');
+   await expect.poll(()=>tracking().some(url=>url.includes('googletagmanager.com/gtag/js'))).toBe(true);
+   await settings.click();
+   await expect(panel).toBeVisible();
+   await Promise.all([page.waitForNavigation(),panel.locator('.reject').click()]);
+   await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
+   await expect(panel).toBeHidden();
+   await expect(dialog).toBeHidden();
+   expect(await readChoice()).toBe('no');
+   const before=tracking().length;
+   await page.reload();
+   await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
+   await expect(panel).toBeHidden();
+   expect(tracking().length).toBe(before);
+   // A real protected tool input must still open the existing sign-in dialog.
+   await page.locator(item.form).click();
+   await expect(dialog).toBeVisible();
+   expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
+  });
+ }
+}
