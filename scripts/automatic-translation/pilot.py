@@ -4,10 +4,12 @@ No live DOM, accounts, API calls or production writes. Generated files are artif
 import argparse, hashlib, html, json, os, re, resource, time
 from pathlib import Path
 from bs4 import BeautifulSoup
+from quality import Memory, CLARIFY, choose, script_ok
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "parkplatz-merker/index.html"
 REFERENCE = ROOT / "en/parking-spot/index.html"
 OUT = ROOT / "test-results/m2m100-pilot"
+CACHE = ROOT / "test-results/m2m100-cache/memory.json"
 MODEL = "facebook/m2m100_418M"
 REVISION = "55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636"
 LANGS = ("en", "fr", "es", "pl", "ar", "ja")
@@ -55,19 +57,45 @@ def run():
     load_s=time.monotonic()-start
     # Public model files only; translation takes place on CPU, never via inference endpoint.
     report={"model":MODEL,"revision":REVISION,"model_load_seconds":round(load_s,3),"source":str(SOURCE.relative_to(ROOT)),"source_sha256":hashlib.sha256(SOURCE.read_bytes()).hexdigest(),"rows":len(rows),"languages":{}}
-    inputs=tokenizer([r["text"] for r in rows],return_tensors="pt",padding=True,truncation=False)
-    if inputs.input_ids.shape[1]>256: raise ValueError("Input exceeds pilot bound")
+    memory=Memory(CACHE)
+    metric=CHRF()
+    def infer_batch(sources,source_lang,target_lang):
+        tokenizer.src_lang=source_lang
+        inputs=tokenizer(sources,return_tensors="pt",padding=True,truncation=False)
+        if inputs.input_ids.shape[1]>256: raise ValueError("Input exceeds pilot bound")
+        with torch.inference_mode():
+            output=model.generate(**inputs,forced_bos_token_id=tokenizer.get_lang_id(target_lang),max_new_tokens=192,num_beams=3)
+        return tokenizer.batch_decode(output,skip_special_tokens=True)
+    def infer_cached(source,source_lang,target_lang,method):
+        return memory.resolve(REVISION,source,target_lang,source_lang+":"+method,
+            lambda: infer_batch([source],source_lang,target_lang)[0],validate)
     errors=[]
     for lang in LANGS:
         started=time.monotonic()
-        with torch.inference_mode():
-            output=model.generate(**inputs,forced_bos_token_id=tokenizer.get_lang_id(lang),max_new_tokens=192,num_beams=3)
-        texts=tokenizer.batch_decode(output,skip_special_tokens=True)
-        invalid=[]
-        for i,(r,t) in enumerate(zip(rows,texts,strict=True)):
-            try: validate(r["text"],t)
-            except ValueError as exc: invalid.append({"index":i,"reason":str(exc)})
-        report["languages"][lang]={"seconds":round(time.monotonic()-started,3),"invalid":invalid,"samples":[{"source":r["text"],"output":t} for r,t in zip(rows,texts,strict=True)]}
+        texts=[];invalid=[];comparisons=[]
+        for i,r in enumerate(rows):
+            source=r["text"]
+            try:
+                direct=infer_cached(source,"de",lang,"direct")
+                if not script_ok(lang,direct): raise ValueError("Unexpected target script")
+                # Only test alternate phrasing where a known German ambiguity was found.
+                # This is not a target-language dictionary or an automatic release gate.
+                if source in CLARIFY:
+                    alternate=infer_cached(CLARIFY[source],"de",lang,"clarified")
+                    validate(source,alternate)
+                    back_direct=infer_cached(direct,lang,"de","back")
+                    back_alt=infer_cached(alternate,lang,"de","back")
+                    q=choose(source,lang,direct,alternate,back_direct,back_alt,
+                        lambda a,b:metric.sentence_score(a,[b]).score)
+                    comparisons.append({"source":source,**q})
+                    texts.append(q["selected"]["output"])
+                else:
+                    texts.append(direct)
+            except ValueError as exc:
+                invalid.append({"index":i,"reason":str(exc)})
+                texts.append(source)
+        memory.save()
+        report["languages"][lang]={"seconds":round(time.monotonic()-started,3),"invalid":invalid,"samples":[{"source":r["text"],"output":t} for r,t in zip(rows,texts,strict=True)],"candidate_comparisons":comparisons,"release_approved":False}
         if invalid: errors.append(lang)
         else:
             page=render(lang,rows,texts)
@@ -76,6 +104,7 @@ def run():
         if lang=="en":
             ref=BeautifulSoup(REFERENCE.read_text(encoding="utf-8"),"html.parser").select_one("main h1").get_text(" ",strip=True)
             report["english_title_reference"]={"existing":ref,"generated":texts[0],"chrF":round(CHRF().sentence_score(texts[0],[ref]).score,2),"note":"Single existing title, not a general quality or pass score"}
+    report["cache"]={"hits":memory.hits,"misses":memory.misses,"entries":len(memory.data)}
     report["max_rss_kib"]=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     (OUT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(report,ensure_ascii=False,indent=2),flush=True)
