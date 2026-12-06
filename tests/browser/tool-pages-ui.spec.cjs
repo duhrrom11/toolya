@@ -4155,8 +4155,10 @@ for(const item of tools){
   await page.goto(origin+item.path+'?lang=en');
   await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
   const panel=page.locator('body > .toolya-auth-status');
-  const main=page.locator('body > main#main-content');
+  const main=page.locator('main#main-content');
   await expect(panel).toHaveAttribute('data-toolya-guest-description-placed','true');
+  await expect(page.locator('body > .b3-shell')).toBeVisible();
+  if(await page.locator('#toolya-consent-panel').isVisible())await page.getByRole('button',{name:/^(Ablehnen|Reject)$/}).click();
   await expect(page.locator('.ty-tool-hero')).toBeVisible();
   for(const lang of ['en','de']){
    await page.locator('.ty-tool-language [data-tool-locale="'+lang+'"]').click();
