@@ -7,9 +7,9 @@ const hash=createHash('sha256').update(JSON.stringify(source)).digest('hex');
 const bundle=()=>({schema:1,locale:'fr',sourceSha256:hash,complete:true,semanticReview:true,privacyReview:true,mobileReview:true,
  entries:source.map((r,i)=>({...r,output:'Synthetic candidate '+i,model:'fixture',revision:'a'.repeat(40)}))});
 test('offline app inventory contains only existing explicitly allowed source keys',()=>{
- assert.equal(source.length,27);
+ assert.equal(source.length,69);
  assert.equal(new Set(source.map(r=>JSON.stringify([r.namespace,r.key]))).size,source.length);
- assert(source.every(r=>['marketing','dashboard'].includes(r.namespace)&&r.source===r.key&&r.referenceEn));
+ assert(source.every(r=>(/^(?:marketing|dashboard|tool_(?:baking|budget|car|estate|housemates|loans|meters|moving|parking|pet-health|plants|wishes))$/.test(r.namespace))&&r.source===r.key&&r.referenceEn));
  assert(!source.some(r=>/passwort|nachlass|geheim|konto|privat|zahlung|gesundheit/i.test(r.source)));
 });
 test('complete reviewed bundle maps to existing i18next namespace and exact source keys',()=>{
