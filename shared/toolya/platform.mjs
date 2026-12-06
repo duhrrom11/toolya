@@ -1,3 +1,4 @@
+import './clarity-public.mjs?v=20261206';
 import '../../assets/toolya-consent.js?v=20261127-metricool';
 import {ToolyaBuddy} from './buddy.mjs';
 import {mountUxShell} from './ux-shell.mjs';
