@@ -841,3 +841,99 @@ test('v5 draft-safe stop: all canonical tools, home and account routes retain th
     console.log('TOOLYA_CONSENT_V5_DRAFT_SAFE_PASS');
   }finally{await ctx.close();await browser.close();}
 });
+
+
+test('v5 dynamic editor boundary: late module, active vendor quarantine and attribute changes', {timeout:90000}, async()=>{
+  const browser=await chromium.launch({headless:true});
+  const base='https://toolya.app', key='toolya.analytics.consent.v5', block='toolya.analytics.reload-vendors-blocked.v5';
+  const moduleSource=fs.readFileSync(path.join(root,'shared/toolya/clarity-public.mjs'),'utf8');
+  const vendor=[];
+  let hold=false,notify,release;
+  const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:320,height:640}});
+  await ctx.route('**/*',async route=>{
+    const url=new URL(route.request().url());
+    if(url.origin===base){
+      if(url.pathname==='/assets/toolya-consent.js')return route.fulfill({contentType:'text/javascript',body:consent});
+      if(url.pathname==='/assets/toolya-consent.css')return route.fulfill({contentType:'text/css',body:''});
+      if(url.pathname==='/shared/toolya/clarity-public.mjs'){
+        if(hold){const wait=new Promise(resolve=>{release=resolve;});notify();await wait;}
+        return route.fulfill({contentType:'text/javascript',body:moduleSource});
+      }
+      return route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="de"><head><script src="/assets/toolya-consent.js" defer></script></head><body><main>Public fixture</main><footer></footer></body></html>'});
+    }
+    vendor.push(url.href);
+    return route.fulfill({contentType:'text/javascript',body:''});
+  });
+  const reloadOnly=()=>vendor.filter(u=>/metricool\.com|clarity\.ms/.test(u));
+  try{
+    // Legal pages mount interactive settings asynchronously: explicitly ineligible.
+    const legal=await ctx.newPage();
+    await legal.goto(base+'/privacy.html');
+    await legal.locator('#toolya-consent-panel .accept').click();
+    await legal.evaluate(async()=>{await import('/shared/toolya/clarity-public.mjs?v=20261206-purpose-v5');});
+    assert.equal(reloadOnly().length,0);
+    await legal.close();
+    // With both grants still valid, a field inserted during a delayed import
+    // must prevent *both* reload-only vendors from ever starting.
+    const page=await ctx.newPage();
+    hold=true;const pending=new Promise(resolve=>{notify=resolve;});
+    await page.goto(base+'/umzugskisten/',{waitUntil:'domcontentloaded'});
+    await pending; // grant from legal page has already initiated module import
+    await page.evaluate(()=>{
+      const field=document.createElement('textarea');field.id='late-draft';field.value='Synthetic unsaved value';
+      document.querySelector('main').append(field);window.fixtureDocument=document;
+    });
+    hold=false;release();
+    await page.evaluate(async()=>{await import('/shared/toolya/clarity-public.mjs?v=20261206-purpose-v5');});
+    assert.equal(reloadOnly().length,0);
+    assert.equal(await page.locator('#toolya-metricool-tracker,#toolya-clarity-tag').count(),0);
+    assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).clarity.decision,key),'granted');
+    await page.evaluate(k=>{
+      const v=JSON.parse(localStorage.getItem(k)),now=Date.now();
+      v.statistics.decidedAt=new Date(now-180*86400000-1000).toISOString();
+      v.statistics.expiresAt=new Date(now-1000).toISOString();
+      localStorage.setItem(k,JSON.stringify(v));
+      document.dispatchEvent(new Event('visibilitychange'));
+    },key);
+    await page.waitForFunction(()=>window['ga-disable-G-11L9Y8YK7B']===true);
+    assert.equal(await page.evaluate(()=>window.fixtureDocument===document),true);
+    assert.equal(await page.locator('#late-draft').inputValue(),'Synthetic unsaved value');
+    await page.close();
+
+    // Unexpected dynamic editor after vendor start: unload the public
+    // document before ordinary user interaction and block reload-only
+    // vendors for the rest of this tab. The consent record is unchanged.
+    for(const mode of ['insert','attribute','unmask']){
+      const active=await ctx.newPage();
+      await active.goto(base+'/umzugskisten/');
+      if(!await active.locator('#toolya-consent-panel').isVisible())await active.locator('#toolya-consent-settings').click();
+      await active.locator('#toolya-consent-panel .accept').click();
+      await active.waitForFunction(()=>!!document.getElementById('toolya-metricool-tracker')&&!!document.getElementById('toolya-clarity-tag'));
+      await active.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>e.name.includes('tracker.metricool.com'))&&performance.getEntriesByType('resource').some(e=>e.name.includes('clarity.ms/tag/')));
+      const before=reloadOnly().length;
+      const decision=await active.evaluate(k=>localStorage.getItem(k),key);
+      if(mode==='attribute'){
+        await active.evaluate(()=>{const input=document.createElement('input');input.type='hidden';input.id='dynamic-hidden';document.querySelector('main').append(input);});
+        assert.equal(await active.locator('#toolya-clarity-tag').count(),1,'hidden input alone is not an editor');
+      }
+      const nav=active.waitForNavigation({timeout:15000});
+      await active.evaluate(mode=>{
+        if(mode==='attribute')document.querySelector('#dynamic-hidden').type='text';
+        else if(mode==='unmask')document.querySelector('main').setAttribute('data-clarity-unmask','true');
+        else document.querySelector('main').append(document.createElement('textarea'));
+      },mode);
+      await nav;
+      await active.waitForFunction(()=>!!document.getElementById('toolya-consent-panel'));
+      await active.evaluate(async()=>{await import('/shared/toolya/clarity-public.mjs?v=20261206-purpose-v5');});
+      assert.equal(await active.evaluate(k=>sessionStorage.getItem(k),block),'1');
+      assert.equal(await active.evaluate(k=>localStorage.getItem(k),key),decision);
+      assert.equal(await active.locator('#toolya-metricool-tracker,#toolya-clarity-tag').count(),0);
+      assert.equal(reloadOnly().length,before,'quarantined tab must not restart reload-only vendors');
+      await active.reload();
+      await active.evaluate(async()=>{await import('/shared/toolya/clarity-public.mjs?v=20261206-purpose-v5');});
+      assert.equal(reloadOnly().length,before,'quarantine must survive ordinary reload');
+      await active.close();
+    }
+    console.log('TOOLYA_DYNAMIC_EDITOR_BOUNDARY_PASS');
+  }finally{if(release)release();await ctx.close();await browser.close();}
+});
