@@ -79,5 +79,6 @@ test('every allowlisted public page exists and uses a shared consent entrypoint'
     assert.match(html,/<script\b[^>]*src=["'][^"']*(?:platform\.mjs|i18n\/(?:marketing|switcher)\.mjs|toolya-consent\.js)[^"']*["']/i,path+' must load a shared entrypoint');
     assert.doesNotMatch(html,/<script\b[^>]*src=["'][^"']*(?:supabase-client|helferlein-cloud-store|cloud-controller|toolya-auth)[^"']*["']/i,path+' must not load a private account runtime');
     assert.doesNotMatch(html,/data-clarity-unmask\s*=/i,path+' must not override masking');
+    assert.doesNotMatch(html,/<(?:input|textarea|select|form)\b|\bcontenteditable\s*=|\brole\s*=\s*["']textbox["']/i,path+' must not contain a static editor; review dynamic platform controls separately');
   }
 });
