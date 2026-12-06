@@ -7,6 +7,7 @@ on:
       - '*/index.html'
       - 'tools/**'
       - 'scripts/automatic-translation/tool-coverage.mjs'
+      - 'scripts/automatic-translation/compile-tool-sources.mjs'
       - 'en/**'
       - 'translated/**'
       - 'docs/i18n/quality-config.json'
@@ -26,6 +27,7 @@ on:
       - '*/index.html'
       - 'tools/**'
       - 'scripts/automatic-translation/tool-coverage.mjs'
+      - 'scripts/automatic-translation/compile-tool-sources.mjs'
       - 'en/**'
       - 'translated/**'
       - 'docs/i18n/quality-config.json'
@@ -71,6 +73,7 @@ jobs:
           npm run i18n:check
           npm run i18n:report
           npm run test:i18n
+          node scripts/automatic-translation/compile-tool-sources.mjs --check
           node scripts/automatic-translation/tool-coverage.mjs
           (cd assets/toolya/originals && sha256sum -c SHA256SUMS)
       - name: Isolated mobile switcher
