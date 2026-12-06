@@ -649,6 +649,10 @@ test('v5 renewal: separate deadlines, selective expiry, no nagging, local state 
     assert.deepEqual(both.statistics,first.statistics,'saving another purpose cannot renew statistics');
     assert.equal(Date.parse(both.clarity.expiresAt)-Date.parse(both.clarity.decidedAt),TTL);
     await page.waitForFunction(()=>!!document.getElementById('toolya-clarity-tag'));
+    const second=await ctx.newPage();
+    await second.goto(base+'/en/moving-boxes/');
+    await second.waitForFunction(()=>!!document.getElementById('toolya-clarity-tag'));
+    const expiryNavigation=Promise.all([page.waitForNavigation({timeout:20000}),second.waitForNavigation({timeout:20000})]);
     await page.evaluate(({key,TTL})=>{
       const record=JSON.parse(localStorage.getItem(key)),now=Date.now();
       // Near-boundary synthetic record; no time travel or actual 180-day wait.
@@ -661,8 +665,11 @@ test('v5 renewal: separate deadlines, selective expiry, no nagging, local state 
       window.dispatchEvent(new Event('focus'));
     },{key,TTL});
     const near=await state(page);
-    await page.waitForNavigation({timeout:15000});
+    await expiryNavigation;
     await page.waitForFunction(()=>!!document.getElementById('toolya-clarity-tag'));
+    await second.waitForFunction(()=>!!document.getElementById('toolya-clarity-tag'));
+    assert.equal(await second.evaluate(()=>typeof window.gtag),'undefined','other tab stops expired statistics');
+    await second.close();
     const expired=await state(page);
     assert.equal(expired.statistics.decision,'unknown');
     assert.deepEqual(expired.clarity,near.clarity,'independent grant retained without renewal');
@@ -692,4 +699,58 @@ test('v5 renewal: separate deadlines, selective expiry, no nagging, local state 
     assert.ok(vendor.some(u=>u.includes('clarity.ms')));
     console.log('TOOLYA_CONSENT_V5_RENEWAL_PASS');
   }finally{await ctx.close();await browser.close();}
+});
+
+
+test('v5 expired grant cannot start a delayed Clarity module or discard an unsaved input when no vendor started', {timeout:30000}, async()=>{
+  const browser=await chromium.launch({headless:true});
+  const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:320,height:640}});
+  const base='https://toolya.app', key='toolya.analytics.consent.v5',TTL=180*86400000;
+  const moduleSource=fs.readFileSync(path.join(root,'shared/toolya/clarity-public.mjs'),'utf8');
+  let release,notify;
+  const pending=new Promise(resolve=>{notify=resolve;});
+  const vendor=[];
+  await ctx.route('**/*',async route=>{
+    const url=new URL(route.request().url());
+    if(url.origin===base){
+      if(url.pathname==='/assets/toolya-consent.js')return route.fulfill({contentType:'text/javascript',body:consent});
+      if(url.pathname==='/assets/toolya-consent.css')return route.fulfill({contentType:'text/css',body:''});
+      if(url.pathname==='/shared/toolya/clarity-public.mjs'){
+        const wait=new Promise(resolve=>{release=resolve;});
+        notify();await wait;
+        return route.fulfill({contentType:'text/javascript',body:moduleSource});
+      }
+      return route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="de"><head><script src="/assets/toolya-consent.js" defer></script></head><body><main>Fixture</main><footer></footer></body></html>'});
+    }
+    vendor.push(url.href);
+    return route.fulfill({contentType:'text/javascript',body:''});
+  });
+  try{
+    const page=await ctx.newPage();
+    await page.goto(base+'/umzugskisten/');
+    await page.locator('#toolya-consent-clarity').check();
+    await page.locator('#toolya-consent-panel .save').click();
+    await pending;
+    await page.evaluate(({key,TTL})=>{
+      const record=JSON.parse(localStorage.getItem(key)),now=Date.now();
+      record.clarity.decidedAt=new Date(now-TTL-1000).toISOString();
+      record.clarity.expiresAt=new Date(now-1000).toISOString();
+      localStorage.setItem(key,JSON.stringify(record));
+      const input=document.createElement('input');
+      input.id='private-fixture';input.value='unsaved fixture value';
+      document.querySelector('main').append(input);
+      window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+      document.dispatchEvent(new Event('visibilitychange'));
+    },{key,TTL});
+    release();
+    // Import resolves, but the controller revalidates the expired choice before vendor start.
+    await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).clarity.decision==='unknown',key);
+    await page.waitForTimeout(200);
+    assert.deepEqual(vendor,[]);
+    assert.equal(await page.locator('#toolya-clarity-tag').count(),0);
+    assert.equal(await page.locator('#private-fixture').inputValue(),'unsaved fixture value');
+    assert.equal(await page.locator('#toolya-consent-clarity').isChecked(),false);
+    assert.match(await page.locator('#toolya-consent-panel p').textContent(),/180 Tage/);
+    console.log('TOOLYA_CONSENT_V5_DELAYED_START_PASS');
+  }finally{if(release)release();await ctx.close();await browser.close();}
 });
