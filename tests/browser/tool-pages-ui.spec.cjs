@@ -1,6 +1,6 @@
 const {test,expect}=require('playwright/test');
 const jsQR=require('jsqr');
-const {origin,tools,isolated,isolatedWishlist,isolatedEstate}=require('./tool-pages-fixtures.cjs');
+const {origin,tools,isolated,isolatedWishlist,isolatedEstate,isolatedEstateDraft}=require('./tool-pages-fixtures.cjs');
 async function reviewImage(page,id){
  if(process.env.TOOLYA_VISUAL_LOGS!=='1')return;
  const data=(await page.screenshot({type:'jpeg',quality:42,fullPage:false})).toString('base64');
@@ -4291,3 +4291,174 @@ for(const item of tools){
   expect(await page.evaluate(()=>Object.keys(localStorage).some(k=>String(localStorage.getItem(k)).includes('Unsaved synthetic editor draft')))).toBe(false);
  });
 }
+
+
+// Real editor expiry acceptance: application HTML/JS and authenticated synthetic
+// reads; every non-loopback request is blocked (estate endpoints fulfilled locally).
+// No draft is saved and no actual vendor or backend receives a request.
+const EDITOR_DRAFT='Unsaved isolated editor marker 477';
+const CONSENT_V5='toolya.analytics.consent.v5';
+async function acceptEditorConsent(page,outbound,allowed=true){
+ const panel=page.locator('#toolya-consent-panel');
+ await expect(panel).toBeVisible();
+ await panel.locator('.accept').evaluate(el=>el.click());
+ await expect(panel).toBeHidden();
+ await expect.poll(()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k))?.statistics?.decision,CONSENT_V5)).toBe('granted');
+ if(allowed){
+  await expect.poll(()=>page.evaluate(()=>window['ga-disable-G-11L9Y8YK7B'])).toBe(false);
+  await expect.poll(()=>outbound.some(url=>url.includes('googletagmanager.com/gtag/js'))).toBe(true);
+ }else{
+  expect(await page.evaluate(()=>window['ga-disable-G-11L9Y8YK7B'])).toBe(true);
+  expect(outbound.some(url=>/googletagmanager|google-analytics/.test(url))).toBe(false);
+ }
+}
+async function expireEditorStatistics(page){
+ await page.evaluate(k=>{
+  const r=JSON.parse(localStorage.getItem(k)),now=Date.now();
+  r.statistics.decidedAt=new Date(now-180*86400000-1000).toISOString();
+  r.statistics.expiresAt=new Date(now-1000).toISOString();
+  localStorage.setItem(k,JSON.stringify(r));
+  document.dispatchEvent(new Event('visibilitychange'));
+ },CONSENT_V5);
+ await expect.poll(()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k))?.statistics?.decision,CONSENT_V5)).toBe('unknown');
+ expect(await page.evaluate(()=>window['ga-disable-G-11L9Y8YK7B'])).toBe(true);
+ expect(await page.evaluate(()=>window.__editorExpiryDocument===document)).toBe(true);
+ expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).clarity.decision,CONSENT_V5)).toBe('granted');
+}
+async function assertEditorVendorBoundary(page,outbound){
+ expect(outbound.some(u=>/metricool\.com|clarity\.ms/.test(u))).toBe(false);
+ expect(await page.locator('#toolya-metricool-tracker,#toolya-clarity-tag').count()).toBe(0);
+ expect(await page.evaluate(marker=>Object.keys(localStorage).filter(k=>k.startsWith('toolya.analytics.')).some(k=>String(localStorage.getItem(k)).includes(marker)),EDITOR_DRAFT)).toBe(false);
+}
+const expiryEditors=[
+ {tool:'moving',fixture:{locations:[{id:1,name:'Synthetic storage',icon:'📦'}],boxes:[]},fields:{'#boxName':EDITOR_DRAFT,'#boxDesc':'Synthetic unsaved contents'},select:{'#boxLocationSelect':'1'}},
+ {tool:'plants',fixture:pdfReportCases.find(x=>x.tool==='plants').fixture,fields:{'#plantName':EDITOR_DRAFT,'#plantLocation':'Synthetic greenhouse'}},
+ {tool:'parking',fixture:pdfReportCases.find(x=>x.tool==='parking').fixture,fields:{'#parkDesc':EDITOR_DRAFT,'#parkSector':'Synthetic sector','#parkCost':'2.50'}},
+ {tool:'loans',fixture:pdfReportCases.find(x=>x.tool==='loans').fixture,fields:{'#contactName':EDITOR_DRAFT,'#invTitle':'Synthetic unsaved object'}},
+ {tool:'meters',fixture:{readings:[],tarifs:{Strom:{priceHT:0.38,priceNT:0.28,abschlag:80},Wasser:{price:4.5,abschlag:30},Gas:{price:0.12,abschlag:100,calib:11.2}}},fields:{'#meterName':EDITOR_DRAFT,'#meterValue':'12345.5','#meterNote':'Synthetic meter note'}},
+ {tool:'pet-health',fixture:pdfReportCases.find(x=>x.tool==='pet-health').fixture,fields:{'#petName':EDITOR_DRAFT,'#petSpecies':'Synthetic animal','#petChip':'Synthetic chip'}},
+ {tool:'baking',fixture:{recipes:[{name:'Synthetic recipe',text:'100 g flour',factor:1,date:'2026-11-20',note:'Existing note'}]},fields:{'#recipe-name':EDITOR_DRAFT,'#recipe-input':'2 Eier\n100 g Mehl','#orig-d':'26','#target-d':'20','[data-recipe-note-input]':'Synthetic unsaved recipe note'}}
+];
+for(const spec of expiryEditors){
+ test(spec.tool+': consent expiry preserves actual unsaved editor state',async({page})=>{
+  test.setTimeout(60000);
+  const outbound=await isolated(page,true,false,spec.fixture);
+  await page.setViewportSize({width:320,height:900});
+  await page.goto(origin+'/tools/'+spec.tool+'/index.html?lang=de');
+  await expect.poll(()=>page.evaluate(tool=>{
+   const controllers={
+    moving:()=>typeof movingCloudReady!=='undefined'&&movingCloudReady&&movingCloudController?.ready,
+    plants:()=>typeof plantsCloudReady!=='undefined'&&plantsCloudReady&&plantsCloudController?.ready,
+    parking:()=>typeof parkingCloudReady!=='undefined'&&parkingCloudReady&&parkingCloudController?.ready,
+    loans:()=>typeof loansCloudReady!=='undefined'&&loansCloudReady&&loansCloudController?.ready,
+    meters:()=>typeof metersCloudReady!=='undefined'&&metersCloudReady&&metersCloudController?.ready,
+    'pet-health':()=>typeof petCloudReady!=='undefined'&&petCloudReady&&petCloudController?.ready,
+    baking:()=>typeof bakingCloudReady!=='undefined'&&bakingCloudReady&&bakingCloudController?.ready
+   };return !!controllers[tool]();
+  },spec.tool)).toBe(true);
+  await acceptEditorConsent(page,outbound);
+  for(const [selector,value] of Object.entries(spec.select||{}))await page.locator(selector).selectOption(value);
+  for(const [selector,value] of Object.entries(spec.fields))await page.locator(selector).fill(value);
+  const fields={...spec.select,...spec.fields};
+  for(const [selector,value] of Object.entries(fields))await expect(page.locator(selector)).toHaveValue(value);
+  const state=()=>page.evaluate(({tool,selectors})=>{
+   const controllers={moving:()=>movingCloudController,plants:()=>plantsCloudController,parking:()=>parkingCloudController,loans:()=>loansCloudController,meters:()=>metersCloudController,'pet-health':()=>petCloudController,baking:()=>bakingCloudController};
+   return {fields:Object.fromEntries(selectors.map(s=>[s,document.querySelector(s).value])),snapshot:controllers[tool]().snapshot(),writes:window.__toolyaMock.writes};
+  },{tool:spec.tool,selectors:Object.keys(fields)});
+  await page.evaluate(()=>{window.__editorExpiryDocument=document;});
+  const before=await state();
+  expect(before.writes).toEqual([]);
+  await expireEditorStatistics(page);
+  expect(await state()).toEqual(before);
+  for(const [selector,value] of Object.entries(fields))await expect(page.locator(selector)).toHaveValue(value);
+  await assertEditorVendorBoundary(page,outbound);
+  console.log('TOOLYA_REAL_EDITOR_EXPIRY_PASS '+spec.tool);
+ });
+}
+
+test('housemates: consent expiry preserves actual unsaved editor state on protected WG URL',async({page})=>{
+ test.setTimeout(60000);
+ const fixture=pdfReportCases.find(x=>x.tool==='housemates').fixture;
+ const outbound=await isolated(page,true,false,fixture);
+ await page.setViewportSize({width:320,height:900});
+ await page.goto(origin+'/tools/housemates/index.html?lang=de&id=secure_00000000-0000-4000-8000-000000000109');
+ await expect.poll(()=>page.evaluate(()=>typeof secureWgRevision!=='undefined'&&!!secureWgRevision)).toBe(true);
+ // The protected WG identifier is not an allowed analytics query parameter.
+ // A valid grant must not cause a provider request on this route.
+ await acceptEditorConsent(page,outbound,false);
+ await page.evaluate(()=>openCookingModal());
+ const dish=page.locator('#cookingInputList input.dishInput').first();
+ await dish.fill(EDITOR_DRAFT);
+ await expect(dish).toHaveValue(EDITOR_DRAFT);
+ const state=()=>page.evaluate(()=>({dish:document.querySelector('#cookingInputList input.dishInput').value,revision:secureWgRevision,data:JSON.stringify(getData()),writes:window.__toolyaMock.writes}));
+ await page.evaluate(()=>{window.__editorExpiryDocument=document;});
+ const before=await state();expect(before.writes).toEqual([]);
+ await expireEditorStatistics(page);
+ expect(await state()).toEqual(before);
+ await expect(dish).toHaveValue(EDITOR_DRAFT);
+ expect(outbound.some(url=>/googletagmanager|google-analytics/.test(url))).toBe(false);
+ await assertEditorVendorBoundary(page,outbound);
+ console.log('TOOLYA_REAL_EDITOR_EXPIRY_PASS housemates protected URL');
+});
+
+test('wishes: consent expiry preserves actual unsaved dashboard profile editor state',async({page})=>{
+ test.setTimeout(60000);
+ // The canonical /tools/wishes/index.html redirects to public discovery;
+ // current profile/list editing lives in the real dashboard.
+ const outbound=await isolated(page,true,false,{__dashboard:true,__wishDirectory:true});
+ await page.setViewportSize({width:320,height:900});
+ await page.goto(origin+'/dashboard/index.html?lang=de');
+ const create=page.locator('#wish-profiles button').filter({hasText:'Profil anlegen'});
+ await expect(create).toBeVisible();
+ await acceptEditorConsent(page,outbound);
+ await create.evaluate(el=>el.click());
+ const form=page.locator('#wish-profiles form.wish-edit-form');
+ await expect(form).toBeVisible();
+ await form.locator('select[name="kind"]').selectOption('person');
+ await form.locator('input[name="first"]').fill(EDITOR_DRAFT);
+ await form.locator('input[name="last"]').fill('Synthetic family name');
+ await form.locator('input[name="country"]').fill('Deutschland');
+ const state=()=>page.evaluate(()=>({fields:Array.from(document.querySelector('#wish-profiles form').elements).filter(el=>el.name).map(el=>[el.name,el.value,el.checked]),writes:window.__toolyaMock.writes}));
+ await page.evaluate(()=>{window.__editorExpiryDocument=document;});
+ const before=await state();expect(before.writes).toEqual([]);
+ await expireEditorStatistics(page);
+ expect(await state()).toEqual(before);
+ await expect(form.locator('input[name="first"]')).toHaveValue(EDITOR_DRAFT);
+ await assertEditorVendorBoundary(page,outbound);
+ console.log('TOOLYA_REAL_EDITOR_EXPIRY_PASS wishes dashboard profile');
+});
+
+test('estate: consent expiry preserves actual unlocked vault editor and unsaved attachment',async({page})=>{
+ test.setTimeout(90000);
+ const {outbound,actions}=await isolatedEstateDraft(page);
+ await page.setViewportSize({width:320,height:900});
+ await page.goto(origin+'/tools/estate/index.html?lang=de');
+ await acceptEditorConsent(page,outbound);
+ await page.locator('#email').fill('estate@example.invalid');
+ await page.locator('#password').fill('synthetic-estate-account-password');
+ await page.locator('#vault-password').fill('synthetic-estate-vault-password');
+ await page.locator('#login-form').evaluate(form=>form.requestSubmit());
+ await expect(page.locator('#owner-app')).toBeVisible();
+ await expect(page.locator('#backup-state')).toContainText('Online gesichert');
+ await expect(page.locator('#new-entry')).toBeEnabled();
+ // Opening the empty fixture vault exercises real encryption and only
+ // in-memory mocked initialization writes. No draft save is invoked.
+ await page.locator('#new-entry').evaluate(el=>el.click());
+ await expect(page.locator('#entry-form')).toBeVisible();
+ await page.locator('#entry-title').fill(EDITOR_DRAFT);
+ await page.locator('#entry-content').fill('Synthetic private estate instructions');
+ await page.locator('#entry-file').setInputFiles({name:'synthetic-draft.txt',mimeType:'text/plain',buffer:Buffer.from('synthetic attachment')});
+ const state=()=>page.evaluate(()=>({title:document.querySelector('#entry-title').value,content:document.querySelector('#entry-content').value,file:document.querySelector('#entry-file').files[0]?.name,vault:localStorage.getItem('digital_estate_vault'),writes:window.__estateDraftMock.writes}));
+ await page.evaluate(()=>{window.__editorExpiryDocument=document;});
+ const before=await state(),beforeActions=[...actions];
+ expect(before.file).toBe('synthetic-draft.txt');
+ expect(before.vault).toBeTruthy();
+ expect(before.vault).not.toContain(EDITOR_DRAFT);
+ await expireEditorStatistics(page);
+ expect(await state()).toEqual(before);
+ expect(actions).toEqual(beforeActions);
+ await expect(page.locator('#entry-title')).toHaveValue(EDITOR_DRAFT);
+ await expect(page.locator('#owner-app')).toBeVisible();
+ await assertEditorVendorBoundary(page,outbound);
+ console.log('TOOLYA_REAL_EDITOR_EXPIRY_PASS estate unlocked vault');
+});
