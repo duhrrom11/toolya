@@ -39,6 +39,36 @@ SENTENCE_CLARIFY={
     "Vergib jeder Kiste eine eindeutige Nummer und schreibe dieselbe Nummer auf das Etikett.":"Ordne jedem Karton eine eindeutige Nummer zu und schreibe dieselbe Nummer auf das Etikett.",
     "Wenn du eine Kiste umstellst, aktualisiere ihren Standort im Werkzeug.":"Wenn du einen Karton an einen anderen Ort stellst, aktualisiere seinen Standort in der Anwendung.",
 }
+
+# Exact German source paraphrases for observed model errors. These are prompts,
+# not a maintained target-language dictionary. Existing DE/EN pages stay intact.
+BASE_CLARIFY={
+    "Kisten beschriften":"Etiketten auf die Umzugskisten kleben",
+    "Kiste beschriften":"Ein Etikett auf die Umzugskiste kleben",
+    "Standort anlegen":"Einen neuen Standort hinzufügen",
+    "Standort Name":"Name des Standorts",
+    "Standort speichern":"Den Standort in der Anwendung speichern",
+    "Kiste speichern & QR-Code":"Die Umzugskiste speichern und den QR-Code erzeugen",
+    "Kisten und Inhalte finden":"Nach Umzugskisten und deren Inhalt suchen",
+    "Was gehört auf eine beschriftete Umzugskiste?":"Welche Informationen sollen auf dem Etikett einer Umzugskiste stehen?",
+    "Zählerstände dokumentieren":"Die Messwerte der Stromzähler und Wasserzähler dokumentieren",
+    "Rückgabeerinnerungen für verliehene Dinge":"Erinnerungen an die Rückgabe von Gegenständen, die man anderen Personen geliehen hat",
+    "Inventar als PDF":"Inventarliste als PDF",
+    "Zum Inhalt":"Zum Hauptinhalt der Seite springen",
+}
+# Compare exact authored source paraphrases without guessing semantic equivalence.
+TITLE_PROMPTS=(
+    "Umzugskisten organisieren und mit Etiketten versehen",
+    "Die Kisten für den Wohnungsumzug organisieren und Etiketten darauf kleben",
+)
+# These prompts preserve the same original inline labels and numeric examples.
+# Explicitly mapped only to the exact source; never modify arbitrary live text.
+MARKED_CLARIFY={
+    "Gib bei Standort Name den Raum oder Lagerort ein, zum Beispiel „Küche in der neuen Wohnung“.":"Gib den Raum oder Lagerort in das Feld [[1]]Standort Name[[/1]] ein, beispielsweise die Küche in der neuen Wohnung.",
+    "Wähle beim Öffnen in der Tabellen-App für die Spalte Kistennummer das Format Text, damit eine Nummer wie 07 ihre führende Null behält.":"Öffne die Tabelle und wähle für die Spalte [[1]]Kistennummer[[/1]] das Format [[2]]Text[[/2]], damit die Nummer [[3]]07[[/3]] weiterhin mit einer Null beginnt.",
+    "Öffne Kisten und Inhalte finden und suche etwa nach „Wasserkocher“.":"Öffne die Funktion [[1]]Kisten und Inhalte finden[[/1]] und suche zum Beispiel nach einem elektrischen Gerät zum Kochen von Wasser.",
+}
+
 def sentence_units(marked):
     positions=[];opened=None;cursor=0
     for m in MARKER.finditer(marked):
@@ -191,7 +221,14 @@ def self_test():
         try:recover_marker_spans("Tippe auf Speichern.",bad,1)
         except ValueError:pass
         else:raise AssertionError("Unsafe marker repair accepted")
-    print("PASS contextual markup restoration, sentence boundaries, local markers, quoted-label fallback, limited marker repair, private exclusion")
+    for source,prompt in MARKED_CLARIFY.items():
+        units=sentence_units(prompt)
+        assert len(units)==1
+        ids=units[0][2]
+        assert ids==list(range(1,len(ids)+1))
+        assert sorted(re.findall(r"\d+",MARKER.sub("",prompt)))==sorted(re.findall(r"\d+",source))
+    assert len(TITLE_PROMPTS)==2 and len(set(TITLE_PROMPTS))==2
+    print("PASS contextual markup restoration, sentence boundaries, marker repair, exact-source clarification contracts, private exclusion")
 def run():
     raw=guide.SOURCE.read_text(encoding="utf-8");original=guide.prepare(raw);rows=list(blocks(original))
     if not rows or len(rows)>40:raise ValueError("Mixed block count outside bound")
@@ -236,6 +273,19 @@ def run():
             if k in old.data:
                 try:base[i]=validate(s,old.data[k])
                 except ValueError:pass
+        # Re-evaluate known bad baseline labels, leaving the previous candidate
+        # visible in the report. Never replace the cache for the original prompt.
+        baseline_comparisons=[]
+        active={i:BASE_CLARIFY[source] for i,source in base_unique.items() if source in BASE_CLARIFY}
+        alternatives=cached(list(active.values()),lang,"context-plain-v1")
+        for i,prompt in active.items():
+            source=base_unique[i];candidate=alternatives[prompt]
+            item={"source":source,"previous":base.get(i),"prompt":prompt,"candidate":candidate,"needs_review":True}
+            try:
+                base[i]=validate(source,candidate)
+                item["selected"]="clarified"
+            except ValueError as exc:item["selected"]="previous";item["error"]=str(exc)
+            baseline_comparisons.append(item)
         # A cache miss is explicitly a missing baseline, not a fabricated complete page.
         baseline,count,missing=guide.render(raw,lang,base)
         soup=BeautifulSoup(baseline,"html.parser")
@@ -252,9 +302,14 @@ def run():
         # Title punctuation and brand are deterministic, not model input.
         source_title=original.title.get_text()
         title_base,separator,brand=source_title.rpartition(" | ")
+        title_alternatives=[]
         if separator and brand=="Toolya":
             title_prompt="Organisiere Kartons für den Wohnungsumzug und versehe sie mit Etiketten." if title_base.replace(" & "," und ")=="Umzugskisten organisieren und beschriften" else CLARIFY.get(title_base.replace(" & "," und "),title_base.replace(" & "," und "))
-            title_candidate=cached([title_prompt],lang,"context-plain-v1")[title_prompt]
+            title_options=[title_prompt,*TITLE_PROMPTS] if title_base.replace(" & "," und ")=="Umzugskisten organisieren und beschriften" else [title_prompt]
+            title_outputs=cached(title_options,lang,"context-plain-v1")
+            title_alternatives=[{"prompt":p,"candidate":title_outputs[p],"needs_review":True} for p in title_options]
+            # Deterministic preferred source phrasing, not a claim of correctness.
+            title_candidate=title_outputs[title_options[-1]]
             try:
                 translated_title=validate(title_base,title_candidate)
                 soup.title.string=translated_title+separator+brand
@@ -295,7 +350,18 @@ def run():
                         record["selected"]="sentence-marker-repaired" if repaired else "sentence-marked"
                     except ValueError as err:
                         record["marker_error"]=str(err);record["selected"]="german-fallback"
-                        alternative=quote_prompt(local_prompt) if ids else None
+                        # Try a clarified marked sentence only for a diagnosed source.
+                        revised=MARKED_CLARIFY.get(sentence)
+                        if revised and ids:
+                            record["clarified_prompt"]=revised
+                            candidate=cached([revised],lang,"context-marked-v1")[revised]
+                            record["clarified_marked"]=candidate
+                            try:
+                                plain,spans,repaired=recover_marker_spans(sentence,candidate,len(ids))
+                                sentence_valid(sentence,plain)
+                                record["selected"]="sentence-clarified-marked"
+                            except ValueError as revised_error:record["clarified_error"]=str(revised_error)
+                        alternative=quote_prompt(revised or local_prompt) if ids and record["selected"]=="german-fallback" else None
                         if alternative:
                             candidate=cached([alternative],lang,"context-quoted-v1")[alternative]
                             record["quoted"]=candidate
@@ -323,9 +389,9 @@ def run():
                 restore(soup,target,tags,plain,spans,lang);item["selected"]="sentence-context";item["restored"]=plain;accepted+=1
             samples.append(item)
         (OUT/f"{lang}.html").write_text(str(soup),encoding="utf-8")
-        report["languages"][lang]={"seconds":round(time.monotonic()-start,3),"baseline_slots":count,"baseline_missing":len(missing),"restored_blocks":accepted,"fallback_blocks":len(rows)-accepted,"sentence_count":sentence_count,"sentence_failures":sentence_failures,"methods":method_counts,"title":title_evidence,"baseline_candidates":[{"source":source,"output":base.get(i)} for i,source in base_unique.items()],"samples":samples}
+        report["languages"][lang]={"seconds":round(time.monotonic()-start,3),"baseline_slots":count,"baseline_missing":len(missing),"restored_blocks":accepted,"fallback_blocks":len(rows)-accepted,"sentence_count":sentence_count,"sentence_failures":sentence_failures,"methods":method_counts,"title":title_evidence,"title_alternatives":title_alternatives,"baseline_comparisons":baseline_comparisons,"baseline_candidates":[{"source":source,"output":base.get(i)} for i,source in base_unique.items()],"samples":samples}
     original_html,_,_=guide.render(raw,"de",base_unique);(OUT/"de.html").write_text(original_html,encoding="utf-8")
-    report.update({"segmentation":"sentence-v4-marker-repair","model_loads":loads,"cache":{"hits":memory.hits,"misses":memory.misses}})
+    report.update({"segmentation":"sentence-v5-clarified","model_loads":loads,"cache":{"hits":memory.hits,"misses":memory.misses}})
     (OUT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps({**report,"languages":{k:{a:b for a,b in v.items() if a!="samples"} for k,v in report["languages"].items()}},ensure_ascii=False,indent=2))
 if __name__=="__main__":
