@@ -1,11 +1,14 @@
 // Four stable entry points; existing controls and data handlers stay in place.
 const $=id=>document.getElementById(id);
-const areas=[['lists','Meine Listen','index.html#listsDashboard'],['discover','Entdecken','index.html#wishWorlds'],['gifts','Geschenke','index.html#geschenke'],['account','Konto','index.html#konto']];
+const legacyAreas=[['lists','Meine Listen','index.html#listsDashboard'],['discover','Entdecken','index.html#wishWorlds'],['gifts','Geschenke','index.html#geschenke'],['account','Konto','index.html#konto']];
+// Legacy pages link back to the supported Amazon directory and account dashboard.
+// Do not re-publish retired list editing or gift-planning entry points.
+const areas=$('main-content')&&$('listsDashboard')?legacyAreas:[['discover','Entdecken','public.html#discover'],['saved','Gemerkt','public.html#favorites'],['lists','Meine Profile','/dashboard/#wish-profiles'],['account','Mein Dashboard','/dashboard/']];
 const page=location.pathname.split('/').pop()||'index.html';
 const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./workspace.css',import.meta.url).href;document.head.append(css);
 function link(text,href){const a=document.createElement('a');a.textContent=text;a.href=href;return a}
 const nav=document.createElement('nav');nav.className='wishes-navigation';nav.setAttribute('aria-label','Wunschlisten-Hauptbereiche');nav.setAttribute('data-wish-owned-copy','');
-for(const [id,title,href] of areas){const a=link(title,'./'+href);a.dataset.area=id;nav.append(a)}
+for(const [id,title,href] of areas){const a=link(title,new URL(href,location.href).href);a.dataset.area=id;nav.append(a)}
 const main=$('main-content');
 const views=new Map();
 export function showWishlistArea(id,updateHash=true){
@@ -51,6 +54,5 @@ if(main&&$('listsDashboard')){
  document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.closest('#feed')&&b.textContent.trim()==='Bearbeiten')showWishlistArea('lists')},true);
 }else{
  const header=document.querySelector('header');if(header)header.after(nav);
- const group=['dashboard.html','planner.html','occasions.html','assistant.html','cockpit.html','gift-tasks.html','gift-analytics.html','report.html','reservations.html'].includes(page)?'gifts':['profile.html','notifications.html','bookmarks.html'].includes(page)?'account':'discover';
- nav.querySelector(`[data-area="${group}"]`)?.setAttribute('aria-current','page');
+ // None of the current directory/dashboard destinations is this legacy page.
 }

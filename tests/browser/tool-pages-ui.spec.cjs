@@ -59,8 +59,13 @@ for(const item of tools){
    const c=getComputedStyle(e),lum=v=>v.match(/[\d.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((s,x,i)=>s+x*[.2126,.7152,.0722][i],0);
    const a=lum(c.color),b=lum(c.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
   });
-  for(const width of [320,768,1440]){
+  for(const width of [320,390,768,1440]){
    await page.setViewportSize({width,height:1000});
+   const shortcuts=page.locator('#ty-section-nav');
+   await expect(shortcuts).toBeVisible();
+   const firstShortcut=shortcuts.locator('a').first();
+   expect((await firstShortcut.boundingBox()).height).toBeGreaterThanOrEqual(44);
+   expect(await firstShortcut.evaluate(a=>Boolean(document.getElementById(a.hash.slice(1))))).toBe(true);
    expect(new URL(page.url()).pathname).toBe(item.path);
    expect(await page.locator('html').evaluate(e=>getComputedStyle(e).colorScheme)).toBe('light');
    const nav=page.locator('.b3-nav-links>a').first();

@@ -160,3 +160,22 @@ body.b3-home .ty-hero-copy a.ty-cobalt-primary{margin:0 0 12px}
 .ty-ux-quick-grid a span:first-child{flex:0 0 20px;text-align:center}
 .ty-ux-quick-grid a span:last-child{min-width:0;hyphens:auto;overflow-wrap:break-word}
 @media(max-width:420px){.ty-ux-quick-grid a{padding:10px 8px;gap:6px;line-height:1.3}}
+
+/* Task-oriented jump navigation. Presentation only: never changes tool data. */
+.ty-section-nav{grid-column:1/-1;min-width:0;margin:0 0 16px;padding:12px 16px;border:1px solid var(--ty-line);border-radius:var(--ty-radius-card);background:var(--ty-surface);color:var(--ty-text)}
+.ty-section-nav h2{margin:0 0 10px;font-size:1rem;font-weight:700;color:inherit}
+.ty-section-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
+.ty-section-nav a{min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 12px;border:1px solid var(--ty-line);border-radius:var(--ty-radius-control);color:var(--ty-text);background:var(--ty-soft);font:650 .875rem/1.35 system-ui,sans-serif;text-decoration:none;overflow-wrap:anywhere;white-space:normal;box-sizing:border-box}
+.ty-section-nav .ty-section-primary{color:var(--ty-on-primary);background:var(--ty-primary);border-color:var(--ty-primary)}
+.ty-section-nav a:hover{text-decoration:underline}
+.ty-section-nav details{margin-top:8px}.ty-section-nav summary{display:flex;align-items:center;min-height:44px;font-weight:650;cursor:pointer}.ty-section-nav summary::before{content:'▸';margin-inline-end:8px}.ty-section-nav details[open] summary::before{content:'▾'}
+.ty-section-nav :is(a,summary):focus-visible,[data-ty-jump]:focus-visible{outline:var(--ty-focus-ring);outline-offset:3px}
+[data-ty-jump]{scroll-margin-block:24px}
+@media(max-width:480px){.ty-section-nav{padding:10px}.ty-section-links{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{.ty-section-nav{display:none!important}}
+
+/* Task guidance, admin jump links and dashboard section navigation. */
+.ty-estate-setup{margin-block:1rem}.ty-estate-setup summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}.ty-estate-setup ol{padding-inline-start:1.5rem;line-height:1.65}.ty-estate-setup li{margin-block:.35rem}
+.ty-admin-jump{margin-block:1rem;padding:1rem;background:var(--ty-surface,#fff);color:var(--ty-text,#222D49);border:1px solid var(--ty-line,#75829D);border-radius:16px}.ty-admin-jump p{font-weight:750;margin:0 0 .4rem}.ty-admin-jump>div,.ty-dashboard-sections>div{display:flex;flex-wrap:wrap;gap:8px}.ty-admin-jump a,.ty-dashboard-sections a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;padding:8px 12px;box-sizing:border-box;border:1px solid var(--ty-line,#75829D);border-radius:12px;background:var(--ty-soft,#E9EDFA);color:var(--ty-text,#222D49);text-decoration:none;font-weight:650;overflow-wrap:anywhere;white-space:normal}.ty-admin-jump a:hover,.ty-dashboard-sections a:hover{text-decoration:underline}.ty-admin-jump a:focus-visible,.ty-dashboard-sections a:focus-visible,.ty-estate-setup summary:focus-visible{outline:3px solid var(--ty-focus,#344DB1);outline-offset:3px}.ty-dashboard-sections{margin-block:12px}.ty-dashboard-sections h3{margin:0 0 6px;font-size:.95rem}
+.ty-section-status:empty{margin:0;padding:0}.ty-section-status:not(:empty){margin:.5rem 0 0;font-size:.875rem;line-height:1.4}
+@media print{.ty-admin-jump,.ty-dashboard-sections{display:none!important}}

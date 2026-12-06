@@ -104,14 +104,14 @@
     <!-- B3 Navigation: original tab buttons still call openTab() -->
 <nav class="b3-backform-nav" aria-label="Backform-Werkzeuge" data-tool-en-aria-label="Baking pan tools">
  <div class="b3-backform-tabs">
-  <button type="button" class="b3-tab bg-orange-50" onclick="openTab('rechner')" id="btn-tab-rechner" data-tool-en="🧮 Cake pan calculator">🧮 Backform-Rechner</button>
-  <button type="button" class="b3-tab text-slate-600 hover:bg-slate-100" onclick="openTab('rezepte')" id="btn-tab-rezepte" data-tool-en="📚 My recipes">📚 Meine Rezepte</button>
-  <button type="button" class="b3-tab text-slate-600 hover:bg-slate-100" onclick="openTab('substanz')" id="btn-tab-substanz" data-tool-en="🥄 Baking helpers">🥄 Backhelfer</button>
-  <button type="button" class="b3-tab text-slate-600 hover:bg-slate-100" onclick="openTab('tools')" id="btn-tab-tools" data-tool-en="💶 Costs and planning">💶 Kosten & Planung</button>
+  <button type="button" class="b3-tab bg-orange-50" onclick="openTab('rechner')" id="btn-tab-rechner" aria-controls="tab-rechner" aria-pressed="true" data-tool-en="🧮 Cake pan calculator">🧮 Backform-Rechner</button>
+  <button type="button" class="b3-tab text-slate-600 hover:bg-slate-100" onclick="openTab('rezepte')" id="btn-tab-rezepte" aria-controls="tab-rezepte" aria-pressed="false" data-tool-en="📚 My recipes">📚 Meine Rezepte</button>
+  <button type="button" class="b3-tab text-slate-600 hover:bg-slate-100" onclick="openTab('substanz')" id="btn-tab-substanz" aria-controls="tab-substanz" aria-pressed="false" data-tool-en="🥄 Baking helpers">🥄 Backhelfer</button>
+  <button type="button" class="b3-tab text-slate-600 hover:bg-slate-100" onclick="openTab('tools')" id="btn-tab-tools" aria-controls="tab-tools" aria-pressed="false" data-tool-en="💶 Costs and planning">💶 Kosten & Planung</button>
  </div>
  <details class="b3-more" id="b3-backform-more"><summary>☷ Mehr</summary>
  <div class="b3-more-content">
-  <button class="b3-more-item" type="button" onclick="document.getElementById('b3-backform-more').open=false;openTab('finder')">⭕ Formen-Finder</button>
+  <button class="b3-more-item" type="button" id="btn-tab-finder" aria-controls="tab-finder" aria-pressed="false" onclick="document.getElementById('b3-backform-more').open=false;openTab('finder')">⭕ Formen-Finder</button>
   <button class="b3-more-item" type="button" onclick="document.getElementById('b3-backform-more').open=false;openCookMode()">⏱️ Backtimer</button>
   <button class="b3-more-item" type="button" onclick="openHelpFromMenu()">📖 Hilfe & Anleitung</button>
  </div></details>
@@ -785,6 +785,7 @@
             document.body.dataset.bakingView = tabId;
             ['rechner', 'finder', 'substanz', 'tools', 'rezepte'].forEach(id => {
                 document.getElementById('tab-' + id).classList.add('hidden');
+                document.getElementById('btn-tab-' + id)?.setAttribute('aria-pressed', String(id === tabId));
                 document.getElementById('btn-tab-' + id)?.classList.remove('bg-orange-50', 'text-orange-600');
                 document.getElementById('btn-tab-' + id)?.classList.add('text-slate-600', 'hover:bg-slate-100');
             });
