@@ -2521,7 +2521,7 @@ test('i18n runtime: B3 layout storage failure keeps draft open and cancel restor
    await expect(notice.locator('#hl-alert-message')).toHaveText(lang==='en'?'Could not save the dashboard layout.':'Layout konnte nicht gespeichert werden.');
    await notice.getByRole('button',{name:'OK'}).press('Enter');
    await expect(editor).toBeVisible();
-   expect(await page.evaluate(key=>{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null?null:v.statistics&&v.clarity?'yes':!v.statistics&&!v.clarity?'no':'partial';},key)).toBe(original.stored);
+   expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe(original.stored);
    await editor.getByRole('button',{name:lang==='en'?'Cancel':'Abbrechen',exact:true}).click();
    await expect(editor).toBeHidden();
    expect(await page.evaluate(key=>({stored:localStorage.getItem(key),panels:[...document.querySelectorAll('[data-b3-panel]')].map(p=>[p.dataset.b3Panel,p.dataset.b3Size,p.dataset.b3Hidden,p.style.getPropertyValue('--b3-order')])}),key)).toEqual(original);
@@ -2595,7 +2595,7 @@ test('i18n runtime: homepage backup rejects invalid format and decryption withou
   const check=async(de,en)=>{
    await expect(notice.locator('#hl-alert-message')).toHaveText(lang==='en'?en:de);
    await notice.getByRole('button',{name:'OK'}).press('Enter');
-   expect(await page.evaluate(key=>{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null?null:v.statistics&&v.clarity?'yes':!v.statistics&&!v.clarity?'no':'partial';},key)).toBe(fixture);
+   expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe(fixture);
    expect(await page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(0);
   };
   await load({app:'Toolya',version:'1.0',localStorage:{[key]:'changed'}});
@@ -3187,7 +3187,7 @@ test('Global encrypted restore DE/EN: password and overwrite cancellation preser
   const confirm=await approval;expect(confirm.type()).toBe('confirm');await confirm.accept();
   await expect(notice).toBeVisible();
   await notice.getByRole('button',{name:'OK'}).press('Enter');
-  expect(await page.evaluate(key=>{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null?null:v.statistics&&v.clarity?'yes':!v.statistics&&!v.clarity?'no':'partial';},key)).toBe(replacement);
+  expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe(replacement);
   expect(await page.evaluate(()=>localStorage.getItem('unrelated-fixture'))).toBe('keep-original');
   expect(await page.evaluate(()=>localStorage.getItem('sb-fixture-auth-token'))).toBe(before['sb-fixture-auth-token']??null);
   expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);

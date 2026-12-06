@@ -65,7 +65,8 @@ function parseDecision(raw) {
   try {
     const v=JSON.parse(raw);
     return v && v.version===4 && typeof v.statistics==='boolean' && typeof v.clarity==='boolean' &&
-      typeof v.decidedAt==='string' && Number.isFinite(Date.parse(v.decidedAt)) ? v : null;
+      typeof v.decidedAt==='string' && Number.isFinite(Date.parse(v.decidedAt))
+      ? {version:4,statistics:v.statistics,clarity:v.clarity,decidedAt:v.decidedAt} : null;
   } catch { return null; }
 }
 function readDecision() {

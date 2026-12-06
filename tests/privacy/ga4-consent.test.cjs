@@ -55,7 +55,9 @@ test('GA4 opt-in lifecycle: reject, accept, withdraw, reload, cross-tab', { time
     await second.locator('#toolya-consent-settings').click();
     await second.getByRole('button', { name: 'Akzeptieren' }).click();
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('toolya.analytics.consent.v4')||'null')?.statistics===true);
-    assert.equal(await page.evaluate(() => localStorage.getItem('toolya.analytics.consent.v4')), 'yes', 'Cross-tab consent must sync');
+    assert.deepEqual(await page.evaluate(() => {const v=JSON.parse(localStorage.getItem('toolya.analytics.consent.v4'));return [v.statistics,v.clarity];}), [true,true], 'Cross-tab consent must sync');
+    await second.waitForFunction(()=>!!window.gtag);
+    await page.waitForFunction(()=>!!window.gtag);
     // Current production policy permits consent-gated, data-minimized page
     // statistics on estate pages too. No keys, queries, fragments or form data.
     const sensitive = await context.newPage();
@@ -452,8 +454,21 @@ test('Independent purpose matrix, keyboard and selective cross-tab withdrawal', 
     await inputPage.goto(base+'/parkplatz-merker/');
     await assertVendors(inputPage,false,false);
     await inputPage.close();
-    await setSelection(page,false,false,true);
+    // Simulate restoration of a cached page after the browser-level decision changed.
+    // The local storage update is same-document, so only pageshow can observe it here.
+    await Promise.all([page.waitForNavigation(),page.evaluate(k=>{
+      localStorage.setItem(k,JSON.stringify({version:4,statistics:false,clarity:false,decidedAt:new Date().toISOString()}));
+      window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+    },key)]);
     await assertVendors(page,false,false);
+    await setSelection(page,true,false);
+    await assertVendors(page,true,false);
+    // A cached legacy tab may withdraw statistics but may never upgrade v4.
+    await second.evaluate(()=>localStorage.setItem('toolya.analytics.consent.v2','yes'));
+    await page.waitForFunction(()=>JSON.parse(localStorage.getItem('toolya.analytics.consent.v4')).statistics===true);
+    await Promise.all([page.waitForNavigation(),second.evaluate(()=>localStorage.setItem('toolya.analytics.consent.v2','no'))]);
+    await assertVendors(page,false,false);
+    assert.deepEqual(await state(page),[false,false]);
     const count=vendor.length;
     await page.reload();
     await assertVendors(page,false,false);
