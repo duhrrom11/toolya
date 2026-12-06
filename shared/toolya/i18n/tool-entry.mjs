@@ -1,3 +1,4 @@
+import {startGeneratedToolSurface} from './generated-tool-surfaces.mjs';
 /* Opt-in language presentation for existing authenticated tools.
    Stays strictly outside business logic, data, auth gates and maskot state.
    Account and tool workflows still need end-to-end verification. */
@@ -194,7 +195,9 @@ function mountToolLanguage(){
      (hero||header).after(notice);
    }
  }
+ let stopGenerated=()=>{};
  function apply(lang,persist){
+  if(persist){stopGenerated();stopGenerated=()=>{};}
    selected=lang;
    uiGlobal.__toolyaUILocale=lang; // presentation only; never changes saved data or units
    if(persist)persistAppLocale(lang,uiGlobal);
@@ -252,6 +255,7 @@ function mountToolLanguage(){
  document.addEventListener('toolya:tool-hero-ready',()=>syncHeader(selected),{once:true});
  if(name==='baking')document.addEventListener('toolya:backstudio-layout-ready',()=>apply(selected,false),{once:true});
  apply(selected,false);
+ stopGenerated=startGeneratedToolSurface({doc:document,scope:uiGlobal,tool:name,instance:i18nextAdapter?uiGlobal.i18next:null});
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',mountToolLanguage,{once:true});
 else mountToolLanguage();
