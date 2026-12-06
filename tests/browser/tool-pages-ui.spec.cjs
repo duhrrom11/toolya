@@ -4254,3 +4254,40 @@ for(const item of tools){
   });
  }
 }
+
+
+// Exercise real authenticated editor state, not just a synthetic document.
+for(const item of tools){
+ test(item.tool+': consent expiry preserves actual unsaved editor state',async({page})=>{
+  const isBudget=item.tool==='haushaltsbuch-kassenbon';
+  const fixture=isBudget?{entries:[],budgets:{},goals:[]}:{cars:[],events:[],tires:[]};
+  const outbound=await isolated(page,true,true,fixture);
+  await page.setViewportSize({width:320,height:900});
+  await page.goto(origin+item.path+'?lang=de');
+  await expect.poll(()=>page.evaluate(()=>toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
+  const panel=page.locator('#toolya-consent-panel');
+  await expect(panel).toBeVisible();
+  await panel.locator('.accept').click();
+  await expect.poll(()=>page.evaluate(()=>window['ga-disable-G-11L9Y8YK7B'])).toBe(false);
+  await expect.poll(()=>outbound.some(u=>u.includes('googletagmanager.com/gtag/js'))).toBe(true);
+  await page.locator(item.form).fill('Unsaved synthetic editor draft');
+  if(isBudget)await page.evaluate(photo=>{document.querySelector('#receiptPrice').value='12.50';currentUploadedPhotos=[photo];},previewImage);
+  const before=await page.evaluate(({selector,isBudget})=>{
+   window.__draftDocument=document;
+   return {value:document.querySelector(selector).value,snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes,extra:isBudget?{price:document.querySelector('#receiptPrice').value,photos:[...currentUploadedPhotos]}:null};
+  },{selector:item.form,isBudget});
+  expect(before.writes).toEqual([]);
+  await page.evaluate(()=>{
+   const key='toolya.analytics.consent.v5',r=JSON.parse(localStorage.getItem(key)),now=Date.now();
+   r.statistics.decidedAt=new Date(now-180*86400000-1000).toISOString();
+   r.statistics.expiresAt=new Date(now-1000).toISOString();
+   localStorage.setItem(key,JSON.stringify(r));
+   document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect.poll(()=>page.evaluate(()=>window['ga-disable-G-11L9Y8YK7B'])).toBe(true);
+  expect(await page.evaluate(()=>window.__draftDocument===document)).toBe(true);
+  expect(await page.evaluate(({selector,isBudget})=>({value:document.querySelector(selector).value,snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes,extra:isBudget?{price:document.querySelector('#receiptPrice').value,photos:[...currentUploadedPhotos]}:null}),{selector:item.form,isBudget})).toEqual(before);
+  expect(outbound.some(u=>/metricool\.com|clarity\.ms/.test(u))).toBe(false);
+  expect(await page.evaluate(()=>Object.keys(localStorage).some(k=>String(localStorage.getItem(k)).includes('Unsaved synthetic editor draft')))).toBe(false);
+ });
+}
