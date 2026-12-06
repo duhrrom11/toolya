@@ -8,13 +8,14 @@ from bs4 import BeautifulSoup
 ROOT=Path(__file__).resolve().parents[2]
 REGISTRY=ROOT/"docs/i18n/quality-config.json"
 OUT=ROOT/"test-results/translation-inventory"
-# Small, explicitly bounded expansion: low-risk informational pages.
-ELIGIBLE=frozenset({"home","moving-boxes","plant-care","lent-items","parking-spot"})
+# Public informational candidates only; health, estate, legal and privacy require separate expert review.
+# Financial and technical guide text is candidate-only, never auto-approved.
+ELIGIBLE=frozenset({"home","moving-boxes","roommate-organizer","plant-care","cake-pan-calculator","vehicle-costs","household-budget","parking-spot","lent-items","meter-readings","publish-amazon-wishlist","toolya-dashboard"})
 BLOCKED={"script","style","noscript","form","input","textarea","select","button","iframe","template","object","embed","output","pre","code"}
 TAGS={"h1","h2","h3","h4","p","li"}
 def digest(value):return hashlib.sha256(value.encode("utf-8")).hexdigest()
 def blocked(node):
-    return node.name in BLOCKED or node.get("translate")=="no" or node.has_attr("data-private") or node.has_attr("contenteditable") or node.has_attr("hidden") or node.get("aria-hidden")=="true" or node.has_attr("data-user-content")
+    return node.name in BLOCKED or node.get("translate")=="no" or node.has_attr("data-private") or node.has_attr("contenteditable") or node.has_attr("hidden") or node.get("aria-hidden")=="true" or node.has_attr("data-user-content") or node.get("role") in {"status","alert","log","timer"} or node.has_attr("aria-live") or "hidden" in node.get("class",[])
 def extract(raw):
     soup=BeautifulSoup(raw,"html.parser")
     result=[]
@@ -34,7 +35,7 @@ def inventory():
     for entry in reg["marketingPages"]:
         key=entry["key"];relative=entry["de"]
         if key not in ELIGIBLE:
-            pages.append({"key":key,"status":"excluded","reason":"outside bounded public-copy pilot"});continue
+            pages.append({"key":key,"status":"excluded","reason":"health, estate, legal or privacy; specialist review required"});continue
         # Fixed registry plus explicit key/path constraints: no filesystem glob or private routes.
         if not re.fullmatch(r"(?:[a-z0-9-]+/)?index\.html",relative):raise ValueError("Unexpected source path")
         p=(ROOT/relative).resolve()
@@ -49,7 +50,7 @@ def inventory():
     (OUT/"inventory.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps({**report,"pages":[{k:v for k,v in p.items() if k!="rows"} for p in pages]},ensure_ascii=False,indent=2))
 def self_test():
-    sample='<main><h1>Öffentlicher Titel</h1><p>Hallo <strong>Toolya</strong></p><p data-private>SECRET</p><div translate="no"><p>SECRET</p></div><p><input value="SECRET"></p><form><p>SECRET</p></form><p hidden>SECRET</p><p contenteditable>SECRET</p><p>Öffentlicher Titel</p></main><p>SECRET</p>'
+    sample='<main><h1>Öffentlicher Titel</h1><p>Hallo <strong>Toolya</strong></p><p data-private>SECRET</p><div translate="no"><p>SECRET</p></div><p><input value="SECRET"></p><form><p>SECRET</p></form><p hidden>SECRET</p><p contenteditable>SECRET</p><p role="status">SECRET</p><p aria-live="polite">SECRET</p><p class="hidden">SECRET</p><p>Öffentlicher Titel</p></main><p>SECRET</p>'
     rows=extract(sample)
     assert [r["source"] for r in rows]==["Öffentlicher Titel","Hallo Toolya","Öffentlicher Titel"]
     assert rows[0]["id"]==rows[2]["id"] and rows[1]["mixed_markup"] and not rows[0]["mixed_markup"]
