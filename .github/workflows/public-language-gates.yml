@@ -3,19 +3,42 @@ on:
   push:
     branches: [prototype/translation-public-inventory-2026-12-06]
     paths:
-      - 'shared/toolya/i18n/public-language-*.mjs'
-      - 'shared/toolya/i18n/switcher.mjs'
-      - 'shared/toolya/i18n/marketing.mjs'
+      - 'index.html'
+      - '*/index.html'
+      - 'en/**'
+      - 'translated/**'
+      - 'docs/i18n/quality-config.json'
+      - 'docs/i18n/glossary.json'
+      - 'shared/toolya/i18n/**'
       - 'shared/toolya/platform.mjs'
-      - 'tests/i18n/public-language-switcher.test.mjs'
+      - 'tests/i18n/**'
+      - 'scripts/i18n-quality.cjs'
       - 'scripts/automatic-translation/public-switcher-mobile.cjs'
       - 'scripts/automatic-translation/inventory.py'
+      - 'assets/toolya/originals/**'
+      - '.github/workflows/public-language-gates.yml'
+  pull_request:
+    branches: [main, prototype/automatic-translation-2026-12-06]
+    paths:
+      - 'index.html'
+      - '*/index.html'
+      - 'en/**'
+      - 'translated/**'
+      - 'docs/i18n/quality-config.json'
+      - 'docs/i18n/glossary.json'
+      - 'shared/toolya/i18n/**'
+      - 'shared/toolya/platform.mjs'
+      - 'tests/i18n/**'
+      - 'scripts/i18n-quality.cjs'
+      - 'scripts/automatic-translation/public-switcher-mobile.cjs'
+      - 'scripts/automatic-translation/inventory.py'
+      - 'assets/toolya/originals/**'
       - '.github/workflows/public-language-gates.yml'
 permissions:
   contents: read
 concurrency:
-  group: public-language-gates
-  cancel-in-progress: true
+  group: public-language-gates-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   gates:
     runs-on: ubuntu-24.04
