@@ -772,3 +772,70 @@ test('v5 expired grant cannot start a delayed Clarity module or discard an unsav
     console.log('TOOLYA_CONSENT_V5_DELAYED_START_PASS');
   }finally{if(release)release();await ctx.close();await browser.close();}
 });
+
+
+test('v5 draft-safe stop: all canonical tools, home and account routes retain their document and private unsaved inputs', {timeout:90000}, async()=>{
+  const browser=await chromium.launch({headless:true});
+  const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:320,height:640}});
+  const base='https://toolya.app', key='toolya.analytics.consent.v5',TTL=180*86400000;
+  const moduleSource=fs.readFileSync(path.join(root,'shared/toolya/clarity-public.mjs'),'utf8');
+  const vendor=[];
+  await ctx.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin===base){
+      if(url.pathname==='/assets/toolya-consent.js')return route.fulfill({contentType:'text/javascript',body:consent});
+      if(url.pathname==='/shared/toolya/clarity-public.mjs')return route.fulfill({contentType:'text/javascript',body:moduleSource});
+      if(url.pathname==='/assets/toolya-consent.css')return route.fulfill({contentType:'text/css',body:''});
+      return route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="de"><head><script src="/assets/toolya-consent.js" defer></script></head><body><main><input id="draft"><textarea id="notes"></textarea><input type="file" id="attachment"></main><footer></footer></body></html>'});
+    }
+    vendor.push(url.href);
+    return route.fulfill({contentType:'text/javascript',body:''});
+  });
+  const paths=['/','/en/','/dashboard/','/admin-stats-dashboard/','/auth/','/unknown/','/parkplatz-merker/',...['wishes','budget','moving','plants','housemates','estate','car','pet-health','parking','loans','meters','baking'].map(s=>'/tools/'+s+'/index.html')];
+  try{
+    for(const pathname of paths){
+      const page=await ctx.newPage();
+      // Give each isolated fixture its own initial consent, not renewed on navigation.
+      await page.goto(base+pathname);
+      await page.evaluate(k=>{localStorage.removeItem(k);},key);
+      await page.reload();
+      if(!await page.locator('#toolya-consent-panel').isVisible())await page.locator('#toolya-consent-settings').click();
+      await page.locator('#toolya-consent-panel .accept').click();
+      await page.waitForFunction(()=>window['ga-disable-G-11L9Y8YK7B']===false&&!!window.gtag);
+      await page.locator('#draft').fill('unsaved synthetic draft');
+      await page.locator('#notes').fill('synthetic notes');
+      await page.locator('#attachment').setInputFiles({name:'fixture.txt',mimeType:'text/plain',buffer:Buffer.from('synthetic attachment')});
+      await page.evaluate(()=>{window.fixtureModel={unsaved:'in-memory fixture'};window.fixtureDocument=document;document.cookie='_ga=fixture; path=/; Secure';});
+      const before=vendor.length;
+      await page.evaluate(({key,TTL})=>{
+        const record=JSON.parse(localStorage.getItem(key)),now=Date.now();
+        record.statistics.decidedAt=new Date(now-TTL-1000).toISOString();
+        record.statistics.expiresAt=new Date(now-1000).toISOString();
+        localStorage.setItem(key,JSON.stringify(record));
+        document.dispatchEvent(new Event('visibilitychange'));
+      },{key,TTL});
+      await page.waitForFunction(()=>window['ga-disable-G-11L9Y8YK7B']===true);
+      assert.equal(await page.evaluate(()=>window.fixtureDocument===document),true,pathname+' document retained');
+      assert.equal(await page.locator('#draft').inputValue(),'unsaved synthetic draft',pathname);
+      assert.equal(await page.locator('#notes').inputValue(),'synthetic notes',pathname);
+      assert.equal(await page.locator('#attachment').evaluate(el=>el.files[0]?.name),'fixture.txt',pathname);
+      assert.equal(await page.evaluate(()=>window.fixtureModel?.unsaved),'in-memory fixture',pathname);
+      assert.equal(await page.locator('#toolya-metricool-tracker').count(),0,pathname);
+      assert.equal(await page.locator('#toolya-clarity-tag').count(),0,pathname);
+      assert.doesNotMatch(await page.evaluate(()=>document.cookie),/_ga=/);
+      assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).statistics.decision,key),'unknown');
+      assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).clarity.decision,key),'granted');
+      await page.evaluate(()=>document.dispatchEvent(new Event('toolya:baking-save-confirmed')));
+      // The stopped document never resumes or replays events on renewal.
+      if(!await page.locator('#toolya-consent-panel').isVisible())await page.locator('#toolya-consent-settings').click();
+      await page.locator('#toolya-consent-panel .accept').click();
+      assert.equal(await page.evaluate(()=>window['ga-disable-G-11L9Y8YK7B']),true);
+      assert.equal(await page.evaluate(()=>window.fixtureDocument===document),true);
+      assert.equal(await page.locator('#draft').inputValue(),'unsaved synthetic draft');
+      assert.equal(vendor.length,before,pathname+' no additional vendor requests');
+      await page.close();
+    }
+    assert.equal(vendor.some(u=>/metricool\.com|clarity\.ms/.test(u)),false);
+    console.log('TOOLYA_CONSENT_V5_DRAFT_SAFE_PASS');
+  }finally{await ctx.close();await browser.close();}
+});
