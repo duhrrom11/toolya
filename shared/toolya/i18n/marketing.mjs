@@ -35,3 +35,7 @@ for (const link of document.querySelectorAll('a[data-tool-link]')) {
   }
   link.href=url.pathname+url.search+url.hash;
 }
+
+// Approved public-page languages only; no account or tool route changes.
+import {mountPublicLanguageWhenReady} from './public-language-switcher.mjs';
+mountPublicLanguageWhenReady();
