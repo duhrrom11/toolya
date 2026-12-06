@@ -9,6 +9,9 @@ VERSION = "m2m100-quality-v1"
 # Clarify German UI idioms before inference. No target-language translations.
 # Only exact, repository-owned source phrases; the original page stays unchanged.
 CLARIFY = {
+    "Pflanzenpflege-App mit Gießplan für Zimmerpflanzen": "App zur Pflege von Zimmerpflanzen mit einem Zeitplan für das Bewässern der Pflanzen.",
+    "Verliehene Gegenstände verwalten und Rückgaben verfolgen": "Verwalte Gegenstände, die du anderen Personen vorübergehend geliehen hast, und verfolge ihre Rückgabe.",
+    "Umzugskisten organisieren und beschriften": "Organisiere und beschrifte Kartons für den Wohnungsumzug.",
     "Parkplatz speichern und dein Auto wiederfinden": "Speichere den Standort deines geparkten Autos und finde es wieder.",
     "Parkplatz eintragen": "Erfasse den Standort deines geparkten Autos.",
     "Parkzeit im Blick behalten": "Überwache die verbleibende Parkzeit.",
