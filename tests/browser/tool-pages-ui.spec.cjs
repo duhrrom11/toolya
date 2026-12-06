@@ -3395,6 +3395,9 @@ for(const spec of qrCases)test(spec.tool+' QR DE/EN: stable private payload, can
   const modal=page.locator(wg?'#wlanQrModal':'#qrModal');
   await expect(modal).toBeVisible();
   if(plants){
+   // The optional consent UI must not cover an open application modal.
+   await expect(page.locator('#toolya-consent-panel')).toBeHidden();
+   expect(await page.evaluate(()=>localStorage.getItem('toolya.analytics.consent.v4'))).toBeNull();
    await expect(modal.locator('#qrTitle')).toHaveText(spec.fixture.plants[0].name);
    const canvas=modal.getByRole('img',{name:lang==='de'?'QR-Code für Private Pflanze Öl 🪴':'QR code for Private Pflanze Öl 🪴'});
    await expect(canvas).toBeVisible();
@@ -3414,6 +3417,10 @@ for(const spec of qrCases)test(spec.tool+' QR DE/EN: stable private payload, can
   if(plants)await modal.getByRole('button',{name:lang==='de'?'Schließen':'Close',exact:true}).click();
   else await page.evaluate(tool=>tool==='budget'?closeQRModal():tool==='housemates'?closeWLANQRModal():closeQrModal(),spec.tool);
   await expect(modal).toBeHidden();
+  if(plants){
+   await expect(page.locator('#toolya-consent-panel')).toBeVisible();
+   expect(await page.evaluate(()=>localStorage.getItem('toolya.analytics.consent.v4'))).toBeNull();
+  }
   if(wg){
    const count=await page.evaluate(()=>window.__qrCaptured.length);
    await page.evaluate(()=>{window.prompt=q=>q.includes('SSID')?'Privat;Netz':null;return openWLANQRModal()});

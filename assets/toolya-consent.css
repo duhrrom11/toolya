@@ -19,3 +19,8 @@
 #toolya-consent-panel button.save{flex-basis:100%}
 #toolya-consent-panel :focus-visible{outline:2px solid #075985;outline-offset:3px}
 #toolya-consent-panel .consent-error{color:#991b1b}
+
+/* A tool's open full-screen dialog must stay operable without forcing a cookie decision.
+ * Temporarily remove the non-modal consent overlay from the hit/focus tree.
+ * Its existing visibility and unsaved purpose selection return when the tool dialog closes. */
+body:has(.b3-tool-dialog.fixed.inset-0:not(.hidden):not([hidden])) #toolya-consent-panel{visibility:hidden;pointer-events:none}
