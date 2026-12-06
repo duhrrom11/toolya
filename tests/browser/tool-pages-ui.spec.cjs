@@ -4146,3 +4146,40 @@ for(const fixture of [
   }
  });
 }
+
+
+for(const item of tools){
+ test(item.tool+': guest public information is below the tool in both languages',async({page},testInfo)=>{
+  await isolated(page,false,false);
+  // Model a returning guest who has already declined optional analytics.
+  // Consent handling is tested separately; do not trigger account actions here.
+  await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(origin+item.path+'?lang=en');
+  await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
+  const panel=page.locator('body > .toolya-auth-status');
+  const main=page.locator('main#main-content');
+  await expect(panel).toHaveAttribute('data-toolya-guest-description-placed','true');
+  await expect(page.locator('body > .b3-shell')).toBeVisible();
+  await expect(page.locator('#toolya-consent-panel')).toBeHidden();
+  await expect(page.locator('.toolya-soft-auth-dialog')).toBeHidden();
+  await expect(page.locator('.ty-tool-hero')).toBeVisible();
+  for(const lang of ['en','de']){
+   await page.locator('.ty-tool-language [data-tool-locale="'+lang+'"]').click();
+   await expect(page.locator('html')).toHaveAttribute('lang',lang);
+   await expect(panel.locator('.toolya-public-description [lang="'+lang+'"]')).toBeVisible();
+   await expect(panel.locator('.toolya-public-description [lang="'+(lang==='en'?'de':'en')+'"]')).toBeHidden();
+   for(const width of [320,768,1440]){
+    await page.setViewportSize({width,height:900});
+    await expect(panel).toBeVisible();
+    expect(await main.evaluate((m)=>Boolean(m.compareDocumentPosition(document.querySelector('.toolya-auth-status'))&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+    const geometry=await panel.evaluate(p=>({top:p.getBoundingClientRect().top,mainBottom:document.getElementById('main-content').getBoundingClientRect().bottom,width:p.getBoundingClientRect().width,viewport:innerWidth}));
+    expect(geometry.top).toBeGreaterThanOrEqual(geometry.mainBottom-1);
+    expect(geometry.width).toBeLessThanOrEqual(geometry.viewport);
+   }
+  }
+  await page.evaluate(()=>scrollTo(0,0));
+  await page.screenshot({path:testInfo.outputPath('guest-tool-header-'+item.tool+'.png')});
+  expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
+ });
+}
