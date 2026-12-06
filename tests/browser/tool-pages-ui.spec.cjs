@@ -2554,7 +2554,7 @@ test('i18n runtime: home backup password and wrong file type validation in DE an
 
 test('i18n runtime: cookie settings follow tool language without changing denied consent',async({page})=>{
  const outbound=await isolated(page,true);
- const key='toolya.analytics.consent.v2';
+ const key='toolya.analytics.consent.v5';
  // Legacy refusal must migrate, without enabling either analytics service.
  await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
  await page.goto(origin+'/tools/car/index.html');
@@ -2573,11 +2573,11 @@ test('i18n runtime: cookie settings follow tool language without changing denied
   await expect(panel.locator('.accept')).toHaveText(lang==='en'?'Accept':'Akzeptieren');
   await expect(panel.locator('p a')).toHaveAttribute('href',lang==='en'?'/en/privacy.html':'/privacy.html');
   await expect(panel.locator('.reject')).toBeFocused();
-  expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe('no');
+  expect(await page.evaluate(key=>{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null?null:v.statistics?.decision==='granted'&&v.clarity?.decision==='granted'?'yes':v.statistics?.decision==='denied'&&v.clarity?.decision==='denied'?'no':'partial';},key)).toBe('no');
   // Reaffirm the existing denial only to close the panel before changing language.
   await panel.locator('.reject').click();
   await expect(panel).toBeHidden();
-  expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe('no');
+  expect(await page.evaluate(key=>{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null?null:v.statistics?.decision==='granted'&&v.clarity?.decision==='granted'?'yes':v.statistics?.decision==='denied'&&v.clarity?.decision==='denied'?'no':'partial';},key)).toBe('no');
  }
  expect(outbound.filter(url=>/googletagmanager|google-analytics|analytics\.google|metricool\.com/.test(url))).toEqual([]);
  expect(await page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(0);
@@ -2613,23 +2613,23 @@ test('i18n runtime: homepage backup rejects invalid format and decryption withou
 
 test('i18n runtime: cookie settings follow tool language without changing granted consent',async({page})=>{
  const outbound=await isolated(page,true);
- const key='toolya.analytics.consent.v2';
- // A previous GA-only approval must not authorize the additional Metricool service.
- await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','yes'));
+ const key='toolya.analytics.consent.v5';
+ // A previous approval must not authorize the additional Clarity service.
+ await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v2','yes'));
  // Establish consent through the actual UI, then test the persisted opt-in
  // on a fresh document. Do not rely on an injected storage write at startup.
  await page.goto(origin+'/tools/car/index.html');
  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
  const link=page.locator('#toolya-consent-settings'),panel=page.locator('#toolya-consent-panel');
  await expect(panel).toBeVisible();
- expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBeNull();
+ expect(await page.evaluate(key=>{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null?null:v.statistics?.decision==='granted'&&v.clarity?.decision==='granted'?'yes':v.statistics?.decision==='denied'&&v.clarity?.decision==='denied'?'no':'partial';},key)).toBeNull();
  expect(outbound.some(url=>/googletagmanager|google-analytics|metricool\.com/.test(url))).toBe(false);
  await panel.locator('.accept').click();
  await expect(panel).toBeHidden();
- expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe('yes');
+ expect(await page.evaluate(key=>{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null?null:v.statistics?.decision==='granted'&&v.clarity?.decision==='granted'?'yes':v.statistics?.decision==='denied'&&v.clarity?.decision==='denied'?'no':'partial';},key)).toBe('yes');
  await page.reload();
  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
- expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe('yes');
+ expect(await page.evaluate(key=>{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null?null:v.statistics?.decision==='granted'&&v.clarity?.decision==='granted'?'yes':v.statistics?.decision==='denied'&&v.clarity?.decision==='denied'?'no':'partial';},key)).toBe('yes');
  await expect(panel).toBeHidden();
  for(const lang of ['de','en','de']){
   await page.locator('[data-tool-locale="'+lang+'"]').click();
@@ -2643,14 +2643,14 @@ test('i18n runtime: cookie settings follow tool language without changing grante
   await expect(panel.locator('.accept')).toHaveText(lang==='en'?'Accept':'Akzeptieren');
   await expect(panel.locator('p a')).toHaveAttribute('href',lang==='en'?'/en/privacy.html':'/privacy.html');
   await expect(panel.locator('.reject')).toBeFocused();
-  expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe('yes');
+  expect(await page.evaluate(key=>{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null?null:v.statistics?.decision==='granted'&&v.clarity?.decision==='granted'?'yes':v.statistics?.decision==='denied'&&v.clarity?.decision==='denied'?'no':'partial';},key)).toBe('yes');
   // Reaffirm the existing consent only to close the panel before changing language.
   await panel.locator('.accept').click();
   await expect(panel).toBeHidden();
-  expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe('yes');
+  expect(await page.evaluate(key=>{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null?null:v.statistics?.decision==='granted'&&v.clarity?.decision==='granted'?'yes':v.statistics?.decision==='denied'&&v.clarity?.decision==='denied'?'no':'partial';},key)).toBe('yes');
  }
  expect(outbound.some(url=>url.includes('www.googletagmanager.com/gtag/js'))).toBe(true);
- expect(outbound.some(url=>url.includes('tracker.metricool.com/resources/be.js'))).toBe(true);
+ expect(outbound.some(url=>url.includes('tracker.metricool.com/resources/be.js'))).toBe(false); // reload-only tracker excluded from editable tool
  // isolated() aborts every external analytics request, even after consent.
  expect(await page.evaluate(()=>window.dataLayer.filter(e=>e[0]==='consent'&&e[1]==='update'&&e[2].analytics_storage==='granted').length)).toBe(1);
  expect(await page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(0);
@@ -3395,6 +3395,9 @@ for(const spec of qrCases)test(spec.tool+' QR DE/EN: stable private payload, can
   const modal=page.locator(wg?'#wlanQrModal':'#qrModal');
   await expect(modal).toBeVisible();
   if(plants){
+   // The optional consent UI must not cover an open application modal.
+   await expect(page.locator('#toolya-consent-panel')).toBeHidden();
+   expect(await page.evaluate(()=>localStorage.getItem('toolya.analytics.consent.v5'))).toBeNull();
    await expect(modal.locator('#qrTitle')).toHaveText(spec.fixture.plants[0].name);
    const canvas=modal.getByRole('img',{name:lang==='de'?'QR-Code für Private Pflanze Öl 🪴':'QR code for Private Pflanze Öl 🪴'});
    await expect(canvas).toBeVisible();
@@ -3414,6 +3417,10 @@ for(const spec of qrCases)test(spec.tool+' QR DE/EN: stable private payload, can
   if(plants)await modal.getByRole('button',{name:lang==='de'?'Schließen':'Close',exact:true}).click();
   else await page.evaluate(tool=>tool==='budget'?closeQRModal():tool==='housemates'?closeWLANQRModal():closeQrModal(),spec.tool);
   await expect(modal).toBeHidden();
+  if(plants){
+   await expect(page.locator('#toolya-consent-panel')).toBeVisible();
+   expect(await page.evaluate(()=>localStorage.getItem('toolya.analytics.consent.v5'))).toBeNull();
+  }
   if(wg){
    const count=await page.evaluate(()=>window.__qrCaptured.length);
    await page.evaluate(()=>{window.prompt=q=>q.includes('SSID')?'Privat;Netz':null;return openWLANQRModal()});
@@ -4196,8 +4203,8 @@ for(const item of tools){
    const panel=page.locator('#toolya-consent-panel');
    const dialog=page.locator('.toolya-soft-auth-dialog');
    const settings=page.locator('#toolya-consent-settings');
-   const key='toolya.analytics.consent.v2';
-   const readChoice=()=>page.evaluate(k=>localStorage.getItem(k),key);
+   const key='toolya.analytics.consent.v5';
+   const readChoice=()=>page.evaluate(k=>{const v=JSON.parse(localStorage.getItem(k)||'null');return v===null?null:v.statistics?.decision==='granted'&&v.clarity?.decision==='granted'?'yes':v.statistics?.decision==='denied'&&v.clarity?.decision==='denied'?'no':'partial';},key);
    const tracking=()=>outbound.filter(url=>/google-analytics\.com|googletagmanager\.com|tracker\.metricool\.com/.test(url));
    await expect(panel).toBeVisible();
    await expect(panel).toHaveAttribute('lang',lang);
@@ -4226,7 +4233,11 @@ for(const item of tools){
    await expect.poll(()=>tracking().some(url=>url.includes('googletagmanager.com/gtag/js'))).toBe(true);
    await settings.click();
    await expect(panel).toBeVisible();
-   await Promise.all([page.waitForNavigation(),panel.locator('.reject').click()]);
+   await page.evaluate(()=>{window.__consentDocumentMarker={live:true};});
+   await panel.locator('.reject').click();
+   await expect.poll(()=>page.evaluate(()=>window['ga-disable-G-11L9Y8YK7B'])).toBe(true);
+   expect(await page.evaluate(()=>window.__consentDocumentMarker?.live)).toBe(true);
+   expect(tracking().some(url=>url.includes('tracker.metricool.com'))).toBe(false);
    await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
    await expect(panel).toBeHidden();
    await expect(dialog).toBeHidden();
@@ -4242,4 +4253,41 @@ for(const item of tools){
    expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
   });
  }
+}
+
+
+// Exercise real authenticated editor state, not just a synthetic document.
+for(const item of tools){
+ test(item.tool+': consent expiry preserves actual unsaved editor state',async({page})=>{
+  const isBudget=item.tool==='haushaltsbuch-kassenbon';
+  const fixture=isBudget?{entries:[],budgets:{},goals:[]}:{cars:[],events:[],tires:[]};
+  const outbound=await isolated(page,true,true,fixture);
+  await page.setViewportSize({width:320,height:900});
+  await page.goto(origin+item.path+'?lang=de');
+  await expect.poll(()=>page.evaluate(()=>toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
+  const panel=page.locator('#toolya-consent-panel');
+  await expect(panel).toBeVisible();
+  await panel.locator('.accept').click();
+  await expect.poll(()=>page.evaluate(()=>window['ga-disable-G-11L9Y8YK7B'])).toBe(false);
+  await expect.poll(()=>outbound.some(u=>u.includes('googletagmanager.com/gtag/js'))).toBe(true);
+  await page.locator(item.form).fill('Unsaved synthetic editor draft');
+  if(isBudget)await page.evaluate(photo=>{document.querySelector('#receiptPrice').value='12.50';currentUploadedPhotos=[photo];},previewImage);
+  const before=await page.evaluate(({selector,isBudget})=>{
+   window.__draftDocument=document;
+   return {value:document.querySelector(selector).value,snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes,extra:isBudget?{price:document.querySelector('#receiptPrice').value,photos:[...currentUploadedPhotos]}:null};
+  },{selector:item.form,isBudget});
+  expect(before.writes).toEqual([]);
+  await page.evaluate(()=>{
+   const key='toolya.analytics.consent.v5',r=JSON.parse(localStorage.getItem(key)),now=Date.now();
+   r.statistics.decidedAt=new Date(now-180*86400000-1000).toISOString();
+   r.statistics.expiresAt=new Date(now-1000).toISOString();
+   localStorage.setItem(key,JSON.stringify(r));
+   document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect.poll(()=>page.evaluate(()=>window['ga-disable-G-11L9Y8YK7B'])).toBe(true);
+  expect(await page.evaluate(()=>window.__draftDocument===document)).toBe(true);
+  expect(await page.evaluate(({selector,isBudget})=>({value:document.querySelector(selector).value,snapshot:toolyaCloudController.snapshot(),writes:window.__toolyaMock.writes,extra:isBudget?{price:document.querySelector('#receiptPrice').value,photos:[...currentUploadedPhotos]}:null}),{selector:item.form,isBudget})).toEqual(before);
+  expect(outbound.some(u=>/metricool\.com|clarity\.ms/.test(u))).toBe(false);
+  expect(await page.evaluate(()=>Object.keys(localStorage).some(k=>String(localStorage.getItem(k)).includes('Unsaved synthetic editor draft')))).toBe(false);
+ });
 }

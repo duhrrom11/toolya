@@ -1,3 +1,6 @@
+import {isClarityPage} from '../clarity-public.mjs';
+// Add the existing consent UI only to reviewed public pages, never to offline calculators.
+if (isClarityPage(location.pathname)) void import('../../../assets/toolya-consent.js?v=20261206-purpose-v5').catch(()=>{});
 import {initializeToolyaI18next} from './i18next-singleton.mjs';
 import {createToolyaI18nextAdapter} from './i18next-runtime-adapter.mjs';
 const runtime=initializeToolyaI18next(globalThis.i18next);

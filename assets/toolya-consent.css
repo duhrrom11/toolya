@@ -7,3 +7,20 @@
 #toolya-consent-panel a{color:#075985;text-decoration:underline}
 #toolya-consent-settings{cursor:pointer}
 .toolya-consent-settings-link{display:inline-block;margin:8px 12px;font:13px system-ui,sans-serif;text-decoration:underline;color:inherit}
+
+#toolya-consent-panel{max-height:calc(100dvh - 24px);overflow-y:auto}
+#toolya-consent-panel .consent-purposes{display:grid;gap:8px;margin:12px 0}
+#toolya-consent-panel .consent-purposes label{display:flex;align-items:flex-start;gap:10px;padding:9px;border:1px solid #dbe3ed;border-radius:8px;cursor:pointer;min-height:44px;box-sizing:border-box}
+#toolya-consent-panel .consent-purposes input{flex:0 0 auto;width:20px;height:20px;margin:2px 0 0;accent-color:#0f766e}
+#toolya-consent-panel .consent-purposes [data-purpose-title]{display:block;font-weight:600}
+#toolya-consent-panel .consent-purposes small{display:block;color:#475569;font-size:12px}
+#toolya-consent-panel button{min-height:44px}
+#toolya-consent-panel button.accept{background:#fff;color:#115e59}
+#toolya-consent-panel button.save{flex-basis:100%}
+#toolya-consent-panel :focus-visible{outline:2px solid #075985;outline-offset:3px}
+#toolya-consent-panel .consent-error{color:#991b1b}
+
+/* A tool's open full-screen dialog must stay operable without forcing a cookie decision.
+ * Temporarily remove the non-modal consent overlay from the hit/focus tree.
+ * Its existing visibility and unsaved purpose selection return when the tool dialog closes. */
+body:has(.b3-tool-dialog.fixed.inset-0:not(.hidden):not([hidden])) #toolya-consent-panel{visibility:hidden;pointer-events:none}

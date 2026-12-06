@@ -31,10 +31,10 @@ const server=http.createServer((req,res)=>{
   res.writeHead(200,{'content-type':'text/html'}).end('<!doctype html><html lang="en"><body>'+guideHeadings[index].heading+'<script src="'+cdn+'"></script><script type="module" src="/shared/toolya/i18n/marketing.mjs"></script></body></html>');return;
  }
  if(pathname==='/'||pathname==='/de'){res.writeHead(200,{'content-type':'text/html'}).end(html(pathname==='/de'?'de':'en'));return;}
- if(!pathname.startsWith('/shared/')){res.writeHead(404).end();return;}
+ if(!pathname.startsWith('/shared/') && pathname!=='/assets/toolya-consent.js' && pathname!=='/assets/toolya-consent.css'){res.writeHead(404).end();return;}
  const file=path.resolve(root,'.'+pathname);
  if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
- try{res.writeHead(200,{'content-type':'text/javascript'}).end(fs.readFileSync(file));}catch{res.writeHead(404).end();}
+ try{res.writeHead(200,{'content-type':pathname.endsWith('.css')?'text/css':'text/javascript'}).end(fs.readFileSync(file));}catch{res.writeHead(404).end();}
 });
 (async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
