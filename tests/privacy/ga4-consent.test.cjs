@@ -54,8 +54,8 @@ test('GA4 opt-in lifecycle: reject, accept, withdraw, reload, cross-tab', { time
     await second.goto(url);
     await second.locator('#toolya-consent-settings').click();
     await second.getByRole('button', { name: 'Akzeptieren' }).click();
-    await page.waitForFunction(() => localStorage.getItem('toolya.analytics.consent.v3') === 'yes');
-    assert.equal(await page.evaluate(() => localStorage.getItem('toolya.analytics.consent.v3')), 'yes', 'Cross-tab consent must sync');
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('toolya.analytics.consent.v4')||'null')?.statistics===true);
+    assert.equal(await page.evaluate(() => localStorage.getItem('toolya.analytics.consent.v4')), 'yes', 'Cross-tab consent must sync');
     // Current production policy permits consent-gated, data-minimized page
     // statistics on estate pages too. No keys, queries, fragments or form data.
     const sensitive = await context.newPage();
@@ -124,7 +124,7 @@ test('English consent copy follows UI language and preserves opt-in, privacy lin
       document.dispatchEvent(new Event('toolya:admin-locale-change'));
     });
     assert.equal(await page.locator('#toolya-consent-panel').getAttribute('lang'),'en');
-    assert.equal(await page.evaluate(()=>localStorage.getItem('toolya.analytics.consent.v3')),null);
+    assert.equal(await page.evaluate(()=>{const v=JSON.parse(localStorage.getItem('toolya.analytics.consent.v4')||'null');return v===null?null:v.statistics&&v.clarity?'yes':!v.statistics&&!v.clarity?'no':'partial';}),null);
     assert.equal(google.length,0);
     await page.goto(base+'?lang=en');
     await page.evaluate(()=>localStorage.setItem('synthetic-private-note','Nicht übersetzen: <Meins>'));
@@ -138,7 +138,7 @@ test('English consent copy follows UI language and preserves opt-in, privacy lin
     assert.equal(await page.locator('#toolya-consent-settings').textContent(),'Cookie settings');
     assert.equal(await page.locator('#toolya-consent-settings').getAttribute('lang'),'en');
     assert.equal(google.length,0,'No Google request before an explicit choice');
-    assert.equal(await page.evaluate(()=>localStorage.getItem('toolya.analytics.consent.v3')),null);
+    assert.equal(await page.evaluate(()=>{const v=JSON.parse(localStorage.getItem('toolya.analytics.consent.v4')||'null');return v===null?null:v.statistics&&v.clarity?'yes':!v.statistics&&!v.clarity?'no':'partial';}),null);
 
     // A page-level language switch must update copy only, not change consent,
     // the current user input, the panel's button handlers or the privacy URL.
@@ -153,7 +153,7 @@ test('English consent copy follows UI language and preserves opt-in, privacy lin
     assert.equal(await page.locator('#toolya-consent-settings').textContent(),'Cookie-Einstellungen');
     assert.equal(await page.evaluate(()=>localStorage.getItem('synthetic-private-note')),
       'Nicht übersetzen: <Meins>');
-    assert.equal(await page.evaluate(()=>localStorage.getItem('toolya.analytics.consent.v3')),null);
+    assert.equal(await page.evaluate(()=>{const v=JSON.parse(localStorage.getItem('toolya.analytics.consent.v4')||'null');return v===null?null:v.statistics&&v.clarity?'yes':!v.statistics&&!v.clarity?'no':'partial';}),null);
     assert.equal(google.length,0);
 
     await page.evaluate(()=>{
@@ -163,11 +163,11 @@ test('English consent copy follows UI language and preserves opt-in, privacy lin
     });
     assert.equal(await panel.locator('.reject').textContent(),'Reject');
     await panel.getByRole('button',{name:'Reject'}).click();
-    assert.equal(await page.evaluate(()=>localStorage.getItem('toolya.analytics.consent.v3')),'no');
+    assert.equal(await page.evaluate(()=>{const v=JSON.parse(localStorage.getItem('toolya.analytics.consent.v4')||'null');return v===null?null:v.statistics&&v.clarity?'yes':!v.statistics&&!v.clarity?'no':'partial';}),'no');
     assert.equal(google.length,0,'Reject must still block Google requests');
     await page.locator('#toolya-consent-settings').click();
     await panel.getByRole('button',{name:'Accept'}).click();
-    assert.equal(await page.evaluate(()=>localStorage.getItem('toolya.analytics.consent.v3')),'yes');
+    assert.equal(await page.evaluate(()=>{const v=JSON.parse(localStorage.getItem('toolya.analytics.consent.v4')||'null');return v===null?null:v.statistics&&v.clarity?'yes':!v.statistics&&!v.clarity?'no':'partial';}),'yes');
     await page.waitForFunction(()=>Array.from(document.scripts).some(s=>s.src.includes('googletagmanager.com/gtag/js')));
     assert.equal(google.filter(url=>url.includes('googletagmanager.com/gtag/js')).length,1,
       'Analytics should only load after English acceptance');
@@ -202,7 +202,7 @@ test('Unified consent: Clarity on public pages only, no vendor network in test',
     return route.fulfill({status:200,contentType:'text/javascript',body:''});
   });
   const clarityRequests=()=>vendor.filter(url=>url.includes('clarity.ms'));
-  const key='toolya.analytics.consent.v3';
+  const key='toolya.analytics.consent.v4';
   try {
     const page=await context.newPage();
     await page.goto(base+'/umzugskisten/');
@@ -210,7 +210,7 @@ test('Unified consent: Clarity on public pages only, no vendor network in test',
     await page.reload();
     await page.locator('#toolya-consent-panel').waitFor({state:'visible'});
     assert.equal(vendor.length,0,'Old approval must not authorize any tracker');
-    assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),null);
+    assert.equal(await page.evaluate(k=>{const v=JSON.parse(localStorage.getItem(k)||'null');return v===null?null:v.statistics&&v.clarity?'yes':!v.statistics&&!v.clarity?'no':'partial';},key),null);
     await page.locator('#toolya-consent-panel .reject').click();
     await page.reload();
     assert.equal(vendor.length,0,'Rejection must not request any tracker');
@@ -243,7 +243,7 @@ test('Unified consent: Clarity on public pages only, no vendor network in test',
     await page.evaluate(()=>{document.cookie='_clck=synthetic; path=/; Secure';document.cookie='_clsk=synthetic; path=/; Secure';});
     await page.locator('#toolya-consent-settings').click();
     await Promise.all([page.waitForNavigation(),page.locator('#toolya-consent-panel .reject').click()]);
-    assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),'no');
+    assert.equal(await page.evaluate(k=>{const v=JSON.parse(localStorage.getItem(k)||'null');return v===null?null:v.statistics&&v.clarity?'yes':!v.statistics&&!v.clarity?'no':'partial';},key),'no');
     assert.equal(await page.evaluate(()=>document.cookie.includes('_clck=')||document.cookie.includes('_clsk=')),false);
     await page.reload();
     assert.equal(clarityRequests().length,1,'No further vendor requests after withdrawal');
@@ -330,7 +330,7 @@ test('Baking outcome is consent-gated, deduplicated and limited to the exact rou
     assert.equal(config.allow_ad_personalization_signals,false);
     assert.equal(await page.locator('#toolya-clarity-tag').count(),0);
     await page.reload();
-    await page.evaluate(()=>localStorage.setItem('toolya.analytics.consent.v3','no'));
+    await page.evaluate(()=>localStorage.setItem('toolya.analytics.consent.v4',JSON.stringify({version:4,statistics:false,clarity:false,decidedAt:new Date().toISOString()})));
     await signal();
     assert.deepEqual(await outcome(),[],'Stored refusal blocks even before a storage event');
     await page.reload();
@@ -352,4 +352,122 @@ test('Baking outcome is consent-gated, deduplicated and limited to the exact rou
     assert.deepEqual(await outcome(),[],'Withdrawal blocks subsequent outcomes');
     console.log('BAKING_SUCCESS_CONSENT_PASS');
   }finally{await context.close();await browser.close();await new Promise(resolve=>server.close(resolve));}
+});
+
+
+test('Independent purpose matrix, keyboard and selective cross-tab withdrawal', {timeout:90000}, async()=>{
+  const browser=await chromium.launch({headless:true});
+  const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:320,height:640}});
+  const base='https://toolya.app', key='toolya.analytics.consent.v4';
+  const moduleSource=fs.readFileSync(path.join(root,'shared/toolya/clarity-public.mjs'),'utf8');
+  const css=fs.readFileSync(path.join(root,'assets/toolya-consent.css'),'utf8');
+  const vendor=[];
+  await ctx.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin===base){
+      if(url.pathname==='/assets/toolya-consent.js')return route.fulfill({contentType:'text/javascript; charset=utf-8',body:consent});
+      if(url.pathname==='/shared/toolya/clarity-public.mjs')return route.fulfill({contentType:'text/javascript; charset=utf-8',body:moduleSource});
+      if(url.pathname==='/assets/toolya-consent.css')return route.fulfill({contentType:'text/css; charset=utf-8',body:css});
+      return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html lang="de"><head><meta name="viewport" content="width=device-width, initial-scale=1"><script src="/assets/toolya-consent.js" defer></script></head><body><main>Public fixture</main>'+ (url.pathname==='/parkplatz-merker/'?'<input aria-label="Private fixture">':'')+'<footer></footer></body></html>'});
+    }
+    vendor.push(url.href);
+    return route.fulfill({contentType:'text/javascript',body:''});
+  });
+  const state=page=>page.evaluate(k=>{const v=JSON.parse(localStorage.getItem(k)||'null');return v&&[v.statistics,v.clarity];},key);
+  const panel=page=>page.locator('#toolya-consent-panel');
+  const stats=page=>page.locator('#toolya-consent-statistics');
+  const clarity=page=>page.locator('#toolya-consent-clarity');
+  async function assertVendors(page,stat,recordings){
+    if(stat)await page.waitForFunction(()=>!!window.gtag&&!!document.getElementById('toolya-metricool-tracker'));
+    if(recordings)await page.waitForFunction(()=>!!document.getElementById('toolya-clarity-tag'));
+    // Observe asynchronous dynamic import / delayed script initiation without real vendor requests.
+    await page.waitForTimeout(100);
+    assert.equal(await page.evaluate(()=>typeof window.gtag==='function'),stat);
+    assert.equal(await page.locator('#toolya-metricool-tracker').count(),stat?1:0);
+    assert.equal(await page.locator('#toolya-clarity-tag').count(),recordings?1:0);
+    assert.equal(await page.evaluate(()=>window['ga-disable-G-11L9Y8YK7B']),!stat);
+  }
+  async function setSelection(page,stat,recordings,waitReload=false){
+    if(!await panel(page).isVisible())await page.locator('#toolya-consent-settings').click();
+    await stats(page).setChecked(stat);
+    await clarity(page).setChecked(recordings);
+    const save=panel(page).locator('.save');
+    if(waitReload)await Promise.all([page.waitForNavigation(),save.click()]);
+    else await save.click();
+    await panel(page).waitFor({state:'hidden'});
+    assert.deepEqual(await state(page),[stat,recordings]);
+  }
+  try{
+    const page=await ctx.newPage();
+    await page.goto(base+'/umzugskisten/');
+    await page.evaluate(()=>localStorage.setItem('toolya.analytics.consent.v3','yes'));
+    await page.reload();
+    await panel(page).waitFor({state:'visible'});
+    assert.equal(await stats(page).isChecked(),false);
+    assert.equal(await clarity(page).isChecked(),false);
+    assert.equal(await page.locator('[role="dialog"]#toolya-consent-panel').count(),1);
+    assert.equal(await page.locator('#toolya-clarity-panel').count(),0);
+    const box=await panel(page).boundingBox();
+    assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=320&&box.y+box.height<=640,'Dialog fits 320 px viewport');
+    assert.equal(await panel(page).locator('.reject').evaluate(el=>getComputedStyle(el).backgroundColor),await panel(page).locator('.accept').evaluate(el=>getComputedStyle(el).backgroundColor),'Equal visual weight for allow/refuse');
+    await stats(page).focus();
+    await stats(page).press('Space');
+    assert.equal(await stats(page).isChecked(),true);
+    assert.equal(await clarity(page).isChecked(),false);
+    assert.equal(await state(page),null,'No persisted consent before save');
+    assert.deepEqual(vendor,[]);
+    await setSelection(page,true,false);
+    await assertVendors(page,true,false);
+    assert.equal(vendor.some(u=>u.includes('clarity.ms')),false);
+    await setSelection(page,true,true);
+    await assertVendors(page,true,true);
+    await page.evaluate(()=>{document.cookie='_ga=fixture; path=/; Secure';document.cookie='_clck=fixture; path=/; Secure';});
+    // A second tab revokes only recordings. Statistics remains authorized and its cookie survives.
+    const second=await ctx.newPage();
+    await second.goto(base+'/umzugskisten/');
+    await assertVendors(second,true,true);
+    await Promise.all([page.waitForNavigation(),setSelection(second,true,false,true)]);
+    assert.deepEqual(await state(page),[true,false]);
+    await assertVendors(page,true,false);
+    assert.match(await page.evaluate(()=>document.cookie),/_ga=fixture/);
+    assert.doesNotMatch(await page.evaluate(()=>document.cookie),/_clck=/);
+    // Regrant recordings, then withdraw only statistics.
+    await setSelection(page,true,true);
+    await assertVendors(page,true,true);
+    await page.evaluate(()=>document.cookie='_clck=fixture; path=/; Secure');
+    await setSelection(page,false,true,true);
+    await assertVendors(page,false,true);
+    assert.doesNotMatch(await page.evaluate(()=>document.cookie),/_ga=/);
+    assert.match(await page.evaluate(()=>document.cookie),/_clck=fixture/);
+    await page.reload();
+    await assertVendors(page,false,true);
+    assert.deepEqual(await state(page),[false,true]);
+    // No GA or success event for a Clarity-only grant on account tools.
+    const privatePage=await ctx.newPage();
+    await privatePage.goto(base+'/tools/baking/');
+    await privatePage.evaluate(()=>document.dispatchEvent(new Event('toolya:baking-save-confirmed')));
+    await assertVendors(privatePage,false,false);
+    await privatePage.close();
+    const inputPage=await ctx.newPage();
+    await inputPage.goto(base+'/parkplatz-merker/');
+    await assertVendors(inputPage,false,false);
+    await inputPage.close();
+    await setSelection(page,false,false,true);
+    await assertVendors(page,false,false);
+    const count=vendor.length;
+    await page.reload();
+    await assertVendors(page,false,false);
+    assert.equal(vendor.length,count);
+    // Malformed stored values must never become approval.
+    await page.evaluate(k=>localStorage.setItem(k,JSON.stringify({version:4,statistics:'yes',clarity:true,decidedAt:new Date().toISOString()})),key);
+    await page.reload();
+    await panel(page).waitFor({state:'visible'});
+    await assertVendors(page,false,false);
+    // Failure to store a new choice is fail-closed, not a transient opt-in.
+    await page.evaluate(()=>{const original=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='toolya.analytics.consent.v4')throw Error('fixture storage disabled');return original.call(this,k,v);};});
+    await panel(page).locator('.accept').click();
+    await panel(page).locator('.consent-error').waitFor({state:'visible'});
+    await assertVendors(page,false,false);
+    console.log('TOOLYA_PURPOSE_CONSENT_MATRIX_PASS');
+  }finally{await ctx.close();await browser.close();}
 });

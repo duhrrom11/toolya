@@ -52,14 +52,19 @@ test('shared consent does not inherit v2 approval, preserves refusal',()=>{
     const window={};
     const context={window,location:{href:origin+'/umzugskisten/',pathname:'/umzugskisten/'},URL,URLSearchParams,localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},sessionStorage:{getItem:()=>null},document:{readyState:'loading',addEventListener(){}}};
     vm.runInNewContext(source,context);
-    assert.equal(store.get('toolya.analytics.consent.v3'),expected);
+    const saved=store.get('toolya.analytics.consent.v4');
+    if(expected==='no'){const v=JSON.parse(saved);assert.equal(v.statistics,false);assert.equal(v.clarity,false);assert.equal(v.version,4);}else assert.equal(saved,undefined);
     assert.equal(window.gtag,undefined);
     assert.equal(window.clarity,undefined);
   }
 });
 test('single existing consent UI includes all three providers',()=>{
-  assert.match(source,/Google Analytics, Metricool und Microsoft Clarity/);
-  assert.match(source,/Google Analytics, Metricool and Microsoft Clarity/);
+  assert.match(source,/Nutzungsstatistik \(Google Analytics, Metricool\)/);
+  assert.match(source,/Bedienbarkeit \(Microsoft Clarity\)/);
+  assert.match(source,/Usage statistics \(Google Analytics, Metricool\)/);
+  assert.match(source,/Usability \(Microsoft Clarity\)/);
+  assert.match(source,/toolya-consent-statistics/);
+  assert.match(source,/toolya-consent-clarity/);
   assert.match(source,/toolya-consent-panel/);
   assert.doesNotMatch(source,/toolya-clarity-panel|toolya\.clarity\.consent/);
 });

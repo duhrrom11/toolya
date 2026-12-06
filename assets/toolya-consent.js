@@ -251,7 +251,7 @@ function init() {
   panel.id = 'toolya-consent-panel';
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', 'Statistik-Einstellungen');
-  panel.innerHTML = '<strong>Statistik bei Toolya</strong><p>Beide Zwecke sind freiwillig. <a href="/privacy.html">Datenschutz</a></p><div class="consent-purposes"><label><input id="toolya-consent-statistics" type="checkbox" aria-describedby="toolya-statistics-description"><span><span data-purpose-title="statistics"></span><small id="toolya-statistics-description" data-purpose-description="statistics"></small></span></label><label><input id="toolya-consent-clarity" type="checkbox" aria-describedby="toolya-clarity-description"><span><span data-purpose-title="clarity"></span><small id="toolya-clarity-description" data-purpose-description="clarity"></small></span></label></div><p class="consent-error" role="status" hidden></p><div class="actions"><button type="button" class="reject">Ablehnen</button><button type="button" class="accept">Akzeptieren</button><button type="button" class="save">Auswahl speichern</button></div>';
+  panel.innerHTML = '<strong>Statistik bei Toolya</strong><p>Beide Zwecke sind freiwillig. <a href="/privacy.html">Datenschutz</a></p><div class="consent-purposes"><label><input id="toolya-consent-statistics" type="checkbox" aria-describedby="toolya-statistics-description"><span><span data-purpose-title="statistics"></span><small id="toolya-statistics-description" data-purpose-description="statistics"></small></span></label><label><input id="toolya-consent-clarity" type="checkbox" aria-describedby="toolya-clarity-description"><span><span data-purpose-title="clarity"></span><small id="toolya-clarity-description" data-purpose-description="clarity"></small></span></label></div><div class="consent-error" role="status" hidden></div><div class="actions"><button type="button" class="reject">Ablehnen</button><button type="button" class="accept">Akzeptieren</button><button type="button" class="save">Auswahl speichern</button></div>';
   const statistics=panel.querySelector('#toolya-consent-statistics');
   const clarity=panel.querySelector('#toolya-consent-clarity');
   const error=panel.querySelector('.consent-error');
@@ -296,7 +296,6 @@ function init() {
     const saved=persist(decision(stats,recordings));
     error.hidden=!!saved;
     applyDecision(saved);
-    if(saved&&!panel.hidden)return;
     if(saved)document.getElementById('toolya-consent-settings')?.focus({preventScroll:true});
   }
   panel.querySelector('.reject').addEventListener('click', () => decide(false,false));

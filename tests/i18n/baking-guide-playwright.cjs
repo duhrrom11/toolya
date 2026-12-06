@@ -49,7 +49,7 @@ const server=createServer((req,res)=>{
  try{
   const context=await browser.newContext({serviceWorkers:'block'});
   // Only the disposable local test may inject consent. Live checks stay read-only.
-  if(!live)await context.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v3','yes'));
+  if(!live)await context.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v4',JSON.stringify({version:4,statistics:true,clarity:true,decidedAt:new Date().toISOString()})));
   const page=await context.newPage();
   const vendorRequests=[];
   let writes=0;
