@@ -112,8 +112,24 @@ const isGranted=(record,purpose)=>record?.[purpose]?.decision==='granted';
 function readDecision() {
   try {
     if(storageBlocked||sessionStorage.getItem(BLOCK_KEY)==='1')return null;
-    return parseDecision(localStorage.getItem(KEY));
-  } catch { return null; }
+    const raw=localStorage.getItem(KEY), parsed=parseDecision(raw);
+    if(parsed){
+      const stored=JSON.parse(raw);
+      if(PURPOSES.some(p=>stored[p]?.decision==='granted'&&!isGranted(parsed,p))){
+        // Invalidate once in persistent storage, not merely in this document's
+        // memory: a reload after a clock rollback must not resurrect a grant.
+        const normalized=JSON.stringify(parsed);
+        if(localStorage.getItem(KEY)!==raw)return null; // concurrent change; retry on revalidation
+        localStorage.setItem(KEY,normalized);
+        if(localStorage.getItem(KEY)!==normalized)throw Error('Consent invalidation failed');
+      }
+    }
+    return parsed;
+  } catch {
+    storageBlocked=true;
+    try{sessionStorage.setItem(BLOCK_KEY,'1');}catch{}
+    return null;
+  }
 }
 function samePurposes(a,b) { return JSON.stringify(a)===JSON.stringify(b); }
 function migrateLegacy() {
@@ -122,7 +138,7 @@ function migrateLegacy() {
   if(raw!==null){
     let old;
     try{old=JSON.parse(raw);}catch{}
-    if(old?.version===4){
+    if(old?.version===4&&typeof old.statistics==='boolean'&&typeof old.clarity==='boolean'){
       const migrated={schemaVersion:5,statistics:old.statistics===false?denied():unknown(),clarity:old.clarity===false?denied():unknown()};
       localStorage.setItem(KEY,JSON.stringify(migrated));
     }
