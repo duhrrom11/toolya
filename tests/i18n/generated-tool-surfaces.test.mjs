@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {parseHTML} from 'linkedom';
 import {generatedToolBindings,generatedToolDynamicEntries,GENERATED_TOOL_SLUGS} from '../../shared/toolya/i18n/generated-tool-sources.mjs';
-import {applyGeneratedToolLabels,restoreGeneratedToolLabels,generatedToolHtmlLabel,toolSurfaceLocale,startGeneratedToolSurface} from '../../shared/toolya/i18n/generated-tool-surfaces.mjs';
+import {generatedToolBindingElements,applyGeneratedToolLabels,restoreGeneratedToolLabels,generatedToolHtmlLabel,toolSurfaceLocale,startGeneratedToolSurface} from '../../shared/toolya/i18n/generated-tool-surfaces.mjs';
 const config=JSON.parse(readFileSync(new URL('../../docs/i18n/quality-config.json',import.meta.url),'utf8'));
 const lookup=(_l,_n,k)=>'Fixture '+k;
 test('all twelve canonical tools have exact checked-in markers; overlay is reversible and does not change inputs or links',()=>{
@@ -12,7 +12,7 @@ test('all twelve canonical tools have exact checked-in markers; overlay is rever
  for(const t of config.toolRoutes){
   const doc=parseHTML(readFileSync(new URL('../../'+t.html,import.meta.url),'utf8')).document;
   const bindings=generatedToolBindings(t.slug);
-  const marked=[...doc.querySelectorAll('[data-i18n-generated-tool]')];
+  const marked=bindings.flatMap(binding=>generatedToolBindingElements(doc,binding));
   assert.equal(marked.length,bindings.length,t.slug);
   const original=marked.map(e=>[e.textContent,e.getAttribute('lang')]);
   const privateValues=[...doc.querySelectorAll('input,textarea,select,a[href]')].map(e=>e.outerHTML);
@@ -23,7 +23,7 @@ test('all twelve canonical tools have exact checked-in markers; overlay is rever
   assert.deepEqual([...doc.querySelectorAll('input,textarea,select,a[href]')].map(e=>e.outerHTML),privateValues,t.slug);
   total+=bindings.length;
  }
- assert.equal(total,39);
+ assert.equal(total,138);
 });
 test('dynamic label bridge only accepts reviewed literal source keys and escapes HTML context',()=>{
  let count=0;
