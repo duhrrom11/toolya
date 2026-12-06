@@ -551,3 +551,145 @@ test('Metricool rejects sensitive destinations and referrers and rechecks delaye
     console.log('METRICOOL_LOCATION_GUARD_PASS');
   } finally { if(release)release();await ctx.close();await browser.close(); }
 });
+
+
+test('v5 grant boundaries, migration and clock rollback: isolated controller state',()=>{
+  const vm=require('node:vm');
+  const start=consent.indexOf('const KEY ='),end=consent.indexOf('// Remove only the identifiers');
+  assert.ok(start>=0&&end>start);
+  const TTL=180*86400000, t=Date.UTC(2026,0,1);
+  function fixture(seed={}){
+    const map=new Map(Object.entries(seed)),session=new Map();
+    let wall=t,elapsed=0,fail=false;
+    class Clock extends Date{static now(){return wall;}}
+    const storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>{if(fail)throw Error('fixture');map.set(k,v)},removeItem:k=>map.delete(k)};
+    const scope={Date:Clock,performance:{now:()=>elapsed},window:{},localStorage:storage,sessionStorage:{getItem:k=>session.get(k)??null,setItem:(k,v)=>session.set(k,v)},consentLocale:()=>'en'};
+    vm.createContext(scope);
+    vm.runInContext(consent.slice(start,end)+';globalThis.api={readDecision,parseDecision,grant,choice};',scope);
+    return {map,api:scope.api,advance:n=>{wall+=n;elapsed+=n},setWall:n=>{wall=n},fail:()=>{fail=true}};
+  }
+  const key='toolya.analytics.consent.v5', legacy='toolya.analytics.consent.v4';
+  const record=(statistics,clarity)=>JSON.stringify({schemaVersion:5,statistics,clarity});
+  const make=(p,at=t)=>({decision:'granted',noticeVersion:p+'-2026-12-06-v5',language:'en',decidedAt:new Date(at).toISOString(),expiresAt:new Date(at+TTL).toISOString()});
+  const no={decision:'denied'};
+  const a=fixture({[key]:record(make('statistics',t-TTL+1000),make('clarity',t))});
+  a.advance(999);
+  assert.equal(a.api.readDecision().statistics.decision,'granted');
+  a.advance(1);
+  assert.equal(a.api.readDecision().statistics.decision,'unknown');
+  assert.equal(a.api.readDecision().clarity.decision,'granted');
+  assert.equal(JSON.parse(a.map.get(key)).statistics.renewal,true);
+  a.advance(1);
+  assert.equal(a.api.readDecision().statistics.decision,'unknown');
+  for(const bad of [{...make('statistics'),expiresAt:new Date(t+TTL+1).toISOString()},{...make('statistics'),noticeVersion:'old'},{...make('statistics'),language:'xx'},make('statistics',t+1),{decision:'granted'},true]){
+    const b=fixture({[key]:record(bad,make('clarity'))});
+    assert.notEqual(b.api.readDecision().statistics.decision,'granted');
+    assert.equal(b.api.readDecision().clarity.decision,'granted');
+  }
+  const c=fixture({[key]:record(make('statistics'),no)});
+  c.advance(1000);c.setWall(t-600000);
+  assert.equal(c.api.readDecision().statistics.decision,'unknown');
+  assert.equal(JSON.parse(c.map.get(key)).statistics.decision,'unknown','rollback invalidation must survive reload');
+  assert.equal(c.api.readDecision().clarity.decision,'denied');
+  const migrated=fixture({[legacy]:JSON.stringify({version:4,statistics:true,clarity:false,decidedAt:new Date(t).toISOString()})});
+  assert.equal(migrated.api.readDecision().statistics.decision,'unknown');
+  assert.equal(migrated.api.readDecision().clarity.decision,'denied');
+  assert.equal(migrated.map.has(legacy),false);
+  for(const version of [1,2,3]){
+    assert.equal(fixture({['toolya.analytics.consent.v'+version]:'yes'}).api.readDecision(),null);
+    const refusal=fixture({['toolya.analytics.consent.v'+version]:'no'});
+    assert.equal(refusal.api.readDecision().statistics.decision,'denied');
+    assert.equal(refusal.api.readDecision().clarity.decision,'denied');
+  }
+  const corrupt=fixture({[key]:'{"schemaVersion":99}'});
+  assert.equal(corrupt.api.readDecision(),null);
+  const failed=fixture({[key]:record(make('statistics',t-TTL+100),no)});
+  failed.fail();failed.advance(100);
+  assert.equal(failed.api.readDecision(),null,'cannot persist invalidation: fail closed');
+  console.log('TOOLYA_CONSENT_V5_CLOCK_PASS');
+});
+
+test('v5 renewal: separate deadlines, selective expiry, no nagging, local state preserved', {timeout:90000}, async()=>{
+  const browser=await chromium.launch({headless:true});
+  const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:320,height:640}});
+  const base='https://toolya.app', key='toolya.analytics.consent.v5', TTL=180*86400000;
+  const moduleSource=fs.readFileSync(path.join(root,'shared/toolya/clarity-public.mjs'),'utf8');
+  const css=fs.readFileSync(path.join(root,'assets/toolya-consent.css'),'utf8');
+  const vendor=[];
+  await ctx.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin===base){
+      if(url.pathname==='/assets/toolya-consent.js')return route.fulfill({contentType:'text/javascript',body:consent});
+      if(url.pathname==='/shared/toolya/clarity-public.mjs')return route.fulfill({contentType:'text/javascript',body:moduleSource});
+      if(url.pathname==='/assets/toolya-consent.css')return route.fulfill({contentType:'text/css',body:css});
+      return route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"><script src="/assets/toolya-consent.js" defer></script></head><body><main>Fixture</main><footer></footer></body></html>'});
+    }
+    vendor.push(url.href);
+    return route.fulfill({contentType:'text/javascript',body:''});
+  });
+  const state=page=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+  const panel=page=>page.locator('#toolya-consent-panel');
+  const select=async(page,stats,clarity)=>{
+    if(!await panel(page).isVisible())await page.locator('#toolya-consent-settings').click();
+    await page.locator('#toolya-consent-statistics').setChecked(stats);
+    await page.locator('#toolya-consent-clarity').setChecked(clarity);
+    await panel(page).locator('.save').click();
+    await panel(page).waitFor({state:'hidden'});
+  };
+  try{
+    const page=await ctx.newPage();
+    await page.goto(base+'/en/moving-boxes/');
+    await panel(page).waitFor({state:'visible'});
+    assert.match(await panel(page).textContent(),/180 days/);
+    await select(page,true,false);
+    const first=await state(page);
+    assert.equal(Date.parse(first.statistics.expiresAt)-Date.parse(first.statistics.decidedAt),TTL);
+    await select(page,true,true);
+    const both=await state(page);
+    assert.deepEqual(both.statistics,first.statistics,'saving another purpose cannot renew statistics');
+    assert.equal(Date.parse(both.clarity.expiresAt)-Date.parse(both.clarity.decidedAt),TTL);
+    await page.waitForFunction(()=>!!document.getElementById('toolya-clarity-tag'));
+    await page.evaluate(({key,TTL})=>{
+      const record=JSON.parse(localStorage.getItem(key)),now=Date.now();
+      // Near-boundary synthetic record; no time travel or actual 180-day wait.
+      record.statistics.decidedAt=new Date(now-TTL+3000).toISOString();
+      record.statistics.expiresAt=new Date(now+3000).toISOString();
+      localStorage.setItem(key,JSON.stringify(record));
+      localStorage.setItem('synthetic-private-draft','unchanged');
+      document.cookie='_ga=fixture; path=/; Secure';
+      document.cookie='_clck=fixture; path=/; Secure';
+      window.dispatchEvent(new Event('focus'));
+    },{key,TTL});
+    const near=await state(page);
+    await page.waitForNavigation({timeout:15000});
+    await page.waitForFunction(()=>!!document.getElementById('toolya-clarity-tag'));
+    const expired=await state(page);
+    assert.equal(expired.statistics.decision,'unknown');
+    assert.deepEqual(expired.clarity,near.clarity,'independent grant retained without renewal');
+    assert.equal(await page.evaluate(()=>typeof window.gtag),'undefined');
+    assert.equal(await page.locator('#toolya-metricool-tracker').count(),0);
+    assert.doesNotMatch(await page.evaluate(()=>document.cookie),/_ga=/);
+    assert.match(await page.evaluate(()=>document.cookie),/_clck=fixture/);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('synthetic-private-draft')),'unchanged');
+    await panel(page).waitFor({state:'visible'});
+    assert.equal(await page.locator('#toolya-consent-statistics').isChecked(),false);
+    assert.equal(await page.locator('#toolya-consent-clarity').isChecked(),true);
+    await page.reload();
+    await panel(page).waitFor({state:'hidden'}); // one renewal prompt per tab session
+    await page.locator('#toolya-consent-settings').click();
+    await select(page,false,true);
+    const refusal=await state(page);
+    assert.equal(refusal.statistics.decision,'denied');
+    assert.deepEqual(refusal.clarity,near.clarity);
+    await page.reload();
+    await panel(page).waitFor({state:'hidden'});
+    await page.locator('#toolya-consent-settings').click();
+    await select(page,true,true);
+    const renewed=await state(page);
+    assert.equal(renewed.statistics.decision,'granted');
+    assert.equal(Date.parse(renewed.statistics.expiresAt)-Date.parse(renewed.statistics.decidedAt),TTL);
+    assert.deepEqual(renewed.clarity,near.clarity);
+    assert.ok(vendor.some(u=>u.includes('clarity.ms')));
+    console.log('TOOLYA_CONSENT_V5_RENEWAL_PASS');
+  }finally{await ctx.close();await browser.close();}
+});
