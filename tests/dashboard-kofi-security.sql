@@ -1,5 +1,5 @@
 \set ON_ERROR_STOP on
-\ir ../supabase/migrations/20261204150000_kofi_payments.sql
+\ir ../supabase/migrations/20261204134914_kofi_payments.sql
 begin;
 
 do $$

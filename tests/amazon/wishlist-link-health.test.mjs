@@ -5,10 +5,10 @@ import {readFileSync} from 'node:fs';
 const root = new URL('../../', import.meta.url);
 const get = path => readFileSync(new URL(path, root), 'utf8');
 const edge = get('supabase/functions/wishlist-discovery/index.ts');
-const healthSql = get('supabase/migrations/20261118_wishlist_link_health_daily.sql');
-const summarySql = get('supabase/migrations/20261118_wishlist_link_health_admin_summary.sql');
+const healthSql = get('supabase/migrations/20261118171832_wishlist_link_health_daily.sql');
+const summarySql = get('supabase/migrations/20261118171928_wishlist_link_health_admin_summary.sql');
 const admin = get('admin-stats-dashboard/wishlist-finder.mjs');
-const reviewSql = get('supabase/migrations/20261118_wishlist_link_health_review_admin.sql');
+const reviewSql = get('supabase/migrations/20261118172339_wishlist_link_health_review_admin.sql');
 
 test('link check is daily, bounded, private and never changes published records', () => {
   assert.match(healthSql, /LIMIT 5\s+FOR UPDATE OF h SKIP LOCKED/);
