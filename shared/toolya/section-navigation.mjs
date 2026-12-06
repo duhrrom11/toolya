@@ -22,7 +22,7 @@ export function mountToolSections(doc,lang){
    // Never unhide protected panels or open custom dialogs. Native disclosure only.
    if(target.closest('[hidden],.hidden,[inert],dialog,[role="dialog"]')){event.preventDefault();unavailable();return}
    for(let p=target.parentElement;p&&p!==main;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
-   if(!target.getClientRects().length){event.preventDefault();return}
+   if(!target.getClientRects().length){event.preventDefault();unavailable();return}
    status.textContent='';target.tabIndex=-1;target.focus({preventScroll:true});
   });
   (index<4?links:extra).append(a);
