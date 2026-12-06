@@ -73,7 +73,10 @@ for(const token of [undefined,tokenA,tokenB,tokenGuest]){
  assert.deepEqual(await get('/wishlist_imported_entries?select=id&list_key=eq.ACLIMPORT',token),[{id:imported}]);
  await rpc('published_directory',{},token,[401,403,404]);
  await request('/rpc/published_directory',{token,method:'POST',body:{},headers:{'Content-Profile':'toolya_directory_internal'},status:[401,403,404,406]});
- await request('/wishlist_directory?user_id=eq.'+p(1),{token,method:'PATCH',body:{display_name:'Forbidden'},status:denied});
+ const write=await request('/wishlist_directory?user_id=eq.'+p(1),{token,method:'PATCH',body:{display_name:'Forbidden'},status:[401,403,500]});
+ assert.ok(['42501','55000'].includes(write.code),'Expected permission denial or non-updatable view, not an arbitrary failure');
+ const unchanged=await get('/wishlist_directory?select=display_name&user_id=eq.'+p(1),token);
+ assert.deepEqual(unchanged,[{display_name:'Public Fixture'}]);
  await rpc('publish_discovered_wishlists',{candidate_ids:[]},token,[401,403,404]);
 }
 for(const token of [tokenA,tokenGuest]){
