@@ -110,3 +110,12 @@ never overwritten. Local previews remain noindex, with inert external and
 account links, original internal anchors and no production network requests.
 The report and mobile screenshots document both candidate output and withheld
 blocks. No full coverage, semantic approval or new live route is implied.
+
+## Guide quality follow-up (review only)
+The lending-list copy template is translated as five separate source fields;
+its four original pipe separators and field order are reconstructed without
+model inference. Missing or invalid fields keep the whole authored block in
+German. The contextual validator also protects Google/ICS identifiers and
+keeps numeric date ordinals together. Exact German prompts clarify observed
+watering and lending-direction ambiguities. These candidates require semantic
+review; none are target-language dictionaries or automatic release approvals.
