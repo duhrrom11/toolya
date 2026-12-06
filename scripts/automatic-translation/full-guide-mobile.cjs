@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 (async()=>{
- const root=path.resolve('test-results/full-guide');
+ const root=path.resolve(process.argv[2] || 'test-results/full-guide');
  const r=JSON.parse(fs.readFileSync(path.join(root,'report.json'),'utf8'));
  assert.equal(r.release_approved,false);
  const b=await chromium.launch();
