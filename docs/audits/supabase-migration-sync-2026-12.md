@@ -8,28 +8,23 @@ Abgleich von `supabase/migrations` mit `supabase_migrations.schema_migrations` d
 - **33 Dateien** mit identischem Inhalt, aber abweichendem Zeitstempel (oder ohne Zeitstempel), wurden auf die Live-Version umbenannt. Alle Verweise in Workflows, Tests und `scripts/ci-gate-paths.py` wurden mitgezogen.
 - `toolya_public_amazon_publications.sql` hat jetzt seinen Live-Zeitstempel `20261115122027`.
 
-## Offen – braucht Entscheidung
+## Nachtrag 2026-12-07: offene Punkte geklärt
 
-### Inhalt weicht von Live ab (Dateien unverändert gelassen)
+Romi hat die Klärung freigegeben.
 
-| Repo-Datei | Live-Version | Hinweis |
-|---|---|---|
-| `20261113113731_estate_read_release_v2.sql` | `20261114172617` (24 400 Zeichen) | Live deutlich größer als Repo (11 921 Bytes) |
-| `20261115195000_estate_release_null_deadline_guard.sql` | `20261115191600` | Kleine inhaltliche Abweichung |
-| `20261204135837_wishlist_guided_discovery.sql` | gleiche Version | Inhalt weicht leicht ab |
+### Abweichende Inhalte (Repo jetzt byte-genau wie Live)
 
-Diese Dateien werden von Tests (`tests/security/estate-release-v2.test.cjs`, `tests/cloud-estate.test.mjs`, `mascot-release.yml`) gelesen. Vor einer Angleichung muss geklärt werden, welcher Stand der gewollte ist.
+- `20261204135837_wishlist_guided_discovery.sql`: Live hatte zusätzlich `set local lock_timeout = '4s';` als erste Zeile. Ergänzt.
+- `20261115195000_estate_release_null_deadline_guard.sql` → `20261115191600_estate_release_null_deadline_guard.sql`: Live ist identisch bis auf den veralteten Kopfkommentar „NOT DEPLOYED“. Der Guard ist live, Kommentar entfernt, Verweise in `mascot-release.yml` und `tests/cloud-estate.test.mjs` angepasst.
+- `20261113113731_estate_read_release_v2.sql` + `20261113125230_estate_reporter_notifications_v2.sql` → `20261114172617_toolya_estate_read_release_v2.sql`: Live wurden beide Dateien als **eine** Migration angewendet (Inhalt = beide Dateien hintereinander). Zusammengeführt; `tests/security/estate-release-v2.test.cjs` lädt jetzt die eine Datei. Lokal gegen PostgreSQL 16 grün, ebenso die Null-Deadline-Assertions.
 
-### Im Repo, aber nie als Migration in Produktion registriert
+### In Produktion nachregistriert
 
-Die Objekte existieren live (vermutlich per SQL-Editor angewendet):
+Objekte live geprüft (Spalte `price` inkl. Check, Tabelle `wishlist_amazon_enrichment_attempts` mit RLS und ohne anon/authenticated-Rechte, aktuelle Funktionsfassungen von `commit_amazon_wishlist_scrape` und `claim_amazon_wishlist_enrichment`). Danach nur die Migrationshistorie ergänzt (entspricht `supabase migration repair --status applied`), kein Schema-Statement ausgeführt:
 
-- `20261113125230_estate_reporter_notifications_v2.sql`
-- `20261115230000_wishlist_price_and_metadata_preservation.sql`
-- `20261115234000_amazon_enrichment_attempt_limits.sql`
-- `20261116020000_unlimited_toolya_admin_amazon_enrichment.sql`
-
-Empfehlung: nach Prüfung mit `supabase migration repair --status applied <version>` in der Historie nachtragen. Das ist ein Schreibzugriff auf Produktion und wurde **nicht** ausgeführt.
+- `20261115230000_wishlist_price_and_metadata_preservation`
+- `20261115234000_amazon_enrichment_attempt_limits`
+- `20261116020000_unlimited_toolya_admin_amazon_enrichment`
 
 ### Release-Candidate
 
