@@ -1,4 +1,4 @@
-import '../clarity-public.mjs?v=20261206';
+import '../../../assets/toolya-consent.js?v=20261206-clarity';
 import {initializeToolyaI18next} from './i18next-singleton.mjs';
 import {createToolyaI18nextAdapter} from './i18next-runtime-adapter.mjs';
 const runtime=initializeToolyaI18next(globalThis.i18next);
