@@ -1,0 +1,51 @@
+name: Multi-page translation candidates
+on:
+  push:
+    branches: [prototype/translation-public-inventory-2026-12-06]
+    paths:
+      - 'scripts/automatic-translation/public-engine-candidates.py'
+      - '.github/workflows/translation-public-engine.yml'
+permissions:
+  contents: read
+concurrency:
+  group: translation-public-engine-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  candidates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate public source inventory
+        run: |
+          python -m pip install beautifulsoup4==4.13.4
+          python -m py_compile scripts/automatic-translation/public-engine-candidates.py
+          python scripts/automatic-translation/public-engine-candidates.py --self-test
+      - uses: actions/cache@v4
+        with:
+          path: test-results/public-engine-cache/memory.json
+          key: public-engine-v1-${{ github.sha }}
+          restore-keys: public-engine-v1-
+      - name: Install CPU inference dependencies
+        run: |
+          python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install transformers==4.57.3 sentencepiece==0.2.1
+      - name: Generate paired model candidates
+        run: python scripts/automatic-translation/public-engine-candidates.py --limit 28
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-engine-candidates
+          path: test-results/public-engine-candidates/
+          retention-days: 7
+          if-no-files-found: warn
