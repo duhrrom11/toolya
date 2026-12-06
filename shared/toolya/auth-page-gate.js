@@ -21,9 +21,14 @@
     if (!guest) return;
     const panel = document.querySelector('body > .toolya-auth-status');
     if (!panel?.querySelector('.toolya-public-description')) return;
-    const main = document.querySelector('body > main#main-content');
-    if (!main) return;
-    main.after(panel);
+    const main = document.getElementById('main-content');
+    if (!main || !document.body.contains(main)) return;
+    // The B3 renderer can wrap main before DOMContentLoaded. Place the card
+    // after the entire tool shell, not inside its dashboard grid.
+    let anchor = main;
+    while (anchor.parentElement && anchor.parentElement !== document.body) anchor = anchor.parentElement;
+    if (anchor.parentElement !== document.body || anchor === panel) return;
+    anchor.after(panel);
     panel.dataset.toolyaGuestDescriptionPlaced = 'true';
   }
   const reject = () => {
