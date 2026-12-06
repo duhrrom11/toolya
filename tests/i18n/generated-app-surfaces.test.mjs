@@ -7,7 +7,7 @@ import {generatedAppSourceEntries} from '../../shared/toolya/i18n/generated-app-
 import {GENERATED_APP_RELEASES} from '../../shared/toolya/i18n/generated-app-releases.mjs';
 import {loadGeneratedAppResources,generatedAppExact,verifyGeneratedAppBytes} from '../../shared/toolya/i18n/generated-app-loader.mjs';
 import {requestedGeneratedSurfaceLocale,applyGeneratedSurfaceLabels,restoreGeneratedSurfaceLabels} from '../../shared/toolya/i18n/generated-app-surfaces.mjs';
-import {mountGeneratedPublicHome} from '../../shared/toolya/i18n/public-home.mjs';
+import {mountPublicHome,mountGeneratedPublicHome} from '../../shared/toolya/i18n/public-home.mjs';
 
 const rows=generatedAppSourceEntries();
 const hash=b=>createHash('sha256').update(b).digest('hex');
@@ -42,7 +42,9 @@ test('actual dashboard markup: all 14 reviewed calendar labels are explicit, rev
 test('real DE and EN home markup uses the same verified static catalogue, unknown keys and URLs remain unchanged',async()=>{
  for(const path of ['index.html','en/index.html']){
   const doc=source(path);
-  const scope={location:{pathname:path==='index.html'?'/':'/en/',search:'?lang=fr&private=example'}};
+  const scope={location:new URL('https://toolya.app/'+(path==='index.html'?'':'en/')+'?lang=fr&private=example')};
+  // Match the actual entrypoint: reviewed DE/EN static rendering runs first.
+  mountPublicHome(doc,scope.location,null);
   const known=new Set(rows.filter(r=>r.namespace==='marketing').map(r=>r.key));
   const all=[...doc.querySelectorAll('[data-i18n-marketing]')];
   const expected=all.filter(el=>known.has(el.dataset.i18nMarketing));
