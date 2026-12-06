@@ -1,0 +1,83 @@
+name: Generated app translations
+on:
+  push:
+    branches: [prototype/translation-public-inventory-2026-12-06]
+    paths:
+      - 'scripts/automatic-translation/generate-app-candidates.py'
+      - 'scripts/automatic-translation/export-app-sources.mjs'
+      - 'shared/toolya/i18n/generated-app-contract.mjs'
+      - 'shared/toolya/i18n/generated-tool-sources.mjs'
+      - 'shared/toolya/i18n/generated-tool-auto-sources.mjs'
+      - 'scripts/automatic-translation/compile-tool-sources.mjs'
+      - 'tests/i18n/generated-app-contract.test.mjs'
+      - '.github/workflows/generated-app-translations.yml'
+permissions:
+  contents: read
+concurrency:
+  group: generated-app-translations
+  cancel-in-progress: false
+jobs:
+  candidates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Export exact app-owned source entries
+        run: |
+          npm ci --ignore-scripts
+          node scripts/automatic-translation/compile-tool-sources.mjs --check
+          node --test tests/i18n/generated-app-contract.test.mjs tests/i18n/generated-tool-surfaces.test.mjs
+          node scripts/automatic-translation/export-app-sources.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate source scope and install CPU model dependencies
+        run: |
+          python -m pip install beautifulsoup4==4.13.4
+          python -m py_compile scripts/automatic-translation/generate-app-candidates.py
+          python scripts/automatic-translation/generate-app-candidates.py --self-test
+          python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install transformers==4.57.3 sentencepiece==0.2.1
+      - uses: actions/cache@v4
+        with:
+          path: test-results/generated-app-cache/memory.json
+          key: generated-app-candidates-v1-${{ github.sha }}
+          restore-keys: generated-app-candidates-v1-
+      - name: Generate FR/ES candidates from DE and existing EN references
+        run: python scripts/automatic-translation/generate-app-candidates.py
+      - name: Confirm unreviewed output is rejected by app contract
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {validateGeneratedAppBundle} from './shared/toolya/i18n/generated-app-contract.mjs';
+          const source=JSON.parse(readFileSync('test-results/generated-app-inventory/sources.json','utf8'));
+          for(const locale of ['fr','es'])for(const engine of ['opus','m2m','m2m-en']){
+            const bundle=JSON.parse(readFileSync('test-results/generated-app-candidates/'+locale+'-'+engine+'.json','utf8'));
+            assert.equal(bundle.sourceSha256,source.sourceSha256);
+            assert.equal(bundle.entries.length,source.entries.length);
+            assert(bundle.entries.every(row=>row.sourceLocale===(engine==='m2m-en'?'en':'de')));
+            assert.equal(bundle.semanticReview,false);
+            assert.equal(validateGeneratedAppBundle(bundle,source.sourceSha256),null);
+          }
+          console.log('PASS all six actual unreviewed bundles rejected by release contract');
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: generated-app-translation-candidates
+          path: |
+            test-results/generated-app-inventory/
+            test-results/generated-app-candidates/
+          retention-days: 7
+          if-no-files-found: warn

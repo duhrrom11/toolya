@@ -1,0 +1,44 @@
+name: Translation quality engine comparison
+on:
+  push:
+    branches: [prototype/translation-public-inventory-2026-12-06]
+    paths:
+      - 'scripts/automatic-translation/compare-opus.py'
+      - '.github/workflows/translation-engine-comparison.yml'
+permissions:
+  contents: read
+concurrency:
+  group: translation-engine-comparison
+  cancel-in-progress: false
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate benchmark and install CPU model dependencies
+        run: |
+          python -m pip install beautifulsoup4==4.13.4
+          python -m py_compile scripts/automatic-translation/compare-opus.py
+          python scripts/automatic-translation/compare-opus.py --self-test
+          python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install transformers==4.57.3 sentencepiece==0.2.1
+      - name: Compare language-specific translations
+        run: python scripts/automatic-translation/compare-opus.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: translation-engine-comparison
+          path: test-results/translation-engine-comparison/
+          retention-days: 7
+          if-no-files-found: warn

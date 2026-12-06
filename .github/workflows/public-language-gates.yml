@@ -1,0 +1,92 @@
+name: Public language switcher and inventory gates
+on:
+  push:
+    branches: [prototype/translation-public-inventory-2026-12-06]
+    paths:
+      - 'index.html'
+      - '*/index.html'
+      - 'tools/**'
+      - 'scripts/automatic-translation/tool-coverage.mjs'
+      - 'scripts/automatic-translation/compile-tool-sources.mjs'
+      - 'en/**'
+      - 'translated/**'
+      - 'docs/i18n/quality-config.json'
+      - 'docs/i18n/glossary.json'
+      - 'shared/toolya/i18n/**'
+      - 'shared/toolya/platform.mjs'
+      - 'tests/i18n/**'
+      - 'scripts/i18n-quality.cjs'
+      - 'scripts/automatic-translation/public-switcher-mobile.cjs'
+      - 'scripts/automatic-translation/inventory.py'
+      - 'assets/toolya/originals/**'
+      - '.github/workflows/public-language-gates.yml'
+  pull_request:
+    branches: [main, prototype/automatic-translation-2026-12-06]
+    paths:
+      - 'index.html'
+      - '*/index.html'
+      - 'tools/**'
+      - 'scripts/automatic-translation/tool-coverage.mjs'
+      - 'scripts/automatic-translation/compile-tool-sources.mjs'
+      - 'en/**'
+      - 'translated/**'
+      - 'docs/i18n/quality-config.json'
+      - 'docs/i18n/glossary.json'
+      - 'shared/toolya/i18n/**'
+      - 'shared/toolya/platform.mjs'
+      - 'tests/i18n/**'
+      - 'scripts/i18n-quality.cjs'
+      - 'scripts/automatic-translation/public-switcher-mobile.cjs'
+      - 'scripts/automatic-translation/inventory.py'
+      - 'assets/toolya/originals/**'
+      - '.github/workflows/public-language-gates.yml'
+permissions:
+  contents: read
+concurrency:
+  group: public-language-gates-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  gates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Public inventory and exclusions
+        run: |
+          python -m pip install beautifulsoup4==4.13.4
+          python scripts/automatic-translation/inventory.py --self-test
+          python scripts/automatic-translation/inventory.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Existing and new i18n gates
+        run: |
+          npm ci --ignore-scripts
+          node --check shared/toolya/i18n/public-language-switcher.mjs
+          node --check shared/toolya/i18n/public-language-releases.mjs
+          node --check scripts/automatic-translation/public-switcher-mobile.cjs
+          npm run i18n:check
+          npm run i18n:report
+          npm run test:i18n
+          node scripts/automatic-translation/compile-tool-sources.mjs --check
+          node scripts/automatic-translation/tool-coverage.mjs
+          (cd assets/toolya/originals && sha256sum -c SHA256SUMS)
+      - name: Isolated mobile switcher
+        run: |
+          npx playwright install --with-deps chromium
+          node scripts/automatic-translation/public-switcher-mobile.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-language-gates-evidence
+          path: |
+            test-results/translation-inventory/
+            test-results/public-language-switcher/
+            test-results/i18n-quality/
+            test-results/generated-tool-coverage/
+          retention-days: 7

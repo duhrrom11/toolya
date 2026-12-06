@@ -1,0 +1,75 @@
+name: Automatic translation multi-page pilot
+on:
+  push:
+    branches: [prototype/translation-public-inventory-2026-12-06]
+    paths:
+      - 'scripts/automatic-translation/batch.py'
+      - 'scripts/automatic-translation/batch-mobile.cjs'
+      - 'scripts/automatic-translation/inventory.py'
+      - 'scripts/automatic-translation/quality.py'
+      - 'docs/i18n/quality-config.json'
+      - 'scripts/automatic-translation/integrate.py'
+      - 'index.html'
+      - 'umzugskisten/index.html'
+      - 'wg-organisator/index.html'
+      - 'pflanzenpflege/index.html'
+      - 'backform-rechner/index.html'
+      - 'autokosten/index.html'
+      - 'haushaltsbuch/index.html'
+      - 'parkplatz-merker/index.html'
+      - 'verliehene-dinge/index.html'
+      - 'zaehlerstaende/index.html'
+      - 'amazon-wunschliste-veroeffentlichen/index.html'
+      - 'toolya-dashboard/index.html'
+      - '.github/workflows/translation-batch.yml'
+permissions:
+  contents: read
+concurrency:
+  group: translation-batch
+  cancel-in-progress: true
+jobs:
+  batch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install beautifulsoup4==4.13.4
+          python scripts/automatic-translation/inventory.py --self-test
+          python scripts/automatic-translation/batch.py --self-test
+          python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install transformers==4.57.3 sentencepiece==0.2.1
+      - uses: actions/cache@v4
+        with:
+          path: test-results/translation-batch-cache/memory.json
+          key: translation-batch-v1-${{ github.sha }}
+          restore-keys: translation-batch-v1-
+      - name: Generate bounded comparison candidates and verify warm cache
+        run: |
+          python scripts/automatic-translation/batch.py --profile large --langs fr es --limit 24
+          cp test-results/translation-batch/report.json test-results/translation-batch/cold-report.json
+          python scripts/automatic-translation/batch.py --profile large --langs fr es --limit 24
+          python -c "import json; r=json.load(open('test-results/translation-batch/report.json')); assert r['generation_calls']==0 and r['cache']['misses']==0 and r['cache']['hits']==2*r['selected_unique'] and r['selected_unique']==24 and all(all(n>0 for n in p['translated_occurrences'].values()) for p in r['pages'].values())"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+          node scripts/automatic-translation/batch-mobile.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: translation-multi-page-evidence
+          path: test-results/translation-batch/
+          retention-days: 7

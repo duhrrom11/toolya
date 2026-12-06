@@ -5,6 +5,7 @@ import {applyDashboardPageLocale} from './dashboard-dom.mjs';
 import {initializeToolyaI18next} from './i18next-singleton.mjs';
 import {createToolyaI18nextAdapter} from './i18next-runtime-adapter.mjs';
 import {persistAppLocale} from './locale.mjs';
+import {requestedGeneratedSurfaceLocale,applyGeneratedSurfaceLabels,restoreGeneratedSurfaceLabels} from './generated-app-surfaces.mjs';
 const dynamicSelectors=['#userInfo','#cloudStatus','#loginMessage','#loginSubmit','#sync-status','#sync-detail','#shopping-status','#watering-connect-status','#notice'];
 function mount(){
  const runtime=initializeToolyaI18next(globalThis.i18next);
@@ -46,7 +47,10 @@ function mount(){
    }
   }
  }
+ let generatedEpoch=0;
  function apply(lang,persist){
+  generatedEpoch++;
+  restoreGeneratedSurfaceLabels(document,'dashboard');
   globalThis.__toolyaDashboardLocale=lang;
   if(persist)persistAppLocale(lang);
   applyDashboardPageLocale(document,lang,translate);
@@ -73,6 +77,16 @@ function mount(){
   const observer=new MutationObserver(translateDynamic);
   for(const el of nodes)observer.observe(el,{characterData:true,childList:true,subtree:true});
  }
+ // Future approved label-only overlay on actual calendar controls. It
+ // never changes the legacy app locale or persists an incomplete language.
  apply(dashboardLocale(),false);
+ const generated=requestedGeneratedSurfaceLocale(globalThis,'dashboard');
+ if(generated&&adapter){
+  const epoch=generatedEpoch;
+  adapter.prepareGeneratedLocale(generated).then(ok=>{
+   if(ok&&epoch===generatedEpoch)
+    applyGeneratedSurfaceLabels(document,'dashboard',generated,adapter.translateGeneratedLabel);
+  }).catch(()=>{});
+ }
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();

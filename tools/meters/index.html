@@ -151,7 +151,7 @@
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4" data-b3-panel="stats" id="b3-stats">
             <div class="bg-white p-4 rounded-2xl shadow-sm border flex items-center space-x-4">
                 <div class="p-3 bg-sky-50 text-sky-700 rounded-xl font-bold">📊</div>
-                <div><p class="text-xs text-gray-500" data-tool-en="Recorded readings">Erfasste Ablesungen</p><h3 id="statTotalReadings" class="text-lg font-bold">0</h3></div>
+                <div><p class="text-xs text-gray-500" data-tool-en="Recorded readings" data-i18n-generated-tool="Erfasste Ablesungen">Erfasste Ablesungen</p><h3 id="statTotalReadings" class="text-lg font-bold">0</h3></div>
             </div>
             <div class="bg-white p-4 rounded-2xl shadow-sm border flex items-center space-x-4">
                 <div class="p-3 bg-amber-50 text-amber-600 rounded-xl font-bold">⚡</div>
@@ -203,7 +203,7 @@
             
             <div class="b3-meter-identity-grid grid grid-cols-1 md:grid-cols-4 gap-3">
                 <div>
-                    <label for="meterType" class="block text-xs font-semibold text-gray-600 mb-1" data-tool-en="Meter type:">Zähler-Typ:</label>
+                    <label for="meterType" class="block text-xs font-semibold text-gray-600 mb-1" data-tool-en="Meter type:" data-i18n-generated-tool="Zähler-Typ:">Zähler-Typ:</label>
                     <select id="meterType" class="w-full p-3 border rounded-xl text-sm bg-white" onchange="toggleTarifSelect()">
                         <option value="Strom">⚡ Strom (HT / Einzeltarif)</option>
                         <option value="Strom-NT">🌙 Strom (NT / Nachttarif)</option>
@@ -279,7 +279,7 @@
             <div class="flex justify-between items-center flex-wrap gap-2">
                 <h3 class="font-bold text-lg">📋 Zählerstände & Verlauf</h3>
                 <div class="flex gap-2">
-                    <label class="helferlein-field" for="filterType"><span class="helferlein-field-label" data-tool-en="Filter history by meter type">Verlauf nach Zählertyp filtern</span><select id="filterType" onchange="renderApp()" class="p-2 border rounded-xl text-xs bg-white" aria-label="Verlauf nach Zählertyp filtern" data-tool-en-aria-label="Filter history by meter type">
+                    <label class="helferlein-field" for="filterType"><span class="helferlein-field-label" data-tool-en="Filter history by meter type" data-i18n-generated-tool="Verlauf nach Zählertyp filtern">Verlauf nach Zählertyp filtern</span><select id="filterType" onchange="renderApp()" class="p-2 border rounded-xl text-xs bg-white" aria-label="Verlauf nach Zählertyp filtern" data-tool-en-aria-label="Filter history by meter type">
                         <option value="All" data-tool-en="Show all meters">Alle Zähler anzeigen</option>
                         <option value="Strom">⚡ Strom (HT)</option>
                         <option value="Strom-NT">🌙 Strom (NT)</option>

@@ -122,7 +122,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4" data-b3-panel="stats" id="b3-stats">
             <div class="bg-white p-4 rounded-2xl shadow-sm border flex items-center space-x-4">
                 <div class="p-3 bg-teal-50 text-teal-700 rounded-xl font-bold">🐕</div>
-                <div><p class="text-xs text-gray-500" data-tool-en="Registered pets">Registrierte Haustiere</p><h3 id="statPets" class="text-lg font-bold">0</h3></div>
+                <div><p class="text-xs text-gray-500" data-tool-en="Registered pets" data-i18n-generated-tool="Registrierte Haustiere">Registrierte Haustiere</p><h3 id="statPets" class="text-lg font-bold">0</h3></div>
             </div>
             <div class="bg-white p-4 rounded-2xl shadow-sm border flex items-center space-x-4">
                 <div class="p-3 bg-amber-50 text-amber-600 rounded-xl font-bold">💉</div>
@@ -145,7 +145,7 @@
             <!-- 1. Haustier anlegen -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
                 <h2 class="text-lg font-bold">🐕 1. Haustier-Profil & Tierarzt-Praxis</h2>
-                <label class="helferlein-field" for="petName"><span class="helferlein-field-label" data-tool-en="Pet name">Name des Haustiers</span><input type="text" id="petName" placeholder="Name des Haustiers (z.B. Luna)" class="w-full p-3 border rounded-xl text-sm" aria-label="Name des Haustiers (z.B. Luna)" data-tool-en-placeholder="Pet name (e.g. Luna)" data-tool-en-aria-label="Pet name"></label>
+                <label class="helferlein-field" for="petName"><span class="helferlein-field-label" data-tool-en="Pet name" data-i18n-generated-tool="Name des Haustiers">Name des Haustiers</span><input type="text" id="petName" placeholder="Name des Haustiers (z.B. Luna)" class="w-full p-3 border rounded-xl text-sm" aria-label="Name des Haustiers (z.B. Luna)" data-tool-en-placeholder="Pet name (e.g. Luna)" data-tool-en-aria-label="Pet name"></label>
                 <div class="grid grid-cols-2 gap-2">
                     <label class="helferlein-field" for="petSpecies"><span class="helferlein-field-label" data-tool-en="Species / breed">Tierart / Rasse</span><input type="text" id="petSpecies" placeholder="Tierart / Rasse (z.B. Hund / Labrador)" class="p-3 border rounded-xl text-sm" aria-label="Tierart / Rasse (z.B. Hund / Labrador)" data-tool-en-placeholder="Species / breed (e.g. dog / Labrador)" data-tool-en-aria-label="Species / breed"></label>
                     <label class="helferlein-field" for="petChip"><span class="helferlein-field-label" data-tool-en="Microchip number">Chip-Nummer</span><input type="text" id="petChip" placeholder="Chip-Nummer" class="p-3 border rounded-xl text-sm" aria-label="Chip-Nummer" data-tool-en-placeholder="Microchip number" data-tool-en-aria-label="Microchip number"></label>
@@ -190,7 +190,7 @@
                     <option value="" data-tool-en="-- Select pet --">-- Haustier wählen --</option>
                 </select></label>
                 <div class="grid grid-cols-2 gap-2">
-                    <label class="helferlein-field" for="eventType"><span class="helferlein-field-label" data-tool-en="Entry type">Art des Eintrags</span><select id="eventType" class="p-3 border rounded-xl text-sm bg-white" onchange="updateEventFormFields()" aria-label="Art des Eintrags" data-tool-en-aria-label="Entry type">
+                    <label class="helferlein-field" for="eventType"><span class="helferlein-field-label" data-tool-en="Entry type" data-i18n-generated-tool="Art des Eintrags">Art des Eintrags</span><select id="eventType" class="p-3 border rounded-xl text-sm bg-white" onchange="updateEventFormFields()" aria-label="Art des Eintrags" data-tool-en-aria-label="Entry type">
                         <option value="Impfung">💉 Impfung</option>
                         <option value="Entwurmung">🪱 Entwurmung / Parasiten</option>
                         <option value="Medikament">💊 Medikament / Behandlung</option>
@@ -752,7 +752,7 @@
             document.getElementById('statCosts').innerText = totalCosts.toLocaleString(displayLocale, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' €';
 
             if (data.pets.length === 0) {
-                petsContainer.innerHTML = `<p class="text-sm text-gray-400 text-center py-4">${label('Noch keine Haustiere erfasst.','No pets recorded yet.')}</p>`;
+                petsContainer.innerHTML = `<p class="text-sm text-gray-400 text-center py-4">${(window.toolyaGeneratedToolHtmlLabel?.('pet-health','Noch keine Haustiere erfasst.') ?? label('Noch keine Haustiere erfasst.','No pets recorded yet.'))}</p>`;
             } else {
                 const defaultPetIcon = `
                     <div class="w-12 h-12 bg-teal-50 text-teal-700 rounded-full flex items-center justify-center border border-teal-100 shadow-sm flex-shrink-0">
@@ -927,6 +927,10 @@
         }
 
         document.addEventListener('toolya:locale-change', () => {
+            syncHelpToggleLocale();
+            if (petCloudReady) renderApp();
+        });
+        document.addEventListener('toolya:generated-labels-ready', () => {
             syncHelpToggleLocale();
             if (petCloudReady) renderApp();
         });

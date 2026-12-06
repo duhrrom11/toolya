@@ -17,3 +17,7 @@ for (const link of document.querySelectorAll('a[data-set-locale]')) {
     try { localStorage.setItem('toolya-locale-v1',locale); } catch (_) { /* private browser mode */ }
   });
 }
+
+// Approved public-page languages only; no account or tool route changes.
+import {mountPublicLanguageWhenReady} from './public-language-switcher.mjs';
+mountPublicLanguageWhenReady();

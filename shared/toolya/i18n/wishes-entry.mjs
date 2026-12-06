@@ -1,3 +1,4 @@
+import {startGeneratedToolSurface} from './generated-tool-surfaces.mjs';
 import {wishesText} from './wishes-copy.mjs?v=20261128-directory';
 import {applyWishLocale} from './wishes-dom.mjs?v=20261128-directory';
 import {readAppLocale,persistAppLocale} from './locale.mjs';
@@ -62,7 +63,9 @@ function mount(){
  }
  else if(header.matches('body[data-toolya-legacy-wishes] > header'))header.after(nav);
  else{header.append(nav)}
+ let stopGenerated=()=>{};
  function apply(lang,persist){
+  if(persist){stopGenerated();stopGenerated=()=>{};}
   active=lang;globalThis.__toolyaWishesLocale=lang;
   if(persist)persistAppLocale(lang);
   updateVisibleCopy();
@@ -88,6 +91,7 @@ function mount(){
   globalThis[type]=(message,...args)=>native(wishesText(message,active),...args);
  }
  apply(active,publicDirectory&&['de','en'].includes(explicitLocale));
+ stopGenerated=startGeneratedToolSurface({doc:document,tool:'wishes'});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});
 else mount();

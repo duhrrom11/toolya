@@ -5,7 +5,7 @@ import json,html,re
 from pathlib import Path
 from bs4 import BeautifulSoup
 from pilot import ROOT,SOURCE,OUT,LANGS,NAMES,extract,SELECTOR,validate
-ALLOWED={"main","section","div","h1","h2","h3","p","ol","li","aside","strong","br","nav","a","time","span"}
+ALLOWED={"main","section","article","div","h1","h2","h3","h4","h5","h6","p","ol","ul","li","aside","strong","b","em","i","small","br","hr","nav","a","time","span","figure","figcaption","details","summary","dl","dt","dd","table","thead","tbody","tfoot","tr","th","td","sub","sup","blockquote"}
 def safe_copy(node):
     from bs4 import NavigableString,Comment
     if isinstance(node,Comment): return ""
@@ -22,7 +22,7 @@ def safe_copy(node):
             attrs.append(f' href="{href}"')
         else:
             return '<span lang="de">'+''.join(safe_copy(c) for c in node.children)+'</span>'
-    if node.name=="br": return "<br>"
+    if node.name in {"br","hr"}: return "<"+node.name+">"
     return "<"+node.name+"".join(attrs)+">"+"".join(safe_copy(c) for c in node.children)+"</"+node.name+">"
 def build():
     report=json.loads((OUT/"report.json").read_text(encoding="utf-8"))

@@ -1,3 +1,4 @@
+import {startGeneratedToolSurface} from './generated-tool-surfaces.mjs';
 /* No hooks into encryption, authentication, export or clipboard logic. */
 import {estateText} from './estate-copy.mjs';
 import {applyEstateLocale} from './estate-dom.mjs';
@@ -44,7 +45,9 @@ function mount(){
    apply(lang,false);
   },{once:true});
  }
+ let stopGenerated=()=>{};
  function apply(target,persist){
+  if(persist){stopGenerated();stopGenerated=()=>{};}
   lang=target;
   if(persist)persistAppLocale(lang);
   translateEstateStatuses(lang);
@@ -64,5 +67,6 @@ function mount(){
  }
  observeEstateStatuses(()=>lang);
  apply(lang,false);
+ stopGenerated=startGeneratedToolSurface({doc:document,tool:'estate'});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();

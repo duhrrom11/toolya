@@ -104,8 +104,8 @@
     <!-- B3 Navigation: original tab buttons still call openTab() -->
 <nav class="b3-backform-nav" aria-label="Backform-Werkzeuge" data-tool-en-aria-label="Baking pan tools">
  <div class="b3-backform-tabs">
-  <button type="button" class="b3-tab bg-orange-50" onclick="openTab('rechner')" id="btn-tab-rechner" data-tool-en="🧮 Cake pan calculator">🧮 Backform-Rechner</button>
-  <button type="button" class="b3-tab text-slate-600 hover:bg-slate-100" onclick="openTab('rezepte')" id="btn-tab-rezepte" data-tool-en="📚 My recipes">📚 Meine Rezepte</button>
+  <button type="button" class="b3-tab bg-orange-50" onclick="openTab('rechner')" id="btn-tab-rechner" data-tool-en="🧮 Cake pan calculator" data-i18n-generated-tool="🧮 Backform-Rechner">🧮 Backform-Rechner</button>
+  <button type="button" class="b3-tab text-slate-600 hover:bg-slate-100" onclick="openTab('rezepte')" id="btn-tab-rezepte" data-tool-en="📚 My recipes" data-i18n-generated-tool="📚 Meine Rezepte">📚 Meine Rezepte</button>
   <button type="button" class="b3-tab text-slate-600 hover:bg-slate-100" onclick="openTab('substanz')" id="btn-tab-substanz" data-tool-en="🥄 Baking helpers">🥄 Backhelfer</button>
   <button type="button" class="b3-tab text-slate-600 hover:bg-slate-100" onclick="openTab('tools')" id="btn-tab-tools" data-tool-en="💶 Costs and planning">💶 Kosten & Planung</button>
  </div>
@@ -230,7 +230,7 @@
                     </div>
                     <div>
                         <label class="helferlein-field" for="recipe-name"><span class="helferlein-field-label">Mein Rezept</span><input type="text" id="recipe-name" placeholder="Name des Rezepts (z.B. Omas Apfelkuchen)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm mb-3" aria-label="Name des Rezepts (z.B. Omas Apfelkuchen)" data-tool-en-placeholder="Recipe name (e.g. grandma's apple cake)"></label>
-                        <label class="helferlein-field" for="recipe-input"><span class="helferlein-field-label" data-tool-en="My ingredients">Meine Zutaten</span><textarea id="recipe-input" rows="4" placeholder="Füge hier deine Zutaten ein (z.B. &#10;250g Mehl&#10;200g Zucker&#10;3 Eier&#10;100ml Milch)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm font-mono" aria-label="Zutaten des Rezepts" data-tool-en-placeholder="Enter your ingredients here (e.g. 250 g flour, 200 g sugar, 3 eggs, 100 ml milk)"></textarea></label>
+                        <label class="helferlein-field" for="recipe-input"><span class="helferlein-field-label" data-tool-en="My ingredients" data-i18n-generated-tool="Meine Zutaten">Meine Zutaten</span><textarea id="recipe-input" rows="4" placeholder="Füge hier deine Zutaten ein (z.B. &#10;250g Mehl&#10;200g Zucker&#10;3 Eier&#10;100ml Milch)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm font-mono" aria-label="Zutaten des Rezepts" data-tool-en-placeholder="Enter your ingredients here (e.g. 250 g flour, 200 g sugar, 3 eggs, 100 ml milk)"></textarea></label>
                     </div>
                     <button onclick="calculateRecipe()" class="b3-action w-full py-3 bg-orange-600 hover:bg-orange-700 text-white font-medium rounded-xl transition shadow-md shadow-orange-500/20 text-sm flex items-center justify-center gap-2">
                         <i data-lucide="calculator" class="w-4 h-4"></i> Mengen ausrechnen
