@@ -1,4 +1,5 @@
 // Shared presentation only: no account, cloud, or tool-data changes.
+import {mountToolSections} from './section-navigation.mjs';
 export const THEME_KEY='toolya_ui_appearance_v2';
 export function normalizeTheme(value){return ['light','dark','system'].includes(value)?value:'light'}
 export function resolveTheme(value,systemDark){const mode=normalizeTheme(value);return mode==='dark'||(mode==='system'&&systemDark)?'dark':'light'}
@@ -97,6 +98,7 @@ export function mountUxShell({locale,tools}){
    const connect=element('a',tr('Kalender verbinden: Abonnement & Push','Connect calendar: subscription & push'),'ty-ux-connect-link');connect.href='#calendar-delivery';quick.append(connect);
   }
   mountWelcome();mountAppearance();apply();
+  if(slug)mountToolSections(document,locale());
  };
  media.addEventListener?.('change',apply);
  window.addEventListener('storage',e=>{if(e.key===THEME_KEY||e.key===null){mode=normalizeTheme(e.key===null?null:e.newValue);apply()}});

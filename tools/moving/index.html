@@ -154,7 +154,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 b3-moving-form-grid" data-b3-panel="create" id="b3-create">
             <!-- Standort anlegen -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
-                <h2 class="text-lg font-bold">📍 Standort anlegen</h2>
+                <h2 class="text-lg font-bold" id="ty-jump-location" data-ty-jump="location" data-ty-jump-order="2" data-ty-jump-de="Standorte" data-ty-jump-en="Locations">📍 Standort anlegen</h2>
                 <div class="flex gap-2 b3-moving-location-fields">
                     <label class="helferlein-field" for="locIcon"><span class="helferlein-field-label">Symbol des Standorts</span><select id="locIcon" class="p-3 border rounded-xl text-sm bg-white" aria-label="Symbol des Standorts">
                         <option value="📦">📦 Karton</option>
@@ -172,7 +172,7 @@
 
             <!-- Kiste hinzufügen -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
-                <h2 class="text-lg font-bold" data-tool-en="📦 Add box">📦 Kiste hinzufügen</h2>
+                <h2 class="text-lg font-bold" data-tool-en="📦 Add box" id="ty-jump-add" data-ty-jump="add" data-ty-jump-order="0" data-ty-jump-de="Kiste anlegen" data-ty-jump-en="Add box">📦 Kiste hinzufügen</h2>
                 <div id="movingDraftNotice" hidden class="p-2 border rounded-xl">
                     <p id="movingDraftText" role="status"></p>
                     <div class="flex flex-wrap gap-2">
@@ -234,7 +234,7 @@
         <!-- Suche, Filter & Inventar -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" data-b3-panel="inventory" id="b3-inventory">
             <div class="flex flex-col md:flex-row justify-between items-center gap-3 b3-moving-inventory-heading">
-                <h3 class="font-bold text-lg">🗄️ Kisten und Inhalte finden</h3>
+                <h3 class="font-bold text-lg" id="ty-jump-inventory" data-ty-jump="inventory" data-ty-jump-order="1" data-ty-jump-de="Kisten finden" data-ty-jump-en="Find boxes">🗄️ Kisten und Inhalte finden</h3>
                 <div class="flex flex-wrap gap-2 w-full md:w-auto b3-moving-filters">
                     <label class="helferlein-field" for="tagFilter"><span class="helferlein-field-label" data-tool-en="Filter inventory by label">Inventar nach Kennzeichnung filtern</span><select id="tagFilter" onchange="renderInventory()" class="p-2 border rounded-xl text-sm bg-white" aria-label="Inventar nach Kennzeichnung filtern">
                         <option value="" data-tool-en="All tags">Alle Tags</option>
