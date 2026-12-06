@@ -50,6 +50,22 @@ function sameCardLayout(a,b){
   x.text.forEach((v,j)=>{assert.equal(v.rects.length,y.text[j].rects.length,'text wrapping differs: '+id);v.rects.forEach((rect,k)=>equalRect(rect,y.text[j].rects[k],id+':text:'+j+':'+k));});
  }
 }
+// Artwork comparisons must use the same actual refusal on both versions.
+ // Do not hide or crop the changed consent UI: exercise its real reject button.
+ // Fresh-page privacy and cold/warm transfer checks are separate and unchanged.
+async function refuseForVisualComparison(page){
+ const panel=page.locator('#toolya-consent-panel');
+ // Older historical snapshots may not include a consent controller.
+ if(!await panel.count()){
+  const hasController=await page.evaluate(()=>performance.getEntriesByType('resource').some(e=>new URL(e.name).pathname==='/assets/toolya-consent.js'));
+  if(!hasController)return;
+  await panel.waitFor({state:'attached'});
+ }
+ if(await panel.isVisible())await panel.locator('.reject').click();
+ await panel.waitFor({state:'hidden'});
+ assert.equal(await page.evaluate(()=>typeof window.gtag==='function'||typeof window.clarity==='function'||!!document.getElementById('toolya-metricool-tracker')),false,'Refusal must not start optional providers');
+ console.log('VISUAL_CONSENT_REFUSED',new URL(page.url()).pathname);
+}
 async function captureCard(page,card,file){
  await page.mouse.move(0,0);
  await card.scrollIntoViewIfNeeded();
@@ -85,6 +101,7 @@ async function matchedCard(browser,site,locale,width,file){
   });
   const page=await context.newPage();
   await page.goto(url,{waitUntil:'load'});
+  await refuseForVisualComparison(page);
   const card=page.locator('.ty-tool-card').first();
   await card.waitFor();
   if(redesign&&site.root===candidate)await page.locator('#ty-ux-welcome').waitFor({state:'attached'});
@@ -124,6 +141,7 @@ async function serve(root){
     page.on('pageerror',e=>errors.push(e.message));
     page.on('response',r=>{if(r.url().startsWith(site.origin)&&r.status()>=400)failed.push(r.url());});
     await page.goto(site.origin+(locale==='de'?'/':'/en/'),{waitUntil:'load'});
+    await refuseForVisualComparison(page);
     await page.evaluate(async()=>{await document.fonts.ready;await document.querySelector('.ty-hero-art').decode();});
     await page.locator('.ty-tool-card').first().waitFor();
     if(redesign&&label==='candidate')await page.locator('#ty-ux-welcome').waitFor({state:'attached'});
