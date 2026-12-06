@@ -38,9 +38,14 @@ for(const slug of tools){
      assert.equal(window.toolyaGuestAccess.isGuest(),true);
      if(loading){
        assert.equal(panel.dataset.toolyaGuestDescriptionPlaced,undefined);
+       // Reproduce the actual B3 renderer wrapping main before the guest callback.
+       const shell=document.createElement('div');shell.className='b3-shell';
+       main.before(shell);shell.append(main);
        ready();
+       assert.equal(shell.nextElementSibling,panel);
+     } else {
+       assert.equal(main.nextElementSibling,panel);
      }
-     assert.equal(main.nextElementSibling,panel);
      assert.equal(panel.dataset.toolyaGuestDescriptionPlaced,'true');
      for(const lang of ['de','en'])assert.ok(panel.querySelector('.toolya-public-description [lang="'+lang+'"]').textContent.trim());
      assert.ok(panel.querySelector('a[href]'));
