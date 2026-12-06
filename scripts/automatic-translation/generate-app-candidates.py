@@ -23,12 +23,23 @@ PROMPTS={
     "Eigenen Termin hinzufügen":"Einen eigenen Kalendereintrag hinzufügen",
     "Undatierte Einträge":"Einträge ohne Datum",
     "Gespeicherte Termine":"Gespeicherte Kalendereinträge",
+    "🧮 Backform-Rechner":"🧮 Rechner zum Umrechnen von Backformen für Kuchen",
+    "⚙ Weitere Einstellungen":"⚙ Weitere Optionen zur Konfiguration der Anwendung",
+    "Meine Vertrauenspersonen":"Personen, denen ich vertraue",
+    "Buchungen nach Typ filtern":"Finanzielle Transaktionen nach ihrem Typ filtern",
+    "Über 30 Tage verliehen":"Gegenstände, die seit mehr als 30 Tagen an andere Personen ausgeliehen sind",
+    "Erfasste Ablesungen":"Erfasste Messwerte der Verbrauchszähler",
+    "Erfasste Kisten":"In der Inventarliste eingetragene Umzugskartons",
+    "Pflanze anlegen":"Eine Zimmerpflanze in der Pflanzenliste hinzufügen",
+    "Noch keine Fahrzeuge erfasst.":"In der Fahrzeugliste ist noch kein Fahrzeug eingetragen.",
+    "Noch keine Haustiere erfasst.":"In der Haustierliste ist noch kein Haustier eingetragen.",
+    "Pflanzenpflege-App mit Gießplan":"Anwendung zur Pflege von Pflanzen mit Bewässerungsplan",
 }
 def prompt_for(source):return PROMPTS.get(source,source)
 def load():
     data=json.loads(SRC.read_text(encoding="utf-8"))
     rows=data["entries"]
-    if data["schema"]!=1 or data["releaseApproved"] is not False or not 1<=len(rows)<=100:raise ValueError("Invalid source inventory")
+    if data["schema"]!=1 or data["releaseApproved"] is not False or not 1<=len(rows)<=300:raise ValueError("Invalid source inventory")
     canonical=[{k:r[k] for k in ("namespace","key","source","referenceEn")} for r in rows]
     if digest(json.dumps(canonical,ensure_ascii=False,separators=(",",":")))!=data["sourceSha256"]:raise ValueError("Source hash mismatch")
     if len({(r["namespace"],r["key"]) for r in rows})!=len(rows):raise ValueError("Duplicate key")
@@ -95,7 +106,7 @@ def run():
     (OUT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(report,ensure_ascii=False,indent=2))
 def self_test():
-    assert len(load()["entries"])==69
+    assert len(load()["entries"])==168
     assert set(PROMPTS)<=set(r["source"] for r in load()["entries"])
     assert prompt_for("Tag")!="Tag"
     assert prompt_for("Heute")=="Heute"
