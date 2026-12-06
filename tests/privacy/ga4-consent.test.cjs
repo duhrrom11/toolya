@@ -180,3 +180,68 @@ test('English consent copy follows UI language and preserves opt-in, privacy lin
     await new Promise(resolve=>server.close(resolve));
   }
 });
+
+
+test('Unified consent: Clarity on public pages only, no vendor network in test', {timeout:90000}, async()=>{
+  const browser=await chromium.launch({headless:true});
+  const context=await browser.newContext();
+  const vendor=[];
+  const base='https://toolya.app';
+  const moduleSource=fs.readFileSync(path.join(root,'shared/toolya/clarity-public.mjs'),'utf8');
+  // Fulfill every request locally, including the production hostname, to exercise
+  // the real origin gate without ever contacting Toolya or analytics vendors.
+  await context.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin===base){
+      if(url.pathname==='/assets/toolya-consent.js')return route.fulfill({contentType:'text/javascript',body:consent});
+      if(url.pathname==='/shared/toolya/clarity-public.mjs')return route.fulfill({contentType:'text/javascript',body:moduleSource});
+      if(url.pathname==='/assets/toolya-consent.css')return route.fulfill({contentType:'text/css',body:''});
+      return route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="de"><head><title>Isolated fixture</title><script src="/assets/toolya-consent.js" defer></script></head><body><main>Fixture</main><footer></footer></body></html>'});
+    }
+    vendor.push(url.href);
+    return route.fulfill({status:200,contentType:'text/javascript',body:''});
+  });
+  const clarityRequests=()=>vendor.filter(url=>url.includes('clarity.ms'));
+  const key='toolya.analytics.consent.v3';
+  try {
+    const page=await context.newPage();
+    await page.goto(base+'/haushaltsbuch/');
+    await page.evaluate(()=>localStorage.setItem('toolya.analytics.consent.v2','yes'));
+    await page.reload();
+    await page.locator('#toolya-consent-panel').waitFor({state:'visible'});
+    assert.equal(vendor.length,0,'Old approval must not authorize any tracker');
+    assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),null);
+    await page.locator('#toolya-consent-panel .reject').click();
+    await page.reload();
+    assert.equal(vendor.length,0,'Rejection must not request any tracker');
+    await page.locator('#toolya-consent-settings').click();
+    await page.locator('#toolya-consent-panel .accept').click();
+    await page.waitForFunction(()=>!!document.getElementById('toolya-clarity-tag'));
+    await page.waitForFunction(()=>window.clarity?.q?.length===1);
+    assert.deepEqual(await page.evaluate(()=>Array.from(window.clarity.q[0])),['consentv2',{ad_Storage:'denied',analytics_Storage:'granted'}]);
+    assert.equal(await page.locator('html').getAttribute('data-clarity-mask'),'True');
+    assert.equal(await page.locator('body').getAttribute('data-clarity-mask'),'True');
+    assert.equal(await page.locator('#toolya-consent-panel').count(),1);
+    assert.equal(await page.locator('#toolya-clarity-panel').count(),0);
+    await page.waitForFunction(()=>performance.getEntriesByName('https://www.clarity.ms/tag/zg3qhq036h').length>0);
+    assert.equal(clarityRequests().length,1);
+    const privatePage=await context.newPage();
+    await privatePage.goto(base+'/tools/budget/');
+    await privatePage.waitForFunction(()=>!!window.gtag);
+    assert.equal(await privatePage.locator('#toolya-clarity-tag').count(),0);
+    for(const url of ['/dashboard/','/tools/estate/','/tools/wishes/public.html','/haushaltsbuch/?token=synthetic','/haushaltsbuch/#synthetic']){
+      await privatePage.goto(base+url);
+      await privatePage.waitForFunction(()=>!!window.gtag);
+      assert.equal(await privatePage.locator('#toolya-clarity-tag').count(),0,url);
+    }
+    assert.equal(clarityRequests().length,1,'Private and token-bearing routes never request Clarity');
+    await page.evaluate(()=>{document.cookie='_clck=synthetic; path=/; Secure';document.cookie='_clsk=synthetic; path=/; Secure';});
+    await page.locator('#toolya-consent-settings').click();
+    await Promise.all([page.waitForNavigation(),page.locator('#toolya-consent-panel .reject').click()]);
+    assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),'no');
+    assert.equal(await page.evaluate(()=>document.cookie.includes('_clck=')||document.cookie.includes('_clsk=')),false);
+    await page.reload();
+    assert.equal(clarityRequests().length,1,'No further vendor requests after withdrawal');
+    assert.equal(await page.locator('#toolya-clarity-tag').count(),0);
+  }finally{await context.close();await browser.close();}
+});
