@@ -98,8 +98,8 @@
 .toolya-soft-auth-mascot { width:104px; height:104px; object-fit:contain; justify-self:center; }
 
 /* Static public information, never account data. Guests keep the normal soft gate. */
-.toolya-auth-guest .toolya-auth-status:has(.toolya-public-description) {
-  display:block; max-width:42rem; margin:1rem auto; padding:1rem;
+.toolya-auth-guest .toolya-auth-status[data-toolya-guest-description-placed] {
+  display:block; box-sizing:border-box; width:calc(100% - 2rem); max-width:42rem; margin:1rem auto; padding:1rem;
   color:#1e293b; background:#fff; font:1rem/1.5 system-ui,sans-serif;
 }
 .toolya-auth-guest .toolya-auth-status:has(.toolya-public-description) > [role="status"],
