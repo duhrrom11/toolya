@@ -70,8 +70,8 @@ test('every allowlisted public page exists and uses a shared consent entrypoint'
     assert.ok(sitemap.includes('<loc>'+origin+path+'</loc>'),path+' must be in public sitemap');
     const file=path.slice(1)+(path.endsWith('/')?'index.html':'');
     const html=readFileSync(new URL('../../'+file,import.meta.url),'utf8');
-    assert.match(html,/<script\\b[^>]*src=["'][^"']*(?:platform\\.mjs|i18n\\/(?:marketing|switcher)\\.mjs|toolya-consent\\.js)[^"']*["']/i,path+' must load a shared entrypoint');
-    assert.doesNotMatch(html,/<script\\b[^>]*src=["'][^"']*(?:supabase-client|helferlein-cloud-store|cloud-controller|toolya-auth)[^"']*["']/i,path+' must not load a private account runtime');
-    assert.doesNotMatch(html,/data-clarity-unmask\\s*=/i,path+' must not override masking');
+    assert.match(html,/<script\b[^>]*src=["'][^"']*(?:platform\.mjs|i18n\/(?:marketing|switcher)\.mjs|toolya-consent\.js)[^"']*["']/i,path+' must load a shared entrypoint');
+    assert.doesNotMatch(html,/<script\b[^>]*src=["'][^"']*(?:supabase-client|helferlein-cloud-store|cloud-controller|toolya-auth)[^"']*["']/i,path+' must not load a private account runtime');
+    assert.doesNotMatch(html,/data-clarity-unmask\s*=/i,path+' must not override masking');
   }
 });
