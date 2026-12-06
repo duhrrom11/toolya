@@ -1,6 +1,7 @@
 /** Static homepage translation only; no application catalogues or auth dependencies. */
 import {MARKETING_COPY} from './marketing-copy.mjs';
 import {normalizeLocale} from './locale.mjs';
+import {GENERATED_APP_RELEASES} from './generated-app-releases.mjs';
 
 export function mountPublicHome(document, location, storage) {
  const locale = document.documentElement.lang === 'en' ? 'en' : 'de';
@@ -33,8 +34,22 @@ export function mountPublicHome(document, location, storage) {
   link.href = url.pathname + url.search + url.hash;
  }
 }
+/** Static home keeps its existing renderer and uses the same hash-verified
+ * generated catalogue. No additional translation runtime or external provider.
+ */
+export async function mountGeneratedPublicHome(doc,scope,manifest=GENERATED_APP_RELEASES,options={}){
+ if(!manifest.length||!['/','/index.html','/en/','/en/index.html'].includes(scope.location?.pathname))return 0;
+ const {requestedGeneratedSurfaceLocale,applyGeneratedSurfaceLabels}=await import('./generated-app-surfaces.mjs');
+ const locale=requestedGeneratedSurfaceLocale(scope,'marketing',manifest);
+ if(!locale)return 0;
+ const {fetchVerifiedGeneratedAppResources}=await import('./generated-app-loader.mjs');
+ const resources=await fetchVerifiedGeneratedAppResources(locale,{...options,manifest});
+ if(!resources||requestedGeneratedSurfaceLocale(scope,'marketing',manifest)!==locale)return 0;
+ return applyGeneratedSurfaceLabels(doc,'marketing',locale,(_locale,namespace,key)=>resources[namespace]?.[key]);
+}
 if (typeof document !== 'undefined') {
  let storage;
  try { storage = globalThis.localStorage; } catch (_) { /* storage may be blocked */ }
  mountPublicHome(document, location, storage);
+ if(GENERATED_APP_RELEASES.length)mountGeneratedPublicHome(document,globalThis).catch(()=>{});
 }
