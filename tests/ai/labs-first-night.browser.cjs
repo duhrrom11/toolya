@@ -54,11 +54,13 @@ const server = http.createServer((req, res) => {
       await boxes.first().focus();
       await page.keyboard.press('Space');
       assert.match(await page.locator('#progress').innerText(), pattern);
+      assert.deepEqual(await page.locator('#packing-progress').evaluate(el=>[el.value,el.max]), [1,10]);
       const entry = page.getByRole('textbox');
       await entry.fill('<b>not HTML</b>');
       await entry.press('Enter');
       assert.equal(await page.locator('#custom-items b').count(), 0);
       assert.equal(await boxes.count(), 11);
+      assert.equal(await page.locator('#packing-progress').evaluate(el=>el.max),11);
       await page.getByRole('button', { name: remove + ': <b>not HTML</b>', exact: true }).click();
       assert.equal(await boxes.count(), 10);
       assert.equal(await entry.evaluate(el => el === document.activeElement), true);

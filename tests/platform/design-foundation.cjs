@@ -311,11 +311,14 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
   const target=calculator.getByRole('combobox',{name:'Meine Backform Form',exact:true});
   const width=calculator.getByRole('spinbutton',{name:'Meine Backform Breite (cm)',exact:true});
   const amount=calculator.getByRole('spinbutton',{name:/Zutatenmenge/});
-  const submit=calculator.getByRole('button',{name:'Menge umrechnen'});
+  const batch=calculator.getByRole('textbox',{name:'Ganzes Rezept umrechnen (optional)',exact:true});
+  const submit=calculator.getByRole('button',{name:'Mengen umrechnen',exact:true});
   const result=calculator.getByRole('status',{name:'Umrechnungsergebnis'});
   assert.equal(await original.count(),1);
   assert.equal(await width.count(),0);
   await amount.focus();
+  await page.keyboard.press('Tab');
+  assert(await batch.evaluate(input=>input===document.activeElement));
   await page.keyboard.press('Tab');
   assert(await submit.evaluate(button=>button===document.activeElement));
   await page.keyboard.press('Enter');
@@ -330,7 +333,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
   await page.keyboard.press('Enter');
   assert.equal(await result.textContent(),'');
   assert(await width.evaluate(input=>input.validity.rangeUnderflow && input===document.activeElement));
-  const error=calculator.getByRole('alert');
+  const error=calculator.locator('#pan-calculator-error[role="alert"]');
   assert.match(await error.textContent(),/Meine Backform – Breite \(cm\) – .+/);
   await width.fill('20');
   await page.keyboard.press('Enter');

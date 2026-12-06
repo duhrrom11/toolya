@@ -132,6 +132,7 @@ test('isolated UX shell: settings, navigation, shortcuts and browser-local widge
   const shell=read('shared/toolya/ux-shell.mjs');
   await context.route('https://toolya.invalid/**',async route=>{
    if(route.request().url().endsWith('/ux-shell.mjs'))return route.fulfill({contentType:'text/javascript',body:shell});
+   if(route.request().url().endsWith('/section-navigation.mjs'))return route.fulfill({contentType:'text/javascript',body:read('shared/toolya/section-navigation.mjs')});
    if(route.request().url().endsWith('/dashboard/'))return route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+styles+'</style><body><button id="settingsBtn">Settings</button><main><section class="sync-panel">Status</section><section><div id="favorites">Favourites</div></section><section><div id="recent">Recent</div></section><h2 id="calendar-heading">Calendar</h2><details id="calendar-create"><summary>Add event</summary><input id="event" /></details><details id="calendar-delivery"><summary>Connect</summary><p>Read-only example</p></details><details id="calendar-legacy"><summary>Tasks</summary><input id="task-text" /></details><section id="wish-profiles">Profiles</section><section id="wish-cards">Cards</section></main><details class="toolya-appearance" open><summary>Appearance</summary><div class="ty-settings-content"></div></details><script type="module">import {mountUxShell} from "/ux-shell.mjs";mountUxShell({locale:()=>"en",tools:{}})</script></body>'});
    return route.abort();
   });
@@ -182,6 +183,7 @@ test('guest onboarding and demos: real home markup, no external requests or stor
     const url=new URL(route.request().url());
     if(url.origin!=='https://toolya.invalid')return route.abort();
     if(url.pathname==='/ux-shell.mjs')return route.fulfill({contentType:'text/javascript',body:read('shared/toolya/ux-shell.mjs')});
+    if(url.pathname==='/section-navigation.mjs')return route.fulfill({contentType:'text/javascript',body:read('shared/toolya/section-navigation.mjs')});
     if(url.pathname==='/'||url.pathname==='/en/')return route.fulfill({contentType:'text/html',body:html});
     return route.abort();
    });

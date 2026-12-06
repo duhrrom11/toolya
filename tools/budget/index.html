@@ -48,12 +48,13 @@
       window.HELFERLEIN_B3 = {
         key:'haushaltsbuch',
         name:'Haushaltsbuch & Kassenbon-Scanner',
+        alignDomOrder:true,
         panels:[
           {id:'stats',name:'Monatsstatistiken',size:'l'},
-          {id:'charts',name:'Diagramme & Budgets',size:'l'},
-          {id:'goals',name:'Sparziele',size:'m'},
           {id:'form',name:'Buchungen & Kassenbons erfassen',size:'l'},
-          {id:'history',name:'Buchungshistorie & Belege',size:'l'}
+          {id:'history',name:'Buchungshistorie & Belege',size:'l'},
+          {id:'charts',name:'Diagramme & Budgets',size:'l'},
+          {id:'goals',name:'Sparziele',size:'m'}
         ],
         navigation:[
           ['💚','Clever sparen','#cs-root'],
@@ -204,7 +205,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6" data-b3-panel="charts" id="b3-charts">
             <!-- Diagramme -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4">
-                <h3 class="font-bold text-base text-gray-900 border-b pb-2">📊 Visuelle Finanz-Analyse</h3>
+                <h3 class="font-bold text-base text-gray-900 border-b pb-2" id="ty-jump-analysis" data-ty-jump="analysis" data-ty-jump-order="4" data-ty-jump-de="Auswertung" data-ty-jump-en="Analysis">📊 Visuelle Finanz-Analyse</h3>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <p class="text-xs font-semibold text-gray-500 text-center mb-2" data-tool-en="Expenses by category">Ausgaben nach Kategorie</p>
@@ -222,7 +223,7 @@
             <!-- Kategorie-Budgets -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4">
                 <div class="flex justify-between items-center border-b pb-2">
-                    <h3 class="font-bold text-base text-gray-900">🎯 Monatsbudgets im Blick</h3>
+                    <h3 class="font-bold text-base text-gray-900" id="ty-jump-budgets" data-ty-jump="budgets" data-ty-jump-order="2" data-ty-jump-de="Budgets" data-ty-jump-en="Budgets">🎯 Monatsbudgets im Blick</h3>
                     <button onclick="openBudgetModal()" class="px-3 py-1 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg text-xs font-bold b3-action b3-outline">⚙️ Budgets anpassen</button>
                 </div>
                 <div id="budgetProgressList" tabindex="0" role="region" aria-label="Monatsbudgets" class="space-y-3 max-h-56 overflow-y-auto pr-1" data-tool-en-aria-label="Monthly budgets">
@@ -234,7 +235,7 @@
         <!-- Section: Sparziele Widget -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4" data-b3-panel="goals" id="b3-goals">
             <div class="flex justify-between items-center border-b pb-2">
-                <h3 class="font-bold text-base text-gray-900">🐷 Sparziele im Blick</h3>
+                <h3 class="font-bold text-base text-gray-900" id="ty-jump-savings" data-ty-jump="savings" data-ty-jump-order="3" data-ty-jump-de="Sparziele" data-ty-jump-en="Savings goals">🐷 Sparziele im Blick</h3>
                 <button onclick="openAddGoalModal()" class="px-3 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-sm b3-action">+ Neues Sparziel</button>
             </div>
             <div id="savingsGoalsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -245,7 +246,7 @@
         <!-- Erfassung & Bearbeitung Formular -->
         <div id="formCard" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4" data-b3-panel="form">
             <div class="flex justify-between items-center border-b pb-3 b3-budget-form-heading">
-                <h2 id="formTitle" class="text-lg font-bold text-gray-900">✍️ Einnahme oder Ausgabe erfassen</h2>
+                <h2 id="formTitle" class="text-lg font-bold text-gray-900" data-ty-jump="entry" data-ty-jump-order="0" data-ty-jump-de="Buchung erfassen" data-ty-jump-en="Add transaction">✍️ Einnahme oder Ausgabe erfassen</h2>
                 <button id="cancelEditBtn" onclick="cancelEdit()" class="hidden px-3 py-1 bg-gray-200 hover:bg-gray-300 text-xs font-bold rounded-lg text-gray-700 b3-action b3-outline">✕ Abbrechen</button>
             </div>
 
@@ -382,7 +383,7 @@
         <!-- Transaktions-Historie & Beleg-Übersicht -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4" data-b3-panel="history" id="b3-history">
             <div class="flex justify-between items-center flex-wrap gap-2">
-                <h3 class="font-bold text-lg text-gray-900">📋 Buchungshistorie & Kassenbons</h3>
+                <h3 class="font-bold text-lg text-gray-900" id="ty-jump-history" data-ty-jump="history" data-ty-jump-order="1" data-ty-jump-de="Buchungen" data-ty-jump-en="Transactions">📋 Buchungshistorie & Kassenbons</h3>
                 <div class="flex gap-2 flex-wrap">
                     <label class="helferlein-field" for="filterType"><span class="helferlein-field-label" data-tool-en="Filter transactions by type">Buchungen nach Typ filtern</span><select id="filterType" onchange="renderApp()" class="p-2 border rounded-xl text-xs bg-white" aria-label="Buchungen nach Typ filtern" data-tool-en-aria-label="Filter transactions by type">
                         <option value="All" data-tool-en="All types">Alle Typen</option>
@@ -414,7 +415,7 @@
             <div id="budgetIntegrations"></div>
             <div id="budgetHousehold"></div>
             <div id="receiptsList" class="space-y-3">
-                <p class="text-sm text-gray-400 text-center py-4">Noch keine Buchungen vorhanden.</p>
+                <p class="text-sm text-gray-400 text-center py-4" data-tool-en="No transactions yet.">Noch keine Buchungen vorhanden.</p>
             </div>
         </div>
     </main>
@@ -506,7 +507,7 @@
                 <h3 class="text-lg font-bold text-gray-900">
                     ⚙️ Einstellungen und Konto
                 </h3>
-                <button type="button" id="closeSettingsBtn" onclick="closeSettings()" class="text-gray-400 hover:text-gray-600 text-xl font-bold cursor-pointer">
+                <button type="button" id="closeSettingsBtn" onclick="closeSettings()" class="text-gray-400 hover:text-gray-600 text-xl font-bold cursor-pointer" aria-label="Einstellungen schließen" data-tool-en-aria-label="Close settings">
                     &times;
                 </button>
             </div>

@@ -142,7 +142,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 b3-car-form-grid" data-b3-panel="create" id="b3-create">
             <!-- 1. Fahrzeug anlegen -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
-                <h2 class="text-lg font-bold">🚗 Fahrzeug anlegen und Unterlagen ablegen</h2>
+                <h2 class="text-lg font-bold" id="ty-jump-add" data-ty-jump="add" data-ty-jump-order="3" data-ty-jump-de="Fahrzeug anlegen" data-ty-jump-en="Add vehicle">🚗 Fahrzeug anlegen und Unterlagen ablegen</h2>
                 <label class="helferlein-field" for="carName"><span class="helferlein-field-label" data-tool-en="Vehicle name">Fahrzeugname</span><input type="text" id="carName" placeholder="Fahrzeugname (z.B. Familien-Golf)" class="w-full p-3 border rounded-xl text-sm" aria-label="Fahrzeugname (z.B. Familien-Golf)" data-tool-en-placeholder="Vehicle name (e.g. family car)" data-tool-en-aria-label="Vehicle name"></label>
                 <div class="grid grid-cols-2 gap-2">
                     <label class="helferlein-field" for="carPlate"><span class="helferlein-field-label" data-tool-en="Registration number">Kennzeichen</span><input type="text" id="carPlate" placeholder="Kennzeichen (z.B. B-AB 1234)" class="p-3 border rounded-xl text-sm" aria-label="Kennzeichen (z.B. B-AB 1234)" data-tool-en-placeholder="Registration number (e.g. B-AB 1234)" data-tool-en-aria-label="Registration number"></label>
@@ -167,7 +167,7 @@
 
             <!-- 2. Wartung / Tanken / Reifen erfassen -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
-                <h2 class="text-lg font-bold">🛠️ Autokosten und Belege erfassen</h2>
+                <h2 class="text-lg font-bold" id="ty-jump-entry" data-ty-jump="entry" data-ty-jump-order="0" data-ty-jump-de="Kosten erfassen" data-ty-jump-en="Add expense">🛠️ Autokosten und Belege erfassen</h2>
                 <label class="helferlein-field" for="eventCarSelect"><span class="helferlein-field-label" data-tool-en="Vehicle for this entry">Fahrzeug für den Eintrag</span><select id="eventCarSelect" class="w-full p-3 border rounded-xl text-sm bg-white" onchange="updateEventFormFields()" aria-label="Fahrzeug für den Eintrag" data-tool-en-aria-label="Vehicle for this entry">
                     <option value="" data-tool-en="-- Select vehicle --">-- Fahrzeug wählen --</option>
                 </select></label>
@@ -209,7 +209,7 @@
             <div class="space-y-6">
                 <!-- Meine Fahrzeuge -->
                 <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
-                    <h3 class="font-bold text-lg" data-tool-en="🚙 My vehicles &amp; documents">🚙 Meine Fahrzeuge & Bordmappe</h3>
+                    <h3 class="font-bold text-lg" data-tool-en="🚙 My vehicles &amp; documents" id="ty-jump-vehicles" data-ty-jump="vehicles" data-ty-jump-order="1" data-ty-jump-de="Fahrzeuge" data-ty-jump-en="Vehicles">🚙 Meine Fahrzeuge & Bordmappe</h3>
                     <div id="carsList" class="space-y-3">
                         <p class="text-sm text-gray-400 text-center py-4">Noch keine Fahrzeuge erfasst.</p>
                     </div>
@@ -217,7 +217,7 @@
 
                 <!-- Reifensätze verwalten -->
                 <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" id="b3-tires">
-                    <h3 class="font-bold text-lg" data-tool-en="🛞 Manage tyre sets">🛞 Reifensätze verwalten</h3>
+                    <h3 class="font-bold text-lg" data-tool-en="🛞 Manage tyre sets" id="ty-jump-tyres" data-ty-jump="tyres" data-ty-jump-order="4" data-ty-jump-de="Reifensätze" data-ty-jump-en="Tyres">🛞 Reifensätze verwalten</h3>
                     <div class="grid grid-cols-2 gap-2">
                         <label class="helferlein-field" for="tireCarSelect"><span class="helferlein-field-label" data-tool-en="Vehicle for this tyre set">Fahrzeug für den Reifensatz</span><select id="tireCarSelect" class="p-2.5 border rounded-xl text-xs bg-white" aria-label="Fahrzeug für den Reifensatz" data-tool-en-aria-label="Vehicle for this tyre set"></select></label>
                         <label class="helferlein-field" for="tireType"><span class="helferlein-field-label" data-tool-en="Tyre type">Reifentyp</span><select id="tireType" class="p-2.5 border rounded-xl text-xs bg-white" aria-label="Reifentyp" data-tool-en-aria-label="Tyre type">
@@ -239,7 +239,7 @@
             <!-- Wartungs- & Kosten-Einträge mit Filter -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" id="b3-history">
                 <div class="flex flex-col sm:flex-row justify-between items-center gap-2">
-                    <h3 class="font-bold text-lg">📋 Verlauf, Ausgaben und Termine</h3>
+                    <h3 class="font-bold text-lg" id="ty-jump-history" data-ty-jump="history" data-ty-jump-order="2" data-ty-jump-de="Verlauf &amp; Termine" data-ty-jump-en="History &amp; appointments">📋 Verlauf, Ausgaben und Termine</h3>
                     <label class="helferlein-field" for="filterCarSelect"><span class="helferlein-field-label" data-tool-en="Filter history by vehicle">Historie nach Fahrzeug filtern</span><select id="filterCarSelect" onchange="renderApp()" class="p-2 border rounded-xl text-xs bg-white w-full sm:w-auto" aria-label="Historie nach Fahrzeug filtern" data-tool-en-aria-label="Filter history by vehicle">
                         <option value="" data-tool-en="Show all vehicles">Alle Fahrzeuge anzeigen</option>
                     </select></label>

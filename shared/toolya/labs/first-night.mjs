@@ -13,13 +13,16 @@ if (form) {
   const box = form.querySelector('#custom-items');
   const field = form.querySelector('#item');
   const status = form.querySelector('#progress');
+  const meter = form.querySelector('#packing-progress');
   const feedback = form.querySelector('#feedback');
   const add = form.querySelector('#add-item');
   const inputForm = form.querySelector('#custom-entry');
   let labels = [];
   function update() {
     const items = [...form.querySelectorAll('input[type="checkbox"]')];
-    status.textContent = status.dataset.format.replace('{done}', progress(items)).replace('{total}', items.length);
+    const done = progress(items);
+    status.textContent = status.dataset.format.replace('{done}', done).replace('{total}', items.length);
+    if (meter) { meter.max = Math.max(1, items.length); meter.value = done; }
   }
   function append(label) {
     labels = addChecklistItem(labels, label);

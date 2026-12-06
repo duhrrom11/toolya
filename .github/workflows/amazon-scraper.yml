@@ -44,21 +44,25 @@ jobs:
           if-no-files-found: ignore
   privacy:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 6
     permissions: {contents: read}
     services:
       postgres:
         image: postgres:17
         env:
           POSTGRES_PASSWORD: local-fixture-only
+          POSTGRES_USER: fixture_cluster_admin
+          POSTGRES_DB: postgres
         options: >-
-          --health-cmd "pg_isready -U postgres"
+          --health-cmd "pg_isready -U fixture_cluster_admin -d postgres"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
+      - name: Create a separate disposable migration owner
+        run: docker exec ${{ job.services.postgres.id }} psql -U fixture_cluster_admin -d postgres -v ON_ERROR_STOP=1 -c "create role postgres login superuser"
       - name: Verify captured Toolya visibility policies in disposable PostgreSQL
         run: |
           docker exec -i ${{ job.services.postgres.id }} psql -U postgres -v ON_ERROR_STOP=1 < tests/amazon/live-policy-schema.sql
@@ -73,3 +77,29 @@ jobs:
       - name: Verify preserved wishlist URLs, search, visibility and card ownership
         run: |
           cat supabase/migrations/20261118_wishlist_name_search_relevance.sql supabase/migrations/20261119161500_wishlist_profile_identity_fields.sql tests/amazon/directory-migration-bootstrap.sql supabase/migrations/20261128110000_wishlist_profiles_and_cards.sql tests/amazon/directory-migration-assertions.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1
+      - name: Verify actual directory ACL and archived-import RLS with isolated roles
+        run: |
+          cat tests/security/wishlist-directory-admin-bootstrap.sql supabase/migrations/20261128150000_wishlist_admin_management.sql supabase/migrations/20261128151000_wishlist_admin_import_backfill.sql supabase/migrations/20261128152000_wishlist_admin_publish_withdraw.sql supabase/migrations/20261128153000_wishlist_admin_service_role_fix.sql tests/security/wishlist-directory-acl-bootstrap.sql supabase/migrations/20261201210000_wishlist_directory_read_only.sql tests/security/wishlist-directory-fixture.sql tests/security/wishlist-directory-acl.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1
+      - name: Verify real isolated REST and signed JWT authorization
+        env:
+          FIXTURE_DB: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          cat tests/security/wishlist-directory-fixture.sql tests/security/wishlist-directory-rest-bootstrap.sql | docker exec -i "$FIXTURE_DB" psql -U fixture_cluster_admin -d wishlist_profiles_test -v ON_ERROR_STOP=1
+          network="$(docker inspect --format '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}' "$FIXTURE_DB")"
+          host="$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$FIXTURE_DB")"
+          export TOOLYA_FIXTURE_JWT_SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::$TOOLYA_FIXTURE_JWT_SECRET"
+          docker run --detach --rm --name toolya-fixture-rest --network "$network" -p 127.0.0.1::3000 \
+            -e "PGRST_DB_URI=postgres://toolya_rest_fixture:local-fixture-http-only@$host:5432/wishlist_profiles_test" \
+            -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET="$TOOLYA_FIXTURE_JWT_SECRET" \
+            postgrest/postgrest:v13.0.8
+          trap 'docker logs toolya-fixture-rest 2>&1 | tail -30; docker rm -f toolya-fixture-rest >/dev/null 2>&1 || true' EXIT
+          export TOOLYA_FIXTURE_REST_URL="http://$(docker port toolya-fixture-rest 3000/tcp)"
+          ready=0
+          for i in {1..30}; do
+            if curl -fsS "$TOOLYA_FIXTURE_REST_URL/wishlist_directory?select=user_id&limit=0" >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1
+          node tests/security/wishlist-directory-rest.mjs

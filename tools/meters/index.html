@@ -170,7 +170,7 @@
         <!-- Tarife & Abschläge -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" data-b3-panel="tariffs" id="b3-tariffs">
             <div class="b3-meter-tariff-heading flex justify-between items-center">
-                <h2 class="text-lg font-bold">⚙️ Tarife, HT/NT, Abschläge & Gas-Brennwert</h2>
+                <h2 class="text-lg font-bold" id="ty-jump-rates" data-ty-jump="rates" data-ty-jump-order="2" data-ty-jump-de="Tarife" data-ty-jump-en="Rates">⚙️ Tarife, HT/NT, Abschläge & Gas-Brennwert</h2>
                 <button onclick="saveTarifs()" class="b3-action px-4 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-xl text-xs font-bold shadow-sm">Tarife speichern</button>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -197,7 +197,7 @@
         <!-- Erfassung: Neuer Zählerstand -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" data-b3-panel="create" id="b3-create">
             <div class="flex flex-wrap gap-3 justify-between items-center">
-                <h2 class="text-lg font-bold">✍️ Neuen Zählerstand erfassen</h2>
+                <h2 class="text-lg font-bold" id="ty-jump-entry" data-ty-jump="entry" data-ty-jump-order="0" data-ty-jump-de="Zählerstand erfassen" data-ty-jump-en="Add reading">✍️ Neuen Zählerstand erfassen</h2>
                 <a href="https://www.amazon.de/dp/B007459MH6?tag=duhrrom-21" target="_blank" rel="noopener noreferrer" class="text-xs bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold px-3 py-1.5 rounded-xl transition-colors" data-tool-en="🛒 Electricity meters on Amazon">🛒 Strom-Messgeräte auf Amazon</a>
             </div>
             
@@ -260,7 +260,7 @@
 
         <!-- Visualisierter Monatsvergleich (Chart) -->
         <div id="chartCard" class="bg-white p-6 rounded-2xl shadow-sm border space-y-3 hidden" data-b3-panel="chart">
-            <h3 class="font-bold text-lg">📊 Ablesungen pro Monat</h3>
+            <h3 class="font-bold text-lg" id="ty-jump-monthly" data-ty-jump="monthly" data-ty-jump-order="4" data-ty-jump-de="Monatsübersicht" data-ty-jump-en="Monthly overview">📊 Ablesungen pro Monat</h3>
             <div id="chartContainer" class="space-y-2 pt-2">
                 <!-- Dynamisch gefüllt -->
             </div>
@@ -268,7 +268,7 @@
 
         <!-- Jahres-Prognose & Tageskosten -->
         <div id="prognosisCard" class="bg-white p-6 rounded-2xl shadow-sm border space-y-3 hidden" data-b3-panel="forecast">
-            <h3 class="font-bold text-lg">📈 Jahres-Prognose, Tageskosten & Vorjahr</h3>
+            <h3 class="font-bold text-lg" id="ty-jump-forecast" data-ty-jump="forecast" data-ty-jump-order="3" data-ty-jump-de="Prognose" data-ty-jump-en="Forecast">📈 Jahres-Prognose, Tageskosten & Vorjahr</h3>
             <div id="prognosisContent" class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <!-- Dynamisch gefüllt -->
             </div>
@@ -277,7 +277,7 @@
         <!-- Verlauf & Historie -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" data-b3-panel="history" id="b3-history">
             <div class="flex justify-between items-center flex-wrap gap-2">
-                <h3 class="font-bold text-lg">📋 Zählerstände & Verlauf</h3>
+                <h3 class="font-bold text-lg" id="ty-jump-history" data-ty-jump="history" data-ty-jump-order="1" data-ty-jump-de="Verlauf" data-ty-jump-en="History">📋 Zählerstände & Verlauf</h3>
                 <div class="flex gap-2">
                     <label class="helferlein-field" for="filterType"><span class="helferlein-field-label" data-tool-en="Filter history by meter type">Verlauf nach Zählertyp filtern</span><select id="filterType" onchange="renderApp()" class="p-2 border rounded-xl text-xs bg-white" aria-label="Verlauf nach Zählertyp filtern" data-tool-en-aria-label="Filter history by meter type">
                         <option value="All" data-tool-en="Show all meters">Alle Zähler anzeigen</option>

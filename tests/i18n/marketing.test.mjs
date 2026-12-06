@@ -169,5 +169,6 @@ test('offline and unknown URLs offer German and English messages with correct pa
   assert.ok(html.includes('toolya-locale-v1'));
  }
  const redir=read('tools/wishes/index.html');
- assert.match(redir,/location\.search \+ location\.hash/);
+ assert.match(redir,/location\.search \+ hash/);
+ assert.match(redir,/Object\.hasOwn\(hashes,location\.hash\)/);
 });
