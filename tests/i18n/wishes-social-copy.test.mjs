@@ -35,3 +35,74 @@ test('collection cover image labels translate only fixed fragments, never the sa
  assert.match(helper,/toolya:wishes-locale-change/);
  assert.equal(wishesText('🔖 Bookmark','de'),'🔖 Merken');
 });
+
+test('social pages localize visible labels and screen reader attributes reversibly',()=>{
+ const page=name=>readFileSync(new URL('../../tools/wishes/'+name+'.html',import.meta.url),'utf8');
+ const cases=[
+  ['bookmarks','.hero > span','textContent','🌈 SOCIAL SHOPPING · KOSTENLOS ENTDECKEN','🌈 SOCIAL SHOPPING · EXPLORE FOR FREE'],
+  ['discover','.hero > span','textContent','🌈 SOCIAL SHOPPING · KOSTENLOS ENTDECKEN','🌈 SOCIAL SHOPPING · EXPLORE FOR FREE'],
+  ['bookmarks','#search','placeholder','Thema, Sammlung oder Profil','Topic, collection or profile'],
+  ['discover','#search','placeholder','Thema, Sammlung oder Profil','Topic, collection or profile'],
+  ['bookmarks','#topics','aria-label','Themenfilter','Topic filter'],
+  ['discover','#topics','aria-label','Themenfilter','Topic filter'],
+  ['collection','#reactions','aria-label','Sammlung liken und merken','Like and bookmark collection'],
+  ['profile','#profileStats','aria-label','Öffentliche Profilstatistiken','Public profile statistics'],
+  ['profile','nav.actions','aria-label','Profilaktionen','Profile actions'],
+  ['profile','#profileStats > div:nth-child(1) span','textContent','Follower','Followers'],
+  ['profile','#profileStats > div:nth-child(2) span','textContent','Folgt','Following'],
+  ['profile','#profileStats > div:nth-child(3) span','textContent','Wunschwelten','Collections']
+ ];
+ for(const [name,selector,field,de,en] of cases){
+  const {document}=parseHTML(page(name));
+  const el=document.querySelector(selector);
+  assert.ok(el,name+' '+selector);
+  const read=()=>field==='textContent'?el.textContent:el.getAttribute(field);
+  assert.equal(read(),de);
+  applyWishLocale(document,'en');assert.equal(read(),en,name+' '+selector);
+  applyWishLocale(document,'de');assert.equal(read(),de);
+ }
+ assert.equal(wishesText('Sammlung wird geladen …','en'),'Loading collection…');
+ assert.equal(wishesText('Loading collection…','de'),'Sammlung wird geladen …');
+});
+
+test('gift planning, dashboard and report copy is actually selected for localization',()=>{
+ const page=name=>parseHTML(readFileSync(new URL('../../tools/wishes/'+name+'.html',import.meta.url),'utf8')).document;
+ const cases=[
+  ['assistant','✅ Checklisten anlegen','✅ Create checklists'],
+  ['assistant','Zur Anmeldung','Go to sign-in'],
+  ['cockpit','Aufgaben','Tasks'],
+  ['cockpit','Zur Anmeldung','Go to sign-in'],
+  ['dashboard','Eigene Reservierungen','My reservations'],
+  ['dashboard','Anlassbudgets','Occasion budgets'],
+  ['dashboard','Verschenkt','Given'],
+  ['planner','Anlassbudgets','Occasion budgets'],
+  ['planner','Geplant','Planned'],
+  ['planner','Ausgegeben','Spent'],
+  ['planner','Verschenkt','Given'],
+  ['report','Zeitpunkt','Time'],
+  ['report','Aufgabe','Task'],
+  ['report','Ereignis','Event'],
+  ['report','Änderung','Change'],
+  ['social','Follower','Followers'],
+  ['social','Likes erhalten','Likes received'],
+  ['feed','🌈 SOCIAL SHOPPING · KOSTENLOS ENTDECKEN','🌈 SOCIAL SHOPPING · EXPLORE FOR FREE'],
+  ['occasions','🎁 Geschenkplanung & Budget','🎁 Gift planning and budget']
+ ];
+ for(const [name,de,en] of cases){
+  const document=page(name);
+  const el=[...document.querySelectorAll('[data-wish-copy]')].find(node=>node.textContent.trim()===de);
+  assert.ok(el,name+' '+de);
+  applyWishLocale(document,'en');assert.equal(el.textContent.trim(),en,name+' '+de);
+  applyWishLocale(document,'de');assert.equal(el.textContent.trim(),de);
+ }
+ for(const [name,selector,attr,de,en] of [
+  ['feed','.feed-tabs','aria-label','Feed auswählen','Choose feed'],
+  ['planner','#actual','placeholder','Noch nicht gekauft','Not purchased yet'],
+  ['planner','#productQuery','placeholder','Produkt oder Geschenkidee','Product or gift idea']
+ ]){
+  const document=page(name),el=document.querySelector(selector);
+  assert.equal(el.getAttribute(attr),de);
+  applyWishLocale(document,'en');assert.equal(el.getAttribute(attr),en);
+  applyWishLocale(document,'de');assert.equal(el.getAttribute(attr),de);
+ }
+});

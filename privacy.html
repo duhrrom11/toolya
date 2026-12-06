@@ -16,7 +16,7 @@
 <script defer src="assets/helferlein-dialogs.js"></script>
 <link rel="stylesheet" href="shared/toolya/alpha.css?v=20261115-alpha">
 <script type="module" src="shared/toolya/platform.mjs"></script>
-<link rel="stylesheet" href="shared/toolya/info-pages.css"><link rel="alternate" hreflang="de" href="https://toolya.app/privacy.html"><link rel="alternate" hreflang="en" href="https://toolya.app/en/privacy.html"><link rel="stylesheet" href="/shared/toolya/i18n/switcher.css"><script type="module" src="/shared/toolya/i18n/switcher.mjs"></script></head>
+<link rel="stylesheet" href="shared/toolya/info-pages.css"><link rel="alternate" hreflang="de" href="https://toolya.app/privacy.html"><link rel="alternate" hreflang="en" href="https://toolya.app/en/privacy.html"><link rel="stylesheet" href="/shared/toolya/i18n/switcher.css"><script type="module" src="/shared/toolya/i18n/switcher.mjs"></script><link rel="stylesheet" href="/shared/toolya/reading-nav.css"></head>
 <body class="bg-gray-100 text-gray-900 min-h-full flex flex-col transition-colors duration-300" data-toolya-info="privacy">
 
     <!-- Header / Navbar -->
@@ -25,15 +25,15 @@
     <!-- Main Content -->
     <main id="info-main" tabindex="-1" class="flex-grow container mx-auto p-4 md:p-8 max-w-4xl space-y-6 break-words bg-white my-8 rounded-2xl shadow-sm border border-gray-200 text-sm leading-relaxed text-gray-700"><h1 class="ty-info-title">🛡️ Datenschutz</h1>
 
-        <section class="space-y-2">
-            <h2 class="text-base font-bold text-gray-900 uppercase tracking-wider">1. Datenschutz auf einen Blick</h2>
+        <nav class="ty-reading-toc" aria-label="Inhaltsübersicht"><p class="ty-reading-toc-title">Inhaltsübersicht</p><ol><li><a href="#ty-reading-1">1. Datenschutz auf einen Blick</a></li><li><a href="#ty-reading-2">2. Hosting & Bereitstellung (GitHub Pages)</a></li><li><a href="#ty-reading-3">3. Datenspeicherung: Local Storage (Standard)</a></li><li><a href="#ty-reading-4">4. Konten und Online-Dienste</a></li><li><a href="#ty-reading-5">5. Externe Dienste, Bibliotheken, Ko-fi & Affiliate-Links (Amazon)</a></li><li><a href="#ty-reading-6">6. Wishlist, Freigaben und veröffentlichte Inhalte</a></li><li><a href="#ty-reading-7">7. Datensicherung, Löschung und Aufbewahrung</a></li><li><a href="#ty-reading-8">8. Deine Rechte</a></li><li><a href="#ty-reading-9">9. Verantwortliche Stelle</a></li><li><a href="#ty-reading-10">10. Freiwillige Nutzungsstatistik mit Google Analytics 4 und Metricool</a></li><li><a href="#ty-reading-11">11. Pflanzenpflege: optionale Wettervorhersage und Fotoerkennung</a></li><li><a href="#ty-reading-12">12. Dashboard: private Kalenderlinks und Push-Erinnerungen</a></li></ol></nav><section class="space-y-2">
+            <h2 class="text-base font-bold text-gray-900 uppercase tracking-wider" id="ty-reading-1">1. Datenschutz auf einen Blick</h2>
             <p>
                 Der Schutz deiner persönlichen Daten ist uns ein wichtiges Anliegen. Das Web-Angebot <strong>"Kostenlose Online-Tools & clevere Rechner | Toolya"</strong> wurde nach dem Prinzip der <strong>Datensparsamkeit ("Privacy by Design")</strong> entwickelt. Viele Funktionen speichern Daten direkt im Browser. Andere Funktionen verwenden zusätzlich Supabase, Firebase oder externe Dienste; deren Nutzung und Datenflüsse unterscheiden sich je nach Tool. Welche Informationen du in öffentliche Wunschlisten einträgst, bestimmst du selbst.
             </p>
         </section>
 
         <section class="space-y-2">
-            <h2 class="text-base font-bold text-gray-900 uppercase tracking-wider">2. Hosting & Bereitstellung (GitHub Pages)</h2>
+            <h2 class="text-base font-bold text-gray-900 uppercase tracking-wider" id="ty-reading-2">2. Hosting & Bereitstellung (GitHub Pages)</h2>
             <p>
                 Diese Website wird über <strong>GitHub Pages</strong> (einem Dienst von GitHub, Inc., 88 Colin P Kelly Jr St, San Francisco, CA 94107, USA) gehostet. 
             </p>
@@ -43,7 +43,7 @@
         </section>
 
         <section class="space-y-2">
-            <h2 class="text-base font-bold text-gray-900 uppercase tracking-wider">3. Datenspeicherung: Local Storage (Standard)</h2>
+            <h2 class="text-base font-bold text-gray-900 uppercase tracking-wider" id="ty-reading-3">3. Datenspeicherung: Local Storage (Standard)</h2>
             <p>
                 Viele Tools speichern Eingaben (beispielsweise Inventarlisten oder Haushaltsbuch-Einträge) im <strong>Local Storage</strong> des Browsers. Einige Funktionen können darüber hinaus externe Dienste verwenden.
             </p>
@@ -54,7 +54,7 @@
         </section>
 
         <section class="space-y-2">
-            <h2 class="text-base font-bold text-gray-900 uppercase tracking-wider">4. Konten und Online-Dienste</h2>
+            <h2 class="text-base font-bold text-gray-900 uppercase tracking-wider" id="ty-reading-4">4. Konten und Online-Dienste</h2>
             <p>
                 Für die Anmeldung auf der Startseite wird <strong>Supabase Auth</strong> eingebunden. Einzelne Funktionen, insbesondere der digitale Tresor, verwenden außerdem <strong>Google Firebase / Cloud Firestore</strong>. Die Datenverarbeitung hängt von der jeweiligen Funktion ab. Die Cloud-Funktionen unterscheiden sich je nach Tool; nicht jede Funktion synchronisiert automatisch.
             </p>
@@ -67,7 +67,7 @@
         </section>
 
         <section class="space-y-2">
-            <h2 class="text-base font-bold text-gray-900 uppercase tracking-wider">5. Externe Dienste, Bibliotheken, Ko-fi & Affiliate-Links (Amazon)</h2>
+            <h2 class="text-base font-bold text-gray-900 uppercase tracking-wider" id="ty-reading-5">5. Externe Dienste, Bibliotheken, Ko-fi & Affiliate-Links (Amazon)</h2>
             <p>Zur Darstellung und für Funktionen werden teilweise JavaScript-Bibliotheken von externen CDNs geladen (beispielsweise Tailwind CSS, jsDelivr und Google Firebase). Dabei können technische Verbindungsdaten wie die IP-Adresse an die jeweiligen Anbieter übertragen werden. Einzelne Tools können weitere Dienste wie EmailJS nutzen.</p>
             <p>
                 Auf unserer Website verlinken wir auf den externen Zahlungsdienstleister <strong>Ko-fi</strong> (Ko-fi.com), sofern du uns einen Kaffee spendieren möchtest. Wenn du diesen Link anklickst, verlässt du unsere Website und es gelten die Datenschutzbestimmungen von Ko-fi. Wir erheben oder speichern zu keinem Zeitpunkt Zahlungs- oder Kreditkartendaten.
@@ -78,23 +78,23 @@
         </section>
 
         <section class="space-y-2">
-            <h2 class="text-base font-bold text-gray-900 uppercase tracking-wider">6. Wishlist, Freigaben und veröffentlichte Inhalte</h2>
+            <h2 class="text-base font-bold text-gray-900 uppercase tracking-wider" id="ty-reading-6">6. Wishlist, Freigaben und veröffentlichte Inhalte</h2>
             <p>Die Amazon-Wunschlisten-Suche ist ein öffentliches Profilverzeichnis. Alle gespeicherten Wunschprofile sind öffentlich; private Profile gibt es nicht. Öffentlich angezeigt werden Anzeigename, Land, freiwillige Ortsangaben, Profiltext, Interessen und bis zu fünf benannte Amazon-Wunschlisten. Die Angaben können von allen besucht, geteilt und durch Suchmaschinen gefunden werden. Bereits vor der Eingabe informiert das Formular über diese Öffentlichkeit. E-Mail-Adresse und Passwort der Anmeldung werden nicht im Wunschprofil veröffentlicht. Profile können vom jeweiligen Kontoinhaber bearbeitet oder gelöscht werden. Amazon-Wunschlisten werden direkt verlinkt und nicht mehr für diese Suche importiert. Alle Amazon-Links enthalten die Partnerkennung duhrrom-21. Beim Öffnen oder Suchen bei Amazon gelten die Datenschutzbestimmungen von Amazon. Produktbilder werden gegebenenfalls von Amazon-Bildservern geladen. Produktideen werden anhand der öffentlich angegebenen Interessen und des Profiltextes zugeordnet. Gemerkte Profile werden in diesem Browser gespeichert.</p>
             <p>Bei der Übermittlung persönlicher Nachlassschlüssel per E-Mail oder WhatsApp erhalten die gewählten Kommunikationsdienste die Nachricht mit dem Schlüssel. Weitergegebene Schlüssel und bereits heruntergeladene Dateien können nachträglich nicht zuverlässig zurückgeholt werden.</p>
         </section>
 
         <section class="space-y-2">
-            <h2 class="text-base font-bold text-gray-900 uppercase tracking-wider">7. Datensicherung, Löschung und Aufbewahrung</h2>
+            <h2 class="text-base font-bold text-gray-900 uppercase tracking-wider" id="ty-reading-7">7. Datensicherung, Löschung und Aufbewahrung</h2>
             <p>Lokale Sicherungen enthalten nur die jeweils unterstützten Daten aus dem Browser. Unverschlüsselte Sicherungsdateien können persönliche Angaben offenlegen. Daten in einem Online-Konto werden durch das Löschen lokaler Browserdaten nicht automatisch gelöscht. Zur Löschung von Konten oder serverseitigen Daten kontaktiere die unten genannte Stelle, sofern keine Löschfunktion im Tool angeboten wird. Aufbewahrungsfristen und serverseitige Protokollierung können je nach Anbieter variieren.</p>
         </section>
 
         <section class="space-y-2">
-            <h2 class="text-base font-bold text-gray-900 uppercase tracking-wider">8. Deine Rechte</h2>
+            <h2 class="text-base font-bold text-gray-900 uppercase tracking-wider" id="ty-reading-8">8. Deine Rechte</h2>
             <p>Soweit Daten ausschließlich lokal gespeichert sind, haben wir in der Regel keinen Zugriff darauf. Du hast im gesetzlichen Rahmen Rechte auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Eine erteilte Einwilligung kannst du für die Zukunft widerrufen. Beschwerden kannst du bei einer zuständigen Datenschutzaufsichtsbehörde einreichen. Für Anfragen und Fragen zur Löschung von Online-Daten nutze die Kontaktadresse unten.</p>
         </section>
 
         <section class="space-y-2">
-            <h2 class="text-base font-bold text-gray-900 uppercase tracking-wider">9. Verantwortliche Stelle</h2>
+            <h2 class="text-base font-bold text-gray-900 uppercase tracking-wider" id="ty-reading-9">9. Verantwortliche Stelle</h2>
             <p>
                 Verantwortlich für den Inhalt und die Bereitstellung von "Kostenlose Online-Tools & clevere Rechner | Toolya":<br>
                 <strong>Romain Duhr</strong><br>
@@ -104,14 +104,14 @@
         </section>
 
         <section class="space-y-2">
-            <h2 class="text-base font-bold text-gray-900 uppercase tracking-wider">10. Freiwillige Nutzungsstatistik mit Google Analytics 4 und Metricool</h2>
+            <h2 class="text-base font-bold text-gray-900 uppercase tracking-wider" id="ty-reading-10">10. Freiwillige Nutzungsstatistik mit Google Analytics 4 und Metricool</h2>
             <p>Mit deiner ausdrücklichen Einwilligung verwenden wir Google Analytics 4 (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland), um Seitenaufrufe und die Nutzung unserer Website auszuwerten. Die Rechtsgrundlage ist deine Einwilligung gemäß Art. 6 Abs. 1 lit. a DSGVO sowie, soweit einschlägig, § 25 Abs. 1 TDDDG. Ohne Einwilligung werden die Statistik-Skripte nicht geladen.</p>
             <p>Bei Zustimmung können unter anderem Seitenaufrufe, Interaktionen, technische Browserdaten, ungefähre Standortinformationen und Online-Kennungen verarbeitet werden. Daten können auch außerhalb der EU verarbeitet werden. Die Aufbewahrungsdauer richtet sich nach den Einstellungen unserer Google-Analytics-Property. Wir verwenden Analytics nicht für personalisierte Werbung.</p>
             <p>Du kannst deine Entscheidung jederzeit über den Link „Cookie-Einstellungen“ im Seitenfuß ändern und die Einwilligung für die Zukunft widerrufen. Bei Widerruf wird die weitere Analytics-Erfassung auf dieser Website unterbunden; bereits übermittelte Daten werden dadurch nicht rückwirkend gelöscht. Mehr Informationen findest du in der <a href="https://policies.google.com/privacy" target="_blank" rel="noopener" class="text-sky-600 hover:underline">Datenschutzerklärung von Google</a>.</p>
             <p>Zusätzlich verwenden wir nach deiner Einwilligung den Website Tracker von Metricool Software, S.L. zur Reichweitenmessung. Dabei können IP-Adresse, besuchte URL, Herkunftsseite und Browserfenstergröße verarbeitet werden. Laut Anbieter werden identifizierbare IP-Adressen spätestens nach 36 Stunden gelöscht oder irreversibel anonymisiert; der Tracker verwendet keine Cookies oder dauerhaften Besucherkennungen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. a DSGVO. Metricool handelt als Auftragsverarbeiter. Weitere Informationen: <a href="https://metricool.com/privacy-policy/" rel="noopener noreferrer">Datenschutzerklärung von Metricool</a>. Die Einwilligung kann über die Cookie-Einstellungen widerrufen werden.</p>
         </section>
         <section id="plants-privacy" class="space-y-2">
-            <h2 class="text-base font-bold text-gray-900 uppercase tracking-wider">11. Pflanzenpflege: optionale Wettervorhersage und Fotoerkennung</h2>
+            <h2 class="text-base font-bold text-gray-900 uppercase tracking-wider" id="ty-reading-11">11. Pflanzenpflege: optionale Wettervorhersage und Fotoerkennung</h2>
             <h3 id="plants-weather-privacy" class="font-bold">Wettervorhersage (MET Norway)</h3>
             <p>Für die 24-Stunden-Wetterprognose kannst du freiwillig Koordinaten eingeben oder den Browser nach deinem Standort fragen lassen. Erst beim aktiven Wetterabruf werden auf zwei Dezimalstellen gerundete Koordinaten an die Toolya-Funktion in Supabase und von dort an das Norwegische Meteorologische Institut (MET Norway, Norwegen) gesendet. Die Funktion fragt Temperatur und Niederschlag ab und verwendet die Ergebnisse für Pflegehinweise. Die genaue Browserposition wird nicht an den Wetterdienst weitergegeben. MET Norway erhält die gerundeten Koordinaten, technische Verbindungsdaten unseres Servers und die Toolya-Dienstkennung, nicht deinen Anmeldetoken oder deine Kontokennung. Die gerundeten Koordinaten können weiterhin einen persönlichen Ortsbezug haben.</p>
             <p>Toolya speichert die Koordinaten für diese Funktion nicht dauerhaft in der Datenbank. Wetterantworten und gerundete Koordinaten werden vorübergehend im Arbeitsspeicher der Serverfunktion zwischengespeichert; technische Zugriffsprotokolle der beteiligten Dienste können anfallen. MET Norway speichert API-Zugriffsprotokolle in Norwegen. Weitere Informationen: <a href="https://api.met.no/doc/TermsOfService" rel="noopener noreferrer">MET Norway – Nutzungs- und Datenschutzinformationen</a>. Die Wetterdaten stammen von MET Norway (CC BY 4.0); Toolya fasst sie für die Pflanzenpflege zusammen.</p>
@@ -120,6 +120,13 @@
             <p>Sobald die optionale Fotoerkennung verfügbar ist, können angemeldete Nutzer ein Pflanzenfoto auswählen. Das Foto wird erst nach gesonderter Zustimmung und Klick auf die Erkennung lokal neu als JPEG kodiert, verkleinert und ohne ursprüngliche Dateinamen oder eingebettete EXIF-/GPS-Metadaten an die Toolya-Funktion in Supabase übermittelt. Diese leitet das Bild und die gewählte Ergebnissprache an den Pl@ntNet-Erkennungsdienst weiter. Dein Anmeldetoken und deine Kontokennung werden nicht an Pl@ntNet weitergegeben. Bitte fotografiere keine Personen, Dokumente oder privaten Inhalte; sichtbare Bildinhalte bleiben auch nach der Neukodierung erkennbar.</p>
             <p>Die Verarbeitung dient der freiwilligen Artbestimmung anhand des Bildes; Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Toolya speichert die hochgeladenen Fotos für diese Erkennung weder dauerhaft in der Datenbank noch im Dateispeicher. Pl@ntNet gibt an, die Bilder ausschließlich während der Erkennung im flüchtigen Arbeitsspeicher zu halten. Der Anbieter speichert Anfrageverläufe (Datum, Uhrzeit und gegebenenfalls eingereichte Bild-URLs) zur Kontingentkontrolle und Statistik. Toolya sendet Bilddateien, keine Bild-URLs. Der Dienst ist nach Anbieterangaben in Europa gehostet. Technische Zugriffsprotokolle können bei den beteiligten Diensten anfallen. Weitere Informationen: <a href="https://my.plantnet.org/terms_of_use" rel="noopener noreferrer">Pl@ntNet API – Nutzungs- und Datenverarbeitungsbedingungen</a>.</p>
             <p>Du kannst deine Zustimmung vor dem Absenden abwählen und für künftige Erkennungen verweigern. Ohne Zustimmung bleibt die manuelle Artwahl verfügbar. Eine bereits übermittelte Anfrage kann dadurch nicht rückwirkend gelöscht werden. Nur wenn du einen Artvorschlag übernimmst und die Pflanze speicherst, wird der Artname Bestandteil deiner normalen Pflanzendaten. Für Datenschutzanfragen und die Ausübung deiner Rechte gelten die Abschnitte 8 und 9 dieser Erklärung.</p>
+        </section>
+        <section id="dashboard-calendar-privacy" class="space-y-2">
+            <h2 class="text-base font-bold text-gray-900 uppercase tracking-wider" id="ty-reading-12">12. Dashboard: private Kalenderlinks und Push-Erinnerungen</h2>
+            <p>Sobald diese optionalen Funktionen verfügbar sind, kannst du als angemeldeter Nutzer ausgewählte Erinnerungen und freigegebene Terminquellen über einen privaten Kalenderlink abrufen lassen. Toolya verarbeitet dafür deine Kontozuordnung, die ausgewählten Quellen sowie deren Termine und Titel in Supabase. Der Link enthält einen geheimen Zugriffstoken; in der Datenbank wird nur dessen Hash gespeichert. Wer den gültigen Link besitzt, kann die freigegebenen Kalenderdaten abrufen. Behandle ihn daher wie ein Passwort und teile ihn nur mit deiner gewählten Kalender-App. Diese kann Daten selbst speichern oder synchronisieren; ihre Datenschutzbedingungen gelten zusätzlich.</p>
+            <p>Du kannst den Link im Dashboard widerrufen oder neu erstellen. Dadurch wird der bisherige Link für künftige Abrufe ungültig. Bereits importierte Kalenderkopien können dadurch nicht nachträglich gelöscht werden; entferne sie gegebenenfalls direkt in der Kalender-App.</p>
+            <p>Push-Erinnerungen werden erst nach deiner Aktivierung und der Browserfreigabe eingerichtet. Toolya speichert die Kontozuordnung, den Push-Endpunkt, die öffentlichen Verschlüsselungsinformationen und den Authentifizierungswert des Abonnements, die Sprache und ausgewählte Quellen. Der vom Browser bestimmte Push-Dienst (beispielsweise Google, Mozilla, Apple oder Microsoft) erhält die für den Versand benötigten technischen Daten und eine verschlüsselte allgemeine Erinnerungsnachricht, keine Termintitel im Nachrichteninhalt. Technische Verbindungsdaten können beim Dienst anfallen; dessen Datenschutzbedingungen gelten zusätzlich. Du kannst Push im Dashboard widerrufen und die Browserberechtigung entziehen. Bereits zugestellte Nachrichten werden dadurch nicht zurückgerufen.</p>
+            <p>Die Verarbeitung dient der von dir angeforderten Kalenderfunktion (Art. 6 Abs. 1 lit. b DSGVO, soweit personenbezogene Daten betroffen sind) beziehungsweise freiwilligen Push-Erinnerungen auf Grundlage deiner Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Zur Betriebssicherheit werden aggregierte Laufzeiten, Versandzahlen, Fehler und Warteschlangenalter erfasst; die Monitoring-Laufhistorie wird nach sieben Tagen bereinigt. Technische Zustell- und Zugriffsprotokolle können bei den beteiligten Diensten anfallen. Für Datenschutzanfragen und Löschung gelten die Abschnitte 8 und 9.</p>
         </section>
     </main>
 

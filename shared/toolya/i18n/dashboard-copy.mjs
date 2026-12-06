@@ -2,6 +2,16 @@ import {readAppLocale} from './locale.mjs';
 /* Account and dashboard display catalogue; strictly presentation-only.
    Use source-exact keys so arbitrary user data and Supabase diagnostics stay intact. */
 export const DASHBOARD_COPY=Object.freeze(Object.fromEntries([
+["Bitte anmelden","Please sign in"],
+["Melde dich an, um Aufgaben und Erinnerungen zu nutzen.","Sign in to use tasks and reminders."],
+["Änderungen werden erst beim Erneuern des Kalenderlinks oder beim erneuten Aktivieren von Push gespeichert.","Changes are saved only when you rotate the calendar link or enable push again."],
+
+["Eigene Dashboard-Erinnerungen sind enthalten. Zusätzliche Quellen nur nach Auswahl. Jeder mit dem geheimen Link kann die freigegebenen Termine lesen. Importierte Kopien bleiben erhalten.","Your own dashboard reminders are included. Additional sources only when selected. Anyone with the secret link can read the shared events. Imported copies remain."],["Weitere Quellen für ICS (optional)","Additional ICS sources (optional)"],["Weitere Quellen für Push (optional)","Additional push sources (optional)"],["Ganztägige Push-Erinnerungen werden ab 09:00 UTC versendet. Nachlassdaten sind ausgeschlossen.","All-day push reminders are sent from 09:00 UTC. Estate data is excluded."],["Umzugskisten","Moving boxes"],["Haushaltsbuch","Household budget"],["Zählerstände","Meter readings"],["Parkplatz-Merker","Parking saver"],["Backform-Rechner","Cake pan calculator"],["Pflanzenpflege","Plant care"],["Autokosten","Vehicle costs"],["Tiergesundheit","Pet health"],["Verliehene Dinge","Lent items"],["Geschenkeplaner","Gift planner"],["Eigene WG-Termine","Owned household events"],
+
+["Kalender-Abonnement und Push","Calendar subscription and push"],["Nur eigene gespeicherte Dashboard-Erinnerungen. Der geheime Link erlaubt jedem mit dem Link den Zugriff. Bereits importierte Kopien bleiben erhalten.","Your own saved dashboard reminders only. Anyone with the secret link can access them. Previously imported copies remain."],["Privaten Link erstellen / erneuern","Create / rotate private link"],["Link widerrufen","Revoke link"],["Link kopieren","Copy link"],["Privater Kalenderlink","Private calendar link"],["Push zeigt nur einen allgemeinen Hinweis, keine Termintitel. Benachrichtigungen gelten für dieses Gerät.","Push shows a generic message, not event titles. Notifications apply to this device."],["Push aktivieren","Enable push"],["Push deaktivieren","Disable push"],
+
+["DEIN ALLTAG · DEIN ÜBERBLICK","YOUR DAY · YOUR OVERVIEW"],["Mein Terminkalender","My calendar"],["Deine datierten Aufgaben und Termine an einem Ort.","Your dated tasks and appointments in one place."],["+ Termin hinzufügen","+ Add event"],["Vorheriger Zeitraum","Previous period"],["Nächster Zeitraum","Next period"],["Heute","Today"],["Tag","Day"],["Woche","Week"],["Monat","Month"],["Ausgewählter Tag","Selected day"],["Eigenen Termin hinzufügen","Add your own event"],["Termin speichern","Save event"],["Bestehende Einträge verwalten","Manage existing entries"],["Undatierte Aufgaben und bisherige Termine bleiben erhalten.","Undated tasks and existing events are retained."],["Undatierte Einträge","Undated entries"],["Gespeicherte Termine","Saved events"],["Gießaufgaben erscheinen im Terminkalender. Im Dashboard erledigte Gießvorgänge werden unmittelbar im Pflanzen-Tool dokumentiert.","Watering tasks appear in the calendar. Waterings completed in the dashboard are recorded in the plant-care tool."],["☁ Kalender synchronisiert","☁ Calendar synchronised"],["Einige Kalenderquellen sind nicht verfügbar.","Some calendar sources are unavailable."],["Geschenkeplaner","Gift planner"],
+
  ["Die Cloud ist noch nicht bereit.","The cloud is not ready yet."],
  ["Anmeldung nicht mehr gültig. Bitte erneut anmelden.","Sign-in is no longer valid. Please sign in again."],
  ["Bitte warte, bis der letzte Speichervorgang abgeschlossen ist.","Wait until the previous save is complete."],
@@ -741,3 +751,20 @@ export function dashboardText(value,lang=dashboardLocale()){
  return value;
 }
 export function dashboardDateLocale(){return dashboardLocale()==='en'?'en-GB':'de-DE'}
+
+/** Fixed accessibility frames; titles are opaque user content, never translated. */
+export function dashboardRecordLabel(kind,title,lang=dashboardLocale()){
+ const frames={
+  task: ['Aufgabe '+title+' erledigt','Mark task '+title+' as completed'],
+  reminder: ['Erinnerung '+title+' erledigt','Mark reminder '+title+' as completed'],
+  removeTask: ['Aufgabe entfernen: '+title,'Remove task: '+title],
+  removeReminder: ['Erinnerung entfernen: '+title,'Remove reminder: '+title],
+  watering: [title+' heute gegossen','Mark '+title+' as watered today']
+ };
+ return frames[kind]?.[lang==='en'?1:0]??title;
+}
+export function dashboardImportConfirmation(count,lang=dashboardLocale()){
+ return lang==='en'
+  ? count+' local entries will be imported securely into this signed-in Toolya account. Continue?\n\nPreviously synchronized entries will not be overwritten. All local entries will be retained.'
+  : count+' lokale Einträge sicher in dieses angemeldete Toolya-Konto übernehmen?\n\nBereits synchronisierte Einträge werden nicht überschrieben. Alle lokalen Einträge bleiben erhalten.';
+}

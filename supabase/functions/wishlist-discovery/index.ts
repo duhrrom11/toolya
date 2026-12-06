@@ -1,7 +1,8 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.57.0';
-import {parseHTML} from 'npm:linkedom@0.18.12';
+import {DOMParser} from 'npm:linkedom@0.18.12';
 import ipaddr from 'npm:ipaddr.js@2.2.0';
 import {AMAZON,canonicalList,publicUrl,candidate,robotsAllowed,sourceFavicon} from './model.mjs';
+import {guidedAction} from './guided-actions.ts';
 const cors={'Access-Control-Allow-Origin':'https://toolya.app','Access-Control-Allow-Headers':'authorization,apikey,content-type','Access-Control-Allow-Methods':'POST,OPTIONS','Vary':'Origin'};
 const reply=(status:number,body:unknown)=>new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json','Cache-Control':'no-store'}});
 const must=(r:any)=>{if(r.error)throw Error('Datenbankabfrage fehlgeschlagen.');return r.data};
@@ -25,7 +26,7 @@ async function collect(db:any,url:string,country:string){
  const claim=await db.from('wishlist_discovery_sources').upsert({source_url:source},{onConflict:'source_url',ignoreDuplicates:true}).select('source_url');must(claim);if(!claim.data.length)return {added:0,skipped:1};
  try{
   if(!await permitted(source))throw Error('robots.txt nicht freigegeben oder nicht erreichbar.');
-  const result=await safeFetch(source);const {document}=parseHTML(result.html);const resolve=(v:string)=>{try{return new URL(v,result.url).href}catch{return ''}};
+  const result=await safeFetch(source);const document=new DOMParser().parseFromString(result.html,'text/html');const resolve=(v:string)=>{try{return new URL(v,result.url).href}catch{return ''}};
   const fallbackName=(document.querySelector('meta[property="og:site_name"]')?.getAttribute('content')||document.querySelector('title')?.textContent||document.querySelector('h1')?.textContent||new URL(source).hostname).trim().slice(0,160);
   // Explicit link labels provide *suggestions*, never verified identities.
   const explicitOwner=(anchor:any)=>{
@@ -106,6 +107,7 @@ Deno.serve(async(req:Request)=>{
   if(['managed_list','managed_save','managed_delete'].includes(body.action))return reply(409,{error:'Bitte die neue Profilverwaltung verwenden.'});
   if(body.action==='configure'){must(await db.rpc('wishlist_tavily_key',{new_key:String(body.key||'').trim()}));return reply(200,{configured:true})}
   const key=must(await db.rpc('wishlist_tavily_key'));
+  if(typeof body.action==='string'&&body.action.startsWith('guided_'))return await guidedAction(db,data.user.id,body,key,reply);
   const quota=must(await db.rpc('wishlist_tavily_quota',{claim:false}));
   if(body.action==='list'){
    const offset=Math.max(0,Math.min(100000,Number(body.offset)||0));
@@ -128,7 +130,7 @@ Deno.serve(async(req:Request)=>{
   if(body.action==='edit'){
    const existing=must(await db.from('wishlist_discovery_candidates').select('*').eq('id',body.id).eq('status','new').single());
    const edited=candidate({...existing,...body.values,wishlist_url:existing.wishlist_url,source_url:existing.source_url});
-   must(await db.from('wishlist_discovery_candidates').update(edited).eq('id',body.id).eq('status','new'));return reply(200,{ok:true});
+   must(await db.from('wishlist_discovery_candidates').update({name:edited.name,country:edited.country,type:edited.type,email:edited.email}).eq('id',body.id).eq('status','new'));return reply(200,{ok:true});
   }
   if(body.action==='withdraw'){
    if(typeof body.id!=='string'||!/^[0-9a-f-]{36}$/i.test(body.id))return reply(400,{error:'Ungültige Auswahl.'});

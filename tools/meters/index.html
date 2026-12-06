@@ -77,6 +77,8 @@
 <link rel="stylesheet" href="../../assets/helferlein-unified-settings.css"><script defer src="../../assets/helferlein-unified-settings.js"></script><link rel="stylesheet" href="../../shared/toolya/alpha.css?v=20261115-alpha">
 <script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js"></script><link rel="stylesheet" href="../../shared/toolya/i18n/tool-entry.css">
 <script src="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js"></script><script type="module" src="../../shared/toolya/i18n/tool-entry.mjs"></script>
+<link rel="stylesheet" href="../../shared/toolya/i18n/file-control.css">
+<script type="module" src="../../shared/toolya/i18n/file-control-entry.mjs"></script>
 </head>
 <body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
   <section class="toolya-auth-status" aria-labelledby="toolya-auth-title">
@@ -168,7 +170,7 @@
         <!-- Tarife & Abschläge -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" data-b3-panel="tariffs" id="b3-tariffs">
             <div class="b3-meter-tariff-heading flex justify-between items-center">
-                <h2 class="text-lg font-bold">⚙️ Tarife, HT/NT, Abschläge & Gas-Brennwert</h2>
+                <h2 class="text-lg font-bold" id="ty-jump-rates" data-ty-jump="rates" data-ty-jump-order="2" data-ty-jump-de="Tarife" data-ty-jump-en="Rates">⚙️ Tarife, HT/NT, Abschläge & Gas-Brennwert</h2>
                 <button onclick="saveTarifs()" class="b3-action px-4 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-xl text-xs font-bold shadow-sm">Tarife speichern</button>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -195,7 +197,7 @@
         <!-- Erfassung: Neuer Zählerstand -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" data-b3-panel="create" id="b3-create">
             <div class="flex flex-wrap gap-3 justify-between items-center">
-                <h2 class="text-lg font-bold">✍️ Neuen Zählerstand erfassen</h2>
+                <h2 class="text-lg font-bold" id="ty-jump-entry" data-ty-jump="entry" data-ty-jump-order="0" data-ty-jump-de="Zählerstand erfassen" data-ty-jump-en="Add reading">✍️ Neuen Zählerstand erfassen</h2>
                 <a href="https://www.amazon.de/dp/B007459MH6?tag=duhrrom-21" target="_blank" rel="noopener noreferrer" class="text-xs bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold px-3 py-1.5 rounded-xl transition-colors" data-tool-en="🛒 Electricity meters on Amazon">🛒 Strom-Messgeräte auf Amazon</a>
             </div>
             
@@ -233,11 +235,11 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div>
                     <label for="meterValue" class="block text-xs font-semibold text-gray-600 mb-1">Zählerstand:</label>
-                    <input type="number" step="0.001" id="meterValue" placeholder="z.B. 45230.5" class="w-full p-3 border rounded-xl text-sm">
+                    <input type="number" step="0.001" id="meterValue" placeholder="z.B. 45230.5" class="w-full p-3 border rounded-xl text-sm" data-tool-en-placeholder="e.g. 45230.5">
                 </div>
                 <div>
                     <label for="meterPhotoInput" class="block text-xs font-semibold text-gray-600 mb-1" data-tool-en="Meter photo evidence:">Zählerfoto-Nachweis:</label>
-                    <input type="file" id="meterPhotoInput" accept="image/*" class="text-xs p-2 border rounded-xl w-full file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-sky-50 file:text-sky-700">
+                    <div data-toolya-file-control><input type="file" id="meterPhotoInput" accept="image/*" class="text-xs p-2 border rounded-xl w-full file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-sky-50 file:text-sky-700"></div>
                 </div>
                 <div>
                     <label for="meterNote" class="block text-xs font-semibold text-gray-600 mb-1">Notiz / Bemerkung:</label>
@@ -258,7 +260,7 @@
 
         <!-- Visualisierter Monatsvergleich (Chart) -->
         <div id="chartCard" class="bg-white p-6 rounded-2xl shadow-sm border space-y-3 hidden" data-b3-panel="chart">
-            <h3 class="font-bold text-lg">📊 Ablesungen pro Monat</h3>
+            <h3 class="font-bold text-lg" id="ty-jump-monthly" data-ty-jump="monthly" data-ty-jump-order="4" data-ty-jump-de="Monatsübersicht" data-ty-jump-en="Monthly overview">📊 Ablesungen pro Monat</h3>
             <div id="chartContainer" class="space-y-2 pt-2">
                 <!-- Dynamisch gefüllt -->
             </div>
@@ -266,7 +268,7 @@
 
         <!-- Jahres-Prognose & Tageskosten -->
         <div id="prognosisCard" class="bg-white p-6 rounded-2xl shadow-sm border space-y-3 hidden" data-b3-panel="forecast">
-            <h3 class="font-bold text-lg">📈 Jahres-Prognose, Tageskosten & Vorjahr</h3>
+            <h3 class="font-bold text-lg" id="ty-jump-forecast" data-ty-jump="forecast" data-ty-jump-order="3" data-ty-jump-de="Prognose" data-ty-jump-en="Forecast">📈 Jahres-Prognose, Tageskosten & Vorjahr</h3>
             <div id="prognosisContent" class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <!-- Dynamisch gefüllt -->
             </div>
@@ -275,7 +277,7 @@
         <!-- Verlauf & Historie -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" data-b3-panel="history" id="b3-history">
             <div class="flex justify-between items-center flex-wrap gap-2">
-                <h3 class="font-bold text-lg">📋 Zählerstände & Verlauf</h3>
+                <h3 class="font-bold text-lg" id="ty-jump-history" data-ty-jump="history" data-ty-jump-order="1" data-ty-jump-de="Verlauf" data-ty-jump-en="History">📋 Zählerstände & Verlauf</h3>
                 <div class="flex gap-2">
                     <label class="helferlein-field" for="filterType"><span class="helferlein-field-label" data-tool-en="Filter history by meter type">Verlauf nach Zählertyp filtern</span><select id="filterType" onchange="renderApp()" class="p-2 border rounded-xl text-xs bg-white" aria-label="Verlauf nach Zählertyp filtern" data-tool-en-aria-label="Filter history by meter type">
                         <option value="All" data-tool-en="Show all meters">Alle Zähler anzeigen</option>
@@ -362,7 +364,7 @@
                     </div>
 
                     <label class="helferlein-field" for="loginEmail"><span class="helferlein-field-label">E-Mail</span><input type="email" id="loginEmail" placeholder="E-Mail" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs"></label>
-                    <label class="helferlein-field" for="loginPassword"><span class="helferlein-field-label">Passwort</span><input type="password" id="loginPassword" placeholder="Passwort" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs"></label>
+                    <label class="helferlein-field" for="loginPassword"><span class="helferlein-field-label" data-tool-en="Password">Passwort</span><input type="password" id="loginPassword" placeholder="Passwort" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs"></label>
 
                     <div class="grid grid-cols-3 gap-2">
                         <button type="button" onclick="registerUser()" class="b3-action b3-outline px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-xs font-semibold">
@@ -386,7 +388,7 @@
                 <div class="b3-backup-actions flex gap-2">
                     <button type="button" onclick="exportBackup()" class="b3-action b3-outline flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold rounded-xl text-white shadow-sm cursor-pointer transition-all flex items-center justify-center gap-1.5">📥 Sicherung</button>
                     <label class="b3-backup-picker b3-action b3-outline flex-1 py-2.5 bg-gray-100 hover:bg-gray-200 text-xs font-semibold rounded-xl border border-gray-300 text-gray-700 cursor-pointer transition-all flex items-center justify-center gap-1.5">
-                        📤 Wiederherstellen <input type="file" accept=".json" onchange="importBackup(event)" class="b3-backup-input">
+                        <span data-tool-en="📤 Restore">📤 Wiederherstellen</span> <input type="file" accept=".json" onchange="importBackup(event)" class="b3-backup-input">
                     </label>
                 </div>
             </div>
@@ -576,7 +578,7 @@
                     exportBackup:async data=>{
                         const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
                         const url=URL.createObjectURL(blob),a=document.createElement('a');
-                        a.href=url;a.download='toolya-zaehler-vor-cloud.json';a.click();
+                        a.href=url;a.download=(window.__toolyaUILocale === 'en' ? 'toolya-meter-readings-before-cloud.json' : 'toolya-zaehler-vor-cloud.json');a.click();
                         setTimeout(()=>URL.revokeObjectURL(url),60000);
                         return confirm('Bitte bestätigen, dass die Sicherung heruntergeladen wurde.');
                     }
@@ -772,6 +774,7 @@
             document.getElementById('meterNote').value = "";
             document.getElementById('meterExchangeCheck').checked = false;
             document.getElementById('meterPhotoInput').value = "";
+            document.getElementById('meterPhotoInput').dispatchEvent(new Event('toolya:file-selection-reset'));
             document.getElementById('meterDate').valueAsDate = new Date();
 
             renderApp();
@@ -924,7 +927,7 @@
                 return `
                     <div class="p-4 bg-gray-50 border rounded-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
                         <div class="b3-meter-card-identity flex items-center space-x-3">
-                            ${typeof r.photo === 'string' && /^data:image\/(?:jpeg|png|webp);base64,/.test(r.photo) ? `<button type="button" class="b3-photo-trigger" aria-label="Zählerfoto vergrößern" onclick="openPhotoModal(this.firstElementChild.src)" data-tool-en-aria-label="Enlarge meter photo"><img alt="${window.__toolyaUILocale === 'en' ? 'Meter photo' : 'Zählerfoto'}" src="${escapeHtml(r.photo)}" class="w-12 h-12 object-cover rounded-xl border shadow-sm cursor-pointer hover:opacity-80 transition-opacity"></button>` : `<div class="w-12 h-12 bg-sky-100 text-sky-700 rounded-xl flex items-center justify-center font-bold text-lg">${icon}</div>`}
+                            ${typeof r.photo === 'string' && /^data:image\/(?:jpeg|png|webp);base64,/.test(r.photo) ? `<button type="button" class="b3-photo-trigger" aria-label="${window.__toolyaUILocale === 'en' ? 'Enlarge meter photo' : 'Zählerfoto vergrößern'}" onclick="openPhotoModal(this.firstElementChild.src)"><img alt="${window.__toolyaUILocale === 'en' ? 'Meter photo' : 'Zählerfoto'}" src="${escapeHtml(r.photo)}" class="w-12 h-12 object-cover rounded-xl border shadow-sm cursor-pointer hover:opacity-80 transition-opacity"></button>` : `<div class="w-12 h-12 bg-sky-100 text-sky-700 rounded-xl flex items-center justify-center font-bold text-lg">${icon}</div>`}
                             <div>
                                 <div class="flex items-center space-x-2 flex-wrap gap-1">
                                     <span class="text-xs font-bold text-gray-800">${escapeHtml(r.name)}</span>
@@ -1122,7 +1125,7 @@
             const a = document.createElement('a');
             const url = URL.createObjectURL(blob);
             a.href = url;
-            a.download = `energie-backup-${new Date().toISOString().split('T')[0]}.json`;
+            a.download = `${window.__toolyaUILocale === 'en' ? 'energy-backup-' : 'energie-backup-'}${new Date().toISOString().split('T')[0]}.json`;
             document.body.appendChild(a);
             a.click();
             a.remove();

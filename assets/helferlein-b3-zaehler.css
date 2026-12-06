@@ -20,12 +20,12 @@ body.b3-zaehler.b3-dark .b3-settings-footer .b3-home-link{color:#9bddff}
 body.b3-zaehler.b3-dark main.b3-dashboard :is(.text-sky-700,.text-sky-800,.text-sky-900,.text-blue-600,.text-blue-700,.text-blue-900){color:#b5ddff!important}
 body.b3-zaehler.b3-dark main.b3-dashboard :is(.text-amber-600,.text-amber-700,.text-amber-800){color:#ffde9f!important}
 body.b3-zaehler.b3-dark main.b3-dashboard :is(.text-orange-600,.text-orange-700,.text-orange-900){color:#ffc4a0!important}
-body.b3-zaehler.b3-dark main.b3-dashboard :is(.text-green-600,.text-green-700,.text-emerald-700){color:#a9f1d0!important}
+body.b3-zaehler.b3-dark main.b3-dashboard :is(.text-green-600,.text-green-700,.text-emerald-700){color:#40d9ff!important}
 body.b3-zaehler.b3-dark main.b3-dashboard :is(.bg-sky-50,.bg-sky-100,.bg-blue-50){background:#2a3e59!important}
 body.b3-zaehler.b3-dark main.b3-dashboard :is(.bg-amber-50,.bg-amber-100,.bg-orange-50){background:#453927!important}
 body.b3-zaehler.b3-dark main.b3-dashboard button.bg-sky-700{background:#1c5687!important;color:#fff!important}
 body.b3-zaehler.b3-dark #accordionContent :is(.text-sky-900,.text-blue-900,.text-orange-900){color:#dcf0ff!important}
-body.b3-zaehler.b3-dark #settingsModal button[onclick="registerUser()"]{background:#236b41!important;color:white!important}
+body.b3-zaehler.b3-dark #settingsModal button[onclick="registerUser()"]{background:#006c9e!important;color:white!important}
 body.b3-zaehler.b3-dark #settingsModal button[onclick="loginUser()"]{background:#195e8e!important;color:white!important}
 body.b3-zaehler.b3-dark #settingsModal button[onclick="logoutUser()"]{background:#982d3e!important;color:white!important}
 @media(max-width:640px){

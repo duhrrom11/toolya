@@ -125,8 +125,28 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
      const featureLink=feature.locator('.ty-inside-feature-link');
      assert.equal(await featureLink.getAttribute('href'),english?'/en/unplugged/':'/hautnah/');
      const featureBounds=await featureLink.boundingBox();assert(featureBounds&&featureBounds.x>=0&&featureBounds.x+featureBounds.width<=width+1&&featureBounds.height>=44,'prominent Inside CTA fits viewport');
-     assert.equal(await feature.locator('img').getAttribute('src'),'/assets/toolya/inside/romi-toolya-toolina.webp');
-     assert.equal(await page.locator('.ty-hero-art').getAttribute('src'),'/assets/toolya/home/hero-adventure-20261130.webp');
+     const manifestPath=path.join(root,'assets/toolya/optimized/home-responsive.json');
+     if(fs.existsSync(manifestPath)){
+      const rows=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
+      const hash=bytes=>require('node:crypto').createHash('sha256').update(bytes).digest('hex');
+      for(const [name,img,source] of [['inside',feature.locator('img'), 'assets/toolya/inside/romi-toolya-toolina.webp'],['hero',page.locator('.ty-hero-art'),'assets/toolya/home/hero-adventure-20261130.webp']]){
+       const variants=rows.filter(r=>r.name===name);
+       assert.ok(variants.length>=2);
+       const src=await img.getAttribute('src');
+       assert.ok(variants.some(r=>'/'+r.path===src),name+' approved fallback');
+       assert.equal(await img.getAttribute('srcset'),variants.map(r=>'/'+r.path+' '+r.width+'w').join(', '));
+       for(const r of variants){
+        assert.equal(r.source,source);assert.equal(hash(fs.readFileSync(path.join(root,r.source))),r.sourceSHA256);
+        assert.equal(hash(fs.readFileSync(path.join(root,r.path))),r.sha256);
+        assert.ok(r.alphaExact&&r.psnr>=35);
+       }
+       if(name==='inside')assert.equal(await img.getAttribute('loading'),'lazy');
+       else assert.equal(await img.getAttribute('fetchpriority'),'high');
+      }
+     }else{
+      assert.equal(await feature.locator('img').getAttribute('src'),'/assets/toolya/inside/romi-toolya-toolina.webp');
+      assert.equal(await page.locator('.ty-hero-art').getAttribute('src'),'/assets/toolya/home/hero-adventure-20261130.webp');
+     }
      assert.deepEqual(await page.locator('.ty-adventure-nav summary').allTextContents(),english?['Tools','Resources','About us']:['Tools','Ressourcen','Über uns']);
      assert.equal(await page.locator('.ty-adventure-nav a[href^="/tools/wishes/"]').count(),0,'wishlist remains in the normal tool grid only');
      assert.equal(await page.locator('#toolsGrid .tool-card[data-id="wishlist"]').count(),1);
@@ -291,11 +311,14 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
   const target=calculator.getByRole('combobox',{name:'Meine Backform Form',exact:true});
   const width=calculator.getByRole('spinbutton',{name:'Meine Backform Breite (cm)',exact:true});
   const amount=calculator.getByRole('spinbutton',{name:/Zutatenmenge/});
-  const submit=calculator.getByRole('button',{name:'Menge umrechnen'});
+  const batch=calculator.getByRole('textbox',{name:'Ganzes Rezept umrechnen (optional)',exact:true});
+  const submit=calculator.getByRole('button',{name:'Mengen umrechnen',exact:true});
   const result=calculator.getByRole('status',{name:'Umrechnungsergebnis'});
   assert.equal(await original.count(),1);
   assert.equal(await width.count(),0);
   await amount.focus();
+  await page.keyboard.press('Tab');
+  assert(await batch.evaluate(input=>input===document.activeElement));
   await page.keyboard.press('Tab');
   assert(await submit.evaluate(button=>button===document.activeElement));
   await page.keyboard.press('Enter');
@@ -310,7 +333,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
   await page.keyboard.press('Enter');
   assert.equal(await result.textContent(),'');
   assert(await width.evaluate(input=>input.validity.rangeUnderflow && input===document.activeElement));
-  const error=calculator.getByRole('alert');
+  const error=calculator.locator('#pan-calculator-error[role="alert"]');
   assert.match(await error.textContent(),/Meine Backform – Breite \(cm\) – .+/);
   await width.fill('20');
   await page.keyboard.press('Enter');

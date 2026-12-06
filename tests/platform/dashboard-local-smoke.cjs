@@ -50,6 +50,8 @@ const {chromium}=require('playwright');
       assert.deepEqual(await page.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),Object.keys(fixtures)),fixtures);
     }
     await verifyPrivate();
+    await page.locator('#calendar-legacy > summary').click();
+  await page.locator('#calendar-create > summary').click();
     for(const selector of ['#task-text','#reminder-text']){
       await page.locator(selector).click();
       const gate=page.locator('.toolya-soft-auth-dialog');
@@ -65,12 +67,99 @@ const {chromium}=require('playwright');
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.toolyaGuestAccess?.isGuest());
     await verifyPrivate();
+    await page.locator('#calendar-delivery > summary').click();
+    assert.equal(await page.locator('#ics-sources input').count(),11);
+    assert.equal(await page.locator('#push-sources input').count(),8);
+    assert.equal(await page.locator('#calendar-delivery input:checked').count(),0);
+    await page.locator('#ics-sources input[value="plants"]').check();
+    await page.locator('[data-dashboard-locale="en"]').click();
+    await page.waitForFunction(()=>document.querySelector('#ics-sources legend')?.textContent==='Additional ICS sources (optional)');
+    assert.match(await page.locator('#push-sources').innerText(),/Plant care/);
+    assert.equal(await page.locator('#ics-sources input[value="plants"]').isChecked(),true);
+    assert.equal(await page.locator('#push-sources input[value="plants"]').isChecked(),false);
+    await page.locator('[data-dashboard-locale="de"]').click();
+    await page.waitForFunction(()=>document.querySelector('#ics-sources legend')?.textContent==='Weitere Quellen für ICS (optional)');
+    assert.match(await page.locator('#push-sources').innerText(),/Pflanzenpflege/);
     for(const width of [320,375,768,1280]){
       await page.setViewportSize({width,height:900});
       const scroll=await page.evaluate(()=>document.documentElement.scrollWidth);
       assert.ok(scroll<=width+1,'Horizontal overflow at '+width+': '+scroll);
+      const bounds=await page.locator('#ics-sources input[value="plants"]').boundingBox();
+      assert.ok(bounds&&bounds.width>=16&&bounds.width<=30,'checkbox width '+width);
+      const field=await page.locator('#ics-sources').boundingBox();
+      assert.ok(field&&field.x>=0&&field.x+field.width<=width+1,'source field overflow '+width);
     }
     console.log('PASS: dashboard guest gate, private local data preserved, blocked mutations and responsive widths');
+    // Capture actual candidate UI with both persisted mascot preferences.
+    const out=process.env.DASHBOARD_VISUAL_DIR;
+    if(out){
+      await fs.mkdir(out,{recursive:true});
+      for(const character of ['turquoise','purple']){
+        await page.evaluate(character=>{
+          const key='helferlein-toolya-preferences-v1';
+          const prefs=JSON.parse(localStorage.getItem(key)||'{}');
+          localStorage.setItem(key,JSON.stringify({...prefs,character,hidden:false}));
+        },character);
+        await page.reload({waitUntil:'domcontentloaded'});
+        const frame=page.locator('.calendar-mascot .ty-frame');
+        await frame.waitFor({state:'visible'});
+        await page.waitForFunction(()=>getComputedStyle(document.querySelector('.calendar-mascot .ty-frame')).backgroundImage.includes('outfits-q85'));
+        for(const [name,width,height] of [['phone',375,812],['tablet',768,1024],['desktop',1440,1000]]){
+          await page.setViewportSize({width,height});
+          assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+          assert.ok(await page.locator('#calendar-grid').isVisible());
+          const bounds=await frame.boundingBox();
+          assert.ok(bounds&&bounds.width>0&&bounds.height>0&&bounds.x>=0&&bounds.x+bounds.width<=width+1);
+          await page.screenshot({path:path.join(out,character+'-'+name+'.png'),fullPage:true,animations:'disabled'});
+        }
+      }
+    }
+    await page.setViewportSize({width:320,height:900});
+    let kofiRequests=0;
+    await page.route('**/functions/v1/kofi-webhook?*',async route=>{
+      const req=route.request();
+      assert.equal(req.method(),'GET');
+      assert.equal(req.headers().authorization,'Bearer isolated-session');
+      const month=new URL(req.url()).searchParams.get('month');
+      kofiRequests++;
+      await route.fulfill({json:{
+        month,configured:true,count:1,firstReceivedAt:'2026-12-01T10:00:00Z',lastReceivedAt:'2026-12-01T10:00:00Z',
+        totals:[{amount:'12.34',currency:'EUR'}],
+        payments:[{paid_at:month+'-01T10:00:00Z',amount:'12.34',currency:'EUR',payment_type:'Donation'}],
+      }});
+    });
+    const mountAdmin=lang=>page.evaluate(async ({lang,origin})=>{
+      const {syncOperatorDashboard}=await import('/dashboard/modules/operator-dashboard.mjs?v=10');
+      const user={id:'isolated-admin',email:'info@toolya.app',email_confirmed_at:'2026-12-01T09:00:00Z',
+        app_metadata:{toolya_stats_admin:true}};
+      window.toolyaAccountClient={
+        supabaseUrl:origin,supabaseKey:'isolated-api-key',
+        auth:{getUser:async()=>({data:{user}}),getSession:async()=>({data:{session:{user,access_token:'isolated-session'}}})},
+        from(){return {select(){return this;},eq(){return this;},async maybeSingle(){return {data:null,error:null};}};},
+      };
+      syncOperatorDashboard(document,{error:false,recovery:false,user},lang);
+    },{lang,origin});
+    assert.equal(kofiRequests,0);
+    await mountAdmin('de');
+    await page.locator('.operator-quick').getByRole('button',{name:'Verbindungen'}).click();
+    await page.getByText('Zuletzt erfolgreich empfangen am', {exact:false}).waitFor();
+    assert.equal(await page.getByLabel('Webhook-URL').inputValue(),origin+'/functions/v1/kofi-webhook');
+    assert.equal(await page.getByRole('link',{name:'Webhook bei Ko-fi verwalten'}).getAttribute('href'),'https://ko-fi.com/manage/webhooks');
+    await page.getByRole('button',{name:'Ko-fi-Eingänge öffnen'}).press('Enter');
+    await page.getByText('Monatssummen brutto').waitFor();
+    assert.match(await page.locator('.operator-panel').innerText(),/12,34\s+EUR/);
+    const monthRequest=page.waitForRequest(req=>req.url().includes('month=2026-09'));
+    await page.getByLabel('Monat',{exact:true}).fill('2026-09');
+    await monthRequest;
+    await page.getByText('Monatssummen brutto').waitFor();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await mountAdmin('en');
+    await page.locator('.operator-quick').getByRole('button',{name:'Connections'}).click();
+    await page.getByRole('button',{name:'Open Ko-fi payments'}).click();
+    await page.getByText('Gross totals for the month').waitFor();
+    assert.match(await page.locator('.operator-panel').innerText(),/EUR\s+12\.34/);
+    assert.equal(kofiRequests,3);
+    console.log('PASS: Ko-fi in Connections and Finances, keyboard navigation, month selection and DE/EN at 320px');
     await context.close();
   }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(err=>{console.error(err);process.exitCode=1});

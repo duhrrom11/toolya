@@ -85,6 +85,8 @@
 <link rel="stylesheet" href="../../assets/helferlein-unified-settings.css"><script defer src="../../assets/helferlein-unified-settings.js"></script><link rel="stylesheet" href="../../shared/toolya/alpha.css?v=20261115-alpha">
 <script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js"></script><link rel="stylesheet" href="../../shared/toolya/i18n/tool-entry.css">
 <script src="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js"></script><script type="module" src="../../shared/toolya/i18n/tool-entry.mjs"></script>
+<link rel="stylesheet" href="../../shared/toolya/i18n/file-control.css">
+<script type="module" src="../../shared/toolya/i18n/file-control-entry.mjs"></script>
 </head>
 <body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
   <section class="toolya-auth-status" aria-labelledby="toolya-auth-title">
@@ -205,7 +207,7 @@
             <div class="space-y-4 md:col-span-1 b3-loan-setup">
                 <!-- Kontakt anlegen -->
                 <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-3">
-                    <h2 class="text-base font-bold">👤 Kontakt anlegen</h2>
+                    <h2 class="text-base font-bold" id="ty-jump-contact" data-ty-jump="contact" data-ty-jump-order="3" data-ty-jump-de="Kontakt anlegen" data-ty-jump-en="Add contact">👤 Kontakt anlegen</h2>
                     <label class="helferlein-field" for="contactName"><span class="helferlein-field-label">Name</span><input type="text" id="contactName" placeholder="Name (z.B. Nachbar Müller)" class="w-full p-2.5 border rounded-xl text-xs" aria-label="Name (z.B. Nachbar Müller)" data-tool-en-placeholder="Name (e.g. neighbour)" data-tool-en-aria-label="Name (e.g. neighbour)"></label>
                     <label class="helferlein-field" for="contactPhone"><span class="helferlein-field-label" data-tool-en="Phone number (for WhatsApp)">Telefon (für WhatsApp)</span><input type="text" id="contactPhone" placeholder="Telefon (für WhatsApp)" class="w-full p-2.5 border rounded-xl text-xs" aria-label="Telefon (für WhatsApp)" data-tool-en-placeholder="Phone number (for WhatsApp)" data-tool-en-aria-label="Phone number (for WhatsApp)"></label>
                     <button onclick="saveContact()" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-medium py-2 rounded-xl text-xs b3-action">Kontakt speichern</button>
@@ -213,8 +215,8 @@
 
                 <!-- Stamm-Gegenstand (Inventar) anlegen -->
                 <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-3">
-                    <h2 class="text-base font-bold">🛠️ Stamm-Gegenstand anlegen</h2>
-                    <label class="helferlein-field" for="invTitle"><span class="helferlein-field-label" data-tool-en="Description">Bezeichnung</span><input type="text" id="invTitle" placeholder="Bezeichnung (z.B. Bosch Bohrhammer)" class="w-full p-2.5 border rounded-xl text-xs" aria-label="Bezeichnung (z.B. Bosch Bohrhammer)"></label>
+                    <h2 class="text-base font-bold" id="ty-jump-item" data-ty-jump="item" data-ty-jump-order="4" data-ty-jump-de="Gegenstand anlegen" data-ty-jump-en="Add item">🛠️ Stamm-Gegenstand anlegen</h2>
+                    <label class="helferlein-field" for="invTitle"><span class="helferlein-field-label" data-tool-en="Description">Bezeichnung</span><input type="text" id="invTitle" placeholder="Bezeichnung (z.B. Bosch Bohrhammer)" class="w-full p-2.5 border rounded-xl text-xs" aria-label="Bezeichnung (z.B. Bosch Bohrhammer)" data-tool-en-placeholder="Description (e.g. Bosch hammer drill)" data-tool-en-aria-label="Description"></label>
                     <label class="helferlein-field" for="invCategory"><span class="helferlein-field-label" data-tool-en="Item category">Kategorie des Gegenstands</span><select id="invCategory" class="w-full p-2.5 border rounded-xl text-xs bg-white" aria-label="Kategorie des Gegenstands" data-tool-en-aria-label="Item category">
                         <option value="Werkzeug" data-tool-en="🔨 Tools">🔨 Werkzeug</option>
                         <option value="Elektronik" data-tool-en="💻 Electronics &amp; IT">💻 Elektronik & IT</option>
@@ -231,7 +233,7 @@
             <!-- 2. Gegenstand verliehen eintragen -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3 md:col-span-2 flex flex-col justify-between">
                 <div>
-                    <h2 class="text-lg font-bold mb-3">➕ Verleih-Vorgang erfassen</h2>
+                    <h2 class="text-lg font-bold mb-3" id="ty-jump-lend" data-ty-jump="lend" data-ty-jump-order="0" data-ty-jump-de="Verleih erfassen" data-ty-jump-en="Record loan">➕ Verleih-Vorgang erfassen</h2>
                     
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                         <div>
@@ -261,13 +263,13 @@
                         </div>
                         <div>
                             <label for="itemDeposit" class="block text-[11px] font-semibold text-gray-600 mb-1">Kaution / Wert in €:</label>
-                            <input type="text" id="itemDeposit" placeholder="z.B. 50.00" class="w-full p-3 border rounded-xl text-sm">
+                            <input type="text" id="itemDeposit" placeholder="z.B. 50.00" class="w-full p-3 border rounded-xl text-sm" data-tool-en-placeholder="e.g. 50.00">
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                         <label class="helferlein-field" for="itemNote"><span class="helferlein-field-label" data-tool-en="Note (optional)">Notiz (optional)</span><input type="text" id="itemNote" placeholder="Notiz (optional)" class="p-3 border rounded-xl text-sm" aria-label="Notiz (optional)" data-tool-en-placeholder="Note (optional)" data-tool-en-aria-label="Note (optional)"></label>
-                        <label class="helferlein-field" for="itemPhotoInput"><span class="helferlein-field-label" data-tool-en="Choose a photo of the lent item">Foto des verliehenen Gegenstands auswählen</span><input type="file" id="itemPhotoInput" accept="image/*" class="text-xs p-2 border rounded-xl w-full file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700" aria-label="Foto des verliehenen Gegenstands auswählen" data-tool-en-aria-label="Choose a photo of the lent item"></label>
+                        <label class="helferlein-field" for="itemPhotoInput"><span class="helferlein-field-label" data-tool-en="Choose a photo of the lent item">Foto des verliehenen Gegenstands auswählen</span><div data-toolya-file-control><input type="file" id="itemPhotoInput" accept="image/*" class="text-xs p-2 border rounded-xl w-full file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700" aria-label="Foto des verliehenen Gegenstands auswählen" data-tool-en-aria-label="Choose a photo of the lent item"></div></label>
                     </div>
                 </div>
 
@@ -277,7 +279,7 @@
 
         <!-- Stamm-Inventar Übersicht -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" data-b3-panel="inventory" id="b3-inventory">
-            <h3 class="font-bold text-base">🛠️ Stamm-Inventar & Gegenstände (Mit Seriennummer & GPS)</h3>
+            <h3 class="font-bold text-base" id="ty-jump-inventory" data-ty-jump="inventory" data-ty-jump-order="2" data-ty-jump-de="Inventar" data-ty-jump-en="Inventory">🛠️ Stamm-Inventar & Gegenstände (Mit Seriennummer & GPS)</h3>
             <div id="inventoryList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                 <p class="text-xs text-gray-400 italic">Keine Stamm-Gegenstände im Inventar hinterlegt.</p>
             </div>
@@ -286,9 +288,9 @@
         <!-- Verleih-Liste mit Filtern -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" data-b3-panel="loans" id="b3-loans">
             <div class="flex flex-col sm:flex-row justify-between items-center gap-3">
-                <h3 class="font-bold text-lg">📋 Verleih-Zentrale & Historie</h3>
+                <h3 class="font-bold text-lg" id="ty-jump-history" data-ty-jump="history" data-ty-jump-order="1" data-ty-jump-de="Verlauf &amp; Rückgaben" data-ty-jump-en="History &amp; returns">📋 Verleih-Zentrale & Historie</h3>
                 <div class="flex flex-wrap gap-2 w-full sm:w-auto">
-                    <label class="helferlein-field" for="filterCategory"><span class="helferlein-field-label">Nach Kategorie filtern</span><select id="filterCategory" onchange="renderApp()" class="p-2 border rounded-xl text-xs bg-white" aria-label="Nach Kategorie filtern">
+                    <label class="helferlein-field" for="filterCategory"><span class="helferlein-field-label" data-tool-en="Filter by category">Nach Kategorie filtern</span><select id="filterCategory" onchange="renderApp()" class="p-2 border rounded-xl text-xs bg-white" aria-label="Nach Kategorie filtern" data-tool-en-aria-label="Filter by category">
                         <option value="" data-tool-en="All categories">Alle Kategorien</option>
                         <option value="Werkzeug" data-tool-en="🔨 Tools">🔨 Werkzeug</option>
                         <option value="Elektronik" data-tool-en="💻 Electronics &amp; IT">💻 Elektronik & IT</option>
@@ -352,7 +354,7 @@
             <div><label for="editDeposit" class="block text-xs font-semibold text-gray-600 mb-1">Kaution / Wert (€):</label><input type="text" id="editDeposit" class="w-full p-3 border rounded-xl text-sm"></div>
             <div><label for="editNote" class="block text-xs font-semibold text-gray-600 mb-1">Notiz:</label><input type="text" id="editNote" class="w-full p-3 border rounded-xl text-sm"></div>
             <div class="flex flex-wrap justify-end gap-2 pt-2 b3-dialog-actions">
-                <button onclick="closeEditModal()" class="px-4 py-2 bg-gray-100 rounded-xl text-sm b3-action b3-outline">Abbrechen</button>
+                <button onclick="closeEditModal()" class="px-4 py-2 bg-gray-100 rounded-xl text-sm b3-action b3-outline" data-tool-en="Cancel">Abbrechen</button>
                 <button onclick="updateItem()" class="px-5 py-2 bg-indigo-600 text-white rounded-xl text-sm font-bold b3-action" data-tool-en="Save">Speichern</button>
             </div>
         </div>
@@ -460,7 +462,7 @@
                     exportBackup:async data=>{
                         const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
                         const url=URL.createObjectURL(blob),a=document.createElement('a');
-                        a.href=url;a.download='toolya-verleih-vor-cloud.json';a.click();
+                        a.href=url;a.download=(window.__toolyaUILocale === 'en' ? 'toolya-lent-items-before-cloud.json' : 'toolya-verleih-vor-cloud.json');a.click();
                         setTimeout(()=>URL.revokeObjectURL(url),60000);
                         return confirm(window.__toolyaUILocale === 'en' ? 'Please confirm that you downloaded the backup.' : 'Bitte bestätigen, dass die Sicherung heruntergeladen wurde.');
                     }
@@ -706,6 +708,7 @@
             document.getElementById('itemNote').value = "";
             document.getElementById('itemReturnDate').value = "";
             document.getElementById('itemPhotoInput').value = "";
+            document.getElementById('itemPhotoInput').dispatchEvent(new Event('toolya:file-selection-reset'));
             document.getElementById('itemDate').valueAsDate = new Date();
             
             loadDropdowns();

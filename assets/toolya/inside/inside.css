@@ -65,3 +65,12 @@ html[data-toolya-magazine] .ty-kofi-action {white-space:normal;overflow-wrap:any
  html[data-toolya-magazine] .toolya-signature-footer .ty-footer-links{min-width:0;max-width:100%;flex-wrap:wrap}
  html[data-toolya-magazine] .toolya-signature-footer .ty-kofi-action{min-width:0;max-width:100%;flex-wrap:wrap}
 }
+
+/* Preserve calendar-branch narrow footer brand sizing. */
+@media(max-width:540px){html[data-toolya-magazine] .ty-footer-brand {grid-template-columns:minmax(0,1fr)}}
+
+/* Preserve editorial identity and improve long-form reading and chapter navigation. */
+html[data-toolya-magazine] .article p:not(.byline){max-width:70ch;line-height:1.75}
+html[data-toolya-magazine] .article-nav .button{min-height:44px;max-width:100%;overflow-wrap:anywhere}
+html[data-toolya-magazine] .article h2[id^=ty-reading-]{scroll-margin-block-start:1rem}
+@media(prefers-reduced-motion:reduce){html[data-toolya-magazine]{scroll-behavior:auto}}

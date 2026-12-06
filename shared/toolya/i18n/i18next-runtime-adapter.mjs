@@ -2,7 +2,7 @@
  * Only app-authored exact messages and approved prefixes are translated.
  * No DOM observers, user-data rewriting, authentication or storage access.
  */
-import {I18N_LEGACY_TOOL_CATALOGUES as legacy} from './interface.mjs';
+import {I18N_LEGACY_TOOL_CATALOGUES as legacy,translateToolDialog} from './interface.mjs';
 import {initializeToolyaI18next} from './i18next-singleton.mjs';
 
 const safeTool=/^[a-z0-9_-]+$/i;
@@ -22,6 +22,13 @@ export function createToolyaI18nextAdapter(i18next){
   return translateExact(locale,'tool_'+tool,value);
  };
  const translateAccount=(locale,value)=>translateExact(locale,'account',value);
+ // The legacy dialog resolver also knows reviewed nested validation messages.
+ // Do not let a prefix-only match hide those more specific translations.
+ const translateDialog=(tool,locale,value)=>{
+  if(typeof tool!=='string'||!safeTool.test(tool)||locale!=='en')return value;
+  const exact=translateTool(tool,locale,value);
+  return exact!==value?exact:translateToolDialog(tool,locale,value);
+ };
  // Prefixes may contain sensitive, user-authored suffixes. Only the fixed
  // application-owned prefix is translated; the suffix is left byte-for-byte.
  const translatePrefix=(tool,locale,value,kind='runtime')=>{
@@ -35,5 +42,5 @@ export function createToolyaI18nextAdapter(i18next){
   }
   return value;
  };
- return Object.freeze({translateExact,translateTool,translateAccount,translatePrefix});
+ return Object.freeze({translateExact,translateTool,translateAccount,translatePrefix,translateDialog});
 }

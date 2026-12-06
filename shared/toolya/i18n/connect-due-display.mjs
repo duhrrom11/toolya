@@ -6,6 +6,7 @@ const types=Object.freeze({'TÜV / HU':'Vehicle inspection',Inspektion:'Service'
 const txt=x=>typeof x==='string'?x:'';
 export function formatDueTaskDisplay(item,lang='de'){
  if(!item||typeof item.text!=='string')return '';
+ if(item.source==='wg'&&item.display?.kind==='wg-contract')return (lang==='en'?'Cancellation deadline: ':'Kündigungsfrist: ')+txt(item.display.name);
  if(lang!=='en')return item.text;
  const v=item.display;
  if(!v||typeof v!=='object')return item.text;

@@ -40,7 +40,8 @@ test('favicon URLs stay on source origin, ignore old logo metadata and allow mas
  assert.match(edge,/const favicon=sourceFavicon\(source,iconHref\)/);
  assert.doesNotMatch(edge,/og:image|itemprop="logo"|header img\[alt\*="Logo"/);
  assert.match(frontend,/sourceFavicon\(p\.source_url\)\)\|\|mascotUrl\(\)/);
- assert.match(admin,/img\.src=sourceFavicon\(r\.source_url\)\|\|fallback\(\)/);
+ assert.match(admin,/details\.resultSource\?'':sourceFavicon\(r\.source_url\)/);
+ assert.match(admin,/img\.src=fallback\(\)/);
 });
 test('one-click dismiss and restore are admin-only and hide normal result pages',()=>{
  assert.match(admin,/Fund ausblenden:/);

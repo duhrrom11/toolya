@@ -484,3 +484,43 @@ test('household budget: guest DE/EN roundtrip does not unlock protected controls
     expect(await page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(0);
   }
 });
+
+for(const locale of ['de','en']){
+  test('household budget: guest auth validation and confirmation in '+locale,async({page})=>{
+    await isolated(page,false);
+    await page.setViewportSize({width:375,height:900});
+    await page.goto(origin+'/tools/budget/index.html?lang='+locale);
+    await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
+    await page.evaluate(()=>{window.__toolyaMock.rejectSignIn=true;});
+    await page.locator('#receiptTitle').click();
+    const gate=page.locator('.toolya-soft-auth-dialog');
+    await expect(gate).toBeVisible();
+    const email=gate.locator('#toolya-soft-email'),password=gate.locator('#toolya-soft-password');
+    const status=gate.locator('[data-status]');
+    await expect(gate.locator('[data-recovery]')).toHaveAttribute('href',locale==='en'?'/en/?settings=1':'/?settings=1');
+    await email.fill('fixture@example.invalid');
+    await password.fill('short');
+    await gate.locator('[data-register]').click();
+    await expect(status).toHaveText(locale==='en'?'Use at least 8 characters.':'Mindestens 8 Zeichen verwenden.');
+    expect(await page.evaluate(()=>window.__toolyaMock.signUpCalls||0)).toBe(0);
+    await password.fill('fixture-password');
+    await gate.locator('[data-login]').click();
+    await expect(status).toHaveText(locale==='en'?'That did not work. Check your details and try again.':'Das hat nicht geklappt. Prüfe deine Angaben und versuche es erneut.');
+    await expect(password).toHaveValue('');
+    await expect(email).toHaveValue('fixture@example.invalid');
+    await expect(gate.locator('[data-login]')).toBeEnabled();
+    await password.fill('fixture-password');
+    await gate.locator('[data-register]').click();
+    await expect(status).toHaveText(locale==='en'?'Please confirm your email address using the link in your inbox.':'Bitte bestätige deine E-Mail-Adresse über den Link in deinem Postfach.');
+    await expect(password).toHaveValue('');
+    await expect(gate.locator('[data-register]')).toBeEnabled();
+    const observed=await page.evaluate(()=>({
+      signIn:window.__toolyaMock.signInCalls,signUp:window.__toolyaMock.signUpCalls,
+      redirect:window.__toolyaMock.confirmationRedirect,writes:window.__toolyaMock.writes.length,
+      verified:window.toolyaGuestAccess.isVerified()
+    }));
+    expect(observed).toEqual({signIn:1,signUp:1,redirect:origin+'/tools/budget/index.html?lang='+locale,writes:0,verified:false});
+    await gate.locator('[data-browse]').click();
+    await expect(gate).not.toBeVisible();
+  });
+}

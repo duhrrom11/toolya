@@ -3,7 +3,7 @@ export function mountIntegrations(root,api){
  const en=()=>window.__toolyaUILocale==='en',t=(a,b)=>en()?b:a;
  const el=(tag,txt)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;return n;};
  const money=c=>new Intl.NumberFormat(en()?'en-GB':'de-DE',{style:'currency',currency:'EUR'}).format(c/100);
- const details=el('details'),summary=el('summary','Verbindungen zu Toolya-Werkzeugen'),body=el('div'),status=el('p');summary.dataset.toolEn='Connections to Toolya tools';details.className='border rounded-xl p-3 space-y-3';body.className='space-y-3';status.setAttribute('role','status');details.append(summary,body,status);root.append(details);
+ const details=el('details'),summary=el('summary'),body=el('div'),status=el('p');const refreshHeading=()=>{summary.textContent=t('Verbindungen zu Toolya-Werkzeugen','Connections to Toolya tools');};refreshHeading();document.addEventListener('toolya:locale-change',refreshHeading);details.className='border rounded-xl p-3 space-y-3';body.className='space-y-3';status.setAttribute('role','status');details.append(summary,body,status);root.append(details);
  let busy=false,generation=0;
  function render(){
  const view=++generation;body.replaceChildren();status.textContent='';if(!details.open)return;

@@ -27,18 +27,18 @@ body.b3-wg.b3-dark{--b3-accent:#9ac5ff}
 body.b3-wg.b3-dark .b3-settings-footer .b3-home-link{color:#acd4ff}
 body.b3-wg.b3-dark #settingsModal #cloud-status-text{color:#e2f0ff!important}
 body.b3-wg.b3-dark #settingsModal #cloud-user-display{color:#b9e6ff!important}
-body.b3-wg.b3-dark main.b3-dashboard :is(.text-emerald-600,.text-emerald-700,.text-teal-600,.text-teal-700){color:#a0f5d0!important}
+body.b3-wg.b3-dark main.b3-dashboard :is(.text-emerald-600,.text-emerald-700,.text-teal-600,.text-teal-700){color:#40d9ff!important}
 body.b3-wg.b3-dark main.b3-dashboard :is(.text-blue-600,.text-blue-700,.text-indigo-700){color:#b8d7ff!important}
 body.b3-wg.b3-dark main.b3-dashboard :is(.text-red-600,.text-red-700,.text-red-800){color:#ffbfc8!important}
 body.b3-wg.b3-dark main.b3-dashboard :is(.text-amber-500,.text-amber-600,.text-amber-700){color:#ffe0a4!important}
 body.b3-wg.b3-dark main.b3-dashboard :is(.text-purple-600,.text-purple-700){color:#e0c5ff!important}
-body.b3-wg.b3-dark main.b3-dashboard :is(.bg-emerald-50,.bg-emerald-100){background:#24483b!important}
+body.b3-wg.b3-dark main.b3-dashboard :is(.bg-emerald-50,.bg-emerald-100){background:#193e55!important}
 body.b3-wg.b3-dark main.b3-dashboard :is(.bg-blue-50,.bg-sky-50){background:#2b3c58!important}
 body.b3-wg.b3-dark main.b3-dashboard :is(.bg-amber-50,.bg-amber-100){background:#483b2b!important}
 body.b3-wg.b3-dark main.b3-dashboard :is(.bg-red-50,.bg-red-100){background:#4b303a!important}
-body.b3-wg.b3-dark main.b3-dashboard button.bg-emerald-700{background:#246b4c!important;color:white!important}
+body.b3-wg.b3-dark main.b3-dashboard button.bg-emerald-700{background:#006c9e!important;color:white!important}
 body.b3-wg.b3-dark main.b3-dashboard button.bg-amber-500{background:#865000!important;color:white!important}
-body.b3-wg.b3-dark #settingsModal button[onclick="supabaseLogin()"]{background:#245f45!important;color:#fff!important}
+body.b3-wg.b3-dark #settingsModal button[onclick="supabaseLogin()"]{background:#006c9e!important;color:#fff!important}
 body.b3-wg.b3-dark #settingsModal button[onclick="supabaseRegister()"]{background:#31475a!important;color:#fff!important}
 body.b3-wg.b3-dark #settingsModal button[onclick="supabaseLogout()"]{background:#54313b!important;color:#ffdfe5!important}
 body.b3-wg.b3-dark #helpModal>div{background:#1b2d42;color:#edf5ff}
@@ -54,7 +54,7 @@ body.b3-wg.b3-wg-unconfigured main.b3-dashboard>[data-b3-panel="recommendations"
 body.b3-wg.b3-dark .b3-wg-onboarding{background:#203956;color:#eef6ff;border-color:#4975aa}
 body.b3-wg.b3-dark .b3-wg-onboarding>div>div{background:#1b2d42;color:#f0f6fc;border-color:#58708d}
 body.b3-wg.b3-dark .b3-wg-onboarding :is(.text-gray-900,.text-gray-500){color:#e8f2fc!important}
-body.b3-wg.b3-dark .b3-wg-onboarding button.bg-emerald-700{background:#246b46!important;color:#fff!important}
+body.b3-wg.b3-dark .b3-wg-onboarding button.bg-emerald-700{background:#006c9e!important;color:#fff!important}
 body.b3-wg #header-user-badge:not(.hidden){display:flex}
 
 /* P1 WG controls: reuse explicit actions; keep warning and note colours meaningful. */

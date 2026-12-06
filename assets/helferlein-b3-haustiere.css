@@ -23,17 +23,17 @@ body.b3-haustiere main.b3-dashboard :is(input,select,textarea){min-width:0;max-w
 }
 body.b3-haustiere.b3-dark{--b3-accent:#ffacd1}
 body.b3-haustiere.b3-dark .b3-settings-footer .b3-home-link{color:#ffb9d8}
-body.b3-haustiere.b3-dark main.b3-dashboard :is(.text-teal-600,.text-teal-700,.text-green-600,.text-green-700){color:#9bf1cc!important}
+body.b3-haustiere.b3-dark main.b3-dashboard :is(.text-teal-600,.text-teal-700,.text-green-600,.text-green-700){color:#40d9ff!important}
 body.b3-haustiere.b3-dark main.b3-dashboard :is(.text-blue-600,.text-blue-700,.text-indigo-600){color:#bcd5ff!important}
 body.b3-haustiere.b3-dark main.b3-dashboard :is(.text-amber-600,.text-amber-700,.text-amber-800){color:#ffe0a6!important}
 body.b3-haustiere.b3-dark main.b3-dashboard :is(.text-red-600,.text-red-700,.text-red-800){color:#ffc0ca!important}
-body.b3-haustiere.b3-dark main.b3-dashboard :is(.bg-teal-50,.bg-teal-100,.bg-green-50){background:#25483d!important}
+body.b3-haustiere.b3-dark main.b3-dashboard :is(.bg-teal-50,.bg-teal-100,.bg-green-50){background:#193e55!important}
 body.b3-haustiere.b3-dark main.b3-dashboard :is(.bg-amber-50,.bg-amber-100){background:#46392b!important}
 body.b3-haustiere.b3-dark main.b3-dashboard :is(.bg-red-50,.bg-red-100){background:#492c38!important}
-body.b3-haustiere.b3-dark main.b3-dashboard button.bg-teal-600{background:#1b695d!important;color:white!important}
+body.b3-haustiere.b3-dark main.b3-dashboard button.bg-teal-600{background:#006c9e!important;color:white!important}
 body.b3-haustiere.b3-dark #helpBox{background:#33273e;color:#f9eafa;border-color:#855770}
 body.b3-haustiere.b3-dark #helpBox .bg-teal-800\/50{background:#44334a;color:#ffeaff}
-body.b3-haustiere.b3-dark #settingsModal button[onclick="registerUser()"]{background:#236b42!important;color:#fff!important}
+body.b3-haustiere.b3-dark #settingsModal button[onclick="registerUser()"]{background:#006c9e!important;color:#fff!important}
 body.b3-haustiere.b3-dark #settingsModal button[onclick="loginUser()"]{background:#165d8c!important;color:#fff!important}
 body.b3-haustiere.b3-dark #settingsModal button[onclick="logoutUser()"]{background:#9d2d3b!important;color:#fff!important}
 

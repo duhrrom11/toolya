@@ -100,6 +100,7 @@ fs.mkdirSync(report,{recursive:true});
      assert.ok(priorities.every(p=>p==='low'),route+' outfit priority set before src');
      const order=await page.evaluate(()=>({hero:!!(document.body.classList.contains('b3-home')&&document.querySelector('img.ty-hero-art')),early:window.__outfitBeforeHero}));
      if(order.hero){assert.ok(order.early.length>0,route+' hero sequence observed');assert.ok(order.early.every(v=>!v),route+' outfit request after hero decode');}
+     if(order.hero){const styles=await page.evaluate(()=>[...document.querySelectorAll('head link[rel="stylesheet"]')].map(e=>new URL(e.href).pathname));for(const file of ['tokens.css','buddy.css','platform.css','footer.css','header.css','settings-accordion.css'])assert.equal(styles.filter(x=>x==='/shared/toolya/'+file).length,1,route+' unique '+file);}
      if(i){
       assert.ok(state.frames.every(f=>f.url.includes(next)&&f.blend==='normal'),route+' '+JSON.stringify(state.frames));
       assert.ok(!requests.some(u=>new URL(u).pathname===('/'+manifest.source)),route+' duplicate legacy atlas transfer');

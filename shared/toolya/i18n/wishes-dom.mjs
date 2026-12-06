@@ -10,6 +10,7 @@ export function applyWishLocale(document,language){
   let originalAttrs=attrs.get(el);
   if(!originalAttrs){originalAttrs=new Map();attrs.set(el,originalAttrs)}
   for(const attr of ['aria-label','title','placeholder']){
+   if(el.hasAttribute('data-wish-format-'+attr))continue;
    const current=el.getAttribute(attr);
    const previous=originalAttrs.get(attr);
    if(!previous||previous.rendered!==current)originalAttrs.set(attr,{source:current,rendered:current});

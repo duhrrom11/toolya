@@ -26,10 +26,12 @@ const pantryKey=i=>(i.unit+'|'+i.name).trim().toLocaleLowerCase('de-DE');
 const staticBackstudioCopy = new Map([["Alles für deinen Kuchen auf einen Blick.","Everything for your cake at a glance."],["1 · Meine Backformen","1 · My baking pans"],["Typ","Type"],["Rund","Round"],["Rechteck","Rectangular"],["Spezialform (ml)","Special pan (ml)"],["Muffinmulden","Muffin cups"],["Durchmesser / Länge / ml / Anzahl","Diameter / length / ml / quantity"],["Breite bei Rechteck","Width for rectangular pans"],["Form speichern","Save pan"],["2 · Wie voll wird die Form?","2 · How full is the pan?"],["Teigmenge (Liter)","Batter volume (litres)"],["Höhe der Form (cm)","Pan height (cm)"],["Wie voll darf die Form sein?","Maximum pan fill"],["3 · Zutaten","3 · Ingredients"],["Mengen einfach runden","Round quantities to practical amounts"],["Zutaten auf die Einkaufsliste","Add ingredients to shopping list"],["Mit Amazon-Suche bei jeder Zutat (Anzeige).","Amazon search for each ingredient (advertisement)."],["4 · Backzeit","4 · Baking time"],["Teig","Batter type"],["Rührteig / Biskuit","Sponge cake batter"],["Hefeteig","Yeast dough"],["Käsekuchen","Cheesecake"],["Material","Material"],["Helles Metall","Light metal"],["Dunkles Metall","Dark metal"],["Glas / Keramik","Glass / ceramic"],["5 · Rezeptfoto","5 · Recipe photo"],["Füge ein Rezept ein oder wähle ein Foto.","Paste a recipe or choose a photo."],["Foto auslesen","Read photo"],["Text analysieren","Analyse text"],["Foto wird im Browser gelesen. Bitte Zutaten prüfen.","Photo is read in your browser. Check all ingredients."],["6 · Teig übrig?","6 · Leftover batter?"],["7 · Torte stapeln","7 · Layer a cake"],["Böden","Layers"],["Füllung pro Schicht (g)","Filling per layer (g)"],["8 · Besondere Formen","8 · Special pans"],["Fülle die Form mit Wasser und miss die Menge.","Fill the pan with water and measure the volume."],["Wassermenge in der Form (ml)","Water volume in pan (ml)"],["9 · Mein Vorrat","9 · My pantry"],["Fehlende Zutaten einkaufen","Buy missing ingredients"],["Trage ein, was du zu Hause hast.","Enter what you already have."],["10 · Kuchenhöhe","10 · Cake height"],["Bisherige Kuchenhöhe (cm)","Original cake height (cm)"],["So hoch soll er werden (cm)","Desired cake height (cm)"],["11 · Meine Einkaufsliste","11 · My shopping list"],["Nur für deine Backzutaten. Bei jedem Artikel kannst du auf Amazon suchen (Anzeige).","For baking ingredients only. Each item links to an Amazon search (advertisement)."],["Weitere Zutat","Additional ingredient"],["Artikel hinzufügen","Add item"],["Deine Liste bleibt auf diesem Gerät.","Your list stays on this device."],["12 · Meine Backnotizen","12 · My baking notes"],["Notiz","Note"],["So lange hat es gedauert","Actual baking time"],["Backzeit merken","Save baking time"],["Deine Notizen bleiben auf diesem Gerät.","Your notes stay on this device."],["13 · Wann fange ich an?","13 · When should I start?"],["Wann soll der Kuchen serviert werden?","When should the cake be served?"],["Vorbereitung (Min.)","Preparation (min)"],["Abkühlen / Ruhen (Min.)","Cooling / resting (min)"],["Die Zeiten sind nur Richtwerte.","Times are estimates."],["14 · Liste speichern","14 · Export list"],["Nimm deine Einkaufsliste als Datei mit.","Save your shopping list to a file."],["Liste herunterladen","Download list"],["Amazon-Suche findest du direkt in der Liste (Anzeige).","Amazon search links are included (advertisement)."],["Bereit.","Ready."],["z. B. Vanillezucker","e.g. vanilla sugar"]]);
 const backstudioSourceNodes = new WeakMap();
 function renderBackstudioStaticCopy(){
- const host=el('toolya-backstudio');if(!host)return;
+ // The redesigned shell reparents cards outside #toolya-backstudio.
+ const host=el('bsui-app')||el('toolya-backstudio');if(!host)return;
  // #bs-message is a live status. Reusing its initial text as a static source
  // would silently replace a later action result on every locale change.
- for(const target of host.querySelectorAll('h2,h3,article > p,article > label,article > button,article option')){
+ for(const target of host.querySelectorAll('h2,h3,#toolya-backstudio > .bs-intro,article > p,article > label,article > button,article option')){
+  if(target.closest('[data-user-content],[contenteditable]'))continue;
   // Only source-owned, direct text nodes; never touch user data or nested controls.
   for(const node of target.childNodes){
    if(node.nodeType!==3)continue;
@@ -130,7 +132,7 @@ function renderGarage(){
 function renderPantry(){
  const root=el('bs-pantry');root.replaceChildren();
  for(const i of parsed().filter(x=>x.qty>0)){
-  const key=pantryKey(i),label=make('label',root,i.name+' ('+fmt(i.qty*factor())+' '+i.unit+ui(' für deine Form benötigt)',' needed for your pan')+')');
+  const key=pantryKey(i),label=make('label',root,i.name+' ('+fmt(i.qty*factor())+' '+i.unit+ui(' für deine Form benötigt',' needed for your pan')+')');
   const input=make('input',label);input.type='number';input.min='0';input.step='any';input.placeholder=ui('Mein Vorrat (','In my pantry (')+i.unit+')';input.dataset.original=i.qty;
   input.dataset.pantryKey=key;input.value=data.pantry[key]??'';
   input.addEventListener('input',()=>{
@@ -184,7 +186,7 @@ window.toolyaBackstudioRenderLogs=logs;
 function init(){
  const root=el('tab-rechner');if(!root)return;
  const host=document.createElement('section');host.id='toolya-backstudio';
- host.innerHTML='<h2>🍰 Toolya Backstudio</h2><p>Alles für deinen Kuchen auf einen Blick.</p><div class="bs-grid">'+
+ host.innerHTML='<h2>🍰 Toolya Backstudio</h2><p class="bs-intro">Alles für deinen Kuchen auf einen Blick.</p><div class="bs-grid">'+
  '<article><h3>1 · Meine Backformen</h3><label>Typ<select id="bs-pan-shape"><option value="round">Rund</option><option value="rect">Rechteck</option><option value="volume">Spezialform (ml)</option><option value="muffin">Muffinmulden</option></select></label><label>Durchmesser / Länge / ml / Anzahl<input id="bs-pan-a" type="number" min="1" value="24"></label><label>Breite bei Rechteck<input id="bs-pan-b" type="number" min="1" value="12"></label><button id="bs-pan-save">Form speichern</button><div id="bs-garage-items"></div></article>'+
  '<article><h3>2 · Wie voll wird die Form?</h3><div class="bs-tank" role="img" aria-label="Schematischer Füllstand"><div id="bs-fillbar"></div></div><label>Teigmenge (Liter)<input id="bs-volume" type="number" min=".1" step=".1" value="1.5"></label><label>Höhe der Form (cm)<input id="bs-form-height" type="number" min="1" value="7"></label><label>Wie voll darf die Form sein?<select id="bs-maxfill"><option value=".6">60 %</option><option value=".7" selected>70 %</option><option value=".75">75 %</option></select></label><p id="bs-filltext"></p></article>'+
  '<article><h3>3 · Zutaten</h3><label><input id="bs-practical" type="checkbox" checked> Mengen einfach runden</label><p id="bs-ratio"></p><div id="bs-scaled"></div><button id="bs-shopping-all">Zutaten auf die Einkaufsliste</button><p class="bs-hint">Mit Amazon-Suche bei jeder Zutat (Anzeige).</p></article>'+
@@ -222,7 +224,7 @@ function init(){
   const pair=statusTranslations.get(status?.textContent);
   if(pair&&status)status.textContent=langEn()?pair[1]:pair[0];
   renderBackstudioStaticCopy();
-  renderGarage();renderShopping();logs();update();renderSchedule();renderMissing();
+  renderGarage();renderPantry();renderShopping();logs();update();renderSchedule();renderMissing();
  });
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();

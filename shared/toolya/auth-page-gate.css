@@ -87,19 +87,19 @@
 .toolya-soft-auth-form h2 { font-size:1.45rem; font-weight:750; margin:0; }
 .toolya-soft-auth-form p { margin:0 0 .4rem; }
 .toolya-soft-auth-form input { width:100%; min-width:0; border:1px solid #94a3b8; border-radius:.65rem; padding:.75rem; background:#fff; color:#1e293b; }
-.toolya-soft-auth-form button { border:1px solid #0f766e; border-radius:.65rem; padding:.65rem; color:#0f766e; background:#fff; cursor:pointer; font-weight:650; }
-.toolya-soft-auth-form [data-register] { background:#0f766e; color:#fff; }
+.toolya-soft-auth-form button { border:1px solid #006c9e; border-radius:.65rem; padding:.65rem; color:#006c9e; background:#fff; cursor:pointer; font-weight:650; }
+.toolya-soft-auth-form [data-register] { background:#006c9e; color:#fff; }
 .toolya-soft-auth-form [data-close] { justify-self:end; border:0; font-size:1.4rem; line-height:1; padding:.25rem .5rem; }
 .toolya-soft-auth-form [data-browse] { border:0; color:#475569; }
-.toolya-soft-auth-form a { color:#0f766e; text-decoration:underline; text-align:center; }
-.toolya-soft-auth-form :focus-visible { outline:3px solid #0d9488; outline-offset:2px; }
+.toolya-soft-auth-form a { color:#006c9e; text-decoration:underline; text-align:center; }
+.toolya-soft-auth-form :focus-visible { outline:3px solid #007bb8; outline-offset:2px; }
 .toolya-soft-auth-form button:disabled { opacity:.55; cursor:wait; }
 
 .toolya-soft-auth-mascot { width:104px; height:104px; object-fit:contain; justify-self:center; }
 
 /* Static public information, never account data. Guests keep the normal soft gate. */
-.toolya-auth-guest .toolya-auth-status:has(.toolya-public-description) {
-  display:block; max-width:42rem; margin:1rem auto; padding:1rem;
+.toolya-auth-guest .toolya-auth-status[data-toolya-guest-description-placed] {
+  display:block; box-sizing:border-box; width:calc(100% - 2rem); max-width:42rem; margin:1rem auto; padding:1rem;
   color:#1e293b; background:#fff; font:1rem/1.5 system-ui,sans-serif;
 }
 .toolya-auth-guest .toolya-auth-status:has(.toolya-public-description) > [role="status"],
@@ -107,3 +107,18 @@
 .toolya-public-description [lang="en"],
 html[lang="en"] .toolya-public-description [lang="de"] { display:none; }
 html[lang="en"] .toolya-public-description [lang="en"] { display:inline; }
+
+/* Unified appearance and clear primary sign-in; registration stays a real existing action. */
+.toolya-soft-auth-dialog{box-sizing:border-box;max-height:90dvh;border:1px solid var(--ty-line,#75829d);border-radius:16px;background:var(--ty-surface,#fff);color:var(--ty-text,#222d49)}
+.toolya-soft-auth-form{gap:10px}
+.toolya-soft-auth-form input{box-sizing:border-box;min-height:44px;background:var(--ty-surface,#fff);color:var(--ty-text,#222d49);border-color:var(--ty-line,#75829d);border-radius:12px}
+.toolya-soft-auth-form button{min-height:44px;border-radius:12px;background:var(--ty-surface,#fff);color:var(--ty-primary,#344db1);border-color:var(--ty-primary,#344db1)}
+.toolya-soft-auth-form [data-login]{background:var(--ty-primary,#344db1);color:var(--ty-on-primary,#fff)}
+.toolya-soft-auth-form [data-login]:not(:disabled):hover{background:var(--ty-primary-hover,#283d94)}
+.toolya-soft-auth-form [data-register]{background:var(--ty-soft,#e9edfa);color:var(--ty-text,#222d49)}
+.toolya-soft-auth-form [data-close]{min-width:44px;min-height:44px;color:var(--ty-text,#222d49)}
+.toolya-soft-auth-form [data-browse],.toolya-soft-auth-form [data-recovery]{color:var(--ty-primary,#344db1)}
+.toolya-soft-auth-form [data-recovery]{display:flex;align-items:center;justify-content:center;min-height:44px}
+.toolya-soft-auth-form [data-status]:empty{display:none}
+.toolya-soft-auth-form [data-status]:not(:empty){padding:10px;border-radius:10px;background:var(--ty-soft,#e9edfa);color:var(--ty-text,#222d49)}
+.toolya-soft-auth-form :focus-visible{outline:3px solid var(--ty-focus,#344db1);outline-offset:3px}

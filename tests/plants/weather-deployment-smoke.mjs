@@ -1,11 +1,18 @@
-// Non-mutating deployment checks. No real user token, no database access.
+// Non-mutating deployment contract for the currently shipped indoor-only plant UI.
+// The legacy weather handler retains its isolated security and provider tests.
+// Do not contact a retired production endpoint; fail if weather is re-enabled.
 import assert from 'node:assert/strict';
-const endpoint='https://yheogmeaosuigyaxkwth.supabase.co/functions/v1/plants-weather';
-const origin='https://toolya.app';
-const call=(method,headers={},body)=>fetch(endpoint,{method,headers:{Origin:origin,...headers},body,redirect:'error',signal:AbortSignal.timeout(15000)});
-const pre=await call('OPTIONS',{'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization,apikey,content-type'});
-assert.equal(pre.status,204);assert.equal(pre.headers.get('access-control-allow-origin'),origin);console.log('PROD_CORS_OK',pre.status);
-const denied=await call('POST',{'Content-Type':'application/json'},'{}');assert.equal(denied.status,401);assert.equal((await denied.json()).error,'auth');console.log('PROD_NO_AUTH_OK',denied.status);
-const invalid=await call('POST',{'Content-Type':'application/json',Authorization:'Bearer invalid-not-a-user-token'},'{}');assert.equal(invalid.status,401);console.log('PROD_INVALID_TOKEN_OK',invalid.status);
-const other=await call('OPTIONS',{Origin:'https://untrusted.invalid','Access-Control-Request-Method':'POST'});assert.equal(other.status,403);assert.notEqual(other.headers.get('access-control-allow-origin'),'https://untrusted.invalid');console.log('PROD_ORIGIN_DENIED_OK',other.status);
-const get=await call('GET');assert.equal(get.status,405);console.log('PROD_METHOD_OK',get.status);
+import {readFile} from 'node:fs/promises';
+const local=await readFile(new URL('../../tools/plants/index.html',import.meta.url),'utf8');
+const ui=await readFile(new URL('../../tools/plants/garden-ui.mjs',import.meta.url),'utf8');
+const check=(html,label)=>{
+  const roots=html.match(/<div\b[^>]*\bid=["']garden-v2["'][^>]*>/g)||[];
+  assert.equal(roots.length,1,label+': expected exactly one garden mount');
+  assert.match(roots[0],/\bdata-indoor-care(?:\s|=|>)/,label+': weather must remain disabled');
+};
+check(local,'checkout');
+assert.match(ui,/root\.hasAttribute\('data-indoor-care'\)\s*\?\s*null\s*:/,'weather group must be guarded by indoor mode');
+const response=await fetch('https://toolya.app/tools/plants/',{redirect:'error',signal:AbortSignal.timeout(15000)});
+assert.equal(response.status,200);
+check(await response.text(),'production');
+console.log('INDOOR_ONLY_DEPLOYMENT_OK');

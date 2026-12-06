@@ -35,6 +35,9 @@ export function mountPanCalculator(root=document){
  }
  form.elements.namedItem('sourceShape').addEventListener('change',toggle);
  form.elements.namedItem('targetShape').addEventListener('change',toggle);
+ const clearResult=()=>{error.textContent='';output.textContent='';};
+ form.addEventListener('input',clearResult);
+ form.addEventListener('change',clearResult);
  form.addEventListener('submit',event=>{
   event.preventDefault();
   error.textContent='';output.textContent='';

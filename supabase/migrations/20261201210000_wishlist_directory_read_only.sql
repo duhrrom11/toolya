@@ -1,6 +1,10 @@
 -- Restrict the public directory projection to its intended read-only API.
--- Keep the existing security barrier and explicit visibility filtering.
+-- ALL also covers PostgreSQL 17 MAINTAIN; preserve service_role grants and the view contract.
 begin;
-revoke insert, update, delete, truncate, references, trigger on public.wishlist_directory from public, anon, authenticated;
+revoke all privileges on public.wishlist_directory from public, anon, authenticated;
 grant select on public.wishlist_directory to anon, authenticated;
+-- Archived imports must not bypass a managed profile's later visibility changes.
+-- Unmigrated public imports remain readable; service_role retains provenance access.
+alter policy "Public imported wishlist links" on public.wishlist_imported_entries
+  using (not migrated_to_directory);
 commit;

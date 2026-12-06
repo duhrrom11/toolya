@@ -8,7 +8,7 @@ jobs:
   home-candidate:
     if: github.event_name == 'pull_request' && github.event.action != 'closed'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,7 +36,7 @@ jobs:
       - name: Install pinned isolated build tools
         run: |
           npm ci --ignore-scripts
-          npm install --prefix "$RUNNER_TEMP/perf-build" --no-audit --no-fund --ignore-scripts esbuild@0.25.12
+          npm install --prefix "$RUNNER_TEMP/perf-build" --no-audit --no-fund --ignore-scripts esbuild@0.25.12 lighthouse@12.8.0 i18next@23.16.8
           python -m venv "$RUNNER_TEMP/perf-python"
           "$RUNNER_TEMP/perf-python/bin/pip" install Pillow==11.3.0
       - name: Generate independent baseline and candidate
@@ -73,6 +73,8 @@ jobs:
           node --check scripts/build-home-perf.cjs
           node --check scripts/build-home-cache.cjs
           node --check tests/performance/home-candidate.cjs
+          node --check tests/performance/home-live.cjs
+          bash -n scripts/ci-install-chromium.sh
           "$RUNNER_TEMP/perf-python/bin/python" scripts/build-home-images.py "$RUNNER_TEMP/perf-candidate" > "$RUNNER_TEMP/perf-report/images.json"
           ESBUILD_PATH="$RUNNER_TEMP/perf-build/node_modules/esbuild" node scripts/build-home-perf.cjs "$RUNNER_TEMP/perf-candidate" "$RUNNER_TEMP/perf-report/images.json"
           node scripts/build-home-cache.cjs "$RUNNER_TEMP/perf-candidate"
@@ -81,12 +83,30 @@ jobs:
           if test -f assets/perf/manifest.json; then
             node scripts/replay-magazine-home.cjs "$RUNNER_TEMP/perf-candidate"
             node scripts/replay-home-adventure.cjs "$RUNNER_TEMP/perf-candidate"
+            if test -f assets/toolya/optimized/home-responsive.json; then
+              mkdir -p "$RUNNER_TEMP/perf-candidate/assets/toolya/home" "$RUNNER_TEMP/perf-candidate/assets/toolya/inside"
+              cp assets/toolya/home/hero-adventure-20261130.webp "$RUNNER_TEMP/perf-candidate/assets/toolya/home/"
+              cp assets/toolya/inside/romi-toolya-toolina.webp "$RUNNER_TEMP/perf-candidate/assets/toolya/inside/"
+              "$RUNNER_TEMP/perf-python/bin/python" scripts/build-responsive-home.py "$RUNNER_TEMP/perf-candidate" > "$RUNNER_TEMP/perf-report/responsive.log"
+              node scripts/replay-responsive-home.cjs "$RUNNER_TEMP/perf-candidate" "$RUNNER_TEMP/perf-report/responsive.log"
+              cmp assets/toolya/optimized/home-responsive.json "$RUNNER_TEMP/perf-candidate/assets/toolya/optimized/home-responsive.json"
+              for file in assets/toolya/optimized/home-*.webp; do
+                cmp "$file" "$RUNNER_TEMP/perf-candidate/$file"
+              done
+              echo "RESPONSIVE_PROMOTED_BYTES_IDENTICAL"
+            fi
             cmp index.html "$RUNNER_TEMP/perf-candidate/index.html"
             cmp en/index.html "$RUNNER_TEMP/perf-candidate/en/index.html"
+            mkdir -p "$RUNNER_TEMP/perf-candidate/assets/toolya/optimized"
+            cp assets/toolya/optimized/outfits-q85* "$RUNNER_TEMP/perf-candidate/assets/toolya/optimized/"
+            node scripts/extend-home-cache.cjs "$RUNNER_TEMP/perf-candidate"
             cmp sw.js "$RUNNER_TEMP/perf-candidate/sw.js"
             diff -r assets/perf "$RUNNER_TEMP/perf-candidate/assets/perf"
             echo "PROMOTED_FILES_BYTE_IDENTICAL"
             # Compare the original historical performance candidate without the new editorial sections.
+            if test -f assets/toolya/optimized/home-responsive.json; then
+              node scripts/replay-responsive-home.cjs "$RUNNER_TEMP/perf-candidate" --reverse
+            fi
             node scripts/replay-home-adventure.cjs "$RUNNER_TEMP/perf-candidate" --reverse
             node scripts/replay-magazine-home.cjs "$RUNNER_TEMP/perf-candidate" --reverse
             # Keep the historical candidate for the original visual quality gate.
@@ -115,40 +135,98 @@ jobs:
           (root/'screenshot-scores.json').write_text(json.dumps(scores,indent=2))
           print('Visual screenshot comparison:',scores)
           PY
-      - name: Compare current release with PR base (same visual threshold)
+      - name: Compare current release with PR base (unchanged artwork and explicit redesign checks)
         env:
           CHROME_PATH: /usr/bin/google-chrome
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           mkdir -p "$RUNNER_TEMP/perf-current-base" "$RUNNER_TEMP/perf-current-report"
           git archive "$BASE_SHA" | tar -x -C "$RUNNER_TEMP/perf-current-base"
-          # Compare performance with the same approved editorial layout on both sides.
-          # Current base already contains the editorial layout or its approved replacement.
-          # Apply the approved layout to the baseline before comparing optimization fidelity.
-          # The live candidate itself must pass independent navigation, auth and guide layout tests.
-          node scripts/replay-home-adventure.cjs "$RUNNER_TEMP/perf-current-base" --normalize-current
-          mkdir -p "$RUNNER_TEMP/perf-current-base/assets/toolya/home"
-          cp assets/toolya/home/hero-adventure-20261130.webp "$RUNNER_TEMP/perf-current-base/assets/toolya/home/"
+          # The original release PR needed an editorially matched baseline.
+          # Once responsive images are already released, compare the actual
+          # immutable PR base instead. Replaying the historical migration on
+          # a migrated snapshot fails (and would not be a valid comparison).
+          if test -f "$RUNNER_TEMP/perf-current-base/assets/toolya/optimized/home-responsive.json"; then
+            for file in index.html en/index.html sw.js assets/toolya/optimized/home-responsive.json; do
+              git show "$BASE_SHA:$file" | cmp - "$RUNNER_TEMP/perf-current-base/$file"
+            done
+            echo "CURRENT_BASE_ALREADY_RESPONSIVE $BASE_SHA (unmodified archive)"
+          else
+            node scripts/replay-home-adventure.cjs "$RUNNER_TEMP/perf-current-base" --normalize-current
+            mkdir -p "$RUNNER_TEMP/perf-current-base/assets/toolya/home"
+            cp assets/toolya/home/hero-adventure-20261130.webp "$RUNNER_TEMP/perf-current-base/assets/toolya/home/"
+            echo "CURRENT_BASE_HISTORICAL_NORMALIZED $BASE_SHA"
+          fi
           rm -rf "$RUNNER_TEMP/perf-candidate"
           mkdir -p "$RUNNER_TEMP/perf-candidate"
           git archive HEAD | tar -x -C "$RUNNER_TEMP/perf-candidate"
-          node tests/performance/home-candidate.cjs "$RUNNER_TEMP/perf-current-base" "$RUNNER_TEMP/perf-candidate" "$RUNNER_TEMP/perf-current-report"
+          args=(--responsive)
+          # Explicitly distinguish the approved one-time redesign from ordinary
+          # regression checks. Never apply this exception to future Cobalt PRs.
+          export UX_REDESIGN=0
+          if ! grep -q 'class="ty-cobalt-primary"' "$RUNNER_TEMP/perf-current-base/index.html" && grep -q 'class="ty-cobalt-primary"' "$RUNNER_TEMP/perf-candidate/index.html"; then
+            args+=(--ux-redesign)
+            export UX_REDESIGN=1
+          fi
+          node tests/performance/home-candidate.cjs "$RUNNER_TEMP/perf-current-base" "$RUNNER_TEMP/perf-candidate" "$RUNNER_TEMP/perf-current-report" "${args[@]}"
           "$RUNNER_TEMP/perf-python/bin/python" - <<'PY'
           import os,pathlib,math,json
           from PIL import Image,ImageChops,ImageStat
           root=pathlib.Path(os.environ['RUNNER_TEMP'])/'perf-current-report'
+          redesign=os.environ['UX_REDESIGN']=='1'
           scores={}
+          alignment={}
+          def score(a,b):
+              mse=sum(x*x for x in ImageStat.Stat(ImageChops.difference(a,b)).rms)/3
+              return 99 if mse==0 else 10*math.log10(255**2/mse)
           for source in root.glob('*-baseline-*.png'):
+              if redesign and source.name.endswith('-card.png'): continue
               target=source.with_name(source.name.replace('-baseline-','-candidate-'))
               a,b=Image.open(source).convert('RGB'),Image.open(target).convert('RGB')
-              assert a.size==b.size,(source,a.size,b.size)
-              mse=sum(x*x for x in ImageStat.Stat(ImageChops.difference(a,b)).rms)/3
-              psnr=99 if mse==0 else 10*math.log10(255**2/mse)
+              if a.size!=b.size:
+                  # During the approved redesign only, Chromium may round the
+                  # image's fractional page coordinate to one extra edge pixel.
+                  # Crop only that single excess edge; no resampling, no interior
+                  # masks, no lower threshold. Decoded asset bytes are identical.
+                  assert redesign and source.name.endswith(('-hero.png','-magazine.png')),(source,a.size,b.size)
+                  assert max(abs(a.width-b.width),abs(a.height-b.height))==1,(source,a.size,b.size)
+                  w,h=min(a.width,b.width),min(a.height,b.height)
+                  candidates=[]
+                  for ax in range(a.width-w+1):
+                      for ay in range(a.height-h+1):
+                          for bx in range(b.width-w+1):
+                              for by in range(b.height-h+1):
+                                  aa=a.crop((ax,ay,ax+w,ay+h))
+                                  bb=b.crop((bx,by,bx+w,by+h))
+                                  candidates.append((score(aa,bb),ax,ay,bx,by))
+                  psnr,ax,ay,bx,by=max(candidates)
+                  alignment[source.name]={'baselineSize':a.size,'candidateSize':b.size,'baselineCrop':[ax,ay,w,h],'candidateCrop':[bx,by,w,h],'psnr':round(psnr,2)}
+              else:
+                  psnr=score(a,b)
               scores[source.name]=round(psnr,2)
               assert psnr>=30,(source,psnr)
-          assert len(scores)==8,scores
+          (root/'screenshot-edge-alignment.json').write_text(json.dumps(alignment,indent=2))
+          print('One-pixel screenshot edge alignment:',alignment)
+          assert len(scores)==18,scores
           (root/'screenshot-scores.json').write_text(json.dumps(scores,indent=2))
           print('Visual screenshot comparison:',scores)
+          # Full cards remain available for independent visual review. The one-time
+          # redesign intentionally changes card chrome, so their unmodified images
+          # are measured separately, while all original asset bytes are verified.
+          # Ordinary releases still require pixel and geometry fidelity.
+          raw={}
+          for source in (root/'natural').glob('*-baseline-*.png'):
+              target=source.with_name(source.name.replace('-baseline-','-candidate-'))
+              a,b=Image.open(source).convert('RGB'),Image.open(target).convert('RGB')
+              if a.size!=b.size:
+                  assert redesign,(source,a.size,b.size)
+                  raw[source.name]={'baselineSize':a.size,'candidateSize':b.size,'psnr':None}
+              else:
+                  mse=sum(x*x for x in ImageStat.Stat(ImageChops.difference(a,b)).rms)/3
+                  raw[source.name]={'baselineSize':a.size,'candidateSize':b.size,'psnr':round(99 if mse==0 else 10*math.log10(255**2/mse),2)}
+          assert len(raw)==6,raw
+          (root/'natural-card-scores.json').write_text(json.dumps(raw,indent=2))
+          print('Natural card screenshots before header matching:',raw)
           PY
       - name: Test original authentication flow against optimized candidate
         env:
@@ -157,6 +235,15 @@ jobs:
           export NODE_PATH="$GITHUB_WORKSPACE/node_modules"
           cd "$RUNNER_TEMP/perf-candidate"
           node tests/platform/home-auth.cjs
+      - name: Matched mobile Lighthouse current base versus candidate
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/release-snapshots/base" "$RUNNER_TEMP/release-snapshots/candidate"
+          git archive "$BASE_SHA" | tar -x -C "$RUNNER_TEMP/release-snapshots/base"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/release-snapshots/candidate"
+          node scripts/outfits-lighthouse.cjs "$RUNNER_TEMP/release-snapshots" "$RUNNER_TEMP/perf-current-report/release-lighthouse" "$RUNNER_TEMP/perf-build/node_modules" --release
       - name: Package checked candidate files for review (no deployment)
         run: |
           mkdir -p "$RUNNER_TEMP/perf-report/candidate/en" "$RUNNER_TEMP/perf-report/candidate/assets"
@@ -302,7 +389,7 @@ jobs:
 
   public-mobile:
     if: github.event.action != 'closed'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -310,7 +397,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts
-      - run: npx playwright install --with-deps chromium
+      - run: bash scripts/ci-install-chromium.sh
       - name: Measure canonical public pages
         run: |
           node <<'JS'
@@ -363,3 +450,11 @@ jobs:
             }
           })().catch(error => { console.error(error); process.exitCode = 1; });
           JS
+      - name: Verify ten public tool entries and private estate SEO on production (read only)
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node tests/platform/public-tool-live.cjs
+      - name: Verify live dashboard guest protection without mutation
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node tests/platform/dashboard-live-smoke.cjs

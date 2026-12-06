@@ -1,12 +1,14 @@
 import '../../assets/toolya-consent.js?v=20261127-metricool';
 import {ToolyaBuddy} from './buddy.mjs';
+import {mountUxShell} from './ux-shell.mjs';
 import {unifyToolSettings} from './settings-unify.mjs?v=20261126-shared-settings';
 import {readAppLocale} from './i18n/locale.mjs';
 const magazineFooterOnly=document.documentElement.hasAttribute('data-toolya-magazine');
 const ASSETS=new URL('../../assets/toolya/',import.meta.url).href;
 const OPTIMIZED_OUTFITS=new URL('../../assets/toolya/optimized/outfits-q85.13c6fa20b3f66c088f00efe43d7eb47a7cc436ed59b6dc57c44f202169a0518f.webp',import.meta.url).href;
 const atlasURL=file=>file==='outfits.webp'?OPTIMIZED_OUTFITS:ASSETS+file+'?v=20261115-alpha';
-for(const file of (magazineFooterOnly?['tokens.css','platform.css','footer.css']:['tokens.css','buddy.css','platform.css','footer.css','header.css','settings-accordion.css'])){const l=document.createElement('link');l.rel='stylesheet';l.href=new URL(file,import.meta.url).href+(file==='footer.css'?'?v=footer-ticket':file==='header.css'?'?v=20261126-account-header-v2':file==='settings-accordion.css'?'?v=20261126-shared-settings':'');document.head.append(l)}
+const magazineStyleLoads=[];
+for(const file of (magazineFooterOnly?['tokens.css','platform.css','footer.css','cyan-utilities.css']:['tokens.css','buddy.css','platform.css','footer.css','header.css','settings-accordion.css','cyan-utilities.css'])){const l=document.createElement('link');l.rel='stylesheet';l.href=new URL(file,import.meta.url).href+(file==='footer.css'?'?v=footer-ticket':file==='header.css'?'?v=20261126-account-header-v2':file==='settings-accordion.css'?'?v=20261126-shared-settings':'');if(magazineFooterOnly)magazineStyleLoads.push(new Promise(resolve=>{l.addEventListener('load',()=>resolve(true),{once:true});l.addEventListener('error',()=>resolve(false),{once:true})}));document.head.append(l)}
 export const EMOTIONS=['happy','proud','curious','thoughtful','surprised','concerned','sad','shy','cheeky','sleepy','laughing','grateful','motivated','puzzled','celebrating','affectionate'];
 export const TOOLS={wishes:{role:0,name:'Geschenkexperte',greeting:'Hier ist Platz für große und kleine Wünsche.'},budget:{role:1,name:'Buchhalter',greeting:'Deine Ausgaben gut im Blick.'},housemates:{role:2,name:'WG-Organisator',greeting:'Ein guter Plan macht den Alltag leichter.'},moving:{role:3,name:'Umzugshelfer',greeting:'Damit beim Umzug nichts verloren geht.'},estate:{role:4,name:'Vorsorgebegleiter',greeting:'In Ruhe das Wichtige ordnen.',serious:true},car:{role:5,name:'Mechaniker',greeting:'Dein Fahrzeug gut organisiert.'},'pet-health':{role:6,name:'Tierbegleiter',greeting:'Alles Wichtige für deine tierischen Freunde.',serious:true},parking:{role:7,name:'Parkhelfer',greeting:'Parkplatz und Parkzeit im Blick.'},loans:{role:8,name:'Verleih-Organisator',greeting:'Behalte verliehene Gegenstände im Blick.'},plants:{role:9,name:'Gärtner',greeting:'Ein guter Tag für deine grünen Freunde.'},meters:{role:10,name:'Energiehelfer',greeting:'Zählerstände einfach im Blick.'},baking:{role:11,name:'Backhelfer',greeting:'Die passende Form für deine Backidee.'},home:{role:12,name:'Alltagsbegleiter',greeting:'Was möchtest du heute erledigen?'}};
 const TOOL_SYMBOLS=['🎁','🧮','🏠','📦','🛡️','🔧','🐾','🅿️','📋','🪴','⚡','🧁','✨'];
@@ -74,6 +76,9 @@ function attach(img,kind='outfit',role=context.role){
 }
 buddy.image=(img,type)=>{img.hidden=false;img.src=pixel;img.onerror=()=>{if(tool==='wishes')stockImage(img,type);else img.src=pixel}};
 function refreshFrames(){
+ const dashboardMascot=document.querySelector('#dashboard-calendar-mascot');
+ if(dashboardMascot&&!dashboardMascot.dataset.toolyaSprite)attach(dashboardMascot,'outfit',context.role);
+ if(dashboardMascot)dashboardMascot.closest('.calendar-mascot').hidden=buddy.hidden;
  syncToolHeroMascot();for(const r of frames){if(!r.img.isConnected){frames.delete(r);continue}const character=buddy.character==='purple'?1:0;if(r.kind==='dialog'){const index=EMOTIONS.indexOf(r.emotion||'concerned')*2;paint(r,'emotions-'+buddy.character+'.webp',index,index+1,false);}else if(r.kind==='notice'&&buddy.current&&buddy.current.type!=='welcome'){
  const index=EMOTIONS.indexOf(currentEmotion)*2,flip=sequence%2;paint(r,'emotions-'+buddy.character+'.webp',index+flip,index+1-flip,true);
  }else paint(r,'outfits.webp',r.role*2+character);}}
@@ -178,6 +183,10 @@ function footerIcon(name){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
  svg.setAttribute('aria-hidden','true');
  svg.setAttribute('focusable','false');
+ // Keep intrinsic dimensions safe before the asynchronously loaded footer CSS applies.
+ // CSS still controls the larger Ko-fi stamp and the final responsive layout.
+ svg.setAttribute('width','21');
+ svg.setAttribute('height','21');
  const use=document.createElementNS(svg.namespaceURI,'use');
  use.setAttribute('href',footerIconSprite+'#'+name);
  svg.append(use);
@@ -289,7 +298,12 @@ function mountFooter(){
  if(support&&support!==old)support.remove();
  refreshFrames();
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountFooter,{once:true});else mountFooter();
+function mountFooterWhenReady(){
+ if(!magazineFooterOnly){mountFooter();return;}
+ // Preserve the existing editorial footer if a required stylesheet cannot load.
+ Promise.all(magazineStyleLoads).then(results=>{if(results.every(Boolean))mountFooter()});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountFooterWhenReady,{once:true});else mountFooterWhenReady();
 
 
 
@@ -306,7 +320,8 @@ function mountToolHero(){
  if(!old)return;
  const heading=old.querySelector('h1');
  const title=heading?.textContent?.trim()||document.title.split('|')[0].trim();
- const description=old.querySelector('.b3-tool-title p')?.textContent?.trim()||context.greeting;
+ const descriptionSource=old.querySelector('.b3-tool-title p');
+ const description=descriptionSource?.textContent?.trim()||context.greeting;
  const icon=old.querySelector('.b3-tool-icon')?.textContent?.trim()||'';
  const hero=document.createElement('section');hero.className='ty-tool-hero';hero.dataset.tool=tool;hero.setAttribute('aria-label',homeCopy('Toolya Themen-Header','Toolya tool header'));
  const inner=document.createElement('div');inner.className='ty-tool-hero-inner';
@@ -342,6 +357,8 @@ function mountToolHero(){
  top.append(logo,actions);
  const h=document.createElement('h1');const symbol=document.createElement('span');symbol.className='ty-tool-hero-icon';symbol.textContent=icon;symbol.setAttribute('aria-hidden','true');h.append(symbol,document.createTextNode(title));
  const p=document.createElement('p');p.textContent=description;
+ if(tool==='wishes'&&descriptionSource?.hasAttribute('data-wishes-copy'))p.setAttribute('data-wish-owned-copy','');
+ if(tool==='wishes'&&!descriptionSource?.textContent?.trim())p.setAttribute('data-toolya-default-greeting','');
  copy.append(top,h,p);
  const img=document.createElement('img');img.className='ty-tool-hero-mascot';img.alt=homeCopy('Dein ausgewählter Toolya-Begleiter','Your selected Toolya companion');img.width=185;img.height=190;img.src=pixel;img.decoding='async';img.setAttribute('role','button');img.setAttribute('tabindex','0');img.setAttribute('aria-label',homeCopy('Toolya-Maskottchen kitzeln','Tickle Toolya mascot'));img.addEventListener('click',()=>buddy.tickle());img.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!e.repeat){e.preventDefault();if(buddy.tickle())buddy.host.querySelector('.tb-avatar')?.focus({preventScroll:true});}});
  inner.append(copy,img);attach(img,'outfit',context.role);hero.append(inner);
@@ -368,6 +385,8 @@ function refreshPlatformLanguage(){
  const next=platformLocale()==='en';
  if(next===englishHome)return;
  englishHome=next;localizeContext();buddy.setLocale(next?'en':'de');
+ const defaultGreeting=document.querySelector('.ty-tool-hero-copy > p[data-toolya-default-greeting]');
+ if(defaultGreeting)defaultGreeting.textContent=context.greeting;
  const table=next?platformCopy:platformReverse;
  const translate=value=>Object.hasOwn(table,value)?table[value]:value;
  const roots=document.querySelectorAll('.toolya-preferences,.toolya-appearance,.ty-pwa-settings,.ty-settings-kofi-button,.toolya-signature-footer,#toolya-display-settings,.toolya-settings-trigger,.ty-tool-wordmark,.ty-tool-hero-settings,.ty-tool-hero-mascot,.ty-tool-hero');
@@ -392,3 +411,7 @@ function refreshPlatformLanguage(){
 }
 for(const event of ['toolya:locale-change','toolya:wishes-locale-change','toolya:estate-locale-change','toolya:dashboard-locale-change','toolya:admin-locale-change'])document.addEventListener(event,refreshPlatformLanguage);
 refreshPlatformLanguage();
+
+// Run after legacy page initializers; the existing settings opener remains authoritative.
+const mountCobaltUx=()=>setTimeout(()=>mountUxShell({locale:platformLocale,tools:TOOLS}),0);
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountCobaltUx,{once:true});else mountCobaltUx();

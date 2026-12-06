@@ -12,14 +12,16 @@ const CONSENT_COPY=Object.freeze({
   accept:'Accept',settings:'Cookie settings'}
 });
 function consentLocale(){
+ // The localized public path defines its language, even with an old query.
+ const pathLocale=/^\/(en|de)(?:\/|$)/.exec(location.pathname);
+ if(pathLocale)return pathLocale[1];
+ // On shared app routes the live selection must beat any stale URL or storage.
+ const active=[window.__toolyaUILocale,window.__toolyaWishesLocale,window.__toolyaEstateLocale,window.__toolyaDashboardLocale,window.__toolyaAdminLocale].find(value=>value==='en'||value==='de');
+ if(active)return active;
  const query=new URLSearchParams(location.search).get('lang');
  if(query==='de'||query==='en')return query;
- if(window.__toolyaUILocale==='de'||window.__toolyaUILocale==='en')return window.__toolyaUILocale;
  if(document.documentElement.lang==='en')return 'en';
- // Application locale switches set the document language before dispatching.
- // A stale saved preference must not override an explicitly selected German UI.
- if((window.__toolyaWishesLocale||window.__toolyaEstateLocale||window.__toolyaDashboardLocale||window.__toolyaAdminLocale)==='de')return 'de';
- if(location.pathname.startsWith('/tools/')||location.pathname.startsWith('/dashboard/')){
+ if(/^\/(?:tools|dashboard|admin-stats-dashboard)(?:\/|$)/.test(location.pathname)){
   try{return localStorage.getItem('toolya-locale-v1')==='en'?'en':'de'}catch{}
  }
  return 'de';

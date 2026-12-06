@@ -32,10 +32,7 @@ function mountToolLanguage(){
  }
  const localizeDialog=(message)=>{
    if(!i18nextAdapter||selected!=='en')return translateToolDialog(name,selected,message);
-   const exact=i18nextAdapter.translateTool(name,selected,message);
-   if(exact!==message)return exact;
-   const prefixed=i18nextAdapter.translatePrefix(name,selected,message,'dialog');
-   return prefixed!==message?prefixed:translateToolDialog(name,selected,message);
+   return i18nextAdapter.translateDialog(name,selected,message);
  };
  const localizeStatus=(message)=>{
    if(!i18nextAdapter||selected!=='en')return translateToolRuntimeStatus(name,selected,message);

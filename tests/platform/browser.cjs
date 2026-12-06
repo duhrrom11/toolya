@@ -55,6 +55,23 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
  }
 if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(staticHosts.has(u.hostname)&&r.request().method()==='GET')return r.continue();if(r.request().method()!=='GET'&&(u.pathname.includes('/rest/v1/')||u.pathname.includes('/functions/v1/'))&&!['/rest/v1/rpc/search_public_amazon_wishlists','/rest/v1/rpc/search_wishlist_profiles','/rest/v1/rpc/wishlist_profile_filters','/rest/v1/rpc/search_wishlist_directory','/rest/v1/rpc/wishlist_directory_filters'].includes(u.pathname)){blockedWrites++;blockedWriteUrls.push(r.request().method()+' '+u.hostname+u.pathname)}return r.abort()};await context.route('**/*',guard);
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ async function verifyAuditHomeDropdowns(p){
+  const menus=p.locator('.ty-adventure-nav details');assert.equal(await menus.count(),3);
+  for(const menu of await menus.all()){
+   const summary=menu.locator('summary'),popup=menu.locator('.ty-adventure-dropdown');
+   await summary.click();await popup.waitFor({state:'visible'});
+   const g=await popup.evaluate(e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width,viewport:innerWidth,items:[...e.querySelectorAll('a')].every(a=>a.scrollWidth<=a.clientWidth+1&&a.getBoundingClientRect().height>=44)}});
+   assert(g.left>=-1&&g.right<=g.viewport+1&&g.width>=200&&g.items,'home dropdown '+JSON.stringify(g));
+   await p.keyboard.press('Escape');assert.equal(await menu.evaluate(e=>e.open),false);
+  }
+ }
+ async function verifyAuditToolDropdown(p,route){
+  const menu=p.locator('.b3-more:visible').first();if(!await menu.count())return;
+  const summary=menu.locator('summary'),popup=menu.locator('.b3-more-content');await summary.click();await popup.waitFor({state:'visible'});
+  const g=await popup.evaluate(e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,viewport:innerWidth,items:[...e.querySelectorAll('.b3-more-item')].every(a=>a.scrollWidth<=a.clientWidth+1&&a.getBoundingClientRect().height>=44)}});
+  assert(g.left>=-1&&g.right<=g.viewport+1&&g.items,route+' dropdown '+JSON.stringify(g));await summary.click();
+ }
+
  // Verify real native keyboard copy, paste and cut without injecting clipboard handlers.
  // The browser runs against the local static server; no production accounts or data.
  await context.grantPermissions(['clipboard-read','clipboard-write'],{origin});
@@ -183,8 +200,15 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  assert.equal(await page.locator('.ty-duo-message').isVisible(),false,'four taps do not trigger Easter egg');
  await tickleButton.tap();assert.match(await page.locator('.ty-duo-message').textContent(),/kitzlig/);
  assert.equal(await hero.getAttribute('data-reaction'),null,'reduced motion does not animate');
- // The current home intentionally has no category/search controls.
- assert.equal(await page.locator('[data-b3-category-filter],#toolSearch,#b3-reset-filters').count(),0);
+ // The approved redesign provides a real search without hiding tools by default.
+ assert.equal(await page.locator('#toolSearch').count(),1);
+ await page.locator('#toolSearch').fill('gießen');
+ assert.equal(await page.locator('#toolsGrid .tool-card[data-id="pflanzen"]').isVisible(),true);
+ assert.equal(await page.locator('#toolsGrid .tool-card[data-id="kassenbon"]').isVisible(),false);
+ await page.locator('#toolSearch').fill('zzzz-kein-tool');
+ assert.equal(await page.locator('#searchEmptyState').isVisible(),true);
+ await page.locator('#toolSearch').fill('');
+ assert.equal(await page.locator('#searchEmptyState').isVisible(),false);
  assert.equal(await page.locator('#toolsGrid .tool-card:visible').count(),12,'all original tools retained');
  assert.equal(await page.locator('#toolsGrid .tool-card[data-category="finanzen"]:visible').count(),3,'finance tools remain visible');
  assert.equal(await page.locator('#toolsGrid .tool-card[data-category="tiere"]:visible').count(),1,'pet tool remains visible');
@@ -212,6 +236,7 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  await page.locator('#cancelSettingsBtn').click();
  assert.equal(await page.locator('body').getAttribute('data-home-motion'),'off');
  assert(await page.locator('.ty-tool-card').evaluateAll(cards=>cards.every(e=>e.getBoundingClientRect().right<=innerWidth+1)),'every mobile card fits the viewport');
+ await verifyAuditHomeDropdowns(page);
  await page.screenshot({path:'test-results/mascot-home-mobile.png',fullPage:true});
  const desktopContext=await browser.newContext({viewport:{width:1440,height:1024},storageState:await context.storageState()});
  await desktopContext.route('**/*',guard);const desktop=await desktopContext.newPage();desktop.on('pageerror',e=>errors.push(e.message));
@@ -224,6 +249,7 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  assert.equal(await desktop.locator('.ty-hero-character').count(),2,'both independent characters');
  await desktop.locator('.b3-hub-logo').hover();
  await desktop.waitForFunction(()=>!document.querySelector('.ty-hero-stage').dataset.reaction&&getComputedStyle(document.querySelector('.ty-hero-art')).opacity==='1'&&getComputedStyle(document.querySelector('.ty-live-duo')).opacity==='0');
+ for(const width of [320,390,680,768,1024,1440]){await desktop.setViewportSize({width,height:1024});await verifyAuditHomeDropdowns(desktop)}
  await desktop.screenshot({path:'test-results/mascot-home-desktop.png',fullPage:true});
  await desktop.locator('.ty-tool-card[data-id="wishlist"]').hover();
  await desktop.screenshot({path:'test-results/mascot-home-hover.png'});await desktopContext.close();
@@ -233,6 +259,7 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
    await page.waitForFunction(()=>window.toolyaGuestAccess?.isGuest());
    assert.equal(await page.evaluate(()=>window.toolyaGuestAccess.isVerified()),false,'public wishlist remains anonymous');
   }else if(await page.evaluate(()=>!!window.toolyaGuestAccess))await page.waitForFunction(()=>window.toolyaGuestAccess.isVerified());await verifyClipboard('tools/'+route);await page.locator('.toolya-signature-footer .ty-footer-wordmark').waitFor();assert.equal(await page.locator('.ty-footer-brand img').count(),0,route+' no mascot in the wordmark');assert.equal(await page.locator('.toolya-buddy').count(),1,route);await page.evaluate(()=>toolyaBuddy.dismiss());await page.waitForFunction(()=>{const f=document.querySelector('.toolya-idle .ty-frame');return f&&!f.hidden});
+  await verifyAuditToolDropdown(page,route);
   const measurement=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:innerWidth,overflow:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();if(r.right<=321||r.width===0)return false;for(let p=e.parentElement;p;p=p.parentElement){if(/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowX)&&p.getBoundingClientRect().right<=321)return false}return true}).slice(0,20).map(e=>({tag:e.tagName,id:e.id,class:e.className,right:e.getBoundingClientRect().right}))}));
   if(route==='wishes')await page.screenshot({path:'test-results/mascot-wishes-mobile.png',fullPage:true});
   assert(measurement.scroll<=322,route+' overflow '+JSON.stringify(measurement));assert.equal(await page.evaluate(()=>toolyaBuddy.character),'purple');
@@ -310,6 +337,8 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  dashboardVerifiedFixture=true;
  await page.reload();await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified()&&document.documentElement.dataset.dashboardSync==='cloud');
  // Real keyboard navigation must survive dashboard list rerenders.
+ await page.locator('#calendar-legacy > summary').click();
+  await page.locator('#calendar-create > summary').click();
  await page.locator('#task-text').fill('Tastaturfokus Aufgabe');
  await page.locator('#task-form button[type="submit"]').click();
  const taskCheckbox=page.getByRole('checkbox',{name:'Aufgabe Tastaturfokus Aufgabe erledigt'});
@@ -346,7 +375,9 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
    dashboard_reminders:Array.from({length:150},(_,i)=>({id:'reminder-'+i,user_id:'mascot-fixture-user',title:'Erinnerung '+i,due_at:'2099-01-01T12:00:00.000Z',completed:false,revision:1,deleted_at:null}))
   }));
  });
- await page.reload();await page.locator('#task-count').waitFor();await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified()&&document.documentElement.dataset.dashboardSync==='cloud');
+ await page.reload();await page.locator('#task-count').waitFor({state:'attached'});await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified()&&document.documentElement.dataset.dashboardSync==='cloud');
+ await page.locator('#calendar-legacy > summary').click();
+  await page.locator('#calendar-create > summary').click();
  await page.locator('#task-text').fill('Wichtige neue Aufgabe');
  await page.locator('#task-form button[type=submit]').click();
  assert.match(await page.locator('#notice').textContent(),/Maximal 150 Aufgaben/,'task limit is explained');
@@ -371,6 +402,7 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  for(const route of ['/privacy.html','/legal.html','/tools/wishes/dashboard.html','/tools/estate/heirs.html','/tools/estate/handover.html']){await page.goto(origin+route);await page.waitForFunction(()=>window.toolyaBuddy);await verifyClipboard(route);assert.equal(await page.locator('.toolya-settings').count(),0,route);await page.getByRole('button',{name:'Einstellungen öffnen',exact:true}).click();await page.locator('details.toolya-appearance').evaluate(e=>{e.open=true});await page.getByLabel('Begleiter',{exact:true}).waitFor({state:'visible'});assert.equal(await page.locator('.toolya-preferences').count(),1,route);await page.keyboard.press('Escape');}
  // Retired galleries are deliberately absent; test the replacement settings on the English home.
  await page.goto(origin+'/en/');await page.waitForFunction(()=>window.toolyaBuddy);
+ await verifyAuditHomeDropdowns(page);
  await page.locator('#settingsBtn').click();
  const enMascots=page.locator('#settingsModal details.toolya-appearance');
  assert.equal(await enMascots.count(),1,'English home has one mascot settings section');

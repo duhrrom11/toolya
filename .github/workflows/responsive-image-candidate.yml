@@ -1,0 +1,24 @@
+name: Responsive image candidate
+on:
+  pull_request:
+    paths:
+      - 'scripts/build-responsive-home.py'
+      - '.github/workflows/responsive-image-candidate.yml'
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install Pillow==11.3.0
+      - name: Generate and verify responsive candidates
+        run: |
+          mkdir -p "$RUNNER_TEMP/responsive"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/responsive"
+          touch "$RUNNER_TEMP/responsive/.toolya-perf-candidate"
+          python scripts/build-responsive-home.py "$RUNNER_TEMP/responsive"
+          (cd "$RUNNER_TEMP/responsive/assets/toolya/originals" && sha256sum -c SHA256SUMS)

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "slug": "first-night-box",
+  "title": "First-night moving box",
+  "description": "A printable bilingual checklist to keep first-night essentials accessible during a move.",
+  "template": "checklist",
+  "outfit": "moving",
+  "scope": "offline-draft",
+  "goal": "Help people pack a small essentials box and keep critical items with them on moving day.",
+  "acceptanceCriteria": [
+    "Offer a usable starter checklist with separate essentials-box and personal-bag items.",
+    "Allow checking items and adding custom entries without an account or storage.",
+    "Install no dependencies and make no application network requests.",
+    "Provide a keyboard-usable, printable layout in German and English at 320 pixels.",
+    "Offer a shareable preset that contains no personal data."
+  ]
+}

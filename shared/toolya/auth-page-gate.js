@@ -15,8 +15,29 @@
     if(reloading)return;
     reloading=true; root.classList.add('toolya-auth-pending'); location.reload();
   };
+  // Keep the public, bilingual tool description visible for guests, but below
+  // the actual tool. Never move the pending/unavailable account gate.
+  function placeGuestDescription() {
+    if (!guest) return;
+    const panel = document.querySelector('body > .toolya-auth-status');
+    if (!panel?.querySelector('.toolya-public-description')) return;
+    const main = document.getElementById('main-content');
+    if (!main || !document.body.contains(main)) return;
+    // The B3 renderer can wrap main before DOMContentLoaded. Place the card
+    // after the entire tool shell, not inside its dashboard grid.
+    let anchor = main;
+    while (anchor.parentElement && anchor.parentElement !== document.body) anchor = anchor.parentElement;
+    if (anchor.parentElement !== document.body || anchor === panel) return;
+    anchor.after(panel);
+    panel.dataset.toolyaGuestDescriptionPlaced = 'true';
+  }
   const reject = () => {
     guest=true;
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', placeGuestDescription, { once: true });
+    } else {
+      placeGuestDescription();
+    }
     root.classList.add('toolya-auth-guest');
     root.classList.remove('toolya-auth-pending','toolya-auth-unavailable');
     document.getElementById('toolya-cloud-gate')?.remove();
@@ -55,7 +76,8 @@
       try{
         const credentials={email:email.value.trim(),password:password.value};
         const destination=new URL(location.pathname,location.origin);
-        if(en())destination.searchParams.set('lang','en');
+        // Preserve the explicitly selected language on another device after email confirmation.
+        destination.searchParams.set('lang',en()?'en':'de');
         const result=register?await auth.signUp({...credentials,options:{emailRedirectTo:destination.href}}):await auth.signInWithPassword(credentials);
         if(result.error)throw result.error;
         if(register&&!result.data?.session){status.textContent=t('Bitte bestätige deine E-Mail-Adresse über den Link in deinem Postfach.','Please confirm your email address using the link in your inbox.');return;}

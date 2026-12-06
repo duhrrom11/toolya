@@ -39,6 +39,7 @@
       window.HELFERLEIN_B3 = {
         key:'umzugskisten',
         name:'Umzugskisten & Inventarliste',
+        alignDomOrder:true,
         panels:[
           {id:'create',name:'Standort & Kisten erfassen',size:'l'},
           {id:'inventory',name:'Inventar durchsuchen',size:'l'},
@@ -85,7 +86,9 @@
     <script src="../../assets/helferlein-accessibility.js?v=20261112-3" defer></script>
 <script defer src="../../assets/helferlein-dialogs.js"></script>
 <link rel="stylesheet" href="../../assets/helferlein-unified-settings.css"><script defer src="../../assets/helferlein-unified-settings.js"></script><link rel="stylesheet" href="../../shared/toolya/alpha.css?v=20261115-alpha">
-<script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js"></script><link rel="stylesheet" href="/shared/toolya/i18n/tool-entry.css"><script src="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js"></script><script type="module" src="/shared/toolya/i18n/tool-entry.mjs"></script></head>
+<script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js"></script><link rel="stylesheet" href="/shared/toolya/i18n/tool-entry.css"><script src="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js"></script><script type="module" src="/shared/toolya/i18n/tool-entry.mjs"></script>
+<link rel="stylesheet" href="../../shared/toolya/i18n/file-control.css">
+<script type="module" src="../../shared/toolya/i18n/file-control-entry.mjs"></script></head>
 <body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
   <section class="toolya-auth-status" aria-labelledby="toolya-auth-title">
     <p id="toolya-auth-title"><strong>Umzugskisten</strong></p>
@@ -152,7 +155,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 b3-moving-form-grid" data-b3-panel="create" id="b3-create">
             <!-- Standort anlegen -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
-                <h2 class="text-lg font-bold">📍 Standort anlegen</h2>
+                <h2 class="text-lg font-bold" id="ty-jump-location" data-ty-jump="location" data-ty-jump-order="2" data-ty-jump-de="Standorte" data-ty-jump-en="Locations">📍 Standort anlegen</h2>
                 <div class="flex gap-2 b3-moving-location-fields">
                     <label class="helferlein-field" for="locIcon"><span class="helferlein-field-label">Symbol des Standorts</span><select id="locIcon" class="p-3 border rounded-xl text-sm bg-white" aria-label="Symbol des Standorts">
                         <option value="📦">📦 Karton</option>
@@ -170,7 +173,7 @@
 
             <!-- Kiste hinzufügen -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
-                <h2 class="text-lg font-bold" data-tool-en="📦 Add box">📦 Kiste hinzufügen</h2>
+                <h2 class="text-lg font-bold" data-tool-en="📦 Add box" id="ty-jump-add" data-ty-jump="add" data-ty-jump-order="0" data-ty-jump-de="Kiste anlegen" data-ty-jump-en="Add box">📦 Kiste hinzufügen</h2>
                 <div id="movingDraftNotice" hidden class="p-2 border rounded-xl">
                     <p id="movingDraftText" role="status"></p>
                     <div class="flex flex-wrap gap-2">
@@ -199,7 +202,7 @@
                         <option value="Wertvoll">💎 Wertvoll</option>
                         <option value="Saison">❄️ Saison / Deko</option>
                     </select></label>
-                    <label class="helferlein-field" for="boxPhotoInput"><span class="helferlein-field-label" data-tool-en="Choose box photo">Foto der Kiste auswählen</span><input type="file" id="boxPhotoInput" accept="image/*" capture="environment" class="text-xs p-2 border rounded-xl file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700" aria-label="Foto der Kiste auswählen" data-tool-en-aria-label="Choose box photo"></label>
+                    <label class="helferlein-field" for="boxPhotoInput"><span class="helferlein-field-label" data-tool-en="Choose box photo">Foto der Kiste auswählen</span><span data-toolya-file-control><input type="file" id="boxPhotoInput" accept="image/*" capture="environment" class="text-xs p-2 border rounded-xl file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700" aria-label="Foto der Kiste auswählen" data-tool-en-aria-label="Choose box photo"></span></label>
                     <img id="movingPhotoPreview" hidden class="max-h-40 rounded-xl" alt="Vorschau des Kistenfotos" data-tool-en-alt="Box photo preview">
                 </div>
                 <details>
@@ -221,7 +224,7 @@
                     <summary data-tool-en="Import a CSV list">CSV-Kistenliste einlesen</summary>
                     <p><a id="boxCsvTemplate" href="/umzugskisten/kistenliste.csv" download data-tool-en="Download CSV template">CSV-Vorlage herunterladen</a></p>
                     <label for="boxCsvFile" data-tool-en="Choose a CSV file">CSV-Datei auswählen</label>
-                    <input type="file" id="boxCsvFile" accept=".csv,text/csv" class="block w-full">
+                    <span data-toolya-file-control><input type="file" id="boxCsvFile" accept=".csv,text/csv" class="block w-full"></span>
                     <p id="boxCsvStatus" role="status"></p>
                     <ul id="boxCsvRows" class="space-y-1 max-h-52 overflow-auto break-words"></ul>
                     <button type="button" id="boxCsvSave" class="b3-action b3-outline" disabled data-tool-en="Add valid rows">Gültige Zeilen hinzufügen</button>
@@ -232,16 +235,16 @@
         <!-- Suche, Filter & Inventar -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" data-b3-panel="inventory" id="b3-inventory">
             <div class="flex flex-col md:flex-row justify-between items-center gap-3 b3-moving-inventory-heading">
-                <h3 class="font-bold text-lg">🗄️ Kisten und Inhalte finden</h3>
+                <h3 class="font-bold text-lg" id="ty-jump-inventory" data-ty-jump="inventory" data-ty-jump-order="1" data-ty-jump-de="Kisten finden" data-ty-jump-en="Find boxes">🗄️ Kisten und Inhalte finden</h3>
                 <div class="flex flex-wrap gap-2 w-full md:w-auto b3-moving-filters">
-                    <label class="helferlein-field" for="tagFilter"><span class="helferlein-field-label">Inventar nach Kennzeichnung filtern</span><select id="tagFilter" onchange="renderInventory()" class="p-2 border rounded-xl text-sm bg-white" aria-label="Inventar nach Kennzeichnung filtern">
+                    <label class="helferlein-field" for="tagFilter"><span class="helferlein-field-label" data-tool-en="Filter inventory by label">Inventar nach Kennzeichnung filtern</span><select id="tagFilter" onchange="renderInventory()" class="p-2 border rounded-xl text-sm bg-white" aria-label="Inventar nach Kennzeichnung filtern">
                         <option value="" data-tool-en="All tags">Alle Tags</option>
                         <option value="Standard">Standard</option>
                         <option value="Zerbrechlich">Zerbrechlich</option>
                         <option value="Wertvoll">Wertvoll</option>
                         <option value="Saison">Saison</option>
                     </select></label>
-                    <label class="helferlein-field" for="sortFilter"><span class="helferlein-field-label">Inventar sortieren</span><select id="sortFilter" onchange="renderInventory()" class="p-2 border rounded-xl text-sm bg-white" aria-label="Inventar sortieren">
+                    <label class="helferlein-field" for="sortFilter"><span class="helferlein-field-label" data-tool-en="Sort inventory">Inventar sortieren</span><select id="sortFilter" onchange="renderInventory()" class="p-2 border rounded-xl text-sm bg-white" aria-label="Inventar sortieren" data-tool-en-aria-label="Sort inventory">
                         <option value="name">Sortierung: Name</option>
                         <option value="value-desc" data-tool-en="Highest value first">Höchster Wert zuerst</option>
                         <option value="value-asc">Geringster Wert zuerst</option>
@@ -303,8 +306,8 @@
                 <label class="block text-xs font-bold text-gray-700">🔎 Unterartikel in dieser Kiste:</label>
                 <div id="subItemsContainer" class="space-y-2 max-h-36 overflow-y-auto pr-1"></div>
                 <div class="flex gap-2 pt-1 b3-moving-subitem-form">
-                    <input type="text" id="newSubItemName" placeholder="Artikel-Name (z.B. Bohrhammer)" class="p-2 border rounded-xl text-xs flex-grow" data-tool-en-placeholder="Item name (e.g. hammer drill)">
-                    <input type="text" id="newSubItemVal" placeholder="Wert €" class="p-2 border rounded-xl text-xs w-20" data-tool-en-placeholder="Value in €">
+                    <input type="text" id="newSubItemName" aria-label="Artikelname" data-tool-en-aria-label="Item name" placeholder="Artikel-Name (z.B. Bohrhammer)" class="p-2 border rounded-xl text-xs flex-grow" data-tool-en-placeholder="Item name (e.g. hammer drill)">
+                    <input type="text" id="newSubItemVal" aria-label="Wert in Euro" data-tool-en-aria-label="Value in euros" placeholder="Wert €" class="p-2 border rounded-xl text-xs w-20" data-tool-en-placeholder="Value in €">
                     <input type="number" id="newSubItemQuantity" min="1" max="999" value="1" class="p-2 border rounded-xl text-xs w-16" aria-label="Menge" data-tool-en-aria-label="Quantity">
                     <button onclick="addSubItem()" class="px-3 py-2 bg-gray-800 text-white rounded-xl text-xs font-bold b3-action">+ Hinzufügen</button>
                 </div>
@@ -483,7 +486,7 @@
                     </div>
 
                     <label class="helferlein-field" for="loginEmail"><span class="helferlein-field-label">E-Mail</span><input type="email" id="loginEmail" placeholder="E-Mail" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs"></label>
-                    <label class="helferlein-field" for="loginPassword"><span class="helferlein-field-label">Passwort</span><input type="password" id="loginPassword" placeholder="Passwort" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs"></label>
+                    <label class="helferlein-field" for="loginPassword"><span class="helferlein-field-label" data-tool-en="Password">Passwort</span><input type="password" id="loginPassword" placeholder="Passwort" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs"></label>
 
                     <div class="grid grid-cols-3 gap-2">
                         <button type="button" onclick="registerUser()" class="b3-action b3-outline px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-xs font-semibold">
@@ -505,7 +508,7 @@
                 <div class="b3-backup-actions flex gap-2">
                     <button type="button" onclick="exportBackup()" class="b3-action b3-outline flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold rounded-xl text-white shadow-sm cursor-pointer transition-all flex items-center justify-center gap-1.5">📥 Sicherung</button>
                     <label class="b3-backup-picker b3-action b3-outline flex-1 py-2.5 bg-gray-100 hover:bg-gray-200 text-xs font-semibold rounded-xl border border-gray-300 text-gray-700 cursor-pointer transition-all flex items-center justify-center gap-1.5">
-                        📤 Wiederherstellen <input type="file" accept=".json" onchange="importBackup(event)" class="b3-backup-input">
+                        <span data-tool-en="📤 Restore">📤 Wiederherstellen</span> <input type="file" accept=".json" onchange="importBackup(event)" class="b3-backup-input">
                     </label>
                 </div>
             </div>
@@ -999,7 +1002,7 @@
             document.getElementById('boxValue').value = "";
             document.getElementById('boxBarcode').value = "";
             document.getElementById('boxExpiry').value = "";
-            document.getElementById('boxPhotoInput').value = "";
+            document.getElementById('boxPhotoInput').value = ""; document.getElementById('boxPhotoInput').dispatchEvent(new Event('toolya:file-selection-reset'));
             updateMovingPhotoPreview();
             movingField('movingNewUnboxed').checked = false;
             renderInventory();
@@ -1019,7 +1022,7 @@
         movingField('boxPhotoInput').addEventListener('change', updateMovingPhotoPreview);
         document.addEventListener('toolya:moving-ready', () => {
             if (movingCloudReady) return;
-            movingField('boxPhotoInput').value = '';
+            movingField('boxPhotoInput').value = ''; movingField('boxPhotoInput').dispatchEvent(new Event('toolya:file-selection-reset'));
             updateMovingPhotoPreview();
         });
 
@@ -1208,7 +1211,7 @@
                 }
                 addMovingCsvRows(data, current);
                 if (!await saveData(data)) return;
-                csvInput.value = '';
+                csvInput.value = ''; csvInput.dispatchEvent(new Event('toolya:file-selection-reset'));
                 csvDraft = undefined;
                 csvPreview = [];
                 renderCsvPreview();
@@ -1220,7 +1223,7 @@
         });
         document.addEventListener('toolya:moving-ready', () => {
             if (movingCloudReady) return;
-            csvInput.value = '';
+            csvInput.value = ''; csvInput.dispatchEvent(new Event('toolya:file-selection-reset'));
             csvDraft = undefined;
             csvPreview = [];
             csvError = '';

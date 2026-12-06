@@ -1,6 +1,21 @@
 /* Source-exact presentation copy only for the encrypted-estate views.
    Key material, documents, ciphertext and form data are never translated. */
 export const ESTATE_COPY=Object.freeze({
+"Tresor einrichten und regelmäßig prüfen": "Set up and regularly review your vault",
+"1. Unterlagen und Wünsche erfassen.": "1. Record your documents and wishes.",
+"2. Vertrauenspersonen auswählen und jeder Person nur ihren eigenen Schlüssel geben.": "2. Choose trusted people and give each person only their own key.",
+"3. Online-Sicherung prüfen und das Tresorpasswort sicher verwahren.": "3. Verify your online backup and keep your vault password safe.",
+"4. Lebenszeichen, Erinnerungen und Überprüfungstermine nach Bedarf einstellen.": "4. Set check-ins, reminders and review dates as needed.",
+"Die Schritte sind eine Orientierung, kein automatisch bestätigter Einrichtungsstatus.": "These steps are guidance, not an automatically verified setup status.",
+"Toolya Startseite": "Toolya home",
+"Optional: Nur das nächste Überprüfungsdatum auf diesem Gerät für den Dashboard-Kalender freigeben. Änderungen am Termin bitte erneut freigeben. Das Datum wird außerhalb des verschlüsselten Tresors gespeichert.": "Optional: Share only the next review date on this device with the dashboard calendar. Share the date again after changes. The date is stored outside the encrypted vault.",
+"Überprüfungstermin freigeben": "Share review date",
+"Kalenderfreigabe widerrufen": "Revoke calendar sharing",
+"Termin freigeben?": "Share review date?",
+"Nur das Datum wird außerhalb des verschlüsselten Tresors in diesem Browser gespeichert und im angemeldeten Dashboard angezeigt.": "Only the date is stored outside the encrypted vault in this browser and shown in your signed-in dashboard.",
+"Bitte bestätige zuerst eine Überprüfung.": "Confirm a review first.",
+"Überprüfungstermin auf diesem Gerät freigegeben.": "Review date shared on this device.",
+"Kalenderfreigabe auf diesem Gerät widerrufen.": "Calendar sharing revoked on this device.",
  "Die E-Mail-Erinnerung braucht noch den eingerichteten E-Mail-Versand.": "Email reminders require email delivery to be configured first.",
  "Unterlage ansehen": "View document",
  "Anhang herunterladen": "Download attachment",
@@ -143,6 +158,10 @@ export const ESTATE_COPY=Object.freeze({
 });
 const reverse=Object.freeze(Object.fromEntries(Object.entries(ESTATE_COPY).map(([de,en])=>[en,de])));
 export const ESTATE_RUNTIME_COPY=Object.freeze({
+"Bestehenden Tresor schützen": "Protect existing vault",
+"Schlüssel erneuern?": "Renew key?",
+"Vertrauensperson entfernen?": "Remove trusted person?",
+"Du kannst die Kontaktdaten auch von Hand eingeben.": "You can also enter the contact details manually.",
  "Vorhandene Gerätedaten sind unvollständig. Sie wurden nicht verändert.": "Existing device data is incomplete. It has not been changed.",
  "Dieser Gerätetresor nennt eine andere E-Mail-Adresse. Bitte melde dich mit dem dazugehörigen Konto an.": "This device vault specifies a different email address. Sign in with the corresponding account.",
  "Dieser Gerätetresor und deine Online-Sicherung sind unterschiedlich. Bitte öffne die Online-Sicherung in einem anderen Browserprofil. Beide Stände bleiben erhalten.": "This device vault differs from your online backup. Open the online backup in another browser profile. Both copies remain intact.",
@@ -278,10 +297,14 @@ const runtime=lang==='en'?ESTATE_RUNTIME_COPY:runtimeReverse;
 if(Object.hasOwn(runtime,value))return runtime[value];
 const dynamicPrefixes=lang==='en'?runtimePrefixes:reversePrefixes;
 const patterns=lang==='en'?[
+ [/^Der bisherige Schlüssel von ([\s\S]+) wird nach der Online-Bestätigung ungültig\. Gib danach den neuen Schlüssel weiter\.$/,'The existing key for $1 will become invalid after online confirmation. Share the new key afterwards.'],
+ [/^([\s\S]+) kann danach keine neuen Zugriffe mehr beginnen\. Bereits gespeicherte Kopien bleiben erhalten\.$/,'$1 will no longer be able to initiate new access. Previously saved copies remain intact.'],
  [/^Ein Notfall wurde gemeldet\. Ohne Entwarnung ist der Zugang mit einem Schlüssel ab (.+) möglich\.$/,'An emergency was reported. Without a check-in, one-key access is available from $1.'],
  [/^Die 24-Stunden-Frist läuft\. Der Zugang mit einem Schlüssel ist frühestens am (.+) möglich, wenn der Besitzer nicht vorher Entwarnung gibt\.$/,'The 24-hour period is running. One-key access is available no earlier than $1, unless the owner checks in first.'],
  [/^Nächste Überprüfung: (.+) \(fällig\)$/,'Next review: $1 (due)']
  ]:[
+ [/^The existing key for ([\s\S]+) will become invalid after online confirmation\. Share the new key afterwards\.$/,'Der bisherige Schlüssel von $1 wird nach der Online-Bestätigung ungültig. Gib danach den neuen Schlüssel weiter.'],
+ [/^([\s\S]+) will no longer be able to initiate new access\. Previously saved copies remain intact\.$/,'$1 kann danach keine neuen Zugriffe mehr beginnen. Bereits gespeicherte Kopien bleiben erhalten.'],
  [/^An emergency was reported\. Without a check-in, one-key access is available from (.+)\.$/,'Ein Notfall wurde gemeldet. Ohne Entwarnung ist der Zugang mit einem Schlüssel ab $1 möglich.'],
  [/^The 24-hour period is running\. One-key access is available no earlier than (.+), unless the owner checks in first\.$/,'Die 24-Stunden-Frist läuft. Der Zugang mit einem Schlüssel ist frühestens am $1 möglich, wenn der Besitzer nicht vorher Entwarnung gibt.'],
  [/^Next review: (.+) \(due\)$/,'Nächste Überprüfung: $1 (fällig)']

@@ -1,4 +1,21 @@
-import { dashboardText,dashboardDateLocale,dashboardLocale } from '../shared/toolya/i18n/dashboard-copy.mjs';
+import { renderCalendar, calendarDate } from './calendar.mjs';
+import {readEstateCalendar,ESTATE_CALENDAR_PREFIX} from '../shared/toolya/connect-calendar-estate.mjs';
+import { readCalendarHistory } from '../shared/toolya/connect-calendar-history.mjs';
+let calendarHistory=[],historyOwner=null,historyGeneration=0,historyLoading=false,historyPartial=false,historyRead=0;
+async function loadCalendarHistory(force=false){
+ if(status!=='cloud'||!cloud.userId||historyLoading)return;
+ const uid=cloud.userId;
+ if(!force&&historyOwner===uid&&Date.now()-historyRead<45000)return;
+ const generation=++historyGeneration;historyLoading=true;
+ try{
+  const result=await readCalendarHistory(globalThis.toolyaDashboardAuthClient,uid);
+  if(generation!==historyGeneration||status!=='cloud'||cloud.userId!==uid)return;
+  calendarHistory=result.events;historyOwner=uid;historyPartial=result.partial;historyRead=Date.now();
+ }catch{if(generation===historyGeneration){calendarHistory=[];historyOwner=null;historyPartial=true;}}
+ finally{if(generation===historyGeneration){historyLoading=false;renderItems();}}
+}
+function clearCalendarHistory(){++historyGeneration;calendarHistory=[];historyOwner=null;historyLoading=false;historyPartial=false;historyRead=0;}
+import { dashboardText,dashboardDateLocale,dashboardLocale,dashboardRecordLabel,dashboardImportConfirmation } from '../shared/toolya/i18n/dashboard-copy.mjs';
 import { formatDueTaskDisplay } from '../shared/toolya/i18n/connect-due-display.mjs';
 const tx=value=>dashboardText(value,dashboardLocale());
 import { createDashboardCloud } from './modules/cloud-sync.mjs';
@@ -55,11 +72,11 @@ function listTools(id,items,empty) {
 }
 function recordRecent(id) {
   const items=read(keys.recent).filter(x=>typeof x==='string'&&x!==id&&byId.has(x));
-  items.unshift(id);save(keys.recent,items.slice(0,8));
+  items.unshift(id);save(keys.recent,items.slice(0,5));
 }
 function renderTools() {
-  const fav=[...new Set(status==='cloud'?read(keys.favorites):[])].map(id=>byId.get(id)).filter(Boolean);
-  const recent=[...new Set(status==='cloud'?read(keys.recent):[])].map(id=>byId.get(id)).filter(Boolean);
+  const fav=[...new Set(status==='cloud'?read(keys.favorites):[])].map(id=>byId.get(id)).filter(Boolean).slice(0,5);
+  const recent=[...new Set(status==='cloud'?read(keys.recent):[])].map(id=>byId.get(id)).filter(Boolean).slice(0,5);
   $('fav-count').textContent=fav.length;$('recent-count').textContent=recent.length;
   listTools('favorites',fav,tx('Du hast noch keine Favoriten. Markiere deine Lieblings-Tools auf der Startseite mit einem Stern.'));
   listTools('recent',recent,tx('Noch keine letzten Tools gespeichert. Öffne ein Tool über die Startseite oder hier im Dashboard.'));
@@ -118,123 +135,45 @@ async function removeWithFocus(kind,item) {
     (remaining[Math.min(index,remaining.length-1)] || $(kind==='tasks'?'task-text':'reminder-text')).focus();
   }
 }
-// Toolya Connect provider registry: WG shopping and cleaning tasks retain their own Cloud source.
-// Other tools can register additional source adapters through unified-shopping.mjs.
-let connectedShopping=null, connectedItems=[], connectedTasks=[], connectedOwner=null;
+// Connected tool tasks remain source-owned; shopping is no longer exposed here.
+let connectedShopping=null, connectedTasks=[], connectedOwner=null;
 let connectedBusy=false, connectedLoading=false, connectedGeneration=0, connectedLastRead=0;
-function resetUnified(message='Für die gemeinsame Einkaufsliste bitte anmelden.') {
-  ++connectedGeneration;
-  connectedShopping=null;connectedItems=[];connectedTasks=[];connectedOwner=null;connectedLastRead=0;
-  $('shopping-form').hidden=true;$('shopping-print').disabled=true;
-  $('shopping-status').textContent=message;
-  renderShopping();renderItems();
+function resetUnified(){
+ ++connectedGeneration;connectedShopping=null;connectedTasks=[];connectedOwner=null;connectedLastRead=0;connectedLoading=false;renderItems();
 }
-function renderShopping() {
-  const host=$('shopping-items');host.replaceChildren();
-  const visible=connectedItems.filter(item=>!item.done||$('shopping-show-completed').checked)
-    .sort((a,b)=>Number(a.done)-Number(b.done)||a.origin.localeCompare(b.origin,'de')||a.text.localeCompare(b.text,'de'));
-  $('shopping-print').disabled=status!=='cloud'||connectedBusy||connectedLoading||!connectedItems.some(x=>!x.done);
-  if(!visible.length){host.append(element('li',connectedItems.length?tx('Alle Artikel bestätigt.'):tx('Noch keine Einkaufsartikel vorhanden.'),'empty'));return;}
-  for(const item of visible){
-    const li=element('li',undefined,'shopping-entry'+(item.done?' done':''));
-    const cb=document.createElement('input');
-    cb.type='checkbox';cb.checked=!!item.done;cb.disabled=connectedBusy;
-    cb.setAttribute('aria-label',item.text+' gekauft');cb.onchange=()=>changeConnected(item,cb.checked);
-    const details=element('span');
-    details.append(element('span',item.text,'shopping-name'),element('small',item.origin,'shopping-source'));
-    const link=element('a',tx('Quelle'));link.href=item.url;
-    link.setAttribute('aria-label','In '+item.origin+' öffnen');
-    li.append(cb,details,link);
-    if(item.source==='dashboard'){
-      const remove=element('button',tx('Entfernen'));remove.type='button';remove.disabled=connectedBusy;
-      remove.setAttribute('aria-label','Artikel entfernen: '+item.text);
-      remove.onclick=()=>removeConnected(item);li.append(remove);
-    }
-    host.append(li);
-  }
+async function loadUnified(force=false){
+ if(status!=='cloud'||!cloud.userId||connectedBusy||connectedLoading)return;
+ const uid=cloud.userId;
+ if(!force&&connectedOwner===uid&&Date.now()-connectedLastRead<45000)return;
+ const generation=++connectedGeneration;connectedLoading=true;
+ try{
+  const source=connectedShopping||createUnifiedShopping(globalThis.toolyaDashboardAuthClient,{tasksOnly:true});
+  const state=await source.load();
+  if(generation!==connectedGeneration||status!=='cloud'||cloud.userId!==uid||state.userId!==uid)return;
+  connectedShopping=source;connectedOwner=uid;connectedTasks=state.tasks;connectedLastRead=Date.now();
+ }catch{if(generation===connectedGeneration){connectedShopping=null;connectedOwner=null;connectedTasks=[];}}
+ finally{if(generation===connectedGeneration){connectedLoading=false;renderItems();}}
 }
-async function loadUnified(force=false) {
-  if(status!=='cloud'||!cloud.userId||connectedBusy||connectedLoading)return;
-  const uid=cloud.userId;
-  if(!force&&connectedOwner===uid&&Date.now()-connectedLastRead<45000)return;
-  const generation=++connectedGeneration;
-  connectedLoading=true;
-  $('shopping-status').textContent='Einkaufslisten werden synchronisiert …';
-  try{
-    const client=globalThis.toolyaDashboardAuthClient;
-    if(!client)throw Error('Die Cloud-Anmeldung ist nicht verfügbar.');
-    const source=connectedShopping||createUnifiedShopping(client);
-    const state=await source.load();
-    if(generation!==connectedGeneration||status!=='cloud'||cloud.userId!==uid||state.userId!==uid)return;
-    connectedShopping=source;connectedOwner=uid;connectedItems=state.shopping;connectedTasks=state.tasks;
-    connectedLastRead=Date.now();
-    $('shopping-form').hidden=false;
-    const open=connectedItems.filter(x=>!x.done).length;
-    $('shopping-status').textContent=(state.partial?'Teilweise geladen – bitte die Quellen prüfen. · ':'')+
-      open+' offene Artikel aus '+new Set(connectedItems.map(x=>x.origin)).size+' Quellen.';
-    renderShopping();renderItems();
-  }catch(error){
-    if(generation!==connectedGeneration)return;
-    connectedShopping=null;connectedOwner=null;connectedItems=[];connectedTasks=[];
-    $('shopping-form').hidden=true;
-    $('shopping-status').textContent='Einkaufslisten nicht vollständig verfügbar: '+(error?.message||'Bitte später erneut laden.');
-    renderShopping();renderItems();
-  }finally{connectedLoading=false;renderShopping();}
+async function changeConnected(item,done){
+ if(status!=='cloud'||!connectedShopping||connectedBusy||item.kind!=='task')return;
+ const uid=cloud.userId;connectedBusy=true;renderItems();
+ try{
+  const result=await connectedShopping.setDone(item,done);
+  if(status!=='cloud'||cloud.userId!==uid||result.userId!==uid)return;
+  connectedTasks=result.tasks;connectedLastRead=Date.now();
+ }catch(error){show(error?.message||'Änderung nicht bestätigt.');connectedBusy=false;await loadUnified(true);}
+ finally{connectedBusy=false;renderItems();}
 }
-async function changeConnected(item,done) {
-  if(status!=='cloud'||!connectedShopping||connectedBusy)return;
-  connectedBusy=true;renderShopping();renderItems();
-  try{
-    const result=await connectedShopping.setDone(item,done);
-    if(status!=='cloud'||result.userId!==cloud.userId)return;
-    connectedItems=result.shopping;connectedTasks=result.tasks;connectedLastRead=Date.now();
-    $('shopping-status').textContent='Änderung in Toolya Cloud bestätigt.';
-  }catch(error){
-    $('shopping-status').textContent='Änderung nicht bestätigt: '+(error?.message||'Speicherkonflikt.');
-    connectedBusy=false;await loadUnified(true);
-  }finally{connectedBusy=false;renderShopping();renderItems();}
-}
-async function removeConnected(item){
-  if(!connectedShopping||connectedBusy||item.source!=='dashboard')return;
-  connectedBusy=true;renderShopping();
-  try{
-    const result=await connectedShopping.remove(item);
-    if(status!=='cloud'||result.userId!==cloud.userId)return;
-    connectedItems=result.shopping;connectedTasks=result.tasks;
-    $('shopping-status').textContent='Artikel aus dem Dashboard entfernt.';
-  }catch(error){
-    $('shopping-status').textContent='Entfernen nicht bestätigt: '+(error?.message||'Bitte neu laden.');
-    connectedBusy=false;await loadUnified(true);
-  }finally{connectedBusy=false;renderShopping();renderItems();}
-}
-$('shopping-form').addEventListener('submit',async e=>{
-  e.preventDefault();
-  if(status!=='cloud'||!connectedShopping||connectedBusy)return;
-  const input=$('shopping-title'),title=input.value.trim();
-  if(!title)return;
-  connectedBusy=true;renderShopping();
-  try{
-    const result=await connectedShopping.add(title);
-    if(status!=='cloud'||result.userId!==cloud.userId)return;
-    connectedItems=result.shopping;connectedTasks=result.tasks;input.value='';
-    $('shopping-status').textContent='Artikel in Toolya Cloud gespeichert.';
-  }catch(error){
-    $('shopping-status').textContent='Artikel nicht gespeichert: '+(error?.message||'Bitte erneut versuchen.');
-    connectedBusy=false;await loadUnified(true);
-  }finally{connectedBusy=false;renderShopping();renderItems();input.focus();}
-});
-$('shopping-show-completed').addEventListener('change',renderShopping);
-$('shopping-print').addEventListener('click',()=>{
-  if(status==='cloud'&&!connectedBusy&&connectedItems.some(x=>!x.done))window.print();
-});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&status==='cloud')void loadUnified(true);});
-setInterval(()=>{if(!document.hidden&&status==='cloud')void loadUnified();},60000);
+setInterval(()=>{if(!document.hidden&&status==='cloud'){void loadUnified();void loadCalendarHistory();}},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&status==='cloud')void loadCalendarHistory(true);});
 
 function renderItems() {
   const tasks=activeItems('tasks');
   const reminders=activeItems('reminders').filter(x=>typeof x.due==='string'&&!Number.isNaN(Date.parse(x.due))).sort((a,b)=>a.due.localeCompare(b.due));
   const waterTasks=upcomingWateringTasks();
-  const extraTasks=status==='cloud'&&connectedOwner===cloud.userId?connectedTasks.filter(t=>!t.done):[];
+  const calendarTasks=status==='cloud'&&connectedOwner===cloud.userId?connectedTasks:[];
+  const extraTasks=calendarTasks.filter(t=>!t.done&&!t.calendarOnly);
   $('task-count').textContent=tasks.filter(t=>!t.done).length+waterTasks.length+extraTasks.length;
   $('reminder-count').textContent=reminders.filter(r=>!r.done).length;
   const taskHost=$('tasks');taskHost.replaceChildren();
@@ -242,11 +181,11 @@ function renderItems() {
   for(const t of tasks) {
     const li=element('li',undefined,t.done?'done':'');
     const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!t.done;
-    cb.setAttribute('aria-label','Aufgabe '+t.text+' erledigt');cb.dataset.entryId=t.id;
+    cb.setAttribute('aria-label',dashboardRecordLabel('task',t.text));cb.dataset.entryId=t.id;
     cb.onchange=async()=>{const ok=await mutation('tasks','toggle',t,cb.checked);if(ok)refreshFocus($('tasks'),t.id)};
     const txt=element('span',t.text);
     const del=element('button',tx('Entfernen'));del.type='button';
-    del.setAttribute('aria-label','Aufgabe entfernen: '+t.text);del.dataset.entryId=t.id;
+    del.setAttribute('aria-label',dashboardRecordLabel('removeTask',t.text));del.dataset.entryId=t.id;
     del.onclick=()=>removeWithFocus('tasks',t);
     li.append(cb,txt,del);taskHost.append(li);
   }
@@ -256,7 +195,7 @@ function renderItems() {
     txt.append(element('small',tx('Gießplan · ')+new Date(item.due+'T12:00:00Z').toLocaleDateString(dashboardDateLocale(),{dateStyle:'medium'})+
       (item.overdue?tx(' · überfällig'):''),'date'));
     const button=element('button',tx('Gegossen'));button.type='button';
-    button.setAttribute('aria-label',item.name+' heute gegossen');
+    button.setAttribute('aria-label',dashboardRecordLabel('watering',item.name));
     button.disabled=wateringBusy;
     button.onclick=()=>completeWatering(item);
     li.append(txt,button);taskHost.append(li);
@@ -288,16 +227,24 @@ function renderItems() {
     const overdue=!r.done&&Date.parse(r.due)<=Date.now();
     const li=element('li',undefined,(r.done?'done ':'')+(overdue?'overdue':''));
     const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!r.done;
-    cb.setAttribute('aria-label','Erinnerung '+r.text+' erledigt');cb.dataset.entryId=r.id;
+    cb.setAttribute('aria-label',dashboardRecordLabel('reminder',r.text));cb.dataset.entryId=r.id;
     cb.onchange=async()=>{const ok=await mutation('reminders','toggle',r,cb.checked);if(ok)refreshFocus($('reminders'),r.id)};
     const txt=element('span',r.text);
     txt.append(element('small',new Date(r.due).toLocaleString(dashboardDateLocale(),{dateStyle:'medium',timeStyle:'short'})+(overdue?tx(' · Fällig'):''),'date'));
     const del=element('button',tx('Entfernen'));del.type='button';del.dataset.entryId=r.id;
-    del.setAttribute('aria-label','Erinnerung entfernen: '+r.text);
+    del.setAttribute('aria-label',dashboardRecordLabel('removeReminder',r.text));
     del.onclick=()=>removeWithFocus('reminders',r);
     li.append(cb,txt,del);remindHost.append(li);
   }
   renderControls();
+  const history=status==='cloud'&&cloud.userId?[...(historyOwner===cloud.userId?calendarHistory:[]),...readEstateCalendar(localStorage,cloud.userId)]:[];
+  $('calendar-source-status').textContent=tx(historyPartial?'Einige Kalenderquellen sind nicht verfügbar.':'');
+  renderCalendar([
+    ...history.map(e=>({...e,title:dashboardLocale()==='en'?e.titleEn:e.titleDe,source:dashboardLocale()==='en'?e.sourceEn:e.sourceDe})),
+    ...reminders.map(r=>({id:'own:'+r.id,date:calendarDate(new Date(r.due)),due:r.due,title:r.text,source:'Toolya',done:r.done,action:()=>mutation('reminders','toggle',r,!r.done),remove:()=>mutation('reminders','delete',r)})),
+    ...waterTasks.map(t=>({id:'plant:'+t.id,date:t.due,title:t.name,source:tx('Pflanzenpflege'),done:!!t.done,url:'../tools/plants/',action:t.done?null:()=>completeWatering(t)})),
+    ...calendarTasks.filter(t=>t.due&&/^\d{4}-\d{2}-\d{2}$/.test(t.due)).map(t=>({id:t.id,date:t.due,title:formatDueTaskDisplay(t,dashboardLocale()),source:tx(t.origin),time:t.time,done:t.done,url:t.url,action:t.readonly?null:()=>changeConnected(t,!t.done)}))
+  ]);
 }
 // Watering tasks are projections of the authoritative plants snapshot, not duplicate todos.
 let watering=null, wateringTasks=[], wateringUserId=null, wateringBusy=false, wateringLoadGeneration=0;
@@ -316,7 +263,7 @@ async function completeWatering(item) {
   try {
     const data=await watering.complete(item.id);
     if(status!=='cloud'||wateringUserId!==data.userId)return;
-    wateringTasks=data.tasks;
+    wateringTasks=data.tasks;void loadCalendarHistory(true);
     $('watering-connect-status').textContent='Gießvorgang im Pflanzen-Tool gespeichert.';
   } catch(error) {
     $('watering-connect-status').textContent='Gießvorgang nicht bestätigt: '+(error?.message||'Bitte Gießplan neu laden.');
@@ -326,7 +273,7 @@ async function completeWatering(item) {
 function upcomingWateringTasks() {
   if(status!=='cloud'||!watering||wateringUserId!==cloud.userId)return [];
   const today=todayLocal();
-  return wateringTasks.filter(task=>task.due<=today).slice(0,60);
+  return wateringTasks;
 }
 function renderWatering() {
   renderItems();
@@ -378,7 +325,7 @@ $('watering-connect-form').addEventListener('submit',async event=>{
   try{
     const result=await watering.schedule(id,date);
     if(status!=='cloud'||wateringUserId!==result.userId)return;
-    wateringTasks=result.tasks;
+    wateringTasks=result.tasks;void loadCalendarHistory(true);
     $('watering-connect-status').textContent='Gießaufgabe im Pflanzen-Tool eingeplant.';
   }catch(error){
     $('watering-connect-status').textContent='Planung nicht gespeichert: '+(error?.message||'Bitte erneut laden.');
@@ -390,11 +337,11 @@ $('watering-connect-date').value=todayLocal();
 
 const cloud=createDashboardCloud(({status:next,message,userId})=>{
   status=next;
-  if(next==='cloud'){void loadWatering();void loadUnified();}
-  else {resetUnified(next==='local'?'Für die gemeinsame Einkaufsliste bitte anmelden.':'Einkaufslisten bis zur bestätigten Anmeldung gesperrt.');}
+  if(next==='cloud'){void loadWatering();void loadUnified();void loadCalendarHistory();}
+  else {clearCalendarHistory();resetUnified();}
   if(next!=='cloud')clearWatering(next==='local'?'Für Gießaufgaben bitte anmelden.':'Gießplan bis zur bestätigten Anmeldung gesperrt.');
   document.documentElement.dataset.dashboardSync=next;
-  $('sync-status').textContent=next==='cloud'?'☁ Aufgaben & Erinnerungen synchronisiert':next==='local'?'Bitte anmelden':next==='loading'?'Cloud wird geladen …':'Cloud nicht erreichbar';
+  $('sync-status').textContent=next==='cloud'?'☁ Kalender synchronisiert':next==='local'?'Bitte anmelden':next==='loading'?'Cloud wird geladen …':'Cloud nicht erreichbar';
   $('sync-detail').textContent=message||(next==='local'?'Melde dich an, um Aufgaben und Erinnerungen zu nutzen.':'');
   $('sync-retry').hidden=next!=='error';
   $('import-local').hidden=next!=='cloud'||!(validLocal(keys.tasks).length||validLocal(keys.reminders).length);
@@ -420,7 +367,7 @@ $('import-local').addEventListener('click',async()=>{
   const local={tasks:validLocal(keys.tasks),reminders:validLocal(keys.reminders)};
   if(!local.tasks.length&&!local.reminders.length)return;
   const count=local.tasks.length+local.reminders.length;
-  if(!confirm(count+' lokale Einträge sicher in dieses angemeldete Toolya-Konto übernehmen?\n\nBereits synchronisierte Einträge werden nicht überschrieben. Alle lokalen Einträge bleiben erhalten.'))return;
+  if(!confirm(dashboardImportConfirmation(count)))return;
   pending=true;renderControls();
   try {
     await cloud.importLocal(local);
@@ -433,13 +380,14 @@ $('import-local').addEventListener('click',async()=>{
 });
 $('sync-retry').addEventListener('click',()=>{void cloud.start();});
 window.addEventListener('storage',e=>{
+  if(e.key?.startsWith(ESTATE_CALENDAR_PREFIX)&&status==='cloud')renderItems();
   if(Object.values(keys).includes(e.key)||e.key===null){
     renderTools();
     if(status==='local')renderItems();
     if(status==='cloud')$('import-local').hidden=!(validLocal(keys.tasks).length||validLocal(keys.reminders).length);
   }
 });
-document.addEventListener('toolya:dashboard-locale-change',()=>{renderTools();renderItems();renderShopping();});
+document.addEventListener('toolya:dashboard-locale-change',()=>{renderTools();renderItems();});
 window.addEventListener('pageshow', event => {
   if (event.persisted) renderTools();
 });

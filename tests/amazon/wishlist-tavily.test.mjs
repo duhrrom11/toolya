@@ -24,7 +24,7 @@ test('quota is atomic, server-side and capped below free allowance',()=>{
  assert.match(edge,/wishlist_tavily_quota',\{claim:true\}/);
  assert.match(edge,/if\(!credit\.allowed\)return reply/);
  assert.match(page,/900 Basic-Credits/);
- assert.match(ui,/quotaRemaining<=0/);
+ assert.match(ui,/canSearch:\(\)=>configured&&quotaRemaining>0/);
 });
 test('encrypted Tavily key is never exposed to public users',()=>{
  assert.match(sql,/vault\.create_secret/);
