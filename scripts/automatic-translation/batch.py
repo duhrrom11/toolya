@@ -34,15 +34,17 @@ def select(pages,limit):
         for row in page["rows"]:
             if not row["mixed_markup"] and len(row["source"])<=500:
                 unique.setdefault(row["id"],row["source"])
-    if limit<1 or limit>150:raise ValueError("Batch bound")
-    # Fair coverage: first eligible segment from each page, then remaining deduplicated texts.
-    first=[]
-    for page in pages.values():
-        ids=[r["id"] for r in page["rows"] if r["id"] in unique]
-        if ids and ids[0] not in first:first.append(ids[0])
-    order=first+[i for i in unique if i not in first]
+    if limit<1 or limit>1000:raise ValueError("Batch bound")
+    if len(unique)>1000:raise ValueError("Inventory exceeds batch bound; split reviewed scope")
+    # Round-robin across all eligible pages, deduplicate identical source text.
+    queues=[list(dict.fromkeys(r["id"] for r in page["rows"] if r["id"] in unique)) for page in pages.values()]
+    order=[];seen=set()
+    for pos in range(max(map(len,queues),default=0)):
+        for q in queues:
+            if pos<len(q) and q[pos] not in seen:
+                seen.add(q[pos]);order.append(q[pos])
     return {i:unique[i] for i in order[:limit]},len(unique)
-def render(raw,lang,values,langs):
+def render(raw,lang,values,langs,keys=()):
     soup=BeautifulSoup(raw,"html.parser")
     main=soup.select_one("main")
     if main is None:raise ValueError("No main element")
@@ -60,7 +62,8 @@ def render(raw,lang,values,langs):
         if lang=="ar":node["class"]=node.get("class",[])+["pilot-rtl"]
         count+=1
     links=" ".join(f'<a lang="{l}" href="{l}.html"'+(' aria-current="page"' if l==lang else '')+f'>{html.escape(NAMES[l])}</a>' for l in ("de",*langs))
-    page=f'<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'"><title>Toolya · Übersetzungspilot</title><style>*{{box-sizing:border-box}}body{{margin:0;font:16px/1.6 system-ui,sans-serif;background:#f6f7fb;color:#19243a;overflow-wrap:anywhere}}header,main{{max-width:780px;margin:auto;padding:16px}}nav{{display:flex;flex-wrap:wrap;gap:8px}}nav a{{padding:8px;min-height:44px;display:inline-flex;align-items:center;color:#2343a2;border:1px solid #68718b;border-radius:8px}}h1{{font-size:clamp(1.5rem,5vw,2.1rem);line-height:1.2}}.pilot-rtl{{direction:rtl;text-align:start}}a:focus-visible{{outline:3px solid #a34a00}}</style></head><body><header><strong>Toolya · Pilot</strong><nav aria-label="Sprache">{links}</nav><p>Unveröffentlichte maschinelle Teilübersetzung. Ungeprüfte Inhalte bleiben deutsch. Keine aktiven Kontofunktionen.</p></header>{safe_copy(main)}</body></html>'
+    site_links=" ".join(f'<a href="../{k}/{lang}.html">{html.escape(k)}</a>' for k in keys if k in ELIGIBLE)
+    page=f'<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'"><title>Toolya · Übersetzungspilot</title><style>*{{box-sizing:border-box}}body{{margin:0;font:16px/1.6 system-ui,sans-serif;background:#f6f7fb;color:#19243a;overflow-wrap:anywhere}}header,main{{max-width:780px;margin:auto;padding:16px}}nav{{display:flex;flex-wrap:wrap;gap:8px}}nav a{{padding:8px;min-height:44px;display:inline-flex;align-items:center;color:#2343a2;border:1px solid #68718b;border-radius:8px}}h1{{font-size:clamp(1.5rem,5vw,2.1rem);line-height:1.2}}.pilot-rtl{{direction:rtl;text-align:start}}a:focus-visible{{outline:3px solid #a34a00}}</style></head><body><header><strong>Toolya · Pilot</strong><nav aria-label="Sprache">{links}</nav><nav aria-label="Pilot-Seiten">{site_links}</nav><p>Unveröffentlichte maschinelle Teilübersetzung. Ungeprüfte Inhalte bleiben deutsch. Keine aktiven Kontofunktionen.</p></header>{safe_copy(main)}</body></html>'
     return page,count
 def run(profile,langs,limit):
     model_id,revision=PROFILES[profile]
@@ -106,10 +109,10 @@ def run(profile,langs,limit):
         report["languages"][lang]={"seconds":round(time.monotonic()-t,3),"generated_or_cached":len(values),"invalid":invalid}
         for key,page in pages.items():
             folder=OUT/key;folder.mkdir(exist_ok=True)
-            generated,count=render(page["raw"],lang,values,langs)
+            generated,count=render(page["raw"],lang,values,langs,pages.keys())
             (folder/f"{lang}.html").write_text(generated,encoding="utf-8")
             report["pages"].setdefault(key,{"source_sha256":page["sha256"],"candidates":len(page["rows"]),"translated_occurrences":{}})["translated_occurrences"][lang]=count
-            original,_=render(page["raw"],"de",{},langs)
+            original,_=render(page["raw"],"de",{},langs,pages.keys())
             (folder/"de.html").write_text(original,encoding="utf-8")
     report.update({"model_load_seconds":round(load_seconds,3),"generation_calls":generation_calls,"cache":{"hits":memory.hits,"misses":memory.misses,"entries":len(memory.data)}})
     (OUT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
@@ -121,5 +124,5 @@ def self_test():
     assert len(rows)==3 and rows[2]["mixed_markup"]
     print("PASS bounded batch, original links disabled, safe partial rendering")
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--self-test",action="store_true");p.add_argument("--profile",choices=PROFILES,default="small");p.add_argument("--langs",nargs="+",choices=LOCALES,default=["fr","es"]);p.add_argument("--limit",type=int,default=10);a=p.parse_args()
-    self_test() if a.self_test else run(a.profile,a.langs,a.limit)
+    p=argparse.ArgumentParser();p.add_argument("--self-test",action="store_true");p.add_argument("--profile",choices=PROFILES,default="small");p.add_argument("--langs",nargs="+",choices=LOCALES,default=["fr","es"]);p.add_argument("--limit",type=int,default=24);p.add_argument("--all",action="store_true",help="All eligible plain-text candidates, bounded to 1000 unique segments");a=p.parse_args()
+    self_test() if a.self_test else run(a.profile,a.langs,1000 if a.all else a.limit)
