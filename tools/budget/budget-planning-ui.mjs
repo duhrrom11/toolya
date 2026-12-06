@@ -6,7 +6,7 @@ export function mountPlanning(root,api){
  const money=c=>new Intl.NumberFormat(en()?'en-GB':'de-DE',{style:'currency',currency:'EUR'}).format(c/100);
  const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};
  const details=el('details');details.className='border rounded-xl p-3 space-y-3';
- const heading=el('summary','Finanzplanung');heading.dataset.toolEn='Financial planning';details.append(heading);
+ const heading=el('summary');const refreshHeading=()=>{heading.textContent=t('Finanzplanung','Financial planning');};refreshHeading();document.addEventListener('toolya:locale-change',refreshHeading);details.append(heading);
  const body=el('div'),status=el('p');body.className='space-y-4';status.setAttribute('role','status');details.append(body,status);root.append(details);
  let busy=false,generation=0;
  function render(){
