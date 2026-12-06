@@ -185,7 +185,7 @@
             </div>
             <div class="bg-white p-4 rounded-2xl shadow-sm border flex items-center space-x-3">
                 <div class="p-3 bg-red-50 text-red-600 rounded-xl font-bold">⏰</div>
-                <div><p class="text-[11px] text-gray-500" data-tool-en="On loan for over 30 days">Über 30 Tage verliehen</p><h3 id="statOverdue" class="text-base font-bold">0</h3></div>
+                <div><p class="text-[11px] text-gray-500" data-tool-en="On loan for over 30 days" data-i18n-generated-tool="Über 30 Tage verliehen">Über 30 Tage verliehen</p><h3 id="statOverdue" class="text-base font-bold">0</h3></div>
             </div>
             <div class="bg-white p-4 rounded-2xl shadow-sm border flex items-center space-x-3">
                 <div class="p-3 bg-amber-50 text-amber-700 rounded-xl font-bold">⚠️</div>
@@ -216,8 +216,8 @@
                 <!-- Stamm-Gegenstand (Inventar) anlegen -->
                 <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-3">
                     <h2 class="text-base font-bold">🛠️ Stamm-Gegenstand anlegen</h2>
-                    <label class="helferlein-field" for="invTitle"><span class="helferlein-field-label" data-tool-en="Description">Bezeichnung</span><input type="text" id="invTitle" placeholder="Bezeichnung (z.B. Bosch Bohrhammer)" class="w-full p-2.5 border rounded-xl text-xs" aria-label="Bezeichnung (z.B. Bosch Bohrhammer)" data-tool-en-placeholder="Description (e.g. Bosch hammer drill)" data-tool-en-aria-label="Description"></label>
-                    <label class="helferlein-field" for="invCategory"><span class="helferlein-field-label" data-tool-en="Item category">Kategorie des Gegenstands</span><select id="invCategory" class="w-full p-2.5 border rounded-xl text-xs bg-white" aria-label="Kategorie des Gegenstands" data-tool-en-aria-label="Item category">
+                    <label class="helferlein-field" for="invTitle"><span class="helferlein-field-label" data-tool-en="Description" data-i18n-generated-tool="Bezeichnung">Bezeichnung</span><input type="text" id="invTitle" placeholder="Bezeichnung (z.B. Bosch Bohrhammer)" class="w-full p-2.5 border rounded-xl text-xs" aria-label="Bezeichnung (z.B. Bosch Bohrhammer)" data-tool-en-placeholder="Description (e.g. Bosch hammer drill)" data-tool-en-aria-label="Description"></label>
+                    <label class="helferlein-field" for="invCategory"><span class="helferlein-field-label" data-tool-en="Item category" data-i18n-generated-tool="Kategorie des Gegenstands">Kategorie des Gegenstands</span><select id="invCategory" class="w-full p-2.5 border rounded-xl text-xs bg-white" aria-label="Kategorie des Gegenstands" data-tool-en-aria-label="Item category">
                         <option value="Werkzeug" data-tool-en="🔨 Tools">🔨 Werkzeug</option>
                         <option value="Elektronik" data-tool-en="💻 Electronics &amp; IT">💻 Elektronik & IT</option>
                         <option value="Bücher & Medien" data-tool-en="📚 Books &amp; media">📚 Bücher & Medien</option>
@@ -884,6 +884,9 @@
         document.addEventListener('toolya:locale-change', () => {
             if (loansCloudReady) { localizeLoanSelectPlaceholders(); renderInventory(); renderApp(); }
         });
+        document.addEventListener('toolya:generated-labels-ready', () => {
+            if (loansCloudReady) { localizeLoanSelectPlaceholders(); renderInventory(); renderApp(); }
+        });
 
         // Bind once on document: B3 panels can replace the item-list element.
         // Resolve the visible item from the current read-only CloudOnly snapshot,
@@ -944,7 +947,7 @@
             }
 
             if (filteredItems.length === 0) {
-                container.innerHTML = `<p class="text-sm text-gray-400 text-center py-4">${label('Keine Gegenstände für diesen Filter gefunden.','No items match this filter.')}</p>`;
+                container.innerHTML = `<p class="text-sm text-gray-400 text-center py-4">${(window.toolyaGeneratedToolHtmlLabel?.('loans','Keine Gegenstände für diesen Filter gefunden.') ?? label('Keine Gegenstände für diesen Filter gefunden.','No items match this filter.'))}</p>`;
             } else {
                 container.innerHTML = filteredItems.map((i, itemIndex) => {
                     let d = new Date(i.date);
