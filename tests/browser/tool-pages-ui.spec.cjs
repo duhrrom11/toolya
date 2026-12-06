@@ -4151,6 +4151,9 @@ for(const fixture of [
 for(const item of tools){
  test(item.tool+': guest public information is below the tool in both languages',async({page},testInfo)=>{
   await isolated(page,false,false);
+  // Model a returning guest who has already declined optional analytics.
+  // Consent handling is tested separately; do not trigger account actions here.
+  await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto(origin+item.path+'?lang=en');
   await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
@@ -4158,7 +4161,8 @@ for(const item of tools){
   const main=page.locator('main#main-content');
   await expect(panel).toHaveAttribute('data-toolya-guest-description-placed','true');
   await expect(page.locator('body > .b3-shell')).toBeVisible();
-  if(await page.locator('#toolya-consent-panel').isVisible())await page.getByRole('button',{name:/^(Ablehnen|Reject)$/}).click();
+  await expect(page.locator('#toolya-consent-panel')).toBeHidden();
+  await expect(page.locator('.toolya-soft-auth-dialog')).toBeHidden();
   await expect(page.locator('.ty-tool-hero')).toBeVisible();
   for(const lang of ['en','de']){
    await page.locator('.ty-tool-language [data-tool-locale="'+lang+'"]').click();
