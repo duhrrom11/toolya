@@ -74,8 +74,6 @@ async function isolated(page,authenticated,displayCss=false,initialSnapshot=null
       }
       return route.continue();
     }
-    // Only design checks allow the existing display-only Tailwind CDN; application traffic stays intercepted.
-    if(displayCss && new URL(url).hostname==='cdn.tailwindcss.com' && route.request().method()==='GET')return route.continue();
     outbound.push(url);
     return route.abort();
   });

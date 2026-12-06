@@ -21,7 +21,6 @@ test('moving planner creates project, room and box assignment with mocked cloud'
       }
       return route.fulfill({json:transport});
     }
-    if(url==='https://cdn.tailwindcss.com')return route.fulfill({status:200,contentType:'text/javascript',body:"document.head.insertAdjacentHTML('beforeend','<style>html body div.hidden{display:none!important}</style>');"});
     if(url===origin+'/assets/vendor/supabase-2.119.2.js')
       return route.fulfill({status:200,contentType:'text/javascript',body:`
         window.__mvMock={writes:0,revision:1,snapshot:{locations:[{id:5,name:'Keller',icon:'📦'}],boxes:[{id:16,locId:5,name:'Gläser',desc:'Gläser',value:20,tag:'Zerbrechlich'}]}};
