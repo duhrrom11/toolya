@@ -35,7 +35,8 @@ test('consent gate, masking, analytics-only consent and duplicate suppression',(
   assert.deepEqual(Array.from(f.win.clarity.q[0]),['consentv2',{ad_Storage:'denied',analytics_Storage:'granted'}]);
   assert.equal(startClarity(f.win,f.doc,'yes'),false);
   assert.equal(stopClarity(f.win,f.doc),true);
-  assert.deepEqual(Array.from(f.win.clarity.q[1]),['consentv2',{ad_Storage:'denied',analytics_Storage:'denied'}]);
+  assert.equal(f.win.clarity.q.length,1,'Pending grant must be removed before the late script executes');
+  assert.deepEqual(Array.from(f.win.clarity.q[0]),['consentv2',{ad_Storage:'denied',analytics_Storage:'denied'}]);
   assert.ok(f.cookies.some(s=>s.startsWith('_clck=')));
   assert.ok(f.cookies.some(s=>s.startsWith('_clsk=')));
 });
