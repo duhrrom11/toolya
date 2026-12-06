@@ -551,6 +551,8 @@ const extendedFormTranslations = {
 const originals = new WeakMap();
 const implicitOptionValues = new WeakSet();
 function updateElement(element, translation, attribute, language) {
+ // Independently bound UI owns its text, including opaque record names and options.
+ if(element.closest?.('[data-tool-locale-managed]'))return;
  // Replacing textContent on an interactive element with nested icons/controls
  // removes its children and can destroy delegated UI state. Only leaf text
  // nodes are safe for exact text replacements; attributes remain safe.
