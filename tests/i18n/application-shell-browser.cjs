@@ -271,8 +271,12 @@ async function run(){
       if(await workspaceNav.count()){
        const english=lang==='en';
        assert.equal(await workspaceNav.getAttribute('aria-label'),english?'Wish list sections':'Wunschlisten-Hauptbereiche');
-       for(const [area,de,en] of [['lists','Meine Listen','My lists'],['discover','Entdecken','Discover'],['gifts','Geschenke','Gifts'],['account','Konto','Account']]){
-        assert.equal(await workspaceNav.locator('a[data-area="'+area+'"]').textContent(),english?en:de);
+       for(const [area,de,en,target] of [['discover','Entdecken','Discover','/tools/wishes/public.html#discover'],['saved','Gemerkt','Saved','/tools/wishes/public.html#favorites'],['lists','Meine Profile','My profiles','/dashboard/#wish-profiles'],['account','Mein Dashboard','My dashboard','/dashboard/']]){
+        const link=workspaceNav.locator('a[data-area="'+area+'"]');
+        assert.equal(await link.textContent(),english?en:de);
+        const destination=new URL(await link.getAttribute('href'),page.url());
+        assert.equal(destination.origin,new URL(page.url()).origin);
+        assert.equal(destination.pathname+destination.hash,target);
        }
       }
       const english=lang==='en';
