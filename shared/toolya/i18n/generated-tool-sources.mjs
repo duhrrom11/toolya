@@ -135,7 +135,7 @@ const staticRows={
    "Locations"
   ],
   [
-   "summary[data-tool-en=\"Packing options\"]",
+   "#movingPackingDetails > summary",
    "Packoptionen",
    "Packing options"
   ],
