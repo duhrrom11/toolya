@@ -5,6 +5,9 @@ on:
     paths:
       - 'scripts/automatic-translation/batch.py'
       - 'scripts/automatic-translation/batch-mobile.cjs'
+      - 'scripts/automatic-translation/inventory.py'
+      - 'scripts/automatic-translation/quality.py'
+      - 'docs/i18n/quality-config.json'
       - '.github/workflows/translation-batch.yml'
 permissions:
   contents: read
@@ -40,10 +43,10 @@ jobs:
           restore-keys: translation-batch-v1-
       - name: Generate bounded comparison candidates and verify warm cache
         run: |
-          python scripts/automatic-translation/batch.py --profile large --langs fr es --limit 10
+          python scripts/automatic-translation/batch.py --profile large --langs fr es --limit 24
           cp test-results/translation-batch/report.json test-results/translation-batch/cold-report.json
-          python scripts/automatic-translation/batch.py --profile large --langs fr es --limit 10
-          python -c "import json; r=json.load(open('test-results/translation-batch/report.json')); assert r['generation_calls']==0 and r['cache']['misses']==0 and r['cache']['hits']==20"
+          python scripts/automatic-translation/batch.py --profile large --langs fr es --limit 24
+          python -c "import json; r=json.load(open('test-results/translation-batch/report.json')); assert r['generation_calls']==0 and r['cache']['misses']==0 and r['cache']['hits']==2*r['selected_unique'] and r['selected_unique']==24 and all(all(n>0 for n in p['translated_occurrences'].values()) for p in r['pages'].values())"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
