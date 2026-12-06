@@ -1,9 +1,0 @@
-#toolya-clarity-panel { box-sizing: border-box; margin: 1rem auto; max-width: 62rem; width: calc(100% - 2rem); padding: 1rem; border: 1px solid #718096; border-radius: .75rem; background: #fff; color: #172b30; font: 1rem/1.5 system-ui,sans-serif; text-align: left; }
-#toolya-clarity-panel[hidden] { display: none !important; }
-#toolya-clarity-panel p { margin: .5rem 0; }
-#toolya-clarity-panel a { color: #075985; text-decoration: underline; }
-.toolya-clarity-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
-.toolya-clarity-actions button { min-height: 44px; padding: .5rem .85rem; border: 1px solid #375963; border-radius: .5rem; background: #fff; color: #172b30; font: inherit; cursor: pointer; }
-#toolya-clarity-settings { min-height: 44px; border: 0; padding: .5rem; color: inherit; background: transparent; font: inherit; text-decoration: underline; cursor: pointer; }
-#toolya-clarity-panel button:focus-visible, #toolya-clarity-settings:focus-visible { outline: 3px solid #075985; outline-offset: 3px; }
-@media (prefers-color-scheme: dark) { #toolya-clarity-panel { background: #1e293b; color: #f8fafc; } #toolya-clarity-panel a { color: #7dd3fc; } }
