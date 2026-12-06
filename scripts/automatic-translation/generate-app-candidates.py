@@ -1,0 +1,90 @@
+"""Generate bounded review-only app resource candidates from the existing static contract.
+No user data, live DOM, production catalogue edits or automatic approvals.
+"""
+import argparse,gc,importlib.util,json,os,time
+from pathlib import Path
+from inventory import ROOT,digest
+from pilot import validate
+from quality import Memory,key
+from compare_large import MODEL,REVISION
+spec=importlib.util.spec_from_file_location("opus",Path(__file__).with_name("compare-opus.py"))
+opus=importlib.util.module_from_spec(spec);spec.loader.exec_module(opus)
+SRC=ROOT/"test-results/generated-app-inventory/sources.json"
+OUT=ROOT/"test-results/generated-app-candidates"
+def load():
+    data=json.loads(SRC.read_text(encoding="utf-8"))
+    rows=data["entries"]
+    if data["schema"]!=1 or data["releaseApproved"] is not False or not 1<=len(rows)<=100:raise ValueError("Invalid source inventory")
+    canonical=[{k:r[k] for k in ("namespace","key","source","referenceEn")} for r in rows]
+    if digest(json.dumps(canonical,ensure_ascii=False,separators=(",",":")))!=data["sourceSha256"]:raise ValueError("Source hash mismatch")
+    if len({(r["namespace"],r["key"]) for r in rows})!=len(rows):raise ValueError("Duplicate key")
+    for r in rows:
+        if r["namespace"] not in {"marketing","dashboard"} or r["key"]!=r["source"] or r["id"]!=digest(r["source"]) or not r["referenceEn"].strip():raise ValueError("Unexpected source")
+        if not 1<=len(r["source"])<=500 or any(c in r["source"] for c in "<>{}"):raise ValueError("Unsafe source")
+    return data
+def checked(source,output):
+    output=validate(source,output)
+    if output==source:raise ValueError("Untranslated")
+    if any(c in output for c in "<>{}"):raise ValueError("Unsafe output")
+    return output
+def run():
+    import torch
+    from transformers import MarianTokenizer,MarianMTModel,M2M100Tokenizer,M2M100ForConditionalGeneration
+    torch.set_num_threads(min(4,os.cpu_count() or 1))
+    data=load();rows=data["entries"]
+    memory=Memory(ROOT/"test-results/generated-app-cache/memory.json")
+    OUT.mkdir(parents=True,exist_ok=True)
+    report={"schema":1,"sourceSha256":data["sourceSha256"],"source_count":len(rows),"releaseApproved":False,"languages":{}}
+    for lang in ("fr","es"):
+        report["languages"][lang]={}
+        for profile in ("opus","m2m"):
+            model,revision=opus.MODELS[lang] if profile=="opus" else (MODEL,REVISION)
+            t=time.monotonic();tok=mod=None;pending=[];result=[]
+            for row in rows:
+                source=row["source"]
+                item={**row,"model":model,"revision":revision,"needsSemanticReview":True}
+                result.append(item)
+                k=key(revision,source,lang,"generated-app-v1:"+profile)
+                if k in memory.data:
+                    try:item.update(output=checked(source,memory.data[k]),structuralValid=True);memory.hits+=1;continue
+                    except ValueError:pass
+                pending.append((item,k))
+            for n in range(0,len(pending),4):
+                if mod is None:
+                    if profile=="opus":
+                        tok=MarianTokenizer.from_pretrained(model,revision=revision,trust_remote_code=False)
+                        mod=MarianMTModel.from_pretrained(model,revision=revision,trust_remote_code=False,weights_only=True).eval()
+                    else:
+                        tok=M2M100Tokenizer.from_pretrained(model,revision=revision,src_lang="de",trust_remote_code=False)
+                        mod=M2M100ForConditionalGeneration.from_pretrained(model,revision=revision,trust_remote_code=False,weights_only=True).eval()
+                chunk=pending[n:n+4]
+                batch=tok([item["source"] for item,k in chunk],return_tensors="pt",padding=True,truncation=False)
+                if batch.input_ids.shape[1]>256:raise ValueError("Input bound")
+                options={"num_beams":4 if profile=="opus" else 3,"max_new_tokens":192}
+                if profile=="m2m":options["forced_bos_token_id"]=tok.get_lang_id(lang)
+                with torch.inference_mode():out=mod.generate(**batch,**options)
+                for (item,k),value in zip(chunk,tok.batch_decode(out,skip_special_tokens=True),strict=True):
+                    memory.misses+=1
+                    try:value=checked(item["source"],value);memory.data[k]=value;item.update(output=value,structuralValid=True)
+                    except ValueError as exc:item.update(output=value,structuralValid=False,error=str(exc))
+                memory.save()
+            # Candidate has the existing bundle shape, but explicit false review flags.
+            bundle={"schema":1,"locale":lang,"sourceSha256":data["sourceSha256"],"complete":all(r["structuralValid"] for r in result),"semanticReview":False,"privacyReview":False,"mobileReview":False,"entries":result}
+            (OUT/f"{lang}-{profile}.json").write_text(json.dumps(bundle,ensure_ascii=False,indent=2),encoding="utf-8")
+            report["languages"][lang][profile]={"model":model,"revision":revision,"valid":sum(r["structuralValid"] for r in result),"seconds":round(time.monotonic()-t,3)}
+            del mod,tok
+            gc.collect()
+    report["cache"]={"hits":memory.hits,"misses":memory.misses}
+    (OUT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+    print(json.dumps(report,ensure_ascii=False,indent=2))
+def self_test():
+    assert len(load()["entries"])==27
+    assert checked("Toolya 42","Toolya número 42")=="Toolya número 42"
+    for value in ("Toolya 43","Toolya 42","<b>Toolya 42</b>"):
+        try:checked("Toolya 42",value)
+        except ValueError:pass
+        else:raise AssertionError("Invalid candidate accepted")
+    print("PASS exact app source scope, hash and structural validation")
+if __name__=="__main__":
+    p=argparse.ArgumentParser();p.add_argument("--self-test",action="store_true");a=p.parse_args()
+    self_test() if a.self_test else run()
