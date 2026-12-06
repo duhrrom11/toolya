@@ -49,3 +49,36 @@ are advisory, not proof of semantic correctness. Preserve existing
 translations; do not auto-publish generated candidates. Before enabling
 any new locale, verify complete content and semantic accuracy against
 the source, including account requirements, numbers, safety and actions.
+
+## Existing application surface integration (development only)
+The public-only inventory above remains separate from the explicit 27-key
+app-owned contract (marketing and dashboard; no account or record values).
+The generated-app pipeline exports the existing DE/EN source catalogues,
+generates review-only FR/ES alternatives from pinned M2M100 and OPUS-MT
+models and never adds approved resources by itself.
+
+```sh
+node scripts/automatic-translation/export-app-sources.mjs
+python scripts/automatic-translation/generate-app-candidates.py
+node --test tests/i18n/generated-app-*.test.mjs
+```
+The empty generated-app-releases.mjs registry is the explicit release boundary.
+A future record requires approved:true, sourceSha256, outputSha256 and
+surfaceReviews:{marketing:true,dashboard:true} only for actually reviewed
+surfaces. The actual generated-app/<locale>.json file must match both hashes,
+all exact source keys and all contract review flags. The CI rejects unregistered
+files. Static home uses the same verified resource bytes without adding an
+extra runtime; dashboard uses the existing i18next instance and adapter.
+Both render only explicit static markup keys, exclude private/status/form
+subtrees, preserve links and records and label individual translated nodes.
+The dashboard reverts the overlay before an existing DE/EN switch and ignores
+stale asynchronous requests. An explicit ?lang=fr or ?lang=es can request an
+approved scoped label overlay, not a global new app locale. With the registry
+empty this has no effect, no request and no additional language choice.
+
+The current 14 dashboard labels and existing homepage labels are only a small
+subset, not whole-surface coverage. Do not approve a surface or claim a full
+app locale on the strength of the synthetic contract or layout tests. Complete
+static and dynamic app-owned text coverage, consistent tool/action terminology,
+actual mobile and semantic review, global preference/navigation and safe release
+are still required. No runtime model or user-text transmission is introduced.
