@@ -6,6 +6,8 @@ on:
       - 'scripts/automatic-translation/generate-app-candidates.py'
       - 'scripts/automatic-translation/export-app-sources.mjs'
       - 'shared/toolya/i18n/generated-app-contract.mjs'
+      - 'shared/toolya/i18n/generated-tool-sources.mjs'
+      - 'tests/i18n/generated-app-contract.test.mjs'
       - '.github/workflows/generated-app-translations.yml'
 permissions:
   contents: read
