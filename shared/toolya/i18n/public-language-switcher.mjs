@@ -6,7 +6,8 @@ const KEY=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const HASH=/^[a-f0-9]{64}$/;
 function canonical(path){
  if(typeof path!=='string'||!path.startsWith('/')||path.includes('//')||path.includes('?')||path.includes('#')||path.includes('\\'))return null;
- return path.endsWith('/index.html')?path.slice(0,-10):path;
+ const normalized=path.endsWith('/index.html')?path.slice(0,-10):path;
+ return /^\/(?:[a-z0-9-]+\/)*$/.test(normalized)?normalized:null;
 }
 function variants(record){
  if(!KEY.test(record?.key||'')||!Array.isArray(record.variants))return [];
