@@ -9,6 +9,7 @@ const consent = fs.readFileSync(path.join(root, 'assets/toolya-consent.js'), 'ut
 const GA = /google-analytics\.com|googletagmanager\.com|doubleclick\.net/;
 test('GA4 opt-in lifecycle: reject, accept, withdraw, reload, cross-tab', { timeout: 120000 }, async () => {
   const server = http.createServer((req, res) => {
+    if (new URL(req.url,'http://localhost').pathname==='/shared/toolya/clarity-public.mjs') { res.setHeader('content-type','text/javascript; charset=utf-8'); res.end(fs.readFileSync(path.join(root,'shared/toolya/clarity-public.mjs'),'utf8')); return; }
     if (req.url === '/assets/toolya-consent.js') { res.setHeader('content-type','text/javascript; charset=utf-8'); res.end(consent); return; }
     res.setHeader('content-type','text/html; charset=utf-8');
     res.end('<!doctype html><html><head><title>Toolya Test</title><script src="/assets/toolya-consent.js" defer></script></head><body><main>Test</main><footer></footer></body></html>');
@@ -27,7 +28,7 @@ test('GA4 opt-in lifecycle: reject, accept, withdraw, reload, cross-tab', { time
   const url = 'http://127.0.0.1:' + server.address().port + '/';
   try {
     const page = await context.newPage();
-    await page.goto(url);
+    await page.goto(url+'umzugskisten/');
     await assert.equal(await page.locator('#toolya-consent-panel').isVisible(), true);
     assert.equal(metricool.length, 0, 'Metricool blocked before consent');
     assert.equal(requests.length, 0, 'Google must not be requested before consent');
@@ -51,7 +52,7 @@ test('GA4 opt-in lifecycle: reject, accept, withdraw, reload, cross-tab', { time
     await page.reload();
     assert.equal(requests.length, before, 'Withdrawal must prevent further Google requests');
     const second = await context.newPage();
-    await second.goto(url);
+    await second.goto(url+'umzugskisten/');
     await second.locator('#toolya-consent-settings').click();
     await second.getByRole('button', { name: 'Akzeptieren' }).click();
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('toolya.analytics.consent.v5')||'null')?.statistics?.decision==='granted');
@@ -349,9 +350,11 @@ test('Baking outcome is consent-gated, deduplicated and limited to the exact rou
     await signal();
     assert.deepEqual(await outcome(),[{tool_name:'baking',page_location:origin+'/tools/baking/',page_referrer:'',page_title:'Toolya Baking'}]);
     await page.locator('#toolya-consent-settings').click();
-    await Promise.all([page.waitForNavigation(),page.locator('#toolya-consent-panel .reject').click()]);
+    await page.locator('#toolya-consent-panel .reject').click();
+    await page.waitForFunction(()=>window['ga-disable-G-11L9Y8YK7B']===true);
+    const countBefore= (await outcome()).length;
     await signal();
-    assert.deepEqual(await outcome(),[],'Withdrawal blocks subsequent outcomes');
+    assert.equal((await outcome()).length,countBefore,'Withdrawal blocks subsequent outcomes without a reload');
     console.log('BAKING_SUCCESS_CONSENT_PASS');
   }finally{await context.close();await browser.close();await new Promise(resolve=>server.close(resolve));}
 });
@@ -476,8 +479,13 @@ test('Independent purpose matrix, keyboard and selective cross-tab withdrawal', 
     // Malformed stored values must never become approval.
     await page.evaluate(k=>localStorage.setItem(k,JSON.stringify({schemaVersion:5,statistics:{decision:'yes'},clarity:{decision:'granted'}})),key);
     await page.reload();
-    await panel(page).waitFor({state:'visible'});
     await assertVendors(page,false,false);
+    // A prior renewal notice may already have been shown in this tab. The
+    // settings link must still expose unchecked, fail-closed choices.
+    if(!await panel(page).isVisible())await page.locator('#toolya-consent-settings').click();
+    await panel(page).waitFor({state:'visible'});
+    assert.equal(await stats(page).isChecked(),false);
+    assert.equal(await clarity(page).isChecked(),false);
     // Failure to store a new choice is fail-closed, not a transient opt-in.
     await page.evaluate(()=>{const original=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='toolya.analytics.consent.v5')throw Error('fixture storage disabled');return original.call(this,k,v);};});
     await panel(page).locator('.accept').click();
@@ -494,7 +502,9 @@ test('Metricool rejects sensitive destinations and referrers and rechecks delaye
   const base='https://toolya.app';
   let hold=false, release, requested;
   let count=0;
-  const mock='window.beTracker={t(){window.metricoolFixtureCalls=(window.metricoolFixtureCalls||0)+1;}};';
+  let invocations=0;
+  const mock='window.beTracker={t(){window.metricoolFixtureCalls=(window.metricoolFixtureCalls||0)+1;const img=new Image();img.src="https://fixture.invalid/metricool-invoked";}};';
+  const moduleSource=fs.readFileSync(path.join(root,'shared/toolya/clarity-public.mjs'),'utf8');
   await ctx.addInitScript(()=>{
     const now=Date.now();
     localStorage.setItem('toolya.analytics.consent.v5',JSON.stringify({schemaVersion:5,statistics:{decision:'granted',noticeVersion:'statistics-2026-12-06-v5',language:'de',decidedAt:new Date(now).toISOString(),expiresAt:new Date(now+180*86400000).toISOString()},clarity:{decision:'denied'}}));
@@ -504,6 +514,7 @@ test('Metricool rejects sensitive destinations and referrers and rechecks delaye
     if(u.origin===base){
       if(u.pathname==='/assets/toolya-consent.js')return route.fulfill({contentType:'text/javascript',body:consent});
       if(u.pathname==='/assets/toolya-consent.css')return route.fulfill({contentType:'text/css',body:''});
+      if(u.pathname==='/shared/toolya/clarity-public.mjs')return route.fulfill({contentType:'text/javascript',body:moduleSource});
       return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><script src="/assets/toolya-consent.js" defer></script></head><body><main>Fixture</main><footer></footer></body></html>'});
     }
     if(u.origin==='https://tracker.metricool.com'){
@@ -512,6 +523,7 @@ test('Metricool rejects sensitive destinations and referrers and rechecks delaye
       return route.fulfill({contentType:'text/javascript',body:mock});
     }
     // Every other external request is intercepted too.
+    if(u.hostname==='fixture.invalid')invocations++;
     return route.fulfill({contentType:'text/javascript',body:''});
   });
   try {
@@ -524,14 +536,15 @@ test('Metricool rejects sensitive destinations and referrers and rechecks delaye
       assert.equal(await page.evaluate(()=>document.referrer),referrer);
       await page.waitForFunction(()=>typeof window.gtag==='function');
       if(expected)await page.waitForFunction(()=>window.metricoolFixtureCalls===1);
-      else assert.equal(await page.locator('#toolya-metricool-tracker').count(),0);
+      else {await page.waitForTimeout(150);assert.equal(await page.locator('#toolya-metricool-tracker').count(),0);}
       assert.equal(count-before,expected?1:0,pathname+' / '+referrer);
       await page.close();
     }
-    await check('/','',true);
+    await check('/','',false); // home contains account and backup editors
+    await check('/umzugskisten/','',true);
     await check('/umzugskisten/','https://toolya.app/',true);
     await check('/umzugskisten/','https://example.test/',true);
-    for(const pathname of ['/admin-stats-dashboard/','/admin/','/dashboard/','/auth/','/tools/estate/','/?lang=de']){
+    for(const pathname of ['/admin-stats-dashboard/','/admin/','/dashboard/','/auth/','/tools/estate/','/tools/baking/','/unknown/','/umzugskisten/?lang=de']){
       await check(pathname,'',false);
     }
     for(const referrer of ['https://toolya.app/tools/baking/','https://toolya.app/admin-stats-dashboard/','https://toolya.app/dashboard/','https://toolya.app/?private=fixture','https://example.test/private-fixture','https://example.test/?private=fixture','https://example.test/#fixture','not-a-url']){
@@ -541,11 +554,16 @@ test('Metricool rejects sensitive destinations and referrers and rechecks delaye
     const page=await ctx.newPage();
     hold=true;
     const pending=new Promise(resolve=>{requested=resolve;});
-    await page.goto(base+'/',{waitUntil:'domcontentloaded'});
+    const beforeCalls=invocations;
+    await page.goto(base+'/umzugskisten/',{waitUntil:'domcontentloaded'});
     await pending;
-    await page.evaluate(()=>history.replaceState(null,'','/?lang=de'));
+    await page.evaluate(()=>history.replaceState(null,'','/umzugskisten/?lang=de'));
     release();
-    await page.waitForFunction(()=>typeof window.beTracker?.t==='function');
+    // pageshow may unload the now-ineligible document. Either outcome must
+    // prevent invocation, not merely remove the JavaScript global on reload.
+    await page.waitForLoadState('load');
+    await page.waitForTimeout(300);
+    assert.equal(invocations,beforeCalls,'No delayed tracker invocation after URL became ineligible');
     assert.equal(await page.evaluate(()=>window.metricoolFixtureCalls||0),0,'Delayed start must recheck Metricool-specific URL constraints');
     await page.close();
     console.log('METRICOOL_LOCATION_GUARD_PASS');
