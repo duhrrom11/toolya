@@ -35,6 +35,9 @@ BOUNDARY=re.compile(r'(?<=[.!?])\s+(?=[A-ZÄÖÜ„“])')
 SENTENCE_CLARIFY={
     "Melde dich an.":"Melde dich bei deinem Benutzerkonto an.",
     "Beschrifte eine Seite, die auch im Stapel sichtbar bleibt.":"Schreibe die Kennzeichnung auf eine Seite des Kartons, die auch im Stapel sichtbar bleibt.",
+    "Wähle im Druckdialog die passenden Kisten und das A4-Raster.":"Wähle im Druckdialog die passenden Kartons und das Layout mit mehreren Etiketten auf einem Blatt im Format A4.",
+    "Vergib jeder Kiste eine eindeutige Nummer und schreibe dieselbe Nummer auf das Etikett.":"Ordne jedem Karton eine eindeutige Nummer zu und schreibe dieselbe Nummer auf das Etikett.",
+    "Wenn du eine Kiste umstellst, aktualisiere ihren Standort im Werkzeug.":"Wenn du einen Karton an einen anderen Ort stellst, aktualisiere seinen Standort in der Anwendung.",
 }
 def sentence_units(marked):
     positions=[];opened=None;cursor=0
@@ -74,6 +77,29 @@ def sentence_valid(source,value):
     if source.endswith((".","!","?")) and not value.endswith((".","!","?")):
         raise ValueError("Missing sentence termination")
     return value
+
+
+# Alternate prompt: quote one inline label instead of asking the model to
+# reproduce fragile numbered markup. Do not guess missing quote boundaries.
+QUOTE_PAIR=re.compile(r'«([^«»“”„"]+)»|“([^«»“”„"]+)”|„([^«»“”„"]+)“|"([^«»“”„"]+)"')
+QUOTE_CHARS=re.compile(r'[«»“”„"]')
+def quote_prompt(marked):
+    if QUOTE_CHARS.search(marked):return None
+    if sum(not m[1] for m in MARKER.finditer(marked))!=1:return None
+    return MARKER.sub(lambda m:"»" if m[1] else "«",marked)
+def quoted_span(source,output):
+    matches=list(QUOTE_PAIR.finditer(output))
+    if len(matches)!=1:raise ValueError("Ambiguous quoted label")
+    m=matches[0]
+    if QUOTE_CHARS.search(output[:m.start()]+output[m.end():]):
+        raise ValueError("Unexpected extra quote")
+    phrase=next(g for g in m.groups() if g is not None).strip()
+    if not phrase:raise ValueError("Empty quoted label")
+    suffix=output[m.end():]
+    if re.match(r"^\s+[.,!?;:]",suffix):suffix=suffix.lstrip()
+    plain=output[:m.start()]+phrase+suffix
+    sentence_valid(source,plain)
+    return plain,[(m.start(),m.start()+len(phrase),1)]
 
 def marked_spans(source,output,tag_count):
     plain=[];spans=[];pos=0;opened=None;seen=set();cursor=0
@@ -136,7 +162,15 @@ def self_test():
     try:sentence_valid("Melde dich an.","Connectez-vous")
     except ValueError:pass
     else:raise AssertionError("Missing termination accepted")
-    print("PASS contextual markup restoration, sentence boundaries, local markers, private exclusion")
+    assert quote_prompt("Tippe auf [[1]]Speichern[[/1]].")=="Tippe auf «Speichern»."
+    assert quote_prompt('Wähle [[1]]Start[[/1]] und „Beispiel“.') is None
+    assert quote_prompt("Wähle [[1]]A[[/1]] und [[2]]B[[/2]].") is None
+    assert quoted_span("Tippe auf Speichern.","Appuyez sur « Enregistrer ».")==("Appuyez sur Enregistrer.",[(12,23,1)])
+    for bad in ['Appuyez sur « Enregistrer.', 'Appuyez sur « A » et « B ».','Appuyez sur « A » "B.']:
+        try:quoted_span("Tippe auf Speichern.",bad)
+        except ValueError:pass
+        else:raise AssertionError("Invalid quote accepted")
+    print("PASS contextual markup restoration, sentence boundaries, local markers, strict quoted-label fallback, private exclusion")
 def run():
     raw=guide.SOURCE.read_text(encoding="utf-8");original=guide.prepare(raw);rows=list(blocks(original))
     if not rows or len(rows)>40:raise ValueError("Mixed block count outside bound")
@@ -198,11 +232,16 @@ def run():
         source_title=original.title.get_text()
         title_base,separator,brand=source_title.rpartition(" | ")
         if separator and brand=="Toolya":
-            title_prompt=CLARIFY.get(title_base.replace(" & "," und "),title_base.replace(" & "," und "))
+            title_prompt="Organisiere Kartons für den Wohnungsumzug und versehe sie mit Etiketten." if title_base.replace(" & "," und ")=="Umzugskisten organisieren und beschriften" else CLARIFY.get(title_base.replace(" & "," und "),title_base.replace(" & "," und "))
             title_candidate=cached([title_prompt],lang,"context-plain-v1")[title_prompt]
             try:
                 translated_title=validate(title_base,title_candidate)
                 soup.title.string=translated_title+separator+brand
+                # The guide heading and social title refer to the same exact source.
+                if original.select_one("main h1").get_text(strip=True)==title_base.replace(" & "," und "):
+                    soup.select_one("main h1").string=translated_title
+                if original.select_one("meta[property='og:title']").get("content")==title_base.replace(" & "," und "):
+                    soup.select_one("meta[property='og:title']")["content"]=translated_title
             except ValueError:
                 soup.title.string=source_title
         samples=[];accepted=0;sentence_count=0;sentence_failures=0
@@ -235,7 +274,16 @@ def run():
                         record["selected"]="sentence-marked"
                     except ValueError as err:
                         record["marker_error"]=str(err);record["selected"]="german-fallback"
-                        failed=True;sentence_failures+=1
+                        alternative=quote_prompt(local_prompt) if ids else None
+                        if alternative:
+                            candidate=cached([alternative],lang,"context-quoted-v1")[alternative]
+                            record["quoted"]=candidate
+                            try:
+                                plain,spans=quoted_span(sentence,candidate)
+                                record["selected"]="sentence-quoted"
+                            except ValueError as quote_error:record["quote_error"]=str(quote_error)
+                        if record["selected"]=="german-fallback":
+                            failed=True;sentence_failures+=1
                 if record["selected"]!="german-fallback":
                     record["restored"]=plain;results.append((plain,spans,ids))
                 item["sentences"].append(record)
@@ -255,7 +303,7 @@ def run():
         (OUT/f"{lang}.html").write_text(str(soup),encoding="utf-8")
         report["languages"][lang]={"seconds":round(time.monotonic()-start,3),"baseline_slots":count,"baseline_missing":len(missing),"restored_blocks":accepted,"fallback_blocks":len(rows)-accepted,"sentence_count":sentence_count,"sentence_failures":sentence_failures,"samples":samples}
     original_html,_,_=guide.render(raw,"de",base_unique);(OUT/"de.html").write_text(original_html,encoding="utf-8")
-    report.update({"segmentation":"sentence-v2","model_loads":loads,"cache":{"hits":memory.hits,"misses":memory.misses}})
+    report.update({"segmentation":"sentence-v3-quoted","model_loads":loads,"cache":{"hits":memory.hits,"misses":memory.misses}})
     (OUT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps({**report,"languages":{k:{a:b for a,b in v.items() if a!="samples"} for k,v in report["languages"].items()}},ensure_ascii=False,indent=2))
 if __name__=="__main__":
