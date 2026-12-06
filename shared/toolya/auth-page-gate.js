@@ -100,6 +100,10 @@
     if(verified)return;
     const target=e.target?.closest?.(controls);
     if(!target||target.closest('.toolya-soft-auth-dialog,#settingsModal,#settingsBtn,#userInfo,[data-toolya-guest-allow]'))return;
+    // Consent is a public privacy preference, never a protected tool action.
+    // Limit this exception to the two existing consent buttons; do not exempt
+    // surrounding forms or any tool controls.
+    if(target.matches('#toolya-consent-panel > .actions > button.reject, #toolya-consent-panel > .actions > button.accept'))return;
     // Language selection is presentation-only, also before account verification.
     if(target.matches('.ty-tool-language button[data-tool-locale="de"],.ty-tool-language button[data-tool-locale="en"]'))return;
     if(scope==='selected'&&!target.closest('[data-toolya-auth-required]'))return;

@@ -34,11 +34,34 @@ begin
     or has_table_privilege(r,'public.wishlist_admin_audit','SELECT') then raise exception '% admin API exposed',r; end if;
  end loop;
  if not exists(select 1 from pg_class where oid='public.wishlist_directory'::regclass
-   and reloptions @> array['security_barrier=true','security_invoker=false']) then raise exception 'View contract changed'; end if;
+   and reloptions @> array['security_barrier=true','security_invoker=true']) then raise exception 'View contract changed'; end if;
+ if not exists(select 1 from pg_proc p join pg_roles r on r.oid=p.proowner
+   where p.oid='toolya_directory_internal.published_directory()'::regprocedure
+    and p.prosecdef and r.rolname='toolya_directory_reader' and not r.rolsuper and not r.rolbypassrls
+    and not r.rolcanlogin and not r.rolcreaterole and not r.rolcreatedb and not r.rolreplication
+    and p.proconfig @> array['row_security=on']) then raise exception 'Projection role or function unsafe'; end if;
+ if exists(select 1 from pg_class where oid in ('public.wishlist_directory_profiles'::regclass,'public.wishlist_directory_lists'::regclass,'public.wishlist_imported_entries'::regclass)
+    and (not relrowsecurity or relowner=(select oid from pg_roles where rolname='toolya_directory_reader'))) then raise exception 'Projection bypasses RLS'; end if;
+ foreach r in array array['anon','authenticated','service_role'] loop
+  if pg_has_role(r,'toolya_directory_reader','MEMBER') or has_schema_privilege(r,'toolya_directory_internal','USAGE') or has_schema_privilege(r,'toolya_directory_internal','CREATE') then raise exception '% can reach internal role/schema',r; end if;
+ end loop;
+ if has_schema_privilege('toolya_directory_reader','toolya_directory_internal','CREATE')
+    or has_column_privilege('toolya_directory_reader','public.wishlist_directory_profiles','owner_id','SELECT')
+    or has_any_column_privilege('toolya_directory_reader','public.wishlist_directory_profiles','INSERT,UPDATE,REFERENCES')
+    or has_any_column_privilege('toolya_directory_reader','public.wishlist_directory_lists','INSERT,UPDATE,REFERENCES')
+    or has_table_privilege('toolya_directory_reader','public.wishlist_imported_entries','DELETE,TRUNCATE,MAINTAIN') then raise exception 'Projection role overprivileged'; end if;
  if not has_table_privilege('service_role','public.wishlist_directory','SELECT')
     or not has_table_privilege('service_role','public.wishlist_imported_entries','SELECT')
     or not has_function_privilege('service_role','public.publish_discovered_wishlists(uuid[])','EXECUTE') then raise exception 'Service access regressed'; end if;
 end $test$;
+-- Exercise the internal role directly: policies, not just query predicates, exclude hidden rows.
+set local role toolya_directory_reader;
+do $ begin
+ if exists(select id from public.wishlist_directory_profiles where id in ('b1000000-0000-4000-8000-000000000002','b1000000-0000-4000-8000-000000000003')) then raise exception 'Projection role can read hidden profiles'; end if;
+ if exists(select id from public.wishlist_directory_lists where id in ('b2000000-0000-4000-8000-000000000002','b2000000-0000-4000-8000-000000000003','b2000000-0000-4000-8000-000000000004','b2000000-0000-4000-8000-000000000005')) then raise exception 'Projection role can read hidden lists'; end if;
+ if exists(select id from public.wishlist_imported_entries where id='b1000000-0000-4000-8000-000000000003') then raise exception 'Projection role can read hidden archive'; end if;
+end $;
+reset role;
 -- The same checks execute under actual roles, not just privileged catalog inspection.
 create function pg_temp.assert_public_directory() returns void language plpgsql security invoker as $$
 declare public_profile jsonb;
@@ -66,6 +89,10 @@ set local role anon;
 select set_config('request.jwt.claim.sub','',true);
 select pg_temp.assert_public_directory();
 do $$ begin
+ begin
+  perform * from toolya_directory_internal.published_directory();
+  raise exception 'Anonymous direct internal call allowed';
+ exception when insufficient_privilege then null; end;
  if has_table_privilege('public.wishlist_directory_profiles','SELECT') or has_table_privilege('public.wishlist_directory_lists','SELECT') then raise exception 'Anonymous raw tables exposed'; end if;
 end $$;
 reset role;
@@ -96,10 +123,26 @@ do $$ begin
  if exists(select 1 from public.wishlist_directory_profiles where owner_id='a2222222-2222-4222-8222-222222222222') then raise exception 'Anonymous sign-in owner policy bypass'; end if;
 end $$;
 reset role;
+-- Owner withdrawal must take effect immediately without a cache/backfill or refresh job.
+set local role authenticated;
+select set_config('request.jwt.claims','{}',true);
+select set_config('request.jwt.claim.sub','a2222222-2222-4222-8222-222222222222',true);
+update public.wishlist_directory_profiles set visibility='private' where id='b1000000-0000-4000-8000-000000000001';
+reset role;
+set local role anon;
+do $ begin
+ if exists(select 1 from public.wishlist_directory where user_id='b1000000-0000-4000-8000-000000000001')
+ or exists(select 1 from public.search_wishlist_directory('Public Fixture') where user_id='b1000000-0000-4000-8000-000000000001')
+ or public.get_wishlist_public_profile('b1000000-0000-4000-8000-000000000001') is not null
+ or public.get_wishlist_public_list('b2000000-0000-4000-8000-000000000001') is not null then raise exception 'Withdrawal not immediate'; end if;
+end $;
+reset role;
 set local role service_role;
-do $$ begin
+do $ begin
+ if not exists(select 1 from public.wishlist_directory where user_id='b3000000-0000-4000-8000-000000000001') then raise exception 'Service directory access regressed'; end if;
  if not exists(select 1 from public.wishlist_imported_entries where list_key='ACLARCHIVE') then raise exception 'Service provenance access regressed'; end if;
 end $$;
 reset role;
 rollback;
 \echo WISHLIST_DIRECTORY_ACL_AUTHORIZATION_PASS
+\echo WISHLIST_DIRECTORY_INVOKER_RLS_PASS
