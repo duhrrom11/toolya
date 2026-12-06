@@ -53,7 +53,7 @@ jobs:
           path: test-results/generated-app-cache/memory.json
           key: generated-app-candidates-v1-${{ github.sha }}
           restore-keys: generated-app-candidates-v1-
-      - name: Generate FR/ES candidate bundles with both engines
+      - name: Generate FR/ES candidates from DE and existing EN references
         run: python scripts/automatic-translation/generate-app-candidates.py
       - name: Confirm unreviewed output is rejected by app contract
         run: |
@@ -62,13 +62,15 @@ jobs:
           import {readFileSync} from 'node:fs';
           import {validateGeneratedAppBundle} from './shared/toolya/i18n/generated-app-contract.mjs';
           const source=JSON.parse(readFileSync('test-results/generated-app-inventory/sources.json','utf8'));
-          for(const locale of ['fr','es'])for(const engine of ['opus','m2m']){
+          for(const locale of ['fr','es'])for(const engine of ['opus','m2m','m2m-en']){
             const bundle=JSON.parse(readFileSync('test-results/generated-app-candidates/'+locale+'-'+engine+'.json','utf8'));
             assert.equal(bundle.sourceSha256,source.sourceSha256);
             assert.equal(bundle.entries.length,source.entries.length);
+            assert(bundle.entries.every(row=>row.sourceLocale===(engine==='m2m-en'?'en':'de')));
+            assert.equal(bundle.semanticReview,false);
             assert.equal(validateGeneratedAppBundle(bundle,source.sourceSha256),null);
           }
-          console.log('PASS all four actual unreviewed bundles rejected by release contract');
+          console.log('PASS all six actual unreviewed bundles rejected by release contract');
           JS
       - uses: actions/upload-artifact@v4
         if: always()

@@ -1,7 +1,7 @@
 """Generate bounded review-only app resource candidates from the existing static contract.
 No user data, live DOM, production catalogue edits or automatic approvals.
 """
-import argparse,gc,importlib.util,json,os,time
+import argparse,gc,importlib.util,json,os,re,time
 from pathlib import Path
 from inventory import ROOT,digest
 from pilot import validate
@@ -36,6 +36,24 @@ PROMPTS={
     "Pflanzenpflege-App mit Gießplan":"Anwendung zur Pflege von Pflanzen mit Bewässerungsplan",
 }
 def prompt_for(source):return PROMPTS.get(source,source)
+# Existing checked-in English references provide a second source-language path.
+# Only an exact, shared leading step/icon is detached; never infer or invent one.
+PREFIX=re.compile(r'^(?:[0-9]+\.|[+🧮📚⚙✏📦]\ufe0f?) ')
+def split_prefix(value):
+    m=PREFIX.match(value)
+    return (m.group(),value[m.end():]) if m else ('',value)
+def reference_prompt(row):
+    prefix,_=split_prefix(row['source'])
+    ref_prefix,body=split_prefix(row['referenceEn'])
+    if prefix!=ref_prefix or not body.strip():raise ValueError('Reference prefix mismatch')
+    return prefix,body
+def restore_reference(prefix,value):
+    if split_prefix(value.strip())[0]:raise ValueError('Unexpected generated step or icon')
+    return prefix+value.strip()
+def checked_profile(source,output,profile):
+    result=checked(source,output)
+    if profile=='m2m-en' and split_prefix(source)[0]!=split_prefix(result)[0]:raise ValueError('Reference prefix changed')
+    return result
 def load():
     data=json.loads(SRC.read_text(encoding="utf-8"))
     rows=data["entries"]
@@ -64,42 +82,55 @@ def run():
     report={"schema":1,"sourceSha256":data["sourceSha256"],"source_count":len(rows),"releaseApproved":False,"languages":{}}
     for lang in ("fr","es"):
         report["languages"][lang]={}
-        for profile in ("opus","m2m"):
+        for profile in ("opus","m2m","m2m-en"):
             model,revision=opus.MODELS[lang] if profile=="opus" else (MODEL,REVISION)
             t=time.monotonic();tok=mod=None;pending=[];result=[]
+            source_locale="en" if profile=="m2m-en" else "de"
             for row in rows:
                 source=row["source"]
-                prompt=prompt_for(source)
-                item={**row,"prompt":prompt,"model":model,"revision":revision,"needsSemanticReview":True}
+                prefix=""
+                if profile=="m2m-en":
+                    # Reject a changed/ambiguous reference prefix before inference.
+                    try:prefix,prompt=reference_prompt(row)
+                    except ValueError as exc:
+                        result.append({**row,"prompt":row["referenceEn"],"sourceLocale":source_locale,"model":model,"revision":revision,"needsSemanticReview":True,"output":"","structuralValid":False,"error":str(exc)})
+                        continue
+                    method="generated-app-v1:m2m-en:reference-v1:"+digest(row["referenceEn"])
+                else:
+                    prompt=prompt_for(source)
+                    method="generated-app-v1:"+profile+(":"+digest(prompt) if prompt!=source else "")
+                item={**row,"prompt":prompt,"sourceLocale":source_locale,"model":model,"revision":revision,"needsSemanticReview":True}
                 result.append(item)
-                k=key(revision,source,lang,"generated-app-v1:"+profile+(":"+digest(prompt) if prompt!=source else ""))
+                k=key(revision,source,lang,method)
                 if k in memory.data:
-                    try:item.update(output=checked(source,memory.data[k]),structuralValid=True);memory.hits+=1;continue
+                    try:item.update(output=checked_profile(source,memory.data[k],profile),structuralValid=True);memory.hits+=1;continue
                     except ValueError:pass
-                pending.append((item,k))
+                pending.append((item,k,prefix))
             for n in range(0,len(pending),4):
                 if mod is None:
                     if profile=="opus":
                         tok=MarianTokenizer.from_pretrained(model,revision=revision,trust_remote_code=False)
                         mod=MarianMTModel.from_pretrained(model,revision=revision,trust_remote_code=False,weights_only=True).eval()
                     else:
-                        tok=M2M100Tokenizer.from_pretrained(model,revision=revision,src_lang="de",trust_remote_code=False)
+                        tok=M2M100Tokenizer.from_pretrained(model,revision=revision,src_lang=source_locale,trust_remote_code=False)
                         mod=M2M100ForConditionalGeneration.from_pretrained(model,revision=revision,trust_remote_code=False,weights_only=True).eval()
                 chunk=pending[n:n+4]
-                batch=tok([item["prompt"] for item,k in chunk],return_tensors="pt",padding=True,truncation=False)
+                batch=tok([item["prompt"] for item,k,prefix in chunk],return_tensors="pt",padding=True,truncation=False)
                 if batch.input_ids.shape[1]>256:raise ValueError("Input bound")
                 options={"num_beams":4 if profile=="opus" else 3,"max_new_tokens":192}
-                if profile=="m2m":options["forced_bos_token_id"]=tok.get_lang_id(lang)
+                if profile!="opus":options["forced_bos_token_id"]=tok.get_lang_id(lang)
                 with torch.inference_mode():out=mod.generate(**batch,**options)
-                for (item,k),value in zip(chunk,tok.batch_decode(out,skip_special_tokens=True),strict=True):
+                for (item,k,prefix),value in zip(chunk,tok.batch_decode(out,skip_special_tokens=True),strict=True):
                     memory.misses+=1
-                    try:value=checked(item["source"],value);memory.data[k]=value;item.update(output=value,structuralValid=True)
+                    try:
+                        if profile=="m2m-en":value=restore_reference(prefix,value)
+                        value=checked_profile(item["source"],value,profile);memory.data[k]=value;item.update(output=value,structuralValid=True)
                     except ValueError as exc:item.update(output=value,structuralValid=False,error=str(exc))
                 memory.save()
             # Candidate has the existing bundle shape, but explicit false review flags.
             bundle={"schema":1,"locale":lang,"sourceSha256":data["sourceSha256"],"complete":all(r["structuralValid"] for r in result),"semanticReview":False,"privacyReview":False,"mobileReview":False,"entries":result}
             (OUT/f"{lang}-{profile}.json").write_text(json.dumps(bundle,ensure_ascii=False,indent=2),encoding="utf-8")
-            report["languages"][lang][profile]={"model":model,"revision":revision,"valid":sum(r["structuralValid"] for r in result),"seconds":round(time.monotonic()-t,3)}
+            report["languages"][lang][profile]={"model":model,"revision":revision,"sourceLocale":source_locale,"valid":sum(r["structuralValid"] for r in result),"seconds":round(time.monotonic()-t,3)}
             del mod,tok
             gc.collect()
     report["cache"]={"hits":memory.hits,"misses":memory.misses}
@@ -117,7 +148,14 @@ def self_test():
         try:checked("Toolya 42",value)
         except ValueError:pass
         else:raise AssertionError("Invalid candidate accepted")
-    print("PASS exact app source scope, hash and structural validation")
+    assert reference_prompt({"source":"3. QR-Code drucken","referenceEn":"3. Print the QR code"})==("3. ","Print the QR code")
+    assert reference_prompt({"source":"📚 Meine Rezepte","referenceEn":"📚 My recipes"})==("📚 ","My recipes")
+    assert checked_profile("3. QR-Code drucken",restore_reference("3. ","Imprimer le code QR"),"m2m-en")=="3. Imprimer le code QR"
+    for invalid in (lambda:reference_prompt({"source":"3. QR-Code drucken","referenceEn":"4. Print the QR code"}),lambda:restore_reference("3. ","3. Imprimer"),lambda:checked_profile("📚 Meine Rezepte","Mes recettes","m2m-en")):
+        try:invalid()
+        except ValueError:pass
+        else:raise AssertionError("Invalid reference prefix accepted")
+    print("PASS exact app source scope, hash, structural validation and reference prefix checks")
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--self-test",action="store_true");a=p.parse_args()
     self_test() if a.self_test else run()

@@ -82,3 +82,15 @@ app locale on the strength of the synthetic contract or layout tests. Complete
 static and dynamic app-owned text coverage, consistent tool/action terminology,
 actual mobile and semantic review, global preference/navigation and safe release
 are still required. No runtime model or user-text transmission is introduced.
+
+## Independent reference-source candidates (review only)
+The app generator additionally runs the same pinned M2M100 1.2B model from
+existing, checked-in English reference labels, never from live or user text.
+This comparison can expose German compound/short-label ambiguities without
+new target-language dictionaries. It retains the original German source/key,
+records sourceLocale, and uses a separate reference-hash/version cache method.
+Exact shared leading step numbers and presentation icons are detached and
+restored from the original; changed or duplicate prefixes are rejected.
+All candidates still pass the original German protected-token checks. The two
+existing DE-source profiles are unchanged. All six bundles remain unapproved;
+no automatic selection or semantic acceptance based on agreement is allowed.
