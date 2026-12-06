@@ -45,6 +45,12 @@ for(const token of [undefined,tokenA,tokenB,tokenGuest,tokenService]){
  assert.deepEqual(pub.lists.map(x=>x.id),[l(1)]);
  assert.ok(rows.some(x=>x.user_id===imported));
  assert.ok(!rows.some(x=>[p(2),p(3)].includes(x.user_id)));
+ // The existing fixture grants public search/profile/list RPCs to anon/authenticated,
+ // not service_role. Do not expand privileges just to make this test pass.
+ if(token===tokenService){
+  await rpc('search_wishlist_directory',{search_term:'Public Fixture'},token,[403,404]);
+  continue;
+ }
  const found=await rpc('search_wishlist_directory',{search_term:'Public Fixture',country_filter:'',occasion_filter:'',interest_filter:'',page_offset:0},token);
  assert.ok(found.some(x=>x.user_id===p(1)));
  for(const name of ['Link Fixture','Private Fixture']){
