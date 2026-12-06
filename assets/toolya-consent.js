@@ -140,6 +140,33 @@ function recordToolOpen() {
 }
 // Regular estate pages remain consent-gated; local handover and key printing never collect analytics.
 const analyticsAllowed = !/^\/tools\/estate\/(?:handover|print-key)\.html$/.test(location.pathname);
+// Pilot: one confirmed recipe-save outcome per baking document, never a click or preview.
+ // No event details, recipe text, account identifier, amounts or free-form metadata accepted.
+let bakingSuccessRecorded = false;
+function recordBakingSuccess() {
+  if (currentTool !== 'baking' || !analyticsAllowed || choice !== 'yes' || !loaded || bakingSuccessRecorded) return;
+  // Recheck stored consent to fail closed even before a cross-tab withdrawal event arrives.
+  try { if (localStorage.getItem(KEY) !== 'yes') return; } catch { return; }
+  // Suppress outcome events on token-bearing or otherwise nonstandard URLs.
+  if (location.hash) return;
+  for (const [key,value] of new URLSearchParams(location.search)) {
+    if (key === 'lang' && /^(de|en)$/.test(value)) continue;
+    if (/^utm_(source|medium|campaign|content)$/.test(key) && /^[a-z0-9][a-z0-9_-]{0,79}$/i.test(value)) continue;
+    return;
+  }
+  if (typeof window.gtag !== 'function') return;
+  // Mark before sending to prevent reentrant/repeated dispatch; analytics cannot affect saving.
+  bakingSuccessRecorded = true;
+  try {
+    window.gtag('event', 'tool_success', {
+      tool_name: 'baking',
+      page_location: location.origin + location.pathname,
+      page_referrer: '',
+      page_title: 'Toolya Baking'
+    });
+  } catch { /* Optional analytics must never interrupt the product workflow. */ }
+}
+if (currentTool === 'baking') document.addEventListener('toolya:baking-save-confirmed', recordBakingSuccess);
 if (choice === 'yes' && analyticsAllowed) enableAnalytics();
 function init() {
   if (document.getElementById('toolya-consent-panel')) return;
