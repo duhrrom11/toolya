@@ -196,8 +196,8 @@ test('Baking success signal comes only after a confirmed nonempty recipe save', 
     document:{dispatchEvent:event=>events.push({type:event.type,detail:event.detail})},Event};
   runInNewContext(source,sandbox);
   async function save(text,factor,ok){
-    const pending=sandbox.saveRecipeToStorage('private-name-sentinel',text,factor);
     const before=events.length;
+    const pending=sandbox.saveRecipeToStorage('private-name-sentinel',text,factor);
     assert.equal(events.length,before,'No event while save is unconfirmed');
     confirmed=ok;
     resolveSave(confirmed);
