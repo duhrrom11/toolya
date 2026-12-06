@@ -1,7 +1,7 @@
 """Offline whole-guide candidate generator. Never publishes or grants semantic approval.
 Preserve inline markup using text-node slots; flag fragmented context for review.
 """
-import argparse,html,json,re,time
+import argparse,base64,html,json,re,time
 from pathlib import Path
 from bs4 import BeautifulSoup,NavigableString,Comment
 from inventory import ROOT,blocked,digest
@@ -12,6 +12,7 @@ SOURCE=ROOT/"umzugskisten/index.html"
 CSS=ROOT/"parkplatz-merker/guide.css"
 OUT=ROOT/"test-results/full-guide"
 NAMES={"de":"Deutsch","fr":"Français","es":"Español"}
+IMAGES={"/assets/toolya/home/moving.webp":("assets/toolya/home/moving.webp","image/webp"),"./musteretikett-qr.png":("umzugskisten/musteretikett-qr.png","image/png")}
 ATTRS={"aria-label","alt","title"}
 def prepare(raw):
     soup=BeautifulSoup(raw,"html.parser")
@@ -29,8 +30,8 @@ def prepare(raw):
             node.name="span";node.attrs.pop("href",None);node.attrs.pop("download",None)
             if node.get("lang"):node.attrs.pop("lang",None)
     for node in soup.select("img"):
-        # Images in offline preview are deliberately removed; source untouched.
-        node.decompose()
+        # Only the two explicitly allowed repository-owned images survive.
+        if node.get("src") not in IMAGES:node.decompose()
     for node in soup.select("[hreflang]"):
         node.attrs.pop("hreflang",None)
     return soup
@@ -69,11 +70,15 @@ def render(raw,lang,values):
             rawtext=str(node)
             node.replace_with(re.match(r"^\s*",rawtext).group()+value+re.search(r"\s*$",rawtext).group())
         count+=1
+    for node in soup.select("img[src]"):
+        rel,mime=IMAGES[node["src"]];raw_image=(ROOT/rel).read_bytes()
+        if len(raw_image)>1_000_000:raise ValueError("Image exceeds preview bound")
+        node["src"]="data:"+mime+";base64,"+base64.b64encode(raw_image).decode("ascii")
     # Mixed-language drafts are explicitly labelled, never released.
     soup.html["lang"]=lang if not missing else "de"
     soup.html["dir"]="ltr"
     meta=soup.new_tag("meta",attrs={"name":"robots","content":"noindex,nofollow"});soup.head.append(meta)
-    meta=soup.new_tag("meta",attrs={"http-equiv":"Content-Security-Policy","content":"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"});soup.head.append(meta)
+    meta=soup.new_tag("meta",attrs={"http-equiv":"Content-Security-Policy","content":"default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"});soup.head.append(meta)
     css=CSS.read_text(encoding="utf-8")
     if re.search(r"</style|@import|url\s*\(",css,re.I):raise ValueError("unsafe CSS")
     style=soup.new_tag("style");style.string=css+"\nheader nav a{min-height:44px;display:inline-flex;align-items:center}";soup.head.append(style)
