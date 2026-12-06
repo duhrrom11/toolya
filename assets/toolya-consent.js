@@ -1,13 +1,16 @@
-// Toolya analytics consent: no GA4 or Metricool requests until explicit opt-in.
+// Toolya analytics consent: no GA4, Metricool or Clarity requests until explicit opt-in.
+(function () {
+if (window.__toolyaConsentV3Initialized) return;
+window.__toolyaConsentV3Initialized = true;
 // Localized presentation only: the same stored yes/no consent and GA policy
 // apply in either language. No additional i18n runtime or external request.
 const CONSENT_COPY=Object.freeze({
  de:{dialog:'Statistik-Einstellungen',heading:'Statistik bei Toolya',
-  message:'Dürfen wir mit Google Analytics und Metricool Nutzungsstatistiken erstellen? Ohne Zustimmung werden beide Dienste nicht geladen. ',
+  message:'Dürfen wir mit Google Analytics, Metricool und Microsoft Clarity Nutzungsstatistiken erstellen? Clarity nutzt Klickkarten und maskierte Sitzungsaufzeichnungen auf freigegebenen öffentlichen Seiten. Ohne Zustimmung werden die Dienste nicht geladen. ',
   privacy:'Datenschutz',privacyHref:'/privacy.html',reject:'Ablehnen',
   accept:'Akzeptieren',settings:'Cookie-Einstellungen'},
  en:{dialog:'Analytics settings',heading:'Analytics at Toolya',
-  message:'May we use Google Analytics and Metricool to collect usage statistics? Without your consent, neither service is loaded. ',
+  message:'May we use Google Analytics, Metricool and Microsoft Clarity to collect usage statistics? Clarity uses click maps and masked session recordings on approved public pages. Without consent, these services are not loaded. ',
   privacy:'Privacy notice',privacyHref:'/en/privacy.html',reject:'Reject',
   accept:'Accept',settings:'Cookie settings'}
 });
@@ -41,15 +44,20 @@ function localizeConsentPanel(panel,settings){
  settings.lang=language;
  settings.textContent=copy.settings;
 }
-const KEY = 'toolya.analytics.consent.v2';
+const KEY = 'toolya.analytics.consent.v3';
 const GA_ID = 'G-11L9Y8YK7B';
 let choice = null;
-// Previous refusals remain valid; previous approvals do not cover Metricool.
-try { if (localStorage.getItem('toolya.analytics.consent.v1') === 'no' && localStorage.getItem(KEY) === null) localStorage.setItem(KEY, 'no'); } catch {}
-try { const v = localStorage.getItem(KEY); if (v === 'yes' || v === 'no') choice = v; } catch {}
+// Previous approvals do not cover Clarity; preserve the most recent prior refusal.
+try {
+  if (localStorage.getItem(KEY) === null && (localStorage.getItem('toolya.analytics.consent.v2') ?? localStorage.getItem('toolya.analytics.consent.v1')) === 'no') localStorage.setItem(KEY, 'no');
+  const v = localStorage.getItem(KEY);
+  if (v === 'yes') localStorage.setItem(KEY, v); // fail closed if storage cannot persist withdrawal
+  if (v === 'yes' || v === 'no') choice = v;
+  if (sessionStorage.getItem('toolya.analytics.withdrawn.v3') === '1') choice = 'no';
+} catch { choice = null; }
 // Remove first-party GA identifiers when consent is withdrawn. This cannot erase data already sent.
 function clearAnalyticsCookies() {
-  const names = document.cookie.split(';').map(part => part.trim().split('=')[0]).filter(name => /^(_ga(?:_|$)|_gid$|_gat(?:_|$))/.test(name));
+  const names = document.cookie.split(';').map(part => part.trim().split('=')[0]).filter(name => /^(_ga(?:_|$)|_gid$|_gat(?:_|$)|_clck$|_clsk$)/.test(name));
   const parts = location.hostname.split('.');
   const domains = ['', location.hostname, ...parts.slice(1).map((_, i) => parts.slice(i + 1).join('.'))];
   for (const name of names) {
@@ -76,6 +84,19 @@ try {
   debugEnabled = sessionStorage.getItem(DEBUG_KEY) === '1';
 } catch { /* Blocked storage or history: regular GA behavior remains unchanged. */ }
 let loaded = false;
+let clarityModule;
+function enableClarity() {
+  if (choice !== 'yes') return;
+  const start = () => import('/shared/toolya/clarity-public.mjs?v=20261206').then(mod => {
+    clarityModule = mod;
+    if (choice === 'yes') mod.startClarity(window, document, choice);
+  }).catch(() => { /* Optional analytics must not break Toolya. */ });
+  if (document.body) start();
+  else document.addEventListener('DOMContentLoaded', start, { once: true });
+}
+function disableClarity() {
+  clarityModule?.stopClarity(window, document);
+}
 function enableAnalytics() {
   if (loaded) return;
   loaded = true;
@@ -111,6 +132,7 @@ function enableAnalytics() {
   }
   document.head.appendChild(tag);
   enableMetricool();
+  enableClarity();
 }
 function enableMetricool() {
   // Avoid transmitting token-bearing URLs, sensitive areas or referrers.
@@ -151,15 +173,26 @@ function init() {
   panel.id = 'toolya-consent-panel';
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', 'Statistik-Einstellungen');
-  panel.innerHTML = '<strong>Statistik bei Toolya</strong><p>Dürfen wir mit Google Analytics und Metricool Nutzungsstatistiken erstellen? Ohne Zustimmung werden beide Dienste nicht geladen. <a href="/privacy.html">Datenschutz</a></p><div class="actions"><button type="button" class="reject">Ablehnen</button><button type="button" class="accept">Akzeptieren</button></div>';
+  panel.innerHTML = '<strong>Statistik bei Toolya</strong><p>Dürfen wir mit Google Analytics, Metricool und Microsoft Clarity Nutzungsstatistiken erstellen? Clarity nutzt Klickkarten und maskierte Sitzungsaufzeichnungen auf freigegebenen öffentlichen Seiten. Ohne Zustimmung werden die Dienste nicht geladen. <a href="/privacy.html">Datenschutz</a></p><div class="actions"><button type="button" class="reject">Ablehnen</button><button type="button" class="accept">Akzeptieren</button></div>';
   panel.hidden = choice !== null;
   document.body.appendChild(panel);
   function decide(value) {
     choice = value;
-    try { localStorage.setItem(KEY, value); } catch {}
-    panel.hidden = true;
-    if (value === 'yes' && analyticsAllowed) enableAnalytics();
-    else if (loaded) {
+    try {
+      localStorage.setItem(KEY, value);
+      sessionStorage.removeItem('toolya.analytics.withdrawn.v3');
+      if (value === 'no') localStorage.setItem('toolya.analytics.consent.v2','no');
+    } catch {
+      choice = null;
+      try { sessionStorage.setItem('toolya.analytics.withdrawn.v3','1'); } catch {}
+      try { localStorage.removeItem(KEY); } catch {}
+    }
+    panel.hidden = choice !== null;
+    if (choice === 'yes' && analyticsAllowed) enableAnalytics();
+    else {
+      disableClarity();
+      clearAnalyticsCookies();
+      if (!loaded) return;
       window.gtag?.('consent', 'update', { analytics_storage: 'denied' });
       clearAnalyticsCookies();
       // Reload removes both tracking scripts and active listeners.
@@ -204,10 +237,22 @@ function init() {
     const next = event.key === null ? null : event.newValue;
     if (next === choice) return;
     choice = next === 'yes' || next === 'no' ? next : null;
-    if (loaded && choice !== 'yes') clearAnalyticsCookies();
+    if (choice !== 'yes') { disableClarity(); clearAnalyticsCookies(); }
     if (loaded || choice === 'yes') location.reload();
     else panel.hidden = choice !== null;
+  });
+  window.addEventListener('pageshow', event => {
+    if (!event.persisted) return;
+    let next = null;
+    try { next = localStorage.getItem(KEY); } catch {}
+    if (next !== choice || (choice === 'yes' && document.getElementById('toolya-clarity-tag') &&
+        !clarityModule?.mayLoadClarity(location.href, document.referrer))) {
+      disableClarity();
+      location.reload();
+    }
   });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
 else init();
+
+})();
