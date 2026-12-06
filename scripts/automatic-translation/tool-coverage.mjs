@@ -13,7 +13,7 @@ for(const t of config.toolRoutes){
  const html=readFileSync(new URL(t.html,root),'utf8'),doc=parseHTML(html).document;
  const bindings=generatedToolBindings(t.slug),dynamic=generatedToolDynamicEntries(t.slug);
  const marks=[...doc.querySelectorAll('[data-i18n-generated-tool]')];
- if(marks.length!==bindings.length)throw Error('Marker count changed: '+t.slug);
+ if(marks.length!==bindings.filter(b=>!b.legacyMarker).length)throw Error('Marker count changed: '+t.slug);
  const staticCandidates=new Set();
  let mixed=0,attrs=0,excluded=0;
  for(const el of doc.querySelectorAll('body h1,body h2,body h3,body h4,body p,body button,body label,body summary,body option,body [data-tool-en]')){
@@ -29,7 +29,7 @@ for(const t of config.toolRoutes){
  }
  const namespace=t.slug==='estate'?'estate':t.slug==='wishes'?'wishes':'tool_'+t.slug;
  const de=Object.keys(resources.de[namespace]||{});
- const row={tool:t.slug,source:t.html,staticBound:bindings.length,dynamicBound:dynamic.length,staticLeafCandidates:staticCandidates.size,mixedNodeOccurrences:mixed,attributeOccurrences:attrs,excludedOccurrences:excluded,legacyExactKeys:de.length,legacySelectorRules:(legacy.selectors?.[t.slug]||[]).length,legacyDialogKeys:Object.keys(legacy.dialogs?.[t.slug]||{}).length+Object.keys(legacy.additionalDialogs?.[t.slug]||{}).length,legacyRuntimeKeys:Object.keys(legacy.runtimeStatus?.[t.slug]||{}).length,legacyPrefixRules:Object.keys(legacy.dialogPrefixes?.[t.slug]||{}).length+(legacy.runtimePrefixes?.[t.slug]||[]).length,unboundStaticCandidates:[...staticCandidates].filter(s=>!bindings.some(b=>b.source===s)).length,semanticReview:false};
+ const row={tool:t.slug,source:t.html,staticBound:bindings.length,automaticBound:bindings.filter(b=>b.legacyMarker).length,dynamicBound:dynamic.length,staticLeafCandidates:staticCandidates.size,mixedNodeOccurrences:mixed,attributeOccurrences:attrs,excludedOccurrences:excluded,legacyExactKeys:de.length,legacySelectorRules:(legacy.selectors?.[t.slug]||[]).length,legacyDialogKeys:Object.keys(legacy.dialogs?.[t.slug]||{}).length+Object.keys(legacy.additionalDialogs?.[t.slug]||{}).length,legacyRuntimeKeys:Object.keys(legacy.runtimeStatus?.[t.slug]||{}).length,legacyPrefixRules:Object.keys(legacy.dialogPrefixes?.[t.slug]||{}).length+(legacy.runtimePrefixes?.[t.slug]||[]).length,unboundStaticCandidates:[...staticCandidates].filter(s=>!bindings.some(b=>b.source===s)).length,semanticReview:false};
  report.tools.push(row);
 }
 if(report.tools.length!==12)throw Error('Missing tool');
