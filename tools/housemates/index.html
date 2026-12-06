@@ -47,19 +47,20 @@
       window.HELFERLEIN_B3 = {
         key:'wg',
         name:'WG-Organisator',
+        alignDomOrder:true,
         panels:[
           {id:'stats',name:'WG-Statistiken',size:'l'},
-          {id:'notes',name:'Pinnwand & Notizen',size:'l'},
-          {id:'info',name:'WG-Stammdaten',size:'m'},
-          {id:'analysis',name:'Ausgabenanalyse & Budgets',size:'l'},
-          {id:'goals',name:'Sparziele',size:'m'},
           {id:'expenses',name:'Buchungen & Kassenbons',size:'l'},
           {id:'debts',name:'Schulden & Ausgleich',size:'l'},
-          {id:'inventory',name:'WG-Inventar',size:'m'},
-          {id:'calendar',name:'WG-Kalender',size:'l'},
           {id:'cleaning',name:'Putzplan & Einkaufsliste',size:'l'},
+          {id:'calendar',name:'WG-Kalender',size:'l'},
+          {id:'notes',name:'Pinnwand & Notizen',size:'l'},
+          {id:'info',name:'WG-Stammdaten',size:'m'},
+          {id:'inventory',name:'WG-Inventar',size:'m'},
           {id:'cooking',name:'Kochplan & Ernährung',size:'l'},
           {id:'contracts',name:'Verträge & Abos',size:'m'},
+          {id:'analysis',name:'Ausgabenanalyse & Budgets',size:'l'},
+          {id:'goals',name:'Sparziele',size:'m'},
           {id:'recommendations',name:'Empfehlungen',size:'m'}
         ],
         navigation:[
@@ -88,7 +89,9 @@
     <script src="../../assets/helferlein-accessibility.js?v=20261112-3" defer></script>
 <script defer src="../../assets/helferlein-dialogs.js"></script>
 <link rel="stylesheet" href="../../assets/helferlein-unified-settings.css"><script defer src="../../assets/helferlein-unified-settings.js"></script><link rel="stylesheet" href="../../shared/toolya/alpha.css?v=20261115-alpha">
-<script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js"></script><link rel="stylesheet" href="/shared/toolya/i18n/tool-entry.css"><script src="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js"></script><script type="module" src="/shared/toolya/i18n/tool-entry.mjs"></script></head>
+<script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js"></script><link rel="stylesheet" href="/shared/toolya/i18n/tool-entry.css"><script src="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js"></script><script type="module" src="/shared/toolya/i18n/tool-entry.mjs"></script>
+<link rel="stylesheet" href="../../shared/toolya/i18n/file-control.css">
+<script type="module" src="../../shared/toolya/i18n/file-control-entry.mjs"></script></head>
 <body class="bg-gray-100 text-gray-800 min-h-screen flex flex-col font-sans">
   <section class="toolya-auth-status" aria-labelledby="toolya-auth-title">
     <p id="toolya-auth-title"><strong>WG-Organisator</strong></p>
@@ -228,7 +231,7 @@
         <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4" data-b3-panel="notes" id="b3-notes">
             <div class="flex justify-between items-center border-b pb-3 flex-wrap gap-2">
                 <div>
-                    <h3 class="font-bold text-base text-gray-900">📌 Digitale WG-Pinnwand & Sticky Notes</h3>
+                    <h3 class="font-bold text-base text-gray-900" id="ty-jump-notes" data-ty-jump="notes" data-ty-jump-order="5" data-ty-jump-de="Pinnwand" data-ty-jump-en="Noticeboard">📌 Digitale WG-Pinnwand & Sticky Notes</h3>
                     <p class="text-xs text-gray-500">Nachrichten, Hinweise oder Einkaufs-Zettel für die Küche anpinnen</p>
                 </div>
                 <button onclick="openNoteModal()" class="b3-action px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5">
@@ -302,7 +305,7 @@
         <!-- FORMULAR: BUCHUNG / OCR -->
         <div id="formCard" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4" data-b3-panel="expenses">
             <div class="b3-wg-form-heading flex justify-between items-center border-b pb-3">
-                <h2 id="formTitle" class="text-lg font-bold text-gray-900">✍️ Buchung / WG-Kassenbon erfassen</h2>
+                <h2 id="formTitle" class="text-lg font-bold text-gray-900" data-ty-jump="entry" data-ty-jump-order="0" data-ty-jump-de="Ausgabe erfassen" data-ty-jump-en="Add expense">✍️ Buchung / WG-Kassenbon erfassen</h2>
                 <button id="cancelEditBtn" onclick="cancelEdit()" class="b3-action b3-outline hidden px-3 py-1 bg-gray-200 hover:bg-gray-300 text-xs font-bold rounded-lg text-gray-700">✕ Abbrechen</button>
             </div>
 
@@ -400,7 +403,7 @@
                         <label class="block font-bold text-emerald-900">📷 Belegfoto & OCR Scanner</label>
                         <button type="button" onclick="runOCR()" class="b3-action b3-outline px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg font-bold">🔍 Texterkennung</button>
                     </div>
-                    <label class="helferlein-field" for="receiptPhotoInput"><span class="helferlein-field-label">Belegfoto auswählen</span><input type="file" id="receiptPhotoInput" accept="image/*" class="text-xs p-1.5 border rounded-xl bg-white w-full" aria-label="Belegfoto auswählen" data-tool-en-aria-label="Choose receipt photo"></label>
+                    <label class="helferlein-field" for="receiptPhotoInput"><span class="helferlein-field-label">Belegfoto auswählen</span><span data-toolya-file-control><input type="file" id="receiptPhotoInput" accept="image/*" class="text-xs p-1.5 border rounded-xl bg-white w-full" aria-label="Belegfoto auswählen" data-tool-en-aria-label="Choose receipt photo"></span></label>
                     <p id="ocrStatus" class="text-emerald-800 font-semibold hidden"></p>
                 </div>
             </div>
@@ -412,7 +415,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6" data-b3-panel="debts" id="b3-debts">
             <div class="p-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl space-y-3 lg:col-span-1">
                 <div class="flex justify-between items-center">
-                    <h3 class="font-bold text-sm text-emerald-900">🧮 Optimaler WG-Schuldenausgleich</h3>
+                    <h3 class="font-bold text-sm text-emerald-900" id="ty-jump-debts" data-ty-jump="debts" data-ty-jump-order="1" data-ty-jump-de="Schuldenausgleich" data-ty-jump-en="Settle expenses">🧮 Optimaler WG-Schuldenausgleich</h3>
                     <button onclick="settleAllDebts()" class="b3-action b3-outline px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold">✓ Ausgleichshinweis</button>
                 </div>
                 <div id="settlementList" class="space-y-1.5 text-xs text-gray-700">
@@ -422,9 +425,9 @@
 
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4 lg:col-span-2">
                 <div class="flex justify-between items-center flex-wrap gap-2">
-                    <h3 class="font-bold text-base text-gray-900">📋 Transaktionen & Kassenbons</h3>
+                    <h3 class="font-bold text-base text-gray-900" id="ty-jump-transactions" data-ty-jump="transactions" data-ty-jump-order="6" data-ty-jump-de="Buchungen" data-ty-jump-en="Transactions">📋 Transaktionen & Kassenbons</h3>
                     <div class="flex gap-2 flex-wrap">
-                        <label class="helferlein-field" for="filterType"><span class="helferlein-field-label">Buchungen nach Typ filtern</span><select id="filterType" onchange="renderApp()" class="p-2 border rounded-xl text-xs bg-white" aria-label="Buchungen nach Typ filtern">
+                        <label class="helferlein-field" for="filterType"><span class="helferlein-field-label" data-tool-en="Filter transactions by type">Buchungen nach Typ filtern</span><select id="filterType" onchange="renderApp()" class="p-2 border rounded-xl text-xs bg-white" aria-label="Buchungen nach Typ filtern">
                             <option value="All" data-tool-en="All types">Alle Typen</option>
                             <option value="ausgabe">🔻 Nur Ausgaben</option>
                             <option value="einnahme">🔺 Nur Einnahmen</option>
@@ -456,7 +459,7 @@
         <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4" data-b3-panel="inventory" id="b3-inventory">
             <div class="flex justify-between items-center border-b pb-2">
                 <div>
-                    <h3 class="font-bold text-base text-gray-900">📦 WG-Inventar & Auszugs-Restwert-Rechner</h3>
+                    <h3 class="font-bold text-base text-gray-900" id="ty-jump-inventory" data-ty-jump="inventory" data-ty-jump-order="7" data-ty-jump-de="Inventar" data-ty-jump-en="Inventory">📦 WG-Inventar & Auszugs-Restwert-Rechner</h3>
                     <p class="text-xs text-gray-500">Berechnet den fairen Zeitwert & Auszahlungsanspruch bei Auszug.</p>
                 </div>
                 <button onclick="openAddInventoryModal()" class="b3-action px-3 py-1 bg-emerald-700 text-white hover:bg-emerald-800 rounded-lg text-xs font-bold shadow-sm">+ Gegenstand erfassen</button>
@@ -468,7 +471,7 @@
         <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4" data-b3-panel="calendar" id="b3-calendar">
             <div class="flex justify-between items-center border-b pb-3 flex-wrap gap-2">
                 <div>
-                    <h3 class="font-bold text-base text-gray-900">📅 WG-Kalender & Slots</h3>
+                    <h3 class="font-bold text-base text-gray-900" id="ty-jump-calendar" data-ty-jump="calendar" data-ty-jump-order="4" data-ty-jump-de="Kalender" data-ty-jump-en="Calendar">📅 WG-Kalender & Slots</h3>
                     <p class="text-xs text-gray-500">Wasch-Slots, Gäste-Übernachtungen & Events</p>
                 </div>
                 <button onclick="openAddEventModal()" class="b3-action px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold shadow-sm">+ Slot / Termin</button>
@@ -482,7 +485,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6" data-b3-panel="cleaning" id="b3-cleaning">
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4">
                 <div class="flex justify-between items-center border-b pb-2">
-                    <h3 class="font-bold text-base text-gray-900">🧹 Rotierender Putzplan</h3>
+                    <h3 class="font-bold text-base text-gray-900" id="ty-jump-chores" data-ty-jump="chores" data-ty-jump-order="2" data-ty-jump-de="Putzplan" data-ty-jump-en="Chores">🧹 Rotierender Putzplan</h3>
                     <div class="flex gap-2">
                         <button onclick="rotateCleaningPlan()" class="b3-action b3-outline px-3 py-1 bg-purple-50 text-purple-700 hover:bg-purple-100 rounded-lg text-xs font-bold">🔄 Rotieren</button>
                         <button onclick="openAddCleanTaskModal()" class="b3-action px-3 py-1 bg-emerald-700 text-white rounded-lg text-xs font-bold">+ Aufgabe</button>
@@ -493,7 +496,7 @@
 
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4">
                 <div class="flex justify-between items-center border-b pb-2">
-                    <h3 class="font-bold text-base text-gray-900">🛒 WG-Einkaufsliste</h3>
+                    <h3 class="font-bold text-base text-gray-900" id="ty-jump-shopping" data-ty-jump="shopping" data-ty-jump-order="3" data-ty-jump-de="Einkäufe" data-ty-jump-en="Shopping">🛒 WG-Einkaufsliste</h3>
                     <span class="text-xs text-gray-500">Inkl. Amazon-Link & Kassen-Sync</span>
                 </div>
                 <div class="b3-wg-shopping-fields flex gap-2">
@@ -508,7 +511,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6" data-b3-panel="cooking" id="b3-cooking">
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4">
                 <div class="flex justify-between items-center border-b pb-2">
-                    <h3 class="font-bold text-base text-gray-900">🍲 Wochenkochplaner</h3>
+                    <h3 class="font-bold text-base text-gray-900" id="ty-jump-meals" data-ty-jump="meals" data-ty-jump-order="8" data-ty-jump-de="Kochplan" data-ty-jump-en="Meal plan">🍲 Wochenkochplaner</h3>
                     <button onclick="openCookingModal()" class="b3-action b3-outline px-3 py-1 bg-emerald-50 text-emerald-700 rounded-lg text-xs font-bold">⚙️ Anpassen</button>
                 </div>
                 <div id="cookingPlanList" class="space-y-2 max-h-60 overflow-y-auto pr-1 text-xs"></div>
@@ -526,7 +529,7 @@
         <!-- VERTRÄGE -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4" data-b3-panel="contracts" id="b3-contracts">
             <div class="flex justify-between items-center border-b pb-2">
-                <h3 class="font-bold text-base text-gray-900" data-tool-en="📜 Household contracts &amp; subscriptions">📜 WG-Verträge & Abo-Manager</h3>
+                <h3 class="font-bold text-base text-gray-900" data-tool-en="📜 Household contracts &amp; subscriptions" id="ty-jump-contracts" data-ty-jump="contracts" data-ty-jump-order="9" data-ty-jump-de="Verträge" data-ty-jump-en="Contracts">📜 WG-Verträge & Abo-Manager</h3>
                 <button onclick="openContractModal()" class="b3-action px-3 py-1 bg-emerald-700 text-white rounded-lg text-xs font-bold">+ Vertrag</button>
             </div>
             <div id="contractList" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
@@ -570,7 +573,7 @@
         <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
             <div class="flex justify-between items-center border-b pb-3">
                 <h3 id="noteModalTitle" class="text-lg font-bold" data-tool-en="✏️ New sticky note">✏️ Neue Sticky Note</h3>
-                <button onclick="closeNoteModal()" class="b3-action b3-outline text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+                <button onclick="closeNoteModal()" class="b3-action b3-outline text-gray-400 hover:text-gray-600 text-xl font-bold" aria-label="Dialog schließen" data-tool-en-aria-label="Close dialog">&times;</button>
             </div>
             <div class="space-y-3 text-xs">
                 <div>
@@ -616,7 +619,7 @@
         <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
             <div class="flex justify-between items-center border-b pb-3">
                 <h3 class="text-lg font-bold">📅 Termin / Slot buchen</h3>
-                <button onclick="closeAddEventModal()" class="b3-action b3-outline text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+                <button onclick="closeAddEventModal()" class="b3-action b3-outline text-gray-400 hover:text-gray-600 text-xl font-bold" aria-label="Dialog schließen" data-tool-en-aria-label="Close dialog">&times;</button>
             </div>
             <div class="space-y-3 text-xs">
                 <div>
@@ -664,7 +667,7 @@
         <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
             <div class="flex justify-between items-center border-b pb-3">
                 <h3 class="text-lg font-bold">📦 WG-Inventar erfassen</h3>
-                <button onclick="closeAddInventoryModal()" class="b3-action b3-outline text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+                <button onclick="closeAddInventoryModal()" class="b3-action b3-outline text-gray-400 hover:text-gray-600 text-xl font-bold" aria-label="Dialog schließen" data-tool-en-aria-label="Close dialog">&times;</button>
             </div>
             <div class="space-y-3 text-xs">
                 <div>
@@ -698,7 +701,7 @@
         <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] flex flex-col">
             <div class="flex justify-between items-center border-b pb-3">
                 <h3 class="text-lg font-bold" data-tool-en="🥦 Dietary &amp; allergy matrix">🥦 Ernährungs- & Allergie-Matrix</h3>
-                <button onclick="closeDietModal()" class="b3-action b3-outline text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+                <button onclick="closeDietModal()" class="b3-action b3-outline text-gray-400 hover:text-gray-600 text-xl font-bold" aria-label="Dialog schließen" data-tool-en-aria-label="Close dialog">&times;</button>
             </div>
             <div id="dietInputContainer" class="space-y-3 flex-grow overflow-y-auto pr-1 text-xs"></div>
             <div class="b3-dialog-actions flex justify-end gap-2 pt-3 border-t">
@@ -713,7 +716,7 @@
         <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] flex flex-col">
             <div class="flex justify-between items-center border-b pb-3">
                 <h3 class="text-lg font-bold">⚙️ Monats-Budgets festlegen</h3>
-                <button onclick="closeBudgetModal()" class="b3-action b3-outline text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+                <button onclick="closeBudgetModal()" class="b3-action b3-outline text-gray-400 hover:text-gray-600 text-xl font-bold" aria-label="Dialog schließen" data-tool-en-aria-label="Close dialog">&times;</button>
             </div>
             <div id="budgetInputList" class="space-y-3 flex-grow overflow-y-auto pr-1 text-xs"></div>
             <div class="b3-dialog-actions flex justify-end gap-2 pt-3 border-t">
@@ -728,7 +731,7 @@
         <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
             <div class="flex justify-between items-center border-b pb-3">
                 <h3 class="text-lg font-bold">🐷 Neues Sparziel anlegen</h3>
-                <button onclick="closeSavingsModal()" class="b3-action b3-outline text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+                <button onclick="closeSavingsModal()" class="b3-action b3-outline text-gray-400 hover:text-gray-600 text-xl font-bold" aria-label="Dialog schließen" data-tool-en-aria-label="Close dialog">&times;</button>
             </div>
             <div class="space-y-3 text-xs">
                 <div>
@@ -756,7 +759,7 @@
         <div class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 text-center">
             <div class="flex justify-between items-center border-b pb-3">
                 <h3 class="text-lg font-bold">📶 Gäste-WLAN QR-Code</h3>
-                <button onclick="closeWLANQRModal()" class="b3-action b3-outline text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+                <button onclick="closeWLANQRModal()" class="b3-action b3-outline text-gray-400 hover:text-gray-600 text-xl font-bold" aria-label="Dialog schließen" data-tool-en-aria-label="Close dialog">&times;</button>
             </div>
             <p class="text-xs text-gray-600" data-tool-en="Scan with your phone camera to connect:">Mit Smartphone-Kamera scannen für Sofort-Verbindung:</p>
             <div id="wlanQrcode" class="flex justify-center p-3 bg-white border rounded-2xl shadow-inner min-h-[160px] items-center"></div>
@@ -769,7 +772,7 @@
         <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
             <div class="flex justify-between items-center border-b pb-3">
                 <h3 class="text-lg font-bold">📌 WG-Stammdaten bearbeiten</h3>
-                <button onclick="closeInfoboardModal()" class="b3-action b3-outline text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+                <button onclick="closeInfoboardModal()" class="b3-action b3-outline text-gray-400 hover:text-gray-600 text-xl font-bold" aria-label="Dialog schließen" data-tool-en-aria-label="Close dialog">&times;</button>
             </div>
             <div class="space-y-3 text-xs">
                 <div>
@@ -801,13 +804,13 @@
         <div class="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4 max-h-[90vh] flex flex-col">
             <div class="flex justify-between items-center border-b pb-3">
                 <h3 class="text-lg font-bold text-gray-900">👥 Mitglieder- & Kontaktverwaltung</h3>
-                <button onclick="closeMitbewohnerModal()" class="b3-action b3-outline text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+                <button onclick="closeMitbewohnerModal()" class="b3-action b3-outline text-gray-400 hover:text-gray-600 text-xl font-bold" aria-label="Dialog schließen" data-tool-en-aria-label="Close dialog">&times;</button>
             </div>
 
             <!-- Toolbar für Import -->
             <div class="b3-wg-contact-import flex justify-between items-center bg-emerald-50 p-3 rounded-xl border border-emerald-200 text-xs">
                 <div>
-                    <span class="font-bold text-emerald-900">📇 Smartphone-Kontakte importieren:</span>
+                    <span class="font-bold text-emerald-900" data-tool-en="📇 Import phone contacts:">📇 Smartphone-Kontakte importieren:</span>
                     <p class="text-[11px] text-emerald-700" data-tool-en="Copies the name and phone number from your phone&#x27;s contacts.">Übernimmt Name & Telefonnummer direkt aus deinem Handy-Adressbuch.</p>
                 </div>
                 <button onclick="importPhoneContacts()" class="b3-action b3-outline px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl shadow-sm">
@@ -820,12 +823,12 @@
                 <input type="hidden" id="editMateIndex" value="-1">
                 <h4 id="mateFormTitle" class="font-bold text-gray-800">➕ Neues Mitglied hinzufügen</h4>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <input type="text" id="mateVorname" placeholder="Vorname *" class="p-2 border rounded-xl bg-white" data-tool-en-placeholder="First name *">
-                    <input type="text" id="mateNachname" placeholder="Nachname / Anzeigename *" class="p-2 border rounded-xl bg-white" data-tool-en-placeholder="Last name / display name *">
-                    <input type="email" id="mateEmail" placeholder="E-Mail-Adresse" class="p-2 border rounded-xl bg-white">
-                    <input type="tel" id="matePhone" placeholder="WhatsApp / Telefonnummer" class="p-2 border rounded-xl bg-white" data-tool-en-placeholder="WhatsApp / phone number">
-                    <input type="text" id="mateInsta" placeholder="Instagram (@handle)" class="p-2 border rounded-xl bg-white">
-                    <input type="text" id="mateFb" placeholder="Facebook Profile URL / Name" class="p-2 border rounded-xl bg-white">
+                    <div class="min-w-0"><label for="mateVorname" class="block text-xs font-semibold mb-1" data-tool-en="First name *">Vorname *</label><input type="text" id="mateVorname" placeholder="Vorname *" class="w-full p-2 border rounded-xl bg-white" data-tool-en-placeholder="First name *"></div>
+                    <div class="min-w-0"><label for="mateNachname" class="block text-xs font-semibold mb-1" data-tool-en="Last name / display name *">Nachname / Anzeigename *</label><input type="text" id="mateNachname" placeholder="Nachname / Anzeigename *" class="w-full p-2 border rounded-xl bg-white" data-tool-en-placeholder="Last name / display name *"></div>
+                    <div class="min-w-0"><label for="mateEmail" class="block text-xs font-semibold mb-1" data-tool-en="Email address">E-Mail-Adresse</label><input type="email" id="mateEmail" placeholder="E-Mail-Adresse" class="w-full p-2 border rounded-xl bg-white"></div>
+                    <div class="min-w-0"><label for="matePhone" class="block text-xs font-semibold mb-1" data-tool-en="WhatsApp / phone number">WhatsApp / Telefonnummer</label><input type="tel" id="matePhone" placeholder="WhatsApp / Telefonnummer" class="w-full p-2 border rounded-xl bg-white" data-tool-en-placeholder="WhatsApp / phone number"></div>
+                    <div class="min-w-0"><label for="mateInsta" class="block text-xs font-semibold mb-1" data-tool-en="Instagram">Instagram</label><input type="text" id="mateInsta" placeholder="Instagram (@handle)" class="w-full p-2 border rounded-xl bg-white"></div>
+                    <div class="min-w-0"><label for="mateFb" class="block text-xs font-semibold mb-1" data-tool-en="Facebook profile">Facebook-Profil</label><input type="text" id="mateFb" placeholder="Facebook Profile URL / Name" class="w-full p-2 border rounded-xl bg-white"></div>
                 </div>
                 <div class="b3-dialog-actions flex justify-end gap-2">
                     <button onclick="resetMateForm()" id="mateCancelBtn" class="b3-action b3-outline hidden px-3 py-1.5 bg-gray-200 rounded-xl font-semibold">Abbrechen</button>
@@ -847,7 +850,7 @@
         <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
             <div class="flex justify-between items-center border-b pb-3">
                 <h3 class="text-lg font-bold">🧹 Neue Putzaufgabe</h3>
-                <button onclick="closeAddCleanTaskModal()" class="b3-action b3-outline text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+                <button onclick="closeAddCleanTaskModal()" class="b3-action b3-outline text-gray-400 hover:text-gray-600 text-xl font-bold" aria-label="Dialog schließen" data-tool-en-aria-label="Close dialog">&times;</button>
             </div>
             <div class="space-y-3 text-xs">
                 <div>
@@ -871,7 +874,7 @@
         <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] flex flex-col">
             <div class="flex justify-between items-center border-b pb-3">
                 <h3 class="text-lg font-bold">🍲 Wochenkochplan bearbeiten</h3>
-                <button onclick="closeCookingModal()" class="b3-action b3-outline text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+                <button onclick="closeCookingModal()" class="b3-action b3-outline text-gray-400 hover:text-gray-600 text-xl font-bold" aria-label="Dialog schließen" data-tool-en-aria-label="Close dialog">&times;</button>
             </div>
             <div id="cookingInputList" class="space-y-3 flex-grow overflow-y-auto pr-1 text-xs"></div>
             <div class="b3-dialog-actions flex justify-end gap-2 pt-3 border-t">
@@ -886,7 +889,7 @@
         <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
             <div class="flex justify-between items-center border-b pb-3">
                 <h3 class="text-lg font-bold">📜 Vertrag / Abo eintragen</h3>
-                <button onclick="closeContractModal()" class="b3-action b3-outline text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+                <button onclick="closeContractModal()" class="b3-action b3-outline text-gray-400 hover:text-gray-600 text-xl font-bold" aria-label="Dialog schließen" data-tool-en-aria-label="Close dialog">&times;</button>
             </div>
             <div class="space-y-3 text-xs">
                 <div>

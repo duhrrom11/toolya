@@ -104,14 +104,14 @@
     <!-- B3 Navigation: original tab buttons still call openTab() -->
 <nav class="b3-backform-nav" aria-label="Backform-Werkzeuge" data-tool-en-aria-label="Baking pan tools">
  <div class="b3-backform-tabs">
-  <button type="button" class="b3-tab bg-orange-50" onclick="openTab('rechner')" id="btn-tab-rechner" data-tool-en="🧮 Cake pan calculator">🧮 Backform-Rechner</button>
-  <button type="button" class="b3-tab text-slate-600 hover:bg-slate-100" onclick="openTab('rezepte')" id="btn-tab-rezepte" data-tool-en="📚 My recipes">📚 Meine Rezepte</button>
-  <button type="button" class="b3-tab text-slate-600 hover:bg-slate-100" onclick="openTab('substanz')" id="btn-tab-substanz" data-tool-en="🥄 Baking helpers">🥄 Backhelfer</button>
-  <button type="button" class="b3-tab text-slate-600 hover:bg-slate-100" onclick="openTab('tools')" id="btn-tab-tools" data-tool-en="💶 Costs and planning">💶 Kosten & Planung</button>
+  <button type="button" class="b3-tab bg-orange-50" onclick="openTab('rechner')" id="btn-tab-rechner" aria-controls="tab-rechner" aria-pressed="true" data-tool-en="🧮 Cake pan calculator">🧮 Backform-Rechner</button>
+  <button type="button" class="b3-tab text-slate-600 hover:bg-slate-100" onclick="openTab('rezepte')" id="btn-tab-rezepte" aria-controls="tab-rezepte" aria-pressed="false" data-tool-en="📚 My recipes">📚 Meine Rezepte</button>
+  <button type="button" class="b3-tab text-slate-600 hover:bg-slate-100" onclick="openTab('substanz')" id="btn-tab-substanz" aria-controls="tab-substanz" aria-pressed="false" data-tool-en="🥄 Baking helpers">🥄 Backhelfer</button>
+  <button type="button" class="b3-tab text-slate-600 hover:bg-slate-100" onclick="openTab('tools')" id="btn-tab-tools" aria-controls="tab-tools" aria-pressed="false" data-tool-en="💶 Costs and planning">💶 Kosten & Planung</button>
  </div>
  <details class="b3-more" id="b3-backform-more"><summary>☷ Mehr</summary>
  <div class="b3-more-content">
-  <button class="b3-more-item" type="button" onclick="document.getElementById('b3-backform-more').open=false;openTab('finder')">⭕ Formen-Finder</button>
+  <button class="b3-more-item" type="button" id="btn-tab-finder" aria-controls="tab-finder" aria-pressed="false" onclick="document.getElementById('b3-backform-more').open=false;openTab('finder')">⭕ Formen-Finder</button>
   <button class="b3-more-item" type="button" onclick="document.getElementById('b3-backform-more').open=false;openCookMode()">⏱️ Backtimer</button>
   <button class="b3-more-item" type="button" onclick="openHelpFromMenu()">📖 Hilfe & Anleitung</button>
  </div></details>
@@ -338,7 +338,7 @@
                     <p class="text-xs text-slate-500" data-tool-en="Have a recipe for a particular springform pan and want to know which alternatives (loaf pans, muffins, etc.) hold the same volume of batter?">Du hast ein Rezept für eine bestimmte Springformgröße im Kopf, möchtest aber wissen, welche Alternativen (Kastenform, Muffins etc.) exakt dasselbe Teigvolumen ergeben?</p>
                     
                     <div class="space-y-3 pt-2">
-                        <label class="block text-xs font-medium text-slate-600">Deine Rezept-Originalform:</label>
+                        <label for="finder-shape" class="block text-xs font-medium text-slate-600">Deine Rezept-Originalform:</label>
                         <div class="grid grid-cols-2 gap-3">
                             <select id="finder-shape" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
                                 <option value="26">Runde Springform Ø 26 cm (Standard)</option>
@@ -785,6 +785,7 @@
             document.body.dataset.bakingView = tabId;
             ['rechner', 'finder', 'substanz', 'tools', 'rezepte'].forEach(id => {
                 document.getElementById('tab-' + id).classList.add('hidden');
+                document.getElementById('btn-tab-' + id)?.setAttribute('aria-pressed', String(id === tabId));
                 document.getElementById('btn-tab-' + id)?.classList.remove('bg-orange-50', 'text-orange-600');
                 document.getElementById('btn-tab-' + id)?.classList.add('text-slate-600', 'hover:bg-slate-100');
             });
@@ -1018,7 +1019,7 @@
                     exportBackup:async data=>{
                         const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
                         const url=URL.createObjectURL(blob),a=document.createElement('a');
-                        a.href=url;a.download='toolya-rezepte-vor-cloud.json';a.click();
+                        a.href=url;a.download=(window.__toolyaUILocale === 'en' ? 'toolya-recipes-before-cloud.json' : 'toolya-rezepte-vor-cloud.json');a.click();
                         setTimeout(()=>URL.revokeObjectURL(url),60000);
                         return confirm('Bitte bestätigen, dass die Sicherung heruntergeladen wurde.');
                     }

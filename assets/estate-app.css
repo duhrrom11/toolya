@@ -69,3 +69,17 @@ dialog{max-height:90dvh;overflow-y:auto}
  outline: var(--ty-focus-ring, 3px solid #007e9f);
  outline-offset: 3px;
 }
+
+/* Cobalt dark appearance: vault layout and security decisions are untouched. */
+body[data-ty-ux-tool="estate"].b3-dark{background:var(--ty-bg);color:var(--ty-text);--line:var(--ty-line)}
+body[data-ty-ux-tool="estate"].b3-dark :is(header,.card,.person,dialog){background:var(--ty-surface);color:var(--ty-text);border-color:var(--ty-line)}
+body[data-ty-ux-tool="estate"].b3-dark :is(.notice,.muted,.eyebrow){color:var(--ty-text-muted)}
+body[data-ty-ux-tool="estate"].b3-dark main a:not(.button){color:var(--ty-primary)}
+body[data-ty-ux-tool="estate"].b3-dark :is(input:not([type=hidden],[type=checkbox],[type=radio]),select,textarea){background:var(--ty-surface);color:var(--ty-text);border-color:var(--ty-line)}
+body[data-ty-ux-tool="estate"].b3-dark :is(main,dialog) :is(button.secondary,a.button.secondary,.estate-action-secondary,.estate-action-trustee){background:var(--ty-soft);color:var(--ty-text);border-color:var(--ty-line)}
+body[data-ty-ux-tool="estate"].b3-dark .status{background:var(--ty-soft);color:var(--ty-text);border-left-color:var(--ty-primary)}
+body[data-ty-ux-tool="estate"].b3-dark .status.error{background:var(--ty-soft);color:var(--ty-error);border-left-color:var(--ty-error)}
+body[data-ty-ux-tool="estate"].b3-dark .badge{background:var(--ty-soft);color:var(--ty-text)}
+body[data-ty-ux-tool="estate"].b3-dark #owner-app nav button[data-tab]:not([aria-current=true]){background:var(--ty-soft);color:var(--ty-text);border-color:var(--ty-line)}
+body[data-ty-ux-tool="estate"].b3-dark #owner-app nav button[data-tab][aria-current=true]{background:var(--ty-primary);color:var(--ty-on-primary)}
+body[data-ty-ux-tool="estate"].b3-dark :is(main,dialog) :is(input,textarea,select,button,a,summary):focus-visible{outline:3px solid var(--ty-focus);outline-offset:3px}

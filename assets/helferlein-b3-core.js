@@ -35,6 +35,25 @@ function applyTheme(){
  document.body.classList.remove('b3-dark');
  document.documentElement.style.colorScheme='light';
 }
+function alignPanelDomOrder(items){
+ if(!config.alignDomOrder)return;
+ const main=document.getElementById('main-content');
+ if(!main)return;
+ const current=[...main.children].filter(node=>node.hasAttribute('data-b3-panel'));
+ const byId=new Map(current.map(node=>[node.dataset.b3Panel,node]));
+ const ordered=items.map(item=>byId.get(item.id));
+ if(current.length!==items.length||ordered.some(node=>!node)||new Set(ordered).size!==ordered.length)return;
+ // Do not move browsing contexts or media that could be restarted by reparenting.
+ if(current.some(node=>node.querySelector('iframe,video,audio,object,embed')))return;
+ if(current.some((node,index)=>node!==ordered[index])){
+  const focused=document.activeElement,restoreFocus=current.some(node=>node.contains(focused));
+  const slots=current.map(node=>{const marker=document.createComment('b3-panel-slot');node.before(marker);return marker});
+  try{ordered.forEach((node,index)=>{const slot=slots[index];if(slot.nextSibling!==node){if(typeof main.moveBefore==='function')main.moveBefore(node,slot.nextSibling);else main.insertBefore(node,slot.nextSibling)}})}
+  finally{slots.forEach(slot=>slot.remove())}
+  if(restoreFocus&&document.activeElement!==focused&&focused?.isConnected)focused.focus({preventScroll:true});
+ }
+ main.classList.add('b3-dom-order');
+}
 function paint(items){
  items.forEach((item,i)=>{
   const node=document.querySelector('[data-b3-panel="'+item.id+'"]');
@@ -44,6 +63,7 @@ function paint(items){
   node.dataset.b3Size=item.size;
   node.style.setProperty('--b3-order',String(i));
  });
+ alignPanelDomOrder(items);
 }
 function closeEditor(host,restore=false){
  if(restore)paint(layout);

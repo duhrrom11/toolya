@@ -15,3 +15,6 @@ verify_jwt = false
 
 [functions.dashboard-monitor-watchdog]
 verify_jwt = false
+
+[functions.kofi-webhook]
+verify_jwt = false

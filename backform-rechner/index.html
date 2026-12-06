@@ -5,8 +5,8 @@
 <script defer src="/assets/toolya-pwa.js"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Backform umrechnen und Zutaten anpassen | Toolya</title>
-  <meta name="description" content="Rechne Zutaten für Springform oder Kastenform direkt um. Mit Rechner ohne Anmeldung, Faktorentabelle und Beispielen für 20, 24, 26 und 28 cm.">
+  <title>Backform umrechnen: Rezept &amp; Zutaten | Toolya</title>
+  <meta name="description" content="Backform und ganzes Rezept kostenlos umrechnen: Springform, Kastenform oder Blech. Zutatenliste, Faktorentabelle und Beispiele – ohne Anmeldung.">
   <link rel="canonical" href="https://toolya.app/backform-rechner/">
     <link rel="alternate" hreflang="de" href="https://toolya.app/backform-rechner/">
     <link rel="alternate" hreflang="en" href="https://toolya.app/en/cake-pan-calculator/">
@@ -14,7 +14,7 @@
   <meta name="twitter:card" content="summary">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Backform umrechnen und Zutaten anpassen">
-  <meta property="og:description" content="Rechne Zutaten für Springform oder Kastenform direkt um. Mit Rechner ohne Anmeldung, Faktorentabelle und Beispielen für 20, 24, 26 und 28 cm.">
+  <meta property="og:description" content="Backform und ganzes Rezept kostenlos umrechnen: Springform, Kastenform oder Blech. Zutatenliste, Faktorentabelle und Beispiele – ohne Anmeldung.">
   <meta property="og:url" content="https://toolya.app/backform-rechner/">
   <meta property="og:image" content="https://toolya.app/assets/toolya/home/backform-rechner.webp">
   <link rel="stylesheet" href="/parkplatz-merker/guide.css">
@@ -31,6 +31,8 @@
   }
   </script>
   <script src="/backform-rechner/rechner.js" defer></script>
+  <link rel="stylesheet" href="/shared/toolya/i18n/pan-calculator.css">
+  <script type="module" src="/shared/toolya/i18n/recipe-resize.mjs"></script>
 <link rel="stylesheet" href="/shared/toolya/i18n/switcher.css">
 <script type="module" src="/shared/toolya/i18n/switcher.mjs"></script>
 </head>
@@ -43,7 +45,7 @@
         <h1>Backform umrechnen und Zutatenmengen anpassen</h1>
         <p>Der Toolya Backform-Rechner passt ein Kuchenrezept an eine andere Formgröße an. Du gibst die Maße der Backform im Rezept und deiner eigenen Form ein. Der Rechner vergleicht die Flächen und zeigt, mit welchem Faktor du die Zutatenmengen multiplizierst.</p>
         <a class="button" href="#rechner">Jetzt Backform umrechnen</a>
-        <p class="note">Die Basisrechnung funktioniert ohne Anmeldung. Rezepte speicherst du im Tool mit deinem Konto.</p>
+        <p class="note">Rechne einzelne Mengen oder eine ganze Zutatenliste ohne Anmeldung um. Rezepte speicherst du im Tool mit deinem Konto.</p>
       </div>
       <img src="/assets/toolya/home/backform-rechner.webp" width="100" height="100" alt="">
     </section>
@@ -67,9 +69,15 @@
           </fieldset>
         </div>
         <label>Zutatenmenge in der im Rezept angegebenen Einheit (optional)<input name="amount" type="number" min="0" max="1000000" step="any" value="200"></label>
-        <button class="button" type="submit">Menge umrechnen</button>
+        <div class="ty-recipe-batch">
+          <label for="recipe-batch-de">Ganzes Rezept umrechnen (optional)</label>
+          <p id="recipe-batch-help-de">Eine Zutat pro Zeile: Menge als Dezimalzahl, dann Einheit und Name (z. B. 200 g Mehl). Keine Brüche oder Tausendertrennzeichen. Angaben werden nur im Browser berechnet; prüfe gerundete Mengen, insbesondere Eier.</p>
+          <textarea id="recipe-batch-de" data-recipe-batch data-clarity-mask="true" rows="4" maxlength="8000" aria-describedby="recipe-batch-help-de" placeholder="200 g Mehl&#10;150 ml Milch&#10;2 Eier"></textarea>
+        </div>
+        <button class="button" type="submit">Mengen umrechnen</button>
         <p id="pan-calculator-error" role="alert"></p>
         <output aria-label="Umrechnungsergebnis" aria-live="polite"></output>
+        <div class="ty-recipe-batch" data-clarity-mask="true"><p data-recipe-error role="alert"></p><pre data-recipe-result aria-live="polite" aria-label="Umgerechnete Zutaten"></pre></div>
       </form>
       <noscript><p>Ohne JavaScript kannst du die Faktoren aus der Tabelle verwenden.</p></noscript>
       <details>

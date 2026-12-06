@@ -1,5 +1,6 @@
 import {db} from './toolya-client.mjs';
 import {calendarDateLabel} from './calendar-copy.mjs';
+import {bindDisplay} from './display-format.mjs';
 import {wishesText} from '../../shared/toolya/i18n/wishes-copy.mjs';
 const ui=value=>wishesText(value,globalThis.__toolyaWishesLocale==='en'?'en':'de');
 const locale=()=>globalThis.__toolyaWishesLocale==='en'?'en-GB':'de-DE';
@@ -43,7 +44,7 @@ function render(){
  const selectedClosing=closings.find(c=>c.closing_year===year);$('budget').textContent=money(selectedClosing?selectedClosing.budget_total:budget);
  const comparison=$('comparison');comparison.replaceChildren();const years=new Set([year,year-1,year-2,...closings.map(c=>c.closing_year),...gifts.map(yearOf),...tasks.filter(t=>t.checklist_year).map(t=>t.checklist_year)]);for(const y of [...years].filter(Number.isInteger).sort((a,b)=>b-a).slice(0,15)){
  const x=summarize(y),closed=closings.find(c=>c.closing_year===y),tr=document.createElement('tr');for(const value of [String(y)+(closed?' 🔒':''),closed?closed.gift_count:x.gifts,(closed?closed.gift_count:x.gifts)?Math.round((closed?closed.gifted_count:x.gifted)/(closed?closed.gift_count:x.gifts)*100)+' %':'–',money(closed?closed.actual_total:x.spent),money(closed?closed.planned_total:x.planned),x.tasks?x.done+'/'+x.tasks:'–'])tr.append(el('td',String(value)));comparison.append(tr)}
- const budgets=$('budgetDetails');budgets.replaceChildren();if(!relevant.length)budgets.append(el('p',ui('Keine Anlässe für dieses Jahr vorhanden.'),'empty'));
+ const budgets=$('budgetDetails');budgets.replaceChildren();if(!relevant.length)budgets.append(bindDisplay(el('p','','empty'),()=>ui('Keine Anlässe für dieses Jahr vorhanden.')));
  for(const o of relevant){const gs=giftsIn(year).filter(g=>g.occasion_id===o.id),planned=gs.reduce((n,g)=>n+Number(g.planned_amount||0),0),spent=gs.reduce((n,g)=>n+Number(g.actual_amount||0),0),historical=annualBudgets.find(b=>b.occasion_id===o.id&&b.budget_year===year),amount=historical?Number(historical.budget_amount):null,row=el('article','','row');
  row.append(el('strong',o.title),el('p',budgetSummary(amount,planned,spent)));
  const controls=el('div','','edit-controls'),input=document.createElement('input'),save=el('button',ui('Jahresbudget speichern'));input.type='number';input.min='0';input.max='9999999999.99';input.step='0.01';input.value=amount===null?'':String(amount);input.setAttribute('aria-label','Budget '+o.title+' '+year);
@@ -55,11 +56,11 @@ function render(){
  const taskDone=ts.length>0&&ts.every(t=>t.status==='done'),giftDone=gs.length>0&&gs.every(g=>g.status==='gifted');
  if(!taskDone&&!giftDone)continue;completedCount++;
  const row=el('article','','row');row.append(el('strong',o.title+' · '+year),el('p',(taskDone?ui('✅ Checkliste abgeschlossen (')+ts.length+ui(' Aufgaben)'):'')+(taskDone&&giftDone?' · ':'')+(giftDone?ui('🎁 Alle ')+gs.length+ui(' Geschenke verschenkt'):'')));const progress=document.createElement('progress');progress.className='meter';progress.max=ts.length||gs.length;progress.value=taskDone?ts.length:gs.filter(g=>g.status==='gifted').length;row.append(progress);completed.append(row)}
- if(!completedCount)completed.append(el('p',ui('Für dieses Jahr sind noch keine vollständig erledigten Anlass-Checklisten oder Geschenkgruppen erfasst.'),'empty'));
+ if(!completedCount)completed.append(bindDisplay(el('p','','empty'),()=>ui('Für dieses Jahr sind noch keine vollständig erledigten Anlass-Checklisten oder Geschenkgruppen erfasst.')));
 }
 function renderGiftYearEditor(year){
  const root=$('giftYearEditor');root.replaceChildren();const relevant=giftsIn(year);
- if(!relevant.length){root.append(el('p',ui('Keine Geschenke für dieses Jahr zugeordnet.'),'empty'));return}
+ if(!relevant.length){root.append(bindDisplay(el('p','','empty'),()=>ui('Keine Geschenke für dieses Jahr zugeordnet.')));return}
  for(const g of relevant.slice(0,80)){
  const row=el('div','','row');row.append(el('strong',g.title),el('p',giftYearSummary(g)));
  const controls=el('div','','edit-controls'),input=document.createElement('input');input.type='number';input.min='1900';input.max='2200';input.step='1';input.value=String(yearOf(g));input.setAttribute('aria-label',ui('Geschenkjahr ')+g.title);const button=el('button',ui('Jahr speichern'));
@@ -172,7 +173,7 @@ function renderChronicle(){
  if(!ordered.length){root.append(el('p',ui("Noch keine gespeicherten Jahresabschlüsse. Erstelle einen Abschluss, um die Chronik zu beginnen."),'empty'));return}
  let previous=null;
  for(const c of ordered){const box=el('article','','chronicle-card'),giftRate=c.gift_count?Math.round(c.gifted_count/c.gift_count*100):0;
- box.append(el('strong','🔒 '+c.closing_year),el('p',ui("Geschenke: ")+c.gifted_count+'/'+c.gift_count+ui(" verschenkt (")+giftRate+' %) · Ausgaben: '+money(c.actual_total)));
+ box.append(el('strong','🔒 '+c.closing_year),el('p',ui("Geschenke: ")+c.gifted_count+'/'+c.gift_count+ui(" verschenkt (")+giftRate+ui(' %) · Ausgaben: ')+money(c.actual_total)));
  if(c.task_count===null){box.append(el('p',ui("Aufgaben-Snapshot für diesen älteren Abschluss nicht vorhanden."),'note'))}
  else{const taskRate=c.task_count?Math.round(c.task_done_count/c.task_count*100):0;box.append(el('p',ui("Aufgaben: ")+c.task_done_count+'/'+c.task_count+ui(" erledigt (")+taskRate+' %)'));const progress=document.createElement('progress');progress.max=c.task_count||1;progress.value=c.task_done_count||0;progress.setAttribute('aria-label',ui("Aufgabenfortschritt ")+c.closing_year);box.append(progress)}
  if(previous){const delta=Number(c.actual_total)-Number(previous.actual_total);box.append(el('p',ui("Gegenüber dem vorherigen Abschluss ")+previous.closing_year+': '+(delta>=0?'+':'')+money(delta)+ui(" Ausgaben")+(previous.task_count!==null&&c.task_count!==null?ui(" · Aufgabenquote ")+((c.task_count?Math.round(c.task_done_count/c.task_count*100):0)-(previous.task_count?Math.round(previous.task_done_count/previous.task_count*100):0))+ui(" Prozentpunkte"):'')))}
@@ -206,7 +207,7 @@ function renderClosings(){renderChronicle();renderReview();renderGiftStory();ren
  $('closeYear').disabled=Boolean(closed);$('closingConfirm').disabled=Boolean(closed);
  for(const c of closings){const box=el('div','','year-summary row');box.append(el('strong',closingHeading(c)),el('p',closingSummary(c)));
  const details=document.createElement('details'),summary=el('summary',ui('Gespeicherte Abschlussdetails anzeigen'));details.append(summary);const giftList=el('div');for(const g of c.gifts_snapshot||[])giftList.append(el('p',historicalGiftLine(g)));details.append(giftList);const budgetList=el('div');for(const b of c.budgets_snapshot||[])budgetList.append(el('p',b.occasion_title+' · '+money(b.budget_amount)));details.append(budgetList);if(Array.isArray(c.tasks_snapshot)){const taskList=el('div');taskList.append(el('strong',ui('Historische Aufgaben')));for(const t of c.tasks_snapshot)taskList.append(el('p',historicalTaskLine(t)));details.append(taskList)}box.append(details);root.append(box)}
- if(!closings.length)root.append(el('p',ui('Noch keine historischen Jahresabschlüsse gespeichert.'),'empty'));
+ if(!closings.length)root.append(bindDisplay(el('p','','empty'),()=>ui('Noch keine historischen Jahresabschlüsse gespeichert.')));
 }
 $('closeYear').addEventListener('click',async()=>{
  const year=Number($('year').value);

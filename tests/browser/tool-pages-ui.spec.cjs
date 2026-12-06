@@ -1,4 +1,5 @@
 const {test,expect}=require('playwright/test');
+const jsQR=require('jsqr');
 const {origin,tools,isolated,isolatedWishlist,isolatedEstate}=require('./tool-pages-fixtures.cjs');
 async function reviewImage(page,id){
  if(process.env.TOOLYA_VISUAL_LOGS!=='1')return;
@@ -58,12 +59,17 @@ for(const item of tools){
    const c=getComputedStyle(e),lum=v=>v.match(/[\d.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((s,x,i)=>s+x*[.2126,.7152,.0722][i],0);
    const a=lum(c.color),b=lum(c.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
   });
-  for(const width of [320,768,1440]){
+  for(const width of [320,390,768,1440]){
    await page.setViewportSize({width,height:1000});
+   const shortcuts=page.locator('#ty-section-nav');
+   await expect(shortcuts).toBeVisible();
+   const firstShortcut=shortcuts.locator('a').first();
+   expect((await firstShortcut.boundingBox()).height).toBeGreaterThanOrEqual(44);
+   expect(await firstShortcut.evaluate(a=>Boolean(document.getElementById(a.hash.slice(1))))).toBe(true);
    expect(new URL(page.url()).pathname).toBe(item.path);
    expect(await page.locator('html').evaluate(e=>getComputedStyle(e).colorScheme)).toBe('light');
    const nav=page.locator('.b3-nav-links>a').first();
-   await expect(nav).toHaveCSS('background-color','rgb(0, 123, 184)');
+   await expect(nav).toHaveCSS('background-color','rgb(52, 77, 177)');
    expect(await contrast(nav)).toBeGreaterThanOrEqual(4.5);
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
    await page.locator(item.form).focus();await page.keyboard.press('Tab');
@@ -76,7 +82,7 @@ for(const item of tools){
    await page.locator('#b3-edit-open').click();
    await expect(page.locator('#b3-editor')).toBeVisible();
    const save=page.locator('#b3-editor .b3-action:not(.b3-outline)').first();
-   await expect(save).toHaveCSS('background-color','rgb(0, 123, 184)');
+   await expect(save).toHaveCSS('background-color','rgb(52, 77, 177)');
    expect(await contrast(save)).toBeGreaterThanOrEqual(4.5);
    await save.hover();await expect(save).toHaveCSS('transform','none');
    await expect(page.locator('#b3-editor button[disabled]').first()).toBeDisabled();
@@ -86,7 +92,7 @@ for(const item of tools){
    const isCar=item.tool==='autokosten-reifenwechsel';
    const primary=page.locator(isCar?'button[onclick="saveCar()"]':'#saveBtn');
    for(const button of await page.locator('main.b3-dashboard button.b3-action:not(.b3-outline):visible').all()){
-    await expect(button).toHaveCSS('background-color','rgb(0, 123, 184)');
+    await expect(button).toHaveCSS('background-color','rgb(52, 77, 177)');
     expect(await contrast(button)).toBeGreaterThanOrEqual(4.5);
     expect(await button.evaluate(e=>e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
    }
@@ -127,7 +133,7 @@ for(const item of tools){
    const modal=page.locator(isCar?'#editModal':'#budgetModal');
    await expect(modal).toBeVisible();
    const modalSave=modal.locator('button.b3-action:not(.b3-outline)');
-   await expect(modalSave).toHaveCSS('background-color','rgb(0, 123, 184)');
+   await expect(modalSave).toHaveCSS('background-color','rgb(52, 77, 177)');
    expect(await contrast(modalSave)).toBeGreaterThanOrEqual(4.5);
    await modal.locator('input:not([type=hidden])').first().focus();await page.keyboard.press('Tab');
    expect(await page.evaluate(()=>parseFloat(getComputedStyle(document.activeElement).outlineWidth))).toBeGreaterThanOrEqual(3);
@@ -185,7 +191,7 @@ for(const kind of ['moving','loans']){
    const grid=page.locator(moving?'.b3-moving-form-grid':'.b3-loan-form-grid');
    expect(await grid.evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length)).toBe(width<1280?1:moving?2:3);
    for(const button of await page.locator('main.b3-dashboard button.b3-action:not(.b3-outline):visible').all()){
-    await expect(button).toHaveCSS('background-color','rgb(0, 123, 184)');
+    await expect(button).toHaveCSS('background-color','rgb(52, 77, 177)');
     await expect(button).toHaveCSS('font-weight','700');
     expect(await button.evaluate(e=>e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
     expect(await button.evaluate(e=>{
@@ -215,7 +221,7 @@ for(const kind of ['moving','loans']){
    expect(await page.evaluate(()=>parseFloat(getComputedStyle(document.activeElement).outlineWidth))).toBeGreaterThanOrEqual(3);
    await surface.evaluate(e=>e.scrollTop=0);await capture('dialog-'+width);
    const save=modal.locator('button.b3-action:not(.b3-outline)').last();
-   await expect(save).toHaveCSS('background-color','rgb(0, 123, 184)');
+   await expect(save).toHaveCSS('background-color','rgb(52, 77, 177)');
    await save.scrollIntoViewIfNeeded();await capture('dialog-actions-'+width);
    for(const button of await modal.locator('.b3-dialog-actions .b3-action').all()){
     expect(await button.evaluate(e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect().height<=parseFloat(getComputedStyle(e).lineHeight)+1})).toBe(true);
@@ -260,7 +266,7 @@ for(const kind of ['meters','plants']){
     expect(await b.evaluate(e=>e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
     await expect(b).toHaveCSS('font-weight','700');
     if(!(await b.getAttribute('class')).includes('b3-outline')){
-     await expect(b).toHaveCSS('background-color','rgb(0, 123, 184)');
+     await expect(b).toHaveCSS('background-color','rgb(52, 77, 177)');
      expect(await b.evaluate(e=>{
       const c=getComputedStyle(e),lum=v=>v.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
       const a=lum(c.color),b=lum(c.backgroundColor);return(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
@@ -377,7 +383,7 @@ for(const kind of ['parking','pet-health']){
     expect(await b.evaluate(e=>e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
     await expect(b).toHaveCSS('font-weight','700');
     if(!(await b.getAttribute('class')).includes('b3-outline')){
-     await expect(b).toHaveCSS('background-color','rgb(0, 123, 184)');
+     await expect(b).toHaveCSS('background-color','rgb(52, 77, 177)');
      expect(await b.evaluate(e=>{
       const c=getComputedStyle(e),lum=v=>v.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
       const a=lum(c.color),b=lum(c.backgroundColor);return(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
@@ -440,7 +446,7 @@ for(const kind of ['parking','pet-health']){
    await page.locator('#helpToggleBtn').click();await expect(page.locator('#helpBox')).toBeVisible();
    expect(await fits(page.locator('#settingsModal>div'))).toBe(true);
    for(const title of await page.locator('#helpBox .text-white,#helpBox .text-teal-200').all()){
-    await expect(title).toHaveCSS('color','rgb(16, 43, 69)');
+    await expect(title).toHaveCSS('color','rgb(34, 45, 73)');
     expect(await title.evaluate(e=>{
      const c=getComputedStyle(e),bg=getComputedStyle(e.closest('.grid')?e.closest('.grid').firstElementChild:e.closest('#helpBox')).backgroundColor;
      const lum=v=>v.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
@@ -486,7 +492,7 @@ for(const kind of ['housemates','baking']){
     expect(await b.evaluate(e=>e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
     await expect(b).toHaveCSS('font-weight','700');
     if(!(await b.getAttribute('class')).includes('b3-outline')){
-     await expect(b).toHaveCSS('background-color','rgb(0, 123, 184)');
+     await expect(b).toHaveCSS('background-color','rgb(52, 77, 177)');
      expect(await b.evaluate(e=>{
       const lum=v=>v.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
       const c=getComputedStyle(e),a=lum(c.color),d=lum(c.backgroundColor);return(Math.max(a,d)+.05)/(Math.min(a,d)+.05);
@@ -585,7 +591,7 @@ for(const kind of ["car","budget","moving","loans","meters","plants","parking","
    for(const button of await modal.locator('button[onclick="supabaseLogin()"],button[onclick="loginUser()"],button[onclick="supabaseRegister()"],button[onclick="registerUser()"]').all()){
     await expect(button).toHaveClass(/b3-action/);expect(await button.evaluate(e=>e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
     await expect(button).toHaveCSS('font-weight','700');
-    if(!((await button.getAttribute('class')).includes('b3-outline')))await expect(button).toHaveCSS('background-color','rgb(0, 123, 184)');
+    if(!((await button.getAttribute('class')).includes('b3-outline')))await expect(button).toHaveCSS('background-color','rgb(52, 77, 177)');
     await button.focus();expect(await button.evaluate(e=>parseFloat(getComputedStyle(e).outlineWidth))).toBeGreaterThanOrEqual(3);
    }
    await surface.evaluate(e=>e.scrollTop=0);await page.screenshot({path:testInfo.outputPath('account-'+kind+'-'+width+'.png')});await reviewImage(page,'account-'+kind+'-'+width);
@@ -802,7 +808,7 @@ for(const kind of ['car','budget','moving','meters','pet-health'])test(kind+': h
   else{await page.evaluate(()=>closeSettings());await page.evaluate(()=>toggleGuide())}
   const help=page.locator(kind!=='budget'?'#helpBox':'#guideSection');await expect(help).toBeVisible();await help.scrollIntoViewIfNeeded();
   await expect(help).toHaveCSS('background-color','rgb(255, 255, 255)');
-  for(const title of await help.locator('.text-red-200,.text-emerald-200,.text-white,.text-amber-200,.text-teal-200').all())await expect(title).toHaveCSS('color','rgb(16, 43, 69)');
+  for(const title of await help.locator('.text-red-200,.text-emerald-200,.text-white,.text-amber-200,.text-teal-200').all())await expect(title).toHaveCSS('color','rgb(34, 45, 73)');
   expect(await help.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
   for(const card of await help.locator('.grid>div').all())expect(await card.evaluate(e=>e.getBoundingClientRect().width)).toBeGreaterThanOrEqual(120);
   await page.screenshot({path:testInfo.outputPath('help-'+kind+'-'+width+'.png')});
@@ -896,7 +902,7 @@ for(const routeName of ['assistant','bookmarks','cockpit','collection','dashboar
   const settings=page.locator('.ty-tool-hero .toolya-settings-trigger');expect(await settings.evaluate(e=>e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
   for(const link of await page.locator('.wishes-navigation a:not([aria-current])').all()){await expect(link).toHaveCSS('background-color','rgb(255, 255, 255)');await expect(link).toHaveCSS('color','rgb(16, 43, 69)');if(width===320)expect(await link.evaluate(e=>e.getBoundingClientRect().width)).toBeGreaterThanOrEqual(100);}
   for(const panel of await page.locator('main>section:visible,main .metric:visible').all())await expect(panel).toHaveCSS('background-color','rgb(255, 255, 255)');
-  for(const link of await page.locator('main .nav a:visible').all()){await expect(link).toHaveCSS('background-color','rgb(0, 123, 184)');await expect(link).toHaveCSS('color','rgb(255, 255, 255)');}
+  for(const link of await page.locator('main .nav a:visible').all()){await expect(link).toHaveCSS('background-color','rgb(52, 77, 177)');await expect(link).toHaveCSS('color','rgb(255, 255, 255)');}
   if(width===320){const title=page.locator('.ty-tool-hero h1');expect(await title.evaluate(e=>e.getBoundingClientRect().width)).toBeGreaterThan(250);await expect(title).toHaveCSS('hyphens','auto');}
   await expect(page.locator('h1:visible')).toHaveCount(1);await expect(page.locator('body>header')).toBeHidden();await expect(page.locator('.toolya-idle')).toBeHidden();
   for(const panel of await page.locator('main .panel:visible,main .hero:visible,main .card:visible').all()){
@@ -1115,7 +1121,7 @@ test('moving boxes download the scanner only on demand and retry on error', asyn
   expect(requests).toBe(2);
 });
 
-for (const tool of ['loans', 'plants', 'moving', 'budget', 'housemates']) {
+for (const tool of ['loans', 'moving', 'budget', 'housemates']) {
   test(`${tool} downloads the QR generator on demand and retries on error`, async ({ page }) => {
     await isolated(page, true);
     let requests = 0;
@@ -2211,11 +2217,86 @@ for(const slug of ['moving','housemates','loans','plants','baking','budget','car
     await expect(de).toBeFocused();
     await expect(en).toHaveAttribute('aria-pressed','true');
     await checkLayout('en',width);
+    const translatedFileIds={'pet-health':['petPhotoInput','petPassportInput','eventReceiptInput'],car:['carPhotoInput','carPapersInput','eventReceiptInput'],loans:['itemPhotoInput'],meters:['meterPhotoInput'],parking:['parkPhotoInput'],moving:['boxPhotoInput','boxCsvFile'],housemates:['receiptPhotoInput'],plants:['plantPhotoInput','newGalleryPhoto']};
+    for(const id of translatedFileIds[slug]||[]){
+     const upload=page.locator('[data-toolya-file-ready]').filter({has:page.locator('#'+id)});
+     await expect(upload.locator('.ty-local-file-button')).toHaveText('Choose file');
+     await expect(upload.locator('.ty-local-file-name')).toHaveText('No file selected');
+     await expect(upload.locator('input')).toHaveAttribute('accept',id==='boxCsvFile'?'.csv,text/csv':'image/*');
+    }
+    if(slug==='budget'){
+     const upload=page.locator('[data-toolya-file-ready]').filter({has:page.locator('#receiptPhotoInput')});
+     await expect(upload.locator('.ty-local-file-button')).toHaveText('Choose files');
+     await expect(upload.locator('.ty-local-file-name')).toHaveText('No files selected');
+    }
+    if(slug==='car'||slug==='loans'){
+     await expect(page.locator('button[data-tool-en="Cancel"][onclick="closeEditModal()"]')).toHaveText('Cancel');
+    }
+    if(width===375){
+     const {scanEnglishShell}=require('../i18n/scan-english-shell.cjs');
+     const found=await scanEnglishShell(page);
+     if(found.count)console.log('EN MAIN TOOL COPY REVIEW '+JSON.stringify({slug,...found}));
+  expect(found.examples,slug+' English resting copy').toEqual([]);
+    }
     await expect(page.locator('#i18n-synthetic-unchanged')).toHaveValue(saved);
 
   }
   expect(await page.evaluate(()=>window.__toolyaMock?.writes?.length||0)).toBe(0);
   expect(requests.every(url=>!url.startsWith(origin))).toBe(true);
+ });
+}
+
+// Diagnostic read-only state coverage beyond the resting English shell.
+const englishHelpStates=[
+ ['moving','toggleHelp','#helpBox',true],
+ ['housemates','toggleHelpModal','#helpModal',false],
+ ['loans','toggleHelpModal','#helpModal',false],
+ ['plants','toggleHelpModal','#helpModal',false],
+ ['baking','openHelpFromMenu','#help-box',false],
+ ['budget','toggleGuide','#guideSection',false],
+ ['car','toggleHelp','#helpBox',true],
+ ['parking','toggleHelpModal','#helpModal',false],
+ ['meters','toggleAccordion','#accordionContent',false],
+ ['pet-health','toggleHelp','#helpBox',true]
+];
+for(const [slug,handler,selector,inSettings] of englishHelpStates){
+ test('i18n ten-tool shell: '+slug+' audits the opened English help surface',async({page})=>{
+  await isolated(page,true,true);
+  await page.setViewportSize({width:375,height:840});
+  await page.goto(origin+'/tools/'+slug+'/index.html?lang=en',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('.ty-tool-language [data-tool-locale="en"]').first()).toHaveAttribute('aria-pressed','true',{timeout:15000});
+  if(inSettings)await page.evaluate(()=>window.openSettings());
+  await page.evaluate(({handler,selector})=>{
+   const panel=document.querySelector(selector);
+   for(let node=panel?.parentElement;node;node=node.parentElement){
+    if(node.tagName==='DETAILS')node.open=true;
+   }
+   if(panel?.classList.contains('hidden')&&typeof window[handler]==='function')window[handler]();
+   for(const disclosure of panel?.querySelectorAll('details')||[])disclosure.open=true;
+  },{handler,selector});
+  const help=page.locator(selector);
+  await expect(help).toBeVisible({timeout:8000});
+  const {scanEnglishShell}=require('../i18n/scan-english-shell.cjs');
+  const found=await scanEnglishShell(page,selector);
+  if(found.count)console.log('EN MAIN TOOL HELP REVIEW '+JSON.stringify({slug,...found}));
+  expect(found.examples,slug+' English help copy').toEqual([]);
+  const settingsSelector=slug==='baking'?'#settings-modal':'#settingsModal';
+  const settings=page.locator(settingsSelector);
+  if(!await settings.isVisible()){
+   await page.evaluate(()=>{
+    if(typeof window.openSettings==='function')window.openSettings();
+    else if(typeof window.toggleSettingsModal==='function')window.toggleSettingsModal();
+   });
+  }
+  await expect(settings).toBeVisible({timeout:8000});
+  await settings.evaluate(root=>{
+   for(const disclosure of root.querySelectorAll('details'))disclosure.open=true;
+  });
+  const settingsCopy=await scanEnglishShell(page,settingsSelector);
+  if(settingsCopy.count)console.log('EN MAIN TOOL SETTINGS REVIEW '+JSON.stringify({slug,...settingsCopy}));
+  expect(settingsCopy.examples,slug+' English settings copy').toEqual([]);
+
+  expect(await page.evaluate(()=>window.__toolyaMock?.writes?.length||0)).toBe(0);
  });
 }
 
@@ -3261,12 +3342,21 @@ for(const spec of pdfReportCases)test(spec.tool+' PDF DE/EN: report content and 
 const qrCases=[
  {tool:'budget',fixture:{entries:[{id:82,title:'Privates Gerät Öl',store:'Privater Laden',sn:'SN-82',entryType:'ausgabe',date:'2028-01-31',price:42,category:'Lebensmittel',warrantyMonths:1,photos:[]}],budgets:{},goals:[]},payload:'GERÄT: Privates Gerät Öl\nKAUFDATUM: 2028-01-31\nHÄNDLER: Privater Laden\nSERIENNR: SN-82',size:120},
  {tool:'loans',fixture:{contacts:[],inventory:[],items:[{id:1,title:'Privates Werkzeug Öl',person:'Private Person',date:'2026-11-17',returnDate:'2026-12-17',status:'active',deposit:42}]},payload:'Gegenstand: Privates Werkzeug Öl | Verliehen an: Private Person',size:180},
- {tool:'plants',fixture:{plants:[{id:2,name:'Private Pflanze Öl',species:'Tomate',location:'Privates Zimmer',light:'half',potSize:15,interval:7,lastWatered:'2026-11-17',diary:[],harvestLog:[],galleryPhotos:[]}],monthWaterLiters:0,totalHarvestGrams:0,inventory:[],seeds:[],beetSlots:Array(16).fill(null),cisternMax:500,cisternCurrent:400},payload:'Pflanze: Private Pflanze Öl | Gießen: alle 7T',size:160},
+ {tool:'plants',fixture:{plants:[{id:2,name:'Private Pflanze Öl 🪴',species:'Tomate',location:'Privates Zimmer',light:'half',potSize:15,interval:7,lastWatered:'2026-11-17',diary:[],harvestLog:[],galleryPhotos:[]}],monthWaterLiters:0,totalHarvestGrams:0,inventory:[],seeds:[],beetSlots:Array(16).fill(null),cisternMax:500,cisternCurrent:400},payload:'Pflanze: Private Pflanze Öl 🪴 | Gießen: alle 7T'},
  {tool:'housemates',fixture:{__wg:{id:'00000000-0000-4000-8000-000000000109',updated_at:'2026-11-17T00:00:00Z',payload:{flatmates:[],data:[],notes:[],events:[],inventory:[],diets:{},cleaning:[],shopping:[],contracts:[],budgets:{},goals:[],cooking:[],infoboard:{wifi:'Nicht als Passwort verwenden'}}}},payload:'WIFI:T:WPA;S:Privat\\;Netz;P:Test\\:Pass\\,wort\\\\42;;',size:140}
 ];
 for(const spec of qrCases)test(spec.tool+' QR DE/EN: stable private payload, cancellation and no writes',async({page})=>{
  const outbound=await isolated(page,true,true,spec.fixture);
  const wg=spec.tool==='housemates';
+ const plants=spec.tool==='plants';
+ let localQrRequests=0;
+ if(plants){
+  await page.setViewportSize({width:320,height:860});
+  await page.route('**/assets/vendor/estate-qrcode-1.5.4.js',async route=>{
+   if(++localQrRequests===1)return route.abort();
+   return route.continue();
+  });
+ }
  await page.goto(origin+'/tools/'+spec.tool+'/index.html?lang=en'+(wg?'&id=secure_00000000-0000-4000-8000-000000000109':''));
  await expect.poll(()=>page.evaluate(tool=>{
   if(tool==='budget')return typeof toolyaCloudReady!=='undefined'&&!!toolyaCloudReady;
@@ -3281,27 +3371,48 @@ for(const spec of qrCases)test(spec.tool+' QR DE/EN: stable private payload, can
   window.QRCode=class{constructor(el,options){window.__qrCaptured.push({...options});el.textContent='QR fixture'}};
   window.print=()=>window.__prints++;
  });
+ if(plants)expect(localQrRequests).toBe(0);
  for(const lang of ['de','en']){
   const choice=page.locator('[data-tool-locale="'+lang+'"]');
   await choice.click();await expect(choice).toHaveAttribute('aria-pressed','true');
   const stored=await storage();
-  await page.evaluate(async tool=>{
+  if(plants){
+   const button=page.getByRole('button',{name:lang==='de'?'QR-Code anzeigen':'Show QR code'});
+   if(lang==='de'){
+    await button.focus();
+    await button.press('Enter');
+    await expect(page.locator('#hl-alert-message')).toContainText('Bitte versuche es erneut.');
+    await expect(page.locator('#qrModal')).toBeHidden();
+    await page.getByRole('alertdialog').getByRole('button',{name:'OK'}).click();
+   }
+   await button.click();
+  }else await page.evaluate(async tool=>{
    if(tool==='budget')return openQRModal(82);
    if(tool==='loans'){const item=getData().items[0];return showQrCode(item.title,item.person)}
-   if(tool==='plants'){const p=getData().plants[0];return showQrCode(p.name,p.species,p.location,p.interval)}
    window.prompt=q=>q.includes('SSID')?'Privat;Netz':'Test:Pass,wort\\42';
    return openWLANQRModal();
   },spec.tool);
   const modal=page.locator(wg?'#wlanQrModal':'#qrModal');
   await expect(modal).toBeVisible();
-  expect(await page.evaluate(()=>window.__qrCaptured.at(-1))).toMatchObject({text:spec.payload,width:spec.size,height:spec.size});
+  if(plants){
+   await expect(modal.locator('#qrTitle')).toHaveText(spec.fixture.plants[0].name);
+   const canvas=modal.getByRole('img',{name:lang==='de'?'QR-Code für Private Pflanze Öl 🪴':'QR code for Private Pflanze Öl 🪴'});
+   await expect(canvas).toBeVisible();
+   const {pixels,width,height}=await canvas.evaluate(element=>{
+    const {width,height}=element;
+    return {pixels:Array.from(element.getContext('2d').getImageData(0,0,width,height).data),width,height};
+   });
+   expect(jsQR(new Uint8ClampedArray(pixels),width,height)?.data).toBe(spec.payload);
+   expect(localQrRequests).toBe(2);
+  }else expect(await page.evaluate(()=>window.__qrCaptured.at(-1))).toMatchObject({text:spec.payload,width:spec.size,height:spec.size});
   if(spec.tool==='budget'){
    await expect(page.locator('#stickerTitle')).toHaveText('Privates Gerät Öl');
    await expect(page.locator('#stickerWarranty')).toHaveText(lang==='en'?'Warranty until: 29/02/2028':'Garantie bis: 29.2.2028');
    await modal.locator('button[onclick="window.print()"]').click();
    expect(await page.evaluate(()=>window.__prints)).toBe(lang==='de'?1:2);
   }
-  await page.evaluate(tool=>tool==='budget'?closeQRModal():tool==='housemates'?closeWLANQRModal():closeQrModal(),spec.tool);
+  if(plants)await modal.getByRole('button',{name:lang==='de'?'Schließen':'Close',exact:true}).click();
+  else await page.evaluate(tool=>tool==='budget'?closeQRModal():tool==='housemates'?closeWLANQRModal():closeQrModal(),spec.tool);
   await expect(modal).toBeHidden();
   if(wg){
    const count=await page.evaluate(()=>window.__qrCaptured.length);
@@ -3314,6 +3425,7 @@ for(const spec of qrCases)test(spec.tool+' QR DE/EN: stable private payload, can
   expect(await storage()).toEqual(stored);
   expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
  }
+ if(plants)expect(outbound.filter(url=>url.includes('/qrcodejs/'))).toEqual([]);
  expect(outbound.every(url=>!url.includes('Privat')&&!url.includes('Pass%'))).toBe(true);
 });
 
@@ -3421,7 +3533,7 @@ test('i18n runtime catalogue: budget backup download acknowledgement cancellatio
   try{
    const result=await page.evaluate(async()=>{try{await toolyaSafeCloudImport(toolyaCloudController.snapshot());return {rejected:false};}catch(e){return {rejected:true,message:e.message};}});
    const download=await downloaded;
-   expect(download.suggestedFilename()).toBe('toolya-cloud-vor-import-haushaltsbuch.json');
+   expect(download.suggestedFilename()).toBe(lang==='en'?'toolya-cloud-before-import-household-budget.json':'toolya-cloud-vor-import-haushaltsbuch.json');
    expect(await download.failure()).toBeNull();
    expect(result).toEqual({rejected:true,message:'Cloud-Sicherung nicht bestätigt. Import abgebrochen.'});
    expect(dialogs).toEqual([{type:'confirm',message:lang==='en'?'Import replaces existing cloud data. Download a backup first?':'Import ersetzt vorhandene Cloud-Daten. Zuerst eine Sicherung herunterladen?'},{type:'confirm',message:lang==='en'?en:de}]);
@@ -3509,7 +3621,7 @@ for(const switchAccount of [false,true]){
     const downloaded=page.waitForEvent('download',{timeout:5000});
     await page.evaluate(()=>toolyaCloudBoot('haushaltsbuch-kassenbon'));
     const download=await downloaded;
-    expect(download.suggestedFilename()).toBe('toolya-bestand-vor-cloud.json');
+    expect(download.suggestedFilename()).toBe(lang==='en'?'toolya-household-budget-before-cloud.json':'toolya-bestand-vor-cloud.json');
     expect(await download.failure()).toBeNull();
     expect(messages).toEqual([{type:'confirm',message:lang==='en'?'Import existing device data into your Toolya account? Cloud data will never be overwritten. On shared devices, first check who owns the data.':'Vorhandene Gerätedaten in dein Toolya-Konto übernehmen? Cloud-Daten werden niemals überschrieben. Auf gemeinsam genutzten Geräten bitte zuerst die Zugehörigkeit der Daten prüfen.'},{type:'confirm',message:lang==='en'?en:de}]);
     expect(await page.evaluate(()=>({local:localStorage.getItem('kassenbon_data'),writes:window.__toolyaMock.writes.length}))).toEqual(before);
@@ -3641,7 +3753,7 @@ test('i18n runtime catalogue: budget backup import success in DE and EN',async({
    const downloaded=page.waitForEvent('download',{timeout:5000});
    await page.locator('.b3-backup-input').first().setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'helferlein-haushaltsbuch',version:1,data:[{id:94,title,date:'2026-01-01',price:12,category:'Lebensmittel',photos:[]}]}))});
    const download=await downloaded;
-   expect(download.suggestedFilename()).toBe('toolya-cloud-vor-import-haushaltsbuch.json');
+   expect(download.suggestedFilename()).toBe(lang==='en'?'toolya-cloud-before-import-household-budget.json':'toolya-cloud-vor-import-haushaltsbuch.json');
    expect(await download.failure()).toBeNull();
    const notice=page.getByRole('alertdialog',{name:'Toolya'});
    await expect(notice.locator('#hl-alert-message')).toHaveText(lang==='en'?en:de);
@@ -4033,4 +4145,101 @@ for(const fixture of [
    }
   }
  });
+}
+
+
+for(const item of tools){
+ test(item.tool+': guest public information is below the tool in both languages',async({page},testInfo)=>{
+  await isolated(page,false,false);
+  // Model a returning guest who has already declined optional analytics.
+  // Consent handling is tested separately; do not trigger account actions here.
+  await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(origin+item.path+'?lang=en');
+  await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
+  const panel=page.locator('body > .toolya-auth-status');
+  const main=page.locator('main#main-content');
+  await expect(panel).toHaveAttribute('data-toolya-guest-description-placed','true');
+  await expect(page.locator('body > .b3-shell')).toBeVisible();
+  await expect(page.locator('#toolya-consent-panel')).toBeHidden();
+  await expect(page.locator('.toolya-soft-auth-dialog')).toBeHidden();
+  await expect(page.locator('.ty-tool-hero')).toBeVisible();
+  for(const lang of ['en','de']){
+   await page.locator('.ty-tool-language [data-tool-locale="'+lang+'"]').click();
+   await expect(page.locator('html')).toHaveAttribute('lang',lang);
+   await expect(panel.locator('.toolya-public-description [lang="'+lang+'"]')).toBeVisible();
+   await expect(panel.locator('.toolya-public-description [lang="'+(lang==='en'?'de':'en')+'"]')).toBeHidden();
+   for(const width of [320,768,1440]){
+    await page.setViewportSize({width,height:900});
+    await expect(panel).toBeVisible();
+    expect(await main.evaluate((m)=>Boolean(m.compareDocumentPosition(document.querySelector('.toolya-auth-status'))&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+    const geometry=await panel.evaluate(p=>({top:p.getBoundingClientRect().top,mainBottom:document.getElementById('main-content').getBoundingClientRect().bottom,width:p.getBoundingClientRect().width,viewport:innerWidth}));
+    expect(geometry.top).toBeGreaterThanOrEqual(geometry.mainBottom-1);
+    expect(geometry.width).toBeLessThanOrEqual(geometry.viewport);
+   }
+  }
+  await page.evaluate(()=>scrollTo(0,0));
+  await page.screenshot({path:testInfo.outputPath('guest-tool-header-'+item.tool+'.png')});
+  expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
+ });
+}
+
+
+for(const item of tools){
+ for(const lang of ['de','en']){
+  test(item.tool+': guest can reject, accept and withdraw analytics without sign-in ('+lang+')',async({page})=>{
+   const outbound=await isolated(page,false,false);
+   await page.addInitScript(language=>localStorage.setItem('toolya-locale-v1',language),lang);
+   await page.setViewportSize({width:320,height:900});
+   await page.goto(origin+item.path+'?lang='+lang);
+   await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
+   const panel=page.locator('#toolya-consent-panel');
+   const dialog=page.locator('.toolya-soft-auth-dialog');
+   const settings=page.locator('#toolya-consent-settings');
+   const key='toolya.analytics.consent.v2';
+   const readChoice=()=>page.evaluate(k=>localStorage.getItem(k),key);
+   const tracking=()=>outbound.filter(url=>/google-analytics\.com|googletagmanager\.com|tracker\.metricool\.com/.test(url));
+   await expect(panel).toBeVisible();
+   await expect(panel).toHaveAttribute('lang',lang);
+   await expect(panel.locator('.reject')).toHaveText(lang==='en'?'Reject':'Ablehnen');
+   await expect(panel.locator('.accept')).toHaveText(lang==='en'?'Accept':'Akzeptieren');
+   expect(await readChoice()).toBeNull();
+   expect(tracking()).toEqual([]);
+   await panel.locator('.reject').click();
+   await expect(panel).toBeHidden();
+   await expect(dialog).toBeHidden();
+   expect(await readChoice()).toBe('no');
+   expect(tracking()).toEqual([]);
+   await page.reload();
+   await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
+   await expect(panel).toBeHidden();
+   expect(await readChoice()).toBe('no');
+   await settings.click();
+   await expect(panel).toBeVisible();
+   await expect(panel.locator('.reject')).toBeFocused();
+   // Keyboard acceptance must work too; all analytics network requests are intercepted.
+   await panel.locator('.accept').focus();
+   await panel.locator('.accept').press('Enter');
+   await expect(panel).toBeHidden();
+   await expect(dialog).toBeHidden();
+   expect(await readChoice()).toBe('yes');
+   await expect.poll(()=>tracking().some(url=>url.includes('googletagmanager.com/gtag/js'))).toBe(true);
+   await settings.click();
+   await expect(panel).toBeVisible();
+   await Promise.all([page.waitForNavigation(),panel.locator('.reject').click()]);
+   await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
+   await expect(panel).toBeHidden();
+   await expect(dialog).toBeHidden();
+   expect(await readChoice()).toBe('no');
+   const before=tracking().length;
+   await page.reload();
+   await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
+   await expect(panel).toBeHidden();
+   expect(tracking().length).toBe(before);
+   // A real protected tool input must still open the existing sign-in dialog.
+   await page.locator(item.form).click();
+   await expect(dialog).toBeVisible();
+   expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
+  });
+ }
 }

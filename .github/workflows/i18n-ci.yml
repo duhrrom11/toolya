@@ -73,6 +73,7 @@ jobs:
         run: |
           node tests/i18n/quality-browser.cjs
           node tests/i18n/wishes-editorial-browser.cjs
+          CHROMIUM_PATH=/usr/bin/google-chrome node tests/i18n/baking-guide-playwright.cjs
           node tests/i18n/application-shell-browser.cjs
           TOOLYA_AUTH_SHELL=1 node tests/i18n/application-shell-browser.cjs
       - name: Collect existing ten-tool browser shell evidence

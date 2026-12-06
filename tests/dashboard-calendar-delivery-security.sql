@@ -116,3 +116,5 @@ do $monitor_test$declare n bigint;begin
 end$monitor_test$;
 reset role;
 rollback;
+
+\ir dashboard-kofi-security.sql

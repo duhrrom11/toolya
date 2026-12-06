@@ -283,7 +283,7 @@
     </style>
 
     <link rel="stylesheet" href="/assets/perf/home-styles.6446e70faa0c117d3cfa6a3a5f684ffe8b28c4bf127f75ace73384647039bd1b.css">
-    <link rel="stylesheet" href="/shared/toolya/cyan-utilities.css?v=20261202">
+    <link rel="stylesheet" href="/shared/toolya/cyan-utilities.css?v=20261205-cobalt">
     <script defer src="/assets/perf/helferlein-b3-startseite.12c2a2917916c2823a18a725acf5e2d080703801202fb50bf8c6db569d8431e4.js"></script>
     
     <script src="/assets/perf/helferlein-accessibility.0ee1345222287a1c61b71504af4f688568ef9d1edb4e611463ff1f0017845d2a.js" defer></script>
@@ -452,7 +452,7 @@ body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 
  <div class="b3-hub-topbar">
   <a class="b3-hub-logo" href="/en/" aria-label="Toolya home">Toolya</a>
 <nav class="ty-adventure-nav" aria-label="Main navigation">
-<details><summary>Tools</summary><div class="ty-adventure-dropdown"><a href="#toolDiscovery">All online tools</a><a href="/dashboard/?lang=en">My dashboard</a></div></details>
+<details><summary>Tools</summary><div class="ty-adventure-dropdown"><a href="#toolDiscovery">All online tools</a><a href="/en/labs/">Toolya Labs</a><a href="/dashboard/?lang=en">My dashboard</a></div></details>
 <details><summary>Resources</summary><div class="ty-adventure-dropdown"><a href="#anleitungen">Guides</a><a href="#faq-title">Frequently asked questions</a><a href="/en/toolya-dashboard/">Dashboard guide</a></div></details>
 <details><summary>About us</summary><div class="ty-adventure-dropdown"><a href="/en/unplugged/">Toolya Inside</a><a href="/en/privacy.html">Privacy</a><a href="/en/legal.html">Legal notice</a></div></details>
 </nav>
@@ -470,6 +470,7 @@ body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 
  <div class="b3-hub-hero">
   <div class="ty-hero-copy">
    <h1>Free online tools <span>for everyday life</span></h1>
+   <a class="ty-cobalt-primary" href="#toolDiscovery">Explore tools <span aria-hidden="true">→</span></a>
    <p>Toolya brings together practical, free online tools for finances, home, organisation and on the go. Discover helpful tools, learn how they work and simplify everyday life.</p>
   </div>
   <div class="ty-hero-stage" aria-label="Our two Toolya mascots">
@@ -516,6 +517,8 @@ body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 
   <div><h2 class="b3-section-heading">Explore tools</h2>
     <p class="b3-section-subtitle" id="b3-result-count" role="status" aria-live="polite">12 of 12 tools</p></div>
  </div>
+ <div class="ty-tool-finder"><label for="toolSearch">Find a tool</label><input id="toolSearch" type="search" autocomplete="off" placeholder="e.g. expenses, plants, gifts" aria-controls="toolsGrid" oninput="filterTools()"></div>
+ <p id="searchEmptyState" class="hidden ty-search-empty">No tools match. Try another word or clear your search.</p>
  <p id="anleitungen" class="ty-card-guide-intro">Each tool card links directly to its guide.</p>
  <p class="ty-helper-note ty-favorites-guide" id="favoritesGuide"><strong>Save favourite tools:</strong> Tap the star on a tool card. Your selection is saved in this browser and appears in My Dashboard. Tap again to remove it.</p>
 </section>
@@ -1052,11 +1055,13 @@ body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 
 
         function filterTools() {
             const category = document.querySelector('[data-b3-category-filter][aria-pressed="true"]')?.getAttribute('data-b3-category-filter') || 'alle';
-            const query = (document.getElementById('toolSearch')?.value || '').trim().toLocaleLowerCase();
+            const normalize = value => String(value || '').toLocaleLowerCase().replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+            const query = normalize(document.getElementById('toolSearch')?.value).trim().split(/\s+/).filter(Boolean);
+            const aliases = {wishlist:'geschenk wünsche wunschzettel amazon gift wishlist presents',kassenbon:'finanzen budget ausgaben einnahmen geld konto haushaltsbuch expense spending income',kisten:'umzug karton packen moving boxes',pflanzen:'giessen gießen pflanzenpflege düngen plant water garden', 'wg-kasse':'mitbewohner haushalt wg miete roommate shared flat',notizen:'nachlass vorsorge testament estate legacy',kfz:'auto fahrzeug tanken kosten car fuel vehicle',haustier:'tier hund katze tierarzt pet dog cat vet',parken:'parkplatz parkzeit parking',verleih:'ausleihen verleihen zurückgeben loan borrow lend',energie:'zähler strom wasser gas verbrauch meter energy electricity',backform:'backen rezept kuchen umrechnen baking cake recipe'};
             let matches = 0;
             document.querySelectorAll('#toolsGrid .tool-card').forEach(card => {
                 const categoryMatches = category === 'alle' || card.getAttribute('data-category') === category;
-                const visible = categoryMatches && (!query || card.querySelector('.ty-tool-copy').textContent.toLocaleLowerCase().includes(query));
+                const visible = categoryMatches && query.every(term => normalize((card.querySelector('.ty-tool-copy')?.textContent || '') + ' ' + (aliases[card.dataset.id] || '')).includes(term));
                 card.style.display = visible ? 'flex' : 'none';
                 if (visible) matches++;
             });

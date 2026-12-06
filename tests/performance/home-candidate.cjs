@@ -3,6 +3,15 @@ const {chromium}=require('playwright');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const base=path.resolve(process.argv[2]),candidate=path.resolve(process.argv[3]),report=path.resolve(process.argv[4]);
 const responsive=process.argv.includes('--responsive');
+// Only the approved transition from the old UI to Cobalt uses this mode.
+// Subsequent non-redesign PRs retain the original absolute geometry/style gate.
+const redesign=process.argv.includes('--ux-redesign');
+assert.ok(!redesign||responsive,'redesign requires responsive image checks');
+if(redesign)for(const file of ['index.html','en/index.html']){
+ const old=fs.readFileSync(path.join(base,file),'utf8'),next=fs.readFileSync(path.join(candidate,file),'utf8');
+ assert.ok(!old.includes('class="ty-cobalt-primary"')&&next.includes('class="ty-cobalt-primary"'),'explicit Cobalt transition required');
+}
+
 const imageRows=responsive?JSON.parse(fs.readFileSync(path.join(candidate,'assets/toolya/optimized/home-responsive.json'),'utf8')):[];
 fs.mkdirSync(report,{recursive:true});
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.json':'application/json','.woff2':'font/woff2'};
@@ -78,6 +87,7 @@ async function matchedCard(browser,site,locale,width,file){
   await page.goto(url,{waitUntil:'load'});
   const card=page.locator('.ty-tool-card').first();
   await card.waitFor();
+  if(redesign&&site.root===candidate)await page.locator('#ty-ux-welcome').waitFor({state:'attached'});
   // Same scroll sequence on the real and header-matched documents.
   const photo=page.locator('.ty-inside-feature-photo');
   await photo.scrollIntoViewIfNeeded();await photo.evaluate(e=>e.decode());
@@ -116,9 +126,10 @@ async function serve(root){
     await page.goto(site.origin+(locale==='de'?'/':'/en/'),{waitUntil:'load'});
     await page.evaluate(async()=>{await document.fonts.ready;await document.querySelector('.ty-hero-art').decode();});
     await page.locator('.ty-tool-card').first().waitFor();
+    if(redesign&&label==='candidate')await page.locator('#ty-ux-welcome').waitFor({state:'attached'});
     const data=await page.evaluate(()=>{
      const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(x=>Math.round(x));};
-     return {hero:rect(document.querySelector('.ty-hero-art')),cards:[...document.querySelectorAll('.ty-tool-card')].map(e=>({text:e.querySelector('h3').textContent,rect:rect(e),href:e.querySelector('a.ty-tool-link').getAttribute('href')})),overflow:document.documentElement.scrollWidth>innerWidth,lang:document.documentElement.lang};
+     return {hero:rect(document.querySelector('.ty-hero-art')),cards:[...document.querySelectorAll('.ty-tool-card')].map(e=>({text:e.querySelector('h3').textContent,rect:rect(e),href:e.querySelector('a.ty-tool-link').getAttribute('href'),art:new URL(e.querySelector('img.ty-tool-art').getAttribute('src'),location.href).pathname})),overflow:document.documentElement.scrollWidth>innerWidth,lang:document.documentElement.lang};
     });
     assert.equal(data.cards.length,12);
     assert.equal(data.lang,locale);
@@ -160,6 +171,47 @@ async function serve(root){
      console.log('CARD_LAYOUT_EVIDENCE',JSON.stringify({locale,width,label,natural:natural.origin,matched:matched.origin,visibleNodes:natural.nodes.filter(n=>n.rect).length}));
      sameCardLayout(natural,matched);
     }else await first.screenshot({path:cardFile,animations:'disabled'});
+    if(redesign){
+     // Preserve the real illustration capture for review. Decoded pixels are
+     // compared at intrinsic size, independently of subpixel page placement.
+     // The rendered element must also remain visible and undistorted.
+     const art=first.locator('img.ty-tool-art');await art.evaluate(e=>e.decode());
+     const decoded=await art.evaluate(e=>{
+      const r=e.getBoundingClientRect(),s=getComputedStyle(e);
+      if(r.width<=0||r.height<=0||!e.naturalWidth||!e.naturalHeight||s.visibility==='hidden'||s.display==='none')throw Error('art not visible');
+      if(Math.abs(r.width/r.height-e.naturalWidth/e.naturalHeight)>0.02&&!['contain','cover','scale-down'].includes(s.objectFit))throw Error('distorted card illustration');
+      const canvas=document.createElement('canvas');canvas.width=e.naturalWidth;canvas.height=e.naturalHeight;
+      canvas.getContext('2d').drawImage(e,0,0);
+      return canvas.toDataURL('image/png').split(',')[1];
+     });
+     fs.writeFileSync(path.join(report,locale+'-'+width+'-'+label+'-art.png'),Buffer.from(decoded,'base64'));
+     await art.screenshot({path:path.join(report,locale+'-'+width+'-review-art-'+label+'.png'),animations:'disabled'});
+     if(label==='candidate'){
+      assert.equal(data.overflow,false,'redesigned page fits viewport');
+      for(const [i,card] of data.cards.entries()){
+       const [x,y,w,h]=card.rect;assert.ok(x>=-1&&x+w<=width+1&&w>0&&h>0,'visible card fits '+i);
+       for(const other of data.cards.slice(0,i)){const [ox,oy,ow,oh]=other.rect;assert.ok(x>=ox+ow-1||ox>=x+w-1||y>=oy+oh-1||oy>=y+h-1,'cards do not overlap');}
+      }
+      const search=page.locator('#toolSearch');const cta=page.locator('.ty-cobalt-primary');
+      assert.equal(await cta.getAttribute('href'),'#toolDiscovery');
+      assert.ok(await cta.evaluate(e=>e.getBoundingClientRect().height>=44),'CTA touch target');
+      assert.ok(await search.evaluate(e=>e.labels.length===1&&e.getBoundingClientRect().height>=44),'search label and touch target');
+      assert.ok(await page.locator('#ty-ux-welcome').isVisible());
+      assert.ok(await page.locator('#ty-ux-demo').isVisible());
+      assert.ok(await page.locator('#ty-ux-extra-demos').isVisible());
+      assert.ok(await page.locator('#toolsGrid').evaluate(e=>Boolean(e.compareDocumentPosition(document.getElementById('ty-ux-start'))&Node.DOCUMENT_POSITION_FOLLOWING)),'tool cards precede optional onboarding');
+      await search.fill(locale==='de'?'gießen':'water');
+      assert.ok(await page.locator('.tool-card[data-id="pflanzen"]').isVisible(),'synonym finds plants');
+      assert.equal(await page.locator('.tool-card[data-id="kassenbon"]').isVisible(),false);
+      await search.fill('zzzz-no-match');assert.equal(await page.locator('.ty-tool-card:visible').count(),0);assert.ok(await page.locator('#searchEmptyState').isVisible());
+      await search.fill('');assert.equal(await page.locator('.ty-tool-card:visible').count(),12);
+      await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+      await page.waitForFunction(()=>window.scrollY<=1);
+      assert.ok(await cta.evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight-(innerWidth<768?76:0)+1}),'primary action available in initial viewport');
+      await page.screenshot({path:path.join(report,locale+'-'+width+'-review-top.png'),animations:'disabled'});
+      await search.scrollIntoViewIfNeeded();await page.screenshot({path:path.join(report,locale+'-'+width+'-review-finder.png'),animations:'disabled'});
+     }
+    }
     await page.locator('#settingsBtn').click();await page.locator('#settingsModal').waitFor({state:'visible'});await page.keyboard.press('Escape');
     assert.equal(await page.locator('#settingsModal').isHidden(),true);
     if(label==='candidate'){
@@ -172,9 +224,17 @@ async function serve(root){
    assert.deepEqual(shots[1].data.cards.map(x=>[x.text,x.href]),shots[0].data.cards.map(x=>[x.text,x.href]));
    assert.equal(shots[1].data.overflow,shots[0].data.overflow);
    const close=(x,y)=>assert.ok(x.every((v,i)=>Math.abs(v-y[i])<=2),JSON.stringify({x,y}));
-   close(shots[1].data.hero,shots[0].data.hero);
-   shots[1].data.cards.forEach((x,i)=>close(x.rect,shots[0].data.cards[i].rect));
-   if(responsive){
+   if(redesign){
+    const before=shots[0].data,after=shots[1].data;
+    assert.deepEqual(after.cards.map(c=>c.art),before.cards.map(c=>c.art),'all twelve image paths retained');
+    for(const art of new Set(after.cards.map(c=>c.art))){assert.ok(fs.readFileSync(path.join(base,art.slice(1))).equals(fs.readFileSync(path.join(candidate,art.slice(1)))),'original card artwork bytes '+art);}
+    for(const key of ['hero','magazine']){assert.equal(after.images[key],before.images[key]);const file=after.images[key].slice(1);assert.ok(fs.readFileSync(path.join(base,file)).equals(fs.readFileSync(path.join(candidate,file))),'responsive artwork bytes '+key);}
+    console.log('APPROVED_UX_LAYOUT',JSON.stringify({locale,width,before:before.cards.map(c=>c.rect),after:after.cards.map(c=>c.rect)}));
+   }else{
+    close(shots[1].data.hero,shots[0].data.hero);
+    shots[1].data.cards.forEach((x,i)=>close(x.rect,shots[0].data.cards[i].rect));
+   }
+   if(responsive&&!redesign){
     sameCardLayout(shots[0].data.cardVisual.natural,shots[1].data.cardVisual.natural);
     sameCardLayout(shots[0].data.cardVisual.matched,shots[1].data.cardVisual.matched);
    }

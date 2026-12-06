@@ -1070,7 +1070,10 @@ test('global password recovery remains a single token-based flow; tool translati
   ['?lang=en','de'], ['?lang=de','en'], ['','en'], ['',null],
  ]){
   let destination;
-  const classes=new Set(['toolya-auth-pending']);
+  // Use a real DOM for the guest preview, including the public description.
+  const {document}=parseHTML('<html class="toolya-auth-pending"><body><section class="toolya-auth-status"><p class="toolya-public-description">Public description</p></section><main id="main-content"></main></body></html>');
+  Object.defineProperty(document,'readyState',{configurable:true,value:'complete'});
+  const classes=document.documentElement.classList;
   const location={search,replace:value=>{destination=value}};
   const localStorage={getItem:()=>saved};
   const window={
@@ -1078,15 +1081,17 @@ test('global password recovery remains a single token-based flow; tool translati
    supabase:{createClient:()=>({auth:{getUser:()=>Promise.resolve({data:{user:null}}),onAuthStateChange(){}}})},
   };
   runInNewContext(authGate,{
-   window,location,localStorage,URLSearchParams,document:{documentElement:{classList:{add:(...names)=>names.forEach(n=>classes.add(n)),remove:(...names)=>names.forEach(n=>classes.delete(n))}},addEventListener(){},getElementById(){return null;}},
+   window,location,localStorage,URLSearchParams,document,
    setTimeout:()=>1,clearTimeout() {},
   });
   await Promise.resolve();
   assert.equal(destination,undefined,'guest remains on the tool preview');
   assert.equal(window.toolyaGuestAccess.isGuest(),true);
   assert.equal(window.toolyaGuestAccess.isVerified(),false);
-  assert.equal(classes.has('toolya-auth-pending'),false);
-  assert.equal(classes.has('toolya-auth-guest'),true);
+  assert.equal(classes.contains('toolya-auth-pending'),false);
+  assert.equal(classes.contains('toolya-auth-guest'),true);
+  assert.equal(classes.contains('toolya-auth-unavailable'),false);
+  assert.equal(document.getElementById('main-content').nextElementSibling,document.querySelector('.toolya-auth-status'));
  }
  assert.doesNotMatch(authGate,/resetPasswordForEmail|updateUser\(/,'auth gate does not invent another password recovery flow');
 });

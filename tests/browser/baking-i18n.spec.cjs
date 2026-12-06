@@ -318,6 +318,7 @@ test('full baking markup plus real layout translates fixed copy, CSS captions, p
  ]);
  await page.evaluate(()=>window.applyFixtureLocale('en'));
  await expect(page.locator('#target-shape option[value=round]')).toHaveText('Round');
+ await expect(page.locator('#toolya-backstudio > .bs-intro')).toHaveText('Everything for your cake at a glance.');
  await expect(page.locator('#target-shape option[value=rect]')).toHaveText('Loaf pan');
  await expect(page.locator('#auth-email').locator('..').locator('span')).toHaveText('Email address');
  await expect(page.locator('#help-box strong').first()).toHaveText('1. Recipe and basics');
@@ -339,6 +340,7 @@ test('full baking markup plus real layout translates fixed copy, CSS captions, p
  expect(untranslated).toEqual([]);
  await page.evaluate(()=>window.applyFixtureLocale('de'));
  await expect(page.locator('#target-shape option[value=round]')).toHaveText('Rund');
+ await expect(page.locator('#toolya-backstudio > .bs-intro')).toHaveText('Alles für deinen Kuchen auf einen Blick.');
  await expect(page.locator('#target-shape option[value=rect]')).toHaveText('Kasten');
  await expect(page.locator('#auth-email').locator('..').locator('span')).toHaveText('E-Mail-Adresse');
  await expect(page.locator('#help-box strong').first()).toHaveText('1. Rezept & Basis');

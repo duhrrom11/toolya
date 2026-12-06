@@ -84,6 +84,8 @@
 <link rel="stylesheet" href="../../assets/helferlein-unified-settings.css"><script defer src="../../assets/helferlein-unified-settings.js"></script><link rel="stylesheet" href="../../shared/toolya/alpha.css?v=20261115-alpha">
 <script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js"></script><link rel="stylesheet" href="../../shared/toolya/i18n/tool-entry.css">
 <script src="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js"></script><script type="module" src="../../shared/toolya/i18n/tool-entry.mjs"></script>
+<link rel="stylesheet" href="../../shared/toolya/i18n/file-control.css">
+<script type="module" src="../../shared/toolya/i18n/file-control-entry.mjs"></script>
 </head>
 <body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
   <section class="toolya-auth-status" aria-labelledby="toolya-auth-title">
@@ -140,11 +142,11 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 b3-car-form-grid" data-b3-panel="create" id="b3-create">
             <!-- 1. Fahrzeug anlegen -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
-                <h2 class="text-lg font-bold">🚗 Fahrzeug anlegen und Unterlagen ablegen</h2>
-                <label class="helferlein-field" for="carName"><span class="helferlein-field-label" data-tool-en="Vehicle name">Fahrzeugname</span><input type="text" id="carName" placeholder="Fahrzeugname (z.B. Familien-Golf)" class="w-full p-3 border rounded-xl text-sm" aria-label="Fahrzeugname (z.B. Familien-Golf)"></label>
+                <h2 class="text-lg font-bold" id="ty-jump-add" data-ty-jump="add" data-ty-jump-order="3" data-ty-jump-de="Fahrzeug anlegen" data-ty-jump-en="Add vehicle">🚗 Fahrzeug anlegen und Unterlagen ablegen</h2>
+                <label class="helferlein-field" for="carName"><span class="helferlein-field-label" data-tool-en="Vehicle name">Fahrzeugname</span><input type="text" id="carName" placeholder="Fahrzeugname (z.B. Familien-Golf)" class="w-full p-3 border rounded-xl text-sm" aria-label="Fahrzeugname (z.B. Familien-Golf)" data-tool-en-placeholder="Vehicle name (e.g. family car)" data-tool-en-aria-label="Vehicle name"></label>
                 <div class="grid grid-cols-2 gap-2">
-                    <label class="helferlein-field" for="carPlate"><span class="helferlein-field-label" data-tool-en="Registration number">Kennzeichen</span><input type="text" id="carPlate" placeholder="Kennzeichen (z.B. B-AB 1234)" class="p-3 border rounded-xl text-sm" aria-label="Kennzeichen (z.B. B-AB 1234)"></label>
-                    <label class="helferlein-field" for="carKm"><span class="helferlein-field-label" data-tool-en="Odometer reading">KM-Stand</span><input type="text" id="carKm" placeholder="KM-Stand (z.B. 125000)" class="p-3 border rounded-xl text-sm" aria-label="KM-Stand (z.B. 125000)"></label>
+                    <label class="helferlein-field" for="carPlate"><span class="helferlein-field-label" data-tool-en="Registration number">Kennzeichen</span><input type="text" id="carPlate" placeholder="Kennzeichen (z.B. B-AB 1234)" class="p-3 border rounded-xl text-sm" aria-label="Kennzeichen (z.B. B-AB 1234)" data-tool-en-placeholder="Registration number (e.g. B-AB 1234)" data-tool-en-aria-label="Registration number"></label>
+                    <label class="helferlein-field" for="carKm"><span class="helferlein-field-label" data-tool-en="Odometer reading">KM-Stand</span><input type="text" id="carKm" placeholder="KM-Stand (z.B. 125000)" class="p-3 border rounded-xl text-sm" aria-label="KM-Stand (z.B. 125000)" data-tool-en-placeholder="Odometer reading (e.g. 125000)" data-tool-en-aria-label="Odometer reading"></label>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <label class="helferlein-field" for="carInsurance"><span class="helferlein-field-label" data-tool-en="Insurer and policy number">Versicherung &amp; Pol.-Nr.</span><input type="text" id="carInsurance" placeholder="Versicherung & Pol.-Nr." class="p-3 border rounded-xl text-xs" aria-label="Versicherung &amp; Pol.-Nr." data-tool-en-placeholder="Insurer and policy number" data-tool-en-aria-label="Insurer and policy number"></label>
@@ -153,11 +155,11 @@
                 <div class="grid grid-cols-2 gap-2 text-xs">
                     <div>
                         <label for="carPhotoInput" class="block font-semibold text-gray-600 mb-1">Fahrzeugfoto:</label>
-                        <input type="file" id="carPhotoInput" accept="image/*" class="w-full text-[11px] p-1.5 border rounded-xl file:mr-1 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-semibold file:bg-red-50 file:text-red-700">
+                        <div data-toolya-file-control><input type="file" id="carPhotoInput" accept="image/*" class="w-full text-[11px] p-1.5 border rounded-xl file:mr-1 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-semibold file:bg-red-50 file:text-red-700"></div>
                     </div>
                     <div>
                         <label for="carPapersInput" class="block font-semibold text-gray-600 mb-1">Fahrzeugschein (Scan):</label>
-                        <input type="file" id="carPapersInput" accept="image/*" class="w-full text-[11px] p-1.5 border rounded-xl file:mr-1 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-semibold file:bg-gray-100 file:text-gray-700">
+                        <div data-toolya-file-control><input type="file" id="carPapersInput" accept="image/*" class="w-full text-[11px] p-1.5 border rounded-xl file:mr-1 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-semibold file:bg-gray-100 file:text-gray-700"></div>
                     </div>
                 </div>
                 <button onclick="saveCar()" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-medium py-2.5 rounded-xl text-sm b3-action">Fahrzeug speichern</button>
@@ -165,7 +167,7 @@
 
             <!-- 2. Wartung / Tanken / Reifen erfassen -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
-                <h2 class="text-lg font-bold">🛠️ Autokosten und Belege erfassen</h2>
+                <h2 class="text-lg font-bold" id="ty-jump-entry" data-ty-jump="entry" data-ty-jump-order="0" data-ty-jump-de="Kosten erfassen" data-ty-jump-en="Add expense">🛠️ Autokosten und Belege erfassen</h2>
                 <label class="helferlein-field" for="eventCarSelect"><span class="helferlein-field-label" data-tool-en="Vehicle for this entry">Fahrzeug für den Eintrag</span><select id="eventCarSelect" class="w-full p-3 border rounded-xl text-sm bg-white" onchange="updateEventFormFields()" aria-label="Fahrzeug für den Eintrag" data-tool-en-aria-label="Vehicle for this entry">
                     <option value="" data-tool-en="-- Select vehicle --">-- Fahrzeug wählen --</option>
                 </select></label>
@@ -183,7 +185,7 @@
                     </select></label>
                     <label class="helferlein-field" for="eventDate"><span class="helferlein-field-label" data-tool-en="Entry date">Datum des Eintrags</span><input type="date" id="eventDate" class="p-3 border rounded-xl text-sm" aria-label="Datum des Eintrags" data-tool-en-aria-label="Entry date"></label>
                 </div>
-                <label class="helferlein-field" for="eventTitle"><span class="helferlein-field-label" data-tool-en="Description">Bezeichnung</span><input type="text" id="eventTitle" placeholder="Bezeichnung (z.B. Vollkasko Jahresbeitrag)" class="w-full p-3 border rounded-xl text-sm" aria-label="Bezeichnung (z.B. Vollkasko Jahresbeitrag)"></label>
+                <label class="helferlein-field" for="eventTitle"><span class="helferlein-field-label" data-tool-en="Description">Bezeichnung</span><input type="text" id="eventTitle" placeholder="Bezeichnung (z.B. Vollkasko Jahresbeitrag)" class="w-full p-3 border rounded-xl text-sm" aria-label="Bezeichnung (z.B. Vollkasko Jahresbeitrag)" data-tool-en-placeholder="Description (e.g. annual insurance premium)" data-tool-en-aria-label="Description"></label>
                 
                 <div class="grid grid-cols-3 gap-2">
                     <label class="helferlein-field" for="eventCost"><span class="helferlein-field-label" data-tool-en="Cost in €">Kosten in €</span><input type="text" id="eventCost" placeholder="Kosten in €" class="p-3 border rounded-xl text-sm" aria-label="Kosten in €" data-tool-en-placeholder="Cost in €" data-tool-en-aria-label="Cost in €"></label>
@@ -194,7 +196,7 @@
 
                 <div>
                     <label for="eventReceiptInput" class="block text-xs font-semibold text-gray-600 mb-1">Beleg / Rechnung (optional):</label>
-                    <input type="file" id="eventReceiptInput" accept="image/*" class="text-xs p-2 border rounded-xl w-full file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-red-50 file:text-red-700">
+                    <div data-toolya-file-control><input type="file" id="eventReceiptInput" accept="image/*" class="text-xs p-2 border rounded-xl w-full file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-red-50 file:text-red-700"></div>
                 </div>
 
                 <button onclick="saveEvent()" class="w-full bg-red-600 hover:bg-red-700 text-white font-medium py-2.5 rounded-xl text-sm shadow-sm b3-action">Eintrag speichern</button>
@@ -207,7 +209,7 @@
             <div class="space-y-6">
                 <!-- Meine Fahrzeuge -->
                 <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
-                    <h3 class="font-bold text-lg" data-tool-en="🚙 My vehicles &amp; documents">🚙 Meine Fahrzeuge & Bordmappe</h3>
+                    <h3 class="font-bold text-lg" data-tool-en="🚙 My vehicles &amp; documents" id="ty-jump-vehicles" data-ty-jump="vehicles" data-ty-jump-order="1" data-ty-jump-de="Fahrzeuge" data-ty-jump-en="Vehicles">🚙 Meine Fahrzeuge & Bordmappe</h3>
                     <div id="carsList" class="space-y-3">
                         <p class="text-sm text-gray-400 text-center py-4">Noch keine Fahrzeuge erfasst.</p>
                     </div>
@@ -215,7 +217,7 @@
 
                 <!-- Reifensätze verwalten -->
                 <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" id="b3-tires">
-                    <h3 class="font-bold text-lg" data-tool-en="🛞 Manage tyre sets">🛞 Reifensätze verwalten</h3>
+                    <h3 class="font-bold text-lg" data-tool-en="🛞 Manage tyre sets" id="ty-jump-tyres" data-ty-jump="tyres" data-ty-jump-order="4" data-ty-jump-de="Reifensätze" data-ty-jump-en="Tyres">🛞 Reifensätze verwalten</h3>
                     <div class="grid grid-cols-2 gap-2">
                         <label class="helferlein-field" for="tireCarSelect"><span class="helferlein-field-label" data-tool-en="Vehicle for this tyre set">Fahrzeug für den Reifensatz</span><select id="tireCarSelect" class="p-2.5 border rounded-xl text-xs bg-white" aria-label="Fahrzeug für den Reifensatz" data-tool-en-aria-label="Vehicle for this tyre set"></select></label>
                         <label class="helferlein-field" for="tireType"><span class="helferlein-field-label" data-tool-en="Tyre type">Reifentyp</span><select id="tireType" class="p-2.5 border rounded-xl text-xs bg-white" aria-label="Reifentyp" data-tool-en-aria-label="Tyre type">
@@ -225,8 +227,8 @@
                         </select></label>
                     </div>
                     <div class="grid grid-cols-3 gap-2">
-                        <label class="helferlein-field" for="tireLocation"><span class="helferlein-field-label" data-tool-en="Storage location">Lagerort</span><input type="text" id="tireLocation" placeholder="Lagerort (z.B. Keller Ecke 2)" class="p-2.5 border rounded-xl text-xs" aria-label="Lagerort (z.B. Keller Ecke 2)"></label>
-                        <label class="helferlein-field" for="tireDot"><span class="helferlein-field-label">DOT / Jahr</span><input type="text" id="tireDot" placeholder="DOT / Jahr (z.B. 2223)" class="p-2.5 border rounded-xl text-xs" aria-label="DOT / Jahr (z.B. 2223)"></label>
+                        <label class="helferlein-field" for="tireLocation"><span class="helferlein-field-label" data-tool-en="Storage location">Lagerort</span><input type="text" id="tireLocation" placeholder="Lagerort (z.B. Keller Ecke 2)" class="p-2.5 border rounded-xl text-xs" aria-label="Lagerort (z.B. Keller Ecke 2)" data-tool-en-placeholder="Storage location (e.g. basement shelf)" data-tool-en-aria-label="Storage location"></label>
+                        <label class="helferlein-field" for="tireDot"><span class="helferlein-field-label">DOT / Jahr</span><input type="text" id="tireDot" placeholder="DOT / Jahr (z.B. 2223)" class="p-2.5 border rounded-xl text-xs" aria-label="DOT / Jahr (z.B. 2223)" data-tool-en-placeholder="DOT / year (e.g. 2223)" data-tool-en-aria-label="DOT / year"></label>
                         <label class="helferlein-field" for="tireTread"><span class="helferlein-field-label" data-tool-en="Tread depth in mm">Profil mm</span><input type="text" id="tireTread" placeholder="Profil mm" class="p-2.5 border rounded-xl text-xs" aria-label="Profil mm" data-tool-en-placeholder="Tread depth in mm" data-tool-en-aria-label="Tread depth in mm"></label>
                     </div>
                     <button onclick="saveTireSet()" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-medium py-2 rounded-xl text-xs b3-action">Reifensatz speichern</button>
@@ -237,7 +239,7 @@
             <!-- Wartungs- & Kosten-Einträge mit Filter -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" id="b3-history">
                 <div class="flex flex-col sm:flex-row justify-between items-center gap-2">
-                    <h3 class="font-bold text-lg">📋 Verlauf, Ausgaben und Termine</h3>
+                    <h3 class="font-bold text-lg" id="ty-jump-history" data-ty-jump="history" data-ty-jump-order="2" data-ty-jump-de="Verlauf &amp; Termine" data-ty-jump-en="History &amp; appointments">📋 Verlauf, Ausgaben und Termine</h3>
                     <label class="helferlein-field" for="filterCarSelect"><span class="helferlein-field-label" data-tool-en="Filter history by vehicle">Historie nach Fahrzeug filtern</span><select id="filterCarSelect" onchange="renderApp()" class="p-2 border rounded-xl text-xs bg-white w-full sm:w-auto" aria-label="Historie nach Fahrzeug filtern" data-tool-en-aria-label="Filter history by vehicle">
                         <option value="" data-tool-en="Show all vehicles">Alle Fahrzeuge anzeigen</option>
                     </select></label>
@@ -259,9 +261,9 @@
         <div class="bg-white p-6 rounded-2xl max-w-md w-full shadow-xl space-y-4">
             <h3 class="text-lg font-bold" data-tool-en="Edit entry">Eintrag bearbeiten</h3>
             <input type="hidden" id="editId">
-            <div><label for="editTitle" class="block text-xs font-semibold text-gray-600 mb-1">Bezeichnung:</label><input type="text" id="editTitle" class="w-full p-3 border rounded-xl text-sm"></div>
+            <div><label for="editTitle" class="block text-xs font-semibold text-gray-600 mb-1" data-tool-en="Description:">Bezeichnung:</label><input type="text" id="editTitle" class="w-full p-3 border rounded-xl text-sm"></div>
             <div>
-                <label for="editType" class="block text-xs font-semibold text-gray-600 mb-1">Kategorie:</label>
+                <label for="editType" class="block text-xs font-semibold text-gray-600 mb-1" data-tool-en="Category:">Kategorie:</label>
                 <select id="editType" class="w-full p-3 border rounded-xl text-sm bg-white">
                     <option value="TÜV / HU" data-tool-en="🔍 Vehicle inspection">🔍 TÜV / Hauptuntersuchung</option>
                     <option value="Inspektion" data-tool-en="⚙️ Inspection &amp; service">⚙️ Inspektion & Service</option>
@@ -274,13 +276,13 @@
                     <option value="Tanken" data-tool-en="⛽ Refuelling / fuel">⛽ Tanken / Kraftstoff</option>
                 </select>
             </div>
-            <div><label for="editDate" class="block text-xs font-semibold text-gray-600 mb-1">Datum:</label><input type="date" id="editDate" class="w-full p-3 border rounded-xl text-sm"></div>
+            <div><label for="editDate" class="block text-xs font-semibold text-gray-600 mb-1" data-tool-en="Date:">Datum:</label><input type="date" id="editDate" class="w-full p-3 border rounded-xl text-sm"></div>
             <div class="grid grid-cols-2 gap-2">
                 <div><label for="editCost" class="block text-xs font-semibold text-gray-600 mb-1">Kosten (€):</label><input type="text" id="editCost" class="w-full p-3 border rounded-xl text-sm"></div>
                 <div><label for="editTread" class="block text-xs font-semibold text-gray-600 mb-1">Profiltiefe (mm):</label><input type="text" id="editTread" class="w-full p-3 border rounded-xl text-sm"></div>
             </div>
             <div class="flex flex-wrap justify-end gap-2 pt-2 b3-car-dialog-actions">
-                <button onclick="closeEditModal()" class="px-4 py-2 bg-gray-100 rounded-xl text-sm b3-action b3-outline">Abbrechen</button>
+                <button onclick="closeEditModal()" class="px-4 py-2 bg-gray-100 rounded-xl text-sm b3-action b3-outline" data-tool-en="Cancel">Abbrechen</button>
                 <button onclick="updateEvent()" class="px-5 py-2 bg-red-600 text-white rounded-xl text-sm font-bold b3-action" data-tool-en="Save">Speichern</button>
             </div>
         </div>
@@ -316,7 +318,7 @@
                     </div>
 
                     <label class="helferlein-field" for="loginEmail"><span class="helferlein-field-label">E-Mail</span><input type="email" id="loginEmail" placeholder="E-Mail" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs"></label>
-                    <label class="helferlein-field" for="loginPassword"><span class="helferlein-field-label">Passwort</span><input type="password" id="loginPassword" placeholder="Passwort" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs"></label>
+                    <label class="helferlein-field" for="loginPassword"><span class="helferlein-field-label" data-tool-en="Password">Passwort</span><input type="password" id="loginPassword" placeholder="Passwort" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs"></label>
 
                     <div class="grid grid-cols-3 gap-2">
                         <button type="button" onclick="registerUser()" class="b3-action b3-outline px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-xs font-semibold">
@@ -338,7 +340,7 @@
                 <div class="b3-backup-actions flex gap-2">
                     <button type="button" onclick="exportBackup()" class="b3-action b3-outline flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold rounded-xl text-white shadow-sm cursor-pointer transition-all flex items-center justify-center gap-1.5">📥 Sicherung</button>
                     <label class="b3-backup-picker b3-action b3-outline flex-1 py-2.5 bg-gray-100 hover:bg-gray-200 text-xs font-semibold rounded-xl border border-gray-300 text-gray-700 cursor-pointer transition-all flex items-center justify-center gap-1.5">
-                        📤 Wiederherstellen <input type="file" accept=".json" onchange="importBackup(event)" class="b3-backup-input">
+                        <span data-tool-en="📤 Restore">📤 Wiederherstellen</span> <input type="file" accept=".json" onchange="importBackup(event)" class="b3-backup-input">
                     </label>
                 </div>
             </div>
@@ -418,7 +420,7 @@ async function toolyaSafeCloudImport(snapshot) {
     controller:toolyaCloudController,incoming:snapshot,validate:validator,
     confirm:async message => window.confirm(message),
     exportBackup:async previous => {
-      exportJsonBackup(previous,'toolya-cloud-vor-import-autokosten.json');
+      exportJsonBackup(previous,(window.__toolyaUILocale === 'en' ? 'toolya-cloud-before-import-vehicle-costs.json' : 'toolya-cloud-vor-import-autokosten.json'));
       return window.confirm('Bitte bestätigen, dass die Cloud-Sicherung tatsächlich heruntergeladen und sicher gespeichert wurde.');
     }
   });
@@ -445,7 +447,7 @@ async function toolyaCloudBoot(tool) {
       exportBackup: async (data) => {
         const blob = new Blob([JSON.stringify(data)],{type:'application/json'});
         const url = URL.createObjectURL(blob), link=document.createElement('a');
-        link.href=url;link.download='toolya-bestand-vor-cloud.json';link.click();
+        link.href=url;link.download=(window.__toolyaUILocale === 'en' ? 'toolya-vehicle-costs-before-cloud.json' : 'toolya-bestand-vor-cloud.json');link.click();
         setTimeout(()=>URL.revokeObjectURL(url),60000);
         return confirm('Sicherung wurde zum Download angeboten. Bitte erst nach erfolgreichem Speichern bestätigen.');
       }
@@ -587,16 +589,20 @@ async function toolyaCloudBoot(tool) {
             setTimeout(() => { updateUserDisplay().catch(() => {}); }, 0);
         });
 
+        function syncHelpToggleLocale() {
+            const helpBox = document.getElementById('helpBox');
+            const caption = document.querySelector('#helpToggleBtn span');
+            if (!helpBox || !caption) return;
+            const expanded = !helpBox.classList.contains('hidden');
+            const english = window.__toolyaUILocale === 'en';
+            caption.textContent = expanded
+                ? (english ? 'Hide help and guide' : 'Hilfe & Anleitung ausblenden')
+                : (english ? 'Show help and guide' : 'Hilfe & Anleitung anzeigen');
+        }
         function toggleHelp() {
             const helpBox = document.getElementById('helpBox');
-            const toggleBtn = document.getElementById('helpToggleBtn');
-            if (helpBox.classList.contains('hidden')) {
-                helpBox.classList.remove('hidden');
-                toggleBtn.innerHTML = '📖 <span>Hilfe & Anleitung ausblenden</span>';
-            } else {
-                helpBox.classList.add('hidden');
-                toggleBtn.innerHTML = '📖 <span>Hilfe & Anleitung anzeigen</span>';
-            }
+            helpBox.classList.toggle('hidden');
+            syncHelpToggleLocale();
         }
 
         function getData(){return toolyaCloudSnapshot();}
@@ -646,7 +652,9 @@ async function toolyaCloudBoot(tool) {
                 document.getElementById('carInsurance').value = "";
                 document.getElementById('carEmergency').value = "";
                 document.getElementById('carPhotoInput').value = "";
+                document.getElementById('carPhotoInput').dispatchEvent(new Event('toolya:file-selection-reset'));
                 document.getElementById('carPapersInput').value = "";
+                document.getElementById('carPapersInput').dispatchEvent(new Event('toolya:file-selection-reset'));
                 loadCarDropdowns();
                 renderApp();
             };
@@ -826,6 +834,7 @@ async function toolyaCloudBoot(tool) {
             document.getElementById('eventKm').value = "";
             document.getElementById('eventLitres').value = "";
             document.getElementById('eventReceiptInput').value = "";
+            document.getElementById('eventReceiptInput').dispatchEvent(new Event('toolya:file-selection-reset'));
             renderApp();
             window.toolyaCarConnectPanel?.refresh();
             // The source is now confirmed. Transfer only the specifically saved event.
@@ -991,7 +1000,7 @@ async function toolyaCloudBoot(tool) {
                         <div class="p-4 bg-gray-50 border rounded-2xl space-y-2">
                             <div class="flex items-center justify-between gap-3 b3-car-card-heading">
                                 <div class="flex items-center space-x-3 b3-car-card-identity">
-                                    ${c.photo ? `<button type="button" class="b3-photo-trigger" aria-label="Fahrzeugfoto vergrößern" onclick="zoomImage(this.firstElementChild.src)" data-tool-en-aria-label="Enlarge vehicle photo"><img alt="${window.__toolyaUILocale === 'en' ? 'Vehicle photo' : 'Fahrzeugfoto'}" src="${c.photo}" class="w-12 h-12 object-cover rounded-full border shadow-sm cursor-pointer flex-shrink-0"></button>` : defaultCarIcon}
+                                    ${c.photo ? `<button type="button" class="b3-photo-trigger" aria-label="${window.__toolyaUILocale === 'en' ? 'Enlarge vehicle photo' : 'Fahrzeugfoto vergrößern'}" onclick="zoomImage(this.firstElementChild.src)"><img alt="${window.__toolyaUILocale === 'en' ? 'Vehicle photo' : 'Fahrzeugfoto'}" src="${c.photo}" class="w-12 h-12 object-cover rounded-full border shadow-sm cursor-pointer flex-shrink-0"></button>` : defaultCarIcon}
                                     <div>
                                         <h4 class="font-bold text-sm text-red-800">${c.name}</h4>
                                         <p class="text-xs text-gray-600">${c.plate || label('k.Kennzeichen','no registration')} ${c.km ? '| ' + c.km + ' km' : ''}</p>
@@ -1151,6 +1160,7 @@ async function toolyaCloudBoot(tool) {
         }
 
         document.addEventListener('toolya:locale-change', () => {
+            syncHelpToggleLocale();
             if (toolyaCloudReady) refreshCarDropdownLocale();
             if (toolyaCloudReady) renderApp();
         });
@@ -1244,7 +1254,7 @@ async function toolyaCloudBoot(tool) {
             let url = URL.createObjectURL(blob);
             let a = document.createElement('a');
             a.href = url;
-            a.download = `kfz-backup-${new Date().toISOString().split('T')[0]}.json`;
+            a.download = `${window.__toolyaUILocale === 'en' ? 'vehicle-costs-backup-' : 'kfz-backup-'}${new Date().toISOString().split('T')[0]}.json`;
             a.click();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
