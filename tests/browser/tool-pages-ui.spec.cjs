@@ -2554,7 +2554,7 @@ test('i18n runtime: home backup password and wrong file type validation in DE an
 
 test('i18n runtime: cookie settings follow tool language without changing denied consent',async({page})=>{
  const outbound=await isolated(page,true);
- const key='toolya.analytics.consent.v4';
+ const key='toolya.analytics.consent.v5';
  // Legacy refusal must migrate, without enabling either analytics service.
  await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
  await page.goto(origin+'/tools/car/index.html');
@@ -2573,11 +2573,11 @@ test('i18n runtime: cookie settings follow tool language without changing denied
   await expect(panel.locator('.accept')).toHaveText(lang==='en'?'Accept':'Akzeptieren');
   await expect(panel.locator('p a')).toHaveAttribute('href',lang==='en'?'/en/privacy.html':'/privacy.html');
   await expect(panel.locator('.reject')).toBeFocused();
-  expect(await page.evaluate(key=>{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null?null:v.statistics&&v.clarity?'yes':!v.statistics&&!v.clarity?'no':'partial';},key)).toBe('no');
+  expect(await page.evaluate(key=>{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null?null:v.statistics?.decision==='granted'&&v.clarity?.decision==='granted'?'yes':v.statistics?.decision==='denied'&&v.clarity?.decision==='denied'?'no':'partial';},key)).toBe('no');
   // Reaffirm the existing denial only to close the panel before changing language.
   await panel.locator('.reject').click();
   await expect(panel).toBeHidden();
-  expect(await page.evaluate(key=>{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null?null:v.statistics&&v.clarity?'yes':!v.statistics&&!v.clarity?'no':'partial';},key)).toBe('no');
+  expect(await page.evaluate(key=>{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null?null:v.statistics?.decision==='granted'&&v.clarity?.decision==='granted'?'yes':v.statistics?.decision==='denied'&&v.clarity?.decision==='denied'?'no':'partial';},key)).toBe('no');
  }
  expect(outbound.filter(url=>/googletagmanager|google-analytics|analytics\.google|metricool\.com/.test(url))).toEqual([]);
  expect(await page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(0);
@@ -2613,7 +2613,7 @@ test('i18n runtime: homepage backup rejects invalid format and decryption withou
 
 test('i18n runtime: cookie settings follow tool language without changing granted consent',async({page})=>{
  const outbound=await isolated(page,true);
- const key='toolya.analytics.consent.v4';
+ const key='toolya.analytics.consent.v5';
  // A previous approval must not authorize the additional Clarity service.
  await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v2','yes'));
  // Establish consent through the actual UI, then test the persisted opt-in
@@ -2622,14 +2622,14 @@ test('i18n runtime: cookie settings follow tool language without changing grante
  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
  const link=page.locator('#toolya-consent-settings'),panel=page.locator('#toolya-consent-panel');
  await expect(panel).toBeVisible();
- expect(await page.evaluate(key=>{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null?null:v.statistics&&v.clarity?'yes':!v.statistics&&!v.clarity?'no':'partial';},key)).toBeNull();
+ expect(await page.evaluate(key=>{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null?null:v.statistics?.decision==='granted'&&v.clarity?.decision==='granted'?'yes':v.statistics?.decision==='denied'&&v.clarity?.decision==='denied'?'no':'partial';},key)).toBeNull();
  expect(outbound.some(url=>/googletagmanager|google-analytics|metricool\.com/.test(url))).toBe(false);
  await panel.locator('.accept').click();
  await expect(panel).toBeHidden();
- expect(await page.evaluate(key=>{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null?null:v.statistics&&v.clarity?'yes':!v.statistics&&!v.clarity?'no':'partial';},key)).toBe('yes');
+ expect(await page.evaluate(key=>{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null?null:v.statistics?.decision==='granted'&&v.clarity?.decision==='granted'?'yes':v.statistics?.decision==='denied'&&v.clarity?.decision==='denied'?'no':'partial';},key)).toBe('yes');
  await page.reload();
  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
- expect(await page.evaluate(key=>{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null?null:v.statistics&&v.clarity?'yes':!v.statistics&&!v.clarity?'no':'partial';},key)).toBe('yes');
+ expect(await page.evaluate(key=>{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null?null:v.statistics?.decision==='granted'&&v.clarity?.decision==='granted'?'yes':v.statistics?.decision==='denied'&&v.clarity?.decision==='denied'?'no':'partial';},key)).toBe('yes');
  await expect(panel).toBeHidden();
  for(const lang of ['de','en','de']){
   await page.locator('[data-tool-locale="'+lang+'"]').click();
@@ -2643,11 +2643,11 @@ test('i18n runtime: cookie settings follow tool language without changing grante
   await expect(panel.locator('.accept')).toHaveText(lang==='en'?'Accept':'Akzeptieren');
   await expect(panel.locator('p a')).toHaveAttribute('href',lang==='en'?'/en/privacy.html':'/privacy.html');
   await expect(panel.locator('.reject')).toBeFocused();
-  expect(await page.evaluate(key=>{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null?null:v.statistics&&v.clarity?'yes':!v.statistics&&!v.clarity?'no':'partial';},key)).toBe('yes');
+  expect(await page.evaluate(key=>{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null?null:v.statistics?.decision==='granted'&&v.clarity?.decision==='granted'?'yes':v.statistics?.decision==='denied'&&v.clarity?.decision==='denied'?'no':'partial';},key)).toBe('yes');
   // Reaffirm the existing consent only to close the panel before changing language.
   await panel.locator('.accept').click();
   await expect(panel).toBeHidden();
-  expect(await page.evaluate(key=>{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null?null:v.statistics&&v.clarity?'yes':!v.statistics&&!v.clarity?'no':'partial';},key)).toBe('yes');
+  expect(await page.evaluate(key=>{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null?null:v.statistics?.decision==='granted'&&v.clarity?.decision==='granted'?'yes':v.statistics?.decision==='denied'&&v.clarity?.decision==='denied'?'no':'partial';},key)).toBe('yes');
  }
  expect(outbound.some(url=>url.includes('www.googletagmanager.com/gtag/js'))).toBe(true);
  expect(outbound.some(url=>url.includes('tracker.metricool.com/resources/be.js'))).toBe(true);
@@ -3397,7 +3397,7 @@ for(const spec of qrCases)test(spec.tool+' QR DE/EN: stable private payload, can
   if(plants){
    // The optional consent UI must not cover an open application modal.
    await expect(page.locator('#toolya-consent-panel')).toBeHidden();
-   expect(await page.evaluate(()=>localStorage.getItem('toolya.analytics.consent.v4'))).toBeNull();
+   expect(await page.evaluate(()=>localStorage.getItem('toolya.analytics.consent.v5'))).toBeNull();
    await expect(modal.locator('#qrTitle')).toHaveText(spec.fixture.plants[0].name);
    const canvas=modal.getByRole('img',{name:lang==='de'?'QR-Code für Private Pflanze Öl 🪴':'QR code for Private Pflanze Öl 🪴'});
    await expect(canvas).toBeVisible();
@@ -3419,7 +3419,7 @@ for(const spec of qrCases)test(spec.tool+' QR DE/EN: stable private payload, can
   await expect(modal).toBeHidden();
   if(plants){
    await expect(page.locator('#toolya-consent-panel')).toBeVisible();
-   expect(await page.evaluate(()=>localStorage.getItem('toolya.analytics.consent.v4'))).toBeNull();
+   expect(await page.evaluate(()=>localStorage.getItem('toolya.analytics.consent.v5'))).toBeNull();
   }
   if(wg){
    const count=await page.evaluate(()=>window.__qrCaptured.length);
@@ -4203,8 +4203,8 @@ for(const item of tools){
    const panel=page.locator('#toolya-consent-panel');
    const dialog=page.locator('.toolya-soft-auth-dialog');
    const settings=page.locator('#toolya-consent-settings');
-   const key='toolya.analytics.consent.v4';
-   const readChoice=()=>page.evaluate(k=>{const v=JSON.parse(localStorage.getItem(k)||'null');return v===null?null:v.statistics&&v.clarity?'yes':!v.statistics&&!v.clarity?'no':'partial';},key);
+   const key='toolya.analytics.consent.v5';
+   const readChoice=()=>page.evaluate(k=>{const v=JSON.parse(localStorage.getItem(k)||'null');return v===null?null:v.statistics?.decision==='granted'&&v.clarity?.decision==='granted'?'yes':v.statistics?.decision==='denied'&&v.clarity?.decision==='denied'?'no':'partial';},key);
    const tracking=()=>outbound.filter(url=>/google-analytics\.com|googletagmanager\.com|tracker\.metricool\.com/.test(url));
    await expect(panel).toBeVisible();
    await expect(panel).toHaveAttribute('lang',lang);
