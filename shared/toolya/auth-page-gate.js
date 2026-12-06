@@ -15,8 +15,24 @@
     if(reloading)return;
     reloading=true; root.classList.add('toolya-auth-pending'); location.reload();
   };
+  // Keep the public, bilingual tool description visible for guests, but below
+  // the actual tool. Never move the pending/unavailable account gate.
+  function placeGuestDescription() {
+    if (!guest) return;
+    const panel = document.querySelector('body > .toolya-auth-status');
+    if (!panel?.querySelector('.toolya-public-description')) return;
+    const main = document.querySelector('body > main#main-content');
+    if (!main) return;
+    main.after(panel);
+    panel.dataset.toolyaGuestDescriptionPlaced = 'true';
+  }
   const reject = () => {
     guest=true;
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', placeGuestDescription, { once: true });
+    } else {
+      placeGuestDescription();
+    }
     root.classList.add('toolya-auth-guest');
     root.classList.remove('toolya-auth-pending','toolya-auth-unavailable');
     document.getElementById('toolya-cloud-gate')?.remove();
