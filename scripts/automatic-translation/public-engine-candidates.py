@@ -3,7 +3,7 @@ Uses the existing registry, safe extraction, pinned model revisions and cache.
 Only public main content; excludes financial and safety-sensitive page scopes
 from this automated inference run until a separate specialist review exists.
 """
-import argparse,gc,json,os,time
+import argparse,gc,json,os,time,subprocess
 from pathlib import Path
 from batch import sources
 from inventory import ROOT,digest
@@ -18,7 +18,7 @@ SCOPE=frozenset({"home","moving-boxes","roommate-organizer","plant-care","parkin
 # Home and dashboard may describe sensitive tools. Exclude such candidate
 # segments conservatively, including finance, medical, estate and legal terms.
 import re
-SENSITIVE=re.compile(r"gesundheit|medikament|diagnos|tierarzt|nachlass|testament|erbe[nr]?\b|rechtlich|datenschutz|passwort|sicherheits|notfall|finanz|budget|haushaltsbuch|euro|kosten|zahlung|steuer|versicherung|tüv|fahrzeug|zähler|strom|gaszähler|allerg|rezept|temperatur|giftig|schädlich",re.I)
+SENSITIVE=re.compile(r"gesundheit|medikament|diagnos|tierarzt|nachlass|testament|erbe[nr]?\b|rechtlich|datenschutz|passwort|sicherheits|notfall|finanz|budget|haushaltsbuch|euro|kosten|zahlung|steuer|versicherung|tüv|fahrzeug|zähler|strom|gaszähler|allerg|rezept|temperatur|giftig|schädlich|ausgaben|einnahmen|beträge|betrag|kaution|schulden|geld|dünge|dünger",re.I)
 def inventory(pages):
     rows={};excluded=[]
     for page,entry in pages.items():
@@ -41,14 +41,51 @@ def checked(source,value):
     if value==source:raise ValueError("Untranslated")
     if source.endswith((".","!","?")) and not value.endswith((".","!","?")):raise ValueError("Sentence termination")
     return value
-def run(limit,engine_names):
+def app_sources():
+    # Always regenerate from the checked-in source allowlist, not uploaded JSON.
+    subprocess.run(["node",str(ROOT/"scripts/automatic-translation/export-app-sources.mjs")],cwd=ROOT,check=True)
+    data=json.loads((ROOT/"test-results/generated-app-inventory/sources.json").read_text(encoding="utf-8"))
+    entries=data["entries"]
+    if data["schema"]!=1 or data["releaseApproved"] is not False or not 1<=len(entries)<=100:raise ValueError("Invalid app source manifest")
+    payload=[{k:v for k,v in r.items() if k!="id"} for r in entries]
+    if digest(json.dumps(payload,ensure_ascii=False,separators=(",",":")))!=data["sourceSha256"]:raise ValueError("App source hash mismatch")
+    rows={};seen=set()
+    for r in entries:
+        ns,key_,source=r["namespace"],r["key"],r["source"]
+        if ns not in {"marketing","dashboard"} or key_!=source or digest(source)!=r["id"] or (ns,key_) in seen or len(source)>500 or re.search(r"[<>{}\x00-\x1f\x7f]",source) or SENSITIVE.search(source):raise ValueError("Unsafe app source entry")
+        seen.add((ns,key_))
+        row=rows.setdefault(r["id"],{"source":source,"pages":[]})
+        row["pages"].append("app:"+ns)
+    return data,rows
+def write_app_bundles(report,app,dest):
+    for lang,engines in report["languages"].items():
+        for name,result in engines.items():
+            lookup={r["id"]:r for r in result["samples"]}
+            bundle={"schema":1,"locale":lang,"sourceSha256":app["sourceSha256"],"complete":False,"semanticReview":False,"privacyReview":False,"mobileReview":False,"entries":[]}
+            for r in app["entries"]:
+                candidate=lookup.get(r["id"])
+                if candidate and candidate["structural_valid"]:
+                    bundle["entries"].append({"namespace":r["namespace"],"key":r["key"],"source":r["source"],"output":candidate["output"],"model":result["model"],"revision":result["revision"]})
+            # Coverage is evidence only, not a release flag.
+            bundle["candidateCoverage"]={"valid":len(bundle["entries"]),"required":len(app["entries"])}
+            (dest/f"{lang}-{name}.json").write_text(json.dumps(bundle,ensure_ascii=False,indent=2),encoding="utf-8")
+def run(limit,engine_names,app_mode=False):
     import torch
     from transformers import MarianMTModel,MarianTokenizer,M2M100Tokenizer,M2M100ForConditionalGeneration
     torch.set_num_threads(min(4,os.cpu_count() or 1))
-    pages=sources();rows,excluded=inventory(pages);selected=select(rows,limit)
+    app=None
+    dest=OUT
+    if app_mode:
+        app,rows=app_sources();excluded=[];selected=rows
+        dest=ROOT/"test-results/generated-app-candidates"
+        page_report={p:{"eligible":sum(p in r["pages"] for r in rows.values()),"selected":sum(p in r["pages"] for r in selected.values())} for p in ("app:marketing","app:dashboard")}
+    else:
+        pages=sources();rows,excluded=inventory(pages);selected=select(rows,limit)
+        page_report={p:{"source_sha256":pages[p]["sha256"],"eligible":sum(p in r["pages"] for r in rows.values()),"selected":sum(p in r["pages"] for r in selected.values())} for p in sorted(SCOPE)}
     memory=Memory(ROOT/"test-results/public-engine-cache/memory.json")
-    OUT.mkdir(parents=True,exist_ok=True)
-    report={"schema":1,"release_approved":False,"eligible_unique":len(rows),"selected_unique":len(selected),"excluded":excluded,"pages":{p:{"source_sha256":pages[p]["sha256"],"eligible":sum(p in r["pages"] for r in rows.values()),"selected":sum(p in r["pages"] for r in selected.values())} for p in sorted(SCOPE)},"languages":{}}
+    dest.mkdir(parents=True,exist_ok=True)
+    report={"schema":1,"release_approved":False,"scope":"app-owned-exact-keys" if app_mode else "public-main-copy","eligible_unique":len(rows),"selected_unique":len(selected),"excluded":excluded,"pages":page_report,"languages":{}}
+    if app:report["sourceSha256"]=app["sourceSha256"]
     for lang in ("fr","es"):
         report["languages"][lang]={}
         for name in engine_names:
@@ -57,7 +94,7 @@ def run(limit,engine_names):
             pending=[]
             for i,r in selected.items():
                 source=r["source"];prompt=CLARIFY.get(source,source)
-                method="public-engine-v1:"+name+":"+digest(prompt)
+                method=("app-engine-v1:" if app_mode else "public-engine-v1:")+name+":"+digest(prompt)
                 k=key(revision,source,lang,method)
                 item={"id":i,"source":source,"prompt":prompt,"pages":r["pages"],"needs_semantic_review":True}
                 results.append(item)
@@ -92,9 +129,10 @@ def run(limit,engine_names):
             report["languages"][lang][name]={"model":model,"revision":revision,"seconds":round(time.monotonic()-t,3),"load_seconds":round(load_seconds,3),"generation_batches":calls,"valid":sum(r["structural_valid"] for r in results),"samples":results}
             del mod,tok
             gc.collect()
-            (OUT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+            (dest/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+    if app:write_app_bundles(report,app,dest)
     report["cache"]={"hits":memory.hits,"misses":memory.misses,"entries":len(memory.data)}
-    (OUT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+    (dest/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps({**report,"excluded_count":len(excluded),"excluded":None,"languages":{l:{e:{k:v for k,v in d.items() if k!="samples"} for e,d in engines.items()} for l,engines in report["languages"].items()}},ensure_ascii=False,indent=2))
 def self_test():
     sample={"moving-boxes":{"rows":[{"source":"Kartons sortieren","id":digest("Kartons sortieren"),"mixed_markup":False},{"source":"Gesundheit prüfen","id":"sensitive","mixed_markup":False},{"source":"Formatierter Text","id":"mixed","mixed_markup":True}]},"household-budget":{"rows":[{"source":"Privat","id":"excluded-page","mixed_markup":False}]}}
@@ -109,5 +147,5 @@ def self_test():
     assert len(actual)>7 and all(set(r["pages"])<=SCOPE for r in actual.values())
     print("PASS registry scope, sensitive and mixed exclusions, deduplication and protected tokens",len(actual))
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--self-test",action="store_true");p.add_argument("--limit",type=int,default=28);p.add_argument("--engines",nargs="+",choices=("opus","m2m"),default=["opus","m2m"]);a=p.parse_args()
-    self_test() if a.self_test else run(a.limit,list(dict.fromkeys(a.engines)))
+    p=argparse.ArgumentParser();p.add_argument("--self-test",action="store_true");p.add_argument("--limit",type=int,default=28);p.add_argument("--app",action="store_true");p.add_argument("--engines",nargs="+",choices=("opus","m2m"),default=["opus","m2m"]);a=p.parse_args()
+    self_test() if a.self_test else run(a.limit,list(dict.fromkeys(a.engines)),a.app)
