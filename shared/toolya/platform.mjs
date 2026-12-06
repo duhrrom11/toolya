@@ -415,3 +415,7 @@ refreshPlatformLanguage();
 // Run after legacy page initializers; the existing settings opener remains authoritative.
 const mountCobaltUx=()=>setTimeout(()=>mountUxShell({locale:platformLocale,tools:TOOLS}),0);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountCobaltUx,{once:true});else mountCobaltUx();
+
+// Approved public-page languages only; no account or tool route changes.
+import {mountPublicLanguageWhenReady} from './i18n/public-language-switcher.mjs';
+mountPublicLanguageWhenReady();
