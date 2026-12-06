@@ -1,4 +1,4 @@
-import '../../assets/toolya-consent.js?v=20261206-privacy-v3';
+import '../../assets/toolya-consent.js?v=20261206-purpose-v4';
 import {ToolyaBuddy} from './buddy.mjs';
 import {mountUxShell} from './ux-shell.mjs';
 import {unifyToolSettings} from './settings-unify.mjs?v=20261126-shared-settings';
