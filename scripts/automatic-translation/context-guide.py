@@ -265,6 +265,13 @@ def self_test():
     assert p=='Press "Begin".' and p[sp[0][0]:sp[0][1]]=="Begin"
     p,sp=restore_label_anchor("Suche Monstera unter Start.",'Find ZXQBOTANICAL in "ZXQLABEL".','Find ZXQBOTANICAL in "ZXQLABEL".',"Begin")
     assert p=='Find Monstera in "Begin".' and p[sp[0][0]:sp[0][1]]=="Begin"
+    p,sp=restore_label_anchor("Suche Monstera unter Start.",'Find Monstera in "ZXQLABEL".','Find Monstera in "ZXQLABEL".',"Begin")
+    assert p=='Find Monstera in "Begin".' and p[sp[0][0]:sp[0][1]]=="Begin"
+    for bad in ('Find Monstrua in "ZXQLABEL".','Find MonsteraX in "ZXQLABEL".','Find Monstera Monstera in "ZXQLABEL".'):
+        try:restore_label_anchor("Suche Monstera unter Start.",'Find Monstera in "ZXQLABEL".',bad,"Begin")
+        except ValueError:pass
+        else:raise AssertionError("Altered botanical name accepted")
+
     for bad in (lambda:candidate_valid("Monstera","Monstrua"),lambda:candidate_valid("Pflanzenpflege","Entretien de l\'usine")):
         try:bad()
         except ValueError:pass
@@ -459,7 +466,7 @@ FOLLOWUP_SENTENCES={
         "Kommt der Akkuschrauber am 12. Mai zurück, öffnest du den Eintrag in der Verleih-Zentrale und wählst Zurückgegeben.":("Zurückgegeben",'When you get the cordless electric screwdriver back on 12 May, open the lending entry in the overview and select "ZXQLABEL".'),
     },
     "plant-care":{
-        "Suche unter Pflanze anlegen nach einem Namen wie Monstera oder Orchidee.":("Pflanze anlegen",'In the "ZXQLABEL" section, search for a houseplant name such as ZXQBOTANICAL or orchid.'),
+        "Suche unter Pflanze anlegen nach einem Namen wie Monstera oder Orchidee.":("Pflanze anlegen",'In the "ZXQLABEL" section, search for a houseplant name such as Monstera or orchid.'),
         "Wenn du die Pflanze gegossen hast, tippe auf Gießen.":("Gießen",'After watering the houseplant, tap "ZXQLABEL".'),
     },
 }
@@ -475,6 +482,8 @@ def restore_label_anchor(source,prompt,output,label):
             raise ValueError("Joined botanical anchor")
         output=output.replace(BOTANICAL_ANCHOR,"Monstera")
     if BOTANICAL_ANCHOR in output:raise ValueError("Leaked botanical anchor")
+    if "Monstera" in source and (output.count("Monstera")!=source.count("Monstera") or not re.search(r"(?<!\w)Monstera(?!\w)",output)):
+        raise ValueError("Original botanical name changed or joined")
     if prompt.count(ANCHOR)!=1 or output.count(ANCHOR)!=1 or not label or ANCHOR in label:
         raise ValueError("Missing or duplicated exact label anchor")
     if len(label)>80 or "\n" in label or "\r" in label or label.endswith((".", "!", "?")):
