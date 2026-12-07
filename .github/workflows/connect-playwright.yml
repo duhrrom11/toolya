@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/connect-playwright.yml'
       - 'tests/platform/connect-playwright.cjs'
+      - 'tests/platform/connect-two-devices.browser.cjs'
       - 'tests/platform/connect-tool-integration.cjs'
       - 'tests/platform/connect-car-budget.cjs'
       - 'tests/platform/connect-expense-budget.cjs'
@@ -82,4 +83,7 @@ jobs:
         run: node tests/platform/connect-expense-budget.cjs
       - name: Two-device browser regression (blocking)
         if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
-        run: npm run test:connect:browser
+        run: |
+          npm run test:connect:browser
+          node --check tests/platform/connect-two-devices.browser.cjs
+          node tests/platform/connect-two-devices.browser.cjs
