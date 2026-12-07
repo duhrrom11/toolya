@@ -188,8 +188,12 @@ export function domainCountry(value) {
  if(!url||amazonHost(url)||blockedSource(url,previewExcluded))return '';
  const tld=new URL(url).hostname.split('.').at(-1)?.toUpperCase();
  const code=tld==='UK'?'GB':tld;
- return Object.hasOwn(regions,code)?code:'';
+ return ISO_COUNTRIES.has(code)?code:'';
 }
+// Official two-letter geographic codes; EU and generic TLDs are intentionally excluded.
+const ISO_COUNTRIES=new Set('AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' '));
+const countryDisplay=new Intl.DisplayNames(['de'],{type:'region'});
+export const countryName=code=>ISO_COUNTRIES.has(code)?(regions[code]?.[0]||countryDisplay.of(code)||''):'';
 export const defaultBlockedHosts=['facebook.com','fb.com','fb.me','fb.watch'];
 export function blockedSource(value,hosts=defaultBlockedHosts) {
  const url=sourceUrl(value);if(!url)return false;
@@ -214,10 +218,32 @@ export function homepageUrl(value) {
 export function previewTargets(candidate) {
  const review=candidate.finder_review||{},details=candidate.finder_details||{};
  const home=review.homepageDisabled===true?'':homepageUrl(review.homepage||details.homepage||details.identity||(!details.resultSource?candidate.source_url:''));
- return [home&&{kind:'homepage',url:home},canonicalList(candidate.wishlist_url)&&{kind:'amazon',url:canonicalList(candidate.wishlist_url).url}].filter(Boolean);
+ const targets=[];
+ if(home)targets.push({kind:'homepage',url:home});
+ const list=canonicalList(candidate.wishlist_url);if(list)targets.push({kind:'amazon',url:list.url});
+ return targets;
 }
 export function fundQuality(candidate) {
  const details=candidate.finder_details||{},review=candidate.finder_review||{};
  return {reachable:details.health==='public',identity:!!(details.identity||review.homepage),image:!!(review.image||candidate.logo_url||details.imageOptions?.length),country:!!candidate.country,countryInferred:review.countryOrigin==='domain'||details.countryEvidence?.kind==='domain'&&!review.countryOrigin,
   duplicate:candidate.status==='duplicate',ready:candidate.status==='new'&&details.health==='public'&&!!candidate.country&&!!(details.identity||review.homepage)&&!!(review.image||candidate.logo_url||details.imageOptions?.length)};
+}
+
+export function parseSearchIntent(value){
+ const text=compact(value,320);
+ const aliasPattern=/(?:\s+mit\s+(?:öffentlichen?\s+)?amazon[- ]?wunschlisten?\s*$|\s+with\s+(?:public\s+)?amazon wishlists?\s*$)/iu;
+ let rest=text.replace(aliasPattern,'');
+ // Only explicit geographic phrases are extracted. Never silently guess a country.
+ const found=[];
+ const parts=rest.match(/^(.*?)\s+(?:in|aus|from)\s+(.+)$/iu);
+ if(parts){
+  const words=parts[2].split(/\s*(?:,|\bund\b|\band\b|\+|&)\s*/iu);
+  const codes=words.map(countryCode);
+  if(codes.length&&codes.every(Boolean)){rest=parts[1];found.push(...codes.slice(0,5));}
+ }
+ return {terms:rest,countries:[...new Set(found)]};
+}
+export function snapshotImage(value){
+ if(typeof value!=='string'||value.length>270000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/u.test(value))return '';
+ try{const bytes=atob(value.slice(23));return bytes.length>=128&&bytes.length<=200000&&bytes.charCodeAt(0)===255&&bytes.charCodeAt(1)===216&&bytes.charCodeAt(2)===255&&bytes.charCodeAt(bytes.length-2)===255&&bytes.charCodeAt(bytes.length-1)===217?value:'';}catch{return ''}
 }
