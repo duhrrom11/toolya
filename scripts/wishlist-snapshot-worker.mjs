@@ -10,12 +10,12 @@ import dns from 'node:dns/promises';
 import {pathToFileURL} from 'node:url';
 import {snapshotImage,sourceUrl,homepageUrl,listLink} from '../supabase/functions/wishlist-discovery/guided-model.mjs';
 
-const deny=new net.BlockList();
-for(const [address,bits] of [['0.0.0.0',8],['10.0.0.0',8],['100.64.0.0',10],['127.0.0.0',8],['169.254.0.0',16],['172.16.0.0',12],['192.0.0.0',24],['192.0.2.0',24],['192.88.99.0',24],['192.168.0.0',16],['198.18.0.0',15],['198.51.100.0',24],['203.0.113.0',24],['224.0.0.0',3]])deny.addSubnet(address,bits,'ipv4');
-for(const [address,bits] of [['::',96],['::ffff:0:0',96],['64:ff9b::',96],['64:ff9b:1::',48],['100::',64],['2001::',23],['2001:db8::',32],['2002::',16],['fc00::',7],['fe80::',10],['ff00::',8]])deny.addSubnet(address,bits,'ipv6');
+const deny4=new net.BlockList(),deny6=new net.BlockList();
+for(const [address,bits] of [['0.0.0.0',8],['10.0.0.0',8],['100.64.0.0',10],['127.0.0.0',8],['169.254.0.0',16],['172.16.0.0',12],['192.0.0.0',24],['192.0.2.0',24],['192.88.99.0',24],['192.168.0.0',16],['198.18.0.0',15],['198.51.100.0',24],['203.0.113.0',24],['224.0.0.0',3]])deny4.addSubnet(address,bits,'ipv4');
+for(const [address,bits] of [['::',96],['::ffff:0:0',96],['64:ff9b::',96],['64:ff9b:1::',48],['100::',64],['2001::',23],['2001:db8::',32],['2002::',16],['fc00::',7],['fe80::',10],['ff00::',8]])deny6.addSubnet(address,bits,'ipv6');
 export function publicAddress(address){
  const version=net.isIP(address);
- return version===4?!deny.check(address,'ipv4'):version===6&&/^[23]/i.test(address)&&!deny.check(address,'ipv6');
+ return version===4?!deny4.check(address,'ipv4'):version===6&&/^[23]/i.test(address)&&!deny6.check(address,'ipv6');
 }
 export function renderedPageAllowed(data,kind){
  const text=String(data?.text||'').trim();
