@@ -1,0 +1,47 @@
+name: Dashboard i18next live verification (one-off, read only)
+on:
+  push:
+    branches: [audit/dashboard-i18next-live-readonly-2026-12-07]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: fd332dd9be2ab97ab01e90996957e3b969686c61
+          persist-credentials: false
+      - name: Verify published dashboard and local i18next (GET only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          temp=$(mktemp -d)
+          trap 'rm -rf "$temp"' EXIT
+          for path in dashboard/index.html assets/vendor/i18next-23.16.8.min.js; do
+            code=$(curl --silent --show-error --fail --proto '=https' --connect-timeout 8 --max-time 25 --retry 1 -H 'Accept-Encoding: identity' --dump-header "$temp/headers" --output "$temp/body" --write-out '%{http_code}' "https://toolya.app/$path")
+            test "$code" = 200
+            cmp "$path" "$temp/body"
+            echo "LIVE_MATCH $path HTTP $code SHA256 $(sha256sum "$temp/body" | cut -d' ' -f1)"
+            grep -Ei '^(content-type|content-encoding|content-length):' "$temp/headers" || true
+            if [[ "$path" == dashboard/index.html ]]; then
+              python3 - "$temp/body" <<'PY'
+          import sys, pathlib
+          from html.parser import HTMLParser
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.sources=[]
+              def handle_starttag(self, tag, attrs):
+                  if tag == 'script':
+                      self.sources.append(dict(attrs).get('src',''))
+          parser=Scripts()
+          parser.feed(pathlib.Path(sys.argv[1]).read_text())
+          assert parser.sources.count('/assets/vendor/i18next-23.16.8.min.js') == 1
+          assert not any('cdn.jsdelivr.net/npm/i18next' in src for src in parser.sources)
+          print('LIVE_DASHBOARD_I18NEXT_REFERENCE_PASS')
+          PY
+            fi
+          done
+          echo "LIVE_DASHBOARD_I18NEXT_ACCEPTANCE_PASS 2/2"
