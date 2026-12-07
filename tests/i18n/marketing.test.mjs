@@ -126,12 +126,8 @@ test('new English guides preserve reciprocal DE/EN links and use real applicatio
  }
 });
 
-test('retired galleries remain absent and bilingual mascot preferences live in settings',()=>{
+test('retired galleries remain absent',()=>{
  for(const path of ['mascots.html','en/mascots.html'])assert.equal(existsSync(resolve(root,path)),false,path);
- const platform=read('shared/toolya/platform.mjs');
- assert.ok(platform.includes("homeCopy('Maskottchen',\"Mascots\")"));
- assert.ok(platform.includes('toolya-appearance'));
- assert.ok(platform.includes('toolya-preferences'));
  assert.doesNotMatch(read('sitemap.xml'),/mascots\.html/);
 });
 

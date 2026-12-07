@@ -3,12 +3,17 @@ import {mountToolSections} from './section-navigation.mjs';
 export const THEME_KEY='toolya_ui_appearance_v2';
 export function normalizeTheme(value){return ['light','dark','system'].includes(value)?value:'light'}
 export function resolveTheme(value,systemDark){const mode=normalizeTheme(value);return mode==='dark'||(mode==='system'&&systemDark)?'dark':'light'}
-export function mountUxShell({locale,tools}){
- const path=location.pathname;
+export function readUxRoute(path,tools){
  const home=/^\/(?:index\.html|en\/(?:index\.html)?)?$/.test(path);
  const dashboard=/^\/dashboard\/(?:index\.html)?$/.test(path);
  const slug=path.match(/^\/tools\/([^/]+)\/(?:index\.html|public\.html)?$/)?.[1];
- if(!home&&!dashboard&&(!slug||!Object.hasOwn(tools,slug)))return;
+ if(!home&&!dashboard&&(!slug||!Object.hasOwn(tools,slug)))return null;
+ return {home,dashboard,slug};
+}
+export function mountUxShell({locale,tools}){
+ const route=readUxRoute(location.pathname,tools);
+ if(!route)return;
+ const {home,dashboard,slug}=route;
  if(document.body.dataset.tyUxMounted)return;
  document.body.dataset.tyUxMounted='true';
  if(slug)document.body.dataset.tyUxTool=slug;

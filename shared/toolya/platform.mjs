@@ -1,6 +1,6 @@
 import '../../assets/toolya-consent.js?v=20261127-metricool';
 import {ToolyaBuddy} from './buddy.mjs';
-import {mountUxShell} from './ux-shell.mjs';
+import {mountUxShell,readUxRoute} from './ux-shell.mjs';
 import {unifyToolSettings} from './settings-unify.mjs?v=20261126-shared-settings';
 import {readAppLocale} from './i18n/locale.mjs';
 const magazineFooterOnly=document.documentElement.hasAttribute('data-toolya-magazine');
@@ -94,16 +94,11 @@ const badge=document.createElement('span');badge.className='toolya-context';badg
 const idle=document.createElement('button');idle.type='button';idle.className='toolya-idle';idle.setAttribute('aria-label','Toolya · '+context.name);const idleImage=document.createElement('img');idleImage.alt='';idleImage.width=84;idleImage.height=84;idleImage.src=pixel;const idleLabel=document.createElement('span');idleLabel.textContent='Toolya · '+context.name;idle.append(idleImage,idleLabel);buddy.host.prepend(idle);attach(idleImage);idle.onclick=()=>{const keyboard=document.activeElement===idle;if(buddy.tickle()&&keyboard)buddy.host.querySelector('.tb-avatar').focus({preventScroll:true})};
 }
 function apply(){const p=read();buddy.setCharacter(['turquoise','purple'].includes(p.character)?p.character:'turquoise');buddy.setMotion(['off','calm','normal','lively'].includes(p.motion)?p.motion:'normal');buddy.setQuiet(p.quiet===true);buddy.setTips(p.tips!==false);buddy.setHidden(p.hidden===true);refreshFrames()}
-function persist(){try{localStorage.setItem(key,JSON.stringify({character:buddy.character,motion:buddy.motion,quiet:buddy.quiet,tips:buddy.tips,hidden:buddy.hidden}))}catch{}refreshFrames()}
 apply();
-const panel=document.createElement('fieldset');panel.className='tb-preferences toolya-preferences';const legend=document.createElement('legend');legend.textContent=homeCopy('Maskottchen',"Mascots");panel.append(legend);
-function select(label,values,current,change){const l=document.createElement('label');l.textContent=label;const control=document.createElement('select');control.setAttribute('aria-label',label);for(const [value,text] of values){const o=document.createElement('option');o.value=value;o.textContent=text;control.append(o)}control.value=current;control.onchange=()=>{change(control.value);persist()};l.append(control);panel.append(l)}
-select(homeCopy('Begleiter',"Companion"),[['turquoise',homeCopy('Türkis',"Turquoise")],['purple',homeCopy('Lila',"Purple")]],buddy.character,v=>buddy.setCharacter(v));select('Animation',[['off',homeCopy('Aus',"Off")],['calm',homeCopy('Ruhig',"Calm")],['normal','Normal'],['lively',homeCopy('Lebhaft',"Lively")]],buddy.motion,v=>buddy.setMotion(v));
-for(const [label,property,method] of [[homeCopy('Ruhemodus',"Quiet mode"),'quiet','setQuiet'],[homeCopy('Tipps anzeigen',"Show tips"),'tips','setTips'],[homeCopy('Begleiter ausblenden',"Hide companion"),'hidden','setHidden']]){const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=buddy[property];c.onchange=()=>{buddy[method](c.checked);persist()};l.append(c,document.createTextNode(label));panel.append(l)}
-// Reuse each tool's settings surface. Pages without one get the same accessible
-// settings entry, with preferences exclusively inside Darstellung.
+const hasAppearanceSettings=Boolean(readUxRoute(location.pathname,TOOLS));
+// Reuse each tool's settings surface, with a fallback on pages without one.
 let fallbackDialog=null,fallbackTrigger=null;
-function mountPreferences(){
+function mountSettings(){
  if(magazineFooterOnly)return;
  const modal=document.querySelector('#settingsModal,#settings-modal');
  let surface=modal&&(modal.firstElementChild||modal);
@@ -118,24 +113,15 @@ function mountPreferences(){
   }
   surface=fallbackDialog;
  }
- // One accordion for all tools, matching Konto and Datensicherung.
- let appearance=surface.querySelector('.toolya-appearance');
- if(appearance&&appearance.tagName!=='DETAILS'){
-  const replacement=document.createElement('details');replacement.className='ty-settings-group toolya-appearance';
-  const summary=document.createElement('summary');summary.textContent=homeCopy('Maskottchen',"Mascots");replacement.append(summary);
-  for(const child of [...appearance.children])if(!child.matches('h2,h3,h4'))replacement.append(child);
-  appearance.replaceWith(replacement);appearance=replacement;
- }
- if(!appearance){
-  appearance=document.createElement('details');appearance.className='ty-settings-group toolya-appearance';
-  const summary=document.createElement('summary');summary.textContent=homeCopy('Maskottchen',"Mascots");appearance.append(summary);
+ if(hasAppearanceSettings&&!surface.querySelector('.toolya-appearance')){
+  const appearance=document.createElement('details');appearance.className='ty-settings-group toolya-appearance';
+  const summary=document.createElement('summary');summary.textContent=homeCopy('Darstellung','Appearance');
+  const content=document.createElement('div');content.className='ty-settings-content';
+  appearance.append(summary,content);
   const close=surface.querySelector('.b3-hub-settings-footer,.dashboard-settings-close,.wishlist-settings-footer,#cancelSettingsBtn');
   const closeContainer=close?.closest('.b3-hub-settings-footer,.dashboard-settings-close,.wishlist-settings-footer')||(close?.id==='cancelSettingsBtn'?close.parentElement:close);
   if(closeContainer)closeContainer.before(appearance);else surface.append(appearance);
  }
- let content=appearance.querySelector('.ty-settings-content');
- if(!content){content=document.createElement('div');content.className='ty-settings-content';appearance.append(content)}
- if(!content.contains(panel)){content.append(panel);panel.onclick=e=>e.stopPropagation()}
  // The optional Ko-fi action is always the last setting, not part of the footer.
  let support=surface.querySelector('.ty-settings-kofi-button');
  if(!support){
@@ -176,7 +162,7 @@ function mountPreferences(){
  }
  if(modal&&fallbackDialog){fallbackDialog.remove();fallbackTrigger.remove();fallbackDialog=null;fallbackTrigger=null}
 }
-mountPreferences();window.addEventListener('storage',e=>{if(e.key===key||e.key===null)apply()});
+mountSettings();window.addEventListener('storage',e=>{if(e.key===key||e.key===null)apply()});
 function donations(){for(const mark of document.querySelectorAll('.b3-hub-logo-mark,.b3-brand-mark')){if(mark.dataset.toolyaNav)continue;mark.dataset.toolyaNav='true';mark.classList.add('ty-nav-mascot');const img=document.createElement('img');img.alt='';img.src=pixel;img.width=40;img.height=40;mark.replaceChildren(img);attach(img);}for(const panel of document.querySelectorAll('.hl-alert-panel')){if(panel.dataset.toolyaDecorated)continue;panel.dataset.toolyaDecorated='true';const img=document.createElement('img');img.alt='';img.src=pixel;img.width=84;img.height=84;panel.prepend(img);const rec=attach(img,'dialog');rec.emotion=panel.querySelector('#hl-alert-message')?.textContent==='Gespeichert'?'proud':'concerned';}for(const img of document.querySelectorAll('.tb-dialog-avatar'))attach(img,'dialog');refreshFrames()}
 const footerIconSprite=new URL('./footer-icons.svg',import.meta.url).href;
 function footerIcon(name){
@@ -257,7 +243,7 @@ function mountFooterSocial(){
  return nav;
 }
 
-let scheduled=false;const observer=new MutationObserver(()=>{if(scheduled)return;scheduled=true;queueMicrotask(()=>{scheduled=false;mountPreferences();donations()})});if(!magazineFooterOnly){observer.observe(document.body,{childList:true,subtree:true});donations();}
+let scheduled=false;const observer=new MutationObserver(()=>{if(scheduled)return;scheduled=true;queueMicrotask(()=>{scheduled=false;mountSettings();donations()})});if(!magazineFooterOnly){observer.observe(document.body,{childList:true,subtree:true});donations();}
 document.addEventListener('invalid',e=>{if(e.target.validationMessage)notify('form-error',e.target.validationMessage)},true);
 // A small public, data-free way to inspect every approved emotion and outfit.
 export function previewEmotion(emotion){if(!EMOTIONS.includes(emotion))return false;return notify('tip',homeCopy('Toolya zeigt: ','Toolya shows: ')+emotion,emotion)}
@@ -351,7 +337,7 @@ function mountToolHero(){
  else {
   const trigger=document.createElement('button');trigger.type='button';trigger.className='ty-tool-hero-settings';trigger.setAttribute('aria-label',homeCopy('Einstellungen öffnen',"Open settings"));
   const icon=document.createElement('span');icon.className='ty-tool-hero-settings-symbol';icon.setAttribute('aria-hidden','true');icon.textContent='⚙';trigger.append(icon);
-  trigger.addEventListener('click',()=>{const existing=document.querySelector('.toolya-preferences');const modal=existing?.closest('dialog,[role=dialog],#settingsModal,#settings-modal');const opener=document.querySelector('[aria-label="Einstellungen öffnen"]:not(.ty-tool-hero-settings),[aria-label="Open settings"]:not(.ty-tool-hero-settings)');if(opener)opener.click();else if(modal?.showModal)modal.showModal();else if(modal)modal.classList.remove('hidden');});
+  trigger.addEventListener('click',()=>{const modal=document.querySelector('#settingsModal,#settings-modal')||fallbackDialog;const opener=document.querySelector('[aria-label="Einstellungen öffnen"]:not(.ty-tool-hero-settings),[aria-label="Open settings"]:not(.ty-tool-hero-settings)');if(opener)opener.click();else if(modal?.showModal)modal.showModal();else if(modal)modal.classList.remove('hidden');});
   actions.append(trigger);
  }
  top.append(logo,actions);
@@ -370,7 +356,7 @@ function mountToolHero(){
 }
 function finalizeToolSettingsAndHeader(){
  if(magazineFooterOnly)return;
- // Some tool dialogs are inserted after the initial preference pass.
+ // Some tool dialogs are inserted after the first settings pass.
  // Normalize against the final DOM tree and keep the conversion idempotent.
  if(tool!=='home')unifyToolSettings(document.querySelector('#settingsModal,#settings-modal')||fallbackDialog);
  mountToolHero();
@@ -379,7 +365,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 window.addEventListener('storage',e=>{if(e.key===key||e.key===null)refreshFrames()});
 
 // Refresh only platform-owned presentation nodes; never replace forms, inputs or user content.
-const platformCopy=Object.freeze({"Maskottchen":"Mascots","Begleiter":"Companion","Türkis":"Turquoise","Lila":"Purple","Aus":"Off","Ruhig":"Calm","Lebhaft":"Lively","Ruhemodus":"Quiet mode","Tipps anzeigen":"Show tips","Begleiter ausblenden":"Hide companion","Einstellungen":"Settings","Schließen":"Close","Einstellungen schließen":"Close settings","Einstellungen öffnen":"Open settings","☕ Ko-fi ♥ Toolya unterstützen":"☕ Ko-fi ♥ Support Toolya","Toolya freiwillig auf Ko-fi unterstützen (öffnet in neuem Tab)":"Support Toolya on Ko-fi (opens in a new tab)","App installieren":"Install app","TOOLYA FÜR DEIN GERÄT":"TOOLYA FOR YOUR DEVICE","Immer griffbereit":"Always within reach","Starte Toolya direkt vom Startbildschirm – ganz ohne App-Store.":"Launch Toolya directly from your home screen, without an app store.","Kostenlos · Direkt über deinen Browser":"Free · Right in your browser","Ein Kaffee für Toolya?":"A coffee for Toolya?","Auf Ko-fi unterstützen":"Support on Ko-fi","Toolya folgen":"Follow Toolya","Kontakt":"Contact","Toolya zeigt: ":"Toolya shows: ","Toolya Seitenabschluss":"Toolya footer","Toolya Startseite":"Toolya home"," Toolya · Dein smarter Tool-Begleiter":" Toolya · Your smart tool companion","Footer-Navigation":"Footer navigation","↑ Nach oben":"↑ Back to top","Toolya Themen-Header":"Toolya tool header","Dein ausgewählter Toolya-Begleiter":"Your selected Toolya companion","Toolya-Maskottchen kitzeln":"Tickle Toolya mascot","Animation":"Animation"});
+const platformCopy=Object.freeze({"Darstellung":"Appearance","Einstellungen":"Settings","Schließen":"Close","Einstellungen schließen":"Close settings","Einstellungen öffnen":"Open settings","☕ Ko-fi ♥ Toolya unterstützen":"☕ Ko-fi ♥ Support Toolya","Toolya freiwillig auf Ko-fi unterstützen (öffnet in neuem Tab)":"Support Toolya on Ko-fi (opens in a new tab)","App installieren":"Install app","TOOLYA FÜR DEIN GERÄT":"TOOLYA FOR YOUR DEVICE","Immer griffbereit":"Always within reach","Starte Toolya direkt vom Startbildschirm – ganz ohne App-Store.":"Launch Toolya directly from your home screen, without an app store.","Kostenlos · Direkt über deinen Browser":"Free · Right in your browser","Ein Kaffee für Toolya?":"A coffee for Toolya?","Auf Ko-fi unterstützen":"Support on Ko-fi","Toolya folgen":"Follow Toolya","Kontakt":"Contact","Toolya zeigt: ":"Toolya shows: ","Toolya Seitenabschluss":"Toolya footer","Toolya Startseite":"Toolya home"," Toolya · Dein smarter Tool-Begleiter":" Toolya · Your smart tool companion","Footer-Navigation":"Footer navigation","↑ Nach oben":"↑ Back to top","Toolya Themen-Header":"Toolya tool header","Dein ausgewählter Toolya-Begleiter":"Your selected Toolya companion","Toolya-Maskottchen kitzeln":"Tickle Toolya mascot"});
 const platformReverse=Object.freeze(Object.fromEntries(Object.entries(platformCopy).map(([de,en])=>[en,de])));
 function refreshPlatformLanguage(){
  const next=platformLocale()==='en';
@@ -389,7 +375,7 @@ function refreshPlatformLanguage(){
  if(defaultGreeting)defaultGreeting.textContent=context.greeting;
  const table=next?platformCopy:platformReverse;
  const translate=value=>Object.hasOwn(table,value)?table[value]:value;
- const roots=document.querySelectorAll('.toolya-preferences,.toolya-appearance,.ty-pwa-settings,.ty-settings-kofi-button,.toolya-signature-footer,#toolya-display-settings,.toolya-settings-trigger,.ty-tool-wordmark,.ty-tool-hero-settings,.ty-tool-hero-mascot,.ty-tool-hero');
+ const roots=document.querySelectorAll('.toolya-appearance,.ty-pwa-settings,.ty-settings-kofi-button,.toolya-signature-footer,#toolya-display-settings,.toolya-settings-trigger,.ty-tool-wordmark,.ty-tool-hero-settings,.ty-tool-hero-mascot,.ty-tool-hero');
  for(const root of roots){
   const nodes=root.matches('.ty-tool-hero')?[root]:[root,...root.querySelectorAll('*')];
   for(const node of nodes){
