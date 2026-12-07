@@ -354,7 +354,8 @@ test('occasion planner locale changes preserve checklist controls and do not cha
  assert.match(source,/check\.checked=Boolean\(savedControls\.get\(String\(o\.id\)\)\?\.confirmed\)/);
  assert.match(source,/if\(taskBusy\|\|checklistBusy\)\{localePending=true;return\}/);
  assert.match(source,/if\(localePending&&!checklistBusy&&!taskBusy\)/);
- assert.match(source,/db\.rpc\('wishlist_create_occasion_checklist_year',\{p_occasion_id:o\.id,p_template:select\.value,p_year:new Date\(o\.next\)\.getUTCFullYear\(\)\}\)/);
+ assert.match(source,/const template=select\.value,year=new Date\(o\.next\)\.getUTCFullYear\(\)/);
+ assert.match(source,/db\.rpc\('wishlist_create_occasion_checklist_year',\{p_occasion_id:o\.id,p_template:template,p_year:year\}\)/);
  assert.match(source,/addCard\(root,o\.title,lines\)/);
  assert.match(source,/t\.title\|\|''/);
  assert.match(source,/toLocaleDateString\(locale\(\)/);
