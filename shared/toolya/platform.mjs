@@ -3,6 +3,7 @@ import {ToolyaBuddy} from './buddy.mjs';
 import {mountUxShell,readUxRoute} from './ux-shell.mjs';
 import {unifyToolSettings} from './settings-unify.mjs?v=20261126-shared-settings';
 import {readAppLocale} from './i18n/locale.mjs';
+import {mountBrowserTranslationSettings} from './i18n/browser-translation-help.mjs?v=20261208-settings';
 const magazineFooterOnly=document.documentElement.hasAttribute('data-toolya-magazine');
 const ASSETS=new URL('../../assets/toolya/',import.meta.url).href;
 const OPTIMIZED_OUTFITS=new URL('../../assets/toolya/optimized/outfits-q85.13c6fa20b3f66c088f00efe43d7eb47a7cc436ed59b6dc57c44f202169a0518f.webp',import.meta.url).href;
@@ -160,6 +161,7 @@ function mountSettings(){
   surface.insertBefore(install,anchor||support);
   document.dispatchEvent(new Event('toolya:pwa-settings-mounted'));
  }
+ mountBrowserTranslationSettings({document,surface,locale:platformLocale()});
  if(modal&&fallbackDialog){fallbackDialog.remove();fallbackTrigger.remove();fallbackDialog=null;fallbackTrigger=null}
 }
 mountSettings();window.addEventListener('storage',e=>{if(e.key===key||e.key===null)apply()});
