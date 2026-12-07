@@ -1,8 +1,11 @@
 import {initializeToolyaI18next} from './i18next-singleton.mjs';
 import {createToolyaI18nextAdapter} from './i18next-runtime-adapter.mjs';
+import {mountBrowserTranslationHelp} from './browser-translation-help.mjs';
 const runtime=initializeToolyaI18next(globalThis.i18next);
 const translator=runtime?createToolyaI18nextAdapter(runtime):null;
 const locale=document.documentElement.lang==='en'?'en':'de';
+const languageControl=document.querySelector('.lang');
+mountBrowserTranslationHelp({document,anchor:languageControl?.closest('header')||languageControl,locale});
 // Translate only app-authored, explicitly marked elements; never user content.
 for(const el of document.querySelectorAll('[data-i18n-marketing]')){
  const source=el.dataset.i18nMarketing;
