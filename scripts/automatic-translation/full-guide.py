@@ -26,9 +26,12 @@ PROFILES={
         "/assets/toolya/home/plants.webp":("assets/toolya/home/plants.webp","image/webp")}),
     "lent-items":("verliehene-dinge/index.html",{
         "/assets/toolya/home/verliehene-dinge.webp":("assets/toolya/home/verliehene-dinge.webp","image/webp")}),
+    "parking-spot":("parkplatz-merker/index.html",{
+        "/assets/toolya/home/parkplatz-merker.webp":("assets/toolya/home/parkplatz-merker.webp","image/webp")}),
 }
 REVIEW_ATTR="data-translation-review-only"
 SENSITIVE=re.compile(r"gesundheit|medikament|diagnos|tierarzt|nachlass|testament|erbe[nr]?\b|rechtlich|datenschutz|impressum|passwort|sicherheits|notfall|finanz|budget|haushaltsbuch|euro|kosten|zahlung|steuer|versicherung|tüv|fahrzeug|zähler|strom|gaszähler|allerg|rezept|temperatur|giftig|schädlich|ausgaben|einnahmen|beträge|betrag|kaution|schulden|geld|düng|dosier|konto|anmeld|anmelden|melde dich an|telefon|whatsapp|privat|zugriff|berechtig|authentifiz|GPS|koordinat|personenbezogen|haftung|garantie",re.I)
+PARKING_REVIEW=re.compile(r"Parkzeit|Parkdauer|Parkscheib|Parkgebühr|Gebühr|Timer|Countdown|Benachrichtigung|Beschilderung|erlaubte|Standort|Position|Route|Gebühren|Parkzeit|Bargeld|Connect",re.I)
 def configure_page(page):
     global PAGE,SOURCE,IMAGES
     if page not in PROFILES:raise ValueError("Unsupported guide profile")
@@ -50,7 +53,7 @@ def mark_review_only(soup):
         if node.name is None or review_only(node):continue
         source=node.get("content","") if node.name=="meta" else node.get_text(" ",strip=True)
         attrs=" ".join(str(n.get(a,"")) for n in [node,*node.find_all(True)] for a in ATTRS)
-        if node.name=="footer" or node.name=="aside" or SENSITIVE.search(source+" "+attrs):
+        if node.name=="footer" or node.name=="aside" or SENSITIVE.search(source+" "+attrs) or (PAGE=="parking-spot" and PARKING_REVIEW.search(source+" "+attrs)):
             node[REVIEW_ATTR]="specialist-review";node["lang"]="de"
 def review_evidence(soup):
     return [{"tag":n.name,"source":n.get("content","") if n.name=="meta" else n.get_text(" ",strip=True),"reason":"specialist-review"} for n in soup.select("["+REVIEW_ATTR+"]")]

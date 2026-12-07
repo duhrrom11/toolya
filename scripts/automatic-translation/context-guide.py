@@ -33,6 +33,11 @@ def candidate_valid(source,output):
         pattern=r"(?<!\w)"+re.escape(token)+r"(?!\w)"
         if len(re.findall(pattern,source))!=len(re.findall(pattern,output)):
             raise ValueError("Protected service/format identifier mismatch")
+    if source.count("Monstera")!=output.count("Monstera"):
+        raise ValueError("Protected botanical name mismatch")
+    # Observed French false friend: a living plant is not a factory.
+    if re.search(r"Pflanz|Gieß|Monstera|Jede behält",source,re.I) and re.search(r"\busines?\b",output,re.I):
+        raise ValueError("Observed plant/factory mistranslation")
     return output
 SELECTOR="main p, main li, main aside"
 INLINE={"strong","b","em","i","span","a","time","small","sup","sub"}
@@ -258,6 +263,12 @@ def restore(soup,target,tags,plain,spans,lang):
 def self_test():
     p,sp=restore_label_anchor("Tippe auf Start.",'Tap "ZXQLABEL".','Press "ZXQLABEL".',"Begin")
     assert p=='Press "Begin".' and p[sp[0][0]:sp[0][1]]=="Begin"
+    p,sp=restore_label_anchor("Suche Monstera unter Start.",'Find ZXQBOTANICAL in "ZXQLABEL".','Find ZXQBOTANICAL in "ZXQLABEL".',"Begin")
+    assert p=='Find Monstera in "Begin".' and p[sp[0][0]:sp[0][1]]=="Begin"
+    for bad in (lambda:candidate_valid("Monstera","Monstrua"),lambda:candidate_valid("Pflanzenpflege","Entretien de l\'usine")):
+        try:bad()
+        except ValueError:pass
+        else:raise AssertionError("Known semantic/name regression accepted")
     for value in ("Press.", "ZXQLABEL ZXQLABEL.", "Press XZXQLABEL."):
         try:restore_label_anchor("Tippe auf Start.","Tap ZXQLABEL.",value,"Begin")
         except ValueError:pass
@@ -340,6 +351,13 @@ def self_test():
     guide.configure_page("plant-care")
     real=guide.prepare(guide.SOURCE.read_text(encoding="utf-8"))
     followup_scope("plant-care",{digest(s):s for s,*_ in guide.slots(real)},list(blocks(real)))
+    guide.configure_page("parking-spot")
+    parking=guide.prepare(guide.SOURCE.read_text(encoding="utf-8"))
+    parking_slots={s for s,*_ in guide.slots(parking)}
+    assert parking_slots and list(blocks(parking))
+    assert "Parkplatz-Merker öffnen" in parking_slots
+    assert not any(guide.PARKING_REVIEW.search(s) or guide.SENSITIVE.search(s) for s in parking_slots)
+    assert guide.review_evidence(parking)
     guide.configure_page("moving-boxes")
     print("PASS contextual markup restoration, protected shortcuts, profile scope and sensitive block exclusion")
 
@@ -400,6 +418,8 @@ def exact_plain_override(source,routes,translated_units):
 FOLLOWUP_PLAIN={
     "lent-items":{
         "Verleih eintragen":"Record an item you lend to another person",
+        "Termin ändern oder Rückgabe festhalten":"Change the date or record the return of the item",
+        "Ergänze Zubehör, wenn ihr bei der Rückgabe prüfen wollt, ob alles dabei ist.":"List the accessories if you want to check that everything is included when the borrower gives the item back.",
         "Vorlage für die Verleihliste":"Template for a list of items you lend to others",
         "Verliehene Dinge erfassen und als zurückgegeben markieren":"Record items you lend to others and mark them as returned",
         "Verleih-Zentrale & Historie":"Overview and history of items you lend to others",
@@ -413,9 +433,12 @@ FOLLOWUP_PLAIN={
         "Sie zählt aktive Ausleihen, die vor mehr als 30 Tagen begonnen haben.":"It counts active loans of your items that began more than 30 days ago.",
     },
     "plant-care":{
-        "Pflanzenpflege öffnen":"Open the plant care tracker",
+        "Pflanzenpflege öffnen":"Open the houseplant care application",
+        "Lege jede Pflanze einzeln an und trage denselben Standort ein.":"Create a separate entry for each houseplant and enter the same location.",
+        "Wenn du am 9. Mai tatsächlich gießt und das einträgst, fällt der nächste Termin bei fünf Tagen Abstand auf den 14. Mai.":"If you water the houseplant on 9 May and record it, the next check will be on 14 May because the interval is five days.",
+        "Die Karte zeigt den alten Termin weiter an.":"The plant entry still shows the previous scheduled date.",
         "Prüfe das zuletzt eingetragene Gießdatum, falls der angezeigte Termin unerwartet ist.":"Check the last recorded watering date if the displayed due date is unexpected.",
-        "Jede behält ihren eigenen Gießrhythmus.":"Each plant keeps its own watering schedule.",
+        "Jede behält ihren eigenen Gießrhythmus.":"Each houseplant has its own watering schedule.",
         "Ob die Pflanze Wasser braucht, prüfst du vor dem Gießen an der Erde.":"Check the soil before watering to see whether the plant needs water.",
     },
 }
@@ -427,20 +450,31 @@ FOLLOWUP_LABELS={
     "plant-care":{"Gießen":"Record watering"},
 }
 ANCHOR="ZXQLABEL"
+BOTANICAL_ANCHOR="ZXQBOTANICAL"
 FOLLOWUP_SENTENCES={
     "lent-items":{
+        "Öffne den Eintrag unter Verleih-Zentrale & Historie.":("Verleih-Zentrale & Historie",'Open the lending entry in the "ZXQLABEL" section.'),
+        "Öffne unter Verleih-Zentrale & Historie einen aktiven Eintrag mit Rückgabedatum.":("Verleih-Zentrale & Historie",'In the "ZXQLABEL" section, open an active lending entry that has a return date.'),
         "Sobald der Gegenstand wieder bei dir ist, wähle am Eintrag Zurückgegeben.":("Zurückgegeben",'Once you get your item back, select "ZXQLABEL" in the record.'),
-        "Kommt der Akkuschrauber am 12. Mai zurück, öffnest du den Eintrag in der Verleih-Zentrale und wählst Zurückgegeben.":("Zurückgegeben",'When you get the cordless electric screwdriver back on 12 May, open the record in the lending overview and select "ZXQLABEL".'),
+        "Kommt der Akkuschrauber am 12. Mai zurück, öffnest du den Eintrag in der Verleih-Zentrale und wählst Zurückgegeben.":("Zurückgegeben",'When you get the cordless electric screwdriver back on 12 May, open the lending entry in the overview and select "ZXQLABEL".'),
     },
     "plant-care":{
-        "Suche unter Pflanze anlegen nach einem Namen wie Monstera oder Orchidee.":("Pflanze anlegen",'In the "ZXQLABEL" section, search for a plant name such as Monstera or orchid.'),
-        "Wenn du die Pflanze gegossen hast, tippe auf Gießen.":("Gießen",'After watering the plant, tap "ZXQLABEL".'),
+        "Suche unter Pflanze anlegen nach einem Namen wie Monstera oder Orchidee.":("Pflanze anlegen",'In the "ZXQLABEL" section, search for a houseplant name such as ZXQBOTANICAL or orchid.'),
+        "Wenn du die Pflanze gegossen hast, tippe auf Gießen.":("Gießen",'After watering the houseplant, tap "ZXQLABEL".'),
     },
 }
 def restore_label_anchor(source,prompt,output,label):
     # The opaque anchor is not markup. Restore only one exact occurrence,
     # never guess a lost position or a translated marker.
     candidate_valid(prompt,output)
+    # A cultivar/name is never inferred from an ambiguous model token.
+    if BOTANICAL_ANCHOR in prompt:
+        if prompt.count(BOTANICAL_ANCHOR)!=1 or output.count(BOTANICAL_ANCHOR)!=1 or source.count("Monstera")!=1:
+            raise ValueError("Missing or duplicated botanical anchor")
+        if not re.search(r"(?<!\w)"+BOTANICAL_ANCHOR+r"(?!\w)",output):
+            raise ValueError("Joined botanical anchor")
+        output=output.replace(BOTANICAL_ANCHOR,"Monstera")
+    if BOTANICAL_ANCHOR in output:raise ValueError("Leaked botanical anchor")
     if prompt.count(ANCHOR)!=1 or output.count(ANCHOR)!=1 or not label or ANCHOR in label:
         raise ValueError("Missing or duplicated exact label anchor")
     if len(label)>80 or "\n" in label or "\r" in label or label.endswith((".", "!", "?")):
@@ -463,6 +497,7 @@ def followup_scope(page,model_unique,rows):
     for _,_,_,prompt,tags in rows:
         for unit,_,ids in sentence_units(prompt):
             if len(ids)==1:marked[unit]=normalize(tags[ids[0]-1].get_text())
+            elif not ids:allowed.add(unit)
     plain=FOLLOWUP_PLAIN.get(page,{})
     labels=FOLLOWUP_LABELS.get(page,{})
     sentences=FOLLOWUP_SENTENCES.get(page,{})
@@ -567,7 +602,7 @@ def run(profile="m2m100",page="moving-boxes"):
         return results
     for lang in ("fr","es"):
         start=time.monotonic();base={}
-        routes,route_evidence=reviewed_routes(page,raw,lang) if page!="moving-boxes" and profile=="m2m100" else ({},[])
+        routes,route_evidence=reviewed_routes(page,raw,lang) if page in {"plant-care","lent-items"} and profile=="m2m100" else ({},[])
         if profile=="opus":
             prompts={i:CLARIFY.get(s,s) for i,s in model_unique.items()}
             generated=cached(list(prompts.values()),lang,"opus-baseline-v1")

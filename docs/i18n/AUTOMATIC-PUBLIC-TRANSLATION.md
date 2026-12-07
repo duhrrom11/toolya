@@ -164,3 +164,16 @@ sentences are **unreviewed**, not semantic approvals, and the report retains
 provenance and fallback reasons. The previously reviewed ES watering label
 is preserved. Existing DE/EN runtime UI is not modified; consistency with
 future app bundles must still be verified before release.
+
+## Fourth public guide and targeted regression guards (draft)
+Run 47705523271 restored 14 of 18 mixed blocks; two lending blocks per
+language still failed exact overview-label alignment. Two additional exact
+anchor sentences address this. Botanical names are preserved by a second
+opaque anchor; the known plant/factory false friend is rejected. New source
+prompts address the observed planting/recording and five-day date examples.
+The registry-validated parking-spot full-guide review profile adds one
+public page; its conservative additional specialist exclusions cover
+parking duration, timers, fees, browser permissions, location, notifications
+and signage. Only the remaining public copy is passed to the existing model.
+No original HTML/image changes, additional languages or release approval.
+The three-page series now checks 27 mobile viewport/language combinations.
