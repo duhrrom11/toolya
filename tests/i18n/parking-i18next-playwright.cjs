@@ -2,12 +2,12 @@
 const {chromium}=require('playwright');
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=process.cwd();
-const i18nextBundle=path.join(root,"node_modules/i18next/dist/umd/i18next.min.js");
-const cdn="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js";
+const bundlePath="/assets/vendor/i18next-23.16.8.min.js";
+const bundleRoute="**"+bundlePath;
 const html=`<!doctype html><html lang="de"><head><title>Parkplatz-Merker</title></head><body>
 <header class="b3-header"><div class="b3-tool-title"><h1>Parkplatz-Merker</h1><p>Parken verwalten</p></div></header>
 <div id="timerStatus">Kein aktiver Parkschein-Timer</div>\n<button onclick="saveLocation()">Standort speichern</button>\n<span class="toolya-auth-loading" data-tool-en="Checking your sign-in…">Wir prüfen deine Anmeldung …</span>\n<a href="/umzugskisten/" data-tool-en="Step-by-step guide to moving boxes">Schritt-für-Schritt-Anleitung für Umzugskisten</a>
-<script src="${cdn}"></script><script>window.__i18nProbe={loaded:typeof window.i18next,initCalls:0};if(window.i18next){const originalInit=window.i18next.init.bind(window.i18next);window.i18next.init=function(...args){window.__i18nProbe.initCalls++;return originalInit(...args)}};</script>\n<script type="module" src="/shared/toolya/i18n/tool-entry.mjs"></script>
+<script src="${bundlePath}"></script><script>window.__i18nProbe={loaded:typeof window.i18next,initCalls:0};if(window.i18next){const originalInit=window.i18next.init.bind(window.i18next);window.i18next.init=function(...args){window.__i18nProbe.initCalls++;return originalInit(...args)}};</script>\n<script type="module" src="/shared/toolya/i18n/tool-entry.mjs"></script>
 </body></html>`;
 const server=http.createServer((req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname;
@@ -25,12 +25,12 @@ const server=http.createServer((req,res)=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const browser=await chromium.launch({headless:true});
  try{
-  for(const tool of ['parking','moving','housemates','plants','baking','budget','meters','car','loans','pet-health'])for(const mode of ['loaded','cdn-blocked']){
+  for(const tool of ['parking','moving','housemates','plants','baking','budget','meters','car','loans','pet-health'])for(const mode of ['loaded','bundle-blocked']){
    const context=await browser.newContext();
    // Prevent any external traffic and avoid production auth/storage.
    await context.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:')?route.continue():route.abort());
    await context.addInitScript({content:'window.__lastDialog=null;window.alert=message=>{window.__lastDialog=message};'});
-   await context.route(cdn,route=>mode==='loaded'?route.fulfill({status:200,contentType:'text/javascript',body:fs.readFileSync(i18nextBundle)}):route.abort());
+   if(mode==='bundle-blocked')await context.route(bundleRoute,route=>route.abort());
    const page=await context.newPage();
    const errors=[];page.on('pageerror',error=>errors.push(error.message));
    await page.goto('http://127.0.0.1:'+server.address().port+'/tools/'+tool+'/index.html');
@@ -70,9 +70,13 @@ const server=http.createServer((req,res)=>{
    if(mode==='loaded'){
     const full=await browser.newContext();
     await full.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:')?route.continue():route.abort());
-    await full.route(cdn,route=>route.fulfill({status:200,contentType:'text/javascript',body:fs.readFileSync(i18nextBundle)}));
     const actual=await full.newPage();
-    const response=await actual.goto('http://127.0.0.1:'+server.address().port+'/tools/'+tool+'/index.html?full=1',{waitUntil:'domcontentloaded'});
+    const [bundleResponse,response]=await Promise.all([
+     actual.waitForResponse(r=>new URL(r.url()).pathname===bundlePath),
+     actual.goto('http://127.0.0.1:'+server.address().port+'/tools/'+tool+'/index.html?full=1',{waitUntil:'domcontentloaded'})
+    ]);
+    assert.equal(bundleResponse.status(),200,tool+' local i18next bundle served');
+    assert.deepEqual(await bundleResponse.body(),fs.readFileSync(path.join(root,'.'+bundlePath)),tool+' exact local bundle');
     assert.equal(response.status(),200,tool+' full HTML served');
     const source=fs.readFileSync(path.join(root,'tools',tool,'index.html'),'utf8');
     assert.ok(source.length>1000&&source.includes('<body'),tool+' original full HTML contains interface');
