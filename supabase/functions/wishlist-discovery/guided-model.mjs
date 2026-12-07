@@ -181,3 +181,43 @@ export const amazonShort = value => {
 export const amazonHost = value => !!sourceUrl(value)&&AMAZON.test(new URL(value).hostname);
 export const sameSite = (a,b) => a.hostname.replace(/^www\./u,'')===b.hostname.replace(/^www\./u,'');
 export const linkLanguage = text => /wunschlist|wunschzettel|wish[\s-]*list|geschenklist|gift\s+registr|liste\s+(?:de souhaits|d['’]envies)|lista\s+(?:de deseos|desideri)|verlanglijst|ほしい物リスト|önskelista|lista życzeń/iu.test(text);
+
+/** A country-code domain is an inference, never an address or Amazon-market proof. */
+export function domainCountry(value) {
+ const url=sourceUrl(value);
+ if(!url||amazonHost(url)||blockedSource(url))return '';
+ const tld=new URL(url).hostname.split('.').at(-1)?.toUpperCase();
+ const code=tld==='UK'?'GB':tld;
+ return Object.hasOwn(regions,code)?code:'';
+}
+export const defaultBlockedHosts=['facebook.com','fb.com','fb.me','fb.watch'];
+export function blockedSource(value,hosts=defaultBlockedHosts) {
+ const url=sourceUrl(value);if(!url)return false;
+ const hostname=new URL(url).hostname.toLowerCase();
+ return hosts.some(h=>hostname===h||hostname.endsWith('.'+h));
+}
+export function normalizeBlockedHosts(value) {
+ if(!Array.isArray(value))return [...defaultBlockedHosts];
+ return [...new Set([...defaultBlockedHosts,...value.slice(0,100).map(v=>{
+  const raw=typeof v==='string'?v.trim().toLowerCase():'';
+  const url=sourceUrl(raw.includes('://')?raw:'https://'+raw);
+  return url?new URL(url).hostname.replace(/^www\./u,''):'';
+ }).filter(Boolean)])].slice(0,100);
+}
+const previewExcluded=['facebook.com','fb.com','fb.me','fb.watch','instagram.com','tiktok.com','youtube.com','youtu.be','x.com','twitter.com','threads.net','twitch.tv','linkedin.com','bsky.app','linktr.ee','beacons.ai','bio.link','pinterest.com','giftster.com','throne.com'];
+export function homepageUrl(value) {
+ const url=sourceUrl(value);
+ if(!url||amazonHost(url)||amazonShort(url)||blockedSource(url,previewExcluded))return '';
+ return new URL(url).origin+'/';
+}
+/** A homepage is only a candidate, not an attested owner or captured screenshot. */
+export function previewTargets(candidate) {
+ const review=candidate.finder_review||{},details=candidate.finder_details||{};
+ const home=homepageUrl(review.homepage||details.homepage||details.identity||candidate.source_url);
+ return [home&&{kind:'homepage',url:home},canonicalList(candidate.wishlist_url)&&{kind:'amazon',url:canonicalList(candidate.wishlist_url).url}].filter(Boolean);
+}
+export function fundQuality(candidate) {
+ const details=candidate.finder_details||{},review=candidate.finder_review||{};
+ return {reachable:details.health==='public',identity:!!(details.identity||review.homepage),image:!!(review.image||candidate.logo_url||details.imageOptions?.length),country:!!candidate.country,countryInferred:review.countryOrigin==='domain'||details.countryEvidence?.kind==='domain'&&!review.countryOrigin,
+  duplicate:candidate.status==='duplicate',ready:candidate.status==='new'&&details.health==='public'&&!!candidate.country&&!!(details.identity||review.homepage)&&!!(review.image||candidate.logo_url||details.imageOptions?.length)};
+}
