@@ -1,115 +1,27 @@
-name: Cleanup evidence (one-off, read only)
+name: Two-device repair isolated evidence (one-off)
 on:
   push:
     branches: [audit/cleanup-readonly-2026-12-07]
 permissions:
   contents: read
 jobs:
-  audit:
+  verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ef82b9a584d14a5bbd6c350db33d20c0d9680309
+          ref: 4667940b55810482ff929d6a5b2a66265c30e09a
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
           package-manager-cache: false
-      - name: Static evidence (no package install, no code execution)
-        shell: bash
+      - run: npm ci --ignore-scripts
+      - name: Syntax and local-only regression
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
         run: |
-          set -euo pipefail
-          node --expose-internals <<'NODE'
-          const fs = require('node:fs');
-          const {execFileSync} = require('node:child_process');
-          const acorn = require('internal/deps/acorn/acorn/dist/acorn');
-          const files = execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean);
-          const candidates = [], errors = [], ignored = [];
-          let parsed = 0;
-          function walk(n, fn) {
-            if (!n || typeof n !== 'object') return;
-            if (Array.isArray(n)) { for (const x of n) walk(x,fn); return; }
-            if (typeof n.type === 'string') fn(n);
-            for (const [k,v] of Object.entries(n)) if (k !== 'loc') walk(v,fn);
-          }
-          for (const file of files.filter(p => /\.(?:mjs|cjs|js)$/.test(p))) {
-            if (/(?:^|\/)vendor\/|\.min\.js$|^assets\/perf\//.test(file)) { ignored.push(file); continue; }
-            const text = fs.readFileSync(file,'utf8');
-            let ast;
-            for (const sourceType of ['module','script']) {
-              try { ast = acorn.parse(text,{ecmaVersion:'latest',sourceType,locations:true,allowHashBang:true,allowReturnOutsideFunction:file.endsWith('.cjs')}); break; } catch {}
-            }
-            if (!ast) { errors.push(file); try { execFileSync(process.execPath,['--check',file],{stdio:'pipe'}); console.log('NATIVE_SYNTAX_OK '+file); } catch { console.log('NATIVE_SYNTAX_FAIL '+file); } continue; }
-            parsed++;
-            const ids = new Map(), bindings = [];
-            walk(ast, n => {
-              if (n.type === 'Identifier') ids.set(n.name,(ids.get(n.name)||0)+1);
-              if (n.type === 'ImportDeclaration') for (const s of n.specifiers) bindings.push({name:s.local.name,line:s.loc.start.line,source:n.source.value,shorthand:s.type === 'ImportSpecifier' && s.imported.name === s.local.name});
-              if (n.type === 'VariableDeclarator' && n.init?.type === 'CallExpression' && n.init.callee?.type === 'Identifier' && n.init.callee.name === 'require' && n.init.arguments[0]?.type === 'Literal') {
-                const b = n.id;
-                if (b.type === 'Identifier') bindings.push({name:b.name,line:b.loc.start.line,source:n.init.arguments[0].value});
-                if (b.type === 'ObjectPattern') for (const p of b.properties) if (p.type === 'Property' && p.value.type === 'Identifier') bindings.push({name:p.value.name,line:p.loc.start.line,source:n.init.arguments[0].value,shorthand:p.shorthand});
-              }
-            });
-            for (const b of bindings) if ((ids.get(b.name)||0) === (b.shorthand ? 2 : 1)) candidates.push({file,line:b.line,name:b.name,source:b.source});
-          }
-          console.log('JS_AUDIT_SUMMARY '+JSON.stringify({tracked:files.length,parsed,excludedVendor:ignored.length,parseErrors:errors,candidateCount:candidates.length}));
-          for (const c of candidates) console.log('JS_REVIEW '+JSON.stringify(c));
-          NODE
-          python3 - <<'PY'
-          import ast, pathlib, subprocess, json, re
-          paths = subprocess.check_output(['git','ls-files','-z']).decode().split('\0')
-          paths = [p for p in paths if p]
-          for p in paths:
-              if not p.endswith('.py'): continue
-              tree = ast.parse(pathlib.Path(p).read_text())
-              used = {n.id for n in ast.walk(tree) if isinstance(n,ast.Name)}
-              for n in ast.walk(tree):
-                  if isinstance(n,(ast.Import,ast.ImportFrom)):
-                      for a in n.names:
-                          name = a.asname or a.name.split('.')[0]
-                          if name not in used and name != '*': print('PY_REVIEW',p,n.lineno,name)
-          checks = {
-              'jsqr_package': r'''(?:require\s*\(\s*['"]jsqr['"]|from\s*['"]jsqr['"]|import\s*\(\s*['"]jsqr['"]|node_modules[/\\]jsqr|npm\s+(?:install|i|exec)[^\n]*\bjsqr\b)''',
-              'legacy_sdk': r'supabase-2\.57\.0\.js',
-              'audit_report': r'platform-foundation-audit\.json',
-              'verification_file': r'5638946f1ded42219263d1cff70e52ab\.txt',
-          }
-          for label,pat in checks.items():
-              hits=[]
-              for p in paths:
-                  if p.endswith(('.mjs','.cjs','.js','.ts','.html','.css','.md','.json','.yml','.yaml','.sh','.py','.txt','.xml','.toml')) and not re.search(r'(?:^|/)vendor/|\.min\.js$',p):
-                      try:
-                          if re.search(pat,pathlib.Path(p).read_text(encoding='utf-8'),re.I): hits.append(p)
-                      except (UnicodeError,OSError): pass
-              print('REFERENCE_REVIEW',label,json.dumps(hits))
-          PY
-      - name: Public HTTP and byte comparison (GET only)
-        shell: bash
-        run: |
-          set -euo pipefail
-          temp=$(mktemp -d)
-          trap 'rm -rf "$temp"' EXIT
-          python3 - <<'PY' > "$temp/paths"
-          import json
-          print('index.html')
-          print('dashboard/index.html')
-          print('dashboard/dashboard.js')
-          print('dashboard/dashboard.css')
-          for route in json.load(open('docs/runtime-port-inventory.json'))['routes'].values(): print('tools/'+route+'/index.html')
-          PY
-          failures=0
-          while IFS= read -r path; do
-            url="https://toolya.app/$path"
-            code=$(curl --silent --show-error --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 8 --max-time 25 --retry 1 --output "$temp/body" --write-out '%{http_code}' "$url") || { echo "LIVE_FAIL $path HTTP $code"; failures=$((failures+1)); continue; }
-            if cmp -s "$path" "$temp/body"; then
-              echo "LIVE_MATCH $path HTTP $code"
-            else
-              echo "LIVE_DIFFERENT $path HTTP $code"
-              failures=$((failures+1))
-            fi
-          done < "$temp/paths"
-          echo "LIVE_FAILURES $failures"
-          test "$failures" -eq 0
+          node --check tests/platform/connect-two-devices.browser.cjs
+          node tests/platform/connect-two-devices.browser.cjs
+          node tests/platform/connect-playwright.cjs
