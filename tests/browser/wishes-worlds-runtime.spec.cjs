@@ -29,6 +29,10 @@ test('i18n runtime: community wish with unavailable price preserves original con
   for(const lang of ['de','en','de']){
     await page.locator('[data-wishes-locale="'+lang+'"]').click();
     await expect(page.locator('html')).toHaveAttribute('lang',lang);
+    await expect(page.locator('#wishWorldsTopics button').first()).toHaveText(lang==='en'?'✨ All ideas':'✨ Alle Ideen');
+    await expect(card.locator('.wish-world-tag')).toHaveText(lang==='en'?'Gaming & technology':'Gaming & Technik');
+    await expect(card.locator('a')).toHaveText(lang==='en'?'Discover product ↗':'Produkt entdecken ↗');
+    await expect(page.locator('#wishWorldsStatus')).toHaveText(lang==='en'?'1 ideas found in “All ideas” · 1 visible.':'1 Ideen in „Alle Ideen“ gefunden · 1 sichtbar.');
     // Trigger the real module's renderer, including fresh DOM nodes in English.
     await page.locator('#wishWorldsSearch').fill('no-match-fixture');
     await expect(card).toHaveCount(0);
