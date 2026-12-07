@@ -16,6 +16,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
+          package-manager-cache: false
       - name: Static evidence (no package install, no code execution)
         shell: bash
         run: |
@@ -38,14 +39,14 @@ jobs:
             const text = fs.readFileSync(file,'utf8');
             let ast;
             for (const sourceType of ['module','script']) {
-              try { ast = acorn.parse(text,{ecmaVersion:'latest',sourceType,locations:true,allowHashBang:true}); break; } catch {}
+              try { ast = acorn.parse(text,{ecmaVersion:'latest',sourceType,locations:true,allowHashBang:true,allowReturnOutsideFunction:file.endsWith('.cjs')}); break; } catch {}
             }
-            if (!ast) { errors.push(file); continue; }
+            if (!ast) { errors.push(file); try { execFileSync(process.execPath,['--check',file],{stdio:'pipe'}); console.log('NATIVE_SYNTAX_OK '+file); } catch { console.log('NATIVE_SYNTAX_FAIL '+file); } continue; }
             parsed++;
             const ids = new Map(), bindings = [];
             walk(ast, n => {
               if (n.type === 'Identifier') ids.set(n.name,(ids.get(n.name)||0)+1);
-              if (n.type === 'ImportDeclaration') for (const s of n.specifiers) bindings.push({name:s.local.name,line:s.loc.start.line,source:n.source.value});
+              if (n.type === 'ImportDeclaration') for (const s of n.specifiers) bindings.push({name:s.local.name,line:s.loc.start.line,source:n.source.value,shorthand:s.type === 'ImportSpecifier' && s.imported.name === s.local.name});
               if (n.type === 'VariableDeclarator' && n.init?.type === 'CallExpression' && n.init.callee?.type === 'Identifier' && n.init.callee.name === 'require' && n.init.arguments[0]?.type === 'Literal') {
                 const b = n.id;
                 if (b.type === 'Identifier') bindings.push({name:b.name,line:b.loc.start.line,source:n.init.arguments[0].value});
