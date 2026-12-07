@@ -45,7 +45,7 @@ function mount(){
  }
  if(typeof MutationObserver==='function'){
   const observer=new MutationObserver(scheduleUpdate);
-  observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+  observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-label','title','placeholder']});
  }
 
  for(const lang of ['de','en']){
