@@ -1,6 +1,7 @@
 import {wishesText} from './wishes-copy.mjs?v=20261128-directory';
 import {applyWishLocale} from './wishes-dom.mjs?v=20261128-directory';
 import {readAppLocale,persistAppLocale} from './locale.mjs';
+import {mountBrowserTranslationHelp} from './browser-translation-help.mjs';
 function storedLocale(){return readAppLocale()}
 function mount(){
  if(document.querySelector('.ty-wishes-language'))return;
@@ -9,6 +10,7 @@ function mount(){
  nav.setAttribute('aria-label','Language / Sprachauswahl');
  const initialTitle=document.title;
  let active=storedLocale();
+ let browserTranslationHelp=null;
  const publicDirectory=document.body.classList.contains('wishlist-redesign');
  const explicitLocale=new URLSearchParams(location.search).get('lang');
  // Only fixed, app-owned message containers. Content cards, private notes and
@@ -57,11 +59,12 @@ function mount(){
  // header is display:none, so putting the locale controls inside it makes
  // the actual DE/EN buttons inaccessible (including to keyboard users).
  if(document.body.classList.contains('wishlist-redesign')){
-  const place=()=>{const actions=document.querySelector('.ty-tool-hero-actions');if(actions){if(nav.parentElement!==actions)actions.prepend(nav);}else if(nav.parentElement!==document.body)header.before(nav);};
+  const place=()=>{const actions=document.querySelector('.ty-tool-hero-actions');if(actions){if(nav.parentElement!==actions)actions.prepend(nav);}else if(nav.parentElement!==document.body)header.before(nav);if(browserTranslationHelp?.element&&browserTranslationHelp.element.previousElementSibling!==nav)nav.after(browserTranslationHelp.element);};
   place();document.addEventListener('toolya:tool-hero-ready',place);
  }
  else if(header.matches('body[data-toolya-legacy-wishes] > header'))header.after(nav);
  else{header.append(nav)}
+ browserTranslationHelp=mountBrowserTranslationHelp({document,anchor:nav,locale:active});
  function apply(lang,persist){
   active=lang;globalThis.__toolyaWishesLocale=lang;
   if(persist)persistAppLocale(lang);
@@ -73,6 +76,7 @@ function mount(){
    translatedTitle!==initialTitle?translatedTitle:
    wishesText(initialTitle.replace(' · Toolya Wishes',''),'en')+' · Toolya Wishes';
   document.documentElement.lang=lang;
+  browserTranslationHelp?.setLocale(lang);
   nav.setAttribute('aria-label',lang==='en'?'Choose interface language':'Sprache der Oberfläche wählen');
   for(const b of nav.querySelectorAll('button')){
    const target=b.dataset.wishesLocale;
