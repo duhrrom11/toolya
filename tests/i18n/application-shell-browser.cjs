@@ -120,7 +120,18 @@ async function run(){
     const collection=authenticated&&entry.path==='/tools/wishes/collection.html';
     const profile=authenticated&&entry.path==='/tools/wishes/profile.html';
     const query=collection?'&id=22222222-2222-4222-8222-222222222222':profile?'&handle=fixture_profile':'';
-    await page.goto(origin+entry.path+'?lang=de'+query,{waitUntil:'domcontentloaded',timeout:15000});
+    const target=origin+entry.path+'?lang=de'+query;
+    if(entry.family==='dashboard'){
+     const bundle='/assets/vendor/i18next-23.16.8.min.js';
+     const [response]=await Promise.all([
+      page.waitForResponse(r=>r.url()===origin+bundle,{timeout:15000}),
+      page.goto(target,{waitUntil:'domcontentloaded',timeout:15000})
+     ]);
+     assert.equal(response.status(),200,'dashboard local i18next response');
+     assert.deepEqual(await response.body(),fs.readFileSync(path.join(ROOT,'.'+bundle)),'exact local i18next bundle');
+     await page.waitForFunction(()=>window.i18next?.isInitialized===true&&window.i18next.hasResourceBundle('en','dashboard'),null,{timeout:4000});
+     row.checks.push({localI18next:true});
+    }else await page.goto(target,{waitUntil:'domcontentloaded',timeout:15000});
     if(admin)await page.waitForFunction(()=>!document.getElementById('panel')?.hidden&&!!document.querySelector('#seo-google svg'),null,{timeout:6000});
     const adminReadsBefore=adminReads;
     if(occasion){await page.locator('#events article button').first().click({timeout:6000});await page.locator('#notes').fill('Unveränderter privater Entwurf');}
