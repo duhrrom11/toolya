@@ -145,10 +145,19 @@ const cobaltEdits={
     ]
   ]
 };
+const darkNavigationEdits=[
+ ['href="/shared/toolya/cyan-utilities.css?v=20261205-cobalt"','href="/shared/toolya/cyan-utilities.css?v=20261207-dark-nav"'],
+ ...['underline','none'].map(decoration=>[
+  'min-width:19px!important;color:#163c4a!important;font:700 13px/1.4 system-ui,sans-serif!important;text-decoration:'+decoration+'!important',
+  'min-width:19px!important;color:inherit!important;font:700 13px/1.4 system-ui,sans-serif!important;text-decoration:'+decoration+'!important'
+ ])
+];
 for(const file of ['index.html','en/index.html']){
  const p=path.join(root,file);let s=fs.readFileSync(p,'utf8');
  const cyanEdit=["    <link rel=\"stylesheet\" href=\"/assets/perf/home-styles.6446e70faa0c117d3cfa6a3a5f684ffe8b28c4bf127f75ace73384647039bd1b.css\">\n","    <link rel=\"stylesheet\" href=\"/assets/perf/home-styles.6446e70faa0c117d3cfa6a3a5f684ffe8b28c4bf127f75ace73384647039bd1b.css\">\n    <link rel=\"stylesheet\" href=\"/shared/toolya/cyan-utilities.css?v=20261202\">\n"];
- const pageEdits=reverse?[...cobaltEdits[file].slice().reverse(),cyanEdit,...edits,...stableHeaderEdits[file]]:[...edits,...stableHeaderEdits[file],cyanEdit,...cobaltEdits[file]];
+ const pageEdits=reverse
+  ? [...darkNavigationEdits.slice().reverse(),...cobaltEdits[file].slice().reverse(),cyanEdit,...edits,...stableHeaderEdits[file]]
+  : [...edits,...stableHeaderEdits[file],cyanEdit,...cobaltEdits[file],...darkNavigationEdits];
  for(const [a,b] of pageEdits){const [from,to]=reverse?[b,a]:[a,b];assert.equal(s.split(from).length,2,file+' ambiguous responsive edit');s=s.replace(from,to);}
  fs.writeFileSync(p,s);
 }
