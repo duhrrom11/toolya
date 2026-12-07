@@ -152,6 +152,13 @@ export async function guidedAction(db:any, actor:string, body:any, key:string, r
   if(!result)throw Error('Fund wurde nicht gefunden.');
   return result;
  };
+ const eligibleTarget=async(target:any)=>{
+  try{
+   const page=await networkForStep().page(target.url,target.kind==='amazon'?'list':'source');
+   const doc=parseDocument(page.html);
+   return (target.kind==='homepage'?inspectHomepage(doc,page.url):inspectList(doc,'Amazon').health==='public')?{...target,url:page.url}:null;
+  }catch{return null;}
+ };
  switch(body.action){
   case 'guided_sources':return reply(200,{blocked:await blockedHosts()});
   case 'guided_source_set':{
@@ -168,15 +175,77 @@ export async function guidedAction(db:any, actor:string, body:any, key:string, r
   }
   case 'guided_preview_targets':{
    const candidate=await getCandidate(body.id);
-   const targets=previewTargets(candidate),eligible=[];
-   for(const target of targets){
-    try{
-     const page=await networkForStep().page(target.url,target.kind==='amazon'?'list':'source');
-     const doc=parseDocument(page.html);
-     if(target.kind==='homepage'?inspectHomepage(doc,page.url):inspectList(doc,'Amazon').health==='public')eligible.push({...target,url:page.url});
-    }catch{/* Blocked, unavailable, or non-HTML pages are not screenshot targets. */}
+   const eligible=[];
+   for(const target of previewTargets(candidate)){
+    const result=await eligibleTarget(target);
+    if(result)eligible.push(result);
    }
    return reply(200,{targets:eligible});
+  }
+  case 'guided_snapshot_get':{
+   const candidate=await getCandidate(body.id);
+   const snapshot=must(await db.from('wishlist_finder_snapshots').select('source_kind,source_url,image_data,captured_at,public_approved').eq('candidate_id',candidate.id).maybeSingle());
+   return reply(200,{snapshot});
+  }
+  case 'guided_snapshot_save':{
+   const candidate=await getCandidate(body.id);
+   if(!['new','published'].includes(candidate.status))return reply(409,{error:'Nur aktive Funde können einen Snapshot erhalten.'});
+   const image=snapshotImage(body.imageData);
+   if(!image||body.confirmed!==true)return reply(400,{error:'Bitte einen echten, geprüften JPEG-Snapshot bestätigen.'});
+   const target=previewTargets(candidate).find(t=>t.kind===body.kind);
+   if(!target)return reply(400,{error:'Unzulässiges Snapshot-Ziel.'});
+   const checked=await eligibleTarget(target);
+   if(!checked||checked.url!==sourceUrl(body.sourceUrl))return reply(400,{error:'Die gewählte Seite ist nicht als öffentliche Vorschau bestätigt.'});
+   let publishedProfile=null;
+   const approved=body.approved===true;
+   if(candidate.status==='published'&&approved){
+    const imported=must(await db.from('wishlist_imported_entries').select('id').eq('list_key',candidate.list_key).eq('migrated_to_directory',true).maybeSingle());
+    if(!imported)return reply(409,{error:'Veröffentlichtes Profil wurde nicht eindeutig gefunden.'});
+    const profile=must(await db.from('wishlist_directory_profiles').select('id').eq('id',imported.id).eq('managed_by_finder',true).is('owner_id',null).eq('visibility','directory').maybeSingle());
+    if(!profile)return reply(409,{error:'Das Profil ist nicht mehr öffentlich oder nicht vom Finder verwaltet.'});
+    const linked=must(await db.from('wishlist_directory_lists').select('id').eq('profile_id',profile.id).eq('url',candidate.wishlist_url).eq('visibility','directory').limit(1));
+    if(!linked.length)return reply(409,{error:'Die veröffentlichte Wunschliste passt nicht mehr zum Fund.'});
+    publishedProfile=profile.id;
+   }
+   const fields={candidate_id:candidate.id,source_kind:checked.kind,source_url:checked.url,image_data:image,captured_at:new Date().toISOString(),public_approved:approved,published_profile_id:publishedProfile};
+   must(await db.from('wishlist_finder_snapshots').upsert(fields,{onConflict:'candidate_id'}));
+   return reply(200,{ok:true});
+  }
+  case 'guided_snapshot_remove':{
+   const candidate=await getCandidate(body.id);
+   must(await db.from('wishlist_finder_snapshots').delete().eq('candidate_id',candidate.id));
+   return reply(200,{ok:true});
+  }
+  case 'guided_enrich':{
+   const candidate=await getCandidate(body.id);
+   if(candidate.status!=='new')return reply(409,{error:'Nur neue Funde können ergänzt werden.'});
+   const review=candidate.finder_review||{},details=candidate.finder_details||{};
+   const home=previewTargets(candidate).find(x=>x.kind==='homepage');
+   if(!home)return reply(400,{error:'Keine passende Homepage vorhanden.'});
+   const target=await eligibleTarget(home);
+   if(!target)return reply(400,{error:'Die Homepage ist nicht lesbar oder blockiert.'});
+   const page=await networkForStep().page(target.url,'source');
+   const found=websiteDetails(parseDocument(page.html),page.url);
+   const next={...details,homepage:target.url,description:details.description||found.description,city:details.city||found.city,
+    imageOptions:[...new Map([...(details.imageOptions||[]),...found.imageOptions].map(x=>[x.url,x])).values()].slice(0,12)};
+   const changes:any={finder_details:next};
+   if(!candidate.country&&!Object.hasOwn(review,'countryOrigin')){
+    const code=found.countryCode||domainCountry(target.url);
+    if(countryName(code)){
+     changes.country=countryName(code);
+     changes.finder_review={...review,countryOrigin:found.countryEvidence?.kind||'domain'};
+     next.countryCode=code;next.countryEvidence=found.countryEvidence;
+    }
+   }
+   const saved=must(await db.from('wishlist_discovery_candidates').update(changes).eq('id',candidate.id).eq('status','new').eq('finder_review',JSON.stringify(review)).eq('finder_details',JSON.stringify(details)).select('id'));
+   return saved.length?reply(200,{ok:true}):reply(409,{error:'Der Fund wurde parallel verändert. Bitte neu laden.'});
+  }
+  case 'guided_health':{
+   const candidate=await getCandidate(body.id);
+   const checked=await inspectAvailability({url:candidate.wishlist_url,platform:'Amazon'},networkForStep());
+   const details={...candidate.finder_details,...checked,checkedAt:new Date().toISOString()};
+   const saved=must(await db.from('wishlist_discovery_candidates').update({finder_details:details}).eq('id',candidate.id).eq('finder_details',JSON.stringify(candidate.finder_details)).select('id'));
+   return saved.length?reply(200,{health:checked.health}):reply(409,{error:'Der Fund wurde parallel verändert. Bitte neu laden.'});
   }
   case 'guided_overview':{
    const [presets,runs]=await Promise.all([
@@ -250,7 +319,7 @@ export async function guidedAction(db:any, actor:string, body:any, key:string, r
    const offset=Math.min(groups.size,Math.max(0,Math.floor(Number(body.offset)||0)));
    const page=[...groups.values()].slice(offset,offset+PAGE_SIZE).flat();
    const keys=page.filter(x=>x.platform==='Amazon'&&['match','countryUnknown'].includes(x.reason)).map(x=>x.key);
-   const staged=keys.length?must(await db.from('wishlist_discovery_candidates').select('*').in('list_key',keys)):[];
+   const staged=keys.length?must(await db.from('wishlist_discovery_candidates').select('*,wishlist_finder_snapshots(source_kind,captured_at,public_approved)').in('list_key',keys)):[];
    const linked=new Map(staged.map((row:any)=>[row.list_key,row]));
    return reply(200,{run:summary(run),total:groups.size,offset,rows:page.map(x=>({...x,candidate:linked.get(x.key)||null}))});
   }
@@ -325,10 +394,12 @@ export async function guidedAction(db:any, actor:string, body:any, key:string, r
    if(body.kind==='preferSource'){
     const url=sourceUrl(candidate.finder_details.resultSource||candidate.source_url);
     if(!url||blockedSource(url,await blockedHosts()))return reply(400,{error:'Keine passende oder freigegebene Quelle.'});
+    const existing=await sourceSettings();
+    if(existing.length>=96&&!existing.some((row:any)=>row.hostname===host(url)))return reply(409,{error:'Maximal 96 zusätzliche Quellenregeln.'});
     must(await db.from(PREFS).upsert({actor_id:actor,hostname:host(url)},{onConflict:'actor_id,hostname',ignoreDuplicates:true}));
     return reply(200,{ok:true});
    }
-   if(candidate.status!=='new')return reply(409,{error:'Nur neue Funde können bearbeitet werden.'});
+   if(candidate.status!=='new'&&body.kind!=='favorite')return reply(409,{error:'Nur neue Funde können bearbeitet werden.'});
    const review={...candidate.finder_review};
    const changes:any={};
    if(body.kind==='manualImage'){
@@ -377,7 +448,7 @@ export async function guidedAction(db:any, actor:string, body:any, key:string, r
    review.history=[{id:crypto.randomUUID(),at:new Date().toISOString(),kind:body.kind,name:candidate.name,country:candidate.country,logo_url:candidate.logo_url,review:previousReview},...(Array.isArray(review.history)?review.history:[])].slice(0,12);
    changes.finder_review=review;
    if(body.kind==='image'||(body.kind==='rejectImage'&&candidate.logo_url===body.url))changes.logo_url=review.imageApproved?review.image:'';
-   const rows=must(await db.from('wishlist_discovery_candidates').update(changes).eq('id',candidate.id).eq('status','new')
+   const rows=must(await db.from('wishlist_discovery_candidates').update(changes).eq('id',candidate.id).eq('status',candidate.status)
     .eq('finder_review',JSON.stringify(candidate.finder_review)).select('id'));
    return rows.length?reply(200,{ok:true}):reply(409,{error:'Der Fund wurde parallel verändert. Bitte neu laden.'});
   }
