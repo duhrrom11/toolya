@@ -10,6 +10,7 @@ on:
       - 'pflanzenpflege/index.html'
       - 'verliehene-dinge/index.html'
       - 'parkplatz-merker/index.html'
+      - 'toolya-dashboard/**'
       - '.github/workflows/translation-context-series.yml'
 permissions:
   contents: read
@@ -59,16 +60,18 @@ jobs:
           python scripts/automatic-translation/context-guide.py --page plant-care
           python scripts/automatic-translation/context-guide.py --page lent-items
           python scripts/automatic-translation/context-guide.py --page parking-spot
+          python scripts/automatic-translation/context-guide.py --page toolya-dashboard
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Offline mobile checks on three real guide previews
+      - name: Offline mobile checks on four real guide previews
         run: |
           npm ci --ignore-scripts
           npx playwright install --with-deps chromium
           node scripts/automatic-translation/full-guide-mobile.cjs test-results/context-guide-series/plant-care
           node scripts/automatic-translation/full-guide-mobile.cjs test-results/context-guide-series/lent-items
           node scripts/automatic-translation/full-guide-mobile.cjs test-results/context-guide-series/parking-spot
+          node scripts/automatic-translation/full-guide-mobile.cjs test-results/context-guide-series/toolya-dashboard
       - uses: actions/upload-artifact@v4
         if: always()
         with:

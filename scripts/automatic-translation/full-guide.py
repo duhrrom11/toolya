@@ -28,10 +28,15 @@ PROFILES={
         "/assets/toolya/home/verliehene-dinge.webp":("assets/toolya/home/verliehene-dinge.webp","image/webp")}),
     "parking-spot":("parkplatz-merker/index.html",{
         "/assets/toolya/home/parkplatz-merker.webp":("assets/toolya/home/parkplatz-merker.webp","image/webp")}),
+    "toolya-dashboard":("toolya-dashboard/index.html",{
+        "./erinnerung-beispiel.webp":("toolya-dashboard/erinnerung-beispiel.webp","image/webp")}),
 }
 REVIEW_ATTR="data-translation-review-only"
 SENSITIVE=re.compile(r"gesundheit|medikament|diagnos|tierarzt|nachlass|testament|erbe[nr]?\b|rechtlich|datenschutz|impressum|passwort|sicherheits|notfall|finanz|budget|haushaltsbuch|euro|kosten|zahlung|steuer|versicherung|tüv|fahrzeug|zähler|strom|gaszähler|allerg|rezept|temperatur|giftig|schädlich|ausgaben|einnahmen|beträge|betrag|kaution|schulden|geld|düng|dosier|konto|anmeld|anmelden|melde dich an|telefon|whatsapp|privat|zugriff|berechtig|authentifiz|GPS|koordinat|personenbezogen|haftung|garantie",re.I)
 PARKING_REVIEW=re.compile(r"Parkzeit|Parkdauer|Parkscheib|Parkgebühr|Gebühr|Timer|Countdown|Benachrichtigung|Beschilderung|erlaubte|Standort|Position|Route|Gebühren|Parkzeit|Bargeld|Connect",re.I)
+# Account/storage/notification behavior is specialist-review-only on this
+# public guide, including whole sections and authored screenshot captions.
+DASHBOARD_REVIEW=re.compile(r"browserprofil|browser|synchron|lokale einträge|lokal[en]? aufgaben|konto|anmeld|zugriff|berechtig|speicherung|gerät|push|e-mail|benachrichtig|nachricht|löschen|entfernen|fällig|zeitpunkt|gemeinsame einkaufsliste",re.I)
 def configure_page(page):
     global PAGE,SOURCE,IMAGES
     if page not in PROFILES:raise ValueError("Unsupported guide profile")
@@ -49,11 +54,13 @@ def mark_review_only(soup):
     # Metadata and fixed navigation labels are also in scope. This is a
     # conservative exclusion, not proof that other text is safe or approved.
     selector="title,meta[name=description],meta[property='og:title'],meta[property='og:description'],main h1,main h2,main h3,main h4,main p,main li,main aside,main nav,header,footer,body > a"
+    if PAGE=="toolya-dashboard":selector+=",main section#speicherung,main section#einkaufsliste,main section#beispiel,main details,main summary,main figure,main figcaption,main img"
     for node in soup.select(selector):
         if node.name is None or review_only(node):continue
         source=node.get("content","") if node.name=="meta" else node.get_text(" ",strip=True)
         attrs=" ".join(str(n.get(a,"")) for n in [node,*node.find_all(True)] for a in ATTRS)
-        if node.name=="footer" or node.name=="aside" or SENSITIVE.search(source+" "+attrs) or (PAGE=="parking-spot" and PARKING_REVIEW.search(source+" "+attrs)):
+        dashboard_hold=PAGE=="toolya-dashboard" and (node.name in {"details","figure","img"} or node.get("id") in {"speicherung","einkaufsliste","beispiel"} or DASHBOARD_REVIEW.search(source+" "+attrs))
+        if node.name=="footer" or node.name=="aside" or SENSITIVE.search(source+" "+attrs) or (PAGE=="parking-spot" and PARKING_REVIEW.search(source+" "+attrs)) or dashboard_hold:
             node[REVIEW_ATTR]="specialist-review";node["lang"]="de"
 def review_evidence(soup):
     return [{"tag":n.name,"source":n.get("content","") if n.name=="meta" else n.get_text(" ",strip=True),"reason":"specialist-review"} for n in soup.select("["+REVIEW_ATTR+"]")]
@@ -76,6 +83,7 @@ def prepare(raw):
     for node in soup.select("img"):
         # Only the two explicitly allowed repository-owned images survive.
         if node.get("src") not in IMAGES:node.decompose()
+        elif PAGE=="toolya-dashboard":node["loading"]="eager"
     for node in soup.select("[hreflang]"):
         node.attrs.pop("hreflang",None)
     if PAGE!="moving-boxes":mark_review_only(soup)

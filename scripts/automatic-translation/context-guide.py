@@ -284,6 +284,15 @@ def self_test():
             wrong='Find '+bad_name+' in "ZXQLABEL".'
             assert restore_observed_botanical_name(BOTANICAL_SOURCE,prompt,wrong)==(wrong,False)
         assert restore_observed_botanical_name("Other source",prompt,raw)==(raw,False)
+    watering="Wenn du die Pflanze gegossen hast, tippe auf Gießen."
+    prior='Nachdem du der Zimmerpflanze Wasser gegeben hast, tippe auf "ZXQLABEL".'
+    raw='Après avoir donné de l\'eau à la plante, appuyez sur "ZXQLABEL."'
+    corrected,changed=repair_anchor_termination(watering,prior,raw)
+    assert changed and corrected.endswith('"ZXQLABEL".')
+    plain,spans=restore_label_anchor(watering,prior,corrected,"Fixture label")
+    assert plain.endswith('"Fixture label".') and plain[spans[0][0]:spans[0][1]]=="Fixture label"
+    assert repair_anchor_termination("Other source",prior,raw)==(raw,False)
+    assert repair_anchor_termination(watering,prior,raw+' ZXQLABEL')==(raw+' ZXQLABEL',False)
     for source, prompt in FR_PLANT_PROMPTS.items():
         assert followup_profile("plant-care","fr",source,"English",("fixture","rev"))==(prompt,OPUS_MODELS["fr"],"context-followup-de-fr-v1","de")
         assert followup_profile("plant-care","es",source,"English",("fixture","rev"))==("English",("fixture","rev"),"context-followup-en-v1","en")
@@ -386,6 +395,18 @@ def self_test():
     assert "Parkplatz-Merker öffnen" in parking_slots
     assert not any(guide.PARKING_REVIEW.search(s) or guide.SENSITIVE.search(s) for s in parking_slots)
     assert guide.review_evidence(parking)
+    guide.configure_page("toolya-dashboard")
+    dashboard=guide.prepare(guide.SOURCE.read_text(encoding="utf-8"))
+    dashboard_slots=[s for s,*_ in guide.slots(dashboard)]
+    assert dashboard_slots and list(blocks(dashboard))
+    assert "Mein Dashboard öffnen" in dashboard_slots
+    assert not any(guide.DASHBOARD_REVIEW.search(s) or guide.SENSITIVE.search(s) for s in dashboard_slots)
+    assert dashboard.select_one("section#speicherung["+guide.REVIEW_ATTR+"]")
+    assert dashboard.select_one("section#einkaufsliste["+guide.REVIEW_ATTR+"]")
+    assert dashboard.select_one("details["+guide.REVIEW_ATTR+"]")
+    assert len(dashboard.select("img[src]"))==1
+    assert all(not guide.review_only(node) for _,node,_,_,_ in blocks(dashboard))
+    assert not any("PRIVATE" in s for s,*_ in guide.slots(guide.prepare('<main><p data-private>PRIVATE</p><p>Aufgaben hinzufügen</p><p>Mit dem Konto synchronisieren.</p></main>')))
     guide.configure_page("moving-boxes")
     print("PASS contextual markup restoration, protected shortcuts, profile scope and sensitive block exclusion")
 
@@ -511,11 +532,23 @@ def followup_semantic_guard(source,output):
     # Reject observed false friends; a pass is not semantic approval.
     if re.search(r"Pflanz|Gieß|Monstera|Jede behält",source,re.I) and re.search(r"\bménag(?:er|ers|ère|ères)\b",output,re.I):
         raise ValueError("Observed plant/housekeeping mistranslation")
+    if source=="Wenn du am 9. Mai tatsächlich gießt und das einträgst, fällt der nächste Termin bei fünf Tagen Abstand auf den 14. Mai." and re.search(r"\bversez la plante\b|irrigation s.installe",output,re.I):
+        raise ValueError("Observed watering/recording mistranslation")
     if source=="Die Karte zeigt den alten Termin weiter an." and re.search(r"\busines?\b",output,re.I):
         raise ValueError("Observed plant card/factory mistranslation")
     if re.search(r"Gieß|gieß",source,re.I) and re.search(r"\brebajas?\b",output,re.I):
         raise ValueError("Observed watering/discount mistranslation")
     return output
+
+def repair_anchor_termination(source,prompt,output):
+    # The observed French candidate puts the final period inside the quoted
+    # opaque UI marker. Move only that punctuation, never add missing prose.
+    if source!="Wenn du die Pflanze gegossen hast, tippe auf Gießen." or prompt not in {FR_PLANT_PROMPTS[source],'Nachdem du der Zimmerpflanze Wasser gegeben hast, tippe auf "ZXQLABEL".'}:
+        return output,False
+    suffix='"'+ANCHOR+'."'
+    if output.count(ANCHOR)==1 and output.count(suffix)==1 and output.endswith(suffix):
+        return output[:-len(suffix)]+'"'+ANCHOR+'".',True
+    return output,False
 
 def restore_label_anchor(source,prompt,output,label):
     # The opaque anchor is not markup. Restore only one exact occurrence,
@@ -570,10 +603,10 @@ def followup_scope(page,model_unique,rows):
 # uses the pinned German OPUS model, rather than the English homonym "plant".
 FR_PLANT_PROMPTS={
     "Wenn du am 8. Mai kontrollierst und entscheidest, noch nicht zu gießen, lass das Datum des letzten Gießens stehen.":"Wenn du am 8. Mai die Zimmerpflanze kontrollierst und ihr noch kein Wasser gibst, ändere das Datum der letzten Bewässerung nicht.",
-    "Wenn du am 9. Mai tatsächlich gießt und das einträgst, fällt der nächste Termin bei fünf Tagen Abstand auf den 14. Mai.":"Wenn du die Zimmerpflanze am 9. Mai gießt und die Bewässerung einträgst, ist bei einem Abstand von fünf Tagen der nächste Kontrolltermin am 14. Mai.",
+    "Wenn du am 9. Mai tatsächlich gießt und das einträgst, fällt der nächste Termin bei fünf Tagen Abstand auf den 14. Mai.":"Wenn du der Zimmerpflanze am 9. Mai Wasser gibst und dies in der Anwendung dokumentierst, ist nach fünf Tagen am 14. Mai die nächste Kontrolle fällig.",
     "Die Karte zeigt den alten Termin weiter an.":"Auf der Karte der Zimmerpflanze steht weiterhin der bisherige Termin.",
-    "Gießen":"Bewässerung eintragen",
-    "Wenn du die Pflanze gegossen hast, tippe auf Gießen.":'Nachdem du der Zimmerpflanze Wasser gegeben hast, tippe auf "ZXQLABEL".',
+    "Gießen":"Gießen als erledigt markieren",
+    "Wenn du die Pflanze gegossen hast, tippe auf Gießen.":'Nachdem du der Zimmerpflanze Wasser gegeben hast, tippe auf die Schaltfläche ZXQLABEL.',
 }
 def followup_profile(page,lang,source,prompt,default_engine):
     if page=="plant-care" and lang=="fr" and source in FR_PLANT_PROMPTS:
@@ -623,6 +656,8 @@ def get_followup(page,lang,model_unique,rows,routes,cached):
             value=overrides[label] if label in overrides else routes.get(label)
             candidate,repaired=restore_observed_botanical_name(source,prompt,output)
             if repaired:item["protected_name_restored"]=True
+            candidate,punctuation_repaired=repair_anchor_termination(source,prompt,candidate)
+            if punctuation_repaired:item["anchor_punctuation_restored"]=True
             try:
                 plain,spans=restore_label_anchor(source,prompt,candidate,value)
                 followup_semantic_guard(source,plain)
