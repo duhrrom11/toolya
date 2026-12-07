@@ -2,7 +2,6 @@ const COPY=Object.freeze({
  de:{summary:'Weitere Sprachen?',text:'Öffne das Browsermenü und wähle „Seite übersetzen“ oder „Übersetzen“. Wenn dein Browser die Sprache unterstützt, kannst du sie auswählen und je nach Browser künftig automatisch übersetzen lassen.'},
  en:{summary:'More languages?',text:'Open your browser menu and choose “Translate page” or “Translate”. If your browser supports the language, choose it there and, depending on the browser, enable automatic translation.'}
 });
-let stylePromise;
 function ensureStyles(document){
  if(document.querySelector('link[data-browser-translation-help-style]'))return;
  const link=document.createElement('link');
