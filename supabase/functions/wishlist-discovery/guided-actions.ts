@@ -218,6 +218,14 @@ export async function guidedAction(db:any, actor:string, body:any, key:string, r
    must(await db.from('wishlist_finder_snapshots').upsert(fields,{onConflict:'candidate_id'}));
    return reply(200,{ok:true});
   }
+  case 'guided_snapshot_crop':{
+   const candidate=await getCandidate(body.id);
+   if(!['new','published'].includes(candidate.status))return reply(409,{error:'Nur aktive Funde können bearbeitet werden.'});
+   const image=snapshotImage(body.imageData);
+   if(!image||typeof body.capturedAt!=='string')return reply(400,{error:'Ungültiger Ausschnitt.'});
+   const saved=must(await db.from('wishlist_finder_snapshots').update({image_data:image,captured_at:new Date().toISOString(),public_approved:false,review_mode:'manual',published_profile_id:null}).eq('candidate_id',candidate.id).eq('captured_at',body.capturedAt).select('candidate_id'));
+   return saved.length?reply(200,{ok:true}):reply(409,{error:'Snapshot wurde parallel verändert. Bitte erneut laden.'});
+  }
   case 'guided_snapshot_approve':{
    const candidate=await getCandidate(body.id);
    if(!['new','published'].includes(candidate.status)||body.confirmed!==true||body.approved!==true)return reply(400,{error:'Bitte Snapshot und öffentliche Bildrechte ausdrücklich prüfen.'});
