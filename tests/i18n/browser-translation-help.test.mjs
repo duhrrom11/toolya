@@ -13,7 +13,7 @@ test('public browser translation help is local, collapsed, bilingual and preserv
  const help=mountBrowserTranslationHelp({document,anchor,locale:'de'});
  assert.ok(help);
  assert.equal(help.element.tagName,'DETAILS');
- assert.equal(help.element.open,false);
+ assert.equal(help.element.hasAttribute('open'),false);
  assert.equal(help.element.parentElement,anchor.parentElement);
  assert.equal(help.element.lang,'de');
  assert.equal(help.element.querySelector('summary').textContent,'Weitere Sprachen?');
