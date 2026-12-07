@@ -37,3 +37,5 @@ button:focus-visible, select:focus-visible, a:focus-visible {
  outline: var(--ty-focus-ring);
  outline-offset: 3px;
 }
+
+.amazon-admin-nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 18px}.amazon-admin-nav a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid #9eb7c2;border-radius:10px;background:white}.amazon-admin-nav a[aria-current="page"]{font-weight:bold;text-decoration:underline}#directoryManagement[hidden]{display:none}
