@@ -127,26 +127,34 @@ function setupYears(){
  select.value=String(now);
 }
 setupYears();
+let yearActionPending=false;
+function beginYearAction(){
+ if(yearActionPending)return false;
+ yearActionPending=true;pendingWrites++;return true;
+}
+function finishYearAction(){yearActionPending=false;settleWrite()}
 async function refreshTasks(){
  const {data,error}=await db.from('wishlist_gift_tasks').select('id,title,occasion_id,gift_plan_id,due_date,reminder_days,priority,status,notes,checklist_key,checklist_year,archived_at,created_at').eq('user_id',user.id).limit(1000);
  if(error)throw error;tasks=data||[];render();renderRolloverSelection();
 }
 for(const [id,archive] of [['archiveYear',true],['restoreYear',false]])$(id).addEventListener('click',async()=>{
+ if(yearActionPending||!user)return;
  const occasionId=$('checklistOccasion').value,year=Number($('checklistYear').value);
  if(!occasionId){$('checklistStatus').textContent='Bitte zuerst einen Anlass wählen.';return}
  if(!confirm(ui(archive?'Alle Checklistenaufgaben dieses Jahres archivieren?':'Archivierung dieses Jahres aufheben?')+ui(' Die Aufgaben bleiben gespeichert.')))return;
- $(id).disabled=true;pendingWrites++;
+ if(!beginYearAction())return;$(id).disabled=true;
  try{const {data,error}=await db.rpc('wishlist_archive_occasion_checklist_year',{p_occasion_id:occasionId,p_year:year,p_archive:archive});if(error)throw error;await refreshTasks();$('checklistStatus').textContent=data+ui(' Aufgaben ')+ui(archive?'archiviert.':'wiederhergestellt.')}
- catch{$('checklistStatus').textContent='Jahresarchiv konnte nicht geändert werden.'}finally{$(id).disabled=false;settleWrite()}
+ catch{$('checklistStatus').textContent='Jahresarchiv konnte nicht geändert werden.'}finally{$(id).disabled=false;finishYearAction()}
 });
 for(const button of document.querySelectorAll('[data-checklist]'))button.addEventListener('click',async()=>{
+ if(yearActionPending||!user)return;
  const occasionId=$('checklistOccasion').value;if(!occasionId){$('checklistStatus').textContent='Bitte zuerst einen Anlass auswählen.';return}
  const template=button.dataset.checklist;if(!['standard','last_minute','shipping'].includes(template))return;
- if(!confirm('Aufgabenpaket für den gewählten Anlass erstellen? Vorhandene Aufgaben desselben Pakets bleiben erhalten.'))return;
- button.disabled=true;pendingWrites++;
+ if(!confirm(ui('Aufgabenpaket für den gewählten Anlass erstellen? Vorhandene Aufgaben desselben Pakets bleiben erhalten.')))return;
+ if(!beginYearAction())return;button.disabled=true;
  try{const {data,error}=await db.rpc('wishlist_create_occasion_checklist_year',{p_occasion_id:occasionId,p_template:template,p_year:Number($('checklistYear').value)});if(error)throw error;
   await refreshTasks();$('checklistStatus').textContent=data+ui(' neue Aufgaben angelegt. ')+ui(data===0?'Das Paket ist bereits vorhanden.':'Die Aufgaben können einzeln bearbeitet werden.');
- }catch{$('checklistStatus').textContent='Aufgabenpaket konnte nicht erstellt werden.'}finally{button.disabled=false;settleWrite()}
+ }catch{$('checklistStatus').textContent='Aufgabenpaket konnte nicht erstellt werden.'}finally{button.disabled=false;finishYearAction()}
 });
 
 function renderYearBalance(){
@@ -172,13 +180,14 @@ function renderRolloverSelection(){
 $('checklistOccasion').addEventListener('change',renderRolloverSelection);
 $('checklistYear').addEventListener('change',renderRolloverSelection);
 $('rolloverCreate').addEventListener('click',async()=>{
+ if(yearActionPending||!user)return;
  const occasionId=$('checklistOccasion').value,year=Number($('checklistYear').value),ids=[...$('rolloverSelection').querySelectorAll('input:checked')].map(el=>el.value);
  if(!occasionId||!ids.length){$('rolloverStatus').textContent='Bitte Anlass und mindestens eine Aufgabe auswählen.';return}
  if(ids.length>100){$('rolloverStatus').textContent='Maximal 100 Aufgaben gleichzeitig.';return}
  if(!confirm(ids.length+ui(' ausgewählte Aufgaben aus ')+(year-1)+ui(' nach ')+year+ui(' übernehmen? Bestehende Aufgaben bleiben unverändert.')))return;
- $('rolloverCreate').disabled=true;pendingWrites++;
+ if(!beginYearAction())return;$('rolloverCreate').disabled=true;
  try{const {data,error}=await db.rpc('wishlist_rollover_gift_tasks',{p_occasion_id:occasionId,p_from_year:year-1,p_to_year:year,p_task_ids:ids});if(error)throw error;await refreshTasks();$('rolloverStatus').textContent=data+ui(' Aufgaben übernommen. Bestehende Aufgaben wurden nicht überschrieben.')}
- catch{$('rolloverStatus').textContent='Übernahme fehlgeschlagen. Bitte Auswahl und Jahr prüfen.'}finally{$('rolloverCreate').disabled=false;settleWrite()}
+ catch{$('rolloverStatus').textContent='Übernahme fehlgeschlagen. Bitte Auswahl und Jahr prüfen.'}finally{$('rolloverCreate').disabled=false;finishYearAction()}
 });
 main().catch(()=>{$('status').textContent='Aufgaben konnten nicht geladen werden.'});
 
