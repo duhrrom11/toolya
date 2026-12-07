@@ -1426,7 +1426,7 @@ for (const [path,skipName] of [['/hautnah/','Zum Inhalt'],['/en/unplugged/','Ski
 }
 
 for (const [path, tableCount] of [
-  ['/backform-rechner/', 2], ['/haushaltsbuch/', 1],
+  ['/backform-rechner/', 3], ['/haushaltsbuch/', 1],
   ['/wg-organisator/', 1], ['/zaehlerstaende/', 1]
 ]) {
   test(`guide tables retain accessible names, headers and keyboard focus: ${path}`, async ({ page }) => {
