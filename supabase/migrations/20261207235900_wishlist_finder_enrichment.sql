@@ -1,3 +1,4 @@
+begin;
 set local lock_timeout = '4s';
 -- Preserve existing preferences; Facebook is additionally blocked in the authenticated handler.
 alter table public.wishlist_finder_source_preferences add column blocked boolean not null default false;
@@ -143,3 +144,4 @@ begin
 end $$;
 revoke all on function public.wishlist_finder_record(jsonb,jsonb) from public,anon,authenticated;
 grant execute on function public.wishlist_finder_record(jsonb,jsonb) to service_role;
+commit;
