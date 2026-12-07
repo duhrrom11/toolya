@@ -25,7 +25,7 @@ create policy wishlist_snapshot_projection on public.wishlist_finder_snapshots f
 grant create on schema toolya_directory_internal to toolya_directory_reader;
 create function toolya_directory_internal.published_snapshot(p_profile uuid)
 returns table(source_kind text,image_data text,captured_at timestamptz)
-language sql stable security definer set search_path='' set row_security=on as $
+language sql stable security definer set search_path='' set row_security=on as $$
  select s.source_kind,s.image_data,s.captured_at from public.wishlist_finder_snapshots s
  where s.published_profile_id=p_profile and s.public_approved order by s.captured_at desc limit 1
 $$;
