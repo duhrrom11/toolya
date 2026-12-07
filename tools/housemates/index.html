@@ -2157,7 +2157,7 @@
             let worker;
             const statusEl = document.getElementById('ocrStatus'); statusEl.innerText = window.__toolyaUILocale === 'en' ? '🔍 Scanning receipt…' : '🔍 Scanne Kassenbon...'; statusEl.classList.remove('hidden');
             try {
-                const { loadOcrLibrary, extractHouseholdReceiptTotal } = await import('../../shared/toolya/receipt-ocr.mjs');
+                const { loadOcrLibrary, extractHouseholdReceiptTotal } = await import('../../shared/toolya/receipt-ocr.mjs?v=20261207-local-ocr1');
                 const library = await loadOcrLibrary();
                 if (generation !== ocrGeneration || input.files[0] !== file) return;
                 worker = await library.createWorker('deu');

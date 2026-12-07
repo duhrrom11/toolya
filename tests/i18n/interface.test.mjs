@@ -722,7 +722,7 @@ test('Backstudio Pro translates dynamic camera, 3D, cake and memory messages wit
   'toolya-baking-notes.json'
  ];
  for(const label of english)assert.ok(code.includes(label),'missing translated pro output: '+label);
- assert.match(code,/Tesseract\.recognize\(img,'deu\+eng'\)/,'bilingual OCR model retained');
+ assert.match(code,/library\.recognize\(img,'deu\+eng'\)/,'bilingual OCR model retained');
  assert.match(code,/const sourceFactor=\(\)=>desiredVolume\(\)\/Math\.max\(sourceVolume\(\),1\)/,'volume scaling formula preserved');
  assert.match(code,/const fillRatio=Math\.min\(1,Math\.max\(0,n\('bs-volume'/,'3D fill calculation preserved');
  assert.match(code,/const creamArea=outerArea\+perimeter\*total/,'cake frosting formula preserved');
