@@ -125,7 +125,31 @@ body.b3-home:not(.b3-dark) .ty-adventure :is(.b3-hub-hero h1,.ty-hero-copy>p){co
 body.b3-home:not(.b3-dark) .ty-adventure .b3-hub-hero h1 span{color:#344DB1!important}
 body.b3-home.b3-dark .b3-hub-header.ty-adventure{background:linear-gradient(120deg,#1a2338,#26334e);color:#f1f4ff}
 body.b3-home.b3-dark .ty-adventure .b3-hub-hero h1 span{color:#f8e3a0!important}
-body.b3-home.b3-dark .ty-adventure .ty-connection:not([data-online="false"]){color:#205541}
+body.b3-home.b3-dark .ty-adventure .b3-hub-topbar{
+ background:var(--ty-surface);box-shadow:0 10px 32px #0005
+}
+body.b3-home.b3-dark .ty-adventure .b3-hub-logo{color:var(--ty-text)!important}
+body.b3-home.b3-dark .ty-adventure .ty-adventure-nav :is(a,summary){color:var(--ty-text)}
+body.b3-home.b3-dark .ty-adventure .ty-adventure-nav :is(a,summary):is(:hover,:focus-visible),
+body.b3-home.b3-dark .ty-adventure .ty-adventure-nav details[open]>summary{background:var(--ty-soft)}
+body.b3-home.b3-dark .ty-adventure .ty-adventure-dropdown{
+ background:var(--ty-surface);border-color:var(--ty-line);box-shadow:0 12px 30px #0005
+}
+body.b3-home.b3-dark .ty-adventure .ty-language-switcher{
+ background:var(--ty-surface)!important;color:var(--ty-text)!important;border-color:var(--ty-line)!important
+}
+body.b3-home.b3-dark .ty-adventure .ty-language-switcher a{border-color:var(--ty-line)!important}
+body.b3-home.b3-dark .ty-adventure .b3-hub-nav :is(#settingsBtn,#userInfo.b3-auth-status){
+ background:var(--ty-soft)!important;color:var(--ty-text)!important;border-color:var(--ty-line)!important
+}
+body.b3-home.b3-dark .ty-adventure .b3-hub-nav #userInfo.b3-auth-signed-in{color:var(--ty-primary)!important}
+body.b3-home.b3-dark .ty-adventure #settingsBtn .ty-settings-icon{filter:invert(1)}
+body.b3-home.b3-dark .ty-adventure .b3-hub-topbar :is(a,button,summary):focus-visible{
+ outline:var(--ty-focus-ring);outline-offset:3px
+}
+body.b3-home.b3-dark .ty-adventure .ty-connection{color:var(--ty-success)}
+body.b3-home.b3-dark .ty-adventure .ty-connection[data-online="false"]{color:var(--ty-warning)}
+body.b3-home.b3-dark .ty-adventure .ty-connection::before{background:currentColor}
 body.b3-home .ty-adventure-panel .ty-step-action-primary,body.b3-home .ty-inside-cta{
  background:#344DB1;color:#fff!important;border-color:#344DB1
 }

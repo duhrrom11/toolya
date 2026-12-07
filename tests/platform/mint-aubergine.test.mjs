@@ -116,6 +116,67 @@ test('Inside homepage CTA: original DE/EN card and CSS stay readable in light/da
  }finally{await browser.close()}
 });
 
+test('DE/EN homepage navigation follows the dark palette with readable controls',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
+ try{
+  const context=await browser.newContext({reducedMotion:'reduce'});
+  await context.route('**/*',route=>route.abort());
+  const page=await context.newPage();
+  const palette=roles(tokens.split('body.b3-dark')[1].split('}')[0]);
+  for(const file of ['index.html','en/index.html']){
+   const html=read(file);
+   const topbar=html.match(/<div class="b3-hub-topbar">[\s\S]*?<\/nav>\s*<\/div>/)?.[0];
+   const bundled=html.match(/href="\/(assets\/perf\/home-styles\.[a-f0-9]+\.css)"/)?.[1];
+   assert.ok(topbar&&bundled,file);
+   const inline=[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(match=>match[1]).join('\n');
+   const css=[read(bundled),read('shared/toolya/cyan-utilities.css'),inline,tokens].join('\n');
+   for(const width of [320,390,1280]){
+    const label=file+' '+width;
+    await page.setViewportSize({width,height:900});
+    await page.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+'</style><body class="b3-home"><header class="b3-hub-header ty-adventure">'+topbar+'</header></body>');
+    const bar=page.locator('.b3-hub-topbar');
+    const light=await bar.evaluate(el=>getComputedStyle(el).backgroundColor);
+    assert.deepEqual(channels(light),[255,255,255],label+' light header');
+    await page.locator('body').evaluate(el=>el.classList.add('b3-dark'));
+    const snapshot=async locator=>locator.evaluate(el=>{
+     const style=getComputedStyle(el);
+     let surface=el;
+     while(surface.parentElement&&getComputedStyle(surface).backgroundColor==='rgba(0, 0, 0, 0)')surface=surface.parentElement;
+     return {color:style.color,background:getComputedStyle(surface).backgroundColor};
+    });
+    const darkBar=await snapshot(bar);
+    assert.deepEqual(channels(darkBar.background),channels(palette.surface),label+' dark header');
+    for(const selector of ['.b3-hub-logo','.ty-adventure-nav summary','.ty-language-switcher a','#ty-connection','#settingsBtn','#userInfo']){
+     for(const control of await bar.locator(selector).all()){
+      const style=await snapshot(control);
+      check(style.color,style.background,label+' '+selector);
+     }
+    }
+    const status=bar.locator('#ty-connection');
+    await status.evaluate(el=>el.dataset.online='false');
+    const offline=await snapshot(status);
+    check(offline.color,offline.background,label+' offline');
+    assert.equal(await bar.locator('#settingsBtn img').evaluate(el=>getComputedStyle(el).filter),'invert(1)',label+' gear');
+    for(const menu of await bar.locator('.ty-adventure-nav details').all()){
+     const summary=menu.locator('summary');
+     await summary.focus();
+     await summary.press('Enter');
+     const dropdown=menu.locator('.ty-adventure-dropdown');
+     assert.ok(await dropdown.isVisible(),label+' keyboard opens dropdown');
+     const surface=await snapshot(dropdown);
+     assert.deepEqual(channels(surface.background),channels(palette.surface),label+' dark dropdown');
+     const link=dropdown.locator('a').first();
+     await link.hover();
+     const hovered=await snapshot(link);
+     check(hovered.color,hovered.background,label+' dropdown hover');
+     await summary.press('Enter');
+     assert.ok(await dropdown.isHidden(),label+' keyboard closes dropdown');
+    }
+   }
+  }
+ }finally{await browser.close()}
+});
+
 test('UX shell resolves supported theme choices without reading account data',async()=>{
  const {normalizeTheme,resolveTheme}=await import('../../shared/toolya/ux-shell.mjs');
  assert.equal(normalizeTheme('invalid'),'light');
