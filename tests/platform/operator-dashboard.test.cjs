@@ -27,9 +27,9 @@ test('standard dashboard DOM remains unchanged; operator surface is reversible a
  assert.equal(document.querySelectorAll('#toolya-operator-dashboard').length,1);
  assert.equal(document.getElementById('calendar-heading').textContent,'calendar');
  assert.equal(document.getElementById('operator-dashboard-heading').textContent,'Toolya Control Center');
- const quick=document.querySelectorAll('.operator-quick button');assert.equal(quick.length,3);
- quick[2].click();assert.match(document.querySelector('.operator-panel').textContent,/Listenfinder/);
- quick[0].click();assert.match(document.querySelector('.operator-panel').textContent,/Social-Media-Statistiken/);
+ const quick=document.querySelectorAll('.operator-quick button');assert.equal(quick.length,1);
+ [...document.querySelectorAll('.operator-nav button')].find(b=>b.textContent==='Amazon').click();assert.match(document.querySelector('.operator-panel').textContent,/Listenfinder/);
+ ([...document.querySelectorAll('.operator-nav button')].find(b=>b.textContent==='Social Media')).click();assert.match(document.querySelector('.operator-panel').textContent,/Social-Media-Statistiken/);
  syncOperatorDashboard(document,fixture);assert.equal(document.querySelectorAll('#toolya-operator-dashboard').length,1);
  syncOperatorDashboard(document,fixture,'en');assert.match(document.querySelector('.operator-panel').textContent,/Daily briefing/);
  syncOperatorDashboard(document,{...fixture,user:{...fixture.user,id:'different-account',email:'different@example.invalid',app_metadata:{}}});
@@ -51,7 +51,7 @@ test('finder pagination, filtering, CSV import and formula-safe export',async()=
  assert.throws(()=>normalizeImport({}));
  assert.equal(normalizeImport([{views:0}])[0].views,'0');
  assert.match(csvExport([{name:'=1+1'}]),/"'=1\+1"/);
- assert.equal(new Set(sections.map(s=>s[0])).size,27);
+ assert.equal(new Set(sections.map(s=>s[0])).size,28);
  assert.deepEqual(validateWorkspace({records:[],social:{Instagram:[{views:0,likes:null}]}}),{records:[],social:{Instagram:[{views:'0',likes:''}]}});
  assert.throws(()=>validateWorkspace({records:[{section:'invalid',text:'x',type:'note',done:false}],social:{}}));
 });
@@ -90,7 +90,7 @@ test('verified admin automatically loads existing private snapshot and renders c
  syncOperatorDashboard(document,fixture);
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(reads,6); // Workspace plus five owner-verified saved reports.
- document.querySelectorAll('.operator-quick button')[0].click();
+ ([...document.querySelectorAll('.operator-nav button')].find(b=>b.textContent==='Social Media')).click();
  assert.match(document.querySelector('.operator-social-summary').textContent,/Page Views/);
  assert.match(document.querySelector('.operator-social-summary').textContent,/17/);
  assert.ok(document.querySelector('.operator-trend svg'));
@@ -154,7 +154,7 @@ test('automatic feed is validated and isolated from manual workspace',async()=>{
  window.toolyaAccountClient={auth:{getUser:async()=>({data:{user:fixture.user},error:null})},from(){return {tool:'',select(){return this;},eq(k,v){if(k==='tool')this.tool=v;return this;},async maybeSingle(){return {data:rows[this.tool]||null,error:null};}};},rpc(){throw Error('Feed must never be written by dashboard');}};
  syncOperatorDashboard(document,fixture);await new Promise(resolve=>setImmediate(resolve));
  assert.match(document.querySelector('.operator-panel').textContent,/Synthetic briefing/);
- document.querySelectorAll('.operator-quick button')[0].click();
+ ([...document.querySelectorAll('.operator-nav button')].find(b=>b.textContent==='Social Media')).click();
  assert.match(document.querySelector('.operator-social-summary').textContent,/Page Views/);
  assert.match(document.querySelector('.operator-social-summary').textContent,/17/);
  assert.doesNotMatch(document.querySelector('.operator-results').textContent,/Manual fixture/);
@@ -195,7 +195,7 @@ test('private planner validates and groups provider records, never writes the pl
  const rows={'operator-control-center':{user_id:fixture.user.id,tool:'operator-control-center',revision:1,data:{records:[],social:{}}},'operator-planning-feed':{user_id:fixture.user.id,tool:'operator-planning-feed',revision:1,data:planner}};
  window.toolyaAccountClient={auth:{getUser:async()=>({data:{user:fixture.user},error:null})},from(){return {tool:'',select(){return this;},eq(k,v){if(k==='tool')this.tool=v;return this;},async maybeSingle(){return {data:rows[this.tool]||null,error:null};}};},rpc(){throw Error('Read-only planner');}};
  syncOperatorDashboard(document,fixture);await new Promise(resolve=>setImmediate(resolve));
- document.querySelectorAll('.operator-quick button')[0].click();assert.match(document.querySelector('.operator-panel').textContent,/Fixture planned post/);assert.match(document.querySelector('.operator-panel').textContent,/PENDING/);assert.doesNotMatch(document.querySelector('.operator-panel').textContent,/private fixture omitted/);
+ ([...document.querySelectorAll('.operator-nav button')].find(b=>b.textContent==='Social Media')).click();assert.match(document.querySelector('.operator-panel').textContent,/Fixture planned post/);assert.match(document.querySelector('.operator-panel').textContent,/PENDING/);assert.doesNotMatch(document.querySelector('.operator-panel').textContent,/private fixture omitted/);
  syncOperatorDashboard(document,null);assert.equal(document.getElementById('toolya-operator-dashboard'),null);
 });
 
@@ -254,15 +254,15 @@ test('live operations use only fixed public GETs with no credentials, and distin
  let requests=0;const limit=await fetchPublicDevelopment(async()=>{requests++;return {ok:false,status:429};});assert.equal(requests,1);assert.equal(limit.pulls.status,'limited');assert.equal(limit.runs.status,'limited');
  const controller=new AbortController();controller.abort();const cancelled=await fetchPublicDevelopment(async()=>{throw Error('must not fetch')},controller.signal);assert.equal(cancelled.pulls.status,'unavailable');
 });
-test('public live requests are never started on dashboard mount or for ordinary accounts',async()=>{
+test('public live requests automatically start only for verified admin accounts',async()=>{
  const {syncOperatorDashboard}=await import('../../dashboard/modules/operator-dashboard.mjs');
  const {document,window}=parseHTML('<html><body><main id="main"><h1 id="welcome-heading">Dashboard</h1></main></body></html>');
- let calls=0;window.fetch=async()=>{calls++;throw Error('Unexpected public request')};
+ let calls=0;window.fetch=async(url,options)=>{assert.equal(options.method,'GET');assert.equal(options.credentials,'omit');calls++;throw Error('Synthetic unavailable public request')};
  window.toolyaAccountClient={auth:{getUser:async()=>({data:{user:fixture.user},error:null})},from(){return {select(){return this;},eq(){return this;},async maybeSingle(){return {data:null,error:null}}};},rpc(){throw Error('No writes');}};
- syncOperatorDashboard(document,fixture);await new Promise(resolve=>setImmediate(resolve));assert.equal(calls,0);
+ syncOperatorDashboard(document,fixture);await new Promise(resolve=>setImmediate(resolve));assert.equal(calls,7);
  [...document.querySelectorAll('.operator-nav button')].find(b=>b.textContent==='Entwicklung').click();
- assert.match(document.querySelector('.operator-panel').textContent,/GitHub · öffentliche Live-Daten/);assert.equal(calls,0);
- syncOperatorDashboard(document,{...fixture,user:{...fixture.user,email:'other@example.invalid'}});assert.equal(document.getElementById('toolya-operator-dashboard'),null);assert.equal(calls,0);
+ assert.match(document.querySelector('.operator-panel').textContent,/GitHub · öffentliche Live-Daten/);assert.equal(calls,7);
+ syncOperatorDashboard(document,{...fixture,user:{...fixture.user,email:'other@example.invalid'}});assert.equal(document.getElementById('toolya-operator-dashboard'),null);assert.equal(calls,7);
 });
 
 test('provider snapshot rejects invalid scores and drops unexpected secret fields',async()=>{
@@ -294,7 +294,7 @@ test('plain report is the visible default and complete details remain available'
  assert.equal(document.querySelector('.operator-advanced').open,false);
  assert.match(document.querySelector('.operator-plain-report').textContent,/Dein Bericht/);
  assert.match(document.querySelector('.operator-plain-report').textContent,/noch nicht abgerufen/);
- document.querySelectorAll('.operator-quick button')[0].click();
+ ([...document.querySelectorAll('.operator-nav button')].find(b=>b.textContent==='Social Media')).click();
  assert.equal(document.querySelectorAll('.operator-plain-report').length,1);
  assert.equal(document.querySelector('.operator-advanced').open,false);
  assert.match(document.querySelector('.operator-advanced').textContent,/Social-Media-Statistiken/);
@@ -314,7 +314,7 @@ test('plain reports distinguish observed numbers, missing data and actual plan s
  assert.match(buildPlainReport({active:'overview',en:true,now}).attention.join(' '),/not confirmed/);
 });
 
-test('all 27 areas have a German and English plain report without data',async()=>{const {sections}=await import('../../dashboard/modules/operator-control-center.mjs');const {buildPlainReport}=await import('../../dashboard/modules/operator-plain-report.mjs');for(const [active] of sections)for(const en of [false,true]){const r=buildPlainReport({active,en,cloudLoaded:true});assert.ok(r.paragraphs.length);assert.ok(r.next);assert.ok(r.paragraphs.every(x=>typeof x==='string'));}});
+test('all 28 areas have a German and English plain report without data',async()=>{const {sections}=await import('../../dashboard/modules/operator-control-center.mjs');const {buildPlainReport}=await import('../../dashboard/modules/operator-plain-report.mjs');for(const [active] of sections)for(const en of [false,true]){const r=buildPlainReport({active,en,cloudLoaded:true});assert.ok(r.paragraphs.length);assert.ok(r.next);assert.ok(r.paragraphs.every(x=>typeof x==='string'));}});
 
 test('growth radar strictly validates private research, canonicalizes sources and never publishes',async()=>{
  const {validateGrowthFeed,GROWTH_SOURCES,growthReport}=await import('../../dashboard/modules/operator-growth-radar.mjs');
