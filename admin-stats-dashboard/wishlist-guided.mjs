@@ -47,7 +47,7 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
   stop.disabled=true;
   progress.textContent=t('Wird nach dem aktuellen Schritt pausiert.','Pausing after the current step.');
  },'stop');
- const resume=btn('Lauf fortsetzen','Resume run',()=>execute({resume:true}));
+ const resume=btn('Suche fortsetzen','Resume search',()=>execute({resume:true}));
  const showFilters=el('details');showFilters.append(text(el('summary'),'Weitere Suchfilter','More search filters'));
  const filtersBody=el('div');filtersBody.className='guided-filter-grid';showFilters.append(filtersBody);
  function field(key,de,en,target=form,attrs={}){
@@ -70,7 +70,12 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
   }
   target.append(set);return set;
  }
- field('terms','Zusatzbegriff (optional)','Keyword (optional)',form,{placeholder:'z. B. Podcast'});
+ const terms=field('terms','Was möchtest du finden?','What would you like to find?',form,{placeholder:'z. B. Tierheim, Podcast, Schule'});
+ const suggestions=el('div');suggestions.className='guided-suggestions';
+ for(const [de,en,value] of [['Tierheime','Animal shelters','Tierheim'],['Creator','Creators','Creator'],['Podcasts','Podcasts','Podcast'],['Schulen','Schools','Schule'],['Vereine','Clubs','Verein'],['Bücher','Books','Bücher']]){
+  suggestions.append(btn(de,en,()=>{terms.value=value;terms.focus()}));
+ }
+ form.append(suggestions);
  const countryFilters=el('details');
  const countrySummary=text(el('summary'),'Länder eingrenzen (optional)','Limit to countries (optional)');
  countryFilters.append(countrySummary);
@@ -180,7 +185,7 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
  function updateButtons(){
   const blocked=isBusy()||running;
   start.disabled=blocked||!canSearch();resume.disabled=blocked||run?.status!=='active';
-  stop.disabled=!running;preview.disabled=blocked;
+  stop.disabled=!running;stop.hidden=!running;resume.hidden=run?.status!=='active'||running;preview.disabled=blocked;
   presetSelect.disabled=blocked;runSelect.disabled=blocked;scope.disabled=blocked;
   savePreset.disabled=blocked;deletePreset.disabled=blocked||!formProfile;
   relax.disabled=blocked||!run?.filters?.countries?.length||!canSearch();
@@ -205,8 +210,8 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
  }
  function showProgress(state){
   const count=state.counts;
-  progress.textContent=t( count.queries+'/'+state.planned+' Suchabfragen · '+count.sources+' Quellen geprüft · '+count.match+' passende Funde',
-   count.queries+'/'+state.planned+' queries · '+count.sources+' sources checked · '+count.match+' matches');
+  progress.textContent=t( count.sources+' Webseiten geprüft · '+count.match+' passende Wunschlisten',
+   count.sources+' websites checked · '+count.match+' matching wishlists');
   if(state.status==='complete')progress.textContent+=t(' · Abgeschlossen.',' · Complete.');
   if(state.message)progress.textContent+=' '+state.message;
  }
