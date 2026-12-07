@@ -4,6 +4,9 @@ const ui=(de,en)=>globalThis.__toolyaWishesLocale==='en'?en:de;
 const euro=n=>new Intl.NumberFormat(ui('de-DE','en-GB'),{style:'currency',currency:'EUR'}).format(Number(n)||0);
 const statuses={idea:'💡 Idee',planned:'📝 Geplant',purchased:'🛍️ Gekauft',wrapped:'🎀 Verpackt',gifted:'🎁 Verschenkt'};
 let user=null,occasions=[],gifts=[],editing=null,collections=[],suggestions=[],selectedProduct=null,coordination=new Map(),giftEditOrigin=null;
+const pendingGiftActions=new Set();
+let deferredGiftRender=false;
+function finishGiftAction(id){pendingGiftActions.delete(id);if(!pendingGiftActions.size&&deferredGiftRender){deferredGiftRender=false;render();showProductSource()}}
 const feedback=(id,message)=>{$(id).textContent=message;$('status').textContent=message};
 const invalid=(id,message,feedbackId)=>{const field=$(id);field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby',feedbackId);feedback(feedbackId,message);field.focus()};
 for(const id of ['budgetAmount','budgetOccasion','occasion','title','planned','actual'])for(const type of ['input','change'])$(id).addEventListener(type,()=>{$(id).removeAttribute('aria-invalid');$(id).removeAttribute('aria-describedby')});
@@ -18,6 +21,7 @@ function choices(){
 }
 function reset(){selectedProduct=null;showProductSource();editing=null;$('form').reset();$('planned').value='0';$('formTitle').textContent='➕ Geschenk hinzufügen';$('save').textContent='Geschenk speichern';$('cancel').hidden=true}
 function render(){
+ if(pendingGiftActions.size){deferredGiftRender=true;return}
  renderRecommendations();
  const totalBudget=occasions.reduce((s,o)=>s+Number(o.budget_amount||0),0);
  const planned=gifts.reduce((s,g)=>s+Number(g.planned_amount||0),0);
@@ -37,17 +41,19 @@ function render(){
   const p=document.createElement('p');p.textContent=(byId(g.occasion_id)?.title||ui('Anlass','Occasion'))+(g.recipient_name?ui(' · Für ',' · For ')+g.recipient_name:'');
   const money=document.createElement('p');money.textContent=ui('Geplant: ','Planned: ')+euro(g.planned_amount)+ui(' · Ausgegeben: ',' · Spent: ')+(g.actual_amount===null?'–':euro(g.actual_amount));
   main.append(badge,h,p,money);if(g.source_wish_id){const reservation=document.createElement('p');reservation.className='tag';reservation.setAttribute('data-wish-owned-copy','');reservation.textContent=coordination.get(g.id)==='reserved_by_you'?'🎀 Von dir reserviert':'🔒 Keine eigene aktive Reservierung';main.append(reservation)}if(g.source_product_id){const link=document.createElement('a');link.href='https://www.amazon.de/dp/'+encodeURIComponent((g.product_asin||'').trim());link.setAttribute('data-wish-owned-copy','');link.textContent='📦 Produktquelle';if(g.product_asin)main.append(link);else{const tag=document.createElement('p');tag.setAttribute('data-wish-owned-copy','');tag.textContent='📦 Produkt verknüpft';main.append(tag)}}if(g.source_list_id&&collections.some(c=>c.id===g.source_list_id)){const a=document.createElement('a');a.href='./collection.html?id='+encodeURIComponent(g.source_list_id);a.setAttribute('data-wish-owned-copy','');a.textContent='🌈 Verknüpfte Wunschwelt ↗';main.append(a)}
-  if(g.notes){const notes=document.createElement('p');notes.textContent=g.notes;main.append(notes)}
+  if(g.notes){const notes=document.createElement('p');notes.setAttribute('data-user-content','');notes.textContent=g.notes;main.append(notes)}
   const controls=document.createElement('div');controls.className='controls';
   const edit=document.createElement('button');edit.type='button';edit.textContent='✏️ Bearbeiten';edit.addEventListener('click',()=>{giftEditOrigin=edit;$('giftFormFeedback').textContent='';editing=g.id;$('occasion').value=g.occasion_id;$('title').value=g.title;$('recipient').value=g.recipient_name||'';$('planned').value=String(g.planned_amount);$('actual').value=g.actual_amount===null?'':String(g.actual_amount);$('giftStatus').value=g.status;$('notes').value=g.notes||'';$('sourceList').value=g.source_list_id||'';selectedProduct=g.source_product_id?{product_id:g.source_product_id,wish_id:g.source_wish_id||null,title:g.title}:null;showProductSource();$('formTitle').textContent='✏️ Geschenk bearbeiten';$('save').textContent='Änderungen speichern';$('cancel').hidden=false;$('form').scrollIntoView({behavior:'smooth',block:'start'});$('title').focus()});
-  const remove=document.createElement('button');remove.type='button';remove.textContent='🗑️ Löschen';remove.addEventListener('click',async()=>{if(!confirm('Dieses Geschenk dauerhaft löschen?'))return;remove.disabled=true;const {error}=await db.from('wishlist_gift_plans').delete().eq('id',g.id).eq('user_id',user.id);if(error){$('status').textContent='Löschen fehlgeschlagen.';remove.disabled=false}else{gifts=gifts.filter(x=>x.id!==g.id);if(editing===g.id)reset();render();$('status').textContent='Geschenk gelöscht.'}});
+  const remove=document.createElement('button');remove.type='button';remove.textContent='🗑️ Löschen';remove.addEventListener('click',async()=>{const ownerId=user?.id;if(!ownerId||pendingGiftActions.has(g.id)||!confirm('Dieses Geschenk dauerhaft löschen?'))return;pendingGiftActions.add(g.id);remove.disabled=true;progress.disabled=true;edit.disabled=true;try{const {error}=await db.from('wishlist_gift_plans').delete().eq('id',g.id).eq('user_id',ownerId);if(user?.id!==ownerId)return;if(error)throw error;gifts=gifts.filter(x=>x.id!==g.id);if(editing===g.id)reset();render();$('status').textContent='Geschenk gelöscht.'}catch{if(user?.id===ownerId)$('status').textContent='Löschen fehlgeschlagen.'}finally{remove.disabled=false;progress.disabled=false;edit.disabled=false;finishGiftAction(g.id)}});
   const progress=document.createElement('select');progress.setAttribute('aria-label',ui('Geschenkstatus ändern: ','Change gift status: ')+g.title);progress.style.cssText='min-height:44px;border-radius:10px;padding:9px;border:1px solid #a99ac3;background:transparent;color:inherit;font:inherit';
  for(const [value,label] of Object.entries(statuses))option(progress,value,label,true);progress.value=g.status;
- progress.addEventListener('change',async()=>{const next=progress.value;progress.disabled=true;const owned=coordination.get(g.id)==='reserved_by_you';let release=false;
+ progress.addEventListener('change',async()=>{const ownerId=user?.id;if(!ownerId||pendingGiftActions.has(g.id))return;const next=progress.value;pendingGiftActions.add(g.id);progress.disabled=true;remove.disabled=true;edit.disabled=true;const owned=coordination.get(g.id)==='reserved_by_you';let release=false;
+ try{
  if(next==='gifted'&&owned)release=confirm('Geschenk als verschenkt markieren und DEINE Reservierung gleichzeitig freigeben?\nOK = verschenkt und Reservierung freigeben.\nAbbrechen = nur Status ändern.');
  const {error}=await db.rpc('wishlist_update_gift_progress',{p_plan_id:g.id,p_status:next,p_release_reservation:release});
- progress.disabled=false;if(error){progress.value=g.status;$('status').textContent='Statuswechsel fehlgeschlagen.';return}
+ if(user?.id!==ownerId)return;if(error)throw error;
  g.status=next;if(release)coordination.set(g.id,'not_reserved_by_you');render();$('status').textContent=release?'Geschenkstatus gespeichert und eigene Reservierung freigegeben.':'Geschenkstatus gespeichert.';
+ }catch{if(user?.id===ownerId){progress.value=g.status;$('status').textContent='Statuswechsel fehlgeschlagen.'}}finally{progress.disabled=false;remove.disabled=false;edit.disabled=false;finishGiftAction(g.id)}
  });
  controls.prepend(progress);
  controls.append(edit,remove);card.append(main,controls);root.append(card);
