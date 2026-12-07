@@ -15,6 +15,7 @@ const reasons={
  category:['Andere Kategorie','Different category'],occasion:['Anderer Anlass','Different occasion'],
  items:['Andere Listeninhalte','Different list items'],itemsUnknown:['Inhalte nicht lesbar','Items could not be read'],
  unavailable:['Liste nicht öffentlich erreichbar','List publicly unavailable'],
+ known:['Bereits bekannte Wunschliste','Previously known wishlist'],
 };
 const health={public:['Öffentliche Liste erkannt','Public list detected'],unknown:['Öffentlichkeit noch prüfen','Verify public access'],unavailable:reasons.unavailable};
 const imageKinds={logo:['Logo','Logo'],profile:['Profilbild','Profile image'],icon:['Website-Icon','Website icon']};
@@ -90,6 +91,7 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
  choices('occasions','Anlässe','Occasions',Object.entries(occasionNames).map(([value,names])=>[value,...names]));
  checkRow('includeUnknown','Funde ohne Länderbeleg mit anzeigen','Include results without country evidence');
  checkRow('alternatives','Auch andere Wunschlisten-Plattformen suchen','Include other wishlist platforms');
+ checkRow('skipKnown','Bereits bekannte Wunschlisten überspringen','Skip previously known wishlists');fields.skipKnown.checked=true;
  form.onsubmit=event=>{event.preventDefault();execute()};
  const controls=el('div');controls.className='toolbar';
  const planText=el('div');planText.className='guided-plan';planText.hidden=true;
@@ -179,14 +181,14 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
    [...node].filter(([,box])=>box.checked).map(([value])=>value):node.type==='checkbox'?node.checked:node.value.trim()]));
   if(values.countries.length>5)throw Error(t('Bitte höchstens fünf Länder auswählen.','Select up to five countries.'));
   const intent=parseSearchIntent(values.terms);
-  if(intent.countries.length){values.terms=intent.terms;if(!values.countries.length)values.countries=intent.countries;}
+  values.terms=intent.terms;if(intent.countries.length&&!values.countries.length)values.countries=intent.countries;
   return values;
  }
  function fill(filters){
   for(const [key,node] of Object.entries(fields)){
    const value=filters[key];
    if(node instanceof Map){for(const [id,checkbox] of node)checkbox.checked=Array.isArray(value)&&value.includes(id);}
-   else if(node.type==='checkbox')node.checked=value===true;
+   else if(node.type==='checkbox')node.checked=key==='skipKnown'?value!==false:value===true;
    else node.value=Array.isArray(value)?value.join(', '):value||'';
   }
   countryFilters.open=!!filters.countries?.length;
@@ -372,6 +374,8 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
   const consent=(de,en,checked)=>{const input=Object.assign(el('input'),{type:'checkbox',checked});const label=el('label');label.className='guided-check';label.append(input,text(el('span'),de,en));box.append(label);return input;};
   const descApproved=consent('Beschreibung für Veröffentlichung geprüft','Description checked for public use',review.descriptionApproved===true);
   const profileConfirmed=consent('Name, Homepage und Zuordnung der Wunschliste geprüft','Name, homepage and wishlist identity verified',review.profileConfirmed===true);
+  for(const field of [name,homepage,noHome])field.addEventListener('input',()=>{profileConfirmed.checked=false;});
+  description.addEventListener('input',()=>{descApproved.checked=false;});
   const inferred=countryName(domainCountry(homepage.value));
   if(fundQuality(candidate).countryInferred)box.append(p('Land aus Domain-Endung abgeleitet – nicht als Adresse bestätigt.','Country inferred from domain, not verified as an address.'));
   else if(!country.value&&inferred)box.append(p('Landesvorschlag aus Domain: '+inferred,'Country suggestion from domain: '+inferred));
@@ -423,7 +427,7 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
    try{clear();if(!navigator.mediaDevices?.getDisplayMedia)throw Error(t('Tab-Aufnahme hier nicht verfügbar. Bitte Screenshot-Datei wählen.','Tab capture is unavailable here. Choose a screenshot file.'));
     stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'browser'},audio:false});
     const video=el('video');video.muted=true;video.srcObject=stream;await video.play();
-    if(!video.videoWidth)await new Promise(resolve=>video.addEventListener('loadedmetadata',resolve,{once:true}));
+    if(!video.videoWidth)throw Error(t('Der Tab lieferte noch kein Bild. Bitte erneut aufnehmen.','The tab did not produce an image yet. Try again.'));
     encode(video,video.videoWidth,video.videoHeight);video.pause();video.srcObject=null;
    }catch(error){status.textContent=t('Aufnahme nicht gespeichert: ','Capture not saved: ')+error.message;}
    finally{stream?.getTracks().forEach(track=>track.stop());}
@@ -443,13 +447,15 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
    if(snapshot?.image_data){current.src=snapshot.image_data;current.hidden=false;remove.hidden=false;status.textContent=(snapshot.source_kind==='homepage'?t('Homepage-Snapshot','Homepage snapshot'):t('Amazon-Snapshot','Amazon snapshot'))+' · '+date(snapshot.captured_at)+(snapshot.public_approved?t(' · öffentlich freigegeben',' · approved for public use'):'');}
    else status.textContent=t('Noch kein Snapshot gespeichert.','No snapshot saved yet.');
   };
-  const prepare=btn('Geeignete Vorschauseite finden','Find a suitable preview page',()=>act(async()=>{
+  const prepare=btn('Geeignete Vorschauseite finden','Find a suitable preview page',async()=>{
+   if(isBusy()||running)return;prepare.disabled=true;targetArea.hidden=true;status.textContent=t('Öffentliche Seiten werden geprüft …','Checking public pages …');try{
    const {targets:available}=await api('guided_preview_targets',{id:candidate.id});options=available||[];
    targets.replaceChildren(...options.map((entry,index)=>{const option=el('option',entry.kind==='homepage'?t('Homepage (bevorzugt)','Homepage (preferred)'):t('Amazon-Wunschliste','Amazon wishlist'));option.value=String(index);return option;}));
    targetArea.hidden=!options.length;
    if(!options.length)status.textContent=t('Keine geeignete öffentlich lesbare Vorschauseite.','No suitable publicly readable preview page.');
    else{change();status.textContent=t('Öffne die vorgeschlagene Seite. Wenn eine Sperrseite sichtbar ist, wähle den Amazon-Fallback.','Open the suggested page. If a barrier is visible, choose the Amazon fallback.');}
-  }));
+   }catch(error){status.textContent=error.message;}finally{prepare.disabled=false;}
+  });
   targetArea.hidden=true;
   targetArea.append(label,open,p('Eine echte Bildschirmaufnahme dieser Seite wählen oder den geöffneten Tab aufnehmen. Keine Anmeldung, Altersprüfung, Captchas oder Cookie-Sperrseite.','Choose a genuine screenshot of this page or capture its open tab. No login, age verification, CAPTCHA or consent-only page.'),capture,selectable('Screenshot-Datei','Screenshot file',file),preview,
    check(verified,'Tatsächliche Seite geprüft; keine Sperrseite und keine privaten Inhalte','Actual page verified; no barrier or private content'),
