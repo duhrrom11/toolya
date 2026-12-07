@@ -3,6 +3,9 @@ import {mountGuidedFinder} from './wishlist-guided.mjs';
 import {applyAdminLocale} from '../shared/toolya/i18n/admin-dom.mjs';
 import {adminDate,adminNumber,createAdminPresentation} from '../shared/toolya/i18n/admin-format.mjs';
 const presentation=createAdminPresentation(document);
+const embedded=new URLSearchParams(location.search).get('embedded')==='1';
+if(embedded)document.body.dataset.embedded='true';
+
 document.addEventListener('toolya:admin-locale-change',()=>presentation.refresh(currentAdminLocale()));
 const $=id=>document.getElementById(id),base='https://yheogmeaosuigyaxkwth.supabase.co',key='sb_publishable_PK20oOPzG3AB-bd95Ji9Tg_C-MIUgyv';
 const client=(window.toolyaAuth?window.toolyaAuth.get(base,key):window.supabase?.createClient(base,key)),selected=new Map();let rows=[],offset=0,busy=false,configured=false,quotaRemaining=900;
@@ -85,7 +88,7 @@ async function directoryAdmin(){
   const open=el('a','Öffentliches Profil ansehen');open.href=new URL('../tools/wishes/public.html?profile='+encodeURIComponent(p.id),import.meta.url).href;open.target='_blank';open.rel='noopener noreferrer';box.append(open);
   box.append(action('Profil endgültig löschen',async()=>{if(!confirm('Profil samt Listen endgültig löschen?'))return;await api('directory_admin_delete',{id:p.id});await directoryAdmin();$('managedStatus').textContent='Profil gelöscht.'}));host.append(box);
  }
- host.append(action('Vorherige Profile',async()=>{directoryOffset=Math.max(0,directoryOffset-100);await directoryAdmin()}),action('Weitere Profile',async()=>{if(profiles.length===100){directoryOffset+=100;await directoryAdmin()}}));
+ const previous=action('Vorherige Profile',async()=>{directoryOffset=Math.max(0,directoryOffset-100);await directoryAdmin()}),next=action('Weitere Profile',async()=>{if(profiles.length===100){directoryOffset+=100;await directoryAdmin()}});previous.disabled=directoryOffset===0;next.disabled=profiles.length<100;host.append(previous,next);
  host.append(action('Änderungsverlauf anzeigen',async()=>{const {rows}=await api('directory_admin_audit');const log=el('div');log.append(el('h3','Letzte 100 Admin-Aktionen'));for(const r of rows){const entry=privateCopy('p');log.append(presentation.bind(entry,lang=>{entry.textContent=adminDate(r.created_at,lang)+' · '+new Intl.DateTimeFormat(lang==='en'?'en-GB':'de-DE',{timeStyle:'short'}).format(new Date(r.created_at))+' · '+r.action+' · '+r.entity_id},currentAdminLocale()))}host.append(log)}));
 }
 $('openManaged').onclick=()=>guarded('managedStatus',directoryAdmin);
