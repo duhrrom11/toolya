@@ -135,6 +135,7 @@ const assert = require('node:assert/strict');
 
     await page.goto(origin + '/admin-stats-dashboard/wishlist-finder.html');
     await page.locator('#finder').waitFor({ state: 'visible' });
+    await page.getByText('Suchdienst und Linkprüfung',{exact:true}).click();
     assert.match(await page.locator('#healthStatus').innerText(), /66 erfasst.*1 zur manuellen Prüfung/);
     assert.match(await page.locator('#healthReview a').innerText(), /Isolierter Verein.*HTTP 404/);
     assert.equal(await page.locator('#start').isDisabled(), true);
