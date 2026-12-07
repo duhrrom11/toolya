@@ -467,9 +467,6 @@ export function mountCardEditor(root, {db, publicDb, params}) {
   document.addEventListener('toolya:account-state',event=>void refreshAccount(event.detail));
   document.addEventListener('toolya:wishes-locale-change',render);
   let selectedMascot='';
-  document.addEventListener('change',event=>{
-    if(event.target.closest?.('.toolya-appearance'))void loadMascot();
-  });
   window.addEventListener('storage',event=>{
     if(event.key==='helferlein-toolya-preferences-v1')void loadMascot();
   });
