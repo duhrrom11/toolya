@@ -73,7 +73,15 @@ jobs:
           npm run i18n:check
           npm run i18n:report
           npm run test:i18n
-          node scripts/automatic-translation/compile-tool-sources.mjs --check
+          if ! node scripts/automatic-translation/compile-tool-sources.mjs --check; then
+            # Reproduce stale generated sources as review-only evidence. Never
+            # turn this failed consistency check into a successful gate.
+            node scripts/automatic-translation/compile-tool-sources.mjs --write
+            cp shared/toolya/i18n/generated-tool-auto-sources.mjs test-results/generated-tool-coverage/proposed-auto-sources.mjs
+            git diff -- shared/toolya/i18n/generated-tool-auto-sources.mjs > test-results/generated-tool-coverage/proposed-auto-sources.diff
+            git restore --source=HEAD -- shared/toolya/i18n/generated-tool-auto-sources.mjs
+            exit 1
+          fi
           node scripts/automatic-translation/tool-coverage.mjs
           (cd assets/toolya/originals && sha256sum -c SHA256SUMS)
       - name: Isolated mobile switcher
