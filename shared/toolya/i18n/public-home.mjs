@@ -5,7 +5,7 @@ import {mountBrowserTranslationHelp} from './browser-translation-help.mjs';
 
 export function mountPublicHome(document, location, storage) {
  const locale = document.documentElement.lang === 'en' ? 'en' : 'de';
- const languageControl=document.querySelector('.ty-language-switcher');
+ const languageControl=document.querySelector?.('.ty-language-switcher');
  mountBrowserTranslationHelp({document,anchor:languageControl?.closest('header')||languageControl,locale});
  for (const el of document.querySelectorAll('[data-i18n-marketing]')) {
   const source = el.dataset.i18nMarketing;
