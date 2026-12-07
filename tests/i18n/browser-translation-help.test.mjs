@@ -24,6 +24,11 @@ test('browser translation guidance is a collapsed bilingual section inside share
  assert.match(style.href,/browser-translation-help\.css$/);
  assert.doesNotMatch(style.href,/^https?:/);
  section.setLocale('en');
+ const summaryNode=section.element.querySelector('summary').firstChild;
+ const textNode=section.element.querySelector('p').firstChild;
+ section.setLocale('en');
+ assert.equal(section.element.querySelector('summary').firstChild,summaryNode);
+ assert.equal(section.element.querySelector('p').firstChild,textNode);
  assert.equal(section.element.lang,'en');
  assert.equal(section.element.querySelector('summary').textContent,'Language and translation');
  assert.match(section.element.querySelector('p').textContent,/browser menu/);
