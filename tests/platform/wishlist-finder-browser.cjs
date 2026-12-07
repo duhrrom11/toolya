@@ -62,6 +62,7 @@ const assert = require('node:assert/strict');
     await page.route('**/*', async route => {
       const url = new URL(route.request().url());
       if (url.origin === origin) return route.continue();
+      if(url.href==='https://example.org/fixture-image.svg')return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120"><rect width="160" height="120" fill="#4669aa"/></svg>'});
       if (url.origin !== 'https://yheogmeaosuigyaxkwth.supabase.co') return route.abort();
       const headers = {
         'Access-Control-Allow-Origin': '*',
@@ -73,6 +74,9 @@ const assert = require('node:assert/strict');
       if (url.pathname.endsWith('/admin-stats')) return route.fulfill({ headers, json: { sources: [], metrics: [] } });
       const body = JSON.parse(route.request().postData() || '{}');
       calls.push(body);
+      if(body.action==='guided_snapshot_get')return route.fulfill({headers,json:{snapshot:null}});
+      if(body.action==='guided_preview_targets')return route.fulfill({headers,json:{targets:[{kind:'homepage',url:'https://example.org/'},{kind:'amazon',url:row.wishlist_url}]}});
+      if(body.action==='guided_snapshot_save'||body.action==='guided_feedback')return route.fulfill({headers,json:{ok:true}});
       if(body.action==='guided_start'){
         discoveryActions.push('start');searchRequests.push(body.filters);steps=0;
         run={id:'fixture-'+ ++runNumber,status:'active',planned:1,filters:{countries:body.filters.countries||[]},
@@ -239,6 +243,29 @@ const assert = require('node:assert/strict');
     await page.setViewportSize({width:320,height:900});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'guided search fits on a 320 px viewport');
     console.log('PASS: guided filters, bounded steps, evidence, rerouting and mobile layout.');
+    status='new';
+    await page.goto(origin+'/admin-stats-dashboard/wishlist-finder.html?lang=de');
+    await page.locator('#finder').waitFor({state:'visible'});
+    const finding=page.locator('.finder-row');
+    await finding.getByText('Bild und Kategorie prüfen',{exact:true}).click();
+    await finding.getByLabel('Profilbild per URL hinzufügen').fill('https://example.org/fixture-image.svg');
+    await finding.getByRole('button',{name:'Bildvorschau anzeigen',exact:true}).click();
+    await finding.locator('.guided-manual-preview').waitFor({state:'visible'});
+    await finding.getByRole('button',{name:'Als Profilbild übernehmen',exact:true}).click();
+    await page.waitForFunction(()=>!document.getElementById('start').disabled);
+    assert.ok(calls.some(c=>c.action==='guided_feedback'&&c.kind==='manualImage'&&c.url==='https://example.org/fixture-image.svg'));
+    await finding.getByText('Homepage- oder Amazon-Snapshot',{exact:true}).click();
+    await finding.getByRole('button',{name:'Geeignete Vorschauseite finden',exact:true}).click();
+    await finding.getByLabel('Vorschauquelle').waitFor({state:'visible'});
+    assert.equal(await finding.getByLabel('Vorschauquelle').inputValue(),'0');
+    const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=160;c.height=120;const x=c.getContext('2d');x.fillStyle='#42699d';x.fillRect(0,0,160,120);return c.toDataURL('image/png').split(',')[1]});
+    await finding.getByLabel('Screenshot-Datei').setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+    await finding.locator('.guided-snapshot img').last().waitFor({state:'visible'});
+    await finding.getByLabel('Tatsächliche Seite geprüft; keine Sperrseite und keine privaten Inhalte').check();
+    await finding.getByRole('button',{name:'Snapshot speichern',exact:true}).click();
+    await page.waitForFunction(()=>!document.getElementById('start').disabled);
+    assert.ok(calls.some(c=>c.action==='guided_snapshot_save'&&c.kind==='homepage'&&c.approved===false&&c.imageData.startsWith('data:image/jpeg;base64,')));
+    console.log('PASS: manual profile image preview and genuine screenshot upload, private by default.');
     allowAdmin = false;
     await page.goto(origin+'/admin-stats-dashboard/index.html');
     await page.reload();

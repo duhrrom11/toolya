@@ -131,7 +131,7 @@ function card(p,detail=false){
  const avatar=text('span','','avatar');
  avatar.setAttribute('aria-hidden','true');
  const img=document.createElement('img');img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.className='imported-logo';
- img.src=httpsUrl(p.logo_url||'')||(p.imported&&sourceFavicon(p.source_url))||mascotUrl();
+ img.src=httpsUrl(p.logo_url||'')||mascotUrl();
  img.onerror=()=>{img.onerror=null;img.src=mascotUrl()};
  avatar.append(img);
  const info=text('div','','profile-identity');
@@ -143,6 +143,20 @@ function card(p,detail=false){
  hero.append(person);
  hero.append(favorite(p));
  root.append(hero);
+ if(p.bio)root.append(text('p',String(p.bio).slice(0,600),'profile-description'));
+ if(full&&p.imported&&uuid.test(p.user_id||'')){
+  const preview=text('figure','','profile-site-snapshot');preview.hidden=true;root.append(preview);
+  void (async()=>{
+   try{
+    const response=await deadline(()=>publicDb.rpc('wishlist_directory_snapshot',{p_profile:p.user_id}));
+    const snapshot=Array.isArray(response.data)?response.data[0]:null;
+    if(response.error||!preview.isConnected||!snapshot||!['homepage','amazon'].includes(snapshot.source_kind)||typeof snapshot.image_data!=='string'||snapshot.image_data.length>270000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/u.test(snapshot.image_data))return;
+    const image=document.createElement('img');image.alt='';image.loading='lazy';image.src=snapshot.image_data;image.onerror=()=>{preview.hidden=true;};
+    const caption=text('figcaption');localize(caption,()=>{caption.textContent=language()==='en'?(snapshot.source_kind==='homepage'?'Homepage snapshot':'Amazon wishlist snapshot'):(snapshot.source_kind==='homepage'?'Homepage-Snapshot':'Amazon-Wunschlisten-Snapshot');});
+    preview.append(image,caption);preview.hidden=false;
+   }catch{/* Optional public preview does not block the profile. */}
+  })();
+ }
  if(p.imported){
   root.append(copyText('p','Name aus öffentlich verlinkter Quelle · Identität nicht von Toolya bestätigt.','profile-source-note'));
   if(p.source_url&&/^https:\/\//.test(p.source_url)){

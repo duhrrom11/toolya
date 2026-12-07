@@ -1,4 +1,4 @@
-import { amazonHost, amazonShort, categories, classify, compact, countryCode, regions, linkLanguage, listLink, occasions, sameSite, sourceUrl } from './guided-model.mjs';
+import { amazonHost, amazonShort, categories, classify, compact, countryCode, regions, linkLanguage, listLink, occasions, sameSite, sourceUrl, domainCountry, homepageUrl } from './guided-model.mjs';
 
 const secureLink=(value,base)=>{
  try {return value?sourceUrl(new URL(value,base).href):''} catch {return ''}
@@ -40,8 +40,7 @@ export function websiteDetails(doc,base) {
   ||(new Set(addressCountry).size===1?addressLines.find(line=>countryCode(line)):'');
  const declared=countryCode(explicitAddress);
  const domain=new URL(base).hostname.split('.').at(-1)?.toUpperCase();
- const hint=domain==='UK'?'GB':domain;
- const country=declared||(Object.hasOwn(regions,hint)?hint:'');
+ const country=declared||domainCountry(base);
  const countryEvidence=declared?{kind:'address',value:compact(typeof explicitAddress==='object'?explicitAddress.name:explicitAddress,100),source:base}
   :country?{kind:'domain',value:'.'+domain.toLowerCase(),source:base}:null;
  const candidates=[];
@@ -77,6 +76,7 @@ export function websiteDetails(doc,base) {
   identity, explicitOwner:!!owner?.name, countryCode:country,countryEvidence,
   language:compact(doc.documentElement?.getAttribute('lang')||'',18),
   imageOptions:candidates.slice(0,8), official,
+  homepage:homepageUrl(ownerUrl||base), description:proofText(owner?.description||content(doc,'meta[name="description"]')||content(doc,'meta[property="og:description"]'),500), city:compact(owner?.address?.addressLocality,80),
  };
 }
 
@@ -120,7 +120,7 @@ export async function inspectSource({ document:doc, base, filters, resolveRedire
   return {...list,...profile,name,source:base,context,identity:namedOther?'':profile.identity,
    ownerType:namedOther?'unknown':profile.ownerType,explicitOwner:!namedOther&&profile.explicitOwner,
    countryCode:namedOther?'':profile.countryCode,countryEvidence:namedOther?null:profile.countryEvidence,
-   imageOptions:namedOther?[]:profile.imageOptions,official:namedOther?[]:profile.official,
+   imageOptions:namedOther?[]:profile.imageOptions,official:namedOther?[]:profile.official,homepage:namedOther?'':profile.homepage,description:namedOther?'':profile.description,city:namedOther?'':profile.city,
    categories:classify(combined,categories),occasions:classify(combined,occasions),items:[]};
  });
  return {candidates,related:[...new Set([...profile.official,...related])].slice(0,5)};
@@ -130,7 +130,7 @@ export function inspectList(doc,platform) {
  const title=compact(rawText(doc.querySelector('h1'))||rawText(doc.querySelector('title')),150);
  const heading=[title,rawText(doc.querySelector('h2')),rawText(doc.querySelector('#non-list-error-message'))].join(' ');
  if(/private wish\s*list|this list is private|liste ist privat|nicht öffentlich|page not found|sorry, we couldn.t find|list does not exist|not currently available|zugriff verweigert/iu.test(heading))return {health:'unavailable',items:[],listTitle:title};
- if(doc.querySelector('form[action*="captcha"], input#captchacharacters, form[action*="signin"]')||/robot check|captcha|\bsign in\b|\banmelden\b/iu.test(title))return {health:'unknown',items:[],listTitle:title};
+ if(doc.querySelector('form[action*="captcha"], input#captchacharacters, form[action*="signin"]')||/robot check|captcha|\bsign in\b|\banmelden\b|age verification|altersverifizierung|verify your age|access denied/iu.test(title))return {health:'unknown',items:[],listTitle:title};
  const selectors=platform==='Amazon'?'#g-items [id^="itemName_"], [data-itemid] [id^="itemName_"]':'[itemprop="itemListElement"] [itemprop="name"]';
  const items=[...new Set([...doc.querySelectorAll(selectors)].map(x=>proofText(rawText(x),100)).filter(Boolean))].slice(0,24);
  const ogTitle=content(doc,'meta[property="og:title"]');
@@ -142,4 +142,17 @@ export function inspectList(doc,platform) {
     :/wishlist|wish list/iu.test(ogTitle+' '+rawText(doc.querySelector('title'))))
   );
  return {health:rendered?'public':'unknown',items,listTitle:title};
+}
+
+/** Conservative HTML eligibility preflight; a renderer must also verify the visible screenshot. */
+export function inspectHomepage(doc,url){
+ if(!homepageUrl(url))return false;
+ const title=compact(rawText(doc.querySelector('title')),200);
+ const heading=compact(rawText(doc.querySelector('h1')),200);
+ const main=compact(rawText(doc.querySelector('main')||doc.body),5000);
+ const challenge=/captcha|robot check|access denied|zugriff verweigert|age verification|altersverifizierung|verify your age|domain (?:for sale|parked)|page not found|seite nicht gefunden|checking your browser|just a moment|\b404\b|\b403\b|^sign in$|^log in$|^anmelden$/iu;
+ const path=new URL(url).pathname;
+ if(/\/(?:login|signin|sign-in|anmelden|captcha|age[-_]?verification|verify[-_]?age|auth)(?:\/|$)/iu.test(path))return false;
+ if(challenge.test(title)||challenge.test(heading)||doc.querySelector('input[type="password"], input#captchacharacters, form[action*="captcha"], form[action*="age-verif"]'))return false;
+ return !!title&&main.length>=80&&!/^(?:enable javascript|please enable cookies|cookie consent|bitte javascript aktivieren)/iu.test(main);
 }

@@ -1,4 +1,4 @@
-import {normalizeSearch, regions, sourceUrl} from '../supabase/functions/wishlist-discovery/guided-model.mjs';
+import {normalizeSearch, regions, sourceUrl, domainCountry, countryName, previewTargets, fundQuality, parseSearchIntent, defaultBlockedHosts} from '../supabase/functions/wishlist-discovery/guided-model.mjs';
 
 const categoryNames={
  creator:['Creator & Podcasts','Creators & podcasts'], hobby:['Bücher & Hobby','Books & hobbies'],
@@ -15,6 +15,7 @@ const reasons={
  category:['Andere Kategorie','Different category'],occasion:['Anderer Anlass','Different occasion'],
  items:['Andere Listeninhalte','Different list items'],itemsUnknown:['Inhalte nicht lesbar','Items could not be read'],
  unavailable:['Liste nicht öffentlich erreichbar','List publicly unavailable'],
+ known:['Bereits bekannte Wunschliste','Previously known wishlist'],
 };
 const health={public:['Öffentliche Liste erkannt','Public list detected'],unknown:['Öffentlichkeit noch prüfen','Verify public access'],unavailable:reasons.unavailable};
 const imageKinds={logo:['Logo','Logo'],profile:['Profilbild','Profile image'],icon:['Website-Icon','Website icon']};
@@ -72,8 +73,8 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
  }
  const terms=field('terms','Was möchtest du finden?','What would you like to find?',form,{placeholder:'z. B. Tierheim, Podcast, Schule'});
  const suggestions=el('div');suggestions.className='guided-suggestions';
- for(const [de,en,value] of [['Tierheime','Animal shelters','Tierheim'],['Creator','Creators','Creator'],['Podcasts','Podcasts','Podcast'],['Schulen','Schools','Schule'],['Vereine','Clubs','Verein'],['Bücher','Books','Bücher']]){
-  suggestions.append(btn(de,en,()=>{terms.value=value;terms.focus()}));
+ for(const [de,en,value] of [['Tierheime','Animal shelters','Tierheim'],['Creator','Creators','Creator'],['Podcasts','Podcasts','Podcast'],['Schulen','Schools','Schule'],['Vereine','Clubs','Verein'],['Bücher','Books','Bücher'],['Kindergärten','Kindergartens','Kindergarten'],['Feuerwehren','Fire brigades','Feuerwehr'],['Museen','Museums','Museum'],['Streamer','Streamers','Streamer']]){
+  suggestions.append(btn(de,en,()=>{terms.value=lang()==='en'?en:value;terms.focus()}));
  }
  form.append(suggestions);
  const countryFilters=el('details');
@@ -90,6 +91,7 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
  choices('occasions','Anlässe','Occasions',Object.entries(occasionNames).map(([value,names])=>[value,...names]));
  checkRow('includeUnknown','Funde ohne Länderbeleg mit anzeigen','Include results without country evidence');
  checkRow('alternatives','Auch andere Wunschlisten-Plattformen suchen','Include other wishlist platforms');
+ checkRow('skipKnown','Bereits bekannte Wunschlisten überspringen','Skip previously known wishlists');fields.skipKnown.checked=true;
  form.onsubmit=event=>{event.preventDefault();execute()};
  const controls=el('div');controls.className='toolbar';
  const planText=el('div');planText.className='guided-plan';planText.hidden=true;
@@ -158,20 +160,35 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
  const next=btn('Weitere Funde','More results',()=>act(async()=>{offset+=25;await showResults()}));
  pagination.append(back,next);
  results.append(stats,breakdown,resultsToolbar,cards,pagination);
- root.append(form,presets,results);
+ const sourceRules=el('details');sourceRules.append(text(el('summary'),'Quellen-Sperrliste','Blocked sources'));
+ const sourceList=el('div'),sourceInput=Object.assign(el('input'),{type:'text',maxLength:253,placeholder:'example.org'});
+ const sourceLabel=selectable('Domain sperren','Block a domain',sourceInput);
+ const saveSource=btn('Domain sperren','Block domain',()=>act(async()=>{const r=await api('guided_source_set',{hostname:sourceInput.value,blocked:true});sourceInput.value='';showBlocked(r.blocked)}));
+ function showBlocked(hosts){
+  sourceList.replaceChildren();
+  for(const hostname of hosts||[]){const line=el('div');line.className='guided-source-rule';line.append(el('span',hostname));
+   if(defaultBlockedHosts.includes(hostname))line.append(p('Dauerhaft gesperrt','Always blocked'));
+   else line.append(btn('Entsperren','Unblock',()=>act(async()=>showBlocked((await api('guided_source_set',{hostname,blocked:false})).blocked))));
+   sourceList.append(line);}
+ }
+ sourceRules.append(p('Facebook ist immer ausgeschlossen. Weitere Domains gelten auch für Unterdomains und künftige Suchläufe.','Facebook is always excluded. Extra domains apply to subdomains and future searches.'),sourceLabel,saveSource,sourceList);
+ sourceRules.addEventListener('toggle',()=>{if(sourceRules.open&&!isBusy()&&!running)act(async()=>showBlocked((await api('guided_sources')).blocked))});
+ root.append(form,presets,sourceRules,results);
 
  function criteria(){
   if(!form.reportValidity())throw Error(t('Bitte die Eingaben prüfen.','Check the search fields.'));
   const values=Object.fromEntries(Object.entries(fields).map(([key,node])=>[key,node instanceof Map?
    [...node].filter(([,box])=>box.checked).map(([value])=>value):node.type==='checkbox'?node.checked:node.value.trim()]));
   if(values.countries.length>5)throw Error(t('Bitte höchstens fünf Länder auswählen.','Select up to five countries.'));
+  const intent=parseSearchIntent(values.terms);
+  values.terms=intent.terms;if(intent.countries.length&&!values.countries.length)values.countries=intent.countries;
   return values;
  }
  function fill(filters){
   for(const [key,node] of Object.entries(fields)){
    const value=filters[key];
    if(node instanceof Map){for(const [id,checkbox] of node)checkbox.checked=Array.isArray(value)&&value.includes(id);}
-   else if(node.type==='checkbox')node.checked=value===true;
+   else if(node.type==='checkbox')node.checked=key==='skipKnown'?value!==false:value===true;
    else node.value=Array.isArray(value)?value.join(', '):value||'';
   }
   countryFilters.open=!!filters.countries?.length;
@@ -304,7 +321,8 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
      await api('guided_feedback',{id:item.candidate.id,kind:'preferSource'});
      progress.textContent=t('Quelle für künftige Suchen bevorzugt.','Source preferred for future searches.');
     })));
-    if(item.candidate.status==='new')body.append(reviewTools(item.candidate,showResults));
+    if(item.candidate.status==='new')body.append(profileTools(item.candidate,showResults),reviewTools(item.candidate,showResults));
+    if(['new','published'].includes(item.candidate.status))body.append(snapshotTools(item.candidate,showResults));
    }else if(item.reason==='countryUnknown'&&item.platform==='Amazon'){
     actions.append(btn('Ohne Länderbeleg übernehmen','Stage without country evidence',()=>act(async()=>{
      await api('guided_stage',{id:run.id,key:item.key});await showResults();await refreshCandidates();
@@ -339,6 +357,119 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
   back.disabled=offset===0;next.disabled=offset+25>=response.total;
   updateButtons();
  }
+
+ function profileTools(candidate,refresh=refreshCandidates){
+  const review=candidate.finder_review||{},details=candidate.finder_details||{};
+  const box=el('details');box.className='guided-profile-edit';
+  box.append(text(el('summary'),'Angaben bearbeiten','Edit profile'));
+  const field=(de,en,value,type='text',limit=160)=>{const input=Object.assign(el('input'),{type,value:value||'',maxLength:limit});box.append(selectable(de,en,input));return input;};
+  const name=field('Name','Name',candidate.name),country=field('Land (freiwillig)','Country (optional)',candidate.country,'text',80);
+  const city=field('Ort (freiwillig)','City (optional)',review.city??details.city,'text',80);
+  const homepage=field('Homepage-URL','Homepage URL',review.homepageDisabled?'':previewTargets(candidate).find(x=>x.kind==='homepage')?.url,'url',2048);
+  const noHome=Object.assign(el('input'),{type:'checkbox',checked:review.homepageDisabled===true});
+  const noHomeLabel=el('label');noHomeLabel.className='guided-check';noHomeLabel.append(noHome,text(el('span'),'Keine eigene Homepage – Amazon als Vorschau verwenden','No homepage – use Amazon for preview'));box.append(noHomeLabel);
+  noHome.onchange=()=>{homepage.disabled=noHome.checked;if(noHome.checked)homepage.value='';};homepage.disabled=noHome.checked;
+  const description=Object.assign(el('textarea'),{value:review.description??details.description??'',maxLength:500,rows:3});
+  box.append(selectable('Kurzbeschreibung','Short description',description));
+  const consent=(de,en,checked)=>{const input=Object.assign(el('input'),{type:'checkbox',checked});const label=el('label');label.className='guided-check';label.append(input,text(el('span'),de,en));box.append(label);return input;};
+  const descApproved=consent('Beschreibung für Veröffentlichung geprüft','Description checked for public use',review.descriptionApproved===true);
+  const profileConfirmed=consent('Name, Homepage und Zuordnung der Wunschliste geprüft','Name, homepage and wishlist identity verified',review.profileConfirmed===true);
+  for(const field of [name,homepage,noHome])field.addEventListener('input',()=>{profileConfirmed.checked=false;});
+  description.addEventListener('input',()=>{descApproved.checked=false;});
+  const inferred=countryName(domainCountry(homepage.value));
+  if(fundQuality(candidate).countryInferred)box.append(p('Land aus Domain-Endung abgeleitet – nicht als Adresse bestätigt.','Country inferred from domain, not verified as an address.'));
+  else if(!country.value&&inferred)box.append(p('Landesvorschlag aus Domain: '+inferred,'Country suggestion from domain: '+inferred));
+  box.append(btn('Angaben speichern','Save profile',()=>act(async()=>{
+   if(!name.value.trim())throw Error(t('Name fehlt.','Name is required.'));
+   if(!noHome.checked&&!homepage.checkValidity())throw Error(t('Bitte Homepage-Adresse prüfen.','Check the homepage URL.'));
+   await api('guided_feedback',{id:candidate.id,kind:'profile',name:name.value,country:country.value,city:city.value,homepage:noHome.checked?'':homepage.value,noHomepage:noHome.checked,description:description.value,descriptionApproved:descApproved.checked,profileConfirmed:profileConfirmed.checked});await refresh();
+  })));
+  box.append(btn('Fehlende Angaben ergänzen','Complete missing details',()=>act(async()=>{await api('guided_enrich',{id:candidate.id});await refresh();})));
+  const history=el('details');history.append(text(el('summary'),'Änderungsverlauf','Change history'));
+  for(const item of Array.isArray(review.history)?review.history:[]){
+   const line=el('div');line.className='guided-source-rule';line.append(el('span',date(item.at)+' · '+item.name),btn('Stand wiederherstellen','Restore version',()=>act(async()=>{
+    if(!confirm(t('Diese früheren Angaben wiederherstellen?','Restore these earlier details?')))return;
+    await api('guided_feedback',{id:candidate.id,kind:'restoreRevision',revision:item.id});await refresh();
+   })));history.append(line);
+  }
+  if(!review.history?.length)history.append(p('Noch keine gespeicherten Änderungen.','No saved changes yet.'));
+  box.append(history);return box;
+ }
+ function snapshotTools(candidate,refresh=refreshCandidates){
+  const box=el('details');box.className='guided-snapshot';
+  box.append(text(el('summary'),'Homepage- oder Amazon-Snapshot','Homepage or Amazon snapshot'));
+  const status=el('p');status.setAttribute('role','status');
+  const current=el('img');current.className='guided-snapshot-image';current.alt=t('Gespeicherter Website-Snapshot','Saved website snapshot');current.hidden=true;
+  const targetArea=el('div'),targets=el('select'),open=el('a');open.target='_blank';open.rel='noopener noreferrer';
+  const label=selectable('Vorschauquelle','Preview source',targets);
+  let options=[],data='',loaded=false,savedSnapshot=null;
+  const preview=el('img');preview.className='guided-snapshot-image';preview.alt=t('Neue Snapshot-Vorschau','New snapshot preview');preview.hidden=true;
+  const verified=Object.assign(el('input'),{type:'checkbox'}),approved=Object.assign(el('input'),{type:'checkbox'});
+  const check=(input,de,en)=>{const label=el('label');label.className='guided-check';label.append(input,text(el('span'),de,en));return label;};
+  const target=()=>options[Number(targets.value)]||null;
+  const clear=()=>{data='';preview.hidden=true;preview.removeAttribute('src');verified.checked=false;approved.checked=false;};
+  const change=()=>{clear();const selected=target();open.href=selected?.url||'#';open.textContent=selected?.kind==='homepage'?t('Tatsächliche Homepage öffnen ↗','Open actual homepage ↗'):t('Amazon-Wunschliste öffnen ↗','Open Amazon wishlist ↗');};
+  targets.onchange=change;
+  const file=Object.assign(el('input'),{type:'file',accept:'image/png,image/jpeg,image/webp'});
+  function encode(drawable,width,height){
+   if(!width||!height||width>12000||height>12000)throw Error(t('Ungültige Bildgröße.','Invalid image dimensions.'));
+   const canvas=el('canvas'),scale=Math.min(1,1200/width,850/height);
+   canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
+   const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(drawable,0,0,canvas.width,canvas.height);
+   let image='';
+   for(const quality of [.84,.72,.6,.48,.36]){image=canvas.toDataURL('image/jpeg',quality);if(image.length<=270000)break;}
+   if(image.length>270000)throw Error(t('Snapshot zu groß.','Snapshot is too large.'));
+   data=image;preview.src=image;preview.hidden=false;verified.checked=false;approved.checked=false;
+  }
+  file.onchange=async()=>{try{clear();const selected=file.files?.[0];if(!selected)return;if(selected.size>10000000)throw Error(t('Maximal 10 MB je Bild.','Maximum 10 MB per image.'));const bitmap=await createImageBitmap(selected);try{encode(bitmap,bitmap.width,bitmap.height)}finally{bitmap.close()}}catch(error){status.textContent=error.message;}};
+  const capture=btn('Geöffneten Browser-Tab aufnehmen','Capture open browser tab',async()=>{
+   let stream;
+   try{clear();if(!navigator.mediaDevices?.getDisplayMedia)throw Error(t('Tab-Aufnahme hier nicht verfügbar. Bitte Screenshot-Datei wählen.','Tab capture is unavailable here. Choose a screenshot file.'));
+    stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'browser'},audio:false});
+    const video=el('video');video.muted=true;video.srcObject=stream;await video.play();
+    if(!video.videoWidth)throw Error(t('Der Tab lieferte noch kein Bild. Bitte erneut aufnehmen.','The tab did not produce an image yet. Try again.'));
+    encode(video,video.videoWidth,video.videoHeight);video.pause();video.srcObject=null;
+   }catch(error){status.textContent=t('Aufnahme nicht gespeichert: ','Capture not saved: ')+error.message;}
+   finally{stream?.getTracks().forEach(track=>track.stop());}
+  });
+  const saveSnapshot=btn('Snapshot speichern','Save snapshot',()=>act(async()=>{
+   const selected=target();
+   if(!selected||!data||!verified.checked)throw Error(t('Bitte einen echten Screenshot der gewählten Seite visuell prüfen und bestätigen.','Visually check and confirm a real screenshot of the selected page.'));
+   if(approved.checked&&!confirm(t('Dieses Bild zur öffentlichen Verwendung freigeben?','Approve this image for public display?')))return;
+   await api('guided_snapshot_save',{id:candidate.id,kind:selected.kind,sourceUrl:selected.url,imageData:data,confirmed:true,approved:approved.checked});await refresh();
+  }));
+  const remove=btn('Snapshot entfernen','Remove snapshot',()=>act(async()=>{
+   if(!confirm(t('Diesen Snapshot auch aus der öffentlichen Anzeige entfernen?','Remove this snapshot from public display as well?')))return;
+   await api('guided_snapshot_remove',{id:candidate.id});current.hidden=true;remove.hidden=true;status.textContent=t('Snapshot entfernt.','Snapshot removed.');await refresh();
+  }));remove.hidden=true;
+  const approveSaved=btn('Gespeicherten Snapshot öffentlich freigeben','Approve saved snapshot for public use',()=>act(async()=>{
+   if(!savedSnapshot)return;
+   if(!confirm(t('Hast du den tatsächlichen Screenshot geprüft, sind keine Login-, Altersprüfungs-, Captcha- oder privaten Inhalte sichtbar und liegen die Rechte zur Veröffentlichung vor?','Have you visually checked the actual screenshot, confirmed that no login, age verification, CAPTCHA or private content is visible, and verified public display rights?')))return;
+   await api('guided_snapshot_approve',{id:candidate.id,capturedAt:savedSnapshot.captured_at,confirmed:true,approved:true});await refresh();
+  }));approveSaved.hidden=true;
+  const loadSnapshot=async()=>{
+   const {snapshot}=await api('guided_snapshot_get',{id:candidate.id});savedSnapshot=snapshot||null;
+   if(snapshot?.image_data){current.src=snapshot.image_data;current.hidden=false;remove.hidden=false;approveSaved.hidden=snapshot.public_approved===true;status.textContent=(snapshot.source_kind==='homepage'?t('Homepage-Snapshot','Homepage snapshot'):t('Amazon-Snapshot','Amazon snapshot'))+' · '+date(snapshot.captured_at)+(snapshot.public_approved?t(' · öffentlich freigegeben',' · approved for public use'):snapshot.review_mode==='automated'?t(' · automatisch aufgenommen, visuell prüfen',' · captured automatically, visual review required'):'');}
+   else status.textContent=t('Noch kein Snapshot gespeichert.','No snapshot saved yet.');
+  };
+  const prepare=btn('Geeignete Vorschauseite finden','Find a suitable preview page',async()=>{
+   if(isBusy()||running)return;prepare.disabled=true;targetArea.hidden=true;status.textContent=t('Öffentliche Seiten werden geprüft …','Checking public pages …');try{
+   const {targets:available}=await api('guided_preview_targets',{id:candidate.id});options=available||[];
+   targets.replaceChildren(...options.map((entry,index)=>{const option=el('option',entry.kind==='homepage'?t('Homepage (bevorzugt)','Homepage (preferred)'):t('Amazon-Wunschliste','Amazon wishlist'));option.value=String(index);return option;}));
+   targetArea.hidden=!options.length;
+   if(!options.length)status.textContent=t('Keine geeignete öffentlich lesbare Vorschauseite.','No suitable publicly readable preview page.');
+   else{change();status.textContent=t('Öffne die vorgeschlagene Seite. Wenn eine Sperrseite sichtbar ist, wähle den Amazon-Fallback.','Open the suggested page. If a barrier is visible, choose the Amazon fallback.');}
+   }catch(error){status.textContent=error.message;}finally{prepare.disabled=false;}
+  });
+  targetArea.hidden=true;
+  targetArea.append(label,open,p('Eine echte Bildschirmaufnahme dieser Seite wählen oder den geöffneten Tab aufnehmen. Keine Anmeldung, Altersprüfung, Captchas oder Cookie-Sperrseite.','Choose a genuine screenshot of this page or capture its open tab. No login, age verification, CAPTCHA or consent-only page.'),capture,selectable('Screenshot-Datei','Screenshot file',file),preview,
+   check(verified,'Tatsächliche Seite geprüft; keine Sperrseite und keine privaten Inhalte','Actual page verified; no barrier or private content'),
+   check(approved,'Rechte zur öffentlichen Verwendung geprüft','Rights for public use checked'),saveSnapshot);
+  box.append(status,current,approveSaved,remove,prepare,targetArea);
+  // Loading a saved image is an explicit, read-only action.
+  box.addEventListener('toggle',async()=>{if(box.open&&!loaded){loaded=true;try{await loadSnapshot()}catch(error){loaded=false;status.textContent=error.message}}});
+  return box;
+ }
  function reviewTools(candidate,refresh=refreshCandidates) {
   const box=el('details');box.className='guided-review';
   box.append(text(el('summary'),'Bild und Kategorie prüfen','Review image and category'));
@@ -350,6 +481,25 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
   const consent=el('label');consent.className='guided-check';
   consent.append(approve,text(el('span'),'Rechte für öffentliche Verwendung geprüft','Rights for public use checked'));
   box.append(consent,pictureControls);
+  const manual=Object.assign(el('input'),{type:'url',maxLength:2048,placeholder:'https://example.org/logo.jpg',value:review.manualImage?review.image||'':''});
+  const manualPreview=el('img');manualPreview.className='guided-manual-preview';manualPreview.alt=t('Vorschau des Profilbilds','Profile image preview');manualPreview.referrerPolicy='no-referrer';manualPreview.hidden=true;
+  const manualStatus=el('p');manualStatus.setAttribute('role','status');
+  let checkedUrl='';
+  const saveManual=btn('Als Profilbild übernehmen','Use as profile image',()=>act(async()=>{
+   if(!checkedUrl||checkedUrl!==sourceUrl(manual.value))throw Error(t('Bitte zuerst die Bildvorschau prüfen.','Preview the image first.'));
+   await api('guided_feedback',{id:candidate.id,kind:'manualImage',url:checkedUrl,approved:approve.checked});await refresh();
+  }));saveManual.disabled=true;
+  const checkManual=btn('Bildvorschau anzeigen','Preview image',()=>{
+   const url=sourceUrl(manual.value);checkedUrl='';saveManual.disabled=true;manualPreview.hidden=true;
+   if(!url){manualStatus.textContent=t('Bitte einen gültigen HTTPS-Bildlink eingeben.','Enter a valid HTTPS image URL.');return;}
+   manualStatus.textContent=t('Bild wird geladen …','Loading image …');
+   manualPreview.onload=()=>{if(sourceUrl(manual.value)!==url)return;const ok=manualPreview.naturalWidth>=16&&manualPreview.naturalHeight>=16;checkedUrl=ok?url:'';manualPreview.hidden=!ok;saveManual.disabled=!ok;manualStatus.textContent=ok?t('Bildvorschau bereit.','Image preview ready.'):t('Bild zu klein.','Image is too small.');};
+   manualPreview.onerror=()=>{checkedUrl='';manualPreview.hidden=true;saveManual.disabled=true;manualStatus.textContent=t('Bild konnte nicht geladen werden.','Image could not be loaded.');};
+   manualPreview.src=url;
+  });
+  manual.addEventListener('input',()=>{checkedUrl='';saveManual.disabled=true;manualPreview.hidden=true;manualPreview.removeAttribute('src');});
+  box.append(selectable('Profilbild per URL hinzufügen','Add profile image by URL',manual),checkManual,manualPreview,manualStatus,saveManual);
+
   for(const option of images){
    const card=el('div'),image=el('img');image.alt='';image.loading='lazy';image.referrerPolicy='no-referrer';image.src=option.url;
    card.className='guided-image';image.onerror=()=>{image.hidden=true;use.disabled=true;card.append(p('Bild lädt nicht.','Image failed to load.'));};
@@ -388,5 +538,5 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
   form.reset();fill({});planText.replaceChildren();planText.hidden=true;results.hidden=true;updateButtons();
  }
  updateButtons();
- return {updateButtons,reset,reviewTools,setSource,scanKnown:urls=>execute({urls,usePreset:false})};
+ return {updateButtons,reset,reviewTools,profileTools,snapshotTools,setSource,scanKnown:urls=>execute({urls,usePreset:false})};
 }

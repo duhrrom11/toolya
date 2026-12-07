@@ -26,7 +26,7 @@ export const occasions = {
 };
 const countryAliases = {
  DE:['Germany','Allemagne','Deutschland'], AT:['Austria','Autriche','Österreich','Oesterreich'],
- CH:['Switzerland','Suisse','Svizzera','Schweiz'], GB:['UK','Great Britain','England','United Kingdom','Vereinigtes Königreich'],
+ CH:['Switzerland','Suisse','Svizzera','Schweiz'], GB:['UK','Great Britain','England','United Kingdom','Vereinigtes Königreich','Großbritannien'],
  US:['USA','United States','Vereinigte Staaten'], FR:['France','Frankreich'], CA:['Kanada','Canada'],
  NL:['Netherlands','Nederland','Niederlande'], BE:['Belgium','Belgique','België','Belgien'],
  ES:['Spanien','Spain','España'], IT:['Italien','Italy','Italia'], JP:['Japan','日本'],
@@ -64,7 +64,7 @@ export function normalizeSearch(input={}) {
    terms:additionalTerms(value.terms), exact:terms(value.exact), exclusions:terms(value.exclusions),
    countries:keys(value.countries,regions,5), categories:keys(value.categories,categories,6),
    occasions:keys(value.occasions,occasions,5), items:terms(value.items,4),
-   includeUnknown:value.includeUnknown===true, alternatives:value.alternatives===true,
+   includeUnknown:value.includeUnknown===true, alternatives:value.alternatives===true, skipKnown:value.skipKnown!==false,
    source:sourceUrl(value.source),
  };
 }
@@ -181,3 +181,93 @@ export const amazonShort = value => {
 export const amazonHost = value => !!sourceUrl(value)&&AMAZON.test(new URL(value).hostname);
 export const sameSite = (a,b) => a.hostname.replace(/^www\./u,'')===b.hostname.replace(/^www\./u,'');
 export const linkLanguage = text => /wunschlist|wunschzettel|wish[\s-]*list|geschenklist|gift\s+registr|liste\s+(?:de souhaits|d['’]envies)|lista\s+(?:de deseos|desideri)|verlanglijst|ほしい物リスト|önskelista|lista życzeń/iu.test(text);
+
+/** A country-code domain is an inference, never an address or Amazon-market proof. */
+export function domainCountry(value) {
+ const url=sourceUrl(value);
+ if(!url||amazonHost(url)||blockedSource(url,previewExcluded))return '';
+ const tld=new URL(url).hostname.split('.').at(-1)?.toUpperCase();
+ const code=tld==='UK'?'GB':tld;
+ return ISO_COUNTRIES.has(code)?code:'';
+}
+// Official two-letter geographic codes; EU and generic TLDs are intentionally excluded.
+const ISO_COUNTRIES=new Set('AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' '));
+const countryDisplay=new Intl.DisplayNames(['de'],{type:'region'});
+export const countryName=code=>ISO_COUNTRIES.has(code)?(regions[code]?.[0]||countryDisplay.of(code)||''):'';
+export const defaultBlockedHosts=['facebook.com','fb.com','fb.me','fb.watch'];
+export function blockedSource(value,hosts=defaultBlockedHosts) {
+ const url=sourceUrl(value);if(!url)return false;
+ const hostname=new URL(url).hostname.toLowerCase();
+ return hosts.some(h=>hostname===h||hostname.endsWith('.'+h));
+}
+export function normalizeBlockedHosts(value) {
+ if(!Array.isArray(value))return [...defaultBlockedHosts];
+ return [...new Set([...defaultBlockedHosts,...value.slice(0,100).map(v=>{
+  const raw=typeof v==='string'?v.trim().toLowerCase():'';
+  const url=sourceUrl(raw.includes('://')?raw:'https://'+raw);
+  return url?new URL(url).hostname.replace(/^www\./u,''):'';
+ }).filter(Boolean)])].slice(0,100);
+}
+const previewExcluded=['facebook.com','fb.com','fb.me','fb.watch','instagram.com','tiktok.com','youtube.com','youtu.be','x.com','twitter.com','threads.net','twitch.tv','linkedin.com','bsky.app','linktr.ee','beacons.ai','bio.link','pinterest.com','giftster.com','throne.com'];
+export function homepageUrl(value,{preservePath=false}={}) {
+ const url=sourceUrl(value);
+ if(!url||amazonHost(url)||amazonShort(url)||blockedSource(url,previewExcluded))return '';
+ const parsed=new URL(url);parsed.search='';parsed.hash='';
+ if(preservePath){if(/\/(?:login|signin|sign-in|anmelden|captcha|age[-_]?verification|verify[-_]?age|auth)(?:\/|$)/iu.test(parsed.pathname))return '';return parsed.href;}
+ return parsed.origin+'/';
+}
+/** A homepage is only a candidate, not an attested owner or captured screenshot. */
+export function previewTargets(candidate) {
+ const review=candidate.finder_review||{},details=candidate.finder_details||{};
+ const home=review.homepageDisabled===true?'':review.homepage?homepageUrl(review.homepage,{preservePath:true}):homepageUrl(details.homepage||details.identity||(!details.resultSource?candidate.source_url:''));
+ const targets=[];
+ if(home)targets.push({kind:'homepage',url:home});
+ const list=canonicalList(candidate.wishlist_url);if(list)targets.push({kind:'amazon',url:list.url});
+ return targets;
+}
+export function fundQuality(candidate) {
+ const details=candidate.finder_details||{},review=candidate.finder_review||{};
+ return {reachable:details.health==='public',identity:!!(review.profileConfirmed||details.identity||review.homepage),image:!!(review.image||candidate.logo_url||details.imageOptions?.length),country:!!candidate.country,countryInferred:review.countryOrigin==='domain'||details.countryEvidence?.kind==='domain'&&!review.countryOrigin,
+  duplicate:candidate.status==='duplicate',ready:candidate.status==='new'&&details.health==='public'&&!!candidate.country&&review.profileConfirmed===true};
+}
+
+export function parseSearchIntent(value){
+ const text=compact(value,320);
+ const aliasPattern=/(?:\s+mit\s+(?:öffentlichen?\s+)?amazon[- ]?wunschlisten?\s*$|\s+with\s+(?:public\s+)?amazon wishlists?\s*$)/iu;
+ let rest=text.replace(aliasPattern,'');
+ // Only explicit geographic phrases are extracted. Never silently guess a country.
+ const found=[];
+ const parts=rest.match(/^(.*?)\s+(?:in|aus|from)\s+(.+)$/iu);
+ if(parts){
+  const words=parts[2].split(/\s*(?:,|\bund\b|\band\b|\+|&)\s*/iu);
+  const codes=words.map(countryCode);
+  if(codes.length&&codes.every(Boolean)){rest=parts[1];found.push(...codes.slice(0,5));}
+ }
+ return {terms:rest,countries:[...new Set(found)]};
+}
+
+/** Accept only bounded JPEG dimensions in addition to the size and signature checks. */
+export function snapshotImage(value){
+ if(typeof value!=='string'||value.length>270000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/u.test(value))return '';
+ try{
+  const bytes=atob(value.slice(23)),n=bytes.length,at=i=>bytes.charCodeAt(i);
+  if(n<128||n>200000||at(0)!==255||at(1)!==216||at(2)!==255||at(n-2)!==255||at(n-1)!==217)return '';
+  let i=2;
+  while(i+4<n){
+   if(at(i++)!==255)return '';
+   while(i<n&&at(i)===255)i++;
+   const marker=at(i++);
+   if(marker===217||marker===218)return '';
+   if(marker>=208&&marker<=215)continue;
+   const length=at(i)*256+at(i+1);
+   if(length<2||i+length>n)return '';
+   if([192,193,194].includes(marker)){
+    if(length<8)return '';
+    const h=at(i+3)*256+at(i+4),w=at(i+5)*256+at(i+6);
+    return w>=128&&h>=96&&w<=1600&&h<=1200?value:'';
+   }
+   i+=length;
+  }
+ }catch{}
+ return '';
+}

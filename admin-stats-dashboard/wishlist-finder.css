@@ -25,3 +25,15 @@
 html{background:var(--ty-bg);color:var(--ty-text);font-family:var(--ty-font-brand)}body{background:var(--ty-bg);color:var(--ty-text)}a{color:var(--ty-primary)}body>header,.tile{background:var(--ty-surface);border-color:var(--ty-line)}.intro,.meta,.footnote{color:var(--ty-text-muted)}button,select{background:var(--ty-surface);border-color:var(--ty-line);color:var(--ty-text)}.guided-suggestions{display:flex;flex-wrap:wrap;gap:6px}.guided-suggestions button{font-size:.875rem;background:var(--ty-soft)}.finder-row,.guided-card{border:0;border-bottom:1px solid var(--ty-line);border-radius:0;padding:10px 0;background:transparent}.finder-row img,.guided-avatar,.guided-avatar img{width:40px;height:40px}.finder-info h3{font-size:1rem}.finder-row{gap:10px}#managedProfiles>details{border-bottom:1px solid var(--ty-line);padding:4px 0}#managedProfiles>details>summary{font-weight:650}#directorySearch{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#directorySearch input{flex:1;min-width:120px}body[data-embedded] > header,body[data-embedded] .amazon-admin-nav{display:none}body[data-embedded] main{padding:8px 12px;max-width:none}body[data-embedded] h1{font-size:1.35rem}body[data-embedded] .tile{border:0;padding:0;background:transparent}
 
 .admin-back-link:focus{outline:var(--ty-focus-ring);outline-offset:3px}
+
+.finder-quality{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.84rem;margin:6px 0;color:var(--ty-text-muted)}
+.finder-check-ok{color:var(--ty-primary)}.finder-check-note{color:var(--ty-text-muted)}
+.guided-profile-edit,.guided-snapshot{margin:8px 0;border:1px solid var(--ty-line);border-radius:8px;padding:8px;min-width:0}
+.guided-profile-edit label,.guided-snapshot label,.guided-review label{max-width:100%;overflow-wrap:anywhere}
+.guided-profile-edit input:not([type=checkbox]),.guided-profile-edit textarea,.guided-snapshot select,.guided-review input[type=url]{width:100%;box-sizing:border-box;min-width:0}
+.guided-source-rule{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--ty-line);overflow-wrap:anywhere}
+.finder-row img.guided-snapshot-image,.guided-snapshot-image{display:block;width:100%;height:auto;max-height:360px;object-fit:contain;object-position:center;background:var(--ty-soft);border-radius:8px;margin:8px 0}
+.guided-snapshot-image[hidden],.guided-manual-preview[hidden]{display:none!important}
+.finder-row img.guided-manual-preview,.guided-manual-preview{width:auto;height:auto;max-width:120px;max-height:120px;object-fit:contain}
+#fundSearch input{min-width:0;flex:1}
+@media(max-width:480px){.finder-row{grid-template-columns:24px 40px minmax(0,1fr)}.finder-info{min-width:0}.guided-snapshot{padding:6px}.guided-profile-edit{padding:6px}}
