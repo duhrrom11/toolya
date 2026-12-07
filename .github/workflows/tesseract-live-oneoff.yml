@@ -1,0 +1,30 @@
+name: Tesseract live byte verification (one-off, read only)
+on:
+  push:
+    branches: [audit/tesseract-live-readonly-2026-12-07]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 5a8dc335779451ac8f0e9e7b5aa7fe2cd091b7e5
+          persist-credentials: false
+      - name: Verify 13 public runtime resources (GET only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          temp=$(mktemp -d)
+          trap 'rm -rf "$temp"' EXIT
+          for path in assets/vendor/ocr-5.1.1-models-1.0.0/tesseract.min.js assets/vendor/ocr-5.1.1-models-1.0.0/worker.min.js assets/vendor/ocr-5.1.1-models-1.0.0/core/tesseract-core-lstm.wasm.js assets/vendor/ocr-5.1.1-models-1.0.0/core/tesseract-core-simd-lstm.wasm.js assets/vendor/ocr-5.1.1-models-1.0.0/lang/deu.traineddata.gz assets/vendor/ocr-5.1.1-models-1.0.0/lang/eng.traineddata.gz assets/vendor/ocr-5.1.1-models-1.0.0/manifest.json tools/budget/index.html tools/housemates/index.html tools/baking/index.html tools/baking/backstudio.js tools/baking/backstudio-pro.js shared/toolya/receipt-ocr.mjs; do
+            code=$(curl --silent --show-error --fail --proto '=https' --connect-timeout 8 --max-time 25 --retry 1 -H 'Accept-Encoding: identity' --dump-header "$temp/headers" --output "$temp/body" --write-out '%{http_code}' "https://toolya.app/$path")
+            test "$code" = 200
+            cmp "$path" "$temp/body"
+            echo "LIVE_MATCH $path HTTP $code SHA256 $(sha256sum "$temp/body" | cut -d' ' -f1)"
+            grep -Ei '^(content-type|content-encoding|content-length):' "$temp/headers" || true
+            if [[ "$path" == *.gz ]]; then gzip -t "$temp/body"; echo "GZIP_VALID $path"; fi
+          done
+          echo "LIVE_TESSERACT_ACCEPTANCE_PASS 13/13"
