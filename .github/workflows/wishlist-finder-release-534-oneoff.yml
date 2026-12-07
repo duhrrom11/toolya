@@ -1,0 +1,32 @@
+name: Finder release 534 read-only verification
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/wishlist-finder-release-534-oneoff.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 5bd1fae707dd468fe673f83ed43e5b7371c507b6
+          persist-credentials: false
+      - name: Compare live resources and verify unauthenticated API denial
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          for path in admin-stats-dashboard/wishlist-finder.html admin-stats-dashboard/wishlist-finder.css admin-stats-dashboard/wishlist-finder.mjs admin-stats-dashboard/wishlist-guided.mjs dashboard/modules/operator-control-center.mjs tools/wishes/public.html tools/wishes/public-amazon.mjs tools/wishes/directory-cards.css supabase/functions/wishlist-discovery/guided-model.mjs supabase/functions/wishlist-discovery/model.mjs; do
+            code="$(curl --silent --show-error --fail --retry 2 --max-time 25 -o "$tmp/live" -w '%{http_code}' "https://toolya.app/$path?release=5bd1fae")"
+            test "$code" = 200
+            cmp --silent "$path" "$tmp/live"
+            printf 'HTTP %s byte-identical %s\n' "$code" "$path"
+          done
+          code="$(curl --silent --show-error --max-time 25 -o "$tmp/denied" -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data '{"action":"list"}' https://yheogmeaosuigyaxkwth.supabase.co/functions/v1/wishlist-discovery)"
+          test "$code" = 401
+          echo "HTTP 401 unauthenticated finder read denied"
+          echo "FINDER_RELEASE_534_PASS"
