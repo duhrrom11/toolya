@@ -634,7 +634,7 @@ async function toolyaCloudBoot(tool) {
         }
         function carSaveSessionCurrent(context){return toolyaCloudReady&&context.controller===toolyaCloudController&&context.owner===toolyaCloudUserId&&context.controller?.ready;}
         async function saveCar() {
-            if(carSaveBusy||!toolyaCloudReady||!toolyaCloudController?.ready||!toolyaCloudUserId)return;
+            if(carSaveBusy||carDetailMutationBusy||carEventSaveInProgress||!toolyaCloudReady||!toolyaCloudController?.ready||!toolyaCloudUserId)return;
             const name = document.getElementById('carName').value.trim();
             const plate = document.getElementById('carPlate').value.trim();
             const km = document.getElementById('carKm').value.trim();
@@ -668,9 +668,10 @@ async function toolyaCloudBoot(tool) {
                 const current=carSaveDraft();
                 if(current.fields===context.draft.fields&&current.photo===context.draft.photo&&current.papers===context.draft.papers){
                     for(const field of ['carName','carPlate','carKm','carInsurance','carEmergency'])document.getElementById(field).value="";
-                    for(const field of ['carPhotoInput','carPapersInput']){
-                        const input=document.getElementById(field);input.value="";input.dispatchEvent(new Event('toolya:file-selection-reset'));
-                    }
+                    document.getElementById('carPhotoInput').value="";
+                    document.getElementById('carPhotoInput').dispatchEvent(new Event('toolya:file-selection-reset'));
+                    document.getElementById('carPapersInput').value="";
+                    document.getElementById('carPapersInput').dispatchEvent(new Event('toolya:file-selection-reset'));
                 }
                 const choices=['eventCarSelect','tireCarSelect','filterCarSelect'].map(id=>[id,document.getElementById(id).value]);
                 loadCarDropdowns();
@@ -739,7 +740,7 @@ async function toolyaCloudBoot(tool) {
         function carDetailCurrent(context){return Boolean(context&&toolyaCloudReady&&context.controller===toolyaCloudController&&context.owner===toolyaCloudUserId&&context.controller.ready);}
         const carDetailDraft=ids=>JSON.stringify(ids.map(id=>document.getElementById(id).value));
         async function saveTireSet() {
-            const context=carDetailContext();if(carDetailMutationBusy||!context)return;
+            const context=carDetailContext();if(carDetailMutationBusy||carSaveBusy||carEventSaveInProgress||!context)return;
             const fields=['tireCarSelect','tireType','tireLocation','tireDot','tireTread'],draft=carDetailDraft(fields);
             const carId = document.getElementById('tireCarSelect').value;
             const type = document.getElementById('tireType').value;
@@ -762,7 +763,7 @@ async function toolyaCloudBoot(tool) {
         }
 
         async function deleteTireSet(id) {
-            const context=carDetailContext();if(carDetailMutationBusy||!context)return;
+            const context=carDetailContext();if(carDetailMutationBusy||carSaveBusy||carEventSaveInProgress||!context)return;
             if(!confirm(window.__toolyaUILocale==='en'?'Delete this tyre set?':'Diesen Reifensatz wirklich löschen?'))return;
             if(!carDetailCurrent(context))return;
             const data=getData();if(!data.tires.some(t=>t.id===id))return;
@@ -775,7 +776,10 @@ async function toolyaCloudBoot(tool) {
         // A second click must never create another event from the same form values.
         let carEventSaveInProgress = false;
         function saveEvent() {
-            if (carEventSaveInProgress) return;
+            if (carEventSaveInProgress||carSaveBusy||carDetailMutationBusy) return;
+            const context=carDetailContext();if(!context)return;
+            const fields=['eventCarSelect','eventType','eventDate','eventTitle','eventCost','eventTread','eventKm','eventLitres'];
+            const draft=carDetailDraft(fields);
             const carId = document.getElementById('eventCarSelect').value;
             const type = document.getElementById('eventType').value;
             const date = document.getElementById('eventDate').value;
@@ -785,6 +789,7 @@ async function toolyaCloudBoot(tool) {
             const km = parseFloat(document.getElementById('eventKm').value.replace(',', '.')) || null;
             const litres = parseFloat(document.getElementById('eventLitres').value.replace(',', '.')) || null;
             const receiptInput = document.getElementById('eventReceiptInput');
+            const originalFile=receiptInput.files?.[0];
 
             if (!carId || !date || !title) return alert("Bitte Fahrzeug, Datum und Bezeichnung angeben!");
 
@@ -806,8 +811,9 @@ async function toolyaCloudBoot(tool) {
             if (saveButton) saveButton.disabled = true;
             const persist = async receipt => {
                 try {
+                    if(!carDetailCurrent(context))return;
                     await storeEventData(parseInt(carId), type, date, title, cost, tread, km,
-                        litres, consumption, receipt, connectRequested);
+                        litres, consumption, receipt, connectRequested,{...context,fields,draft,file:originalFile});
                 } catch(error) {
                     console.error('Autokosten-Eintrag konnte nicht abgeschlossen werden', error);
                     alert('Eintrag nicht bestätigt. Bitte den Cloud-Datenstand prüfen, bevor du es erneut versuchst.');
@@ -834,8 +840,10 @@ async function toolyaCloudBoot(tool) {
             }
         }
 
-        async function storeEventData(carId, type, date, title, cost, tread, km, litres, consumption, receipt, connectRequested = false) {
+        async function storeEventData(carId, type, date, title, cost, tread, km, litres, consumption, receipt, connectRequested = false, context = null) {
+            if(!context||!carDetailCurrent(context))return;
             const data = getData();
+            if(!data.cars.some(car=>car.id===carId))return;
             // Date.now() IDs match the existing format; ensure uniqueness even for same-ms saves.
             const newEventId = Math.max(Date.now(), 1 + data.events.reduce((max,e) =>
                 Number.isSafeInteger(e?.id) ? Math.max(max,e.id) : max, 0));
@@ -844,8 +852,8 @@ async function toolyaCloudBoot(tool) {
                 const car = data.cars.find(c => c.id === carId);
                 if (car) car.km = km.toString();
             }
-            if (!await saveData(data)) return;
-
+            if (!await saveData(data)||!carDetailCurrent(context)) return;
+            if(carDetailDraft(context.fields)===context.draft&&document.getElementById('eventReceiptInput').files?.[0]===context.file){
             document.getElementById('eventDate').value = "";
             document.getElementById('eventTitle').value = "";
             document.getElementById('eventCost').value = "";
@@ -854,10 +862,11 @@ async function toolyaCloudBoot(tool) {
             document.getElementById('eventLitres').value = "";
             document.getElementById('eventReceiptInput').value = "";
             document.getElementById('eventReceiptInput').dispatchEvent(new Event('toolya:file-selection-reset'));
+            }
             renderApp();
             window.toolyaCarConnectPanel?.refresh();
             // The source is now confirmed. Transfer only the specifically saved event.
-            if (connectRequested) await window.toolyaCarConnectPanel?.transferEvent(newEventId);
+            if (connectRequested&&carDetailCurrent(context)) await window.toolyaCarConnectPanel?.transferEvent(newEventId);
         }
 
         function openEditModal(id) {
@@ -879,7 +888,7 @@ async function toolyaCloudBoot(tool) {
         }
 
         async function updateEvent() {
-            const context=carDetailContext();if(carDetailMutationBusy||!context)return;
+            const context=carDetailContext();if(carDetailMutationBusy||carSaveBusy||carEventSaveInProgress||!context)return;
             const fields=['editId','editTitle','editType','editDate','editCost','editTread'],draft=carDetailDraft(fields);
             const id = parseInt(document.getElementById('editId').value);
             const title = document.getElementById('editTitle').value.trim();
