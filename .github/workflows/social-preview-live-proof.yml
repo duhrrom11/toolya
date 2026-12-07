@@ -1,0 +1,47 @@
+name: Social preview live read-only proof
+on:
+  push:
+    branches: [audit/social-preview-live-532-20261207]
+permissions:
+  contents: read
+jobs:
+  public-http:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Verify public HTML and exact OG image
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --fail --silent --show-error --max-time 25 -H 'Cache-Control: no-cache' -o "$RUNNER_TEMP/social-home.html" -w 'HOME_HTTP %{http_code}\n' https://toolya.app/ | tee "$RUNNER_TEMP/home-status"
+          grep -Fx 'HOME_HTTP 200' "$RUNNER_TEMP/home-status"
+          cmp index.html "$RUNNER_TEMP/social-home.html"
+          echo HOME_RELEASE_BYTES_IDENTICAL
+          python - <<'PY'
+          import os, pathlib
+          from html.parser import HTMLParser
+          class Meta(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.fields = {}
+              def handle_starttag(self, tag, attrs):
+                  a = dict(attrs)
+                  if tag == 'meta':
+                      key = a.get('property', a.get('name'))
+                      if key: self.fields.setdefault(key, []).append(a.get('content'))
+          p=Meta()
+          p.feed((pathlib.Path(os.environ['RUNNER_TEMP'])/'social-home.html').read_text())
+          title='Toolya – free online tools for everyday life'
+          desc='Toolya offers twelve free tools for home, finances and organisation, from household budgets to public Amazon wish lists.'
+          expected={'og:title':title,'og:description':desc,'og:locale':'en_GB','twitter:title':title,'twitter:description':desc,'og:image':'https://toolya.app/assets/toolya/home/hero-adventure-20261130.webp','description':'Toolya bietet zwölf kostenlose Tools für Haushalt, Finanzen und Organisation – vom Haushaltsbuch bis zu öffentlichen Amazon-Wunschlisten.'}
+          for k,v in expected.items():
+              assert p.fields.get(k)==[v],k
+              print(k,v)
+          PY
+          curl --proto '=https' --fail --silent --show-error --max-time 25 -o "$RUNNER_TEMP/social-image.webp" -w 'IMAGE_HTTP %{http_code} %{content_type}\n' https://toolya.app/assets/toolya/home/hero-adventure-20261130.webp | tee "$RUNNER_TEMP/image-status"
+          grep -E '^IMAGE_HTTP 200 image/webp([ ;].*)?$' "$RUNNER_TEMP/image-status"
+          cmp assets/toolya/home/hero-adventure-20261130.webp "$RUNNER_TEMP/social-image.webp"
+          echo OG_IMAGE_RELEASE_BYTES_IDENTICAL
+          sha256sum "$RUNNER_TEMP/social-image.webp"
