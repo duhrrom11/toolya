@@ -1,0 +1,28 @@
+name: WG OCR live byte verification (one-off, read only)
+on:
+  push:
+    branches: [audit/wg-ocr-live-readonly-2026-12-07]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: cac34ca4355cce91909c90a665108f4e590951fc
+          persist-credentials: false
+      - name: Verify published runtime files and unchanged budget HTML (GET only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          temp=$(mktemp -d)
+          trap 'rm -rf "$temp"' EXIT
+          for path in tools/housemates/index.html shared/toolya/receipt-ocr.mjs shared/toolya/i18n/interface.mjs tools/budget/index.html; do
+            code=$(curl --silent --show-error --fail --proto '=https' --connect-timeout 8 --max-time 25 --retry 1 --output "$temp/body" --write-out '%{http_code}' "https://toolya.app/$path")
+            test "$code" = 200
+            cmp "$path" "$temp/body"
+            echo "LIVE_MATCH $path HTTP $code SHA256 $(sha256sum "$temp/body" | cut -d' ' -f1)"
+          done
+          echo "LIVE_WG_OCR_ACCEPTANCE_PASS 4/4"
