@@ -3,6 +3,7 @@ import {DOMParser} from 'npm:linkedom@0.18.12';
 import ipaddr from 'npm:ipaddr.js@2.2.0';
 import {AMAZON,canonicalList,publicUrl,candidate,robotsAllowed,sourceFavicon} from './model.mjs';
 import {guidedAction} from './guided-actions.ts';
+import {blockedSource, normalizeBlockedHosts, domainCountry, countryName} from './guided-model.mjs';
 const cors={'Access-Control-Allow-Origin':'https://toolya.app','Access-Control-Allow-Headers':'authorization,apikey,content-type','Access-Control-Allow-Methods':'POST,OPTIONS','Vary':'Origin'};
 const reply=(status:number,body:unknown)=>new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json','Cache-Control':'no-store'}});
 const must=(r:any)=>{if(r.error)throw Error('Datenbankabfrage fehlgeschlagen.');return r.data};
@@ -20,13 +21,13 @@ async function safeFetch(value:string,limit=600000):Promise<{html:string,url:str
  throw Error('Zu viele Weiterleitungen.');
 }
 async function permitted(url:string){try{const u=new URL(url);const robot=await safeFetch(u.origin+'/robots.txt',100000);return robotsAllowed(robot.html,u.pathname+u.search)}catch(e){return e instanceof Error&&e.message==='Webseite HTTP 404'}}
-async function collect(db:any,url:string,country:string){
- const source=publicUrl(url);if(!source||AMAZON.test(new URL(source).hostname))return {added:0,skipped:1};
+async function collect(db:any,url:string,country:string,blocked:string[]){
+ const source=publicUrl(url);if(!source||AMAZON.test(new URL(source).hostname)||blockedSource(source,blocked))return {added:0,skipped:1};
  // Atomic claim: repeated or overlapping searches do not fetch a source twice.
  const claim=await db.from('wishlist_discovery_sources').upsert({source_url:source},{onConflict:'source_url',ignoreDuplicates:true}).select('source_url');must(claim);if(!claim.data.length)return {added:0,skipped:1};
  try{
   if(!await permitted(source))throw Error('robots.txt nicht freigegeben oder nicht erreichbar.');
-  const result=await safeFetch(source);const document=new DOMParser().parseFromString(result.html,'text/html');const resolve=(v:string)=>{try{return new URL(v,result.url).href}catch{return ''}};
+  const result=await safeFetch(source);if(blockedSource(result.url,blocked))throw Error('Quelle gesperrt.');const document=new DOMParser().parseFromString(result.html,'text/html');const resolve=(v:string)=>{try{return new URL(v,result.url).href}catch{return ''}};
   const fallbackName=(document.querySelector('meta[property="og:site_name"]')?.getAttribute('content')||document.querySelector('title')?.textContent||document.querySelector('h1')?.textContent||new URL(source).hostname).trim().slice(0,160);
   // Explicit link labels provide *suggestions*, never verified identities.
   const explicitOwner=(anchor:any)=>{
@@ -38,7 +39,7 @@ async function collect(db:any,url:string,country:string){
   const favicon=sourceFavicon(source,iconHref);
   const email=(document.querySelector('a[href^="mailto:"]')?.getAttribute('href')||'').replace(/^mailto:/i,'').split('?')[0]||(document.body?.textContent||'').match(/[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+/)?.[0]||'';
   let added=0;const links=new Map<string,{url:string,name:string}>();for(const a of document.querySelectorAll('a[href]')){const value=resolve(a.getAttribute('href')||'');const canonical=canonicalList(value);if(canonical){const suggested=explicitOwner(a);const previous=links.get(canonical.key);if(!previous||previous.name===fallbackName)links.set(canonical.key,{url:value,name:suggested||fallbackName})}}
-  for(const item of links.values()){const c=candidate({name:item.name,favicon_url:favicon,wishlist_url:item.url,email,source_url:source,country});const r=await db.from('wishlist_discovery_candidates').upsert(c,{onConflict:'list_key',ignoreDuplicates:true}).select('id,status');must(r);added+=r.data.filter((x:any)=>x.status==='new').length}
+  for(const item of links.values()){const c=candidate({name:item.name,favicon_url:favicon,wishlist_url:item.url,email,source_url:source,country:countryName(domainCountry(result.url))});const r=await db.from('wishlist_discovery_candidates').upsert({...c,finder_review:c.country?{countryOrigin:'domain'}:{}},{onConflict:'list_key',ignoreDuplicates:true}).select('id,status');must(r);added+=r.data.filter((x:any)=>x.status==='new').length}
   must(await db.from('wishlist_discovery_sources').update({status:'checked'}).eq('source_url',source));return {added,skipped:0};
  }catch(e){must(await db.from('wishlist_discovery_sources').update({status:'failed'}).eq('source_url',source));return {added:0,skipped:0,error:e instanceof Error?e.message:'Seite konnte nicht gelesen werden.'}}
 }
@@ -81,11 +82,12 @@ Deno.serve(async(req:Request)=>{
   if(body.action==='configure'){must(await db.rpc('wishlist_tavily_key',{new_key:String(body.key||'').trim()}));return reply(200,{configured:true})}
   const key=must(await db.rpc('wishlist_tavily_key'));
   if(typeof body.action==='string'&&body.action.startsWith('guided_'))return await guidedAction(db,data.user.id,body,key,reply);
+  const blocked=normalizeBlockedHosts(must(await db.from('wishlist_finder_source_preferences').select('hostname').eq('actor_id',data.user.id).eq('blocked',true).limit(96)).map((row:any)=>row.hostname));
   const quota=must(await db.rpc('wishlist_tavily_quota',{claim:false}));
   if(body.action==='list'){
    const offset=Math.max(0,Math.min(100000,Number(body.offset)||0));
    const status=['new','published','duplicate','dismissed'].includes(body.status)?body.status:'all';
-   let listing=db.from('wishlist_discovery_candidates').select('*');
+   let listing=db.from('wishlist_discovery_candidates').select('*,wishlist_finder_snapshots(source_kind,captured_at,public_approved)');
    listing=status==='all'?listing.neq('status','dismissed'):listing.eq('status',status);
    const rows=must(await listing.order('found_at',{ascending:false}).order('id').range(offset,offset+199));
    const health=must(await db.rpc('wishlist_link_health_summary'));
@@ -94,7 +96,7 @@ Deno.serve(async(req:Request)=>{
   }
   if(body.action==='stage'){
    if(!Array.isArray(body.rows)||body.rows.length>200)return reply(400,{error:'Maximal 200 Einträge pro Stapel.'});
-   const valid=body.rows.map(candidate);const result=must(await db.from('wishlist_discovery_candidates').upsert(valid,{onConflict:'list_key',ignoreDuplicates:true}).select('id,status'));const added=result.filter((r:any)=>r.status==='new').length;return reply(200,{added,duplicates:valid.length-added});
+   const valid=body.rows.map((row:any)=>{const entry=candidate(row);if(blockedSource(entry.source_url,blocked))throw Error('Eine Importquelle ist gesperrt.');if(!entry.country){const inferred=countryName(domainCountry(entry.source_url));if(inferred)return {...entry,country:inferred,finder_review:{countryOrigin:'domain'}};}return entry;});const result=must(await db.from('wishlist_discovery_candidates').upsert(valid,{onConflict:'list_key',ignoreDuplicates:true}).select('id,status'));const added=result.filter((r:any)=>r.status==='new').length;return reply(200,{added,duplicates:valid.length-added});
   }
   if(body.action==='publish'){
    if(!Array.isArray(body.ids)||body.ids.length>200||body.ids.some((v:any)=>typeof v!=='string'||!/^[0-9a-f-]{36}$/i.test(v)))return reply(400,{error:'Ungültige Auswahl.'});
@@ -103,7 +105,8 @@ Deno.serve(async(req:Request)=>{
   if(body.action==='edit'){
    const existing=must(await db.from('wishlist_discovery_candidates').select('*').eq('id',body.id).eq('status','new').single());
    const edited=candidate({...existing,...body.values,wishlist_url:existing.wishlist_url,source_url:existing.source_url});
-   must(await db.from('wishlist_discovery_candidates').update({name:edited.name,country:edited.country,type:edited.type,email:edited.email}).eq('id',body.id).eq('status','new'));return reply(200,{ok:true});
+   const review={...existing.finder_review};if(edited.country!==existing.country)review.countryOrigin='manual';
+   const saved=must(await db.from('wishlist_discovery_candidates').update({name:edited.name,country:edited.country,type:edited.type,email:edited.email,finder_review:review}).eq('id',body.id).eq('status','new').eq('finder_review',JSON.stringify(existing.finder_review)).select('id'));return saved.length?reply(200,{ok:true}):reply(409,{error:'Der Fund wurde parallel verändert. Bitte neu laden.'});
   }
   if(body.action==='withdraw'){
    if(typeof body.id!=='string'||!/^[0-9a-f-]{36}$/i.test(body.id))return reply(400,{error:'Ungültige Auswahl.'});
@@ -121,7 +124,7 @@ Deno.serve(async(req:Request)=>{
    return reply(200,{ok:true});
   }
   if(body.action==='crawl'){
-   if(!Array.isArray(body.urls)||body.urls.length>3)return reply(400,{error:'Maximal drei Quellseiten pro Durchlauf.'});const results=[];for(const url of body.urls){const normalized=publicUrl(String(url));if(normalized)must(await db.from('wishlist_discovery_sources').delete().eq('source_url',normalized).eq('status','failed'));results.push(await collect(db,String(url),''))}return reply(200,{results});
+   if(!Array.isArray(body.urls)||body.urls.length>3)return reply(400,{error:'Maximal drei Quellseiten pro Durchlauf.'});const results=[];for(const url of body.urls){const normalized=publicUrl(String(url));if(normalized)must(await db.from('wishlist_discovery_sources').delete().eq('source_url',normalized).eq('status','failed'));results.push(await collect(db,String(url),'',blocked))}return reply(200,{results});
   }
   if(body.action==='search'){
    if(!key)return reply(503,{error:'Bitte zuerst einen Tavily-API-Schlüssel hinterlegen.'});
@@ -259,7 +262,7 @@ Deno.serve(async(req:Request)=>{
    const response=await fetch('https://api.tavily.com/search',{
     method:'POST',
     headers:{Authorization:'Bearer '+key,'Content-Type':'application/json',Accept:'application/json'},
-    body:JSON.stringify({query:q.query,search_depth:'basic',max_results:20,topic:'general',include_answer:false,include_raw_content:false,exclude_domains:['amazon.de','amazon.com','amazon.fr','amazon.co.uk','amazon.es','amazon.it','amazon.nl','amazon.pl','amazon.se','amazon.co.jp','amazon.ca','amazon.com.au','amazon.com.be']}),
+    body:JSON.stringify({query:q.query,search_depth:'basic',max_results:20,topic:'general',include_answer:false,include_raw_content:false,exclude_domains:['amazon.de','amazon.com','amazon.fr','amazon.co.uk','amazon.es','amazon.it','amazon.nl','amazon.pl','amazon.se','amazon.co.jp','amazon.ca','amazon.com.au','amazon.com.be',...blocked]}),
     signal:AbortSignal.timeout(12000)
    });
    if(!response.ok)return reply(response.status===429?429:502,{error:'Tavily-Suche HTTP '+response.status+'. Suchfortschritt bleibt erhalten; ein Credit wurde vorsorglich reserviert.'});
@@ -267,13 +270,13 @@ Deno.serve(async(req:Request)=>{
    const urls=(Array.isArray(found.results)?found.results:[]).map((r:any)=>publicUrl(r.url)).filter((s:any)=>s&&!AMAZON.test(new URL(s).hostname));
    // Store search hits before advancing the cursor; crawl separate bounded requests.
    // Candidate source claims remain separate from pending URLs.
-   must(await db.from('wishlist_discovery_pending').upsert(urls.map((source_url:string)=>({source_url,country:q.country==='ALL'?'':({DE:'Deutschland',AT:'Österreich',CH:'Schweiz'} as any)[q.country]})),{onConflict:'source_url',ignoreDuplicates:true}));
+   must(await db.from('wishlist_discovery_pending').upsert(urls.filter((url:string)=>!blockedSource(url,blocked)).map((source_url:string)=>({source_url,country:q.country==='ALL'?'':({DE:'Deutschland',AT:'Österreich',CH:'Schweiz'} as any)[q.country]})),{onConflict:'source_url',ignoreDuplicates:true}));
    must(await db.from('wishlist_discovery_queries').update({page:10}).eq('query',q.query).eq('country',q.country).eq('lang',q.lang));
    return reply(200,{query:q.query,pages:1,found:urls.length,quota:credit});
   }
   if(body.action==='next'){
    const pending=must(await db.from('wishlist_discovery_pending').select('*').order('created_at').limit(2));const results=[];
-   for(const item of pending){results.push(await collect(db,item.source_url,item.country));must(await db.from('wishlist_discovery_pending').delete().eq('source_url',item.source_url))}
+   for(const item of pending){results.push(await collect(db,item.source_url,item.country,blocked));must(await db.from('wishlist_discovery_pending').delete().eq('source_url',item.source_url))}
    return reply(200,{results,pending:pending.length});
   }
   return reply(400,{error:'Unbekannte Aktion.'});
