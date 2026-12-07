@@ -3,6 +3,7 @@ import {wishesText} from '../../shared/toolya/i18n/wishes-copy.mjs';
 const $=id=>document.getElementById(id);
 let user=null,rows=[],cursor=null,loading=false;
 const planByWish=new Map();
+const pendingCancellations=new Set();
 const locale=()=>globalThis.__toolyaWishesLocale==='en'?'en':'de';
 const fmt=value=>{const date=new Date(value);return Number.isFinite(date.getTime())?new Intl.DateTimeFormat(locale()==='en'?'en-GB':'de-DE',{dateStyle:'medium'}).format(date):''};
 const liveCopy=new WeakMap();
@@ -22,11 +23,14 @@ function card(row){
   if(row.collection_id){const a=document.createElement('a');a.href='./collection.html?id='+encodeURIComponent(row.collection_id);a.setAttribute('data-wish-owned-copy','');a.textContent='Wunschwelt ansehen ↗';a.style.alignSelf='center';controls.append(a)}
  }
  const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Reservierung aufheben';
- cancel.addEventListener('click',async()=>{if(!confirm('Reservierung wirklich aufheben? Der Wunsch wird wieder frei.'))return;cancel.disabled=true;
-  const {data,error}=await db.rpc('wishlist_cancel_wish_reservation',{p_wish_id:row.wish_id});
-  if(error){$('status').textContent='Reservierung konnte nicht aufgehoben werden.';cancel.disabled=false;return}
-  if(!data){$('status').textContent='Die Reservierung war bereits aufgehoben.'}else{$('status').textContent='Reservierung aufgehoben.'}
-  rows=rows.filter(x=>String(x.wish_id)!==String(row.wish_id));render();
+ cancel.addEventListener('click',async()=>{if(cancel.disabled||loading||!user||!article.isConnected||pendingCancellations.size)return;if(!confirm('Reservierung wirklich aufheben? Der Wunsch wird wieder frei.'))return;const key=String(row.wish_id),owner=user.id;pendingCancellations.add(key);cancel.disabled=true;
+  try{
+   const {data,error}=await db.rpc('wishlist_cancel_wish_reservation',{p_wish_id:row.wish_id});if(error)throw error;
+   if(user?.id!==owner)return;
+   $('status').textContent=data?'Reservierung aufgehoben.':'Die Reservierung war bereits aufgehoben.';
+   rows=rows.filter(x=>String(x.wish_id)!==key);render();
+  }catch{if(user?.id===owner)$('status').textContent='Reservierung konnte nicht aufgehoben werden.'}
+  finally{pendingCancellations.delete(key);cancel.disabled=false}
  });
  controls.append(cancel);article.append(tag,title,details,controls);return article;
 }
@@ -36,7 +40,7 @@ function render(){
  else for(const row of rows)root.append(card(row));
 }
 async function page(reset=false){
- if(loading)return;loading=true;$('more').disabled=true;
+ if(loading||pendingCancellations.size)return;loading=true;$('more').disabled=true;
  try{
   const args={p_limit:21,p_before:reset?null:cursor?.created_at||null,p_before_wish_id:reset?null:cursor?.wish_id||null};
   const {data,error}=await db.rpc('wishlist_my_gift_reservations',args);if(error)throw error;
