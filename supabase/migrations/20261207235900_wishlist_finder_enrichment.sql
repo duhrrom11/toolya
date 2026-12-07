@@ -22,20 +22,25 @@ create policy wishlist_snapshot_projection on public.wishlist_finder_snapshots f
  select 1 from public.wishlist_directory_profiles p where p.id=published_profile_id and p.visibility='directory'
  ));
 -- Match the existing restricted public-directory projection role; do not grant raw table access.
+grant create on schema toolya_directory_internal to toolya_directory_reader;
 create function toolya_directory_internal.published_snapshot(p_profile uuid)
 returns table(source_kind text,image_data text,captured_at timestamptz)
-language sql stable security definer set search_path='' as $$
+language sql stable security definer set search_path='' set row_security=on as $
  select s.source_kind,s.image_data,s.captured_at from public.wishlist_finder_snapshots s
  where s.published_profile_id=p_profile and s.public_approved order by s.captured_at desc limit 1
 $$;
 alter function toolya_directory_internal.published_snapshot(uuid) owner to toolya_directory_reader;
-revoke all on function toolya_directory_internal.published_snapshot(uuid) from public;
-grant execute on function toolya_directory_internal.published_snapshot(uuid) to anon,authenticated,service_role;
+set local role toolya_directory_reader;
+revoke all on function toolya_directory_internal.published_snapshot(uuid) from public,anon,authenticated,service_role;
+grant execute on function toolya_directory_internal.published_snapshot(uuid) to postgres,anon,authenticated,service_role;
+reset role;
+revoke create on schema toolya_directory_internal from toolya_directory_reader;
 create function public.wishlist_directory_snapshot(p_profile uuid)
 returns table(source_kind text,image_data text,captured_at timestamptz)
-language sql stable security invoker set search_path='' as $$
- select * from toolya_directory_internal.published_snapshot(p_profile)
-$$;
+language sql stable security invoker set search_path=''
+begin atomic
+ select * from toolya_directory_internal.published_snapshot(p_profile);
+end;
 revoke all on function public.wishlist_directory_snapshot(uuid) from public;
 grant execute on function public.wishlist_directory_snapshot(uuid) to anon,authenticated,service_role;
 
