@@ -1,4 +1,4 @@
-name: Cleanup release public byte verification (one-off)
+name: Final cleanup release public byte verification (one-off)
 on:
   push:
     branches: [audit/cleanup-readonly-2026-12-07]
@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: e1a984da8fb1510de21af495a7d9afbe8a420660
+          ref: 912fb5d4917a94fe9f4dbfac1f7ceb31b2cb4a70
           persist-credentials: false
       - name: GET-only production comparison
         shell: bash
