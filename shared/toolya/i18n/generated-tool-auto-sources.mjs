@@ -498,6 +498,21 @@ export const AUTO_TOOL_ROWS={
   ],
   [
    "label",
+   "Erntegewicht (g)",
+   "Harvest weight (g)"
+  ],
+  [
+   "label",
+   "Foto auswählen",
+   "Choose photo"
+  ],
+  [
+   "label",
+   "Tagebuchnotiz",
+   "Journal note"
+  ],
+  [
+   "label",
    "Licht am Standort",
    "Light at the current spot"
   ],
