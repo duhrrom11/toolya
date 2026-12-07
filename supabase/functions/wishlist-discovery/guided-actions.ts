@@ -1,5 +1,5 @@
 import { DOMParser } from 'npm:linkedom@0.18.12';
-import { amazonHost, compact, listLink, matchResult, normalizeSearch, regions, searchPlan, sameSite, sourceUrl, domainCountry, blockedSource, normalizeBlockedHosts, defaultBlockedHosts, homepageUrl, previewTargets } from './guided-model.mjs';
+import { amazonHost, compact, listLink, matchResult, normalizeSearch, regions, searchPlan, sameSite, sourceUrl, domainCountry, countryName, snapshotImage, blockedSource, normalizeBlockedHosts, defaultBlockedHosts, homepageUrl, previewTargets } from './guided-model.mjs';
 import { inspectList, inspectSource, websiteDetails, inspectHomepage } from './guided-source.mjs';
 import { FinderHttpError, networkForStep } from './guided-network.ts';
 
@@ -106,7 +106,7 @@ async function stage(db:any,result:any) {
  if(result.platform!=='Amazon'||result.health==='unavailable')return null;
  return must(await db.rpc('wishlist_finder_record',{
   p_candidate:{list_key:result.key,name:result.name,type:result.ownerType,source_url:result.source,
-   wishlist_url:result.url,country:result.countryCode&&Object.hasOwn(regions,result.countryCode)?regions[result.countryCode as keyof typeof regions][0]:''},
+   wishlist_url:result.url,country:countryName(result.countryCode)},
   p_details:detailsFor(result),
  }));
 }
@@ -346,7 +346,7 @@ export async function guidedAction(db:any, actor:string, body:any, key:string, r
     review.homepage=homepage;review.homepageDisabled=body.noHomepage===true;
     review.city=city;review.description=description;review.descriptionApproved=body.descriptionApproved===true;
     const inferred=domainCountry(homepage||(!review.homepageDisabled?candidate.finder_details.homepage||candidate.source_url:''));
-    changes.name=name;changes.country=country||(inferred?regions[inferred as keyof typeof regions][0]:'');
+    changes.name=name;changes.country=country||countryName(inferred);
     review.countryOrigin=country?(country===candidate.country?review.countryOrigin||candidate.finder_details.countryEvidence?.kind||'manual':'manual'):(inferred?'domain':'');
    }else if(body.kind==='favorite'){
     review.favorite=body.value===true;
