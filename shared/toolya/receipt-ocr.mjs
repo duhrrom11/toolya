@@ -33,7 +33,7 @@ export function extractHouseholdReceiptTotal(text) {
         if (!raw) continue;
         const separator = Math.max(raw.lastIndexOf(','), raw.lastIndexOf('.'));
         const value = Number(raw.slice(0, separator).replace(/[.,]/g, '') + '.' + raw.slice(separator + 1));
-        if (Number.isFinite(value) && value > 0) totals.add(value.toFixed(2));
+        if (Number.isFinite(value) && value > 0 && value <= 999999.99) totals.add(value.toFixed(2));
     }
     return totals.size === 1 ? [...totals][0] : null;
 }
