@@ -92,3 +92,9 @@
 #toolya-operator-dashboard .operator-source-line{display:flex;gap:12px;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--ty-line);overflow-wrap:anywhere}
 #toolya-operator-dashboard .operator-source-line small{color:var(--ty-text-muted)}
 @media(max-width:740px){#toolya-operator-dashboard .operator-nav{max-height:none;overflow:visible}#toolya-operator-dashboard .operator-layout{gap:8px}}
+
+#toolya-operator-dashboard .operator-amazon-frame{width:100%;height:80vh;min-height:480px;border:1px solid var(--ty-line);border-radius:var(--ty-radius-card);background:var(--ty-bg)}
+#toolya-operator-dashboard .operator-amazon-tabs button{flex:1;justify-content:center}
+#toolya-operator-dashboard .operator-amazon-tabs button[aria-pressed=true]{background:var(--ty-primary);color:var(--ty-on-primary)}
+#toolya-operator-dashboard .operator-service-line{margin:0;padding:4px 0;border-bottom:1px solid var(--ty-line)}
+#toolya-operator-dashboard .operator-service-line a{background:transparent;border:0;padding:4px;box-shadow:none}
