@@ -2,9 +2,14 @@
 alter table public.wishlist_directory_profiles alter column owner_id drop not null;
 alter table public.wishlist_directory_lists drop constraint wishlist_directory_lists_name_check;
 alter table public.wishlist_directory_lists add constraint wishlist_directory_lists_name_check check (length(btrim(name)) between 1 and 161);
+-- Preserve the existing last-modified guard during this maintenance-only change.
+alter table public.wishlist_directory_lists disable trigger wishlist_lists_touch;
+alter table public.wishlist_directory_profiles disable trigger wishlist_profiles_touch;
 update public.wishlist_directory_lists l set name=p.display_name
 from public.wishlist_directory_profiles p where l.profile_id=p.id and p.managed_by_finder and l.name='Wunschliste';
 update public.wishlist_directory_profiles set owner_id=null where managed_by_finder;
+alter table public.wishlist_directory_lists enable trigger wishlist_lists_touch;
+alter table public.wishlist_directory_profiles enable trigger wishlist_profiles_touch;
 alter table public.wishlist_directory_profiles add constraint wishlist_profile_owner_separation check ((managed_by_finder and owner_id is null) or (not managed_by_finder and owner_id is not null));
 CREATE OR REPLACE FUNCTION public.publish_discovered_wishlists(candidate_ids uuid[])
  RETURNS jsonb
@@ -48,7 +53,7 @@ begin
  select * into strict i from public.wishlist_imported_entries where list_key=c.list_key and migrated_to_directory and display_name=c.name and logo_url=c.logo_url and wishlist_url=c.wishlist_url and source_url=c.source_url and country=c.country and created_at>=c.found_at for update;
  select * into strict p from public.wishlist_directory_profiles where id=i.id and owner_id is null and managed_by_finder for update;
  select * into strict l from public.wishlist_directory_lists where id=i.id and profile_id=p.id for update;
- if p.display_name<>i.display_name or p.image_url<>i.logo_url or p.country<>i.country or p.bio<>'' or l.url<>i.wishlist_url or l.name<>p.display_name or l.occasion<>'' or p.visibility<>'directory' or l.visibility<>'directory' or (select count(*) from public.wishlist_directory_lists where profile_id=p.id)<>1 then raise exception 'Eintrag wurde verändert; bitte manuell verwalten'; end if;
+ if p.display_name<>i.display_name or p.image_url<>i.logo_url or p.country<>i.country or p.bio<>'' or l.url<>i.wishlist_url or l.name<>p.display_name or l.occasion<>'' or p.visibility<>'directory' or l.visibility<>'directory' or p.updated_at>greatest(p.created_at,l.created_at) or l.updated_at>greatest(p.created_at,l.created_at) or (select count(*) from public.wishlist_directory_lists where profile_id=p.id)<>1 then raise exception 'Eintrag wurde verändert; bitte manuell verwalten'; end if;
  update public.wishlist_directory_lists set visibility='private' where id=l.id;
  update public.wishlist_directory_profiles set visibility='private' where id=p.id;
  update public.wishlist_discovery_candidates set status='dismissed' where id=c.id;
@@ -81,3 +86,9 @@ end $$;
 revoke all on function public.wishlist_admin_delete_entry(uuid,uuid,uuid) from public,anon,authenticated;
 grant execute on function public.wishlist_admin_delete_entry(uuid,uuid,uuid) to service_role;
 revoke all on function public.wishlist_admin_merge(uuid,uuid,uuid) from public,anon,authenticated,service_role;
+
+-- Imported entries remain as deduplication tombstones after administrative deletion.
+revoke all on function public.publish_discovered_wishlists(uuid[]) from public,anon,authenticated;
+grant execute on function public.publish_discovered_wishlists(uuid[]) to service_role;
+revoke all on function public.wishlist_admin_withdraw(uuid,uuid) from public,anon,authenticated;
+grant execute on function public.wishlist_admin_withdraw(uuid,uuid) to service_role;
