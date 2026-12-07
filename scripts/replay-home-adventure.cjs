@@ -177,6 +177,62 @@ const softLoginPatch = {
     ]
   }
 };
+// Replay the approved English root social preview only in historical snapshots.
+// Keep the full byte comparison intact; reverse before historical visual tests.
+const socialPreviewPatch = {
+  "index.html": [
+    {
+      "start": 18,
+      "target": 18,
+      "before": [
+        "    <meta property=\"og:title\" content=\"Toolya – kostenlose Online-Tools für den Alltag\">"
+      ],
+      "after": [
+        "    <meta property=\"og:title\" content=\"Toolya – free online tools for everyday life\">"
+      ]
+    },
+    {
+      "start": 19,
+      "target": 19,
+      "before": [
+        "    <meta property=\"og:description\" content=\"Toolya bietet zwölf kostenlose Tools für Haushalt, Finanzen und Organisation – vom Haushaltsbuch bis zu öffentlichen Amazon-Wunschlisten.\">"
+      ],
+      "after": [
+        "    <meta property=\"og:description\" content=\"Toolya offers twelve free tools for home, finances and organisation, from household budgets to public Amazon wish lists.\">"
+      ]
+    },
+    {
+      "start": 21,
+      "target": 21,
+      "before": [
+        "    <meta property=\"og:locale\" content=\"de_DE\">"
+      ],
+      "after": [
+        "    <meta property=\"og:locale\" content=\"en_GB\">"
+      ]
+    },
+    {
+      "start": 25,
+      "target": 25,
+      "before": [
+        "    <meta name=\"twitter:title\" content=\"Toolya – kostenlose Online-Tools für den Alltag\">"
+      ],
+      "after": [
+        "    <meta name=\"twitter:title\" content=\"Toolya – free online tools for everyday life\">"
+      ]
+    },
+    {
+      "start": 26,
+      "target": 26,
+      "before": [
+        "    <meta name=\"twitter:description\" content=\"Toolya bietet zwölf kostenlose Tools für Haushalt, Finanzen und Organisation – vom Haushaltsbuch bis zu öffentlichen Amazon-Wunschlisten.\">"
+      ],
+      "after": [
+        "    <meta name=\"twitter:description\" content=\"Toolya offers twelve free tools for home, finances and organisation, from household budgets to public Amazon wish lists.\">"
+      ]
+    }
+  ]
+};
 const root=path.resolve(process.argv[2]||'');
 assert.ok(process.argv[2]&&root!==process.cwd(),'isolated snapshot required');
 function apply(source,ops,reverse=false){
@@ -222,8 +278,8 @@ for(const [file,ops] of Object.entries(patch)){
   try{apply(current,ops,true);}catch{current=apply(original,transition[file]);apply(current,ops,true);}
   fs.writeFileSync(p,current);
  }else if(process.argv[3]==='--reverse') {
-  fs.writeFileSync(p,apply(apply(original,[softLoginPatch[file]],true),ops,true));
+  fs.writeFileSync(p,apply(apply(apply(original,socialPreviewPatch[file]||[],true),[softLoginPatch[file]],true),ops,true));
  }else {
-  fs.writeFileSync(p,apply(apply(original,ops),[softLoginPatch[file]]));
+  fs.writeFileSync(p,apply(apply(apply(original,ops),[softLoginPatch[file]]),socialPreviewPatch[file]||[]));
  }
 }
