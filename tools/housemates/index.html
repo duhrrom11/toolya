@@ -403,7 +403,7 @@
                         <button type="button" onclick="runOCR()" class="b3-action b3-outline px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg font-bold">🔍 Texterkennung</button>
                     </div>
                     <label class="helferlein-field" for="receiptPhotoInput"><span class="helferlein-field-label">Belegfoto auswählen</span><span data-toolya-file-control><input type="file" id="receiptPhotoInput" accept="image/*" class="text-xs p-1.5 border rounded-xl bg-white w-full" aria-label="Belegfoto auswählen" data-tool-en-aria-label="Choose receipt photo"></span></label>
-                    <p id="ocrStatus" class="text-emerald-800 font-semibold hidden"></p>
+                    <p id="ocrStatus" role="status" aria-live="polite" class="text-emerald-800 font-semibold hidden"></p>
                 </div>
             </div>
 
@@ -2137,6 +2137,18 @@
         }
 
         let ocrGeneration = 0;
+        function clearReceiptOcr(clearPhoto = false) {
+            ++ocrGeneration;
+            const input = document.getElementById('receiptPhotoInput');
+            if (clearPhoto) {
+                input.value = '';
+                input.dispatchEvent(new Event('toolya:file-selection-reset'));
+            }
+            const status = document.getElementById('ocrStatus');
+            status.textContent = '';
+            status.classList.add('hidden');
+        }
+        document.getElementById('receiptPhotoInput').addEventListener('change', () => clearReceiptOcr());
         async function runOCR() {
             const input = document.getElementById('receiptPhotoInput');
             if (!input.files || !input.files[0]) return alert(window.__toolyaUILocale === 'en' ? 'Please select a receipt photo!' : 'Bitte Belegfoto auswählen!');
@@ -2145,16 +2157,24 @@
             let worker;
             const statusEl = document.getElementById('ocrStatus'); statusEl.innerText = window.__toolyaUILocale === 'en' ? '🔍 Scanning receipt…' : '🔍 Scanne Kassenbon...'; statusEl.classList.remove('hidden');
             try {
-                const { loadOcrLibrary } = await import('../../shared/toolya/receipt-ocr.mjs');
+                const { loadOcrLibrary, extractHouseholdReceiptTotal } = await import('../../shared/toolya/receipt-ocr.mjs');
                 const library = await loadOcrLibrary();
                 if (generation !== ocrGeneration || input.files[0] !== file) return;
                 worker = await library.createWorker('deu');
                 if (generation !== ocrGeneration || input.files[0] !== file) return;
                 const ret = await worker.recognize(file);
                 if (generation !== ocrGeneration || input.files[0] !== file) return;
-                const priceMatch = ret.data.text.match(/(\d+[\.,]\d{2})\s*(€|EUR)?/i);
-                if (priceMatch) document.getElementById('receiptPrice').value = priceMatch[1].replace(',', '.');
-                statusEl.innerText = window.__toolyaUILocale === "en" ? "✅ Text recognition successful!" : "✅ OCR Erfolgreich!";
+                const total = extractHouseholdReceiptTotal(ret.data.text);
+                const priceInput = document.getElementById('receiptPrice');
+                const en = window.__toolyaUILocale === 'en';
+                if (total === null) {
+                    statusEl.innerText = en ? '⚠️ No clear total detected. Enter the amount manually.' : '⚠️ Kein eindeutiger Gesamtbetrag erkannt. Bitte Betrag manuell eintragen.';
+                } else if (priceInput.value || priceInput.validity.badInput) {
+                    statusEl.innerText = en ? 'ℹ️ Total detected. Existing amount was not overwritten.' : 'ℹ️ Gesamtbetrag erkannt. Vorhandener Betrag wurde nicht überschrieben.';
+                } else {
+                    priceInput.value = total;
+                    statusEl.innerText = en ? '✅ Amount detected. Please review the details.' : '✅ Betrag erkannt. Bitte Angaben prüfen.';
+                }
             } catch {
                 if (generation === ocrGeneration && input.files[0] === file) statusEl.innerText = window.__toolyaUILocale === 'en' ? '❌ Text recognition failed.' : '❌ Texterkennung fehlgeschlagen.';
             } finally {
@@ -2190,6 +2210,7 @@
 
         function editReceipt(id) {
             const r = getData().find(item => item.id === id); if (!r) return;
+            clearReceiptOcr(true);
             editingReceiptId = id;
             document.getElementById('receiptTitle').value = r.title || '';
             document.getElementById('receiptStore').value = r.store || '';
@@ -2206,6 +2227,7 @@
         }
         function cancelEdit() { resetForm(); }
         function resetForm() {
+            clearReceiptOcr(true);
             editingReceiptId = null;
             document.getElementById('receiptTitle').value = "";
             document.getElementById('receiptStore').value = "";
