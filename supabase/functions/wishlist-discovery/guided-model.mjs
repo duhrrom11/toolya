@@ -26,7 +26,7 @@ export const occasions = {
 };
 const countryAliases = {
  DE:['Germany','Allemagne','Deutschland'], AT:['Austria','Autriche','Österreich','Oesterreich'],
- CH:['Switzerland','Suisse','Svizzera','Schweiz'], GB:['UK','Great Britain','England','United Kingdom','Vereinigtes Königreich'],
+ CH:['Switzerland','Suisse','Svizzera','Schweiz'], GB:['UK','Great Britain','England','United Kingdom','Vereinigtes Königreich','Großbritannien'],
  US:['USA','United States','Vereinigte Staaten'], FR:['France','Frankreich'], CA:['Kanada','Canada'],
  NL:['Netherlands','Nederland','Niederlande'], BE:['Belgium','Belgique','België','Belgien'],
  ES:['Spanien','Spain','España'], IT:['Italien','Italy','Italia'], JP:['Japan','日本'],
@@ -64,7 +64,7 @@ export function normalizeSearch(input={}) {
    terms:additionalTerms(value.terms), exact:terms(value.exact), exclusions:terms(value.exclusions),
    countries:keys(value.countries,regions,5), categories:keys(value.categories,categories,6),
    occasions:keys(value.occasions,occasions,5), items:terms(value.items,4),
-   includeUnknown:value.includeUnknown===true, alternatives:value.alternatives===true,
+   includeUnknown:value.includeUnknown===true, alternatives:value.alternatives===true, skipKnown:value.skipKnown!==false,
    source:sourceUrl(value.source),
  };
 }
@@ -209,15 +209,17 @@ export function normalizeBlockedHosts(value) {
  }).filter(Boolean)])].slice(0,100);
 }
 const previewExcluded=['facebook.com','fb.com','fb.me','fb.watch','instagram.com','tiktok.com','youtube.com','youtu.be','x.com','twitter.com','threads.net','twitch.tv','linkedin.com','bsky.app','linktr.ee','beacons.ai','bio.link','pinterest.com','giftster.com','throne.com'];
-export function homepageUrl(value) {
+export function homepageUrl(value,{preservePath=false}={}) {
  const url=sourceUrl(value);
  if(!url||amazonHost(url)||amazonShort(url)||blockedSource(url,previewExcluded))return '';
- return new URL(url).origin+'/';
+ const parsed=new URL(url);parsed.search='';parsed.hash='';
+ if(preservePath){if(/\/(?:login|signin|sign-in|anmelden|captcha|age[-_]?verification|verify[-_]?age|auth)(?:\/|$)/iu.test(parsed.pathname))return '';return parsed.href;}
+ return parsed.origin+'/';
 }
 /** A homepage is only a candidate, not an attested owner or captured screenshot. */
 export function previewTargets(candidate) {
  const review=candidate.finder_review||{},details=candidate.finder_details||{};
- const home=review.homepageDisabled===true?'':homepageUrl(review.homepage||details.homepage||details.identity||(!details.resultSource?candidate.source_url:''));
+ const home=review.homepageDisabled===true?'':review.homepage?homepageUrl(review.homepage,{preservePath:true}):homepageUrl(details.homepage||details.identity||(!details.resultSource?candidate.source_url:''));
  const targets=[];
  if(home)targets.push({kind:'homepage',url:home});
  const list=canonicalList(candidate.wishlist_url);if(list)targets.push({kind:'amazon',url:list.url});
@@ -225,8 +227,8 @@ export function previewTargets(candidate) {
 }
 export function fundQuality(candidate) {
  const details=candidate.finder_details||{},review=candidate.finder_review||{};
- return {reachable:details.health==='public',identity:!!(details.identity||review.homepage),image:!!(review.image||candidate.logo_url||details.imageOptions?.length),country:!!candidate.country,countryInferred:review.countryOrigin==='domain'||details.countryEvidence?.kind==='domain'&&!review.countryOrigin,
-  duplicate:candidate.status==='duplicate',ready:candidate.status==='new'&&details.health==='public'&&!!candidate.country&&!!(details.identity||review.homepage)&&!!(review.image||candidate.logo_url||details.imageOptions?.length)};
+ return {reachable:details.health==='public',identity:!!(review.profileConfirmed||details.identity||review.homepage),image:!!(review.image||candidate.logo_url||details.imageOptions?.length),country:!!candidate.country,countryInferred:review.countryOrigin==='domain'||details.countryEvidence?.kind==='domain'&&!review.countryOrigin,
+  duplicate:candidate.status==='duplicate',ready:candidate.status==='new'&&details.health==='public'&&!!candidate.country&&review.profileConfirmed===true};
 }
 
 export function parseSearchIntent(value){
@@ -243,7 +245,29 @@ export function parseSearchIntent(value){
  }
  return {terms:rest,countries:[...new Set(found)]};
 }
+
+/** Accept only bounded JPEG dimensions in addition to the size and signature checks. */
 export function snapshotImage(value){
  if(typeof value!=='string'||value.length>270000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/u.test(value))return '';
- try{const bytes=atob(value.slice(23));return bytes.length>=128&&bytes.length<=200000&&bytes.charCodeAt(0)===255&&bytes.charCodeAt(1)===216&&bytes.charCodeAt(2)===255&&bytes.charCodeAt(bytes.length-2)===255&&bytes.charCodeAt(bytes.length-1)===217?value:'';}catch{return ''}
+ try{
+  const bytes=atob(value.slice(23)),n=bytes.length,at=i=>bytes.charCodeAt(i);
+  if(n<128||n>200000||at(0)!==255||at(1)!==216||at(2)!==255||at(n-2)!==255||at(n-1)!==217)return '';
+  let i=2;
+  while(i+4<n){
+   if(at(i++)!==255)return '';
+   while(i<n&&at(i)===255)i++;
+   const marker=at(i++);
+   if(marker===217||marker===218)return '';
+   if(marker>=208&&marker<=215)continue;
+   const length=at(i)*256+at(i+1);
+   if(length<2||i+length>n)return '';
+   if([192,193,194].includes(marker)){
+    if(length<8)return '';
+    const h=at(i+3)*256+at(i+4),w=at(i+5)*256+at(i+6);
+    return w>=128&&h>=96&&w<=1600&&h<=1200?value:'';
+   }
+   i+=length;
+  }
+ }catch{}
+ return '';
 }
