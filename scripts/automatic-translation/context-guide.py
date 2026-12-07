@@ -284,7 +284,12 @@ def self_test():
             wrong='Find '+bad_name+' in "ZXQLABEL".'
             assert restore_observed_botanical_name(BOTANICAL_SOURCE,prompt,wrong)==(wrong,False)
         assert restore_observed_botanical_name("Other source",prompt,raw)==(raw,False)
-    for bad in (lambda:followup_semantic_guard("Pflanzenpflege öffnen","Soins ménagères"),lambda:followup_semantic_guard("Datum des letzten Gießens","Fecha de la última rebaja")):
+    for source, prompt in FR_PLANT_PROMPTS.items():
+        assert followup_profile("plant-care","fr",source,"English",("fixture","rev"))==(prompt,OPUS_MODELS["fr"],"context-followup-de-fr-v1","de")
+        assert followup_profile("plant-care","es",source,"English",("fixture","rev"))==("English",("fixture","rev"),"context-followup-en-v1","en")
+        assert sorted(re.findall(r"\d+",source))==sorted(re.findall(r"\d+",prompt))
+    assert FR_PLANT_PROMPTS["Wenn du die Pflanze gegossen hast, tippe auf Gießen."].count(ANCHOR)==1
+    for bad in (lambda:followup_semantic_guard("Die Karte zeigt den alten Termin weiter an.","L'entrée de l'usine indique la date."),lambda:followup_semantic_guard("Pflanzenpflege öffnen","Soins ménagères"),lambda:followup_semantic_guard("Datum des letzten Gießens","Fecha de la última rebaja")):
         try:bad()
         except ValueError:pass
         else:raise AssertionError("Observed false friend accepted")
@@ -506,6 +511,8 @@ def followup_semantic_guard(source,output):
     # Reject observed false friends; a pass is not semantic approval.
     if re.search(r"Pflanz|Gieß|Monstera|Jede behält",source,re.I) and re.search(r"\bménag(?:er|ers|ère|ères)\b",output,re.I):
         raise ValueError("Observed plant/housekeeping mistranslation")
+    if source=="Die Karte zeigt den alten Termin weiter an." and re.search(r"\busines?\b",output,re.I):
+        raise ValueError("Observed plant card/factory mistranslation")
     if re.search(r"Gieß|gieß",source,re.I) and re.search(r"\brebajas?\b",output,re.I):
         raise ValueError("Observed watering/discount mistranslation")
     return output
@@ -558,6 +565,21 @@ def followup_scope(page,model_unique,rows):
         raise ValueError("Sensitive follow-up source")
     return plain,labels,sentences
 
+# Exact German-source alternatives for the observed French factory/plant
+# confusion. Do not translate target strings ourselves. The additional route
+# uses the pinned German OPUS model, rather than the English homonym "plant".
+FR_PLANT_PROMPTS={
+    "Wenn du am 8. Mai kontrollierst und entscheidest, noch nicht zu gießen, lass das Datum des letzten Gießens stehen.":"Wenn du am 8. Mai die Zimmerpflanze kontrollierst und ihr noch kein Wasser gibst, ändere das Datum der letzten Bewässerung nicht.",
+    "Wenn du am 9. Mai tatsächlich gießt und das einträgst, fällt der nächste Termin bei fünf Tagen Abstand auf den 14. Mai.":"Wenn du die Zimmerpflanze am 9. Mai gießt und die Bewässerung einträgst, ist bei einem Abstand von fünf Tagen der nächste Kontrolltermin am 14. Mai.",
+    "Die Karte zeigt den alten Termin weiter an.":"Auf der Karte der Zimmerpflanze steht weiterhin der bisherige Termin.",
+    "Gießen":"Bewässerung eintragen",
+    "Wenn du die Pflanze gegossen hast, tippe auf Gießen.":'Nachdem du der Zimmerpflanze Wasser gegeben hast, tippe auf "ZXQLABEL".',
+}
+def followup_profile(page,lang,source,prompt,default_engine):
+    if page=="plant-care" and lang=="fr" and source in FR_PLANT_PROMPTS:
+        return FR_PLANT_PROMPTS[source],OPUS_MODELS["fr"],"context-followup-de-fr-v1","de"
+    return prompt,default_engine,"context-followup-en-v1","en"
+
 def get_followup(page,lang,model_unique,rows,routes,cached):
     plain,labels,sentences=followup_scope(page,model_unique,rows)
     if not plain and not labels and not sentences:return {},{},[]
@@ -566,12 +588,24 @@ def get_followup(page,lang,model_unique,rows,routes,cached):
     model,revision,_=regression.profile_config("opus-en-active",lang)
     engine=(model,revision)
     prompts={**plain,**labels}
-    raw=cached(list(prompts.values())+[p for _,p in sentences.values()],lang,"context-followup-en-v1",alternate=engine)
+    all_prompts={**prompts,**{source:p for source,(_,p) in sentences.items()}}
+    if page=="plant-care" and not set(FR_PLANT_PROMPTS)<=set(all_prompts):raise ValueError("French follow-up scope changed")
+    choices={source:followup_profile(page,lang,source,prompt,engine) for source,prompt in all_prompts.items()}
+    groups={}
+    for source,(prompt,selected_engine,method,source_locale) in choices.items():
+        groups.setdefault((selected_engine,method),[]).append(prompt)
+    outputs={}
+    for (selected_engine,method),inputs in groups.items():
+        outputs[(selected_engine,method)]=cached(inputs,lang,method,alternate=selected_engine)
+    def selected(source):
+        prompt,selected_engine,method,source_locale=choices[source]
+        return prompt,outputs[(selected_engine,method)][prompt],selected_engine,source_locale
     overrides={};anchored={};evidence=[]
     for source,prompt in prompts.items():
-        item={"source":source,"prompt":prompt,"output":raw[prompt],"model":model,"revision":revision,"needs_review":True}
+        prompt,output,selected_engine,source_locale=selected(source)
+        item={"source":source,"prompt":prompt,"output":output,"model":selected_engine[0],"revision":selected_engine[1],"sourceLocale":source_locale,"needs_review":True}
         try:
-            value=followup_semantic_guard(source,candidate_valid(source,raw[prompt]))
+            value=followup_semantic_guard(source,candidate_valid(source,output))
             if source==value or value==prompt:raise ValueError("Untranslated")
             if source in labels and (len(value)>80 or value.endswith((".", "!", "?"))):raise ValueError("Invalid UI label")
             # ES watering already had a reviewed short action. Keep it.
@@ -583,10 +617,11 @@ def get_followup(page,lang,model_unique,rows,routes,cached):
             item["error"]=str(exc);item["selected"]="german-fallback";overrides[source]=None
         evidence.append(item)
     for source,(label,prompt) in sentences.items():
-        item={"source":source,"label_source":label,"prompt":prompt,"output":raw[prompt],"model":model,"revision":revision,"needs_review":True}
+        prompt,output,selected_engine,source_locale=selected(source)
+        item={"source":source,"label_source":label,"prompt":prompt,"output":output,"model":selected_engine[0],"revision":selected_engine[1],"sourceLocale":source_locale,"needs_review":True}
         try:
             value=overrides[label] if label in overrides else routes.get(label)
-            candidate,repaired=restore_observed_botanical_name(source,prompt,raw[prompt])
+            candidate,repaired=restore_observed_botanical_name(source,prompt,output)
             if repaired:item["protected_name_restored"]=True
             try:
                 plain,spans=restore_label_anchor(source,prompt,candidate,value)
