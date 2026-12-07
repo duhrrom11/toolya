@@ -25,7 +25,7 @@ export const sections=[
 ];
 const services={
  social:[['Metricool','https://app.metricool.com/'],['Facebook','https://business.facebook.com/'],['Instagram','https://business.facebook.com/'],['TikTok','https://www.tiktok.com/analytics'],['YouTube','https://studio.youtube.com/'],['Pinterest','https://analytics.pinterest.com/'],['Threads','https://www.threads.com/'],['Bluesky','https://bsky.app/']],
- connections:[['Admin-Statistik','/admin-stats-dashboard/'],['Supabase','https://supabase.com/dashboard'],['GitHub','https://github.com/duhrrom11/toolya'],['Metricool','https://app.metricool.com/'],['Healthchecks','https://healthchecks.io/'],['Brevo','https://app.brevo.com/'],['Amplitude','https://app.amplitude.com/'],['Ahrefs','https://app.ahrefs.com/'],['OpenSEO','https://openseo.com/']],
+ connections:[['Supabase','https://supabase.com/dashboard'],['GitHub','https://github.com/duhrrom11/toolya'],['Metricool','https://app.metricool.com/'],['Healthchecks','https://healthchecks.io/'],['Brevo','https://app.brevo.com/'],['Amplitude','https://app.amplitude.com/'],['Ahrefs','https://app.ahrefs.com/'],['OpenSEO','https://openseo.com/']],
  amazon:[['Listenfinder – vollständige Verwaltung','/admin-stats-dashboard/wishlist-finder.html'],['Amazon PartnerNet','https://partnernet.amazon.de/'],['Wunschlisten','/tools/wishes/']],
  seo:[['Search Console','https://search.google.com/search-console/'],['Bing Webmaster','https://www.bing.com/webmasters/'],['Ahrefs','https://app.ahrefs.com/']],
  users:[['Supabase','https://supabase.com/dashboard'],['Analytics','https://analytics.google.com/']],
@@ -33,7 +33,7 @@ const services={
  finance:[['Amazon PartnerNet','https://partnernet.amazon.de/']],
  automation:[['GitHub Actions','https://github.com/duhrrom11/toolya/actions'],['ChatGPT','https://chatgpt.com/']],
  newsletter:[['Brevo','https://app.brevo.com/']],
- development:[['Admin-Statistik','/admin-stats-dashboard/'],['Repository','https://github.com/duhrrom11/toolya'],['Pull Requests','https://github.com/duhrrom11/toolya/pulls'],['CI','https://github.com/duhrrom11/toolya/actions'],['Issues','https://github.com/duhrrom11/toolya/issues']],
+ development:[['Repository','https://github.com/duhrrom11/toolya'],['Pull Requests','https://github.com/duhrrom11/toolya/pulls'],['CI','https://github.com/duhrrom11/toolya/actions'],['Issues','https://github.com/duhrrom11/toolya/issues']],
  knowledge:[['GitHub','https://github.com/'],['Drive','https://drive.google.com/']],
  creative:[['Drive','https://drive.google.com/'],['Metricool','https://app.metricool.com/']],
  magazine:[['Toolya','/'],['GitHub','https://github.com/duhrrom11/toolya']],
@@ -107,6 +107,7 @@ export function validateAutomationFeed(value){
 }
 export function mountControlCenter(doc,root,owner,lang,win){
  const en=lang==='en',t=(de,english)=>en?english:de;
+ let refreshedAt=null,refreshing=false;
  let disposed=false,active='overview',stats=null,statsError='',statsBusy=false,days=30,records=[],social={},activity=[],finder={offset:0,rows:[],status:'new',query:'',size:25,page:0,error:'',busy:false,loaded:false,quota:null,configured:false};
  let cloudRepo=null,cloudRevision=null,cloudLoaded=false,cloudBusy=false,cloudStatus='',dirty=false;
  const socialView={channel:'Facebook',range:30,metric:'',query:'',group:'all',page:0,source:'auto'};
@@ -127,19 +128,29 @@ export function mountControlCenter(doc,root,owner,lang,win){
  const log=(msg)=>{activity.unshift({time:new Date().toISOString(),message:msg});activity=activity.slice(0,200);};
  const hero=el('div','operator-hero');const title=el('h2','operator-heading','Toolya Control Center');title.id='operator-dashboard-heading';
  hero.append(el('p','operator-eyebrow','TOOLYA · CONTROL CENTER'),title,el('p','operator-intro',t('Deine wichtigsten Informationen, verständlich zusammengefasst. Wähle einen Bereich.','Your most important information, clearly summarized. Choose a section.')));
- const quick=el('div','operator-links operator-quick');for(const id of ['social','connections','amazon'])quick.append(button(label(id),()=>open(id)));hero.append(quick);
+ const quick=el('div','operator-links operator-quick');const refreshAllButton=button(t('Alles aktualisieren','Refresh all'),()=>void refreshAll());const refreshStatus=el('p','operator-refresh-status');refreshStatus.setAttribute('role','status');quick.append(refreshAllButton,refreshStatus);hero.append(quick);
  const layout=el('div','operator-layout'),nav=el('nav','operator-nav'),panel=el('section','operator-panel');
  nav.setAttribute('aria-label',t('Admin-Navigation','Admin navigation'));panel.setAttribute('aria-live','polite');
  const search=el('input','operator-input');search.type='search';search.placeholder=t('Bereich suchen …','Find a section …');search.setAttribute('aria-label',search.placeholder);
  nav.append(search);const groups=el('div','operator-groups');nav.append(groups);
  function renderNav(){
   groups.replaceChildren();const q=search.value.toLowerCase();
-  for(const g of [...new Set(sections.map(s=>s[3]))]){
-   const list=sections.filter(s=>s[3]===g&&s.slice(1,3).join(' ').toLowerCase().includes(q));
+  const categories=[
+   [t('Übersicht','Overview'),['overview']],
+   [t('Statistiken','Statistics'),['impact','users','tools','seo','social']],
+   ['Amazon',['amazon']],
+   ['Marketing',['growth','newsletter','magazine','competition','creative']],
+   [t('Finanzen','Finances'),['finance']],
+   [t('Verwaltung','Management'),['connections','security','support','development','languages']],
+   [t('Weitere Funktionen','More functions'),['automation','ideas','knowledge','experiments','goals','approvals','calendar','assistant','activity']]
+  ];
+  for(const [name,ids] of categories){
+   const list=sections.filter(s=>ids.includes(s[0])&&s.slice(1,3).join(' ').toLowerCase().includes(q));
    if(!list.length)continue;
-   const box=el('details','operator-nav-group');box.open=!!q||list.some(s=>s[0]===active)||g==='Cockpit';
-   box.append(el('summary','',en?groupEn[g]:groupDe[g]||g));
-   for(const s of list){const b=button(label(s[0]),()=>open(s[0]));if(active===s[0])b.setAttribute('aria-current','page');box.append(b);}
+   if(ids.length===1){const id=ids[0];const btn=button(label(id),()=>open(id));if(active===id)btn.setAttribute('aria-current','page');groups.append(btn);continue;}
+   const box=el('details','operator-nav-group');box.open=!!q||list.some(s=>s[0]===active);
+   box.append(el('summary','',name));
+   for(const s of list){const btn=button(label(s[0]),()=>open(s[0]));if(active===s[0])btn.setAttribute('aria-current','page');box.append(btn);}
    groups.append(box);
   }
   if(q){
@@ -284,7 +295,7 @@ export function mountControlCenter(doc,root,owner,lang,win){
   finally{
    if(alive()&&kofi.pending===pending){
     kofi.busy=false;
-    if(['finance','connections'].includes(active)){
+    if(['finance','connections','overview'].includes(active)){
      const focused=doc.activeElement;
      const focusedId=focused?.id;
      const heading=focused?.classList.contains('operator-heading-small');
@@ -294,6 +305,13 @@ export function mountControlCenter(doc,root,owner,lang,win){
     }
    }
   }
+ }
+ async function refreshAll(initial=false){
+  if(refreshing||!alive()||!win?.toolyaAccountClient)return;
+  refreshing=true;refreshAllButton.disabled=true;refreshStatus.textContent=t('Daten werden aktualisiert …','Updating data …');
+  try{await verifyOwner();await Promise.allSettled([initial?cloudLoad():refreshReports(),loadStats(),loadFinder(0),loadKofi()]);if(!alive())return;await verifyOwner();refreshedAt=new Date();}
+  catch{refreshedAt=null;}
+  finally{refreshing=false;if(alive()){refreshAllButton.disabled=false;refreshStatus.textContent=refreshedAt?t('Zuletzt geprüft: ','Last checked: ')+refreshedAt.toLocaleString(lang):t('Daten konnten nicht bestätigt werden.','Data could not be confirmed.');render();}}
  }
  async function loadStats(){
   if(statsBusy)return;statsBusy=true;statsError='';stats=null;render();
@@ -320,7 +338,7 @@ export function mountControlCenter(doc,root,owner,lang,win){
   const c=card(t('Live-Statistiken','Live statistics'));
   const select=el('select','operator-input');select.setAttribute('aria-label',t('Zeitraum','Period'));
   for(const d of [7,30,90]){const o=el('option','',d+t(' Tage',' days'));o.value=String(d);select.append(o);}for(const option of select.options)option.selected=option.value===String(days);
-  select.addEventListener('change',()=>{days=Number(select.value);stats=null;statsError='';render();});
+  select.addEventListener('change',()=>{days=Number(select.value);void loadStats();});
   const refresh=button(statsBusy?t('Lädt …','Loading …'):t('Daten abrufen','Load data'),loadStats);refresh.disabled=statsBusy;select.disabled=statsBusy;c.append(select,refresh);
   if(statsError)note(c,statsError);
   if(!stats){note(c,t('Abruf auf Anfrage über vorhandene Admin-API. Nicht verfügbare Daten werden nicht als null angezeigt.','On-demand request via existing admin API. Missing data is not shown as zero.'));return;}
@@ -507,9 +525,9 @@ export function mountControlCenter(doc,root,owner,lang,win){
   if(report.attention.length){summary.append(el('h5','',t('Was du wissen solltest','What you should know')));for(const p of report.attention)summary.append(el('p','operator-report-attention',p));}
   summary.append(el('h5','',t('Dein nächster Schritt','Your next step')),el('p','',report.next));
   const controls=el('div','operator-report-actions');summary.append(controls);panel.append(summary);
-  const refresh=button(cloudBusy?t('Berichte werden geladen …','Loading reports …'):t('Berichte aktualisieren','Refresh reports'),refreshReports);refresh.disabled=cloudBusy||!win?.toolyaAccountClient;controls.append(refresh);
-  if(['overview','users','tools','seo','impact'].includes(active)){const b=button(statsBusy?t('Zahlen werden geladen …','Loading figures …'):t('Aktuelle Website-Zahlen abrufen','Load current website figures'),loadStats);b.disabled=statsBusy||!win?.toolyaAccountClient;controls.append(b);if(statsError)summary.append(el('p','operator-report-attention',t('Die aktuellen Zahlen konnten nicht geladen werden.','Current figures could not be loaded.')));}
-  if(active==='amazon'){const b=button(t('Vorhandene Listen laden','Load existing lists'),()=>loadFinder(0));b.disabled=finder.busy||!win?.toolyaAccountClient;controls.append(b);}
+  if(refreshing)note(summary,t('Die neuesten verfügbaren Zahlen werden geladen.','Loading the latest available figures.'));
+  if(['overview','users','tools','seo','impact'].includes(active)){if(statsError)summary.append(el('p','operator-report-attention',t('Die aktuellen Zahlen konnten nicht geladen werden.','Current figures could not be loaded.')));}
+  if(active==='amazon'){const links=el('div','operator-amazon-tabs');for(const [name,url] of [[t('Profile','Profiles'),'/admin-stats-dashboard/wishlist-finder.html?view=profiles'],[t('Listen','Lists'),'/admin-stats-dashboard/wishlist-finder.html?view=lists'],['Finder','/admin-stats-dashboard/wishlist-finder.html']])links.append(link(name,url));summary.append(links);}
   if(['security','development','connections'].includes(active)){const b=button(t('Website prüfen','Check website'),()=>loadLive('website'));b.disabled=!!liveBusy||typeof win?.fetch!=='function';controls.append(b);}
   if(['development','connections'].includes(active)){const b=button(t('Entwicklungsstand prüfen','Check development status'),()=>loadLive('development'));b.disabled=!!liveBusy||typeof win?.fetch!=='function';controls.append(b);}
   if(dirty){summary.append(el('p','operator-report-attention',t('Deine Änderungen sind noch nicht gespeichert.','Your changes are not saved yet.')));const b=button(t('Änderungen speichern','Save changes'),cloudSave);b.disabled=cloudBusy||!cloudLoaded;controls.append(b);}
@@ -550,5 +568,5 @@ export function mountControlCenter(doc,root,owner,lang,win){
  }
  renderNav();render();
  // The existing private snapshot is read once after verified admin login. No external API calls or writes.
- if(win?.toolyaAccountClient)void cloudLoad();
+ if(win?.toolyaAccountClient)void refreshAll(true);
 }
