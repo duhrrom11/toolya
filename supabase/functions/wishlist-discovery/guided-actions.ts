@@ -7,7 +7,7 @@ const parseDocument=(html:string)=>new DOMParser().parseFromString(html,'text/ht
 const MARKETS=['amazon.de','amazon.com','amazon.fr','amazon.co.uk','amazon.es','amazon.it','amazon.nl','amazon.pl','amazon.se','amazon.co.jp','amazon.ca','amazon.com.au','amazon.com.be'];
 const RUNS='wishlist_finder_runs', PRESETS='wishlist_finder_presets', PREFS='wishlist_finder_source_preferences';
 const MAX_RESULTS=240, PAGE_SIZE=25;
-const EMPTY_COUNTS={queries:0,sources:0,failed:0,lists:0,match:0,excluded:0,terms:0,country:0,countryUnknown:0,category:0,occasion:0,items:0,itemsUnknown:0,unavailable:0};
+const EMPTY_COUNTS={queries:0,sources:0,failed:0,lists:0,match:0,known:0,excluded:0,terms:0,country:0,countryUnknown:0,category:0,occasion:0,items:0,itemsUnknown:0,unavailable:0};
 const uuid=(value: unknown)=>typeof value==='string'&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/iu.test(value);
 const must=(result: any)=>{
  if(result.error)throw Error('Der Finder konnte die Datenbankabfrage nicht abschließen.');
@@ -127,10 +127,10 @@ function track(state:any,result:any,filters:any,fromSearch:boolean) {
   entry.occasions=unique([...previous.occasions,...entry.occasions]);
  }
  for(const field of ['context','label','explicitOwner'])delete entry[field];
- const reason=entry.health==='unavailable'?'unavailable':matchResult({...entry,context:result.context},filters,{fromSearch});
+ const reason=result.known===true?'known':entry.health==='unavailable'?'unavailable':matchResult({...entry,context:result.context},filters,{fromSearch});
  if(previous===undefined)state.counts.lists++;
- else state.counts[previous.reason]--;
- state.counts[reason]++;
+ else state.counts[previous.reason]=(state.counts[previous.reason]||0)-1;
+ state.counts[reason]=(state.counts[reason]||0)+1;
  const prior=state.previous?.findings?.[entry.key];
  const change=!prior?'new':prior.health!=='public'&&entry.health==='public'?'reachable':prior.signature!==signature(entry)?'changed':'same';
  return Object.assign(entry,{reason,change,id:previous?.id??null});
@@ -225,7 +225,8 @@ export async function guidedAction(db:any, actor:string, body:any, key:string, r
    const target=await eligibleTarget(home);
    if(!target)return reply(400,{error:'Die Homepage ist nicht lesbar oder blockiert.'});
    const page=await networkForStep().page(target.url,'source');
-   const found=websiteDetails(parseDocument(page.html),page.url);
+   const document=parseDocument(page.html);if(!inspectHomepage(document,page.url))return reply(400,{error:'Homepage nicht mehr lesbar.'});
+   const found=websiteDetails(document,page.url);
    const next={...details,homepage:target.url,description:details.description||found.description,city:details.city||found.city,
     imageOptions:[...new Map([...(details.imageOptions||[]),...found.imageOptions].map(x=>[x.url,x])).values()].slice(0,12)};
    const changes:any={finder_details:next};
@@ -239,6 +240,12 @@ export async function guidedAction(db:any, actor:string, body:any, key:string, r
    }
    const saved=must(await db.from('wishlist_discovery_candidates').update(changes).eq('id',candidate.id).eq('status','new').eq('finder_review',JSON.stringify(review)).eq('finder_details',JSON.stringify(details)).select('id'));
    return saved.length?reply(200,{ok:true}):reply(409,{error:'Der Fund wurde parallel verändert. Bitte neu laden.'});
+  }
+  case 'guided_related':{
+   const candidate=await getCandidate(body.id),identity=sourceUrl(candidate.finder_details?.identity);
+   if(!identity)return reply(200,{rows:[]});
+   const rows=must(await db.from('wishlist_discovery_candidates').select('id,name,status,wishlist_url').eq('finder_details->>identity',identity).neq('id',candidate.id).limit(30));
+   return reply(200,{rows});
   }
   case 'guided_health':{
    const candidate=await getCandidate(body.id);
@@ -318,7 +325,7 @@ export async function guidedAction(db:any, actor:string, body:any, key:string, r
    }
    const offset=Math.min(groups.size,Math.max(0,Math.floor(Number(body.offset)||0)));
    const page=[...groups.values()].slice(offset,offset+PAGE_SIZE).flat();
-   const keys=page.filter(x=>x.platform==='Amazon'&&['match','countryUnknown'].includes(x.reason)).map(x=>x.key);
+   const keys=page.filter(x=>x.platform==='Amazon'&&['match','countryUnknown','known'].includes(x.reason)).map(x=>x.key);
    const staged=keys.length?must(await db.from('wishlist_discovery_candidates').select('*,wishlist_finder_snapshots(source_kind,captured_at,public_approved)').in('list_key',keys)):[];
    const linked=new Map(staged.map((row:any)=>[row.list_key,row]));
    return reply(200,{run:summary(run),total:groups.size,offset,rows:page.map(x=>({...x,candidate:linked.get(x.key)||null}))});
@@ -343,11 +350,13 @@ export async function guidedAction(db:any, actor:string, body:any, key:string, r
      catch(error){state.counts.failed++;state.message='Quelle nicht lesbar: '+(error instanceof FinderHttpError?error.message:'Netzwerk, Zeitlimit, robots.txt oder Dokumentformat.');}
      if(result){
       const keys=result.candidates.filter((x:any)=>x.platform==='Amazon').map((x:any)=>x.key);
-      const prior=keys.length?must(await db.from('wishlist_discovery_candidates').select('list_key,finder_review').in('list_key',keys)):[];
-      const reviews=new Map<string,any>(prior.map((row:any)=>[row.list_key,row.finder_review]));
+      const prior=keys.length?must(await db.from('wishlist_discovery_candidates').select('list_key,finder_review,status').in('list_key',keys)):[];
+      const reviews=new Map<string,any>(prior.map((row:any)=>[row.list_key,row]));
       for(const finding of result.candidates){
-       const review=reviews.get(finding.key);
+       const existing=reviews.get(finding.key),review=existing?.finder_review;
        if(Array.isArray(review?.categories))finding.categories=review.categories;
+       if(filters.skipKnown===true&&existing&&!state.findings[finding.key])finding.known=true;
+       if(state.findings[finding.key]?.reason==='known')finding.known=true;
        if(!state.findings[finding.key]&&Object.keys(state.findings).length>=MAX_RESULTS){state.truncated=true;break;}
        const entry=track(state,finding,filters,current.fromSearch===true);
        if(entry.reason==='match'&&entry.platform==='Amazon')entry.id=await stage(db,entry);
@@ -415,8 +424,8 @@ export async function guidedAction(db:any, actor:string, body:any, key:string, r
     const homepage=homepageUrl(body.homepage);
     if(body.homepage&&!homepage)return reply(400,{error:'Bitte eine echte öffentliche Homepage außerhalb von Amazon und sozialen Netzwerken eingeben.'});
     review.homepage=homepage;review.homepageDisabled=body.noHomepage===true;
-    review.city=city;review.description=description;review.descriptionApproved=body.descriptionApproved===true;
-    const inferred=domainCountry(homepage||(!review.homepageDisabled?candidate.finder_details.homepage||candidate.source_url:''));
+    review.city=city;review.description=description;review.descriptionApproved=body.descriptionApproved===true;review.profileConfirmed=body.profileConfirmed===true;
+    const inferred=domainCountry(homepage||(!review.homepageDisabled?candidate.finder_details.homepage||(!candidate.finder_details.resultSource?candidate.source_url:''):''));
     changes.name=name;changes.country=country||countryName(inferred);
     review.countryOrigin=country?(country===candidate.country?review.countryOrigin||candidate.finder_details.countryEvidence?.kind||'manual':'manual'):(inferred?'domain':'');
    }else if(body.kind==='favorite'){
@@ -425,7 +434,7 @@ export async function guidedAction(db:any, actor:string, body:any, key:string, r
     const history=Array.isArray(review.history)?review.history:[];
     const revision=history.find((item:any)=>item.id===body.revision);
     if(!revision)return reply(400,{error:'Änderung nicht gefunden.'});
-    for(const field of ['homepage','homepageDisabled','city','description','descriptionApproved','countryOrigin','image','imageApproved','manualImage','categories','favorite']){
+    for(const field of ['homepage','homepageDisabled','city','description','descriptionApproved','profileConfirmed','countryOrigin','image','imageApproved','manualImage','categories','favorite']){
      if(Object.hasOwn(revision.review,field))review[field]=revision.review[field];else delete review[field];
     }
     changes.name=revision.name;changes.country=revision.country;changes.logo_url=revision.logo_url;
@@ -444,7 +453,7 @@ export async function guidedAction(db:any, actor:string, body:any, key:string, r
     }
    }else return reply(400,{error:'Unbekannte Korrektur.'});
    const previousReview:any={};
-   for(const field of ['homepage','homepageDisabled','city','description','descriptionApproved','countryOrigin','image','imageApproved','manualImage','categories','favorite'])if(Object.hasOwn(candidate.finder_review,field))previousReview[field]=candidate.finder_review[field];
+   for(const field of ['homepage','homepageDisabled','city','description','descriptionApproved','profileConfirmed','countryOrigin','image','imageApproved','manualImage','categories','favorite'])if(Object.hasOwn(candidate.finder_review,field))previousReview[field]=candidate.finder_review[field];
    review.history=[{id:crypto.randomUUID(),at:new Date().toISOString(),kind:body.kind,name:candidate.name,country:candidate.country,logo_url:candidate.logo_url,review:previousReview},...(Array.isArray(review.history)?review.history:[])].slice(0,12);
    changes.finder_review=review;
    if(body.kind==='image'||(body.kind==='rejectImage'&&candidate.logo_url===body.url))changes.logo_url=review.imageApproved?review.image:'';
@@ -456,7 +465,7 @@ export async function guidedAction(db:any, actor:string, body:any, key:string, r
    const candidate=await getCandidate(body.id);
    if(candidate.status!=='new')return reply(409,{error:'Nur neue Funde können bearbeitet werden.'});
    const url=sourceUrl(candidate.finder_details.resultSource||candidate.source_url);
-   if(!url)return reply(400,{error:'Keine Bildquelle vorhanden.'});
+   if(!url||blockedSource(url,await blockedHosts()))return reply(400,{error:'Keine freigegebene Bildquelle vorhanden.'});
    const network=networkForStep();
    const page=await network.page(url,'source');
    const document=parseDocument(page.html);
