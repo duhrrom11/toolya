@@ -130,7 +130,7 @@ export function inspectList(doc,platform) {
  const title=compact(rawText(doc.querySelector('h1'))||rawText(doc.querySelector('title')),150);
  const heading=[title,rawText(doc.querySelector('h2')),rawText(doc.querySelector('#non-list-error-message'))].join(' ');
  if(/private wish\s*list|this list is private|liste ist privat|nicht öffentlich|page not found|sorry, we couldn.t find|list does not exist|not currently available|zugriff verweigert/iu.test(heading))return {health:'unavailable',items:[],listTitle:title};
- if(doc.querySelector('form[action*="captcha"], input#captchacharacters, form[action*="signin"]')||/robot check|captcha|\bsign in\b|\banmelden\b/iu.test(title))return {health:'unknown',items:[],listTitle:title};
+ if(doc.querySelector('form[action*="captcha"], input#captchacharacters, form[action*="signin"]')||/robot check|captcha|\bsign in\b|\banmelden\b|age verification|altersverifizierung|verify your age|access denied/iu.test(title))return {health:'unknown',items:[],listTitle:title};
  const selectors=platform==='Amazon'?'#g-items [id^="itemName_"], [data-itemid] [id^="itemName_"]':'[itemprop="itemListElement"] [itemprop="name"]';
  const items=[...new Set([...doc.querySelectorAll(selectors)].map(x=>proofText(rawText(x),100)).filter(Boolean))].slice(0,24);
  const ogTitle=content(doc,'meta[property="og:title"]');
