@@ -15,7 +15,7 @@ OUT=ROOT/"test-results/generated-app-candidates"
 PROMPTS={
     "Einstellungen":"Konfiguration der Anwendung",
     "Parkplatz-Merker":"Werkzeug zum Speichern des Standorts eines geparkten Autos",
-    "Verliehene Dinge":"Gegenstände, die ich anderen Personen vorübergehend geliehen habe",
+    "Verliehene Dinge":"Meine Gegenstände, die ich an andere Personen verleihe",
     "Gießen und Pflanzenpflege im Blick behalten":"Das Bewässern und Pflegen der Zimmerpflanzen überwachen",
     "Verliehene Dinge und Rückgabetermine verwalten":"Gegenstände verwalten, die ich anderen Personen geliehen habe, und ihre Rückgabetermine verfolgen",
     "+ Termin hinzufügen":"+ Einen neuen Kalendereintrag hinzufügen",
@@ -27,13 +27,14 @@ PROMPTS={
     "⚙ Weitere Einstellungen":"⚙ Weitere Optionen zur Konfiguration der Anwendung",
     "Meine Vertrauenspersonen":"Personen, denen ich vertraue",
     "Buchungen nach Typ filtern":"Finanzielle Transaktionen nach ihrem Typ filtern",
-    "Über 30 Tage verliehen":"Gegenstände, die seit mehr als 30 Tagen an andere Personen ausgeliehen sind",
+    "Über 30 Tage verliehen":"Meine Gegenstände, die ich seit mehr als 30 Tagen an andere Personen verleihe",
     "Erfasste Ablesungen":"Erfasste Messwerte der Verbrauchszähler",
     "Erfasste Kisten":"In der Inventarliste eingetragene Umzugskartons",
     "Pflanze anlegen":"Eine Zimmerpflanze in der Pflanzenliste hinzufügen",
     "Noch keine Fahrzeuge erfasst.":"In der Fahrzeugliste ist noch kein Fahrzeug eingetragen.",
     "Noch keine Haustiere erfasst.":"In der Haustierliste ist noch kein Haustier eingetragen.",
     "Pflanzenpflege-App mit Gießplan":"Anwendung zur Pflege von Pflanzen mit Bewässerungsplan",
+    "Tagebuchnotiz":"Notiz im persönlichen Pflanzentagebuch",
 }
 def prompt_for(source):return PROMPTS.get(source,source)
 # Existing checked-in English references provide a second source-language path.
@@ -42,9 +43,18 @@ PREFIX=re.compile(r'^(?:[0-9]+\.|[+🧮📚⚙✏📦]\ufe0f?) ')
 def split_prefix(value):
     m=PREFIX.match(value)
     return (m.group(),value[m.end():]) if m else ('',value)
+# Exact EN source clarifications for observed ambiguity in the existing
+# reference labels; the original reference remains in source evidence.
+REFERENCE_CLARIFY={
+    ("Verliehene Dinge","Lent items"):"Items I lend to other people",
+    ("Parkplatz-Merker","Parking spot saver"):"Tool to remember where a car is parked",
+    ("Tagebuchnotiz","Journal note"):"Note in the plant diary",
+    ("Über 30 Tage verliehen","On loan for over 30 days"):"My items lent to other people for over 30 days",
+}
 def reference_prompt(row):
     prefix,_=split_prefix(row['source'])
     ref_prefix,body=split_prefix(row['referenceEn'])
+    body=REFERENCE_CLARIFY.get((row['source'],row['referenceEn']),body)
     if prefix!=ref_prefix or not body.strip():raise ValueError('Reference prefix mismatch')
     return prefix,body
 def restore_reference(prefix,value):
@@ -72,6 +82,32 @@ def checked(source,output):
     if source.startswith("+ ") and not output.startswith("+ "):raise ValueError("Lost add-action symbol")
     if len(output)>500:raise ValueError("App output bound")
     return output
+def observed_review_flags(row,lang):
+    # Advisory, never a proof of good semantics. Keep raw candidates visible.
+    source=row["source"];value=row.get("output","");flags=[]
+    if source in {"Verliehene Dinge","Über 30 Tage verliehen","Verliehene Dinge und Rückgabetermine verwalten"}:
+        if lang=="fr" and re.search(r"\bemprunt(?:é|és|ée|ées|er)\b",value,re.I):flags.append("possible-reversed-lending-direction")
+        if lang=="es" and re.search(r"\blent[oa]s?\b",value,re.I):flags.append("observed-lent-slow-false-friend")
+    if source=="Tagebuchnotiz":
+        if lang=="es" and re.search(r"\bnoticias?\b",value,re.I):flags.append("observed-diary-news-false-friend")
+        if lang=="fr" and value=="JournalNote":flags.append("observed-untranslated-diary-compound")
+    if source=="Parkplatz-Merker" and re.search(r"\bSPOT SAVER\b",value,re.I):flags.append("observed-untranslated-parking-label")
+    return flags
+def review_matrix(rows,profiles,lang):
+    keys=[(r["namespace"],r["key"]) for r in rows]
+    if set(profiles)!={"opus","m2m","m2m-en"} or any([(r["namespace"],r["key"]) for r in candidates]!=keys for candidates in profiles.values()):
+        raise ValueError("Candidate/source matrix mismatch")
+    entries=[]
+    for i,source in enumerate(rows):
+        choices=[]
+        for profile,candidates in profiles.items():
+            row=candidates[i]
+            if any(row[k]!=source[k] for k in ("namespace","key","source","referenceEn","id")):raise ValueError("Candidate source mismatch")
+            choices.append({"profile":profile,"sourceLocale":row["sourceLocale"],"prompt":row["prompt"],"model":row["model"],"revision":row["revision"],"output":row["output"],"structuralValid":row["structuralValid"],"observedReviewFlags":observed_review_flags(row,lang),**({"error":row["error"]} if "error" in row else {})})
+        valid=[x for x in choices if x["structuralValid"]]
+        entries.append({**source,"needsSemanticReview":True,"candidates":choices,"structuralCoverage":bool(valid),"distinctValidOutputs":len({x["output"] for x in valid})})
+    return {"entries":entries,"structurallyCovered":sum(x["structuralCoverage"] for x in entries),"reviewFlaggedCandidates":sum(bool(c["observedReviewFlags"]) for x in entries for c in x["candidates"]),"releaseApproved":False}
+
 def run():
     import torch
     from transformers import MarianTokenizer,MarianMTModel,M2M100Tokenizer,M2M100ForConditionalGeneration
@@ -80,8 +116,10 @@ def run():
     memory=Memory(ROOT/"test-results/generated-app-cache/memory.json")
     OUT.mkdir(parents=True,exist_ok=True)
     report={"schema":1,"sourceSha256":data["sourceSha256"],"source_count":len(rows),"releaseApproved":False,"languages":{}}
+    matrices={}
     for lang in ("fr","es"):
         report["languages"][lang]={}
+        profiles={}
         for profile in ("opus","m2m","m2m-en"):
             model,revision=opus.MODELS[lang] if profile=="opus" else (MODEL,REVISION)
             t=time.monotonic();tok=mod=None;pending=[];result=[]
@@ -96,6 +134,7 @@ def run():
                         result.append({**row,"prompt":row["referenceEn"],"sourceLocale":source_locale,"model":model,"revision":revision,"needsSemanticReview":True,"output":"","structuralValid":False,"error":str(exc)})
                         continue
                     method="generated-app-v1:m2m-en:reference-v1:"+digest(row["referenceEn"])
+                    if (source,row["referenceEn"]) in REFERENCE_CLARIFY:method+=":clarified:"+digest(prompt)
                 else:
                     prompt=prompt_for(source)
                     method="generated-app-v1:"+profile+(":"+digest(prompt) if prompt!=source else "")
@@ -131,8 +170,13 @@ def run():
             bundle={"schema":1,"locale":lang,"sourceSha256":data["sourceSha256"],"complete":all(r["structuralValid"] for r in result),"semanticReview":False,"privacyReview":False,"mobileReview":False,"entries":result}
             (OUT/f"{lang}-{profile}.json").write_text(json.dumps(bundle,ensure_ascii=False,indent=2),encoding="utf-8")
             report["languages"][lang][profile]={"model":model,"revision":revision,"sourceLocale":source_locale,"valid":sum(r["structuralValid"] for r in result),"seconds":round(time.monotonic()-t,3)}
+            profiles[profile]=result
             del mod,tok
             gc.collect()
+        matrix=review_matrix(rows,profiles,lang)
+        matrices[lang]=matrix
+        report["languages"][lang]["reviewMatrix"]={k:v for k,v in matrix.items() if k!="entries"}
+    (OUT/"review-matrix.json").write_text(json.dumps({"schema":1,"sourceSha256":data["sourceSha256"],"releaseApproved":False,"languages":matrices},ensure_ascii=False,indent=2),encoding="utf-8")
     report["cache"]={"hits":memory.hits,"misses":memory.misses}
     (OUT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(report,ensure_ascii=False,indent=2))
@@ -141,7 +185,20 @@ def self_test():
     assert len(rows)==169
     assert {"Erntegewicht (g)","Foto auswählen","Tagebuchnotiz"} <= {r["source"] for r in rows if r["namespace"]=="tool_plants"}
     assert not any(r["namespace"]=="tool_baking" and r["source"] in {"Faktor","So voll wird die Form:"} for r in rows)
-    assert set(PROMPTS)<=set(r["source"] for r in load()["entries"])
+    assert set(PROMPTS)<=set(r["source"] for r in rows)
+    assert set(REFERENCE_CLARIFY)<={(r["source"],r["referenceEn"]) for r in rows}
+    assert observed_review_flags({"source":"Verliehene Dinge","output":"Objets empruntés"},"fr")==["possible-reversed-lending-direction"]
+    assert observed_review_flags({"source":"Tagebuchnotiz","output":"Noticia del diario"},"es")==["observed-diary-news-false-friend"]
+    assert observed_review_flags({"source":"Andere Beschriftung","output":"Noticia del diario"},"es")==[]
+    row=rows[0]
+    fixture={**row,"sourceLocale":"de","prompt":row["source"],"model":"fixture","revision":"a"*40,"output":"Synthetic fixture","structuralValid":True}
+    profiles={p:[dict(fixture)] for p in ("opus","m2m","m2m-en")}
+    matrix=review_matrix([row],profiles,"fr")
+    assert matrix["structurallyCovered"]==1 and matrix["entries"][0]["distinctValidOutputs"]==1 and not matrix["releaseApproved"]
+    profiles["opus"][0]["key"]="different"
+    try:review_matrix([row],profiles,"fr")
+    except ValueError:pass
+    else:raise AssertionError("Mismatched candidate matrix accepted")
     assert prompt_for("Tag")!="Tag"
     assert prompt_for("Heute")=="Heute"
     assert checked("Toolya 42","Toolya número 42")=="Toolya número 42"
