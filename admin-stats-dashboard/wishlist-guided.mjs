@@ -402,7 +402,7 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
   const current=el('img');current.className='guided-snapshot-image';current.alt=t('Gespeicherter Website-Snapshot','Saved website snapshot');current.hidden=true;
   const targetArea=el('div'),targets=el('select'),open=el('a');open.target='_blank';open.rel='noopener noreferrer';
   const label=selectable('Vorschauquelle','Preview source',targets);
-  let options=[],data='',loaded=false;
+  let options=[],data='',loaded=false,savedSnapshot=null;
   const preview=el('img');preview.className='guided-snapshot-image';preview.alt=t('Neue Snapshot-Vorschau','New snapshot preview');preview.hidden=true;
   const verified=Object.assign(el('input'),{type:'checkbox'}),approved=Object.assign(el('input'),{type:'checkbox'});
   const check=(input,de,en)=>{const label=el('label');label.className='guided-check';label.append(input,text(el('span'),de,en));return label;};
@@ -442,9 +442,14 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
    if(!confirm(t('Diesen Snapshot auch aus der öffentlichen Anzeige entfernen?','Remove this snapshot from public display as well?')))return;
    await api('guided_snapshot_remove',{id:candidate.id});current.hidden=true;remove.hidden=true;status.textContent=t('Snapshot entfernt.','Snapshot removed.');await refresh();
   }));remove.hidden=true;
+  const approveSaved=btn('Gespeicherten Snapshot öffentlich freigeben','Approve saved snapshot for public use',()=>act(async()=>{
+   if(!savedSnapshot)return;
+   if(!confirm(t('Hast du den tatsächlichen Screenshot geprüft, sind keine Login-, Altersprüfungs-, Captcha- oder privaten Inhalte sichtbar und liegen die Rechte zur Veröffentlichung vor?','Have you visually checked the actual screenshot, confirmed that no login, age verification, CAPTCHA or private content is visible, and verified public display rights?')))return;
+   await api('guided_snapshot_approve',{id:candidate.id,capturedAt:savedSnapshot.captured_at,confirmed:true,approved:true});await refresh();
+  }));approveSaved.hidden=true;
   const loadSnapshot=async()=>{
-   const {snapshot}=await api('guided_snapshot_get',{id:candidate.id});
-   if(snapshot?.image_data){current.src=snapshot.image_data;current.hidden=false;remove.hidden=false;status.textContent=(snapshot.source_kind==='homepage'?t('Homepage-Snapshot','Homepage snapshot'):t('Amazon-Snapshot','Amazon snapshot'))+' · '+date(snapshot.captured_at)+(snapshot.public_approved?t(' · öffentlich freigegeben',' · approved for public use'):'');}
+   const {snapshot}=await api('guided_snapshot_get',{id:candidate.id});savedSnapshot=snapshot||null;
+   if(snapshot?.image_data){current.src=snapshot.image_data;current.hidden=false;remove.hidden=false;approveSaved.hidden=snapshot.public_approved===true;status.textContent=(snapshot.source_kind==='homepage'?t('Homepage-Snapshot','Homepage snapshot'):t('Amazon-Snapshot','Amazon snapshot'))+' · '+date(snapshot.captured_at)+(snapshot.public_approved?t(' · öffentlich freigegeben',' · approved for public use'):snapshot.review_mode==='automated'?t(' · automatisch aufgenommen, visuell prüfen',' · captured automatically, visual review required'):'');}
    else status.textContent=t('Noch kein Snapshot gespeichert.','No snapshot saved yet.');
   };
   const prepare=btn('Geeignete Vorschauseite finden','Find a suitable preview page',async()=>{
@@ -460,7 +465,7 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
   targetArea.append(label,open,p('Eine echte Bildschirmaufnahme dieser Seite wählen oder den geöffneten Tab aufnehmen. Keine Anmeldung, Altersprüfung, Captchas oder Cookie-Sperrseite.','Choose a genuine screenshot of this page or capture its open tab. No login, age verification, CAPTCHA or consent-only page.'),capture,selectable('Screenshot-Datei','Screenshot file',file),preview,
    check(verified,'Tatsächliche Seite geprüft; keine Sperrseite und keine privaten Inhalte','Actual page verified; no barrier or private content'),
    check(approved,'Rechte zur öffentlichen Verwendung geprüft','Rights for public use checked'),saveSnapshot);
-  box.append(status,current,remove,prepare,targetArea);
+  box.append(status,current,approveSaved,remove,prepare,targetArea);
   // Loading a saved image is an explicit, read-only action.
   box.addEventListener('toggle',async()=>{if(box.open&&!loaded){loaded=true;try{await loadSnapshot()}catch(error){loaded=false;status.textContent=error.message}}});
   return box;
