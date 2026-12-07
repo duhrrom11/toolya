@@ -1,0 +1,39 @@
+name: OCR package preflight (read only)
+on:
+  push:
+    branches: [audit/ocr-package-preflight-2026-12-07]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Fetch exact public packages without lifecycle scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ocr"; cd "$RUNNER_TEMP/ocr"
+          npm pack --ignore-scripts --registry=https://registry.npmjs.org --json tesseract.js@5.1.1 tesseract.js-core@5.1.1 @tesseract.js-data/deu@1.0.0 @tesseract.js-data/eng@1.0.0 > packages.json
+          python3 - <<'PY'
+          import json,tarfile,hashlib,pathlib,base64,re
+          for p in json.load(open('packages.json')):
+              f=pathlib.Path(p['filename'])
+              digest='sha512-'+base64.b64encode(hashlib.sha512(f.read_bytes()).digest()).decode()
+              assert digest==p['integrity']
+              print('OCR_PACKAGE',p['name'],p['version'],p['filename'],digest)
+              with tarfile.open(f,'r:gz') as t:
+                  meta=json.load(t.extractfile('package/package.json'))
+                  assert meta['name']==p['name'] and meta['version']==p['version']
+                  print('OCR_LICENSE',p['name'],meta.get('license'))
+                  for m in t.getmembers():
+                      if not m.isfile(): continue
+                      n=m.name
+                      if re.search(r'(?:^|/)(?:license|notice|copyright)(?:\.|$)|\.LICENSE\.txt$',n,re.I) or n in ('package/dist/tesseract.min.js','package/dist/worker.min.js','package/tesseract-core-lstm.wasm.js','package/tesseract-core-simd-lstm.wasm.js','package/4.0.0_best_int/deu.traineddata.gz','package/4.0.0_best_int/eng.traineddata.gz'):
+                          b=t.extractfile(m).read()
+                          print('OCR_FILE',p['name'],n,len(b),hashlib.sha256(b).hexdigest())
+          PY
