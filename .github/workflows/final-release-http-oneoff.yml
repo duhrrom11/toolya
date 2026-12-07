@@ -1,0 +1,61 @@
+name: Final release public byte verification
+on:
+  push:
+    branches: [audit/final-release-http-20261207]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 6c28d3fae0891d24b686d892eaf438d5a495162d
+          persist-credentials: false
+      - name: Compare exact public HTTPS response bytes to release commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          temp=$(mktemp -d)
+          trap 'rm -rf "$temp"' EXIT
+          cat > "$temp/paths" <<'EOF'
+          en/unplugged/feed.xml
+          hautnah/feed.xml
+          shared/toolya/i18n/dashboard-entry.mjs
+          shared/toolya/i18n/wishes-entry.mjs
+          tools/car/index.html
+          tools/meters/index.html
+          tools/wishes/app.mjs
+          tools/wishes/collection.mjs
+          tools/wishes/gift-assistant.mjs
+          tools/wishes/gift-planner.mjs
+          tools/wishes/gift-start.mjs
+          tools/wishes/gift-tasks.mjs
+          tools/wishes/my-reservations.mjs
+          tools/wishes/occasions.mjs
+          tools/wishes/wish-worlds.mjs
+          en/roommate-organizer/index.html
+          wg-organisator/index.html
+          EOF
+          failed=0
+          while IFS= read -r path; do
+            test -f "$path"
+            matched=0
+            for attempt in 1 2 3; do
+              code=$(curl --silent --show-error --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 8 --max-time 15 --output "$temp/body" --write-out '%{http_code}' "https://toolya.app/$path") || code=error
+              if [ "$code" = 200 ] && cmp -s "$path" "$temp/body"; then
+                echo "LIVE_MATCH $path HTTP $code"
+                matched=1
+                break
+              fi
+              echo "LIVE_RETRY $path HTTP $code attempt $attempt"
+              sleep 2
+            done
+            if [ "$matched" -ne 1 ]; then
+              echo "LIVE_MISMATCH $path"
+              failed=$((failed+1))
+            fi
+          done < "$temp/paths"
+          echo "LIVE_TOTAL $(wc -l < "$temp/paths") FAILED $failed"
+          test "$failed" -eq 0
