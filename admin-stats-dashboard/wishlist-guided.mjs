@@ -1,3 +1,4 @@
+import {mountSnapshotCrop} from './snapshot-crop.mjs';
 import {normalizeSearch, regions, sourceUrl, domainCountry, countryName, previewTargets, fundQuality, parseSearchIntent, defaultBlockedHosts} from '../supabase/functions/wishlist-discovery/guided-model.mjs';
 
 const categoryNames={
@@ -407,7 +408,7 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
   const verified=Object.assign(el('input'),{type:'checkbox'}),approved=Object.assign(el('input'),{type:'checkbox'});
   const check=(input,de,en)=>{const label=el('label');label.className='guided-check';label.append(input,text(el('span'),de,en));return label;};
   const target=()=>options[Number(targets.value)]||null;
-  const clear=()=>{data='';preview.hidden=true;preview.removeAttribute('src');verified.checked=false;approved.checked=false;};
+  const clear=()=>{freshEditor.replaceChildren();data='';preview.hidden=true;preview.removeAttribute('src');verified.checked=false;approved.checked=false;};
   const change=()=>{clear();const selected=target();open.href=selected?.url||'#';open.textContent=selected?.kind==='homepage'?t('Tatsächliche Homepage öffnen ↗','Open actual homepage ↗'):t('Amazon-Wunschliste öffnen ↗','Open Amazon wishlist ↗');};
   targets.onchange=change;
   const file=Object.assign(el('input'),{type:'file',accept:'image/png,image/jpeg,image/webp'});
@@ -432,6 +433,22 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
    }catch(error){status.textContent=t('Aufnahme nicht gespeichert: ','Capture not saved: ')+error.message;}
    finally{stream?.getTracks().forEach(track=>track.stop());}
   });
+  const freshEditor=el('div'),savedEditor=el('div');
+  const cropFresh=btn('Screenshot zuschneiden','Crop screenshot',()=>{
+   if(!data)return;
+   freshEditor.replaceChildren(mountSnapshotCrop({imageData:data,t,onCancel:()=>freshEditor.replaceChildren(),onApply:image=>{
+    data=image;preview.src=image;verified.checked=false;approved.checked=false;freshEditor.replaceChildren();
+   }}));
+  });
+  const cropSaved=btn('Gespeicherten Screenshot zuschneiden','Crop saved screenshot',()=>{
+   if(!savedSnapshot?.image_data)return;
+   const original=savedSnapshot;
+   savedEditor.replaceChildren(mountSnapshotCrop({imageData:original.image_data,t,onCancel:()=>savedEditor.replaceChildren(),onApply:async image=>{
+    if(original.public_approved&&!confirm(t('Der neue Ausschnitt ist bis zur erneuten Freigabe privat. Fortfahren?','The new crop is private until approved again. Continue?')))throw Error(t('Nicht gespeichert.','Not saved.'));
+    await api('guided_snapshot_crop',{id:candidate.id,capturedAt:original.captured_at,imageData:image});
+    savedEditor.replaceChildren();await loadSnapshot();await refresh();
+   }}));
+  });cropSaved.hidden=true;
   const saveSnapshot=btn('Snapshot speichern','Save snapshot',()=>act(async()=>{
    const selected=target();
    if(!selected||!data||!verified.checked)throw Error(t('Bitte einen echten Screenshot der gewählten Seite visuell prüfen und bestätigen.','Visually check and confirm a real screenshot of the selected page.'));
@@ -440,7 +457,7 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
   }));
   const remove=btn('Snapshot entfernen','Remove snapshot',()=>act(async()=>{
    if(!confirm(t('Diesen Snapshot auch aus der öffentlichen Anzeige entfernen?','Remove this snapshot from public display as well?')))return;
-   await api('guided_snapshot_remove',{id:candidate.id});current.hidden=true;remove.hidden=true;status.textContent=t('Snapshot entfernt.','Snapshot removed.');await refresh();
+   await api('guided_snapshot_remove',{id:candidate.id});current.hidden=true;cropSaved.hidden=true;remove.hidden=true;savedEditor.replaceChildren();status.textContent=t('Snapshot entfernt.','Snapshot removed.');await refresh();
   }));remove.hidden=true;
   const approveSaved=btn('Gespeicherten Snapshot öffentlich freigeben','Approve saved snapshot for public use',()=>act(async()=>{
    if(!savedSnapshot)return;
@@ -449,7 +466,7 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
   }));approveSaved.hidden=true;
   const loadSnapshot=async()=>{
    const {snapshot}=await api('guided_snapshot_get',{id:candidate.id});savedSnapshot=snapshot||null;
-   if(snapshot?.image_data){current.src=snapshot.image_data;current.hidden=false;remove.hidden=false;approveSaved.hidden=snapshot.public_approved===true;status.textContent=(snapshot.source_kind==='homepage'?t('Homepage-Snapshot','Homepage snapshot'):t('Amazon-Snapshot','Amazon snapshot'))+' · '+date(snapshot.captured_at)+(snapshot.public_approved?t(' · öffentlich freigegeben',' · approved for public use'):snapshot.review_mode==='automated'?t(' · automatisch aufgenommen, visuell prüfen',' · captured automatically, visual review required'):'');}
+   if(snapshot?.image_data){current.src=snapshot.image_data;current.hidden=false;cropSaved.hidden=false;remove.hidden=false;approveSaved.hidden=snapshot.public_approved===true;status.textContent=(snapshot.source_kind==='homepage'?t('Homepage-Snapshot','Homepage snapshot'):t('Amazon-Snapshot','Amazon snapshot'))+' · '+date(snapshot.captured_at)+(snapshot.public_approved?t(' · öffentlich freigegeben',' · approved for public use'):snapshot.review_mode==='automated'?t(' · automatisch aufgenommen, visuell prüfen',' · captured automatically, visual review required'):'');}
    else status.textContent=t('Noch kein Snapshot gespeichert.','No snapshot saved yet.');
   };
   const prepare=btn('Geeignete Vorschauseite finden','Find a suitable preview page',async()=>{
@@ -462,10 +479,10 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
    }catch(error){status.textContent=error.message;}finally{prepare.disabled=false;}
   });
   targetArea.hidden=true;
-  targetArea.append(label,open,p('Eine echte Bildschirmaufnahme dieser Seite wählen oder den geöffneten Tab aufnehmen. Keine Anmeldung, Altersprüfung, Captchas oder Cookie-Sperrseite.','Choose a genuine screenshot of this page or capture its open tab. No login, age verification, CAPTCHA or consent-only page.'),capture,selectable('Screenshot-Datei','Screenshot file',file),preview,
+  targetArea.append(label,open,p('Eine echte Bildschirmaufnahme dieser Seite wählen oder den geöffneten Tab aufnehmen. Keine Anmeldung, Altersprüfung, Captchas oder Cookie-Sperrseite.','Choose a genuine screenshot of this page or capture its open tab. No login, age verification, CAPTCHA or consent-only page.'),capture,selectable('Screenshot-Datei','Screenshot file',file),preview,cropFresh,freshEditor,
    check(verified,'Tatsächliche Seite geprüft; keine Sperrseite und keine privaten Inhalte','Actual page verified; no barrier or private content'),
    check(approved,'Rechte zur öffentlichen Verwendung geprüft','Rights for public use checked'),saveSnapshot);
-  box.append(status,current,approveSaved,remove,prepare,targetArea);
+  box.append(status,current,cropSaved,savedEditor,approveSaved,remove,prepare,targetArea);
   // Loading a saved image is an explicit, read-only action.
   box.addEventListener('toggle',async()=>{if(box.open&&!loaded){loaded=true;try{await loadSnapshot()}catch(error){loaded=false;status.textContent=error.message}}});
   return box;
