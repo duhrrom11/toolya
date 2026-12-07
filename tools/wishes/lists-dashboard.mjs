@@ -2,7 +2,7 @@ import {appendProductMetadata} from './product-card.mjs';
 import {bindDisplay,dateLabel,timeLabel,money,ui,language} from './display-format.mjs';
 const listPrompt=(de,en)=>language()==='en'?en:de;
 import {LIST_TEMPLATES,WISH_CATEGORIES,filterListWishes} from './list-features.mjs';
-import {eligibleBulkTargets,summarizeBulk,bulkContextValid,bulkErrorHint,fetchAllPages,executeBulkJob,bulkControlsEnabled,currentDashboardLoad,fetchDashboardBase,fetchDashboardMembership,membershipForSelectedList,bulkMoveRefreshStatus,moveFailureState,bulkMoveCounts} from './bulk-helpers.mjs';
+import {eligibleBulkTargets,bulkContextValid,fetchAllPages,executeBulkJob,bulkControlsEnabled,currentDashboardLoad,fetchDashboardBase,fetchDashboardMembership,membershipForSelectedList,bulkMoveRefreshStatus,moveFailureState,bulkMoveCounts} from './bulk-helpers.mjs';
 // Multi-list dashboard. Requires LISTS-SCHEMA-PROPOSAL.sql to be reviewed and applied separately.
 export function mountListsDashboard(db, getUser) {
  const $=id=>document.getElementById(id);

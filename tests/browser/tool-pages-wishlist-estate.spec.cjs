@@ -1,5 +1,5 @@
 const {test,expect}=require('playwright/test');
-const {origin,tools,isolated,isolatedWishlist,isolatedEstate}=require('./tool-pages-fixtures.cjs');
+const {origin,isolatedWishlist,isolatedEstate}=require('./tool-pages-fixtures.cjs');
 test('wishlist: public discovery works without authentication and no private writes',async({page})=>{
  await isolatedWishlist(page,false);
  await page.goto(origin+'/tools/wishes/public.html');

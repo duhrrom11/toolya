@@ -1,7 +1,7 @@
 /* Opt-in language presentation for existing authenticated tools.
    Stays strictly outside business logic, data, auth gates and maskot state.
    Account and tool workflows still need end-to-end verification. */
-import {normalizeLocale,readAppLocale,persistAppLocale} from './locale.mjs';
+import {readAppLocale,persistAppLocale} from './locale.mjs';
 import {createToolyaI18nextAdapter} from './i18next-runtime-adapter.mjs';
 import {initializeToolyaI18next} from './i18next-singleton.mjs';
 import {applyToolInterfaceLocale,translateToolDialog,translateAccountStatus,translateToolRuntimeStatus} from './interface.mjs';
