@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync,readdirSync} from 'node:fs';
-import {resolve,dirname,join,relative} from 'node:path';
+import {resolve,dirname,join} from 'node:path';
 import {createHash} from 'node:crypto';
 const root=resolve('.');const read=p=>readFileSync(p,'utf8');
 function files(dir){return readdirSync(dir,{withFileTypes:true}).flatMap(d=>d.isDirectory()?files(join(dir,d.name)):[join(dir,d.name)])}

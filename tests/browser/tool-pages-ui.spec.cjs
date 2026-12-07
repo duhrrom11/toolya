@@ -1,6 +1,6 @@
 const {test,expect}=require('playwright/test');
 const jsQR=require('jsqr');
-const {origin,tools,isolated,isolatedWishlist,isolatedEstate}=require('./tool-pages-fixtures.cjs');
+const {origin,tools,isolated,isolatedWishlist}=require('./tool-pages-fixtures.cjs');
 async function reviewImage(page,id){
  if(process.env.TOOLYA_VISUAL_LOGS!=='1')return;
  const data=(await page.screenshot({type:'jpeg',quality:42,fullPage:false})).toString('base64');

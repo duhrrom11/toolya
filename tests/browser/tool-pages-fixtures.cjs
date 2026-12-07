@@ -1,5 +1,5 @@
 // Real Toolya HTML UI in Chromium. No external network, real account or database.
-const {test,expect}=require('playwright/test');
+const {test}=require('playwright/test');
 const origin='http://127.0.0.1:4173';
 const tools=[
   {path:'/tools/car/index.html',title:'Autokosten-Rechner',tool:'autokosten-reifenwechsel',form:'#carName'},

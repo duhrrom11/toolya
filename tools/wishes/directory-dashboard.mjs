@@ -1,7 +1,7 @@
 import {profileIdentity} from './profile-identity.mjs';
 import {amazonListUrl} from './public-profile-model.mjs';
 import {guardedWishlistWrite} from './wishlist-auth.mjs';
-import {action, directoryUrl, editorUrl, element, httpsUrl, identityId, mascotUrl, translate as t, verifiedAccount} from './directory-links.mjs';
+import {action, directoryUrl, editorUrl, element, httpsUrl, mascotUrl, translate as t, verifiedAccount} from './directory-links.mjs';
 
 const profilesPanel = document.getElementById('wish-profiles');
 const cardsPanel = document.getElementById('wish-cards');

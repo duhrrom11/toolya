@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generate q85 outfit derivative and isolated runtime candidate. Original bytes stay intact."""
-import hashlib,io,json,math,pathlib,re,sys
+import hashlib,io,json,math,pathlib,sys
 from PIL import Image,ImageChops,ImageStat
 root=pathlib.Path(sys.argv[1]).resolve()
 assert root!=pathlib.Path.cwd() and (root/'.toolya-perf-candidate').is_file()
