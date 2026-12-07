@@ -21,28 +21,28 @@
 <script type="module" src="/tools/wishes/directory-dashboard.mjs"></script>
 <link rel="stylesheet" href="/shared/toolya/auth-page-gate.css"><script defer src="/shared/toolya/auth-page-gate.js" data-scope="selected"></script></head>
 <body>
-<a class="skip" href="#main">Direkt zum Inhalt</a>
+<a class="skip" href="#main" data-i18n-generated-dashboard="Direkt zum Inhalt">Direkt zum Inhalt</a>
 <header class="b3-hub-header">
  <div class="b3-hub-topbar">
   <a class="b3-hub-logo" href="/" aria-label="Toolya Startseite"><span class="b3-hub-logo-mark" aria-hidden="true">✳</span> Toolya</a>
   <nav class="b3-hub-nav" aria-label="Hauptnavigation">
-   <a href="/#toolDiscovery">Alle Tools</a>
-   <a href="./" aria-current="page">Mein Dashboard</a>
+   <a href="/#toolDiscovery" data-i18n-generated-dashboard="Alle Tools">Alle Tools</a>
+   <a href="./" aria-current="page" data-i18n-generated-dashboard="Mein Dashboard">Mein Dashboard</a>
    <button type="button" id="userInfo" class="b3-hub-account b3-auth-status b3-auth-signed-out" aria-controls="settingsModal" aria-haspopup="dialog" aria-label="Anmelden oder registrieren">Konto wird geprüft …</button>
-   <button type="button" id="settingsBtn" aria-haspopup="dialog" aria-controls="settingsModal" aria-label="Einstellungen öffnen"><img class="ty-settings-icon" src="../assets/vendor/bootstrap-icons/gear.svg" width="22" height="22" alt=""><span class="ty-settings-label">Einstellungen</span></button>
+   <button type="button" id="settingsBtn" aria-haspopup="dialog" aria-controls="settingsModal" aria-label="Einstellungen öffnen"><img class="ty-settings-icon" src="../assets/vendor/bootstrap-icons/gear.svg" width="22" height="22" alt=""><span class="ty-settings-label" data-i18n-generated-dashboard="Einstellungen">Einstellungen</span></button>
   </nav>
  </div>
 </header>
 <main id="main">
-<h1 id="welcome-heading" class="dashboard-heading">Mein Dashboard</h1>
+<h1 id="welcome-heading" class="dashboard-heading" data-i18n-generated-dashboard="Mein Dashboard">Mein Dashboard</h1>
 <div id="notice" role="status" aria-live="polite" class="notice" hidden></div>
 <section class="sync-panel" aria-label="Datenspeicherung">
  <div class="sync-panel-main"><strong id="sync-status" role="status" aria-live="polite">Kontostatus wird geprüft …</strong><span id="sync-detail">Deine vorhandenen Browserdaten bleiben erhalten.</span></div>
  <div class="sync-actions"><button id="import-local" type="button" hidden>Lokale Einträge übernehmen</button><button id="sync-retry" type="button" hidden>Erneut verbinden</button></div>
 </section>
-<p><a href="/toolya-dashboard/">Anleitung zum Toolya-Dashboard</a></p>
+<p><a href="/toolya-dashboard/" data-i18n-generated-dashboard="Anleitung zum Toolya-Dashboard">Anleitung zum Toolya-Dashboard</a></p>
 <section class="panel calendar-panel" aria-labelledby="calendar-heading">
-<div class="calendar-intro"><div class="calendar-mascot" aria-hidden="true"><img id="dashboard-calendar-mascot" alt="" width="96" height="96"></div><div><p class="calendar-kicker">DEIN ALLTAG · DEIN ÜBERBLICK</p><h2 id="calendar-heading" data-i18n-generated-dashboard="Mein Terminkalender">Mein Terminkalender</h2><p class="hint" data-i18n-generated-dashboard="Deine datierten Aufgaben und Termine an einem Ort.">Deine datierten Aufgaben und Termine an einem Ort.</p></div><a href="#calendar-create" data-i18n-generated-dashboard="+ Termin hinzufügen">+ Termin hinzufügen</a></div>
+<div class="calendar-intro"><div class="calendar-mascot" aria-hidden="true"><img id="dashboard-calendar-mascot" alt="" width="96" height="96"></div><div><p class="calendar-kicker" data-i18n-generated-dashboard="DEIN ALLTAG · DEIN ÜBERBLICK">DEIN ALLTAG · DEIN ÜBERBLICK</p><h2 id="calendar-heading" data-i18n-generated-dashboard="Mein Terminkalender">Mein Terminkalender</h2><p class="hint" data-i18n-generated-dashboard="Deine datierten Aufgaben und Termine an einem Ort.">Deine datierten Aufgaben und Termine an einem Ort.</p></div><a href="#calendar-create" data-i18n-generated-dashboard="+ Termin hinzufügen">+ Termin hinzufügen</a></div>
 <div class="calendar-toolbar"><div class="calendar-nav"><button type="button" data-calendar-move="-1" data-i18n-generated-dashboard-aria="Vorheriger Zeitraum" aria-label="Vorheriger Zeitraum">‹</button><button type="button" data-calendar-move="0" data-i18n-generated-dashboard="Heute">Heute</button><button type="button" data-calendar-move="1" data-i18n-generated-dashboard-aria="Nächster Zeitraum" aria-label="Nächster Zeitraum">›</button></div><h3 id="calendar-period" aria-live="polite"></h3><div class="calendar-switch"><button type="button" data-calendar-view="day" data-i18n-generated-dashboard="Tag">Tag</button><button type="button" data-calendar-view="week" data-i18n-generated-dashboard="Woche">Woche</button><button type="button" data-calendar-view="month" data-i18n-generated-dashboard="Monat" aria-pressed="true">Monat</button></div></div>
 <p id="calendar-source-status" class="hint" role="status" aria-live="polite"></p><div id="calendar-grid" data-user-content class="calendar-grid"></div><h3 class="calendar-agenda-heading" data-i18n-generated-dashboard="Ausgewählter Tag">Ausgewählter Tag</h3><div id="calendar-agenda" data-user-content></div>
 <details id="calendar-create"><summary data-i18n-generated-dashboard="Eigenen Termin hinzufügen">Eigenen Termin hinzufügen</summary><form id="reminder-form" data-toolya-auth-required class="reminder-form">
@@ -81,12 +81,12 @@
 <div class="columns"><section id="wish-profiles" class="panel"></section><section id="wish-cards" class="panel"></section></div>
 <section class="stats" aria-label="Deine Übersicht">
 <div class="stat"><span>★ Favoriten</span><strong id="fav-count">0</strong></div>
-<div class="stat"><span>Zuletzt verwendet</span><strong id="recent-count">0</strong></div>
+<div class="stat"><span data-i18n-generated-dashboard="Zuletzt verwendet">Zuletzt verwendet</span><strong id="recent-count">0</strong></div>
 <div hidden><span id="task-count"></span><span id="reminder-count"></span></div>
 </section>
 <div class="columns">
-<section class="panel" aria-labelledby="fav-heading"><div class="panel-head"><h2 id="fav-heading">★ Deine Favoriten</h2><a href="/#toolDiscovery">Tools entdecken</a></div><div id="favorites" class="tool-list"></div></section>
-<section class="panel" aria-labelledby="recent-heading"><div class="panel-head"><h2 id="recent-heading">Zuletzt verwendet</h2><a href="/#toolDiscovery">Alle Tools</a></div><div id="recent" class="tool-list"></div></section>
+<section class="panel" aria-labelledby="fav-heading"><div class="panel-head"><h2 id="fav-heading">★ Deine Favoriten</h2><a href="/#toolDiscovery" data-i18n-generated-dashboard="Tools entdecken">Tools entdecken</a></div><div id="favorites" class="tool-list"></div></section>
+<section class="panel" aria-labelledby="recent-heading"><div class="panel-head"><h2 id="recent-heading" data-i18n-generated-dashboard="Zuletzt verwendet">Zuletzt verwendet</h2><a href="/#toolDiscovery" data-i18n-generated-dashboard="Alle Tools">Alle Tools</a></div><div id="recent" class="tool-list"></div></section>
 </div>
 
 <!-- Shared Toolya footer is mounted by platform.mjs after the main content. -->

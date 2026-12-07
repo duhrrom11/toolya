@@ -7,7 +7,8 @@ const hash=createHash('sha256').update(JSON.stringify(source)).digest('hex');
 const bundle=()=>({schema:1,locale:'fr',sourceSha256:hash,complete:true,semanticReview:true,privacyReview:true,mobileReview:true,
  entries:source.map((r,i)=>({...r,output:'Synthetic candidate '+i,model:'fixture',revision:'a'.repeat(40)}))});
 test('offline app inventory contains only existing explicitly allowed source keys',()=>{
- assert.equal(source.length,169);
+ assert.equal(source.length,177);
+ for(const label of ["Direkt zum Inhalt","Alle Tools","Mein Dashboard","Einstellungen","Anleitung zum Toolya-Dashboard","DEIN ALLTAG · DEIN ÜBERBLICK","Zuletzt verwendet","Tools entdecken"])assert.equal(source.filter(r=>r.namespace==='dashboard'&&r.key===label).length,1,label);
  for(const label of ["Erntegewicht (g)","Foto auswählen","Tagebuchnotiz"])assert.equal(source.filter(r=>r.namespace==='tool_plants'&&r.source===label).length,1,label);
  assert(!source.some(r=>r.namespace==='tool_baking'&&['Faktor','So voll wird die Form:'].includes(r.source)), 'excluded calculated-result labels must not enter the candidate inventory');
  assert.equal(new Set(source.map(r=>JSON.stringify([r.namespace,r.key]))).size,source.length);

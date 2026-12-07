@@ -19,19 +19,24 @@ const record={locale:'fr',sourceSha256,outputSha256:hash(bytes),approved:true,su
 const opts={manifest:[record],crypto:webcrypto,fetcher:async()=>({ok:true,headers:new Headers(),arrayBuffer:async()=>bytes.buffer})};
 function source(path){return parseHTML(readFileSync(new URL('../../'+path,import.meta.url),'utf8')).document;}
 function instance(){const data=new Map();return {isInitialized:true,addResourceBundle(l,n,r){data.set(l+'|'+n,r)},getResource(l,n,k){return data.get(l+'|'+n)?.[k]}};}
-test('actual dashboard markup: all 14 reviewed calendar labels are explicit, reversible and do not touch controls or records',async()=>{
+test('actual dashboard markup: 25 explicit calendar and navigation bindings are reversible and do not touch controls or records',async()=>{
  const doc=source('dashboard/index.html'),i=instance();
  assert(await loadGeneratedAppResources(i,'fr',opts));
  const marked=[...doc.querySelectorAll('[data-i18n-generated-dashboard],[data-i18n-generated-dashboard-aria]')];
- assert.equal(marked.length,14);
+ assert.equal(marked.length,25);
+ const sources=rows.filter(r=>r.namespace==='dashboard');
+ assert.equal(sources.length,22);
+ assert.deepEqual(new Set(marked.map(el=>el.getAttribute('data-i18n-generated-dashboard')||el.getAttribute('data-i18n-generated-dashboard-aria'))),new Set(sources.map(r=>r.key)));
+ const originalLinks=[...doc.querySelectorAll('a[href]')].map(e=>e.getAttribute('href'));
  const original=marked.map(el=>[el.textContent,el.getAttribute('aria-label'),el.getAttribute('lang')]);
  const user=doc.querySelector('#calendar-grid');assert(user);user.innerHTML='<span data-i18n-generated-dashboard="Heute">Heute</span>';
  const input=doc.querySelector('#reminder-text');assert(input);input.value='Heute';
  const before=user.innerHTML;
- assert.equal(applyGeneratedSurfaceLabels(doc,'dashboard','fr',(...args)=>generatedAppExact(i,...args)),14);
+ assert.equal(applyGeneratedSurfaceLabels(doc,'dashboard','fr',(...args)=>generatedAppExact(i,...args)),25);
  for(const el of marked)assert.equal(el.getAttribute('lang'),'fr');
  assert.equal(user.innerHTML,before);assert.equal(input.value,'Heute');
  assert.equal(doc.documentElement.lang,'de');
+ assert.deepEqual([...doc.querySelectorAll('a[href]')].map(e=>e.getAttribute('href')),originalLinks);
  const button=doc.querySelector('[data-calendar-move="-1"]');
  assert.equal(button.textContent,'‹');
  assert.match(button.getAttribute('aria-label'),/^Synthetic label/);

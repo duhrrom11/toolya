@@ -8,7 +8,7 @@ import {generatedToolSourceEntries} from './generated-tool-sources.mjs';
 
 const allowed=Object.freeze({
  marketing:Object.freeze(['Alle Tools','Mein Dashboard','Einstellungen','Direkt zum Inhalt springen','Anleitung zum Toolya-Dashboard','Parkplatz-Merker','Umzugskisten','Pflanzenpflege','Verliehene Dinge','Parkplatz finden und merken','Umzugskisten mit QR-Etiketten organisieren','Gießen und Pflanzenpflege im Blick behalten','Verliehene Dinge und Rückgabetermine verwalten']),
- dashboard:Object.freeze(['Mein Terminkalender','Deine datierten Aufgaben und Termine an einem Ort.','+ Termin hinzufügen','Vorheriger Zeitraum','Nächster Zeitraum','Heute','Tag','Woche','Monat','Ausgewählter Tag','Eigenen Termin hinzufügen','Bestehende Einträge verwalten','Undatierte Einträge','Gespeicherte Termine'])
+ dashboard:Object.freeze(['Mein Terminkalender','Deine datierten Aufgaben und Termine an einem Ort.','+ Termin hinzufügen','Vorheriger Zeitraum','Nächster Zeitraum','Heute','Tag','Woche','Monat','Ausgewählter Tag','Eigenen Termin hinzufügen','Bestehende Einträge verwalten','Undatierte Einträge','Gespeicherte Termine','Direkt zum Inhalt','Alle Tools','Mein Dashboard','Einstellungen','Anleitung zum Toolya-Dashboard','DEIN ALLTAG · DEIN ÜBERBLICK','Zuletzt verwendet','Tools entdecken'])
 });
 export const GENERATED_APP_LOCALES=Object.freeze(['fr','es']);
 export function generatedAppSourceEntries(){
