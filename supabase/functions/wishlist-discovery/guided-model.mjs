@@ -185,7 +185,7 @@ export const linkLanguage = text => /wunschlist|wunschzettel|wish[\s-]*list|gesc
 /** A country-code domain is an inference, never an address or Amazon-market proof. */
 export function domainCountry(value) {
  const url=sourceUrl(value);
- if(!url||amazonHost(url)||blockedSource(url))return '';
+ if(!url||amazonHost(url)||blockedSource(url,previewExcluded))return '';
  const tld=new URL(url).hostname.split('.').at(-1)?.toUpperCase();
  const code=tld==='UK'?'GB':tld;
  return Object.hasOwn(regions,code)?code:'';
@@ -213,7 +213,7 @@ export function homepageUrl(value) {
 /** A homepage is only a candidate, not an attested owner or captured screenshot. */
 export function previewTargets(candidate) {
  const review=candidate.finder_review||{},details=candidate.finder_details||{};
- const home=homepageUrl(review.homepage||details.homepage||details.identity||candidate.source_url);
+ const home=review.homepageDisabled===true?'':homepageUrl(review.homepage||details.homepage||details.identity||(!details.resultSource?candidate.source_url:''));
  return [home&&{kind:'homepage',url:home},canonicalList(candidate.wishlist_url)&&{kind:'amazon',url:canonicalList(candidate.wishlist_url).url}].filter(Boolean);
 }
 export function fundQuality(candidate) {
