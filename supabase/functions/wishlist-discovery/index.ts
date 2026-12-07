@@ -89,14 +89,18 @@ Deno.serve(async(req:Request)=>{
    const status=['new','published','duplicate','dismissed'].includes(body.status)?body.status:'all';
    let listing=db.from('wishlist_discovery_candidates').select('*,wishlist_finder_snapshots(source_kind,captured_at,public_approved)');
    listing=status==='all'?listing.neq('status','dismissed'):listing.eq('status',status);
-   const rows=must(await listing.order('found_at',{ascending:false}).order('id').range(offset,offset+199));
+   const limit=Math.max(1,Math.min(200,Math.floor(Number(body.limit)||200)));
+   const query=String(body.query||'').trim().slice(0,160).replace(/[%_\\]/g,' ');
+   if(query)listing=listing.ilike('name','%'+query+'%');
+   if(body.favorite===true)listing=listing.eq('finder_review->>favorite','true');
+   const rows=must(await listing.order('found_at',{ascending:false}).order('id').range(offset,offset+limit-1));
    const health=must(await db.rpc('wishlist_link_health_summary'));
    const healthReview=must(await db.rpc('wishlist_link_health_review'));
    return reply(200,{rows,configured:!!key,offset,quota,searchProvider:'Tavily',health,healthReview});
   }
   if(body.action==='stage'){
    if(!Array.isArray(body.rows)||body.rows.length>200)return reply(400,{error:'Maximal 200 Einträge pro Stapel.'});
-   const valid=body.rows.map((row:any)=>{const entry=candidate(row);if(blockedSource(entry.source_url,blocked))throw Error('Eine Importquelle ist gesperrt.');if(!entry.country){const inferred=countryName(domainCountry(entry.source_url));if(inferred)return {...entry,country:inferred,finder_review:{countryOrigin:'domain'}};}return entry;});const result=must(await db.from('wishlist_discovery_candidates').upsert(valid,{onConflict:'list_key',ignoreDuplicates:true}).select('id,status'));const added=result.filter((r:any)=>r.status==='new').length;return reply(200,{added,duplicates:valid.length-added});
+   const valid=body.rows.map((row:any)=>{const entry=candidate(row);if(blockedSource(entry.source_url,blocked))throw Error('Eine Importquelle ist gesperrt.');if(!entry.country){const inferred=countryName(domainCountry(entry.source_url));if(inferred)return {...entry,country:inferred,finder_review:{countryOrigin:'domain'}};}return {...entry,finder_review:entry.country?{countryOrigin:'manual'}:{}};});const result=must(await db.from('wishlist_discovery_candidates').upsert(valid,{onConflict:'list_key',ignoreDuplicates:true}).select('id,status'));const added=result.filter((r:any)=>r.status==='new').length;return reply(200,{added,duplicates:valid.length-added});
   }
   if(body.action==='publish'){
    if(!Array.isArray(body.ids)||body.ids.length>200||body.ids.some((v:any)=>typeof v!=='string'||!/^[0-9a-f-]{36}$/i.test(v)))return reply(400,{error:'Ungültige Auswahl.'});
