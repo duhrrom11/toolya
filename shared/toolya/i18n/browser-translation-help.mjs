@@ -39,8 +39,9 @@ export function mountBrowserTranslationSettings({document=globalThis.document,su
  const text=details.querySelector('p');
  const setLocale=value=>{
   const language=value==='en'?'en':'de',copy=COPY[language];
-  details.lang=language;summary.lang=language;summary.textContent=copy.summary;
-  text.lang=language;text.textContent=copy.text;
+  details.lang=language;summary.lang=language;
+  if(summary.textContent!==copy.summary)summary.textContent=copy.summary;
+  text.lang=language;if(text.textContent!==copy.text)text.textContent=copy.text;
  };
  setLocale(locale==='en'||locale==='de'?locale:activeLocale(document));
  if(details.dataset.browserTranslationLocaleListener!=='true'){
