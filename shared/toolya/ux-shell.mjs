@@ -29,7 +29,7 @@ export function mountUxShell({locale,tools}){
   const root=document.querySelector('#settingsModal .toolya-appearance .ty-settings-content,#settings-modal .toolya-appearance .ty-settings-content,.toolya-appearance .ty-settings-content');
   if(!root)return;
   let label=document.getElementById('ty-ux-theme-label');
-  if(!label){label=document.createElement('label');label.id='ty-ux-theme-label';label.className='ty-ux-theme-label';const title=document.createElement('span');const select=document.createElement('select');select.id='ty-ux-theme';select.addEventListener('change',()=>change(select.value));label.append(title,select);root.prepend(label)}
+  if(!label){label=document.createElement('label');label.id='ty-ux-theme-label';label.className='ty-ux-theme-label';const title=document.createElement('span');title.id='ty-ux-theme-title';const select=document.createElement('select');select.id='ty-ux-theme';select.setAttribute('aria-labelledby',title.id);select.addEventListener('change',()=>change(select.value));label.append(title,select);root.prepend(label)}
   label.firstElementChild.textContent=tr('Farbschema','Colour scheme');
   const select=label.querySelector('select');select.replaceChildren(...[['light',tr('Hell','Light')],['dark',tr('Dunkel','Dark')],['system',tr('System','System')]].map(([v,n])=>new Option(n,v)));select.value=mode;
  };
