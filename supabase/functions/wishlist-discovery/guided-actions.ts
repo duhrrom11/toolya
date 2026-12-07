@@ -421,7 +421,7 @@ export async function guidedAction(db:any, actor:string, body:any, key:string, r
    }else if(body.kind==='profile'){
     const name=compact(body.name,160),country=compact(body.country,80),city=compact(body.city,80),description=compact(body.description,500);
     if(!name)return reply(400,{error:'Name fehlt.'});
-    const homepage=homepageUrl(body.homepage);
+    const homepage=homepageUrl(body.homepage,{preservePath:true});
     if(body.homepage&&!homepage)return reply(400,{error:'Bitte eine echte öffentliche Homepage außerhalb von Amazon und sozialen Netzwerken eingeben.'});
     review.homepage=homepage;review.homepageDisabled=body.noHomepage===true;
     review.city=city;review.description=description;review.descriptionApproved=body.descriptionApproved===true;review.profileConfirmed=body.profileConfirmed===true;
