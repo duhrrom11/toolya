@@ -1202,7 +1202,7 @@ async function toolyaCloudBoot(tool) {
             statusEl.classList.remove('hidden');
 
             try {
-                const { loadOcrLibrary } = await import('../../shared/toolya/receipt-ocr.mjs');
+                const { loadOcrLibrary } = await import('../../shared/toolya/receipt-ocr.mjs?v=20261207-local-ocr1');
                 const library = await loadOcrLibrary();
                 if (generation !== ocrGeneration) return;
                 worker = await library.createWorker(window.toolyaBudgetOcrLanguage(document.getElementById('receiptOcrLanguage').value));

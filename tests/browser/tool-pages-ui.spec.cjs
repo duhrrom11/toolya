@@ -1041,12 +1041,12 @@ for (const tool of ['budget', 'housemates']) {
   test(`${tool} loads receipt OCR on demand and retries a failed download`, async ({ page }) => {
     await isolated(page, true);
     let downloads = 0;
-    await page.route('**/tesseract.min.js', async route => {
+    await page.route('**/assets/vendor/ocr-5.1.1-models-1.0.0/tesseract.min.js', async route => {
       downloads++;
       if (downloads === 1) return route.abort();
       return route.fulfill({
         contentType: 'application/javascript',
-        body: "window.Tesseract = {createWorker: async () => ({recognize: async () => ({data: {text: 'Gesamt 12,34 EUR'}}), terminate: async () => {}})};"
+        body: "window.Tesseract = {createWorker: async (language,oem,options) => {window.__ocrOptions={language,oem,...options};return {recognize: async () => ({data: {text: 'Gesamt 12,34 EUR'}}), terminate: async () => {}}}};"
       });
     });
     await page.goto(origin + '/tools/' + tool + '/index.html');
@@ -1062,11 +1062,14 @@ for (const tool of ['budget', 'housemates']) {
     await scan.dispatchEvent('click');
     await expect(page.locator('#ocrStatus')).toContainText(tool === 'budget' ? 'ausgefüllt' : 'Betrag erkannt');
     expect(downloads).toBe(2);
+    const opts=await page.evaluate(()=>window.__ocrOptions);
+    expect(opts).toMatchObject({language:'deu',oem:1,workerPath:origin+'/assets/vendor/ocr-5.1.1-models-1.0.0/worker.min.js',corePath:origin+'/assets/vendor/ocr-5.1.1-models-1.0.0/core/',langPath:origin+'/assets/vendor/ocr-5.1.1-models-1.0.0/lang/',workerBlobURL:false,cacheMethod:'none'});
   });
 }
 
 test('housemates: receipt OCR preserves manual amounts and rejects ambiguous or stale results',async({page})=>{
  await isolated(page,true);
+ await page.route('**/assets/vendor/ocr-5.1.1-models-1.0.0/tesseract.min.js',route=>route.fulfill({contentType:'text/javascript',body:"window.Tesseract={createWorker:async()=>({recognize:async()=>window.__ocrHeld?new Promise(resolve=>{window.__ocrResolve=()=>resolve({data:{text:window.__ocrText}})}):({data:{text:window.__ocrText}}),terminate:async()=>{window.__ocrTerminated++}})};"}));
  await page.goto(origin+'/tools/housemates/index.html');
  const input=page.locator('#receiptPhotoInput'),price=page.locator('#receiptPrice'),status=page.locator('#ocrStatus');
  const photo={name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jJ1sAAAAASUVORK5CYII=','base64')};
@@ -1074,7 +1077,6 @@ test('housemates: receipt OCR preserves manual amounts and rejects ambiguous or 
  await page.evaluate(()=>{
   window.__ocrText='BROT 2,50 EUR\nSUMME 4,25 EUR';
   window.__ocrHeld=false;window.__ocrTerminated=0;
-  window.Tesseract={createWorker:async()=>({recognize:async()=>window.__ocrHeld?new Promise(resolve=>{window.__ocrResolve=()=>resolve({data:{text:window.__ocrText}})}):({data:{text:window.__ocrText}}),terminate:async()=>{window.__ocrTerminated++}})};
  });
  const scan=()=>page.getByRole('button',{name:/Texterkennung|Text recognition/i}).dispatchEvent('click');
  await price.evaluate(el=>{el.value='';});
@@ -1088,6 +1090,37 @@ test('housemates: receipt OCR preserves manual amounts and rejects ambiguous or 
  await page.evaluate(()=>{resetForm();window.__ocrResolve();});
  await expect.poll(()=>page.evaluate(()=>window.__ocrTerminated)).toBe(4);
  await expect(price).toHaveValue('');await expect(status).toBeHidden();await expect(input).toHaveValue('');
+});
+
+for (const pro of [false,true]) test('baking: '+(pro?'Pro':'legacy')+' recipe OCR uses only the local release and terminates the worker',async({page})=>{
+ await isolated(page,true);
+ let downloads=0;
+ if(!pro)await page.route(/\/backstudio-pro\.js(?:\?|$)/,r=>r.abort());
+ await page.route('**/assets/vendor/ocr-5.1.1-models-1.0.0/tesseract.min.js',r=>{
+  downloads++;
+  return r.fulfill({contentType:'text/javascript',body:"window.Tesseract={createWorker:async(language,oem,options)=>{window.__bakingOcr={language,oem,workerPath:options.workerPath,corePath:options.corePath,langPath:options.langPath,workerBlobURL:options.workerBlobURL,cacheMethod:options.cacheMethod,terminated:false};return {recognize:async()=>({data:{text:'250 g Mehl\\n100 g Zucker'}}),terminate:async()=>{window.__bakingOcr.terminated=true}}}};"});
+ });
+ await page.goto(origin+'/tools/baking/index.html');
+ await expect.poll(()=>page.evaluate(()=>typeof bakingCloudReady!=='undefined'&&bakingCloudReady&&!!bakingCloudController?.ready)).toBeTruthy();
+ const file=page.locator('#bs-photo');
+ await expect(file).toHaveCount(1);
+ if(pro){
+  await expect(page.locator('#bsp-ocr-button')).toHaveCount(1);
+  await page.locator('#bsp-contrast').evaluate(e=>{e.checked=false});
+ }else await expect(page.locator('#bsp-ocr-button')).toHaveCount(0);
+ expect(downloads).toBe(0);
+ const oldRecipe=await page.locator('#recipe-input').inputValue();
+ await file.setInputFiles({name:'recipe.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jJ1sAAAAASUVORK5CYII=','base64')});
+ if(pro){
+  await expect(page.locator('#bsp-recipe-text')).toHaveValue('250 g Mehl\n100 g Zucker');
+  await expect(page.locator('#recipe-input')).toHaveValue(oldRecipe);
+ }else{
+  await page.locator('#bs-ocr').dispatchEvent('click');
+  await expect(page.locator('#recipe-input')).toHaveValue('250 g Mehl\n100 g Zucker');
+ }
+ const opts=await page.evaluate(()=>window.__bakingOcr);
+ expect(opts).toMatchObject({language:pro?'deu+eng':'deu',oem:1,workerPath:origin+'/assets/vendor/ocr-5.1.1-models-1.0.0/worker.min.js',corePath:origin+'/assets/vendor/ocr-5.1.1-models-1.0.0/core/',langPath:origin+'/assets/vendor/ocr-5.1.1-models-1.0.0/lang/',workerBlobURL:false,cacheMethod:'none',terminated:true});
+ expect(downloads).toBe(1);
 });
 
 for (const [tool, action] of [

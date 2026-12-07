@@ -318,11 +318,8 @@ function initRecipe(){
   if(!/^image\//.test(file.type)||file.size>20*1024*1024)return status('bsp-ocr-status',proUi('Bitte ein Foto bis 20 MB verwenden.','Use a photo no larger than 20 MB.'));
   const btn=$('bsp-ocr-button');btn.disabled=true;status('bsp-ocr-status',proUi('Rezept wird gelesen …','Reading recipe…'));
   try{
-   if(!window.Tesseract){
-    const script=document.createElement('script');
-    script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
-    await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=reject;document.head.append(script)})
-   }
+   const {loadOcrLibrary}=await import('../../shared/toolya/receipt-ocr.mjs?v=20261207-local-ocr1');
+   const library=await loadOcrLibrary();
    let img=file;
    if(box.checked){
     const bitmap=await createImageBitmap(file);
@@ -339,7 +336,7 @@ function initRecipe(){
      ctx.putImageData(pixels,0,0);img=canvas;
     }finally{bitmap.close()}
    }
-   const result=await window.Tesseract.recognize(img,'deu+eng');
+   const result=await library.recognize(img,'deu+eng');
    input.value=result.data.text||'';reviewRecipe(input.value);
    status('bsp-ocr-status',proUi('Foto gelesen. Bitte Zutaten prüfen und dann übernehmen.','Photo read. Check ingredients before applying them.'));
   }catch(e){status('bsp-ocr-status',proUi('Foto konnte nicht gelesen werden. Bitte anderes Foto versuchen.','Could not read the photo. Try another one.'))}
