@@ -107,7 +107,7 @@ export function validateAutomationFeed(value){
 }
 export function mountControlCenter(doc,root,owner,lang,win){
  const en=lang==='en',t=(de,english)=>en?english:de;
- let refreshedAt=null,refreshing=false,amazonView=null;
+ let refreshedAt=null,refreshing=false,amazonView=null,renderedAmazonView=null;
  let disposed=false,active='overview',stats=null,statsError='',statsBusy=false,days=30,records=[],social={},activity=[],finder={offset:0,rows:[],status:'new',query:'',size:25,page:0,error:'',busy:false,loaded:false,quota:null,configured:false};
  let cloudRepo=null,cloudRevision=null,cloudLoaded=false,cloudBusy=false,cloudStatus='',dirty=false;
  const socialView={channel:'Facebook',range:30,metric:'',query:'',group:'all',page:0,source:'auto'};
@@ -165,7 +165,7 @@ export function mountControlCenter(doc,root,owner,lang,win){
  layout.append(nav,panel);root.append(hero,layout);
  const personal=el('nav','operator-workspace');personal.append(el('strong','operator-workspace-title',t('Persönlicher Bereich','Personal workspace')),link(t('Kalender','Calendar'),'#calendar-heading'),link(t('Favoriten','Favourites'),'#fav-heading'));root.append(personal);
  function open(id,editing=null){
-  active=id;amazonView=null;registerView.editing=editing;registerView.query='';registerView.page=0;renderNav();
+  active=id;amazonView=null;renderedAmazonView=null;registerView.editing=editing;registerView.query='';registerView.page=0;renderNav();
   if(['finance','connections'].includes(id)&&!kofi.report&&!kofi.busy&&win?.toolyaAccountClient)void loadKofi();
   else render();
   panel.querySelector('h3')?.focus();
@@ -515,6 +515,9 @@ export function mountControlCenter(doc,root,owner,lang,win){
  }
  function render(){
   if(!alive())return;
+  // Preserve the embedded finder during asynchronous report completions.
+  if(active==='amazon'&&amazonView&&renderedAmazonView===amazonView&&panel.querySelector('.operator-amazon-frame'))return;
+  renderedAmazonView=null;
   const wasOpen=renderedSection===active&&panel.querySelector('.operator-advanced')?.open;
   detailParent=null;panel.replaceChildren();renderedSection=active;
   const h=el('h3','operator-heading-small',label(active));h.tabIndex=-1;panel.append(h);
@@ -527,7 +530,7 @@ export function mountControlCenter(doc,root,owner,lang,win){
   const controls=el('div','operator-report-actions');summary.append(controls);panel.append(summary);
   if(refreshing)note(summary,t('Die neuesten verfügbaren Zahlen werden geladen.','Loading the latest available figures.'));
   if(['overview','users','tools','seo','impact'].includes(active)){if(statsError)summary.append(el('p','operator-report-attention',t('Die aktuellen Zahlen konnten nicht geladen werden.','Current figures could not be loaded.')));}
-  if(active==='amazon'){const links=el('div','operator-amazon-tabs');for(const [name,view] of [[t('Profile','Profiles'),'profiles'],[t('Listen','Lists'),'lists'],['Finder','finder']]){const b=button(name,()=>{amazonView=view;render()});b.setAttribute('aria-pressed',String(amazonView===view));links.append(b)}summary.append(links);if(amazonView){const frame=el('iframe','operator-amazon-frame');frame.title=t('Amazon-Verwaltung','Amazon management');frame.src='/admin-stats-dashboard/wishlist-finder.html?embedded=1'+(amazonView==='finder'?'':'&view='+amazonView);panel.append(frame);return;}}
+  if(active==='amazon'){const links=el('div','operator-amazon-tabs');for(const [name,view] of [[t('Profile','Profiles'),'profiles'],[t('Listen','Lists'),'lists'],['Finder','finder']]){const b=button(name,()=>{amazonView=view;render()});b.setAttribute('aria-pressed',String(amazonView===view));links.append(b)}summary.append(links);if(amazonView){const frame=el('iframe','operator-amazon-frame');frame.title=t('Amazon-Verwaltung','Amazon management');frame.src='/admin-stats-dashboard/wishlist-finder.html?embedded=1&lang='+lang+(amazonView==='finder'?'':'&view='+amazonView);renderedAmazonView=amazonView;panel.append(frame);return;}}
   
   
   if(dirty){summary.append(el('p','operator-report-attention',t('Deine Änderungen sind noch nicht gespeichert.','Your changes are not saved yet.')));const b=button(t('Änderungen speichern','Save changes'),cloudSave);b.disabled=cloudBusy||!cloudLoaded;controls.append(b);}
@@ -552,6 +555,7 @@ export function mountControlCenter(doc,root,owner,lang,win){
   }
   if(active==='statistics'){detailParent=null;statsCard();detailParent=advanced.querySelector('.operator-advanced-content');}else if(Object.hasOwn(matchMetrics,active)||active==='connections')statsCard();
   if(active==='amazon')amazon();
+  if(active==='connections'){const apiUrl=win?.toolyaAccountClient?.supabaseUrl;renderKofi({active,state:kofi,en,card,el,note,button,link,reload:loadKofi,open,onMonth:loadKofi,webhookUrl:apiUrl?new URL('/functions/v1/kofi-webhook',apiUrl).href:''});}
   if(active==='social')socialCard();
   if(active==='activity'){const c=card(t('Sitzungsprotokoll','Session activity'));for(const a of activity)c.append(el('p','',a.time+' · '+a.message));if(!activity.length)note(c,t('Noch keine Aktivitäten in dieser Sitzung.','No activity in this session.'));}
   if(active==='assistant'){const c=card(t('KI ohne neue API-Kosten','AI without new API costs'));note(c,t('Erstelle einen Arbeitsauftrag für deinen vorhandenen ChatGPT-Zugang. Keine automatische Übertragung privater Daten.','Prepare a work request for your existing ChatGPT access. No automatic transfer of private data.'));const prompt=el('textarea','operator-input');prompt.rows=4;prompt.maxLength=2000;prompt.placeholder=t('Was soll der Assistent bearbeiten?','What should the assistant do?');prompt.setAttribute('aria-label',prompt.placeholder);c.append(prompt);const output=el('textarea','operator-input');output.rows=6;output.readOnly=true;output.setAttribute('aria-label',t('Kopierfertiger Arbeitsauftrag','Copy-ready request'));const create=button(t('Arbeitsauftrag erzeugen','Generate request'),()=>{output.value=t('Toolya: Lies zuerst den privaten Knowledge Hub und verwende vorhandene kostenlose Verbindungen. Keine kostenpflichtigen Dienste oder ungeprüften Veröffentlichungen. Aufgabe: ','Toolya: Read the private Knowledge Hub first and use existing free connections. No paid services or unreviewed publications. Task: ')+prompt.value.trim();});c.append(create,output,button(t('Text markieren','Select text'),()=>{output.focus();output.select();}));}
@@ -567,7 +571,8 @@ export function mountControlCenter(doc,root,owner,lang,win){
   renderGrowthRadar({active,growth,growthStatus,en,card,el,note,button,link,onReload:refreshReports,busy:cloudBusy});
   workspace();
  }
+ const requested=new URLSearchParams(win?.location?.search||'').get('admin');if(sections.some(s=>s[0]===requested))active=requested;
  renderNav();render();
- // The existing private snapshot is read once after verified admin login. No external API calls or writes.
+ // Read-only refresh after verified admin login. No search runs or writes.
  if(win?.toolyaAccountClient)void refreshAll(true);
 }
