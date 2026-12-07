@@ -30,7 +30,7 @@ test('public profile carousel is bounded, randomized, linked and separate from s
  assert.doesNotMatch(html,/id="amazonDiscovery"|id="mainAmazonSearch"/);
  assert.doesNotMatch(frontend,/amazonSearch\(/);
 });
-test('favicon URLs stay on source origin, ignore old logo metadata and allow mascot fallback',()=>{
+test('favicon suggestions stay on source origin; public profiles require approved images or mascot fallback',()=>{
  assert.equal(sourceFavicon('https://example.org/people/maria'), 'https://example.org/favicon.ico');
  assert.equal(sourceFavicon('https://example.org/people/maria','/assets/icon.png'),'https://example.org/assets/icon.png');
  assert.equal(sourceFavicon('https://example.org/people/maria','https://outside.test/favicon.ico'),'https://example.org/favicon.ico');
@@ -39,7 +39,8 @@ test('favicon URLs stay on source origin, ignore old logo metadata and allow mas
  assert.equal(record.logo_url,'https://example.org/favicon.ico');
  assert.match(edge,/const favicon=sourceFavicon\(source,iconHref\)/);
  assert.doesNotMatch(edge,/og:image|itemprop="logo"|header img\[alt\*="Logo"/);
- assert.match(frontend,/sourceFavicon\(p\.source_url\)\)\|\|mascotUrl\(\)/);
+ assert.doesNotMatch(frontend,/sourceFavicon\(p\.source_url\)/);
+ assert.match(frontend,/httpsUrl\(p\.logo_url\|\|''\)\|\|mascotUrl\(\)/);
  assert.match(admin,/details\.resultSource\?'':sourceFavicon\(r\.source_url\)/);
  assert.match(admin,/img\.src=fallback\(\)/);
 });
