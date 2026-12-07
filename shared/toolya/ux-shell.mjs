@@ -3,12 +3,17 @@ import {mountToolSections} from './section-navigation.mjs';
 export const THEME_KEY='toolya_ui_appearance_v2';
 export function normalizeTheme(value){return ['light','dark','system'].includes(value)?value:'light'}
 export function resolveTheme(value,systemDark){const mode=normalizeTheme(value);return mode==='dark'||(mode==='system'&&systemDark)?'dark':'light'}
-export function mountUxShell({locale,tools}){
- const path=location.pathname;
+export function readUxRoute(path,tools){
  const home=/^\/(?:index\.html|en\/(?:index\.html)?)?$/.test(path);
  const dashboard=/^\/dashboard\/(?:index\.html)?$/.test(path);
  const slug=path.match(/^\/tools\/([^/]+)\/(?:index\.html|public\.html)?$/)?.[1];
- if(!home&&!dashboard&&(!slug||!Object.hasOwn(tools,slug)))return;
+ if(!home&&!dashboard&&(!slug||!Object.hasOwn(tools,slug)))return null;
+ return {home,dashboard,slug};
+}
+export function mountUxShell({locale,tools}){
+ const route=readUxRoute(location.pathname,tools);
+ if(!route)return;
+ const {home,dashboard,slug}=route;
  if(document.body.dataset.tyUxMounted)return;
  document.body.dataset.tyUxMounted='true';
  if(slug)document.body.dataset.tyUxTool=slug;
@@ -24,7 +29,7 @@ export function mountUxShell({locale,tools}){
   const root=document.querySelector('#settingsModal .toolya-appearance .ty-settings-content,#settings-modal .toolya-appearance .ty-settings-content,.toolya-appearance .ty-settings-content');
   if(!root)return;
   let label=document.getElementById('ty-ux-theme-label');
-  if(!label){label=document.createElement('label');label.id='ty-ux-theme-label';label.className='ty-ux-theme-label';const title=document.createElement('span');const select=document.createElement('select');select.id='ty-ux-theme';select.addEventListener('change',()=>change(select.value));label.append(title,select);root.prepend(label)}
+  if(!label){label=document.createElement('label');label.id='ty-ux-theme-label';label.className='ty-ux-theme-label';const title=document.createElement('span');title.id='ty-ux-theme-title';const select=document.createElement('select');select.id='ty-ux-theme';select.setAttribute('aria-labelledby',title.id);select.addEventListener('change',()=>change(select.value));label.append(title,select);root.prepend(label)}
   label.firstElementChild.textContent=tr('Farbschema','Colour scheme');
   const select=label.querySelector('select');select.replaceChildren(...[['light',tr('Hell','Light')],['dark',tr('Dunkel','Dark')],['system',tr('System','System')]].map(([v,n])=>new Option(n,v)));select.value=mode;
  };

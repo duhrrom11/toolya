@@ -53,14 +53,13 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
   await verifyOutfit('turquoise');
   // Wishlist must use the same shared Toolya settings surface, not a minimal fallback.
   assert.equal(await page.locator('#toolya-display-settings').count(),0,'no standalone fallback settings');
-  assert.equal(await page.locator('#settingsModal .toolya-preferences').count(),1,'shared appearance panel mounted once');
   await page.locator('.ty-tool-hero-actions #userInfo').click();
   assert.equal(await page.locator('#settingsModal').isVisible(),true,'real Wishlist settings open');
   assert.equal(await page.locator('#accountSettings > summary').textContent(),'Toolya-Konto');
   assert.equal(await page.locator('#wishlistBackupSettings > summary').textContent(),'Datensicherung');
-  assert.equal(await page.locator('#settingsModal .toolya-preferences').count(),1);
-  assert.equal(await page.locator('#settingsModal details.toolya-appearance').count(),1,'one collapsible mascot section');
-  assert.equal(await page.locator('#settingsModal details.toolya-appearance').evaluate(e=>e.open),false,'mascot section collapsed by default');
+  assert.equal(await page.locator('#settingsModal .toolya-preferences').count(),0);
+  assert.equal(await page.locator('#settingsModal details.toolya-appearance > summary').textContent(),'Darstellung');
+  assert.equal(await page.locator('#settingsModal details.toolya-appearance').evaluate(e=>e.open),false,'appearance section collapsed by default');
   assert.equal(await page.locator('#settingsModal .ty-settings-kofi-button').count(),1,'Ko-fi at end of settings');
   assert.equal(await page.locator('#settingsModal .ty-settings-kofi-button').getAttribute('href'),'https://ko-fi.com/toolya');
   assert.equal(await page.locator('#signedOutControls').isVisible(),true);
@@ -71,6 +70,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
   await page.waitForFunction(()=>document.querySelector('#cloudStatus')?.textContent==='Not signed in');
   assert.equal(await page.locator('#settingsTitle').textContent(),'⚙️ Settings');
   assert.equal(await page.locator('#accountSettings > summary').textContent(),'Toolya account');
+  assert.equal(await page.locator('#settingsModal details.toolya-appearance > summary').textContent(),'Appearance');
   assert.equal(await page.locator('#loginEmail').getAttribute('placeholder'),'Email address');
   assert.equal(await page.locator('#signedOutControls').isVisible(),true);
   assert.deepEqual(await page.evaluate(()=>window.toolyaAccountState),beforeAccount);
@@ -95,8 +95,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
   assert.equal(await page.locator('#profileForm').count(),0);
   assert.equal(await page.locator('#wishPublicTrack .wish-public-card').count(),1,'carousel remains public after logout');
   await page.locator('details.toolya-appearance summary').click();
-  await page.getByLabel('Begleiter',{exact:true}).selectOption('purple');
-  await verifyOutfit('purple');
+  await page.getByLabel('Farbschema',{exact:true}).waitFor({state:'visible'});
   await page.locator('#cancelSettingsBtn').click();
   assert.equal(await page.locator('#settingsModal').isVisible(),false,'close button works');
   await page.locator('#settingsBtn').click();

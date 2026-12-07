@@ -55,6 +55,12 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
  }
 if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(staticHosts.has(u.hostname)&&r.request().method()==='GET')return r.continue();if(r.request().method()!=='GET'&&(u.pathname.includes('/rest/v1/')||u.pathname.includes('/functions/v1/'))&&!['/rest/v1/rpc/search_public_amazon_wishlists','/rest/v1/rpc/search_wishlist_profiles','/rest/v1/rpc/wishlist_profile_filters','/rest/v1/rpc/search_wishlist_directory','/rest/v1/rpc/wishlist_directory_filters'].includes(u.pathname)){blockedWrites++;blockedWriteUrls.push(r.request().method()+' '+u.hostname+u.pathname)}return r.abort()};await context.route('**/*',guard);
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const updateStoredMascotPreferences=(target,updates)=>target.evaluate(updates=>{
+  const key='helferlein-toolya-preferences-v1';
+  const preferences=JSON.parse(localStorage.getItem(key)||'{}');
+  localStorage.setItem(key,JSON.stringify({...preferences,...updates}));
+  window.dispatchEvent(new StorageEvent('storage',{key}));
+ },updates);
  async function verifyAuditHomeDropdowns(p){
   const menus=p.locator('.ty-adventure-nav details');assert.equal(await menus.count(),3);
   for(const menu of await menus.all()){
@@ -163,16 +169,19 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
 
  await page.evaluate(()=>{window.confirmed=toolyaBuddy.confirm({message:'Sicher bestätigen?'})});assert.equal(await page.evaluate(()=>toolyaBuddy.tickle()),false);await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>window.confirmed),false);
  await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('.tb-message-box .ty-frame').evaluate(e=>getComputedStyle(e).animationName),'none');
- await page.evaluate(()=>{toolyaBuddy.dismiss();toolyaBuddy.setCharacter('purple')});await page.getByRole('button',{name:'Einstellungen öffnen',exact:true}).click();await page.locator('details.toolya-appearance').evaluate(e=>{e.open=true});await page.getByLabel('Begleiter',{exact:true}).selectOption('purple');
- assert.equal(await page.locator('.toolya-settings').count(),0);assert.equal(await page.locator('#settingsModal .toolya-preferences').count(),1);await page.keyboard.press('Escape');
+ await page.evaluate(()=>toolyaBuddy.dismiss());
+ await updateStoredMascotPreferences(page,{character:'purple'});
+ await page.getByRole('button',{name:'Einstellungen öffnen',exact:true}).click();
+ assert.equal(await page.locator('.toolya-settings,#settingsModal .toolya-preferences').count(),0);
+ await page.keyboard.press('Escape');
  // New homepage duo replaces the old idle shortcut. Existing shared buddy checks above
  // intentionally stay on a tool route where that shortcut remains part of the UI.
  await page.goto(origin);await page.waitForFunction(()=>window.toolyaHomeReady===true);await page.evaluate(()=>toolyaBuddy.dismiss());await verifyClipboard('home');
  // Regression: Swiss-French AltGr+2 and native paste must work in the account email field.
  await page.setViewportSize({width:1280,height:812});
  await page.locator('#settingsBtn').click();
- assert.equal(await page.locator('#settingsModal details.toolya-appearance').count(),1,'home uses one mascot accordion');
- assert.equal(await page.locator('#settingsModal details.toolya-appearance').evaluate(e=>e.open),false,'mascot settings initially collapsed');
+ assert.equal(await page.locator('#settingsModal details.toolya-appearance').count(),1,'home uses one appearance accordion');
+ assert.equal(await page.locator('#settingsModal details.toolya-appearance').evaluate(e=>e.open),false,'appearance settings initially collapsed');
  assert.equal(await page.locator('#settingsModal').textContent().then(s=>s.includes('Entdecke mehr Toolya')),false,'discovery settings link removed');
  assert.equal(await page.locator('#settingsModal .ty-settings-kofi-button').count(),1,'one Ko-fi button in settings');
  assert.equal(await page.locator('#settingsModal .ty-settings-kofi-button').getAttribute('href'),'https://ko-fi.com/toolya');
@@ -231,14 +240,10 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'home mobile overflow');
  assert(await page.locator('.ty-hero-copy h1').evaluate(e=>e.getBoundingClientRect().right<=innerWidth&&e.scrollWidth<=e.clientWidth+1),'hero text fits mobile width');
  assert(await page.locator('#settingsBtn img').isVisible(),'mobile gear icon visible');
- await page.getByRole('button',{name:'Einstellungen öffnen',exact:true}).click();
- await page.locator('details.toolya-appearance').evaluate(e=>{e.open=true});await page.getByLabel('Animation',{exact:true}).selectOption('Aus');
- await page.locator('details.toolya-appearance').evaluate(e=>{e.open=true});await page.getByLabel('Begleiter ausblenden',{exact:true}).check();
- await page.locator('#cancelSettingsBtn').click();
- assert(await hero.evaluate(e=>e.classList.contains('ty-duo-hidden')),'duo honors hidden preference');
- await page.getByRole('button',{name:'Einstellungen öffnen',exact:true}).click();
- await page.getByLabel('Begleiter ausblenden',{exact:true}).uncheck();
- await page.locator('#cancelSettingsBtn').click();
+ await updateStoredMascotPreferences(page,{motion:'off',hidden:true});
+ await page.waitForFunction(()=>document.querySelector('.ty-hero-stage').classList.contains('ty-duo-hidden'));
+ await updateStoredMascotPreferences(page,{hidden:false});
+ await page.waitForFunction(()=>!document.querySelector('.ty-hero-stage').classList.contains('ty-duo-hidden'));
  assert.equal(await page.locator('body').getAttribute('data-home-motion'),'off');
  assert(await page.locator('.ty-tool-card').evaluateAll(cards=>cards.every(e=>e.getBoundingClientRect().right<=innerWidth+1)),'every mobile card fits the viewport');
  await verifyAuditHomeDropdowns(page);
@@ -246,9 +251,7 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  const desktopContext=await browser.newContext({viewport:{width:1440,height:1024},storageState:await context.storageState()});
  await desktopContext.route('**/*',guard);const desktop=await desktopContext.newPage();desktop.on('pageerror',e=>errors.push(e.message));
  await desktop.goto(origin);await desktop.waitForFunction(()=>window.toolyaHomeReady===true);await desktop.evaluate(()=>toolyaBuddy.dismiss());
- await desktop.getByRole('button',{name:'Einstellungen öffnen',exact:true}).click();
- await desktop.locator('details.toolya-appearance').evaluate(e=>{e.open=true});await desktop.getByLabel('Animation',{exact:true}).selectOption('Normal');
- await desktop.locator('#cancelSettingsBtn').click();
+ await updateStoredMascotPreferences(desktop,{motion:'normal'});
  await desktop.locator('.b3-dashboard-card').hover();
  assert.equal(await desktop.locator('.ty-hero-stage').getAttribute('data-reaction'),null,'both header mascots remain static on hover');
  assert.equal(await desktop.locator('.ty-hero-character').count(),2,'both independent characters');
@@ -294,7 +297,7 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
   if(settingsSnapshot && new URL(page.url()).pathname.startsWith('/tools/'+route+'/')){
    assert(settingsSnapshot.converted,route+' settings panel uses shared accordion: '+JSON.stringify(settingsSnapshot));
    assert.equal(settingsSnapshot.account,1,route+' has exactly one account accordion');
-   assert.equal(settingsSnapshot.appearance,1,route+' has exactly one mascot accordion');
+   assert.equal(settingsSnapshot.appearance,1,route+' has exactly one appearance accordion');
    assert(settingsSnapshot.allClosed,route+' settings accordions initially collapsed');
   }
   // On PC, the settings control must be in its own text-column slot, not beneath the mascot.
@@ -326,7 +329,7 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
    continue;
   }
   if(await page.locator('#settingsModal[aria-modal="true"]').isVisible().catch(()=>false))await page.keyboard.press('Escape');
-  await page.getByRole('button',{name:'Einstellungen öffnen',exact:true}).click();await page.locator('details.toolya-appearance').evaluate(e=>{e.open=true});await page.getByLabel('Begleiter',{exact:true}).waitFor({state:'visible'});assert.equal(await page.locator('.toolya-preferences').count(),1,route+' single preferences panel');await page.keyboard.press('Escape');await page.screenshot({path:'test-results/mascot-'+route+'-mobile.png',fullPage:true});assert.equal(await page.locator('.toolya-idle').isVisible(),false,route+' redundant strip hidden');if(await page.locator('.ty-tool-hero-inner>.ty-sprite-wrap').count())await page.locator('.ty-tool-hero-inner>.ty-sprite-wrap').screenshot({path:'test-results/mascot-'+route+'-detail.png'});
+  await page.getByRole('button',{name:'Einstellungen öffnen',exact:true}).click();await page.locator('details.toolya-appearance').evaluate(e=>{e.open=true});await page.getByLabel('Farbschema',{exact:true}).waitFor({state:'visible'});assert.equal(await page.locator('.toolya-preferences').count(),0,route+' no mascot preferences');await page.keyboard.press('Escape');await page.screenshot({path:'test-results/mascot-'+route+'-mobile.png',fullPage:true});assert.equal(await page.locator('.toolya-idle').isVisible(),false,route+' redundant strip hidden');if(await page.locator('.ty-tool-hero-inner>.ty-sprite-wrap').count())await page.locator('.ty-tool-hero-inner>.ty-sprite-wrap').screenshot({path:'test-results/mascot-'+route+'-detail.png'});
  }
  await page.goto(origin+'/dashboard/');await page.locator('#welcome-heading').waitFor();await page.waitForFunction(()=>window.toolyaGuestAccess?.isGuest());
  assert.equal(await page.locator('.buddy-panel').count(),0,'dashboard has no duplicate companion card');
@@ -408,17 +411,18 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'dashboard mobile horizontal overflow');
  await page.setViewportSize({width:320,height:812});
 
- for(const route of ['/privacy.html','/legal.html','/tools/wishes/dashboard.html','/tools/estate/heirs.html','/tools/estate/handover.html']){await page.goto(origin+route);await page.waitForFunction(()=>window.toolyaBuddy);await verifyClipboard(route);assert.equal(await page.locator('.toolya-settings').count(),0,route);await page.getByRole('button',{name:'Einstellungen öffnen',exact:true}).click();await page.locator('details.toolya-appearance').evaluate(e=>{e.open=true});await page.getByLabel('Begleiter',{exact:true}).waitFor({state:'visible'});assert.equal(await page.locator('.toolya-preferences').count(),1,route);await page.keyboard.press('Escape');}
+ for(const route of ['/privacy.html','/legal.html','/tools/wishes/dashboard.html','/tools/estate/heirs.html','/tools/estate/handover.html']){await page.goto(origin+route);await page.waitForFunction(()=>window.toolyaBuddy);await verifyClipboard(route);assert.equal(await page.locator('.toolya-settings').count(),0,route);await page.getByRole('button',{name:'Einstellungen öffnen',exact:true}).click();assert.equal(await page.locator('.toolya-appearance,.toolya-preferences').count(),0,route);assert.equal(await page.locator('.ty-pwa-settings').count(),1,route);await page.keyboard.press('Escape');}
  assert(checkedMoreMenus>0,'shared Weitere Tools menu exercised on real tool routes');
  // Retired galleries are deliberately absent; test the replacement settings on the English home.
  await page.goto(origin+'/en/');await page.waitForFunction(()=>window.toolyaBuddy);
  await verifyAuditHomeDropdowns(page);
  await page.locator('#settingsBtn').click();
- const enMascots=page.locator('#settingsModal details.toolya-appearance');
- assert.equal(await enMascots.count(),1,'English home has one mascot settings section');
- assert.equal((await enMascots.locator('summary').textContent()).trim(),'Mascots');
- await enMascots.evaluate(e=>{e.open=true});
- assert.equal(await enMascots.locator('.toolya-preferences').count(),1);
+ const enAppearance=page.locator('#settingsModal details.toolya-appearance');
+ assert.equal(await enAppearance.count(),1,'English home has one appearance settings section');
+ assert.equal((await enAppearance.locator('summary').textContent()).trim(),'Appearance');
+ await enAppearance.evaluate(e=>{e.open=true});
+ await enAppearance.getByLabel('Colour scheme',{exact:true}).waitFor({state:'visible'});
+ assert.equal(await enAppearance.locator('.toolya-preferences').count(),0);
  await page.locator('#cancelSettingsBtn').click();
  await page.goto(origin+'/tools/wishes/');assert(['/', '/index.html', '/tools/wishes/', '/tools/wishes/index.html', '/tools/wishes/public.html'].includes(new URL(page.url()).pathname),'wishlist entry stays within approved routes');await page.goto(origin+'/tools/wishes/public.html');await page.locator('#search').waitFor();await page.locator('#settingsBtn').click();await page.locator('#loginEmail').waitFor({state:'visible'});await verifyRealFormClipboard('public wishlist account','#loginEmail','#loginPassword','example@example.invalid');await page.locator('#cancelSettingsBtn').click();
  assert.equal(await page.locator('#homeNewWish,#homeNewList,.wishes-navigation').count(),0,'legacy private wishlist controls not shown');
