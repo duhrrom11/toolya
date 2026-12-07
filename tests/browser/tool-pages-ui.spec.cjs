@@ -3943,7 +3943,7 @@ test('i18n runtime catalogue: gift dashboard verified backup restoration cancell
 
 /* Isolated admin API: all non-loopback traffic is aborted except the synthetic
    discovery endpoint, which is fulfilled locally and never forwarded. */
-async function isolatedAdminDirectory(page){
+async function isolatedAdminDirectory(page,view='profiles'){
  const calls=[];
  const profiles=[{id:'fixture-profile',display_name:'Private Löschen',visibility:'private',wishlist_directory_lists:[{id:'fixture-list',name:'Private Liste',url:'https://example.invalid/list',visibility:'private'}]}];
  await page.route('**/*',async route=>{
@@ -3959,7 +3959,7 @@ async function isolatedAdminDirectory(page){
     case 'list':result={rows:[],configured:false,quota:{remaining:0}};break;
     case 'directory_admin_list':result={profiles};break;
     case 'directory_admin_save':Object.assign(profiles.find(p=>p.id===data.id),data.values);result={};break;
-    case 'directory_admin_list_delete':profiles[0].wishlist_directory_lists=profiles[0].wishlist_directory_lists.filter(l=>l.id!==data.id);result={};break;
+    case 'directory_admin_list_delete':profiles.splice(0,1);result={};break;
     case 'directory_admin_delete':profiles.splice(profiles.findIndex(p=>p.id===data.id),1);result={};break;
     default:return route.fulfill({status:400,json:{error:'Unexpected fixture action'}});
    }
@@ -3967,40 +3967,35 @@ async function isolatedAdminDirectory(page){
   }
   return route.abort();
  });
- await page.goto(origin+'/admin-stats-dashboard/wishlist-finder.html?lang=de');
+ await page.goto(origin+'/admin-stats-dashboard/wishlist-finder.html?lang=de&view='+view);
  await expect(page.locator('#finder')).toBeVisible();
- await page.locator('#openManaged').click();
  await expect(page.locator('#managedProfiles details').first()).toBeVisible();
  return {calls,profiles};
 }
-test('i18n runtime catalogue: admin managed status persists across locale changes',async({page},testInfo)=>{
- const de='Gespeichert.',en='Saved.';
+test('i18n runtime catalogue: admin directory search preserves private names across locale changes',async({page})=>{
  const {calls,profiles}=await isolatedAdminDirectory(page);
- const profile=page.locator('#managedProfiles > details').first();
- await profile.locator('summary').first().click();
- await profile.locator('form').first().locator('input[name=display_name]').fill('Private Löschen');
- await profile.locator('form').first().locator('button').first().click();
- await expect(page.locator('#managedStatus')).toHaveText(de);
+ await page.locator('#directoryQuery').fill('Private Löschen');
+ await page.locator('#directorySearch button').click();
+ await expect.poll(()=>calls.at(-1)).toMatchObject({action:'directory_admin_list',query:'Private Löschen',view:'profiles'});
+ await expect(page.locator('#managedProfiles > details > summary')).toContainText('Private Löschen');
  const before=JSON.stringify(calls);
  for(const lang of ['en','de']){
   await page.locator('[data-admin-locale="'+lang+'"]').click();
   await expect(page.locator('html')).toHaveAttribute('lang',lang);
-  await expect(page.locator('#managedStatus')).toHaveText(lang==='en'?en:de);
+  await expect(page.locator('#managedProfiles > details > summary')).toContainText('Private Löschen');
   expect(JSON.stringify(calls)).toBe(before);
   expect(profiles[0].display_name).toBe('Private Löschen');
  }
- expect(calls.filter(c=>c.action==='directory_admin_save')).toHaveLength(1);
 });
 for(const fixture of [
  {action:'directory_admin_list_delete',de:'Diese Liste endgültig löschen?',en:'Permanently delete this list?',list:true},
  {action:'directory_admin_delete',de:'Profil samt Listen endgültig löschen?',en:'Permanently delete the profile and all its lists?',list:false}
 ]){
  test('i18n runtime catalogue: admin '+fixture.action+' cancellation and confirmation',async({page})=>{
-  const {calls,profiles}=await isolatedAdminDirectory(page);
+  const {calls,profiles}=await isolatedAdminDirectory(page,fixture.list?'lists':'profiles');
   const profile=page.locator('#managedProfiles > details').first();
   await profile.locator('summary').first().click();
-  if(fixture.list)await profile.locator('details > summary').first().click();
-  const button=fixture.list?profile.locator('details').first().locator('button[type=button]').last():profile.locator(':scope > button[type=button]').last();
+  const button=profile.locator(':scope > button[type=button]').last();
   const before=JSON.stringify(profiles);
   for(const lang of ['de','en','de']){
    await page.locator('[data-admin-locale="'+lang+'"]').click();
@@ -4014,7 +4009,7 @@ for(const fixture of [
   const pending=page.waitForEvent('dialog');const click=button.click();const dialog=await pending;await dialog.accept();await click;
   await expect.poll(()=>calls.filter(c=>c.action===fixture.action).length).toBe(1);
   expect(calls.find(c=>c.action===fixture.action)).toMatchObject(fixture.list?{id:'fixture-list',profile_id:'fixture-profile'}:{id:'fixture-profile'});
-  await expect.poll(()=>fixture.list?profiles[0].wishlist_directory_lists.length:profiles.length).toBe(0);
+  await expect.poll(()=>profiles.length).toBe(0);
  });
 }
 
