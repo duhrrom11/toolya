@@ -45,7 +45,15 @@ for(const [id,name,payload] of actions){
    assert.equal(f.ctx.pendingWrites,1);assert.equal(f.$(id).disabled,true);
    for(const [other] of actions)await f.$(other).click();
    assert.equal(f.calls.length,1);assert.equal(f.dialogs.length,1);
-   if(lang==='en')assert.notEqual(f.dialogs[0],wishesText(f.dialogs[0],'de'));
+   const expected={
+    archiveYear:['Alle Checklistenaufgaben dieses Jahres archivieren? Die Aufgaben bleiben gespeichert.','Archive all checklist tasks for this year? The tasks will remain saved.'],
+    restoreYear:['Archivierung dieses Jahres aufheben? Die Aufgaben bleiben gespeichert.',"Restore this year's archive? The tasks will remain saved."],
+    package:['Aufgabenpaket für den gewählten Anlass erstellen? Vorhandene Aufgaben desselben Pakets bleiben erhalten.',wishesText('Aufgabenpaket für den gewählten Anlass erstellen? Vorhandene Aufgaben desselben Pakets bleiben erhalten.','en')],
+    rolloverCreate:['1 ausgewählte Aufgaben aus 2025 nach 2026 übernehmen? Bestehende Aufgaben bleiben unverändert.','1 selected tasks from 2025 into 2026? Existing tasks will not be changed.']
+   };
+   assert.equal(f.dialogs[0],expected[id][lang==='en'?1:0]);
+   assert.equal(cancelled.dialogs[0],f.dialogs[0]);
+   assert.notEqual(expected[id][0],expected[id][1]);
    f.resolve({data:2,error:null});await p;
    assert.equal(f.refreshes(),1);assert.equal(f.ctx.pendingWrites,0);
    assert.equal(f.$(id).disabled,false);
