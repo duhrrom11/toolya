@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const {spawnSync} = require('node:child_process');
 const {OUTFITS, TEMPLATES} = require('../../scripts/create-tool.cjs');
-const {FIELDS,validateBrief,readBrief,buildFromBrief,renderBriefDocument,parseArgs} =
+const {FIELDS,validateBrief,readBrief,buildFromBrief,parseArgs} =
   require('../../scripts/create-tool-from-brief.cjs');
 
 const REPO = path.resolve(__dirname, '../..');

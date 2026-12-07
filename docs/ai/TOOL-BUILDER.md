@@ -1,6 +1,6 @@
 # Toolya Tool Builder – Version 0.3
 
-Stand: 23.11.2026. Diese Entwicklungsfunktionen sind Teil eines offenen Pull Requests und **nicht** auf `main`/toolya.app veröffentlicht.
+Ursprünglicher Stand: 23.11.2026. Die beschriebenen Entwicklungsfunktionen sind in `main` vorhanden (Quellen: `scripts/create-tool.cjs`, `scripts/tool-builder.cjs`, `package.json` und `.github/workflows/ai-development.yml`). Generierte Entwürfe bleiben unveröffentlicht; ein Merge der Entwicklerwerkzeuge ist keine Freigabe eines neuen Tools.
 
 Der Builder ergänzt den vorhandenen Offline-Generator um drei funktionsfähige, wiederverwendbare Beispiele, automatisch erzeugte Node-Tests und eine abgeschottete lokale Vorschau. Er benötigt außer Node.js keine neuen Produktivabhängigkeiten.
 
@@ -63,7 +63,7 @@ Die strenge Preview-CSP setzt `connect-src 'none'` und verhindert Browser-API-Ve
 - Keine E-Mail, Authentifizierung, Account-Synchronisation, Cloud-Speicherung, Hintergrundprozesse oder Datenmigration.
 - Fachfunktion, Barrierefreiheit, mobile Qualität, DE/EN-Texte, Sicherheitsfreigaben und Produktlogik müssen vor Veröffentlichung gesondert geprüft werden.
 - Die acht Original-PNGs bleiben unverändert, ebenso die vorhandenen zwölf Tools, Wishlist/Amazon-Importer und alle produktiven Supabase-Daten.
-- Das unabhängige Dashboard-320-px-Problem aus Issue #315 wurde in PR #316 separat behoben und nach vollständig erfolgreicher CI auf `main` übernommen. Die Builder-Änderungen müssen gegen den aktualisierten Hauptbranch erneut geprüft werden.
+- Das unabhängige Dashboard-320-px-Problem aus Issue #315 wurde in PR #316 separat behoben und nach vollständig erfolgreicher CI auf `main` übernommen. Die ursprüngliche erneute Prüfung war ein historischer PR-Schritt; für weitere Änderungen gelten die aktuellen CI-Prüfungen.
 
 Siehe `AGENTS.md`, `docs/ai/ARCHITECTURE.md` und `docs/ai/TOOL-GENERATOR.md`.
 
