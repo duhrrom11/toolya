@@ -152,12 +152,31 @@ export async function guidedAction(db:any, actor:string, body:any, key:string, r
   if(!result)throw Error('Fund wurde nicht gefunden.');
   return result;
  };
- const eligibleTarget=async(target:any)=>{
+ const eligibleTarget=async(target:any,candidate:any)=>{
   try{
    const page=await networkForStep().page(target.url,target.kind==='amazon'?'list':'source');
    const doc=parseDocument(page.html);
-   return (target.kind==='homepage'?inspectHomepage(doc,page.url):inspectList(doc,'Amazon').health==='public')?{...target,url:page.url}:null;
+   if(target.kind==='amazon')return inspectList(doc,'Amazon').health==='public'?{...target,url:page.url}:null;
+   if(!inspectHomepage(doc,page.url))return null;
+   const review=candidate.finder_review||{},details=candidate.finder_details||{};
+   const actual=websiteDetails(doc,page.url);
+   const normalize=(value:any)=>compact(value,160).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
+   const expected=normalize(candidate.name),observed=normalize(actual.name);
+   const confirmed=review.profileConfirmed===true&&!!review.homepage;
+   const matched=expected.length>=4&&observed.length>=4&&(expected.includes(observed)||observed.includes(expected));
+   const evidence=sourceUrl(details.identity)&&actual.identity&&sameSite(new URL(details.identity),new URL(actual.identity));
+   return confirmed||matched||evidence?{...target,url:page.url}:null;
   }catch{return null;}
+ };
+ const publicProfileFor=async(candidate:any)=>{
+  if(candidate.status!=='published')return null;
+  const imported=must(await db.from('wishlist_imported_entries').select('id').eq('list_key',candidate.list_key).eq('migrated_to_directory',true).maybeSingle());
+  if(!imported)throw Error('Veröffentlichtes Profil wurde nicht eindeutig gefunden.');
+  const profile=must(await db.from('wishlist_directory_profiles').select('id').eq('id',imported.id).eq('managed_by_finder',true).is('owner_id',null).eq('visibility','directory').maybeSingle());
+  if(!profile)throw Error('Das Profil ist nicht mehr öffentlich oder nicht vom Finder verwaltet.');
+  const linked=must(await db.from('wishlist_directory_lists').select('id').eq('profile_id',profile.id).eq('url',candidate.wishlist_url).eq('visibility','directory').limit(1));
+  if(!linked.length)throw Error('Die veröffentlichte Wunschliste passt nicht mehr zum Fund.');
+  return profile.id;
  };
  switch(body.action){
   case 'guided_sources':return reply(200,{blocked:await blockedHosts()});
@@ -175,16 +194,12 @@ export async function guidedAction(db:any, actor:string, body:any, key:string, r
   }
   case 'guided_preview_targets':{
    const candidate=await getCandidate(body.id);
-   const eligible=[];
-   for(const target of previewTargets(candidate)){
-    const result=await eligibleTarget(target);
-    if(result)eligible.push(result);
-   }
-   return reply(200,{targets:eligible});
+   const eligible=await Promise.all(previewTargets(candidate).map(target=>eligibleTarget(target,candidate)));
+   return reply(200,{targets:eligible.filter(Boolean)});
   }
   case 'guided_snapshot_get':{
    const candidate=await getCandidate(body.id);
-   const snapshot=must(await db.from('wishlist_finder_snapshots').select('source_kind,source_url,image_data,captured_at,public_approved').eq('candidate_id',candidate.id).maybeSingle());
+   const snapshot=must(await db.from('wishlist_finder_snapshots').select('source_kind,source_url,image_data,captured_at,public_approved,review_mode').eq('candidate_id',candidate.id).maybeSingle());
    return reply(200,{snapshot});
   }
   case 'guided_snapshot_save':{
@@ -194,22 +209,26 @@ export async function guidedAction(db:any, actor:string, body:any, key:string, r
    if(!image||body.confirmed!==true)return reply(400,{error:'Bitte einen echten, geprüften JPEG-Snapshot bestätigen.'});
    const target=previewTargets(candidate).find(t=>t.kind===body.kind);
    if(!target)return reply(400,{error:'Unzulässiges Snapshot-Ziel.'});
-   const checked=await eligibleTarget(target);
+   const checked=await eligibleTarget(target,candidate);
    if(!checked||checked.url!==sourceUrl(body.sourceUrl))return reply(400,{error:'Die gewählte Seite ist nicht als öffentliche Vorschau bestätigt.'});
-   let publishedProfile=null;
-   const approved=body.approved===true;
-   if(candidate.status==='published'&&approved){
-    const imported=must(await db.from('wishlist_imported_entries').select('id').eq('list_key',candidate.list_key).eq('migrated_to_directory',true).maybeSingle());
-    if(!imported)return reply(409,{error:'Veröffentlichtes Profil wurde nicht eindeutig gefunden.'});
-    const profile=must(await db.from('wishlist_directory_profiles').select('id').eq('id',imported.id).eq('managed_by_finder',true).is('owner_id',null).eq('visibility','directory').maybeSingle());
-    if(!profile)return reply(409,{error:'Das Profil ist nicht mehr öffentlich oder nicht vom Finder verwaltet.'});
-    const linked=must(await db.from('wishlist_directory_lists').select('id').eq('profile_id',profile.id).eq('url',candidate.wishlist_url).eq('visibility','directory').limit(1));
-    if(!linked.length)return reply(409,{error:'Die veröffentlichte Wunschliste passt nicht mehr zum Fund.'});
-    publishedProfile=profile.id;
-   }
-   const fields={candidate_id:candidate.id,source_kind:checked.kind,source_url:checked.url,image_data:image,captured_at:new Date().toISOString(),public_approved:approved,published_profile_id:publishedProfile};
+   const mode=body.mode==='automated'?'automated':'manual';
+   const approved=mode==='manual'&&body.approved===true;
+   const publishedProfile=approved?await publicProfileFor(candidate):null;
+   const fields={candidate_id:candidate.id,source_kind:checked.kind,source_url:checked.url,image_data:image,captured_at:new Date().toISOString(),public_approved:approved,review_mode:mode,published_profile_id:publishedProfile};
    must(await db.from('wishlist_finder_snapshots').upsert(fields,{onConflict:'candidate_id'}));
    return reply(200,{ok:true});
+  }
+  case 'guided_snapshot_approve':{
+   const candidate=await getCandidate(body.id);
+   if(!['new','published'].includes(candidate.status)||body.confirmed!==true||body.approved!==true)return reply(400,{error:'Bitte Snapshot und öffentliche Bildrechte ausdrücklich prüfen.'});
+   const snapshot=must(await db.from('wishlist_finder_snapshots').select('source_kind,source_url,captured_at').eq('candidate_id',candidate.id).maybeSingle());
+   if(!snapshot||snapshot.captured_at!==body.capturedAt)return reply(409,{error:'Snapshot wurde parallel verändert. Bitte erneut prüfen.'});
+   const target=previewTargets(candidate).find(t=>t.kind===snapshot.source_kind);
+   const checked=target?await eligibleTarget(target,candidate):null;
+   if(!checked||checked.url!==snapshot.source_url)return reply(400,{error:'Die Snapshot-Quelle ist nicht mehr bestätigt.'});
+   const profile=await publicProfileFor(candidate);
+   const saved=must(await db.from('wishlist_finder_snapshots').update({public_approved:true,review_mode:'manual',published_profile_id:profile}).eq('candidate_id',candidate.id).eq('captured_at',snapshot.captured_at).select('candidate_id'));
+   return saved.length?reply(200,{ok:true}):reply(409,{error:'Snapshot wurde parallel verändert.'});
   }
   case 'guided_snapshot_remove':{
    const candidate=await getCandidate(body.id);
@@ -222,7 +241,7 @@ export async function guidedAction(db:any, actor:string, body:any, key:string, r
    const review=candidate.finder_review||{},details=candidate.finder_details||{};
    const home=previewTargets(candidate).find(x=>x.kind==='homepage');
    if(!home)return reply(400,{error:'Keine passende Homepage vorhanden.'});
-   const target=await eligibleTarget(home);
+   const target=await eligibleTarget(home,candidate);
    if(!target)return reply(400,{error:'Die Homepage ist nicht lesbar oder blockiert.'});
    const page=await networkForStep().page(target.url,'source');
    const document=parseDocument(page.html);if(!inspectHomepage(document,page.url))return reply(400,{error:'Homepage nicht mehr lesbar.'});
@@ -359,7 +378,7 @@ export async function guidedAction(db:any, actor:string, body:any, key:string, r
        if(state.findings[finding.key]?.reason==='known')finding.known=true;
        if(!state.findings[finding.key]&&Object.keys(state.findings).length>=MAX_RESULTS){state.truncated=true;break;}
        const entry=track(state,finding,filters,current.fromSearch===true);
-       if(entry.reason==='match'&&entry.platform==='Amazon')entry.id=await stage(db,entry);
+       if(entry.reason==='match'&&entry.platform==='Amazon'&&!blockedSource(entry.source,blocked))entry.id=await stage(db,entry);
        state.findings[entry.key]=entry;
       }
       if(state.targeted&&current.depth<1&&state.counts.sources<20){
