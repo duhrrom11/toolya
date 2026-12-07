@@ -69,6 +69,31 @@ jobs:
                   assert old not in p.read_bytes()
           PY
           fi
+          if test -f assets/perf/manifest.json; then
+            # Replay the shared-settings cache-key refresh on the historical
+            # candidate before comparing it byte-for-byte with this PR's HTML.
+            python - <<'PY'
+          import pathlib,os
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'perf-candidate'
+          changes={
+              'index.html':[
+                  (b'platform.mjs?v=20261124-settings-cleanup',b'platform.mjs?v=20261208-browser-translation-settings'),
+                  (b'home.mjs?v=20261124-single-platform',b'home.mjs?v=20261208-browser-translation-settings')],
+              'en/index.html':[
+                  (b'platform.mjs?v=20261124-settings-cleanup',b'platform.mjs?v=20261208-browser-translation-settings'),
+                  (b'home.mjs?v=20261124-single-platform',b'home.mjs?v=20261208-browser-translation-settings')],
+              'shared/toolya/home.mjs':[
+                  (b'./platform.mjs?v=20261124-settings-cleanup',b'./platform.mjs?v=20261208-browser-translation-settings')]
+          }
+          for relative,replacements in changes.items():
+              path=root/relative
+              data=path.read_bytes()
+              for old,new in replacements:
+                  assert data.count(old)==1,(relative,old.decode(),data.count(old))
+                  data=data.replace(old,new)
+              path.write_bytes(data)
+          PY
+          fi
           touch "$RUNNER_TEMP/perf-candidate/.toolya-perf-candidate"
           node --check scripts/build-home-perf.cjs
           node --check scripts/build-home-cache.cjs
