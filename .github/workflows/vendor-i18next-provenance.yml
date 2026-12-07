@@ -5,6 +5,7 @@ on:
     paths:
       - 'assets/vendor/i18next-23.16.8*'
       - 'tools/**/index.html'
+      - 'dashboard/index.html'
       - '.github/workflows/vendor-i18next-provenance.yml'
 permissions:
   contents: read
@@ -50,5 +51,8 @@ jobs:
               html = (root/'tools'/tool/'index.html').read_text()
               assert html.count('src="/assets/vendor/i18next-23.16.8.min.js"') == 1, tool
               assert 'cdn.jsdelivr.net/npm/i18next' not in html, tool
-          print('PASS i18next@23.16.8 original bundle, license and ten tool script references; SHA256', hashlib.sha256(local).hexdigest())
+          dashboard = (root/'dashboard/index.html').read_text()
+          assert dashboard.count('src="/assets/vendor/i18next-23.16.8.min.js"') == 1, 'dashboard local reference'
+          assert 'cdn.jsdelivr.net/npm/i18next' not in dashboard, 'dashboard external i18next'
+          print('PASS i18next@23.16.8 original bundle, license, ten tool references and dashboard; SHA256', hashlib.sha256(local).hexdigest())
           PY
