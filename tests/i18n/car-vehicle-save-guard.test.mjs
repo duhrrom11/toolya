@@ -12,7 +12,7 @@ function fixture({photo=false,papers=false,locale='de'}={}){
  const start=source.indexOf('        let carSaveBusy=false;'),end=source.indexOf('        async function updateCarKm',start);
  assert.ok(start>=0&&end>start);
  const api=new Function('document','getData','saveData','compressImage','alert','loadCarDropdowns','renderApp','controller','window','setTimeout','clearTimeout','Event',
- "let toolyaCloudReady=true,toolyaCloudUserId='fixture',toolyaCloudController=controller;"+source.slice(start,end)+"return {saveCar,busy:()=>carSaveBusy,changeOwner:()=>{toolyaCloudUserId='other';toolyaCloudController={ready:true}}};"
+ "let carDetailMutationBusy=false,carEventSaveInProgress=false;let toolyaCloudReady=true,toolyaCloudUserId='fixture',toolyaCloudController=controller;"+source.slice(start,end)+"return {saveCar,busy:()=>carSaveBusy,changeOwner:()=>{toolyaCloudUserId='other';toolyaCloudController={ready:true}}};"
  )({getElementById:id=>fields[id]},()=>({cars:[],events:[],tires:[]}),async data=>{writes.push(structuredClone(data));return pending},(file,done,fail)=>images.push({file,done,fail}),m=>alerts.push(m),()=>{loads++;fields.eventCarSelect.value=''},()=>rendered++,controller,{__toolyaUILocale:locale},()=>1,()=>{},class {});
  return {...api,fields,images,writes,alerts,resolveSave,rendered:()=>rendered,loads:()=>loads};
 }
