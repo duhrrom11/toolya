@@ -106,3 +106,7 @@ jobs:
       - name: Verify owner separation migration in disposable PostgreSQL
         run: |
           cat supabase/migrations/20261207163000_wishlist_directory_owner_separation.sql tests/security/wishlist-owner-separation.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1
+
+      - name: Verify Finder enrichment and snapshot projection in disposable PostgreSQL
+        run: |
+          cat supabase/migrations/20261207235900_wishlist_finder_enrichment.sql tests/security/wishlist-finder-enrichment.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1
