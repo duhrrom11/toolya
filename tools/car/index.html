@@ -161,7 +161,7 @@
                         <div data-toolya-file-control><input type="file" id="carPapersInput" accept="image/*" class="w-full text-[11px] p-1.5 border rounded-xl file:mr-1 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-semibold file:bg-gray-100 file:text-gray-700"></div>
                     </div>
                 </div>
-                <button onclick="saveCar()" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-medium py-2.5 rounded-xl text-sm b3-action">Fahrzeug speichern</button>
+                <button id="carSaveVehicle" onclick="saveCar()" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-medium py-2.5 rounded-xl text-sm b3-action">Fahrzeug speichern</button>
             </div>
 
             <!-- 2. Wartung / Tanken / Reifen erfassen -->
@@ -230,7 +230,7 @@
                         <label class="helferlein-field" for="tireDot"><span class="helferlein-field-label">DOT / Jahr</span><input type="text" id="tireDot" placeholder="DOT / Jahr (z.B. 2223)" class="p-2.5 border rounded-xl text-xs" aria-label="DOT / Jahr (z.B. 2223)" data-tool-en-placeholder="DOT / year (e.g. 2223)" data-tool-en-aria-label="DOT / year"></label>
                         <label class="helferlein-field" for="tireTread"><span class="helferlein-field-label" data-tool-en="Tread depth in mm">Profil mm</span><input type="text" id="tireTread" placeholder="Profil mm" class="p-2.5 border rounded-xl text-xs" aria-label="Profil mm" data-tool-en-placeholder="Tread depth in mm" data-tool-en-aria-label="Tread depth in mm"></label>
                     </div>
-                    <button onclick="saveTireSet()" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-medium py-2 rounded-xl text-xs b3-action">Reifensatz speichern</button>
+                    <button id="carSaveTireSet" onclick="saveTireSet()" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-medium py-2 rounded-xl text-xs b3-action">Reifensatz speichern</button>
                     <div id="tiresList" class="space-y-2 pt-2"></div>
                 </div>
             </div>
@@ -282,7 +282,7 @@
             </div>
             <div class="flex flex-wrap justify-end gap-2 pt-2 b3-car-dialog-actions">
                 <button onclick="closeEditModal()" class="px-4 py-2 bg-gray-100 rounded-xl text-sm b3-action b3-outline" data-tool-en="Cancel">Abbrechen</button>
-                <button onclick="updateEvent()" class="px-5 py-2 bg-red-600 text-white rounded-xl text-sm font-bold b3-action" data-tool-en="Save">Speichern</button>
+                <button id="carUpdateEvent" onclick="updateEvent()" class="px-5 py-2 bg-red-600 text-white rounded-xl text-sm font-bold b3-action" data-tool-en="Save">Speichern</button>
             </div>
         </div>
     </div>
@@ -627,47 +627,57 @@ async function toolyaCloudBoot(tool) {
             }
         }
 
+        let carSaveBusy=false;
+        function carSaveDraft(){
+            const fields=['carName','carPlate','carKm','carInsurance','carEmergency'].map(id=>document.getElementById(id).value);
+            return {fields:JSON.stringify(fields),photo:document.getElementById('carPhotoInput').files?.[0],papers:document.getElementById('carPapersInput').files?.[0]};
+        }
+        function carSaveSessionCurrent(context){return toolyaCloudReady&&context.controller===toolyaCloudController&&context.owner===toolyaCloudUserId&&context.controller?.ready;}
         async function saveCar() {
+            if(carSaveBusy||carDetailMutationBusy||carEventSaveInProgress||!toolyaCloudReady||!toolyaCloudController?.ready||!toolyaCloudUserId)return;
             const name = document.getElementById('carName').value.trim();
             const plate = document.getElementById('carPlate').value.trim();
             const km = document.getElementById('carKm').value.trim();
             const insurance = document.getElementById('carInsurance').value.trim();
             const emergency = document.getElementById('carEmergency').value.trim();
-            const photoInput = document.getElementById('carPhotoInput');
-            const papersInput = document.getElementById('carPapersInput');
-
             if (!name) return alert("Bitte einen Fahrzeugnamen eingeben!");
-
-            let photoData = "";
-            let papersData = "";
-
-            const processFiles = async () => {
-                let data = getData();
-                data.cars.push({ id: Date.now(), name, plate, km, insurance, emergency, photo: photoData, papers: papersData });
-                if (!await saveData(data)) return;
-                document.getElementById('carName').value = "";
-                document.getElementById('carPlate').value = "";
-                document.getElementById('carKm').value = "";
-                document.getElementById('carInsurance').value = "";
-                document.getElementById('carEmergency').value = "";
-                document.getElementById('carPhotoInput').value = "";
-                document.getElementById('carPhotoInput').dispatchEvent(new Event('toolya:file-selection-reset'));
-                document.getElementById('carPapersInput').value = "";
-                document.getElementById('carPapersInput').dispatchEvent(new Event('toolya:file-selection-reset'));
+            const context={owner:toolyaCloudUserId,controller:toolyaCloudController,draft:carSaveDraft()};
+            const button=document.getElementById('carSaveVehicle');
+            carSaveBusy=true;button.disabled=true;
+            try {
+                const compressFile=file=>new Promise((resolve,reject)=>{
+                    const timer=setTimeout(()=>reject(new Error('Image processing timeout')),15000);
+                    const done=value=>{clearTimeout(timer);resolve(value)};
+                    const fail=error=>{clearTimeout(timer);reject(error)};
+                    try{compressImage(file,done,fail)}catch(error){fail(error)}
+                });
+                let photoData="",papersData="";
+                try{
+                    if(context.draft.photo)photoData=await compressFile(context.draft.photo);
+                    if(!carSaveSessionCurrent(context))return;
+                    if(context.draft.papers)papersData=await compressFile(context.draft.papers);
+                }catch{
+                    if(carSaveSessionCurrent(context))alert(window.__toolyaUILocale==='en'?'The image could not be processed. Nothing was saved.':'Bild konnte nicht verarbeitet werden. Nichts gespeichert.');
+                    return;
+                }
+                if(!carSaveSessionCurrent(context))return;
+                let data=getData();
+                let id=Date.now();while(data.cars.some(car=>car.id===id))id++;
+                data.cars.push({id,name,plate,km,insurance,emergency,photo:photoData,papers:papersData});
+                if(!await saveData(data)||!carSaveSessionCurrent(context))return;
+                const current=carSaveDraft();
+                if(current.fields===context.draft.fields&&current.photo===context.draft.photo&&current.papers===context.draft.papers){
+                    for(const field of ['carName','carPlate','carKm','carInsurance','carEmergency'])document.getElementById(field).value="";
+                    document.getElementById('carPhotoInput').value="";
+                    document.getElementById('carPhotoInput').dispatchEvent(new Event('toolya:file-selection-reset'));
+                    document.getElementById('carPapersInput').value="";
+                    document.getElementById('carPapersInput').dispatchEvent(new Event('toolya:file-selection-reset'));
+                }
+                const choices=['eventCarSelect','tireCarSelect','filterCarSelect'].map(id=>[id,document.getElementById(id).value]);
                 loadCarDropdowns();
+                for(const [id,value] of choices){const select=document.getElementById(id);if([...select.options].some(option=>option.value===value))select.value=value}
                 renderApp();
-            };
-
-            // Await image processing and the confirmed cloud write in every path.
-            // Otherwise callers observe saveCar() as completed before the RPC finishes.
-            const compressFile = file => new Promise(resolve => compressImage(file, resolve));
-            if (photoInput.files && photoInput.files[0]) {
-                photoData = await compressFile(photoInput.files[0]);
-            }
-            if (papersInput.files && papersInput.files[0]) {
-                papersData = await compressFile(papersInput.files[0]);
-            }
-            return await processFiles();
+            }finally{carSaveBusy=false;button.disabled=false}
         }
 
         async function updateCarKm(carId) {
@@ -725,37 +735,51 @@ async function toolyaCloudBoot(tool) {
             renderApp();
         }
 
+        let carDetailMutationBusy=false;
+        function carDetailContext(){return toolyaCloudReady&&toolyaCloudController?.ready&&toolyaCloudUserId?{owner:toolyaCloudUserId,controller:toolyaCloudController}:null;}
+        function carDetailCurrent(context){return Boolean(context&&toolyaCloudReady&&context.controller===toolyaCloudController&&context.owner===toolyaCloudUserId&&context.controller.ready);}
+        const carDetailDraft=ids=>JSON.stringify(ids.map(id=>document.getElementById(id).value));
         async function saveTireSet() {
+            const context=carDetailContext();if(carDetailMutationBusy||carSaveBusy||carEventSaveInProgress||!context)return;
+            const fields=['tireCarSelect','tireType','tireLocation','tireDot','tireTread'],draft=carDetailDraft(fields);
             const carId = document.getElementById('tireCarSelect').value;
             const type = document.getElementById('tireType').value;
             const location = document.getElementById('tireLocation').value.trim();
             const dot = document.getElementById('tireDot').value.trim();
-            const tread = parseFloat(document.getElementById('tireTread').value.replace(',', '.')) || null;
-
+            const rawTread=document.getElementById('tireTread').value.trim().replace(',', '.');
+            const tread=rawTread===''?null:Number(rawTread);
             if (!carId) return alert("Bitte ein Fahrzeug wählen!");
-            let data = getData();
-            if (!data.tires) data.tires = [];
-
-            data.tires.push({ id: Date.now(), carId: parseInt(carId), type, location, dot, tread });
-            if (!await saveData(data)) return;
-            document.getElementById('tireLocation').value = "";
-            document.getElementById('tireDot').value = "";
-            document.getElementById('tireTread').value = "";
-            renderApp();
+            if(tread!==null&&(!Number.isFinite(tread)||tread<0))return alert(window.__toolyaUILocale==='en'?'Enter a valid non-negative tread depth.':'Bitte eine gültige, nichtnegative Profiltiefe eingeben.');
+            const data=getData();if(!data.cars.some(car=>car.id===Number(carId)))return;
+            if(!data.tires)data.tires=[];
+            let id=Date.now();while(data.tires.some(tire=>tire.id===id))id++;
+            const button=document.getElementById('carSaveTireSet');carDetailMutationBusy=true;button.disabled=true;
+            try{
+                data.tires.push({id,carId:Number(carId),type,location,dot,tread});
+                if(!await saveData(data)||!carDetailCurrent(context))return;
+                if(carDetailDraft(fields)===draft)for(const field of fields.slice(2))document.getElementById(field).value="";
+                renderApp();
+            }finally{carDetailMutationBusy=false;button.disabled=false}
         }
 
         async function deleteTireSet(id) {
-            let data = getData();
-            data.tires = data.tires.filter(t => t.id !== id);
-            if (!await saveData(data)) return;
-            renderApp();
+            const context=carDetailContext();if(carDetailMutationBusy||carSaveBusy||carEventSaveInProgress||!context)return;
+            if(!confirm(window.__toolyaUILocale==='en'?'Delete this tyre set?':'Diesen Reifensatz wirklich löschen?'))return;
+            if(!carDetailCurrent(context))return;
+            const data=getData();if(!data.tires.some(t=>t.id===id))return;
+            carDetailMutationBusy=true;
+            try{data.tires=data.tires.filter(t=>t.id!==id);if(await saveData(data)&&carDetailCurrent(context))renderApp()}
+            finally{carDetailMutationBusy=false}
         }
 
         // Reserve the form before asynchronous receipt compression or Cloud writes.
         // A second click must never create another event from the same form values.
         let carEventSaveInProgress = false;
         function saveEvent() {
-            if (carEventSaveInProgress) return;
+            if (carEventSaveInProgress||carSaveBusy||carDetailMutationBusy) return;
+            const context=carDetailContext();if(!context)return;
+            const fields=['eventCarSelect','eventType','eventDate','eventTitle','eventCost','eventTread','eventKm','eventLitres'];
+            const draft=carDetailDraft(fields);
             const carId = document.getElementById('eventCarSelect').value;
             const type = document.getElementById('eventType').value;
             const date = document.getElementById('eventDate').value;
@@ -765,6 +789,7 @@ async function toolyaCloudBoot(tool) {
             const km = parseFloat(document.getElementById('eventKm').value.replace(',', '.')) || null;
             const litres = parseFloat(document.getElementById('eventLitres').value.replace(',', '.')) || null;
             const receiptInput = document.getElementById('eventReceiptInput');
+            const originalFile=receiptInput.files?.[0];
 
             if (!carId || !date || !title) return alert("Bitte Fahrzeug, Datum und Bezeichnung angeben!");
 
@@ -786,8 +811,9 @@ async function toolyaCloudBoot(tool) {
             if (saveButton) saveButton.disabled = true;
             const persist = async receipt => {
                 try {
+                    if(!carDetailCurrent(context))return;
                     await storeEventData(parseInt(carId), type, date, title, cost, tread, km,
-                        litres, consumption, receipt, connectRequested);
+                        litres, consumption, receipt, connectRequested,{...context,fields,draft,file:originalFile});
                 } catch(error) {
                     console.error('Autokosten-Eintrag konnte nicht abgeschlossen werden', error);
                     alert('Eintrag nicht bestätigt. Bitte den Cloud-Datenstand prüfen, bevor du es erneut versuchst.');
@@ -814,8 +840,10 @@ async function toolyaCloudBoot(tool) {
             }
         }
 
-        async function storeEventData(carId, type, date, title, cost, tread, km, litres, consumption, receipt, connectRequested = false) {
+        async function storeEventData(carId, type, date, title, cost, tread, km, litres, consumption, receipt, connectRequested = false, context = null) {
+            if(!context||!carDetailCurrent(context))return;
             const data = getData();
+            if(!data.cars.some(car=>car.id===carId))return;
             // Date.now() IDs match the existing format; ensure uniqueness even for same-ms saves.
             const newEventId = Math.max(Date.now(), 1 + data.events.reduce((max,e) =>
                 Number.isSafeInteger(e?.id) ? Math.max(max,e.id) : max, 0));
@@ -824,8 +852,8 @@ async function toolyaCloudBoot(tool) {
                 const car = data.cars.find(c => c.id === carId);
                 if (car) car.km = km.toString();
             }
-            if (!await saveData(data)) return;
-
+            if (!await saveData(data)||!carDetailCurrent(context)) return;
+            if(carDetailDraft(context.fields)===context.draft&&document.getElementById('eventReceiptInput').files?.[0]===context.file){
             document.getElementById('eventDate').value = "";
             document.getElementById('eventTitle').value = "";
             document.getElementById('eventCost').value = "";
@@ -834,10 +862,11 @@ async function toolyaCloudBoot(tool) {
             document.getElementById('eventLitres').value = "";
             document.getElementById('eventReceiptInput').value = "";
             document.getElementById('eventReceiptInput').dispatchEvent(new Event('toolya:file-selection-reset'));
+            }
             renderApp();
             window.toolyaCarConnectPanel?.refresh();
             // The source is now confirmed. Transfer only the specifically saved event.
-            if (connectRequested) await window.toolyaCarConnectPanel?.transferEvent(newEventId);
+            if (connectRequested&&carDetailCurrent(context)) await window.toolyaCarConnectPanel?.transferEvent(newEventId);
         }
 
         function openEditModal(id) {
@@ -859,27 +888,24 @@ async function toolyaCloudBoot(tool) {
         }
 
         async function updateEvent() {
+            const context=carDetailContext();if(carDetailMutationBusy||carSaveBusy||carEventSaveInProgress||!context)return;
+            const fields=['editId','editTitle','editType','editDate','editCost','editTread'],draft=carDetailDraft(fields);
             const id = parseInt(document.getElementById('editId').value);
             const title = document.getElementById('editTitle').value.trim();
             const type = document.getElementById('editType').value;
             const date = document.getElementById('editDate').value;
             const cost = parseFloat(document.getElementById('editCost').value.replace(',', '.')) || 0;
             const tread = parseFloat(document.getElementById('editTread').value.replace(',', '.')) || null;
-
             if (!title || !date) return alert("Bitte Bezeichnung und Datum eingeben!");
-
-            let data = getData();
-            let ev = data.events.find(e => e.id === id);
-            if (ev) {
-                ev.title = title;
-                ev.type = type;
-                ev.date = date;
-                ev.cost = cost;
-                ev.tread = tread;
-                if (!await saveData(data)) return;
-            }
-            closeEditModal();
-            renderApp();
+            const data=getData(),ev=data.events.find(e=>e.id===id);
+            if(!ev)return alert(window.__toolyaUILocale==='en'?'This entry no longer exists.':'Dieser Eintrag ist nicht mehr vorhanden.');
+            const button=document.getElementById('carUpdateEvent');carDetailMutationBusy=true;button.disabled=true;
+            try{
+                Object.assign(ev,{title,type,date,cost,tread});
+                if(!await saveData(data)||!carDetailCurrent(context))return;
+                if(carDetailDraft(fields)===draft)closeEditModal();
+                renderApp();
+            }finally{carDetailMutationBusy=false;button.disabled=false}
         }
 
         async function deleteEvent(id) {
