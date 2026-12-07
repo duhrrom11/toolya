@@ -1,9 +1,12 @@
 /** Static homepage translation only; no application catalogues or auth dependencies. */
 import {MARKETING_COPY} from './marketing-copy.mjs';
 import {normalizeLocale} from './locale.mjs';
+import {mountBrowserTranslationHelp} from './browser-translation-help.mjs';
 
 export function mountPublicHome(document, location, storage) {
  const locale = document.documentElement.lang === 'en' ? 'en' : 'de';
+ const languageControl=document.querySelector?.('.ty-language-switcher');
+ mountBrowserTranslationHelp({document,anchor:languageControl?.closest('header')||languageControl,locale});
  for (const el of document.querySelectorAll('[data-i18n-marketing]')) {
   const source = el.dataset.i18nMarketing;
   if (locale === 'en' && source && Object.hasOwn(MARKETING_COPY, source)) {
