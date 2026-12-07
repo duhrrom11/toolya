@@ -2776,6 +2776,9 @@ const toolRuntimeStatus=Object.freeze({
   'Erstelle Cloud-Speicher im Hintergrund...':'Creating private cloud storage…',
   '🔍 Scanne Kassenbon...':'🔍 Scanning receipt…',
   '✅ OCR Erfolgreich!':'✅ Text recognition successful!',
+  '✅ Betrag erkannt. Bitte Angaben prüfen.':'✅ Amount detected. Please review the details.',
+  '⚠️ Kein eindeutiger Gesamtbetrag erkannt. Bitte Betrag manuell eintragen.':'⚠️ No clear total detected. Enter the amount manually.',
+  'ℹ️ Gesamtbetrag erkannt. Vorhandener Betrag wurde nicht überschrieben.':'ℹ️ Total detected. Existing amount was not overwritten.',
   '❌ Texterkennung fehlgeschlagen.':'❌ Text recognition failed.'
  },
  budget:{

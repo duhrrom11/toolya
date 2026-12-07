@@ -1060,10 +1060,35 @@ for (const tool of ['budget', 'housemates']) {
     await scan.dispatchEvent('click');
     await expect(page.locator('#ocrStatus')).toContainText('fehlgeschlagen');
     await scan.dispatchEvent('click');
-    await expect(page.locator('#ocrStatus')).toContainText(tool === 'budget' ? 'ausgefüllt' : 'Erfolgreich');
+    await expect(page.locator('#ocrStatus')).toContainText(tool === 'budget' ? 'ausgefüllt' : 'Betrag erkannt');
     expect(downloads).toBe(2);
   });
 }
+
+test('housemates: receipt OCR preserves manual amounts and rejects ambiguous or stale results',async({page})=>{
+ await isolated(page,true);
+ await page.goto(origin+'/tools/housemates/index.html');
+ const input=page.locator('#receiptPhotoInput'),price=page.locator('#receiptPrice'),status=page.locator('#ocrStatus');
+ const photo={name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jJ1sAAAAASUVORK5CYII=','base64')};
+ await input.setInputFiles(photo);
+ await page.evaluate(()=>{
+  window.__ocrText='BROT 2,50 EUR\nSUMME 4,25 EUR';
+  window.__ocrHeld=false;window.__ocrTerminated=0;
+  window.Tesseract={createWorker:async()=>({recognize:async()=>window.__ocrHeld?new Promise(resolve=>{window.__ocrResolve=()=>resolve({data:{text:window.__ocrText}})}):({data:{text:window.__ocrText}}),terminate:async()=>{window.__ocrTerminated++}})};
+ });
+ const scan=()=>page.getByRole('button',{name:/Texterkennung|Text recognition/i}).dispatchEvent('click');
+ await price.evaluate(el=>{el.value='';});
+ await scan();await expect(price).toHaveValue('4.25');await expect(status).toContainText('Bitte Angaben prüfen');
+ await price.evaluate(el=>{el.value='77.00';});
+ await scan();await expect(status).toContainText('nicht überschrieben');await expect(price).toHaveValue('77.00');
+ await page.evaluate(()=>{window.__ocrText='BROT 2,50 EUR';document.getElementById('receiptPrice').value='';});
+ await scan();await expect(status).toContainText('Kein eindeutiger Gesamtbetrag');await expect(price).toHaveValue('');
+ await page.evaluate(()=>{window.__ocrText='SUMME 4,25 EUR';window.__ocrHeld=true;});
+ await scan();await expect.poll(()=>page.evaluate(()=>typeof window.__ocrResolve)).toBe('function');
+ await page.evaluate(()=>{resetForm();window.__ocrResolve();});
+ await expect.poll(()=>page.evaluate(()=>window.__ocrTerminated)).toBe(4);
+ await expect(price).toHaveValue('');await expect(status).toBeHidden();await expect(input).toHaveValue('');
+});
 
 for (const [tool, action] of [
   ['meters', 'exportHandoverPDF'], ['moving', 'exportInventoryPDF'],
