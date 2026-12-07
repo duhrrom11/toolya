@@ -48,14 +48,14 @@ do $$ begin
 end $$;
 reset role;
 do $$
-declare id uuid;
+declare v_id uuid;
 begin
- id:=public.wishlist_finder_record('{"list_key":"ENRICHCOUNTRYFIXTURE","name":"Domain Fixture","type":"unknown","wishlist_url":"https://amazon.de/hz/wishlist/ls/ENRICHCOUNTRYFIXTURE","source_url":"https://example.de/","country":""}','{}');
+ v_id:=public.wishlist_finder_record('{"list_key":"ENRICHCOUNTRYFIXTURE","name":"Domain Fixture","type":"unknown","wishlist_url":"https://amazon.de/hz/wishlist/ls/ENRICHCOUNTRYFIXTURE","source_url":"https://example.de/","country":""}','{}');
  perform public.wishlist_finder_record('{"list_key":"ENRICHCOUNTRYFIXTURE","name":"Ignored","type":"unknown","wishlist_url":"https://amazon.de/hz/wishlist/ls/ENRICHCOUNTRYFIXTURE","source_url":"https://example.de/","country":"Deutschland"}','{"countryEvidence":{"kind":"domain"}}');
- if not exists(select 1 from public.wishlist_discovery_candidates where wishlist_discovery_candidates.id=id and name='Domain Fixture' and country='Deutschland' and finder_review->>'countryOrigin'='domain') then raise exception 'Missing country not inferred';end if;
- update public.wishlist_discovery_candidates set country='Schweiz',finder_review='{"countryOrigin":"manual"}' where wishlist_discovery_candidates.id=id;
+ if not exists(select 1 from public.wishlist_discovery_candidates where wishlist_discovery_candidates.id=v_id and name='Domain Fixture' and country='Deutschland' and finder_review->>'countryOrigin'='domain') then raise exception 'Missing country not inferred';end if;
+ update public.wishlist_discovery_candidates set country='Schweiz',finder_review='{"countryOrigin":"manual"}' where wishlist_discovery_candidates.id=v_id;
  perform public.wishlist_finder_record('{"list_key":"ENRICHCOUNTRYFIXTURE","name":"Ignored","type":"unknown","wishlist_url":"https://amazon.de/hz/wishlist/ls/ENRICHCOUNTRYFIXTURE","source_url":"https://example.de/","country":"Deutschland"}','{"countryEvidence":{"kind":"domain"}}');
- if not exists(select 1 from public.wishlist_discovery_candidates c where c.id=id and c.country='Schweiz' and c.finder_review->>'countryOrigin'='manual') then raise exception 'Manual country overwritten';end if;
+ if not exists(select 1 from public.wishlist_discovery_candidates c where c.id=v_id and c.country='Schweiz' and c.finder_review->>'countryOrigin'='manual') then raise exception 'Manual country overwritten';end if;
 end $$;
 rollback;
 \echo WISHLIST_FINDER_ENRICHMENT_PASS
