@@ -52,3 +52,25 @@ test('all four magazine section pairs have reciprocal canonical and language met
 });
 
 test('all magazine pages use the shared footer and link the top wordmark to Toolya home',()=>{for(const lang of ['de','en']){const e=m.editions[lang];for(const r of [e.hub,e.author,e.reading,...e.articles,...e.sections]){const d=page(r);assert.ok(d.documentElement.hasAttribute('data-toolya-magazine'),r);assert.equal(attr(d,'header .brand','href'),lang==='en'?'/en/':'/',r);assert.equal(d.querySelectorAll('footer').length,1,r);assert.ok(d.querySelector('footer.b3-footer'),r);assert.ok(d.querySelector('script[src^="/shared/toolya/platform.mjs"]'),r);assert.equal(d.querySelector('main .inside-social'),null,r);assert.ok(d.querySelector('footer a[data-toolya-footer-extra][href="'+e.hub+'feed.xml"]'),r);}}});
+
+
+test('Inside RSS uses current public editorial metadata in both languages',()=>{
+ for(const lang of ['de','en']){
+  const e=m.editions[lang],rss=read(e.hub.slice(1)+'feed.xml');
+  const xml=(s)=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const channel=rss.slice(0,rss.indexOf('<item>'));
+  assert.ok(channel.includes('<title>Toolya Inside</title>'));
+  assert.ok(channel.includes('<description>'+xml(attr(page(e.hub),'meta[name=description]','content'))+'</description>'));
+  assert.ok(channel.includes('<language>'+lang+'</language>'));
+  assert.ok(channel.includes('<link>'+m.origin+e.hub+'</link>'));
+  const items=[...rss.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(x=>x[1]);
+  assert.equal(items.length,e.articles.length);
+  for(const [i,r] of e.articles.entries()){
+   const d=page(r),item=items[i],url=m.origin+r;
+   assert.ok(item.includes('<link>'+url+'</link>'),r);
+   assert.ok(item.includes('<guid isPermaLink="true">'+url+'</guid>'),r);
+   assert.ok(item.includes('<title>'+xml(d.querySelector('h1').textContent)+'</title>'),r);
+   assert.ok(item.includes('<description>'+xml(attr(d,'meta[name=description]','content'))+'</description>'),r);
+  }
+ }
+});
