@@ -24,3 +24,10 @@ test('collection cancellation requires valid response',async()=>{
 test('collection blocks detached or unavailable card',async()=>{
  const f=fixture();f.card.isConnected=false;await f.click();assert.equal(f.calls.length,0);const g=fixture('unknown');await g.click();assert.equal(g.calls.length,0);
 });
+
+test('collection reserve rejects an unexpected available response',async()=>{
+ const f=fixture(),p=f.click();f.resolve({data:'available',error:null});await p;assert.equal(f.current(),'available');assert.equal(f.renders(),0);assert.equal(f.button.disabled,false);assert.equal(f.state.textContent,'Aktion fehlgeschlagen. Bitte erneut versuchen.');
+});
+test('collection cancellation accepts false as already absent for current owner',async()=>{
+ const f=fixture('reserved_by_you'),p=f.click();f.resolve({data:false,error:null});await p;assert.equal(f.current(),'available');assert.equal(f.button.disabled,false);
+});
