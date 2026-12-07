@@ -1,0 +1,45 @@
+name: Materialize pinned OCR vendor assets (one-off)
+on:
+  push:
+    branches: [audit/ocr-materialize-2026-12-07]
+permissions:
+  contents: read
+jobs:
+  materialize:
+    if: github.repository == 'duhrrom11/toolya' && github.ref == 'refs/heads/audit/ocr-materialize-2026-12-07'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Materialize verified package members without executing them
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "$(git status --porcelain)"
+          python3 scripts/verify-ocr-vendor.py --materialize
+          git add -- assets/vendor/ocr-5.1.1-models-1.0.0/
+          python3 - <<'PY'
+          import json,subprocess
+          prefix='assets/vendor/ocr-5.1.1-models-1.0.0/'
+          manifest=json.load(open(prefix+'manifest.json'))
+          expected={prefix+i['path'] for p in manifest['packages'] for i in p['files']}
+          actual=set(subprocess.check_output(['git','diff','--cached','--name-only','-z']).decode().split('\0'))-{''}
+          assert actual==expected,(actual-expected,expected-actual)
+          PY
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Materialize verified pinned OCR assets'
+          test -z "$(git status --porcelain)"
+      - name: Push only the isolated materialization branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = 'refs/heads/audit/ocr-materialize-2026-12-07'
+          header=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$header"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $header" push origin HEAD:refs/heads/audit/ocr-materialize-2026-12-07
+          echo "OCR_MATERIALIZED_COMMIT $(git rev-parse HEAD)"

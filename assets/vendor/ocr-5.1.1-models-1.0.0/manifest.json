@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "source": "https://registry.npmjs.org",
+  "preflight": "https://github.com/duhrrom11/toolya/actions/runs/47780086878",
+  "packages": [
+    {
+      "name": "tesseract.js",
+      "version": "5.1.1",
+      "url": "https://registry.npmjs.org/tesseract.js/-/tesseract.js-5.1.1.tgz",
+      "integrity": "sha512-lzVl/Ar3P3zhpUT31NjqeCo1f+D5+YfpZ5J62eo2S14QNVOmHBTtbchHm/YAbOOOzCegFnKf4B3Qih9LuldcYQ==",
+      "license": "Apache-2.0",
+      "files": [
+        {
+          "member": "package/dist/tesseract.min.js",
+          "path": "tesseract.min.js",
+          "bytes": 66695,
+          "sha256": "a8e29918d098b2b06e1012bdaeffb4aec0445c5d5654709023e0bd1f442a80e8"
+        },
+        {
+          "member": "package/dist/worker.min.js",
+          "path": "worker.min.js",
+          "bytes": 123724,
+          "sha256": "aca1229639fc9907d86f96e825955a2b7c5716d17f3bc3acd71f9c7ab66181fc"
+        },
+        {
+          "member": "package/LICENSE.md",
+          "path": "LICENSE.tesseract-js.md",
+          "bytes": 11357,
+          "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
+        },
+        {
+          "member": "package/dist/tesseract.min.js.LICENSE.txt",
+          "path": "tesseract.min.js.LICENSE.txt",
+          "bytes": 149,
+          "sha256": "cdf963ced7d25a0f98901a547647b4d6e2dbe0197fd78c87a059a87b0e542fe2"
+        },
+        {
+          "member": "package/dist/worker.min.js.LICENSE.txt",
+          "path": "worker.min.js.LICENSE.txt",
+          "bytes": 466,
+          "sha256": "45f54171aeaa1d10c0c1a66f374b7bba1f02472b1487fbe892eec04f840002ac"
+        }
+      ]
+    },
+    {
+      "name": "tesseract.js-core",
+      "version": "5.1.1",
+      "url": "https://registry.npmjs.org/tesseract.js-core/-/tesseract.js-core-5.1.1.tgz",
+      "integrity": "sha512-KX3bYSU5iGcO1XJa+QGPbi+Zjo2qq6eBhNjSGR5E5q0JtzkoipJKOUQD7ph8kFyteCEfEQ0maWLu8MCXtvX5uQ==",
+      "license": "Apache-2.0",
+      "files": [
+        {
+          "member": "package/LICENSE",
+          "path": "LICENSE.tesseract-core",
+          "bytes": 11358,
+          "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+        },
+        {
+          "member": "package/tesseract-core-lstm.wasm.js",
+          "path": "core/tesseract-core-lstm.wasm.js",
+          "bytes": 3938277,
+          "sha256": "8f04aa0cc81e7bde33f80e92fa01a7a665f0b4884d098acf5de9c7104a11dfaa"
+        },
+        {
+          "member": "package/tesseract-core-simd-lstm.wasm.js",
+          "path": "core/tesseract-core-simd-lstm.wasm.js",
+          "bytes": 3938657,
+          "sha256": "ce20eda9533cbed1e6c2b4276fbae1e0adc61b6754b5513084be601787b457cf"
+        }
+      ]
+    },
+    {
+      "name": "@tesseract.js-data/deu",
+      "version": "1.0.0",
+      "url": "https://registry.npmjs.org/@tesseract.js-data/deu/-/deu-1.0.0.tgz",
+      "integrity": "sha512-3ter1p2gFAiCd5CMC+PodZ9YY2UDomkKj+ytlKeeZqOUmhLx1SDnYPf5zog0g5MBbxYveW+8omI3PUflqHfZ4Q==",
+      "license": "MIT (package metadata); upstream model source Apache-2.0",
+      "files": [
+        {
+          "member": "package/4.0.0_best_int/deu.traineddata.gz",
+          "path": "lang/deu.traineddata.gz",
+          "bytes": 1333102,
+          "sha256": "306c4280d0cbed46fbff727486bd43b92730181bae80f56941a091f363bdf28b"
+        }
+      ]
+    },
+    {
+      "name": "@tesseract.js-data/eng",
+      "version": "1.0.0",
+      "url": "https://registry.npmjs.org/@tesseract.js-data/eng/-/eng-1.0.0.tgz",
+      "integrity": "sha512-mbTumm6KQPUHyzTPQaF3ObXYnx0SqqfV2nabqFVQBwD6Kl7PhGSLSzOlfFTWy0P3BjghaSKA2W9GB19Jk+ZcTg==",
+      "license": "MIT (package metadata); upstream model source Apache-2.0",
+      "files": [
+        {
+          "member": "package/4.0.0_best_int/eng.traineddata.gz",
+          "path": "lang/eng.traineddata.gz",
+          "bytes": 2952873,
+          "sha256": "45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91"
+        }
+      ]
+    }
+  ]
+}
