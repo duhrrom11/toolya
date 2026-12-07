@@ -65,3 +65,15 @@ body.wishlist-redesign .wish-creation-adnote{color:#52617a;font-size:.73rem}
 @media(max-width:800px){body.wishlist-redesign .wish-creation-grid{grid-template-columns:1fr}body.wishlist-redesign .wish-creation-tile{display:grid;grid-template-columns:66px minmax(0,1fr);gap:4px 14px;padding:16px}body.wishlist-redesign .wish-creation-tile-icon{grid-row:1;margin:0;width:60px;height:60px}body.wishlist-redesign .wish-creation-tile-copy{grid-column:2;grid-row:1}body.wishlist-redesign .wish-creation-tile p{margin-bottom:9px}body.wishlist-redesign .wish-creation-button{grid-column:1/-1;margin-top:9px}}
 @media(max-width:450px){body.wishlist-redesign .wish-creation-feature{padding:18px 15px}body.wishlist-redesign .wish-creation-tile{padding:14px}body.wishlist-redesign .wish-creation-intro p{font-size:.89rem}}
 @media(prefers-reduced-motion:reduce){body.wishlist-redesign .wish-creation-tile{transition:none}}
+
+/* Keep authored text paired with the dark surfaces introduced by the shared theme. */
+body.wishlist-redesign.b3-dark main>section :is(h2,h3,.wish-search-label,.filters label){color:var(--ty-text)}
+body.wishlist-redesign.b3-dark main>section :is(.eyebrow,.wish-creation-kicker,.wish-creation-tag){color:var(--ty-primary)}
+body.wishlist-redesign.b3-dark main>section :is(.wish-showcase-top p,.wish-showcase-caption,.wish-showcase-loading,#searchStatus,.wish-section-intro,.wish-profile-title p,.wish-creation-intro p,.wish-creation-adnote,.wish-creation-footer){color:var(--ty-text-muted)}
+body.wishlist-redesign.b3-dark main>section :is(.wish-showcase-search,.wish-creation-footer a,#profile p a,#profile .actions>a:not(.button),.faq p a){color:var(--ty-primary)}
+body.wishlist-redesign.b3-dark .wish-creation-feature{background:var(--ty-surface);border-color:var(--ty-line)}
+body.wishlist-redesign.b3-dark .wish-creation-feature:before{display:none}
+body.wishlist-redesign.b3-dark .wish-creation-tile{background:var(--ty-soft);border-color:var(--ty-line)}
+body.wishlist-redesign.b3-dark .wish-creation-tile p{color:var(--ty-text-muted)}
+body.wishlist-redesign.b3-dark #wishlistCloudSection{background:var(--ty-surface);border-color:var(--ty-line)}
+body.wishlist-redesign.b3-dark .public-wish-nav a:hover{background:var(--ty-soft)}

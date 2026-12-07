@@ -23,16 +23,19 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
    const next={revision:(current??0)+1,data:payload.data};
    store.set(key,next);res.setHeader('Content-Type','application/json');res.end(JSON.stringify(next));return;
   }
-  if(url.pathname==='/connect-test.html'){res.setHeader('Content-Type','text/html');res.end('<!doctype html><html><body></body></html>');return;}\n  const file=path.resolve(root,'.'+decodeURIComponent(url.pathname));
+  if(url.pathname==='/connect-test.html'){res.setHeader('Content-Type','text/html');res.end('<!doctype html><html><body></body></html>');return;}
+  const file=path.resolve(root,'.'+decodeURIComponent(url.pathname));
   if(!file.startsWith(root+path.sep)||!fs.existsSync(file)){res.writeHead(404);res.end();return;}
   res.setHeader('Content-Type',file.endsWith('.mjs')?'text/javascript':'text/html');
   res.end(fs.readFileSync(file));
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const origin='http://127.0.0.1:'+server.address().port;
- const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox']});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||chromium.executablePath(),args:['--no-sandbox']});
  async function makeDevice(){
-  const context=await browser.newContext(),page=await context.newPage();
+  const context=await browser.newContext({serviceWorkers:'block'});
+  await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+  const page=await context.newPage();
   await page.goto(origin+'/connect-test.html');
   await page.evaluate(async()=>{
    const {createCloudController}=await import('/shared/toolya/cloud-controller.mjs');
@@ -63,10 +66,13 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
   assert.deepEqual(await evaluate(b,()=>window.__connect.controller.snapshot().entries),[]);
   assert.equal(await b.page.locator('#toolya-connect-panel button').nth(1).isVisible(),true);
   await b.page.locator('#toolya-connect-panel button').nth(1).click();
+  await b.page.waitForFunction(()=>!document.querySelector('#toolya-connect-panel button').disabled);
   assert.equal(await evaluate(b,()=>window.__connect.rendered),0,'cancel must not load');
   await evaluate(b,()=>{window.__connect.confirmed=true;});
   await evaluate(a,()=>window.__connect.controller.mutate(s=>{s.entries.push({id:'a2'});}));
   await b.page.locator('#toolya-connect-panel button').nth(1).click();
+  await b.page.waitForFunction(()=>!document.querySelector('#toolya-connect-panel button').disabled);
+  assert.equal(await b.page.locator('#toolya-connect-panel button').nth(1).isVisible(),false,'stale review must be discarded');
   assert.equal(await evaluate(b,()=>window.__connect.rendered),0,'stale review must not load');
   await b.page.locator('#toolya-connect-panel button').first().click();
   await b.page.waitForFunction(()=>!document.querySelector('#toolya-connect-panel button').disabled);
@@ -86,5 +92,5 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
   assert.deepEqual(await evaluate(b,()=>window.__connect.controller.snapshot().entries),[]);
   assert.equal(store.get('test-owner-a').revision,3);
   console.log('PASS: real two-context Playwright sync, confirmation, stale revision, conflict, offline and account switch');
- }finally{await browser.close();server.close();}
-})().catch(error=>{console.error(error);process.exitCode=1});
+ }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
+})().catch(error=>{console.error(error);process.exitCode=1;server.close()});

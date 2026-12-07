@@ -205,7 +205,7 @@ test('estate edge routes trustee access through service-role RPC without exposin
 
 test('estate SQL migration and isolated RPC fixture fail closed on missing alarm deadline',()=>{
  const fixture=readFileSync(new URL('./fixtures/estate-release-v2-isolated.sql',import.meta.url),'utf8');
- const migration=readFileSync(new URL('../supabase/migrations/20261115195000_estate_release_null_deadline_guard.sql',import.meta.url),'utf8');
+ const migration=readFileSync(new URL('../supabase/migrations/20261115191600_estate_release_null_deadline_guard.sql',import.meta.url),'utf8');
  const assertions=readFileSync(new URL('./fixtures/estate-release-v2-assertions.sql',import.meta.url),'utf8');
  const guard=/elsif v\.alarm_started_at is null or v\.alarm_deadline is null or v\.alarm_deadline>now\(\) or v\.alarm_canceled_at is not null then/;
  assert.match(fixture,guard);

@@ -21,8 +21,6 @@
     <meta property="og:url" content="https://toolya.app/tools/parking/index.html">
     <meta property="og:image" content="https://toolya.app/assets/toolya/home/parkplatz-merker.webp">
     <meta name="twitter:card" content="summary">
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
     <!-- jsPDF für den PDF-Report-Export -->
     <!-- Supabase JS Client -->
     <script src="../../assets/vendor/supabase-2.119.2.js"></script><script src="../../shared/toolya/supabase-client.js"></script>
@@ -34,11 +32,12 @@
       window.HELFERLEIN_B3 = {
         key:'parkplatz',
         name:'Parkplatz-Merker',
+        alignDomOrder:true,
         panels:[
-          {id:'stats',name:'Parkstatistiken',size:'l'},
           {id:'timer',name:'Parkschein-Timer & Parkplatz erfassen',size:'l',locked:true},
-          {id:'nearby',name:'In der Nähe',size:'l'},
           {id:'history',name:'Gespeicherte Parkplätze und Gebühren',size:'l'},
+          {id:'nearby',name:'In der Nähe',size:'l'},
+          {id:'stats',name:'Parkstatistiken',size:'l'},
           {id:'recommendations',name:'Parkzubehör',size:'m'}
         ],
         navigation:[
@@ -80,10 +79,11 @@
 <script defer src="../../assets/helferlein-dialogs.js"></script>
 <link rel="stylesheet" href="../../assets/helferlein-unified-settings.css"><script defer src="../../assets/helferlein-unified-settings.js"></script><link rel="stylesheet" href="../../shared/toolya/alpha.css?v=20261115-alpha">
 <script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js"></script><link rel="stylesheet" href="../../shared/toolya/i18n/tool-entry.css">
-<script src="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js"></script>
+<script src="/assets/vendor/i18next-23.16.8.min.js"></script>
 <script type="module" src="../../shared/toolya/i18n/tool-entry.mjs?v=20261125-nearby"></script>
 <link rel="stylesheet" href="../../shared/toolya/i18n/file-control.css">
 <script type="module" src="../../shared/toolya/i18n/file-control-entry.mjs"></script>
+    <link rel="stylesheet" href="/assets/toolya-tool-utilities.css">
 </head>
 <body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
   <section class="toolya-auth-status" aria-labelledby="toolya-auth-title">
@@ -195,7 +195,7 @@
             <!-- Aktiver Timer / Starten & Parkscheibe -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4 text-center flex flex-col justify-between">
                 <div>
-                    <h2 class="text-lg font-bold mb-2">⏱️ Parkzeit im Blick behalten</h2>
+                    <h2 class="text-lg font-bold mb-2" id="ty-jump-timer" data-ty-jump="timer" data-ty-jump-order="1" data-ty-jump-de="Parktimer" data-ty-jump-en="Parking timer">⏱️ Parkzeit im Blick behalten</h2>
                     <div class="flex justify-center gap-1.5 mb-3 flex-wrap">
                         <button onclick="startTimer(30)" class="b3-action px-2.5 py-1.5 bg-amber-100 text-amber-800 font-bold rounded-xl text-xs">30 Min</button>
                         <button onclick="startTimer(60)" class="b3-action px-2.5 py-1.5 bg-amber-100 text-amber-800 font-bold rounded-xl text-xs">1 Std</button>
@@ -210,7 +210,7 @@
 
             <!-- Parkplatz-Details & Favoriten -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
-                <h2 class="text-lg font-bold">📝 Parkplatz speichern</h2>
+                <h2 class="text-lg font-bold" id="ty-jump-save" data-ty-jump="save" data-ty-jump-order="0" data-ty-jump-de="Parkplatz merken" data-ty-jump-en="Save parking spot">📝 Parkplatz speichern</h2>
                 
                 <!-- Stamm-Parkplatz Favoriten -->
                 <div class="space-y-1">
@@ -238,7 +238,7 @@
 
         <!-- Nearby places -->
         <section class="bg-white p-6 rounded-2xl shadow-sm border space-y-3" data-b3-panel="nearby" id="b3-nearby" aria-labelledby="nearby-title">
-            <h2 id="nearby-title" class="text-lg font-bold" data-tool-en="Nearby" data-i18n-generated-tool="In der Nähe">In der Nähe</h2>
+            <h2 id="nearby-title" class="text-lg font-bold" data-tool-en="Nearby" data-i18n-generated-tool="In der Nähe" data-ty-jump="nearby" data-ty-jump-order="3" data-ty-jump-de="In der Nähe" data-ty-jump-en="Nearby">In der Nähe</h2>
             <p class="text-sm text-gray-500" data-tool-en="Quickly find useful places nearby.">Finde schnell wichtige Orte in deiner Nähe.</p>
             <p id="nearby-status" class="text-xs font-semibold text-gray-600" role="status"></p>
             <div class="grid grid-cols-2 gap-2" id="nearby-actions">
@@ -258,7 +258,7 @@
         <!-- Historie mit Filter -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" data-b3-panel="history" id="b3-history">
             <div class="flex flex-col sm:flex-row justify-between items-center gap-2">
-                <h3 class="font-bold text-lg">📋 Gespeicherte Parkplätze und Gebühren</h3>
+                <h3 class="font-bold text-lg" id="ty-jump-history" data-ty-jump="history" data-ty-jump-order="2" data-ty-jump-de="Verlauf" data-ty-jump-en="History">📋 Gespeicherte Parkplätze und Gebühren</h3>
                 <label class="helferlein-field" for="timeFilter"><span class="helferlein-field-label" data-tool-en="Filter parking history by period">Parkhistorie nach Zeitraum filtern</span><select id="timeFilter" onchange="renderParkingList()" class="p-2 border rounded-xl text-xs bg-white w-full sm:w-auto" aria-label="Parkhistorie nach Zeitraum filtern" data-tool-en-aria-label="Filter parking history by period">
                     <option value="all">Gesamte Historie anzeigen</option>
                     <option value="month" data-tool-en="Current month">Aktueller Monat</option>

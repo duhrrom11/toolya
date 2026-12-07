@@ -1,0 +1,64 @@
+name: Vendored chart and icon provenance
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'assets/vendor/chart-4.6.3*'
+      - 'assets/vendor/lucide-1.88.0*'
+      - '.github/workflows/vendor-chart-icon-provenance.yml'
+permissions:
+  contents: read
+jobs:
+  verify-vendor:
+    name: Compare chart and icon bundles to exact npm releases
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Fetch exact published packages without lifecycle scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/vendor-provenance"
+          cd "$RUNNER_TEMP/vendor-provenance"
+          npm pack --ignore-scripts --registry=https://registry.npmjs.org --json chart.js@4.6.3 lucide@1.88.0 > packages.json
+      - name: Compare exact executable bytes and licenses (no execution)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re, tarfile
+          root = pathlib.Path(os.environ['GITHUB_WORKSPACE'])
+          downloads = pathlib.Path(os.environ['RUNNER_TEMP']) / 'vendor-provenance'
+          specs = {
+              'chart.js': ('4.6.3', 'dist/chart.umd.min.js', 'chart-4.6.3.umd.min.js', 'chart-4.6.3.LICENSE.md'),
+              'lucide': ('1.88.0', 'dist/umd/lucide.min.js', 'lucide-1.88.0.min.js', 'lucide-1.88.0.LICENSE'),
+          }
+          records = json.loads((downloads/'packages.json').read_text())
+          assert len(records) == len(specs) and {r['name'] for r in records} == set(specs)
+          for record in records:
+              name = record['name']
+              version, bundle, local_name, license_name = specs[name]
+              assert record['version'] == version
+              archive = downloads / pathlib.Path(record['filename']).name
+              with tarfile.open(archive, 'r:gz') as package:
+                  meta = json.load(package.extractfile('package/package.json'))
+                  assert meta['name'] == name and meta['version'] == version
+                  original = package.extractfile('package/' + bundle).read()
+                  # The only permitted executable-file edit is removing the
+                  # final source-map comment line (and its trailing newline).
+                  stripped = re.sub(rb'(?m)^//[#@] sourceMappingURL=[^\r\n]*\r?\n?\Z', b'', original)
+                  local = (root/'assets/vendor'/local_name).read_bytes()
+                  assert local == original or local.rstrip(b'\r\n') == stripped.rstrip(b'\r\n'), f'{name}: executable bytes differ'
+                  licenses = [m for m in package.getmembers() if m.isfile() and re.fullmatch(r'package/LICENSE(?:\.md|\.txt)?', m.name, re.I)]
+                  assert len(licenses) == 1, f'{name}: ambiguous/missing license'
+                  expected_license = package.extractfile(licenses[0]).read().replace(b'\r\n', b'\n').rstrip(b'\n')
+                  actual_license = (root/'assets/vendor'/license_name).read_bytes().replace(b'\r\n', b'\n').rstrip(b'\n')
+                  assert actual_license == expected_license, f'{name}: license differs'
+                  print(f'PASS {name}@{version}: bundle and license match; local SHA256 {hashlib.sha256(local).hexdigest()}')
+          PY

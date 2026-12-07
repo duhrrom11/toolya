@@ -24,8 +24,6 @@
     <meta property="og:image" content="https://toolya.app/assets/toolya/home/verliehene-dinge.webp">
     <meta name="twitter:card" content="summary">
     <link rel="canonical" href="https://toolya.app/tools/loans/index.html">
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
     <!-- jsPDF für PDF-Report -->
     <!-- qrcodejs für QR-Codes -->
     <!-- Supabase JS Client -->
@@ -84,9 +82,10 @@
 <script defer src="../../assets/helferlein-dialogs.js"></script>
 <link rel="stylesheet" href="../../assets/helferlein-unified-settings.css"><script defer src="../../assets/helferlein-unified-settings.js"></script><link rel="stylesheet" href="../../shared/toolya/alpha.css?v=20261115-alpha">
 <script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js"></script><link rel="stylesheet" href="../../shared/toolya/i18n/tool-entry.css">
-<script src="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js"></script><script type="module" src="../../shared/toolya/i18n/tool-entry.mjs"></script>
+<script src="/assets/vendor/i18next-23.16.8.min.js"></script><script type="module" src="../../shared/toolya/i18n/tool-entry.mjs"></script>
 <link rel="stylesheet" href="../../shared/toolya/i18n/file-control.css">
 <script type="module" src="../../shared/toolya/i18n/file-control-entry.mjs"></script>
+    <link rel="stylesheet" href="/assets/toolya-tool-utilities.css">
 </head>
 <body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
   <section class="toolya-auth-status" aria-labelledby="toolya-auth-title">
@@ -207,7 +206,7 @@
             <div class="space-y-4 md:col-span-1 b3-loan-setup">
                 <!-- Kontakt anlegen -->
                 <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-3">
-                    <h2 class="text-base font-bold">👤 Kontakt anlegen</h2>
+                    <h2 class="text-base font-bold" id="ty-jump-contact" data-ty-jump="contact" data-ty-jump-order="3" data-ty-jump-de="Kontakt anlegen" data-ty-jump-en="Add contact">👤 Kontakt anlegen</h2>
                     <label class="helferlein-field" for="contactName"><span class="helferlein-field-label">Name</span><input type="text" id="contactName" placeholder="Name (z.B. Nachbar Müller)" class="w-full p-2.5 border rounded-xl text-xs" aria-label="Name (z.B. Nachbar Müller)" data-tool-en-placeholder="Name (e.g. neighbour)" data-tool-en-aria-label="Name (e.g. neighbour)"></label>
                     <label class="helferlein-field" for="contactPhone"><span class="helferlein-field-label" data-tool-en="Phone number (for WhatsApp)">Telefon (für WhatsApp)</span><input type="text" id="contactPhone" placeholder="Telefon (für WhatsApp)" class="w-full p-2.5 border rounded-xl text-xs" aria-label="Telefon (für WhatsApp)" data-tool-en-placeholder="Phone number (for WhatsApp)" data-tool-en-aria-label="Phone number (for WhatsApp)"></label>
                     <button onclick="saveContact()" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-medium py-2 rounded-xl text-xs b3-action">Kontakt speichern</button>
@@ -215,7 +214,7 @@
 
                 <!-- Stamm-Gegenstand (Inventar) anlegen -->
                 <div class="bg-white p-5 rounded-2xl shadow-sm border space-y-3">
-                    <h2 class="text-base font-bold">🛠️ Stamm-Gegenstand anlegen</h2>
+                    <h2 class="text-base font-bold" id="ty-jump-item" data-ty-jump="item" data-ty-jump-order="4" data-ty-jump-de="Gegenstand anlegen" data-ty-jump-en="Add item">🛠️ Stamm-Gegenstand anlegen</h2>
                     <label class="helferlein-field" for="invTitle"><span class="helferlein-field-label" data-tool-en="Description" data-i18n-generated-tool="Bezeichnung">Bezeichnung</span><input type="text" id="invTitle" placeholder="Bezeichnung (z.B. Bosch Bohrhammer)" class="w-full p-2.5 border rounded-xl text-xs" aria-label="Bezeichnung (z.B. Bosch Bohrhammer)" data-tool-en-placeholder="Description (e.g. Bosch hammer drill)" data-tool-en-aria-label="Description"></label>
                     <label class="helferlein-field" for="invCategory"><span class="helferlein-field-label" data-tool-en="Item category" data-i18n-generated-tool="Kategorie des Gegenstands">Kategorie des Gegenstands</span><select id="invCategory" class="w-full p-2.5 border rounded-xl text-xs bg-white" aria-label="Kategorie des Gegenstands" data-tool-en-aria-label="Item category">
                         <option value="Werkzeug" data-tool-en="🔨 Tools">🔨 Werkzeug</option>
@@ -233,7 +232,7 @@
             <!-- 2. Gegenstand verliehen eintragen -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3 md:col-span-2 flex flex-col justify-between">
                 <div>
-                    <h2 class="text-lg font-bold mb-3">➕ Verleih-Vorgang erfassen</h2>
+                    <h2 class="text-lg font-bold mb-3" id="ty-jump-lend" data-ty-jump="lend" data-ty-jump-order="0" data-ty-jump-de="Verleih erfassen" data-ty-jump-en="Record loan">➕ Verleih-Vorgang erfassen</h2>
                     
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                         <div>
@@ -279,7 +278,7 @@
 
         <!-- Stamm-Inventar Übersicht -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" data-b3-panel="inventory" id="b3-inventory">
-            <h3 class="font-bold text-base">🛠️ Stamm-Inventar & Gegenstände (Mit Seriennummer & GPS)</h3>
+            <h3 class="font-bold text-base" id="ty-jump-inventory" data-ty-jump="inventory" data-ty-jump-order="2" data-ty-jump-de="Inventar" data-ty-jump-en="Inventory">🛠️ Stamm-Inventar & Gegenstände (Mit Seriennummer & GPS)</h3>
             <div id="inventoryList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                 <p class="text-xs text-gray-400 italic">Keine Stamm-Gegenstände im Inventar hinterlegt.</p>
             </div>
@@ -288,7 +287,7 @@
         <!-- Verleih-Liste mit Filtern -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" data-b3-panel="loans" id="b3-loans">
             <div class="flex flex-col sm:flex-row justify-between items-center gap-3">
-                <h3 class="font-bold text-lg">📋 Verleih-Zentrale & Historie</h3>
+                <h3 class="font-bold text-lg" id="ty-jump-history" data-ty-jump="history" data-ty-jump-order="1" data-ty-jump-de="Verlauf &amp; Rückgaben" data-ty-jump-en="History &amp; returns">📋 Verleih-Zentrale & Historie</h3>
                 <div class="flex flex-wrap gap-2 w-full sm:w-auto">
                     <label class="helferlein-field" for="filterCategory"><span class="helferlein-field-label" data-tool-en="Filter by category">Nach Kategorie filtern</span><select id="filterCategory" onchange="renderApp()" class="p-2 border rounded-xl text-xs bg-white" aria-label="Nach Kategorie filtern" data-tool-en-aria-label="Filter by category">
                         <option value="" data-tool-en="All categories">Alle Kategorien</option>

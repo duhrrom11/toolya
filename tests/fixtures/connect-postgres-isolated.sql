@@ -35,7 +35,7 @@ insert into public.user_data(user_id,tool,data,revision) values
  '{"cars":[],"events":[{"id":999,"title":"Eigene Ausgabe","date":"2026-11-01","cost":15}],"tires":[]}',1),
  ('22222222-2222-4222-8222-222222222222','haushaltsbuch-kassenbon',
  '{"entries":[],"budgets":{},"goals":[]}',1);
-\i supabase/migrations/20261117180000_toolya_connect_car_budget.sql
+\i supabase/migrations/20261117154057_toolya_connect_car_budget.sql
 
 do $$
 begin
@@ -104,9 +104,9 @@ insert into public.user_data(user_id,tool,data,revision) values
  '{"pets":[],"events":[{"id":301,"title":"Tierarzt","cost":49.90,"date":"2026-11-20"}],"meds":[]}',1),
  ('22222222-2222-4222-8222-222222222222','parkplatz-merker-parkschein-timer',
  '{"sessions":[{"id":202,"desc":"Fremd","cost":6,"date":"20.11.2026 09:00"}]}',1);
-\i supabase/migrations/20261120180200_toolya_connect_expense_sources.sql
-\i supabase/migrations/20261120182500_toolya_connect_parking_local_date.sql
-\i supabase/migrations/20261120184000_toolya_connect_parking_date_regex_guard.sql
+\i supabase/migrations/20261120170403_toolya_connect_expense_sources.sql
+\i supabase/migrations/20261120171035_toolya_connect_parking_local_date.sql
+\i supabase/migrations/20261120171113_toolya_connect_parking_date_regex_guard.sql
 do $$
 begin
  if has_function_privilege('anon','public.toolya_connect_expense_to_budget(text,text,bigint,bigint)','EXECUTE') then

@@ -6,7 +6,7 @@ const root=new URL('../../',import.meta.url);
 const edge=readFileSync(new URL('supabase/functions/wishlist-discovery/index.ts',root),'utf8');
 const ui=readFileSync(new URL('admin-stats-dashboard/wishlist-finder.mjs',root),'utf8');
 const page=readFileSync(new URL('admin-stats-dashboard/wishlist-finder.html',root),'utf8');
-const sql=readFileSync(new URL('supabase/migrations/20261117_wishlist_tavily_search.sql',root),'utf8');
+const sql=readFileSync(new URL('supabase/migrations/20261117152940_wishlist_tavily_search.sql',root),'utf8');
 
 test('Tavily search stays server-side and costs only basic credits',()=>{
  assert.match(edge,/https:\/\/api\.tavily\.com\/search/);
@@ -36,7 +36,7 @@ test('encrypted Tavily key is never exposed to public users',()=>{
 });
 test('existing wishlist safety controls remain in place',()=>{
  assert.match(edge,/db\.rpc\('wishlist_admin_withdraw',\{p_actor:data\.user\.id,p_candidate:body\.id\}\)/);
- const managed=readFileSync(new URL('supabase/migrations/20261128153000_wishlist_admin_service_role_fix.sql',root),'utf8');
+ const managed=readFileSync(new URL('supabase/migrations/20261128125926_wishlist_admin_service_role_fix.sql',root),'utf8');
  assert.match(managed,/select \* into strict i from public\.wishlist_imported_entries/);
  assert.match(managed,/update public\.wishlist_directory_profiles set visibility='private' where id=p\.id/);
  assert.match(ui,/parseCsv\(text\)/);

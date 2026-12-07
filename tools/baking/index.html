@@ -25,25 +25,12 @@
     <meta name="twitter:card" content="summary">
     <link rel="canonical" href="https://toolya.app/tools/baking/index.html">
     <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
     <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/assets/vendor/lucide-1.88.0.min.js"></script>
     <!-- Supabase JS Client -->
     <script src="../../assets/vendor/supabase-2.119.2.js"></script><script src="../../shared/toolya/supabase-client.js"></script>
 <script src="../../shared/toolya/auth-page-gate.js"></script>
 <script src="../../shared/toolya/cloud-page-status.js?v=20261202-i18n-v2"></script>
-    <script>
-        if (typeof tailwind !== 'undefined') tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        brand: { 50: '#fff7ed', 100: '#ffedd5', 500: '#f97316', 600: '#ea580c', 700: '#c2410c' }
-                    }
-                }
-            }
-        }
-    </script>
     <style>
         @media print {
             body * { visibility: hidden; }
@@ -78,7 +65,8 @@
 <script defer src="../../assets/helferlein-dialogs.js"></script>
 <link rel="stylesheet" href="../../assets/helferlein-unified-settings.css"><script defer src="../../assets/helferlein-unified-settings.js"></script><link rel="stylesheet" href="../../shared/toolya/alpha.css?v=20261115-alpha">
 <script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js?v=20261202-i18n-v2"></script><link rel="stylesheet" href="./backstudio-layout.css?v=20261202-no-mascot-caption">
-<link rel="stylesheet" href="/shared/toolya/i18n/tool-entry.css"><script src="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js"></script><script type="module" src="/shared/toolya/i18n/tool-entry.mjs"></script></head>
+<link rel="stylesheet" href="/shared/toolya/i18n/tool-entry.css"><script src="/assets/vendor/i18next-23.16.8.min.js"></script><script type="module" src="/shared/toolya/i18n/tool-entry.mjs"></script>    <link rel="stylesheet" href="/assets/toolya-tool-utilities.css">
+</head>
 <body class="bg-slate-50 text-slate-800 min-h-full flex flex-col font-sans">
   <section class="toolya-auth-status" aria-labelledby="toolya-auth-title">
     <p id="toolya-auth-title"><strong>Backform-Rechner</strong></p>
@@ -104,14 +92,14 @@
     <!-- B3 Navigation: original tab buttons still call openTab() -->
 <nav class="b3-backform-nav" aria-label="Backform-Werkzeuge" data-tool-en-aria-label="Baking pan tools">
  <div class="b3-backform-tabs">
-  <button type="button" class="b3-tab bg-orange-50" onclick="openTab('rechner')" id="btn-tab-rechner" data-tool-en="🧮 Cake pan calculator" data-i18n-generated-tool="🧮 Backform-Rechner">🧮 Backform-Rechner</button>
-  <button type="button" class="b3-tab text-slate-600 hover:bg-slate-100" onclick="openTab('rezepte')" id="btn-tab-rezepte" data-tool-en="📚 My recipes" data-i18n-generated-tool="📚 Meine Rezepte">📚 Meine Rezepte</button>
-  <button type="button" class="b3-tab text-slate-600 hover:bg-slate-100" onclick="openTab('substanz')" id="btn-tab-substanz" data-tool-en="🥄 Baking helpers">🥄 Backhelfer</button>
-  <button type="button" class="b3-tab text-slate-600 hover:bg-slate-100" onclick="openTab('tools')" id="btn-tab-tools" data-tool-en="💶 Costs and planning">💶 Kosten & Planung</button>
+  <button type="button" class="b3-tab bg-orange-50" onclick="openTab('rechner')" id="btn-tab-rechner" aria-controls="tab-rechner" aria-pressed="true" data-tool-en="🧮 Cake pan calculator" data-i18n-generated-tool="🧮 Backform-Rechner">🧮 Backform-Rechner</button>
+  <button type="button" class="b3-tab text-slate-600 hover:bg-slate-100" onclick="openTab('rezepte')" id="btn-tab-rezepte" aria-controls="tab-rezepte" aria-pressed="false" data-tool-en="📚 My recipes" data-i18n-generated-tool="📚 Meine Rezepte">📚 Meine Rezepte</button>
+  <button type="button" class="b3-tab text-slate-600 hover:bg-slate-100" onclick="openTab('substanz')" id="btn-tab-substanz" aria-controls="tab-substanz" aria-pressed="false" data-tool-en="🥄 Baking helpers">🥄 Backhelfer</button>
+  <button type="button" class="b3-tab text-slate-600 hover:bg-slate-100" onclick="openTab('tools')" id="btn-tab-tools" aria-controls="tab-tools" aria-pressed="false" data-tool-en="💶 Costs and planning">💶 Kosten & Planung</button>
  </div>
  <details class="b3-more" id="b3-backform-more"><summary>☷ Mehr</summary>
  <div class="b3-more-content">
-  <button class="b3-more-item" type="button" onclick="document.getElementById('b3-backform-more').open=false;openTab('finder')">⭕ Formen-Finder</button>
+  <button class="b3-more-item" type="button" id="btn-tab-finder" aria-controls="tab-finder" aria-pressed="false" onclick="document.getElementById('b3-backform-more').open=false;openTab('finder')">⭕ Formen-Finder</button>
   <button class="b3-more-item" type="button" onclick="document.getElementById('b3-backform-more').open=false;openCookMode()">⏱️ Backtimer</button>
   <button class="b3-more-item" type="button" onclick="openHelpFromMenu()">📖 Hilfe & Anleitung</button>
  </div></details>
@@ -338,7 +326,7 @@
                     <p class="text-xs text-slate-500" data-tool-en="Have a recipe for a particular springform pan and want to know which alternatives (loaf pans, muffins, etc.) hold the same volume of batter?">Du hast ein Rezept für eine bestimmte Springformgröße im Kopf, möchtest aber wissen, welche Alternativen (Kastenform, Muffins etc.) exakt dasselbe Teigvolumen ergeben?</p>
                     
                     <div class="space-y-3 pt-2">
-                        <label class="block text-xs font-medium text-slate-600">Deine Rezept-Originalform:</label>
+                        <label for="finder-shape" class="block text-xs font-medium text-slate-600">Deine Rezept-Originalform:</label>
                         <div class="grid grid-cols-2 gap-3">
                             <select id="finder-shape" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
                                 <option value="26">Runde Springform Ø 26 cm (Standard)</option>
@@ -785,6 +773,7 @@
             document.body.dataset.bakingView = tabId;
             ['rechner', 'finder', 'substanz', 'tools', 'rezepte'].forEach(id => {
                 document.getElementById('tab-' + id).classList.add('hidden');
+                document.getElementById('btn-tab-' + id)?.setAttribute('aria-pressed', String(id === tabId));
                 document.getElementById('btn-tab-' + id)?.classList.remove('bg-orange-50', 'text-orange-600');
                 document.getElementById('btn-tab-' + id)?.classList.add('text-slate-600', 'hover:bg-slate-100');
             });

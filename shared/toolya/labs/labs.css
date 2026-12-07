@@ -23,3 +23,8 @@
 }
 
 .lab .lab-jump a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: .5rem; }
+
+.lab-progress{margin-block:1rem;padding:1rem;border:1px solid #75829D;border-radius:16px;background:#F6F7FB;color:#222D49}.lab-progress p{margin:0 0 .4rem}.lab-progress progress{display:block;width:100%;height:1rem;accent-color:#344DB1}.lab-progress progress::-webkit-progress-bar{background:#E9EDFA;border-radius:8px}.lab-progress progress::-webkit-progress-value{background:#344DB1;border-radius:8px}.lab-progress progress::-moz-progress-bar{background:#344DB1;border-radius:8px}
+
+/* The full checkbox label is a usable touch target, including wrapped text. */
+.lab fieldset label{min-height:44px;box-sizing:border-box;cursor:pointer}.lab fieldset input[type=checkbox]{flex-shrink:0;min-width:24px;min-height:24px}

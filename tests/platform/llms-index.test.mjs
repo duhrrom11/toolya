@@ -11,7 +11,7 @@ test('llms.txt lists unique public sitemap URLs', () => {
   assert.ok(links.length > 0);
   const seen = new Set();
   for (const line of links) {
-    const link = line.match(/^- \[[^\]]+\]\((https:\/\/toolya\.app\/[^)\s]*)\)$/);
+    const link = line.match(/^- \[[^\]]+\]\((https:\/\/toolya\.app\/[^)\s]*)\)(?:: \S.*)?$/);
     assert.ok(link, line);
     const [, url] = link;
     assert.ok(sitemap.has(url), 'Not in sitemap: ' + url);

@@ -238,3 +238,37 @@ body.bsui-redesign #tab-rechner.hidden{display:none!important}
 
 /* Generated captions must follow the interface locale too. */
 html[lang="en"] body.bsui-redesign .b3-tool-title h1:after{content:" Your baking studio"}
+
+/* Accessible atelier palette in both appearances; keep calculator and artwork intact. */
+#bsui-app .bsui-section-eyebrow{color:#8e4d24}
+#bsui-app .bsui-quick-symbol{color:#a3481c}
+#bsui-app .bsui-ingredients #bs-shopping-all{background:#ac4313;color:#fff}
+#bsui-app :is(.bsui-recommend-detail,.bsui-additional)>summary{min-height:44px;align-content:center}
+#bsui-app input[type=checkbox],body.b3-backform #glaze-sides{min-width:24px;min-height:24px;flex-shrink:0}
+#bsui-app :is(.bsui-ingredients,.bsui-tool-view) article button{min-height:44px;background:#a74c15;color:#fff}
+#bsui-app .bsui-step[aria-current="step"]{background:#ac4313;color:white}
+body.bsui-redesign.b3-dark{background:var(--ty-bg);color:var(--ty-text)}
+body.b3-dark #bsui-app :is(.bsui-side,.bsui-stepper,.bsui-paper,.bsui-recipe-details,.bsui-quick,.bsui-additional,.bsui-tool-view article,.bsui-tool-view .bsp-panel,.bsui-tool-view #bs-shopping-items .bs-row){background:var(--ty-surface)!important;color:var(--ty-text);border-color:var(--ty-line)!important}
+body.b3-dark #bsui-app :is(.bsui-title,.bsui-side-title,.bsui-paper h2,.bsui-paper h3,.bsui-tool-head h2,.bsui-recipe-details>summary,.bsui-additional>summary,.bsui-recommend-detail>summary,.bsui-nav,.bsui-step,.bsui-quick strong){color:var(--ty-text)}
+body.b3-dark #bsui-app :is(.bsui-section-eyebrow,.bsui-subtitle,.bsui-empty,.bsui-quick small,.bs-hint,.bsp-muted,#bsp-ocr-status){color:var(--ty-text-muted)}
+body.b3-dark #bsui-app .bsui-quick-symbol{color:#ffc6a3}
+body.b3-dark #bsui-app .bsui-forms>.bg-white>.grid>div,
+body.b3-dark #bsui-app .bsui-forms>.bg-white>.grid>div:nth-child(2),
+body.b3-dark #bsui-app .bsui-metrics #conversion-results>div,
+body.b3-dark #bsui-app #toolya-backstudio article,
+body.b3-dark #bsui-app #toolya-backstudio .bsp-panel{background:var(--ty-soft)!important;color:var(--ty-text);border-color:var(--ty-line)!important}
+body.b3-dark #bsui-app :is(.bsui-ingredients,.bsui-tool-view) :is(article h3,article p,article label,article strong,#storage-tip){color:var(--ty-text)}
+body.b3-dark #bsui-app :is(#combo-result,.bsui-metrics #conversion-results span:last-child){color:#ffc6a3!important}
+body.b3-dark #bsui-app .bsui-site-message,
+body.b3-dark #bsui-app #toolya-backstudio #bs-message{background:var(--ty-soft);color:var(--ty-text);border-color:var(--ty-line)}
+body.b3-dark #bsui-app :is(.bsui-nav,.bsui-step):hover,
+body.b3-dark #bsui-app .bsui-nav[aria-current="page"]{background:var(--ty-soft);color:var(--ty-text);border-color:var(--ty-line)}
+body.b3-dark #bsui-app .bsui-step[aria-current="step"]{background:#ac4313;color:#fff}
+body.b3-dark #bsui-app :is(input:not([type=checkbox],[type=radio]),select,textarea){background:var(--ty-bg)!important;color:var(--ty-text)!important;border-color:var(--ty-line)!important}
+body.b3-dark #bsui-app :is(.bsui-ingredients,.bsui-tool-view) article a{color:var(--ty-primary)}
+body.b3-dark #bsui-app :is(.bsui-paper,.bsui-tool-view) :is(.text-amber-800,.text-amber-900){color:#ffdfa7!important}
+body.b3-dark #bsui-app :is(.bsui-stage-top,.bsui-hero-status){background:var(--ty-surface);color:var(--ty-text)}
+body.b3-dark #bsui-app :is(.bsui-stage-top strong,.bsui-hero-status strong){color:var(--ty-primary)}
+body.b3-dark #bsui-app :is(.bsui-match-option,.bsp-match){background:var(--ty-soft);color:var(--ty-text);border-color:var(--ty-line)}
+body.b3-dark #bsui-app .bsui-option-best{color:var(--ty-primary)}
+body.b3-dark #bsui-app :is(input,select,textarea,button,a,summary):focus-visible{outline:3px solid var(--ty-focus)!important;outline-offset:3px}

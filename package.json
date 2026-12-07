@@ -8,6 +8,7 @@
   },
   "scripts": {
     "test": "node --test tests/amazon/*.test.mjs && node tests/platform/cloudonly-contract.cjs && node tests/platform/connect-panel.cjs && node tests/platform/connect-two-devices.cjs && npm run test:connect:browser",
+    "test:unit": "node --test \"tests/*.test.{mjs,cjs}\" \"tests/{ai,amazon,budget,i18n,mascot,plants,platform}/*.test.{mjs,cjs}\"",
     "dev": "node scripts/home-preview.cjs",
     "test:connect:browser": "node tests/platform/connect-playwright.cjs",
     "tools:scaffold": "node scripts/create-tool.cjs",
@@ -34,11 +35,11 @@
   },
   "homepage": "https://github.com/duhrrom11/toolya#readme",
   "dependencies": {
-    "linkedom": "0.18.12"
+    "linkedom": "0.18.15"
   },
   "private": true,
   "devDependencies": {
     "jsqr": "1.4.0",
-    "playwright": "1.62.1"
+    "playwright": "1.65.2"
   }
 }

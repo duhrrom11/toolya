@@ -78,3 +78,9 @@ aside { background: #e3f5fa; padding: .8rem; border-radius: .6rem; }
 .guide-table-scroll th {
   white-space: nowrap;
 }
+
+/* Same approved colour roles as the application shell. */
+:root{color:#222D49;background:#F6F7FB}.brand{color:#222D49}a{color:#344DB1}main:focus-visible,a:focus-visible,summary:focus-visible,.guide-table-scroll:focus-visible{outline-color:#344DB1}.intro,aside{background:#E9EDFA}.button{background:#344DB1;color:#fff}.steps li::marker{color:#344DB1}.guide-calculator :is(input,select,button):focus-visible{outline-color:#344DB1}.guide-calculator :is(input,select){color:#222D49;border-color:#75829D}
+
+/* Explicitly hide the alternate language on the error page despite .intro flex display. */
+#ty-message-de[hidden],#ty-message-en[hidden]{display:none!important}

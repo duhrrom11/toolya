@@ -1,48 +1,9 @@
--- Separate read-only ciphertext: never release the owner's master key or trustee list.
-create schema if not exists estate_private;
-revoke all on schema estate_private from public, anon, authenticated;
-create table estate_private.read_vaults (
- owner_id uuid primary key references auth.users(id) on delete cascade,
- vault_id text not null unique check(vault_id ~ '^v_[A-Za-z0-9_-]{8,80}$'),
- version bigint not null default 0,
- content jsonb not null,
- alarm_id uuid,
- alarm_requested_at timestamptz,
- alarm_started_at timestamptz,
- alarm_deadline timestamptz,
- alarm_canceled_at timestamptz,
- alarm_block_until timestamptz,
- last_check_in timestamptz not null default now(),
- reminder_days integer not null default 30 check(reminder_days between 1 and 365),
- reminders_enabled boolean not null default false,
- next_reminder timestamptz not null default now()+interval '30 days',
- updated_at timestamptz not null default now()
-);
-create table estate_private.read_guardians (
- key_hash text primary key check(key_hash ~ '^[a-f0-9]{64}$'),
- owner_id uuid not null references estate_private.read_vaults(owner_id) on delete cascade,
- contact_id text not null check(length(contact_id) between 1 and 100),
- envelope jsonb not null,
- unique(owner_id,contact_id)
-);
-create table estate_private.delivery_jobs (
- id uuid primary key default gen_random_uuid(), owner_id uuid not null references estate_private.read_vaults(owner_id) on delete cascade,
- kind text not null check(kind in ('alarm','reminder')), alarm_id uuid,
- created_at timestamptz not null default now(), leased_until timestamptz,
- attempts integer not null default 0, delivered_at timestamptz,
- unique(owner_id,alarm_id)
-);
-create table estate_private.request_limits (
- bucket text primary key, window_at timestamptz not null, hits integer not null
-);
-alter table estate_private.read_vaults enable row level security;
-alter table estate_private.read_guardians enable row level security;
-alter table estate_private.delivery_jobs enable row level security;
-alter table estate_private.request_limits enable row level security;
-revoke all on all tables in schema estate_private from public,anon,authenticated;
--- Only the Edge Function's service identity may call this bounded dispatcher.
-create function public.estate_release_v2(p_action text,p_owner uuid default null,p_data jsonb default '{}'::jsonb)
-returns jsonb language plpgsql security definer set search_path='' as $$
+CREATE OR REPLACE FUNCTION public.estate_release_v2(p_action text, p_owner uuid DEFAULT NULL::uuid, p_data jsonb DEFAULT '{}'::jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
 declare v estate_private.read_vaults%rowtype; g estate_private.read_guardians%rowtype;
  keys jsonb; n integer; h text; second_hash text; j estate_private.delivery_jobs%rowtype; result jsonb;
 begin
@@ -58,18 +19,18 @@ begin
  end if;
  if p_action='claim' then
   -- Reminder jobs never change alarm state. Consent is per owner, disabled by default.
-  for v in select * from estate_private.read_vaults where reminders_enabled and next_reminder<=now() for update skip locked limit 10 loop
+  for v in select * from estate_private.read_vaults where reminders_enabled and next_reminder<=now() limit 10 for update skip locked loop
    insert into estate_private.delivery_jobs(owner_id,kind) values(v.owner_id,'reminder');
    update estate_private.read_vaults set next_reminder=now()+make_interval(days=>reminder_days) where owner_id=v.owner_id;
   end loop;
-  select * into j from estate_private.delivery_jobs where delivered_at is null and attempts<20 and (leased_until is null or leased_until<now()) order by created_at for update skip locked limit 1;
+  select * into j from estate_private.delivery_jobs where delivered_at is null and attempts<20 and (leased_until is null or leased_until<now()) order by created_at limit 1 for update skip locked;
   if not found then return '{}'::jsonb; end if;
   update estate_private.delivery_jobs set attempts=attempts+1,leased_until=now()+interval '5 minutes' where id=j.id;
   select * into v from estate_private.read_vaults where owner_id=j.owner_id;
-  if j.kind='alarm' and (v.alarm_id is distinct from j.alarm_id or v.alarm_canceled_at is not null) then
+  if j.kind in ('alarm','reporter-started') and (v.alarm_id is distinct from j.alarm_id or v.alarm_canceled_at is not null) then
    update estate_private.delivery_jobs set delivered_at=now() where id=j.id; return '{}'::jsonb;
   end if;
-  return jsonb_build_object('id',j.id,'owner',j.owner_id,'kind',j.kind,'alarm',j.alarm_id);
+  return jsonb_build_object('id',j.id,'owner',j.owner_id,'kind',j.kind,'alarm',j.alarm_id,'recipient',j.recipient_email,'deadline',j.deadline,'eventTime',j.event_time);
  end if;
  if p_action='delivered' then
   select * into j from estate_private.delivery_jobs where id=(p_data->>'id')::uuid;
@@ -110,8 +71,9 @@ begin
     union all (select x->>'id',x->>'hash' from jsonb_array_elements(keys) x except select contact_id,key_hash from estate_private.read_guardians where owner_id=p_owner)) then
     update estate_private.read_vaults set alarm_canceled_at=now() where owner_id=p_owner and alarm_id is not null;
    end if;
+   if exists(select 1 from jsonb_array_elements(keys) x where x ? 'email' and (length(x->>'email')>254 or x->>'email' !~ '^[^[:space:]<>@]+@[^[:space:]<>@]+[.][^[:space:]<>@]+$')) then raise exception 'invalid_guardian_email'; end if;
    delete from estate_private.read_guardians where owner_id=p_owner;
-   insert into estate_private.read_guardians(owner_id,contact_id,key_hash,envelope) select p_owner,x->>'id',x->>'hash',x->'envelope' from jsonb_array_elements(keys) x;
+   insert into estate_private.read_guardians(owner_id,contact_id,key_hash,envelope,notification_email) select p_owner,x->>'id',x->>'hash',x->'envelope',x->>'email' from jsonb_array_elements(keys) x;
    update estate_private.read_vaults set next_reminder=case when reminder_days is distinct from (p_data->>'reminderDays')::integer or reminders_enabled is distinct from coalesce((p_data->>'remindersEnabled')::boolean,false) then now()+make_interval(days=>(p_data->>'reminderDays')::integer) else next_reminder end, reminder_days=(p_data->>'reminderDays')::integer,reminders_enabled=coalesce((p_data->>'remindersEnabled')::boolean,false) where owner_id=p_owner;
    return (select jsonb_build_object('version',version) from estate_private.read_vaults where owner_id=p_owner);
   end if;
@@ -135,20 +97,19 @@ begin
  if p_action='alarm' then
   if v.alarm_block_until>now() then return '{"error":"cooldown"}'; end if;
   if v.alarm_id is null or v.alarm_canceled_at is not null then
-   update estate_private.read_vaults set alarm_id=gen_random_uuid(),alarm_requested_at=now(),alarm_started_at=null,alarm_deadline=null,alarm_canceled_at=null where owner_id=v.owner_id returning * into v;
+   if g.notification_email is null then return '{"error":"notification_contact_missing"}'; end if;
+   update estate_private.read_vaults set reporter_email=g.notification_email,alarm_id=gen_random_uuid(),alarm_requested_at=now(),alarm_started_at=null,alarm_deadline=null,alarm_canceled_at=null where owner_id=v.owner_id returning * into v;
    insert into estate_private.delivery_jobs(owner_id,kind,alarm_id) values(v.owner_id,'alarm',v.alarm_id);
   end if;
  elsif p_action='open' then
   second_hash:=p_data->>'secondHash';
   if second_hash is not null then
    if second_hash=h or not exists(select 1 from estate_private.read_guardians where key_hash=second_hash and owner_id=v.owner_id and contact_id<>g.contact_id) then return '{"error":"invalid_keys"}'; end if;
-  elsif v.alarm_started_at is null or v.alarm_deadline>now() or v.alarm_canceled_at is not null then
+  elsif v.alarm_started_at is null or v.alarm_deadline is null or v.alarm_deadline>now() or v.alarm_canceled_at is not null then
    return jsonb_build_object('error','two_keys_required','deadline',v.alarm_deadline);
   end if;
   return jsonb_build_object('content',v.content,'envelope',g.envelope,'version',v.version);
  elsif p_action<>'trustee-status' then return '{"error":"invalid_action"}';
  end if;
  return jsonb_build_object('status',case when v.alarm_id is null or v.alarm_canceled_at is not null then 'normal' when v.alarm_started_at is null then 'notifying' when v.alarm_deadline>now() then 'countdown' else 'released' end,'deadline',v.alarm_deadline,'serverTime',now());
-end $$;
-revoke all on function public.estate_release_v2(text,uuid,jsonb) from public,anon,authenticated;
-grant execute on function public.estate_release_v2(text,uuid,jsonb) to service_role;
+end $function$;

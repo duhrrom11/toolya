@@ -28,8 +28,6 @@
     <meta property="og:image" content="https://toolya.app/assets/toolya/home/plants.webp">
     <meta name="twitter:card" content="summary">
     <link rel="canonical" href="https://toolya.app/tools/plants/index.html">
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
     <!-- jsPDF für PDF-Report -->
     <!-- Supabase JS Client -->
     <script src="../../assets/vendor/supabase-2.119.2.js"></script><script src="../../shared/toolya/supabase-client.js"></script>
@@ -42,9 +40,10 @@
     <script src="../../assets/helferlein-accessibility.js?v=20261112-3" defer></script>
 <script defer src="../../assets/helferlein-dialogs.js"></script>
 <link rel="stylesheet" href="../../assets/helferlein-unified-settings.css"><script defer src="../../assets/helferlein-unified-settings.js"></script><link rel="stylesheet" href="../../shared/toolya/alpha.css?v=20261115-alpha">
-<script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js"></script><link rel="stylesheet" href="/shared/toolya/i18n/tool-entry.css"><script src="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js"></script><script type="module" src="/shared/toolya/i18n/tool-entry.mjs"></script>
+<script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js"></script><link rel="stylesheet" href="/shared/toolya/i18n/tool-entry.css"><script src="/assets/vendor/i18next-23.16.8.min.js"></script><script type="module" src="/shared/toolya/i18n/tool-entry.mjs"></script>
 <link rel="stylesheet" href="../../shared/toolya/i18n/file-control.css">
-<script type="module" src="../../shared/toolya/i18n/file-control-entry.mjs"></script></head>
+<script type="module" src="../../shared/toolya/i18n/file-control-entry.mjs"></script>    <link rel="stylesheet" href="/assets/toolya-tool-utilities.css">
+</head>
 <body class="b3-plants bg-gray-50 text-gray-800 min-h-screen flex flex-col">
   <section class="toolya-auth-status" aria-labelledby="toolya-auth-title">
     <p id="toolya-auth-title"><strong>Pflanzenpflege</strong></p>
@@ -179,7 +178,7 @@
         <!-- 📅 MONATLICHER GARTEN-KALENDER -->
         <div class="bg-gradient-to-r from-lime-50 to-emerald-50 p-5 rounded-2xl shadow-sm border border-lime-200 space-y-2" hidden id="legacy-garden-calendar">
             <div class="flex justify-between items-center">
-                <h3 id="calendarMonthTitle" class="font-bold text-sm text-lime-900 flex items-center gap-2">📅 Garten-Saisonkalender (Monatstipp)</h3>
+                <h3 id="calendarMonthTitle" class="font-bold text-sm text-lime-900 flex items-center gap-2" data-ty-jump="season" data-ty-jump-order="4" data-ty-jump-de="Saisonkalender" data-ty-jump-en="Seasonal calendar">📅 Garten-Saisonkalender (Monatstipp)</h3>
                 <span class="text-[10px] bg-lime-200 text-lime-800 font-bold px-2.5 py-0.5 rounded-full" data-tool-en="Guide">Leitfaden</span>
             </div>
             <p id="calendarTodoText" class="text-xs text-lime-800 leading-relaxed"></p>
@@ -188,7 +187,7 @@
         <!-- Erfassung: Neue Pflanze -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" data-b3-panel="create" data-b3-size="l" id="b3-create">
             <div class="flex justify-between items-center">
-                <h2 class="text-lg font-bold" data-tool-en="Add a plant" data-i18n-generated-tool="Pflanze anlegen">Pflanze anlegen</h2>
+                <h2 class="text-lg font-bold" data-tool-en="Add a plant" data-i18n-generated-tool="Pflanze anlegen" id="ty-jump-add" data-ty-jump="add" data-ty-jump-order="2" data-ty-jump-de="Pflanze anlegen" data-ty-jump-en="Add plant">Pflanze anlegen</h2>
 
             </div>
             
@@ -267,7 +266,7 @@
                 </div>
             </details>
             <section class="bg-sky-50 p-3 rounded-xl border border-sky-100" aria-labelledby="plant-plan-preview">
-                <h3 id="plant-plan-preview" class="font-bold" data-tool-en="Your watering and feeding plan">Dein Gieß- und Düngeplan</h3>
+                <h3 id="plant-plan-preview" class="font-bold" data-tool-en="Your watering and feeding plan" data-ty-jump="watering" data-ty-jump-order="0" data-ty-jump-de="Gießen &amp; düngen" data-ty-jump-en="Water &amp; fertilise">Dein Gieß- und Düngeplan</h3>
                 <p id="waterMlHint" role="status" class="text-sm"></p>
             </section>
             <details id="plantManualCare" hidden>
@@ -294,13 +293,13 @@
         </div>
 
             <section aria-labelledby="plant-care-calendar-title" class="border rounded-xl p-3" id="b3-calendar" data-b3-panel="calendar" data-b3-size="m">
-                <h3 id="plant-care-calendar-title" class="font-bold" data-tool-en="Care calendar" data-i18n-generated-tool="Pflegekalender">Pflegekalender</h3>
+                <h3 id="plant-care-calendar-title" class="font-bold" data-tool-en="Care calendar" data-i18n-generated-tool="Pflegekalender" data-ty-jump="calendar" data-ty-jump-order="1" data-ty-jump-de="Pflegekalender" data-ty-jump-en="Care calendar">Pflegekalender</h3>
                 <div id="plantCareCalendar"></div>
             </section>
         <!-- Pflanzen-Liste mit Filter -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" data-b3-panel="plants" data-b3-size="l" id="b3-plants">
             <div class="flex flex-col sm:flex-row justify-between items-center gap-3">
-                <h3 class="font-bold text-lg">📋 Meine Pflanzen &amp; Vermehrung</h3>
+                <h3 class="font-bold text-lg" id="ty-jump-plants" data-ty-jump="plants" data-ty-jump-order="3" data-ty-jump-de="Meine Pflanzen" data-ty-jump-en="My plants">📋 Meine Pflanzen &amp; Vermehrung</h3>
                 <label class="helferlein-field" for="filterLocation"><span class="helferlein-field-label">Pflanzen nach Standort filtern</span><select id="filterLocation" onchange="renderApp()" class="p-2 border rounded-xl text-xs bg-white w-full sm:w-auto" aria-label="Pflanzen nach Standort filtern">
                     <option value="" data-tool-en="All locations / rooms">Alle Standorte / Räume</option>
                 </select></label>
@@ -385,7 +384,7 @@
         <div class="bg-white p-6 rounded-2xl max-w-sm w-full space-y-4 shadow-2xl">
             <h3 class="font-bold text-lg text-purple-900">🍅 Ernte erfassen</h3>
             <input type="hidden" id="harvestPlantId">
-            <input type="number" id="harvestWeightGrams" placeholder="Gramm (g)" class="w-full p-3 border rounded-xl text-sm" data-tool-en-placeholder="Grams (g)">
+            <label for="harvestWeightGrams" class="block text-xs font-semibold mb-1" data-tool-en="Harvest weight (g)">Erntegewicht (g)</label><input type="number" id="harvestWeightGrams" placeholder="Gramm (g)" class="w-full p-3 border rounded-xl text-sm" data-tool-en-placeholder="Grams (g)">
             <div class="b3-dialog-actions flex justify-end space-x-2 pt-2"><button onclick="closeHarvestModal()" class="b3-action b3-outline px-4 py-2 bg-gray-100 rounded-xl text-xs">Abbrechen</button><button onclick="saveHarvest()" class="b3-action px-5 py-2 bg-purple-600 text-white rounded-xl text-xs font-bold" data-tool-en="Save">Speichern</button></div>
         </div>
     </div>
@@ -394,7 +393,7 @@
         <div class="bg-white p-6 rounded-2xl max-w-lg w-full space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
             <div class="flex justify-between items-center"><h3 class="font-bold text-lg text-lime-800">📸 Wachstums-Verlauf</h3><button onclick="closeGalleryModal()" aria-label="Schließen" data-tool-en-aria-label="Close" class="b3-action b3-outline text-gray-400 font-bold">✕</button></div>
             <input type="hidden" id="galleryPlantId">
-            <span data-toolya-file-control><input type="file" id="newGalleryPhoto" accept="image/*" class="text-xs p-2 border rounded-xl w-full"></span>
+            <span data-toolya-file-control><label for="newGalleryPhoto" class="block text-xs font-semibold mb-1" data-tool-en="Choose photo">Foto auswählen</label><input type="file" id="newGalleryPhoto" accept="image/*" class="text-xs p-2 border rounded-xl w-full"></span>
             <button onclick="addGalleryPhoto()" class="b3-action w-full py-2 bg-lime-600 text-white rounded-xl text-xs font-bold">Foto hinzufügen</button>
             <div id="galleryGrid" class="grid grid-cols-2 gap-3 pt-2"></div>
         </div>
@@ -412,7 +411,7 @@
         <div class="bg-white p-6 rounded-2xl max-w-md w-full shadow-xl space-y-4">
             <h3 class="text-lg font-bold">📖 Tagebucheintrag</h3>
             <input type="hidden" id="diaryPlantId">
-            <textarea id="diaryText" placeholder="Notiz eingeben..." class="w-full p-3 border rounded-xl text-sm h-24 resize-none" data-tool-en-placeholder="Enter a note…"></textarea>
+            <label for="diaryText" class="block text-xs font-semibold mb-1" data-tool-en="Journal note">Tagebuchnotiz</label><textarea id="diaryText" placeholder="Notiz eingeben..." class="w-full p-3 border rounded-xl text-sm h-24 resize-none" data-tool-en-placeholder="Enter a note…"></textarea>
             <div class="b3-dialog-actions flex justify-end space-x-2 pt-2"><button onclick="closeDiaryModal()" class="b3-action b3-outline px-4 py-2 bg-gray-100 rounded-xl text-sm">Abbrechen</button><button onclick="saveDiaryEntry()" class="b3-action px-5 py-2 bg-lime-600 text-white rounded-xl text-sm font-bold" data-tool-en="Save">Speichern</button></div>
         </div>
     </div>

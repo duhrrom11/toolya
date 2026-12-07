@@ -1,3 +1,4 @@
+set local lock_timeout = '4s';
 -- Guided search remains private. Public directory views and grants are unchanged.
 alter table public.wishlist_discovery_candidates
  add column finder_details jsonb not null default '{}'::jsonb,

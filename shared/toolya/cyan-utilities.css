@@ -188,3 +188,9 @@ body.b3-home .ty-adventure-panel.ty-inside-feature img.ty-inside-feature-photo{
  aspect-ratio:1672 / 941;object-fit:contain;object-position:center;
  flex-shrink:0
 }
+
+/* Both home languages: scope viewport-safe popovers to existing navigation. */
+body.b3-home .ty-adventure-nav .ty-adventure-dropdown{box-sizing:border-box;width:max-content;max-width:min(320px,calc(100vw - 32px))}
+body.b3-home .ty-adventure-nav .ty-adventure-dropdown a{white-space:normal;overflow-wrap:break-word;min-width:0}
+body.b3-home .ty-adventure-nav details:last-child .ty-adventure-dropdown{left:auto;right:0}
+@media(max-width:1100px){body.b3-home .ty-adventure-nav{position:relative;min-width:0}body.b3-home .ty-adventure-nav details{position:static}body.b3-home .ty-adventure-nav details .ty-adventure-dropdown,body.b3-home .ty-adventure-nav details:nth-last-child(-n+2) .ty-adventure-dropdown{top:100%;left:0;right:auto;width:min(280px,100%);min-width:0;max-width:100%}}

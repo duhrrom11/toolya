@@ -19,9 +19,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: {persist-credentials: false}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: {node-version: '22', cache: npm}
       - run: npm ci
       - run: node --test tests/mascot/*.test.mjs tests/platform/*.test.mjs
@@ -42,7 +42,7 @@ jobs:
       - name: Verify public B3 delivery after Pages release
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: node scripts/verify-b3-release.cjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: mascot-platform-mobile-evidence
@@ -65,9 +65,9 @@ jobs:
       NODE_PATH: /tmp/estate-ci/node_modules
       ESTATE_CHROMIUM: /usr/bin/google-chrome
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: {persist-credentials: false}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: {node-version: '22'}
       - run: npm install --prefix /tmp/estate-ci pg@8.16.3 esbuild@0.25.12 playwright@1.62.1
       - run: node tests/security/estate-mail-v2.test.cjs
@@ -75,7 +75,7 @@ jobs:
       - run: node tests/security/wg-save-permissions.test.cjs
       - if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
         run: node tests/security/estate-browser-v2.cjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: estate-design-isolated-evidence
@@ -106,17 +106,17 @@ jobs:
       PGPASSWORD: isolated_fixture_only
       PGDATABASE: estate_fixture
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Verify PostgreSQL client
         run: psql --version
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - name: Verify SQL migration parity and estate Node.js regression tests
         run: node --test tests/cloud-estate.test.mjs
       - name: Apply isolated schema and actual release RPC snapshot
         run: psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/estate-release-v2-isolated.sql
-      - name: Apply pending migration to disposable PostgreSQL only
-        run: psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261115195000_estate_release_null_deadline_guard.sql
+      - name: Apply estate null-deadline guard to disposable PostgreSQL only
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261115191600_estate_release_null_deadline_guard.sql
       - name: Execute PostgreSQL integration assertions
         run: psql -X -v ON_ERROR_STOP=1 -f tests/fixtures/estate-release-v2-assertions.sql

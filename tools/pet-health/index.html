@@ -24,8 +24,6 @@
     <meta property="og:image" content="https://toolya.app/assets/toolya/home/tiergesundheit.webp">
     <meta name="twitter:card" content="summary">
     <link rel="canonical" href="https://toolya.app/tools/pet-health/index.html">
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
     <!-- jsPDF für den PDF-Report-Export -->
     <!-- Supabase JS Client -->
     <script src="../../assets/vendor/supabase-2.119.2.js"></script><script src="../../shared/toolya/supabase-client.js"></script>
@@ -85,9 +83,10 @@
 <script defer src="../../assets/helferlein-dialogs.js"></script>
 <link rel="stylesheet" href="../../assets/helferlein-unified-settings.css"><script defer src="../../assets/helferlein-unified-settings.js"></script><link rel="stylesheet" href="../../shared/toolya/alpha.css?v=20261115-alpha">
 <script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js"></script><link rel="stylesheet" href="../../shared/toolya/i18n/tool-entry.css">
-<script src="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js"></script><script type="module" src="../../shared/toolya/i18n/tool-entry.mjs"></script>
+<script src="/assets/vendor/i18next-23.16.8.min.js"></script><script type="module" src="../../shared/toolya/i18n/tool-entry.mjs"></script>
 <link rel="stylesheet" href="../../shared/toolya/i18n/file-control.css">
 <script type="module" src="../../shared/toolya/i18n/file-control-entry.mjs"></script>
+    <link rel="stylesheet" href="/assets/toolya-tool-utilities.css">
 </head>
 <body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
   <section class="toolya-auth-status" aria-labelledby="toolya-auth-title">
@@ -144,7 +143,7 @@
         <div class="b3-pet-create-grid grid grid-cols-1 md:grid-cols-2 gap-4" data-b3-panel="create" id="b3-create">
             <!-- 1. Haustier anlegen -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
-                <h2 class="text-lg font-bold">🐕 1. Haustier-Profil & Tierarzt-Praxis</h2>
+                <h2 class="text-lg font-bold" id="ty-jump-add" data-ty-jump="add" data-ty-jump-order="3" data-ty-jump-de="Haustier anlegen" data-ty-jump-en="Add pet">🐕 1. Haustier-Profil & Tierarzt-Praxis</h2>
                 <label class="helferlein-field" for="petName"><span class="helferlein-field-label" data-tool-en="Pet name" data-i18n-generated-tool="Name des Haustiers">Name des Haustiers</span><input type="text" id="petName" placeholder="Name des Haustiers (z.B. Luna)" class="w-full p-3 border rounded-xl text-sm" aria-label="Name des Haustiers (z.B. Luna)" data-tool-en-placeholder="Pet name (e.g. Luna)" data-tool-en-aria-label="Pet name"></label>
                 <div class="grid grid-cols-2 gap-2">
                     <label class="helferlein-field" for="petSpecies"><span class="helferlein-field-label" data-tool-en="Species / breed">Tierart / Rasse</span><input type="text" id="petSpecies" placeholder="Tierart / Rasse (z.B. Hund / Labrador)" class="p-3 border rounded-xl text-sm" aria-label="Tierart / Rasse (z.B. Hund / Labrador)" data-tool-en-placeholder="Species / breed (e.g. dog / Labrador)" data-tool-en-aria-label="Species / breed"></label>
@@ -185,7 +184,7 @@
 
             <!-- 2. Gesundheits-Eintrag hinzufügen -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
-                <h2 class="text-lg font-bold">💉 2. Gesundheits-Eintrag & Tagebuch</h2>
+                <h2 class="text-lg font-bold" id="ty-jump-entry" data-ty-jump="entry" data-ty-jump-order="0" data-ty-jump-de="Gesundheitseintrag" data-ty-jump-en="Add health entry">💉 2. Gesundheits-Eintrag & Tagebuch</h2>
                 <label class="helferlein-field" for="eventPetSelect"><span class="helferlein-field-label" data-tool-en="Pet for this entry">Haustier für den Eintrag</span><select id="eventPetSelect" class="w-full p-3 border rounded-xl text-sm bg-white" onchange="updateEventFormFields()" aria-label="Haustier für den Eintrag" data-tool-en-aria-label="Pet for this entry">
                     <option value="" data-tool-en="-- Select pet --">-- Haustier wählen --</option>
                 </select></label>
@@ -225,7 +224,7 @@
         <!-- Haustier-Apotheke & Vorratswarnung -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" data-b3-panel="medication" id="b3-medication">
             <div class="flex flex-col sm:flex-row justify-between items-center gap-2">
-                <h3 class="font-bold text-lg">💊 Haustier-Apotheke & Medikamenten-Vorrat</h3>
+                <h3 class="font-bold text-lg" id="ty-jump-medicine" data-ty-jump="medicine" data-ty-jump-order="4" data-ty-jump-de="Hausapotheke" data-ty-jump-en="Medicine cabinet">💊 Haustier-Apotheke & Medikamenten-Vorrat</h3>
                 <div class="b3-pet-med-fields flex gap-2 w-full sm:w-auto">
                     <label class="helferlein-field" for="medName"><span class="helferlein-field-label" data-tool-en="Medicine / supplies">Medikament / Vorrat</span><input type="text" id="medName" placeholder="Medikament / Vorrat (z.B. Zeckenschutz)" class="p-2 border rounded-xl text-xs" aria-label="Medikament / Vorrat (z.B. Zeckenschutz)" data-tool-en-placeholder="Medicine / supplies (e.g. tick prevention)" data-tool-en-aria-label="Medicine or supplies"></label>
                     <label class="helferlein-field" for="medStock"><span class="helferlein-field-label" data-tool-en="Units / packs">Stück / Packung</span><input type="text" id="medStock" placeholder="Stück / Packung (z.B. 2)" class="p-2 border rounded-xl text-xs w-28" aria-label="Stück / Packung (z.B. 2)" data-tool-en-placeholder="Units / pack (e.g. 2)" data-tool-en-aria-label="Units / pack (e.g. 2)"></label>
@@ -241,7 +240,7 @@
         <div class="b3-pet-records-grid grid grid-cols-1 md:grid-cols-2 gap-6" data-b3-panel="records" id="b3-records">
             <!-- Haustier-Profile -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
-                <h3 class="font-bold text-lg">🐾 Meine Haustiere</h3>
+                <h3 class="font-bold text-lg" id="ty-jump-pets" data-ty-jump="pets" data-ty-jump-order="1" data-ty-jump-de="Meine Haustiere" data-ty-jump-en="My pets">🐾 Meine Haustiere</h3>
                 <div id="petsList" class="space-y-3">
                     <p class="text-sm text-gray-400 text-center py-4">Noch keine Haustiere erfasst.</p>
                 </div>
@@ -250,7 +249,7 @@
             <!-- Gesundheits-Einträge mit Filter -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
                 <div class="flex flex-col sm:flex-row justify-between items-center gap-2">
-                    <h3 class="font-bold text-lg">📋 Kalender & Kosten</h3>
+                    <h3 class="font-bold text-lg" id="ty-jump-calendar" data-ty-jump="calendar" data-ty-jump-order="2" data-ty-jump-de="Termine &amp; Kosten" data-ty-jump-en="Appointments &amp; costs">📋 Kalender & Kosten</h3>
                     <label class="helferlein-field" for="filterPetSelect"><span class="helferlein-field-label" data-tool-en="Filter history by pet">Verlauf nach Haustier filtern</span><select id="filterPetSelect" onchange="renderApp()" class="p-2 border rounded-xl text-xs bg-white w-full sm:w-auto" aria-label="Verlauf nach Haustier filtern" data-tool-en-aria-label="Filter history by pet">
                         <option value="" data-tool-en="Show all pets">Alle Haustiere anzeigen</option>
                     </select></label>
@@ -720,16 +719,24 @@
             renderApp();
         }
 
+        // User-entered pet data is rendered as text, never as markup.
+        function petHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        }
+        // Safe argument for inline onclick handlers (keeps numbers as numbers).
+        function petJsArg(value) {
+            return petHtml(JSON.stringify(value ?? null));
+        }
         function loadPetDropdowns() {
             let data = getData();
             const eventSelect = document.getElementById('eventPetSelect');
             const filterSelect = document.getElementById('filterPetSelect');
 
             const options = '<option value="" data-tool-en="-- Select pet --">-- Haustier wählen --</option>' + 
-                data.pets.map(p => `<option value="${p.id}">${p.name} (${p.species || 'Haustier'})</option>`).join('');
+                data.pets.map(p => `<option value="${petHtml(p.id)}">${petHtml(p.name)} (${petHtml(p.species || 'Haustier')})</option>`).join('');
             
             const filterOptions = '<option value="" data-tool-en="Show all pets">Alle Haustiere anzeigen</option>' + 
-                data.pets.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+                data.pets.map(p => `<option value="${petHtml(p.id)}">${petHtml(p.name)}</option>`).join('');
 
             eventSelect.innerHTML = options;
             filterSelect.innerHTML = filterOptions;
@@ -766,11 +773,11 @@
                     let vetHtml = "";
                     if (p.vet && (p.vet.name || p.vet.tel)) {
                         vetHtml = `<div class="text-[11px] text-teal-700 mt-1 bg-white p-2 border rounded-xl space-y-0.5">
-                            <p class="font-bold">🏥 ${p.vet.name || label('Tierarzt', 'Veterinarian')}</p>
-                            ${p.vet.address ? `<p class="text-gray-500">${p.vet.address}</p>` : ''}
+                            <p class="font-bold">🏥 ${petHtml(p.vet.name || label('Tierarzt', 'Veterinarian'))}</p>
+                            ${p.vet.address ? `<p class="text-gray-500">${petHtml(p.vet.address)}</p>` : ''}
                             <div class="b3-pet-vet-contacts flex gap-3 pt-0.5">
-                                ${p.vet.tel ? `<a href="tel:${p.vet.tel}" class="font-bold hover:underline">📞 ${p.vet.tel}</a>` : ''}
-                                ${p.vet.email ? `<a href="mailto:${p.vet.email}" class="text-blue-600 hover:underline">✉️ ${label('E-Mail', 'Email')}</a>` : ''}
+                                ${p.vet.tel ? `<a href="tel:${petHtml(String(p.vet.tel).replace(/[^0-9+*#]/g, ''))}" class="font-bold hover:underline">📞 ${petHtml(p.vet.tel)}</a>` : ''}
+                                ${p.vet.email ? `<a href="mailto:${petHtml(encodeURIComponent(String(p.vet.email).trim()).replace(/%40/g, '@'))}" class="text-blue-600 hover:underline">✉️ ${label('E-Mail', 'Email')}</a>` : ''}
                             </div>
                         </div>`;
                     }
@@ -779,19 +786,19 @@
                         <div class="p-4 bg-gray-50 border rounded-2xl space-y-2">
                             <div class="b3-pet-profile-heading flex items-center justify-between gap-3">
                                 <div class="b3-pet-profile-identity flex items-center space-x-3">
-                                    ${p.photo ? `<button type="button" class="b3-photo-trigger" aria-label="${window.__toolyaUILocale === 'en' ? 'Enlarge pet photo' : 'Haustierfoto vergrößern'}" onclick="zoomImage(this.firstElementChild.src)"><img alt="${window.__toolyaUILocale === 'en' ? 'Pet photo' : 'Haustierfoto'}" src="${p.photo}" class="w-12 h-12 object-cover rounded-full border shadow-sm cursor-pointer flex-shrink-0"></button>` : defaultPetIcon}
+                                    ${p.photo ? `<button type="button" class="b3-photo-trigger" aria-label="${window.__toolyaUILocale === 'en' ? 'Enlarge pet photo' : 'Haustierfoto vergrößern'}" onclick="zoomImage(this.firstElementChild.src)"><img alt="${window.__toolyaUILocale === 'en' ? 'Pet photo' : 'Haustierfoto'}" src="${petHtml(p.photo)}" class="w-12 h-12 object-cover rounded-full border shadow-sm cursor-pointer flex-shrink-0"></button>` : defaultPetIcon}
                                     <div>
-                                        <h4 class="font-bold text-sm text-teal-800">${p.name}</h4>
-                                        <p class="text-xs text-gray-600">${english ? ({Hund:'Dog',Katze:'Cat',Vogel:'Bird',Kaninchen:'Rabbit',Pferd:'Horse'})[p.species] || p.species || label('k.A.', 'N/A') : p.species || label('k.A.', 'N/A')} ${p.chip ? '| ' + label('Chip', 'Microchip') + ': ' + p.chip : ''}</p>
+                                        <h4 class="font-bold text-sm text-teal-800">${petHtml(p.name)}</h4>
+                                        <p class="text-xs text-gray-600">${petHtml(english ? ({Hund:'Dog',Katze:'Cat',Vogel:'Bird',Kaninchen:'Rabbit',Pferd:'Horse'})[p.species] || p.species || label('k.A.', 'N/A') : p.species || label('k.A.', 'N/A'))} ${p.chip ? '| ' + label('Chip', 'Microchip') + ': ' + petHtml(p.chip) : ''}</p>
                                     </div>
                                 </div>
-                                <button onclick="deletePet(${p.id})" class="text-xs text-red-500 hover:underline">${label('Löschen', 'Delete')}</button>
+                                <button onclick="deletePet(${petJsArg(p.id)})" class="text-xs text-red-500 hover:underline">${label('Löschen', 'Delete')}</button>
                             </div>
                             <div class="text-[11px] flex flex-wrap gap-2 text-gray-600 pt-1">
                                 ${p.tasso ? `<span class="bg-teal-100 text-teal-800 font-semibold px-2 py-0.5 rounded-full">🛡️ TASSO / Register</span>` : `<span class="bg-gray-200 text-gray-700 px-2 py-0.5 rounded-full">${label('Nicht registriert', 'Not registered')}</span>`}
-                                ${p.food ? `<span>🥣 ${p.food}</span>` : ''}
-                                ${p.allergies ? `<span class="text-red-700 font-semibold">⚠️ ${label('Allergie', 'Allergy')}: ${p.allergies}</span>` : ''}
-                                ${p.passport ? `<button onclick="zoomImage('${p.passport}')" class="b3-action b3-outline text-blue-600 font-semibold underline">📄 ${label('EU-Ausweis anzeigen', 'View EU pet passport')}</button>` : ''}
+                                ${p.food ? `<span>🥣 ${petHtml(p.food)}</span>` : ''}
+                                ${p.allergies ? `<span class="text-red-700 font-semibold">⚠️ ${label('Allergie', 'Allergy')}: ${petHtml(p.allergies)}</span>` : ''}
+                                ${p.passport ? `<button onclick="zoomImage(${petJsArg(p.passport)})" class="b3-action b3-outline text-blue-600 font-semibold underline">📄 ${label('EU-Ausweis anzeigen', 'View EU pet passport')}</button>` : ''}
                             </div>
                             ${vetHtml}
                         </div>
@@ -809,11 +816,11 @@
                     return `
                         <div class="b3-pet-med-card p-3 border rounded-xl flex justify-between items-center text-xs ${stockBg}">
                             <div>
-                                <p class="font-bold">${m.name}</p>
-                                <p class="text-[11px] ${isLowStock ? 'text-red-600 font-bold' : 'text-gray-600'}">${label('Vorrat', 'Stock')}: ${m.stock} ${isLowStock ? label('⚠️ Fast leer!', '⚠️ Almost empty!') : ''}</p>
+                                <p class="font-bold">${petHtml(m.name)}</p>
+                                <p class="text-[11px] ${isLowStock ? 'text-red-600 font-bold' : 'text-gray-600'}">${label('Vorrat', 'Stock')}: ${petHtml(m.stock)} ${isLowStock ? label('⚠️ Fast leer!', '⚠️ Almost empty!') : ''}</p>
                                 <a href="https://www.amazon.de/s?k=${encodeURIComponent(String(m.name || '').trim())}&amp;tag=duhrrom-21" target="_blank" rel="noopener noreferrer sponsored" aria-label="${label('Auf Amazon suchen nach', 'Search Amazon for')} ${String(m.name || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')} ${label('(Partnerlink)', '(affiliate link)')}" class="inline-flex items-center gap-1 mt-2 px-2 py-1 rounded-lg bg-amber-400 hover:bg-amber-500 text-gray-900 font-semibold text-[11px]">🛒 Amazon</a>
                             </div>
-                            <button aria-label="${window.__toolyaUILocale === 'en' ? 'Delete medication' : 'Medikament löschen'}" onclick="deleteMedication(${m.id})" class="text-red-500 font-bold px-2 hover:bg-red-100 rounded">✕</button>
+                            <button aria-label="${window.__toolyaUILocale === 'en' ? 'Delete medication' : 'Medikament löschen'}" onclick="deleteMedication(${petJsArg(m.id)})" class="text-red-500 font-bold px-2 hover:bg-red-100 rounded">✕</button>
                         </div>
                     `;
                 }).join('');
@@ -852,8 +859,8 @@
 
                     return `
                         <div class="p-3 border rounded-xl ${statusColor}">
-                            <p class="text-[11px] font-bold text-gray-500">${petName} (${english ? ({Impfung:'Vaccination',Behandlung:'Treatment',Medikament:'Medication',Kontrolle:'Check-up',Operation:'Surgery',Entwurmung:'Deworming',Gewicht:'Weight',Tagebuch:'Journal'})[e.type] || e.type : e.type})</p>
-                            <p class="text-xs font-bold mt-0.5">${e.title}</p>
+                            <p class="text-[11px] font-bold text-gray-500">${petHtml(petName)} (${petHtml(english ? ({Impfung:'Vaccination',Behandlung:'Treatment',Medikament:'Medication',Kontrolle:'Check-up',Operation:'Surgery',Entwurmung:'Deworming',Gewicht:'Weight',Tagebuch:'Journal'})[e.type] || e.type : e.type)})</p>
+                            <p class="text-xs font-bold mt-0.5">${petHtml(e.title)}</p>
                             <p class="text-[11px] mt-1">${diff < 0 ? label('🔴 Überfällig seit', '🔴 Overdue by') + ' ' + Math.abs(diff) + ' ' + label('Tagen', 'days') : (diff === 0 ? label('🟡 Heute fällig!', '🟡 Due today!') : label('🟢 Fällig in', '🟢 Due in') + ' ' + diff + ' ' + label('Tagen', 'days'))} (${d.toLocaleDateString(displayLocale)})</p>
                             ${expiryHint}
                             ${intervalHint}
@@ -895,10 +902,10 @@
                             else if (e.weight < prevWeight) trendIcon = "📉";
                             else trendIcon = "⚖️";
                         }
-                        weightBadge = `<span class="text-[10px] bg-blue-100 text-blue-800 font-semibold px-2 py-0.5 rounded-full">${trendIcon} ${e.weight} kg</span>`;
+                        weightBadge = `<span class="text-[10px] bg-blue-100 text-blue-800 font-semibold px-2 py-0.5 rounded-full">${trendIcon} ${petHtml(e.weight)} kg</span>`;
                     }
 
-                    let receiptBtn = e.receipt ? `<button onclick="zoomImage('${e.receipt}')" class="b3-action b3-outline px-2 py-1 bg-teal-50 text-teal-700 rounded-lg text-xs font-semibold hover:bg-teal-100" title="${label('Beleg anzeigen', 'View receipt')}">🧾 ${label('Beleg', 'Receipt')}</button>` : '';
+                    let receiptBtn = e.receipt ? `<button onclick="zoomImage(${petJsArg(e.receipt)})" class="b3-action b3-outline px-2 py-1 bg-teal-50 text-teal-700 rounded-lg text-xs font-semibold hover:bg-teal-100" title="${label('Beleg anzeigen', 'View receipt')}">🧾 ${label('Beleg', 'Receipt')}</button>` : '';
 
                     let googleCalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title + ' (' + petName + ')')}&dates=${d.toISOString().replace(/-|:|\.\d+/g, '').substring(0,8)}/${d.toISOString().replace(/-|:|\.\d+/g, '').substring(0,8)}&details=${encodeURIComponent(label('Haustier-Termin für ', 'Pet appointment for ') + petName)}`;
                     
@@ -906,19 +913,19 @@
                         <div class="b3-pet-event-card p-4 bg-gray-50 border rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                             <div>
                                 <div class="flex items-center space-x-2 flex-wrap gap-1">
-                                    <span class="text-[10px] bg-teal-100 text-teal-800 font-semibold px-2 py-0.5 rounded-full">${english ? ({Impfung:'Vaccination',Behandlung:'Treatment',Medikament:'Medication',Kontrolle:'Check-up',Operation:'Surgery',Entwurmung:'Deworming',Gewicht:'Weight',Tagebuch:'Journal'})[e.type] || e.type : e.type}</span>
-                                    <span class="text-xs font-bold text-gray-700">${petName}</span>
+                                    <span class="text-[10px] bg-teal-100 text-teal-800 font-semibold px-2 py-0.5 rounded-full">${petHtml(english ? ({Impfung:'Vaccination',Behandlung:'Treatment',Medikament:'Medication',Kontrolle:'Check-up',Operation:'Surgery',Entwurmung:'Deworming',Gewicht:'Weight',Tagebuch:'Journal'})[e.type] || e.type : e.type)}</span>
+                                    <span class="text-xs font-bold text-gray-700">${petHtml(petName)}</span>
                                     ${e.cost > 0 ? `<span class="text-[10px] bg-green-100 text-green-800 font-semibold px-2 py-0.5 rounded-full">${Number(e.cost).toLocaleString(displayLocale, {minimumFractionDigits: 2, maximumFractionDigits: 2})} €</span>` : ''}
                                     ${weightBadge}
                                 </div>
-                                <h4 class="font-bold text-sm mt-1">${e.title} <span class="text-xs font-normal text-gray-500">${e.type === 'Tagebuch' ? '' : '(' + badge + ')'}</span></h4>
+                                <h4 class="font-bold text-sm mt-1">${petHtml(e.title)} <span class="text-xs font-normal text-gray-500">${e.type === 'Tagebuch' ? '' : '(' + badge + ')'}</span></h4>
                                 <p class="text-xs text-gray-500">${label('Datum','Date')}: ${d.toLocaleDateString(displayLocale)}</p>
                                 ${e.expiryDate ? `<p class="text-[11px] text-teal-700 mt-0.5">📅 ${label('Gültig bis','Valid until')}: ${new Date(e.expiryDate).toLocaleDateString(displayLocale)}</p>` : ''}
                             </div>
                             <div class="b3-pet-event-actions flex items-center gap-2 self-end sm:self-center flex-wrap">
                                 ${receiptBtn}
                                 ${e.type !== 'Tagebuch' ? `<a href="${googleCalUrl}" target="_blank" rel="noopener noreferrer" class="b3-action b3-outline px-2.5 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl text-xs font-semibold" title="${label('Google Kalender','Google Calendar')}">📅 Google</a><button onclick="downloadEventICS(${Number(e.id)})" class="b3-action b3-outline px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold" title="${label('ICS Kalender','Download calendar file')}">📥 ICS</button>` : ''}
-                                <button aria-label="${window.__toolyaUILocale === 'en' ? 'Delete health entry' : 'Gesundheitseintrag löschen'}" onclick="deleteEvent(${e.id})" class="px-2.5 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-xl text-xs font-semibold">✕</button>
+                                <button aria-label="${window.__toolyaUILocale === 'en' ? 'Delete health entry' : 'Gesundheitseintrag löschen'}" onclick="deleteEvent(${petJsArg(e.id)})" class="px-2.5 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-xl text-xs font-semibold">✕</button>
                             </div>
                         </div>
                     `;

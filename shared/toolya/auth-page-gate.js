@@ -15,8 +15,29 @@
     if(reloading)return;
     reloading=true; root.classList.add('toolya-auth-pending'); location.reload();
   };
+  // Keep the public, bilingual tool description visible for guests, but below
+  // the actual tool. Never move the pending/unavailable account gate.
+  function placeGuestDescription() {
+    if (!guest) return;
+    const panel = document.querySelector('body > .toolya-auth-status');
+    if (!panel?.querySelector('.toolya-public-description')) return;
+    const main = document.getElementById('main-content');
+    if (!main || !document.body.contains(main)) return;
+    // The B3 renderer can wrap main before DOMContentLoaded. Place the card
+    // after the entire tool shell, not inside its dashboard grid.
+    let anchor = main;
+    while (anchor.parentElement && anchor.parentElement !== document.body) anchor = anchor.parentElement;
+    if (anchor.parentElement !== document.body || anchor === panel) return;
+    anchor.after(panel);
+    panel.dataset.toolyaGuestDescriptionPlaced = 'true';
+  }
   const reject = () => {
     guest=true;
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', placeGuestDescription, { once: true });
+    } else {
+      placeGuestDescription();
+    }
     root.classList.add('toolya-auth-guest');
     root.classList.remove('toolya-auth-pending','toolya-auth-unavailable');
     document.getElementById('toolya-cloud-gate')?.remove();
@@ -79,6 +100,10 @@
     if(verified)return;
     const target=e.target?.closest?.(controls);
     if(!target||target.closest('.toolya-soft-auth-dialog,#settingsModal,#settingsBtn,#userInfo,[data-toolya-guest-allow]'))return;
+    // Consent is a public privacy preference, never a protected tool action.
+    // Limit this exception to the two existing consent buttons; do not exempt
+    // surrounding forms or any tool controls.
+    if(target.matches('#toolya-consent-panel > .actions > button.reject, #toolya-consent-panel > .actions > button.accept'))return;
     // Language selection is presentation-only, also before account verification.
     if(target.matches('.ty-tool-language button[data-tool-locale="de"],.ty-tool-language button[data-tool-locale="en"]'))return;
     if(scope==='selected'&&!target.closest('[data-toolya-auth-required]'))return;

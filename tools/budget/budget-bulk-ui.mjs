@@ -4,7 +4,7 @@ export function mountBulkEdit(root,api){
   const t=(de,english)=>en()?english:de;
   const el=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
   const details=el('details');details.className='border rounded-xl p-3 space-y-2';
-  const summary=el('summary','Buchungen gesammelt bearbeiten');summary.dataset.toolEn='Edit multiple transactions';details.append(summary);
+  const summary=el('summary');const refreshHeading=()=>{summary.textContent=t('Buchungen gesammelt bearbeiten','Edit multiple transactions');};refreshHeading();document.addEventListener('toolya:locale-change',refreshHeading);details.append(summary);
   const panel=el('div');panel.className='space-y-2';details.append(panel);
   const status=el('p');status.setAttribute('role','status');details.append(status);root.append(details);
   let rows=[],selection=new Set(),busy=false,context=null,generation=0;

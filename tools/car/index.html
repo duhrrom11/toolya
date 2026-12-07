@@ -24,8 +24,6 @@
     <meta property="og:url" content="https://toolya.app/tools/car/index.html">
     <meta property="og:image" content="https://toolya.app/assets/toolya/home/autokosten.webp">
     <meta name="twitter:card" content="summary">
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
     <!-- jsPDF für den PDF-Report-Export -->
     <!-- Supabase JS Client -->
     <script src="../../assets/vendor/supabase-2.119.2.js"></script><script src="../../shared/toolya/supabase-client.js"></script>
@@ -83,9 +81,10 @@
 <script defer src="../../assets/helferlein-dialogs.js"></script>
 <link rel="stylesheet" href="../../assets/helferlein-unified-settings.css"><script defer src="../../assets/helferlein-unified-settings.js"></script><link rel="stylesheet" href="../../shared/toolya/alpha.css?v=20261115-alpha">
 <script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js"></script><link rel="stylesheet" href="../../shared/toolya/i18n/tool-entry.css">
-<script src="https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js"></script><script type="module" src="../../shared/toolya/i18n/tool-entry.mjs"></script>
+<script src="/assets/vendor/i18next-23.16.8.min.js"></script><script type="module" src="../../shared/toolya/i18n/tool-entry.mjs"></script>
 <link rel="stylesheet" href="../../shared/toolya/i18n/file-control.css">
 <script type="module" src="../../shared/toolya/i18n/file-control-entry.mjs"></script>
+    <link rel="stylesheet" href="/assets/toolya-tool-utilities.css">
 </head>
 <body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
   <section class="toolya-auth-status" aria-labelledby="toolya-auth-title">
@@ -142,7 +141,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 b3-car-form-grid" data-b3-panel="create" id="b3-create">
             <!-- 1. Fahrzeug anlegen -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
-                <h2 class="text-lg font-bold">🚗 Fahrzeug anlegen und Unterlagen ablegen</h2>
+                <h2 class="text-lg font-bold" id="ty-jump-add" data-ty-jump="add" data-ty-jump-order="3" data-ty-jump-de="Fahrzeug anlegen" data-ty-jump-en="Add vehicle">🚗 Fahrzeug anlegen und Unterlagen ablegen</h2>
                 <label class="helferlein-field" for="carName"><span class="helferlein-field-label" data-tool-en="Vehicle name" data-i18n-generated-tool="Fahrzeugname">Fahrzeugname</span><input type="text" id="carName" placeholder="Fahrzeugname (z.B. Familien-Golf)" class="w-full p-3 border rounded-xl text-sm" aria-label="Fahrzeugname (z.B. Familien-Golf)" data-tool-en-placeholder="Vehicle name (e.g. family car)" data-tool-en-aria-label="Vehicle name"></label>
                 <div class="grid grid-cols-2 gap-2">
                     <label class="helferlein-field" for="carPlate"><span class="helferlein-field-label" data-tool-en="Registration number">Kennzeichen</span><input type="text" id="carPlate" placeholder="Kennzeichen (z.B. B-AB 1234)" class="p-3 border rounded-xl text-sm" aria-label="Kennzeichen (z.B. B-AB 1234)" data-tool-en-placeholder="Registration number (e.g. B-AB 1234)" data-tool-en-aria-label="Registration number"></label>
@@ -167,7 +166,7 @@
 
             <!-- 2. Wartung / Tanken / Reifen erfassen -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
-                <h2 class="text-lg font-bold">🛠️ Autokosten und Belege erfassen</h2>
+                <h2 class="text-lg font-bold" id="ty-jump-entry" data-ty-jump="entry" data-ty-jump-order="0" data-ty-jump-de="Kosten erfassen" data-ty-jump-en="Add expense">🛠️ Autokosten und Belege erfassen</h2>
                 <label class="helferlein-field" for="eventCarSelect"><span class="helferlein-field-label" data-tool-en="Vehicle for this entry">Fahrzeug für den Eintrag</span><select id="eventCarSelect" class="w-full p-3 border rounded-xl text-sm bg-white" onchange="updateEventFormFields()" aria-label="Fahrzeug für den Eintrag" data-tool-en-aria-label="Vehicle for this entry">
                     <option value="" data-tool-en="-- Select vehicle --">-- Fahrzeug wählen --</option>
                 </select></label>
@@ -209,7 +208,7 @@
             <div class="space-y-6">
                 <!-- Meine Fahrzeuge -->
                 <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
-                    <h3 class="font-bold text-lg" data-tool-en="🚙 My vehicles &amp; documents">🚙 Meine Fahrzeuge & Bordmappe</h3>
+                    <h3 class="font-bold text-lg" data-tool-en="🚙 My vehicles &amp; documents" id="ty-jump-vehicles" data-ty-jump="vehicles" data-ty-jump-order="1" data-ty-jump-de="Fahrzeuge" data-ty-jump-en="Vehicles">🚙 Meine Fahrzeuge & Bordmappe</h3>
                     <div id="carsList" class="space-y-3">
                         <p class="text-sm text-gray-400 text-center py-4">Noch keine Fahrzeuge erfasst.</p>
                     </div>
@@ -217,7 +216,7 @@
 
                 <!-- Reifensätze verwalten -->
                 <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" id="b3-tires">
-                    <h3 class="font-bold text-lg" data-tool-en="🛞 Manage tyre sets">🛞 Reifensätze verwalten</h3>
+                    <h3 class="font-bold text-lg" data-tool-en="🛞 Manage tyre sets" id="ty-jump-tyres" data-ty-jump="tyres" data-ty-jump-order="4" data-ty-jump-de="Reifensätze" data-ty-jump-en="Tyres">🛞 Reifensätze verwalten</h3>
                     <div class="grid grid-cols-2 gap-2">
                         <label class="helferlein-field" for="tireCarSelect"><span class="helferlein-field-label" data-tool-en="Vehicle for this tyre set">Fahrzeug für den Reifensatz</span><select id="tireCarSelect" class="p-2.5 border rounded-xl text-xs bg-white" aria-label="Fahrzeug für den Reifensatz" data-tool-en-aria-label="Vehicle for this tyre set"></select></label>
                         <label class="helferlein-field" for="tireType"><span class="helferlein-field-label" data-tool-en="Tyre type">Reifentyp</span><select id="tireType" class="p-2.5 border rounded-xl text-xs bg-white" aria-label="Reifentyp" data-tool-en-aria-label="Tyre type">
@@ -239,7 +238,7 @@
             <!-- Wartungs- & Kosten-Einträge mit Filter -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" id="b3-history">
                 <div class="flex flex-col sm:flex-row justify-between items-center gap-2">
-                    <h3 class="font-bold text-lg">📋 Verlauf, Ausgaben und Termine</h3>
+                    <h3 class="font-bold text-lg" id="ty-jump-history" data-ty-jump="history" data-ty-jump-order="2" data-ty-jump-de="Verlauf &amp; Termine" data-ty-jump-en="History &amp; appointments">📋 Verlauf, Ausgaben und Termine</h3>
                     <label class="helferlein-field" for="filterCarSelect"><span class="helferlein-field-label" data-tool-en="Filter history by vehicle">Historie nach Fahrzeug filtern</span><select id="filterCarSelect" onchange="renderApp()" class="p-2 border rounded-xl text-xs bg-white w-full sm:w-auto" aria-label="Historie nach Fahrzeug filtern" data-tool-en-aria-label="Filter history by vehicle">
                         <option value="" data-tool-en="Show all vehicles">Alle Fahrzeuge anzeigen</option>
                     </select></label>
@@ -898,10 +897,10 @@ async function toolyaCloudBoot(tool) {
             const filterSelect = document.getElementById('filterCarSelect');
 
             const options = `<option value="">${window.__toolyaUILocale === 'en' ? '-- Select vehicle --' : '-- Fahrzeug wählen --'}</option>` + 
-                data.cars.map(c => `<option value="${c.id}">${c.name} (${c.plate || (window.__toolyaUILocale === 'en' ? 'no registration' : 'kein Kennzeichen')})</option>`).join('');
+                data.cars.map(c => `<option value="${carHtml(c.id)}">${carHtml(c.name)} (${carHtml(c.plate || (window.__toolyaUILocale === 'en' ? 'no registration' : 'kein Kennzeichen'))})</option>`).join('');
             
             const filterOptions = `<option value="">${window.__toolyaUILocale === 'en' ? 'Show all vehicles' : 'Alle Fahrzeuge anzeigen'}</option>` + 
-                data.cars.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+                data.cars.map(c => `<option value="${carHtml(c.id)}">${carHtml(c.name)}</option>`).join('');
 
             eventSelect.innerHTML = options;
             tireSelect.innerHTML = options;
@@ -954,6 +953,14 @@ async function toolyaCloudBoot(tool) {
         function escapeVehicleType(value) {
             return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
         }
+        // User-entered vehicle data is rendered as text, never as markup.
+        function carHtml(value) {
+            return escapeVehicleType(value ?? '');
+        }
+        // Safe argument for inline onclick handlers (keeps numbers as numbers).
+        function carJsArg(value) {
+            return carHtml(JSON.stringify(value ?? null));
+        }
 
         function renderApp() {
             const english = window.__toolyaUILocale === 'en';
@@ -1000,22 +1007,22 @@ async function toolyaCloudBoot(tool) {
                         <div class="p-4 bg-gray-50 border rounded-2xl space-y-2">
                             <div class="flex items-center justify-between gap-3 b3-car-card-heading">
                                 <div class="flex items-center space-x-3 b3-car-card-identity">
-                                    ${c.photo ? `<button type="button" class="b3-photo-trigger" aria-label="${window.__toolyaUILocale === 'en' ? 'Enlarge vehicle photo' : 'Fahrzeugfoto vergrößern'}" onclick="zoomImage(this.firstElementChild.src)"><img alt="${window.__toolyaUILocale === 'en' ? 'Vehicle photo' : 'Fahrzeugfoto'}" src="${c.photo}" class="w-12 h-12 object-cover rounded-full border shadow-sm cursor-pointer flex-shrink-0"></button>` : defaultCarIcon}
+                                    ${c.photo ? `<button type="button" class="b3-photo-trigger" aria-label="${window.__toolyaUILocale === 'en' ? 'Enlarge vehicle photo' : 'Fahrzeugfoto vergrößern'}" onclick="zoomImage(this.firstElementChild.src)"><img alt="${window.__toolyaUILocale === 'en' ? 'Vehicle photo' : 'Fahrzeugfoto'}" src="${carHtml(c.photo)}" class="w-12 h-12 object-cover rounded-full border shadow-sm cursor-pointer flex-shrink-0"></button>` : defaultCarIcon}
                                     <div>
-                                        <h4 class="font-bold text-sm text-red-800">${c.name}</h4>
-                                        <p class="text-xs text-gray-600">${c.plate || label('k.Kennzeichen','no registration')} ${c.km ? '| ' + c.km + ' km' : ''}</p>
+                                        <h4 class="font-bold text-sm text-red-800">${carHtml(c.name)}</h4>
+                                        <p class="text-xs text-gray-600">${carHtml(c.plate || label('k.Kennzeichen','no registration'))} ${c.km ? '| ' + carHtml(c.km) + ' km' : ''}</p>
                                     </div>
                                 </div>
                                 <div class="flex items-center gap-1.5 b3-car-card-actions">
-                                    <button onclick="updateCarKm(${c.id})" class="px-2.5 py-1 bg-red-50 text-red-700 hover:bg-red-100 rounded-xl text-xs font-semibold b3-action b3-outline" title="${label('KM aktualisieren','Update mileage')}">⚡ KM</button>
-                                    <button onclick="deleteCar(${c.id})" class="text-xs text-red-500 hover:underline">${label('Löschen','Delete')}</button>
+                                    <button onclick="updateCarKm(${carJsArg(c.id)})" class="px-2.5 py-1 bg-red-50 text-red-700 hover:bg-red-100 rounded-xl text-xs font-semibold b3-action b3-outline" title="${label('KM aktualisieren','Update mileage')}">⚡ KM</button>
+                                    <button onclick="deleteCar(${carJsArg(c.id)})" class="text-xs text-red-500 hover:underline">${label('Löschen','Delete')}</button>
                                 </div>
                             </div>
                             
                             <div class="text-[11px] flex flex-wrap gap-2 text-gray-600 pt-1">
-                                ${c.insurance ? `<span>🛡️ ${c.insurance}</span>` : ''}
-                                ${c.emergency ? `<a href="tel:${c.emergency}" class="text-red-700 font-bold hover:underline">📞 ${label('Notruf:','Emergency:')} ${c.emergency}</a>` : ''}
-                                ${c.papers ? `<button onclick="zoomImage('${c.papers}')" class="text-blue-600 font-semibold underline b3-action b3-outline">${label('📄 Fahrzeugschein anzeigen','📄 View vehicle registration')}</button>` : ''}
+                                ${c.insurance ? `<span>🛡️ ${carHtml(c.insurance)}</span>` : ''}
+                                ${c.emergency ? `<a href="tel:${carHtml(String(c.emergency).replace(/[^0-9+*#]/g, ''))}" class="text-red-700 font-bold hover:underline">📞 ${label('Notruf:','Emergency:')} ${carHtml(c.emergency)}</a>` : ''}
+                                ${c.papers ? `<button onclick="zoomImage(${carJsArg(c.papers)})" class="text-blue-600 font-semibold underline b3-action b3-outline">${label('📄 Fahrzeugschein anzeigen','📄 View vehicle registration')}</button>` : ''}
                             </div>
                             ${kmPrognoseText}
                             ${costPerKm ? `<div class="text-[11px] bg-white p-2 border rounded-xl flex justify-between text-gray-600"><span>${label('Gesamtkosten:','Total costs:')} <b>${decimal(carTotalCost)} €</b></span><span class="text-red-700 font-semibold">${label('Kosten ÷ Kilometerstand:','Costs ÷ mileage:')} ${decimal(costPerKm)} € / km</span></div>` : ''}
@@ -1032,10 +1039,10 @@ async function toolyaCloudBoot(tool) {
                         return `
                             <div class="p-2.5 bg-gray-50 border rounded-xl flex justify-between items-center text-xs">
                                 <div>
-                                    <p class="font-bold text-red-800">${escapeVehicleType(vehicleTypeDisplay(t.type))} <span class="text-gray-500 font-normal">(${carName})</span></p>
-                                    <p class="text-[11px] text-gray-600">${label('Ort:','Location:')} ${t.location || '-'} | DOT: ${t.dot || '-'} | ${t.tread ? t.tread + ' mm' : ''}</p>
+                                    <p class="font-bold text-red-800">${escapeVehicleType(vehicleTypeDisplay(t.type))} <span class="text-gray-500 font-normal">(${carHtml(carName)})</span></p>
+                                    <p class="text-[11px] text-gray-600">${label('Ort:','Location:')} ${carHtml(t.location || '-')} | DOT: ${carHtml(t.dot || '-')} | ${t.tread ? carHtml(t.tread) + ' mm' : ''}</p>
                                 </div>
-                                <button aria-label="${window.__toolyaUILocale === 'en' ? 'Delete tyre set' : 'Reifensatz löschen'}" onclick="deleteTireSet(${t.id})" class="text-red-500 font-bold px-2 hover:bg-red-50 rounded">✕</button>
+                                <button aria-label="${window.__toolyaUILocale === 'en' ? 'Delete tyre set' : 'Reifensatz löschen'}" onclick="deleteTireSet(${carJsArg(t.id)})" class="text-red-500 font-bold px-2 hover:bg-red-50 rounded">✕</button>
                             </div>
                         `;
                     }).join('');
@@ -1058,8 +1065,8 @@ async function toolyaCloudBoot(tool) {
 
                     return `
                         <div class="p-3 border rounded-xl ${statusColor}">
-                            <p class="text-[11px] font-bold text-gray-500">${carName} (${escapeVehicleType(vehicleTypeDisplay(e.type))})</p>
-                            <p class="text-xs font-bold mt-0.5">${e.title}</p>
+                            <p class="text-[11px] font-bold text-gray-500">${carHtml(carName)} (${escapeVehicleType(vehicleTypeDisplay(e.type))})</p>
+                            <p class="text-xs font-bold mt-0.5">${carHtml(e.title)}</p>
                             <p class="text-[11px] mt-1">${diff < 0 ? label('🔴 Überfällig seit ','🔴 Overdue by ') + Math.abs(diff) + label(' Tagen',' days') : (diff === 0 ? label('🟡 Heute fällig!','🟡 Due today!') : label('🟢 Fällig in ','🟢 Due in ') + diff + label(' Tagen',' days'))} (${d.toLocaleDateString(displayLocale)})</p>
                         </div>
                     `;
@@ -1113,17 +1120,17 @@ async function toolyaCloudBoot(tool) {
                     let treadBadge = "";
                     if (e.tread !== null && e.tread !== undefined && !isNaN(e.tread)) {
                         let treadColor = e.tread < 3 ? "bg-red-100 text-red-800" : (e.tread <= 4 ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-800");
-                        treadBadge = `<span class="text-[10px] ${treadColor} font-semibold px-2 py-0.5 rounded-full">📏 ${e.tread} mm</span>`;
+                        treadBadge = `<span class="text-[10px] ${treadColor} font-semibold px-2 py-0.5 rounded-full">📏 ${carHtml(e.tread)} mm</span>`;
                     }
 
                     let tankBadge = "";
                     if (e.type === 'Tanken') {
                         if (e.litres) tankBadge += `<span class="text-[10px] bg-blue-100 text-blue-800 font-semibold px-2 py-0.5 rounded-full">⛽ ${decimal(e.litres, 1)} L</span>`;
                         if (e.consumption) tankBadge += `<span class="text-[10px] bg-indigo-100 text-indigo-800 font-semibold px-2 py-0.5 rounded-full">⚡ ${decimal(e.consumption, 1)} l/100km</span>`;
-                        if (e.km) tankBadge += `<span class="text-[10px] bg-gray-100 text-gray-800 font-semibold px-2 py-0.5 rounded-full">📍 ${e.km} km</span>`;
+                        if (e.km) tankBadge += `<span class="text-[10px] bg-gray-100 text-gray-800 font-semibold px-2 py-0.5 rounded-full">📍 ${carHtml(e.km)} km</span>`;
                     }
 
-                    let receiptBtn = e.receipt ? `<button onclick="zoomImage('${e.receipt}')" class="px-2 py-1 bg-red-50 text-red-700 rounded-lg text-xs font-semibold hover:bg-red-100 b3-action b3-outline" title="${label('Beleg anzeigen','View receipt')}">🧾 ${label('Beleg','Receipt')}</button>` : '';
+                    let receiptBtn = e.receipt ? `<button onclick="zoomImage(${carJsArg(e.receipt)})" class="px-2 py-1 bg-red-50 text-red-700 rounded-lg text-xs font-semibold hover:bg-red-100 b3-action b3-outline" title="${label('Beleg anzeigen','View receipt')}">🧾 ${label('Beleg','Receipt')}</button>` : '';
 
                     let calendarButtons = "";
                     if (!['Reifentiefe', 'Tanken', 'Reparatur'].includes(e.type)) {
@@ -1139,19 +1146,19 @@ async function toolyaCloudBoot(tool) {
                             <div>
                                 <div class="flex items-center space-x-2 flex-wrap gap-1">
                                     <span class="text-[10px] bg-red-100 text-red-800 font-semibold px-2 py-0.5 rounded-full">${escapeVehicleType(vehicleTypeDisplay(e.type))}</span>
-                                    <span class="text-xs font-bold text-gray-700">${carName}</span>
+                                    <span class="text-xs font-bold text-gray-700">${carHtml(carName)}</span>
                                     ${e.cost > 0 ? `<span class="text-[10px] bg-green-100 text-green-800 font-semibold px-2 py-0.5 rounded-full">${decimal(e.cost)} €</span>` : ''}
                                     ${treadBadge}
                                     ${tankBadge}
                                 </div>
-                                <h4 class="font-bold text-sm mt-1">${e.title} <span class="text-xs font-normal text-gray-500">(${badge})</span></h4>
+                                <h4 class="font-bold text-sm mt-1">${carHtml(e.title)} <span class="text-xs font-normal text-gray-500">(${badge})</span></h4>
                                 <p class="text-xs text-gray-500">${label('Datum','Date')}: ${d.toLocaleDateString(displayLocale)}</p>
                             </div>
                             <div class="flex items-center gap-2 self-end sm:self-center flex-wrap">
                                 ${receiptBtn}
                                 ${calendarButtons}
-                                <button onclick="openEditModal(${e.id})" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold b3-action b3-outline" title="${label('Bearbeiten','Edit')}" aria-label="${label('Fahrzeugeintrag bearbeiten','Edit vehicle entry')}">✏️</button>
-                                <button aria-label="${window.__toolyaUILocale === 'en' ? 'Delete vehicle entry' : 'Fahrzeugeintrag löschen'}" onclick="deleteEvent(${e.id})" class="px-2.5 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-xl text-xs font-semibold">✕</button>
+                                <button onclick="openEditModal(${carJsArg(e.id)})" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold b3-action b3-outline" title="${label('Bearbeiten','Edit')}" aria-label="${label('Fahrzeugeintrag bearbeiten','Edit vehicle entry')}">✏️</button>
+                                <button aria-label="${window.__toolyaUILocale === 'en' ? 'Delete vehicle entry' : 'Fahrzeugeintrag löschen'}" onclick="deleteEvent(${carJsArg(e.id)})" class="px-2.5 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-xl text-xs font-semibold">✕</button>
                             </div>
                         </div>
                     `;

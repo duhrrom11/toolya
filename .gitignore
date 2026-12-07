@@ -1,3 +1,9 @@
 node_modules/
 supabase/.temp/
 test-results/
+
+# Local test and Python cache artifacts
+/playwright-report/
+/tmp/ocr-assets/
+__pycache__/
+*.pyc

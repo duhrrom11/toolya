@@ -25,8 +25,8 @@ jobs:
     env:
       TOOLYA_CI_SHARD: '1'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -42,7 +42,7 @@ jobs:
         run: npx playwright test tests/browser/tool-pages-.*\\.spec\\.cjs tests/browser/cloud-isolated.spec.cjs --shard=${{ matrix.shard }}/3 --reporter=line
       - name: Upload isolated browser evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: toolya-browser-test-results-${{ matrix.shard }}
           path: test-results/
@@ -61,10 +61,10 @@ jobs:
       CI: 'true'
       TOOLYA_CI_SHARD: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
@@ -78,8 +78,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -96,8 +96,8 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - run: node --test tests/cloud-controller.test.mjs tests/cloud-backup.test.mjs tests/cloud-repository.test.mjs tests/cloud-migration.test.mjs tests/cloud-rpc-contract.test.mjs tests/cloud-auth-gate.test.mjs tests/cloud-moving.test.mjs tests/cloud-loans.test.mjs tests/cloud-meters.test.mjs tests/cloud-plants.test.mjs tests/cloud-parking.test.mjs tests/cloud-pet-health.test.mjs tests/cloud-baking.test.mjs tests/cloud-wishlist.test.mjs tests/cloud-estate.test.mjs

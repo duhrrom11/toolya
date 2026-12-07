@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {projectWgSnapshot,createWgConnect} from '../shared/toolya/connect-wg-lists.mjs';
+import {projectWgSnapshot} from '../shared/toolya/connect-wg-lists.mjs';
 import {createConnectRegistry} from '../shared/toolya/connect-source-registry.mjs';
 import {createUnifiedShopping} from '../dashboard/modules/unified-shopping.mjs';
 const WG='77777777-7777-4777-8777-777777777777';

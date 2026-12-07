@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 const edge=readFileSync(new URL('../../supabase/functions/wishlist-discovery/index.ts',import.meta.url),'utf8');
 const ui=readFileSync(new URL('../../admin-stats-dashboard/wishlist-finder.mjs',import.meta.url),'utf8');
 const withdraw=edge.slice(edge.indexOf("if(body.action==='withdraw')"),edge.indexOf("if(body.action==='dismiss')"));
-const sql=readFileSync(new URL('../../supabase/migrations/20261128153000_wishlist_admin_service_role_fix.sql',import.meta.url),'utf8');
+const sql=readFileSync(new URL('../../supabase/migrations/20261128125926_wishlist_admin_service_role_fix.sql',import.meta.url),'utf8');
 const rpc=sql.slice(sql.indexOf('create or replace function public.wishlist_admin_withdraw'));
 test('withdraw never deletes by wishlist key alone',()=>{
  assert.match(withdraw,/db\.rpc\('wishlist_admin_withdraw',\{p_actor:data\.user\.id,p_candidate:body\.id\}\)/);

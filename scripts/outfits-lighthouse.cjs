@@ -36,6 +36,7 @@ const server=http.createServer((req,res)=>{
   res.writeHead(200,headers);res.end(req.method==='HEAD'?undefined:bytes);
  }catch(e){res.writeHead(404).end();}
 });
+const rounds=Math.max(3,Number.parseInt(process.env.LH_ROUNDS||'3',10)|0);
 function median(values){const v=[...values].sort((a,b)=>a-b);return v[Math.floor(v.length/2)];}
 const digest=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 (async()=>{
@@ -72,17 +73,17 @@ const digest=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
   }finally{await chrome.kill();}
  }
  try{
-  for(let round=0;round<3;round++)for(let j=0;j<names.length;j++)await measure(names[(j+round)%names.length],round+1);
+  for(let round=0;round<rounds;round++)for(let j=0;j<names.length;j++)await measure(names[(j+round)%names.length],round+1);
   // Public static HTTPS navigation only; external hosts blocked, no authenticated session.
   if(liveEligible){
    for(let round=1;round<=3;round++)await measure('live',round);
   }
   const metrics=['score','lcpMs','fcpMs','tbtMs','cls','speedIndexMs','bytes','requests'];
   const summary=Object.fromEntries([...names,...(liveEligible?['live']:[])].map(name=>{
-   const rows=results.filter(x=>x.name===name);assert.equal(rows.length,3,name);
+   const rows=results.filter(x=>x.name===name);assert.equal(rows.length,name==='live'?3:rounds,name);
    return [name,Object.fromEntries(metrics.map(m=>[m,median(rows.map(x=>x[m]))]))];
   }));
-  fs.writeFileSync(path.join(report,'summary.json'),JSON.stringify({summary,results,liveEligible,method:liveOnly?'Lighthouse 12.8.0 mobile simulated throttling; 3 cold HTTPS live runs, external hosts blocked; not field data':'Lighthouse 12.8.0 mobile simulated throttling; 3 cold loopback runs per compared snapshot, gzip, external hosts blocked; not field data'},null,2));
+  fs.writeFileSync(path.join(report,'summary.json'),JSON.stringify({summary,results,liveEligible,method:liveOnly?'Lighthouse 12.8.0 mobile simulated throttling; 3 cold HTTPS live runs, external hosts blocked; not field data':'Lighthouse 12.8.0 mobile simulated throttling; '+rounds+' cold loopback runs per compared snapshot, gzip, external hosts blocked; not field data'},null,2));
   console.log('LIGHTHOUSE_MEDIANS',JSON.stringify(summary));
  }finally{server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});
