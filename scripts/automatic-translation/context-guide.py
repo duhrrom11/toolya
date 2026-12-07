@@ -272,6 +272,22 @@ def self_test():
         except ValueError:pass
         else:raise AssertionError("Altered botanical name accepted")
 
+    # Reproduce the exact known mutated proper-name token without approving
+    # a sentence. Generic, joined, duplicated or unknown names stay rejected.
+    for prompt in (BOTANICAL_PRIOR_PROMPT,FOLLOWUP_SENTENCES["plant-care"][BOTANICAL_SOURCE][1]):
+        raw='Find Monstrua or orchid in "ZXQLABEL".'
+        repaired,changed=restore_observed_botanical_name(BOTANICAL_SOURCE,prompt,raw)
+        assert changed and repaired=='Find Monstera or orchid in "ZXQLABEL".'
+        plain,spans=restore_label_anchor(BOTANICAL_SOURCE,prompt,repaired,"Begin")
+        assert "Monstera" in plain and plain[spans[0][0]:spans[0][1]]=="Begin"
+        for bad_name in ('MonstruaX','Monstrua Monstrua','Monstera Monstrua','OtherName'):
+            wrong='Find '+bad_name+' in "ZXQLABEL".'
+            assert restore_observed_botanical_name(BOTANICAL_SOURCE,prompt,wrong)==(wrong,False)
+        assert restore_observed_botanical_name("Other source",prompt,raw)==(raw,False)
+    for bad in (lambda:followup_semantic_guard("Pflanzenpflege öffnen","Soins ménagères"),lambda:followup_semantic_guard("Datum des letzten Gießens","Fecha de la última rebaja")):
+        try:bad()
+        except ValueError:pass
+        else:raise AssertionError("Observed false friend accepted")
     for bad in (lambda:candidate_valid("Monstera","Monstrua"),lambda:candidate_valid("Pflanzenpflege","Entretien de l\'usine")):
         try:bad()
         except ValueError:pass
@@ -440,12 +456,13 @@ FOLLOWUP_PLAIN={
         "Sie zählt aktive Ausleihen, die vor mehr als 30 Tagen begonnen haben.":"It counts active loans of your items that began more than 30 days ago.",
     },
     "plant-care":{
-        "Pflanzenpflege öffnen":"Open the houseplant care application",
-        "Lege jede Pflanze einzeln an und trage denselben Standort ein.":"Create a separate entry for each houseplant and enter the same location.",
-        "Wenn du am 9. Mai tatsächlich gießt und das einträgst, fällt der nächste Termin bei fünf Tagen Abstand auf den 14. Mai.":"If you water the houseplant on 9 May and record it, the next check will be on 14 May because the interval is five days.",
+        "Pflanzenpflege öffnen":"Open the application for taking care of indoor plants",
+        "Lege jede Pflanze einzeln an und trage denselben Standort ein.":"Create a separate entry for each indoor plant and enter the same location.",
+        "Wenn du am 8. Mai kontrollierst und entscheidest, noch nicht zu gießen, lass das Datum des letzten Gießens stehen.":"If you check the plant on 8 May and decide not to water it yet, keep the date when you last watered the plant unchanged.",
+        "Wenn du am 9. Mai tatsächlich gießt und das einträgst, fällt der nächste Termin bei fünf Tagen Abstand auf den 14. Mai.":"If you water the indoor plant on 9 May and record the watering, the next check will be on 14 May because the interval is five days.",
         "Die Karte zeigt den alten Termin weiter an.":"The plant entry still shows the previous scheduled date.",
         "Prüfe das zuletzt eingetragene Gießdatum, falls der angezeigte Termin unerwartet ist.":"Check the last recorded watering date if the displayed due date is unexpected.",
-        "Jede behält ihren eigenen Gießrhythmus.":"Each houseplant has its own watering schedule.",
+        "Jede behält ihren eigenen Gießrhythmus.":"Each indoor plant has its own watering schedule.",
         "Ob die Pflanze Wasser braucht, prüfst du vor dem Gießen an der Erde.":"Check the soil before watering to see whether the plant needs water.",
     },
 }
@@ -466,10 +483,33 @@ FOLLOWUP_SENTENCES={
         "Kommt der Akkuschrauber am 12. Mai zurück, öffnest du den Eintrag in der Verleih-Zentrale und wählst Zurückgegeben.":("Zurückgegeben",'When you get the cordless electric screwdriver back on 12 May, open the lending entry in the overview and select "ZXQLABEL".'),
     },
     "plant-care":{
-        "Suche unter Pflanze anlegen nach einem Namen wie Monstera oder Orchidee.":("Pflanze anlegen",'In the "ZXQLABEL" section, search for a houseplant name such as Monstera or orchid.'),
-        "Wenn du die Pflanze gegossen hast, tippe auf Gießen.":("Gießen",'After watering the houseplant, tap "ZXQLABEL".'),
+        "Suche unter Pflanze anlegen nach einem Namen wie Monstera oder Orchidee.":("Pflanze anlegen",'In the "ZXQLABEL" section, search for a plant name such as Monstera or an orchid.'),
+        "Wenn du die Pflanze gegossen hast, tippe auf Gießen.":("Gießen",'After watering the indoor plant, tap "ZXQLABEL".'),
     },
 }
+# Restore an immutable literal source name only for the exact observed
+# corruption in this one authored instruction. This is not a target
+# translation rule. Other changed/missing/duplicated names still fail.
+BOTANICAL_SOURCE="Suche unter Pflanze anlegen nach einem Namen wie Monstera oder Orchidee."
+BOTANICAL_PRIOR_PROMPT='In the "ZXQLABEL" section, search for a houseplant name such as Monstera or orchid.'
+def restore_observed_botanical_name(source,prompt,output):
+    if source!=BOTANICAL_SOURCE or prompt not in {BOTANICAL_PRIOR_PROMPT,FOLLOWUP_SENTENCES["plant-care"][BOTANICAL_SOURCE][1]}:
+        return output,False
+    if prompt.count("Monstera")!=1 or output.count(ANCHOR)!=1 or "Monstera" in output:
+        return output,False
+    pattern=r"(?<!\w)Monstrua(?!\w)"
+    if output.count("Monstrua")!=1 or len(re.findall(pattern,output))!=1:
+        return output,False
+    return re.sub(pattern,"Monstera",output,count=1),True
+
+def followup_semantic_guard(source,output):
+    # Reject observed false friends; a pass is not semantic approval.
+    if re.search(r"Pflanz|Gieß|Monstera|Jede behält",source,re.I) and re.search(r"\bménag(?:er|ers|ère|ères)\b",output,re.I):
+        raise ValueError("Observed plant/housekeeping mistranslation")
+    if re.search(r"Gieß|gieß",source,re.I) and re.search(r"\brebajas?\b",output,re.I):
+        raise ValueError("Observed watering/discount mistranslation")
+    return output
+
 def restore_label_anchor(source,prompt,output,label):
     # The opaque anchor is not markup. Restore only one exact occurrence,
     # never guess a lost position or a translated marker.
@@ -531,7 +571,7 @@ def get_followup(page,lang,model_unique,rows,routes,cached):
     for source,prompt in prompts.items():
         item={"source":source,"prompt":prompt,"output":raw[prompt],"model":model,"revision":revision,"needs_review":True}
         try:
-            value=candidate_valid(source,raw[prompt])
+            value=followup_semantic_guard(source,candidate_valid(source,raw[prompt]))
             if source==value or value==prompt:raise ValueError("Untranslated")
             if source in labels and (len(value)>80 or value.endswith((".", "!", "?"))):raise ValueError("Invalid UI label")
             # ES watering already had a reviewed short action. Keep it.
@@ -546,7 +586,22 @@ def get_followup(page,lang,model_unique,rows,routes,cached):
         item={"source":source,"label_source":label,"prompt":prompt,"output":raw[prompt],"model":model,"revision":revision,"needs_review":True}
         try:
             value=overrides[label] if label in overrides else routes.get(label)
-            plain,spans=restore_label_anchor(source,prompt,raw[prompt],value)
+            candidate,repaired=restore_observed_botanical_name(source,prompt,raw[prompt])
+            if repaired:item["protected_name_restored"]=True
+            try:
+                plain,spans=restore_label_anchor(source,prompt,candidate,value)
+                followup_semantic_guard(source,plain)
+            except ValueError as first:
+                if source!=BOTANICAL_SOURCE or lang!="es":raise
+                # Reuse the earlier exact cached candidate only when the new
+                # prompt fails. Keep both raw outputs visible in review evidence.
+                prior=cached([BOTANICAL_PRIOR_PROMPT],lang,"context-followup-en-v1",alternate=engine)[BOTANICAL_PRIOR_PROMPT]
+                item["alternative"]={"prompt":BOTANICAL_PRIOR_PROMPT,"output":prior,"first_error":str(first)}
+                candidate,repaired=restore_observed_botanical_name(source,BOTANICAL_PRIOR_PROMPT,prior)
+                if not repaired:raise ValueError("No exact observed name repair")
+                plain,spans=restore_label_anchor(source,BOTANICAL_PRIOR_PROMPT,candidate,value)
+                followup_semantic_guard(source,plain)
+                item["protected_name_restored"]=True
             anchored[source]=(plain,spans)
             item.update(selected="anchored-review-candidate",candidate=plain,label=value)
         except ValueError as exc:item.update(selected="german-fallback",error=str(exc));anchored[source]=None
