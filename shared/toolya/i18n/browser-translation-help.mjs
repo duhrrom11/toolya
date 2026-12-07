@@ -12,7 +12,7 @@ function ensureStyles(document){
 }
 export function mountBrowserTranslationHelp({document=globalThis.document,anchor=null,locale='de'}={}){
  if(!document)return null;
- const target=anchor||document.querySelector('.ty-language-switcher,.lang,.ty-wishes-language');
+ const target=anchor||document.querySelector?.('.ty-language-switcher,.lang,.ty-wishes-language');
  if(!target?.parentNode)return null;
  ensureStyles(document);
  for(const brand of document.querySelectorAll('.brand,.b3-hub-logo,[data-toolya-brand]'))brand.setAttribute('translate','no');
