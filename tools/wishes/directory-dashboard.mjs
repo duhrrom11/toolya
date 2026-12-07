@@ -295,8 +295,8 @@ async function load(state, force = false) {
   if (!db) { loadError = true; render(); return; }
   try {
     const results = await Promise.all([
-      db.from('wishlist_directory_profiles').select('*').order('created_at'),
-      db.from('wishlist_directory_lists').select('*').order('created_at'),
+      db.from('wishlist_directory_profiles').select('*').eq('owner_id',next.id).eq('managed_by_finder',false).order('created_at'),
+      db.from('wishlist_directory_lists').select('*,wishlist_directory_profiles!inner(owner_id,managed_by_finder)').eq('wishlist_directory_profiles.owner_id',next.id).eq('wishlist_directory_profiles.managed_by_finder',false).order('created_at'),
       db.from('wishlist_card_drafts').select('id,title').order('updated_at', {ascending: false})
     ]);
     if (g !== sequence) return;

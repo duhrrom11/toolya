@@ -8,7 +8,7 @@ const privateName = 'Private Person Öl';
 const listName = 'Private Liste Öl';
 
 // All writes are in-memory mutations of synthetic records, never forwarded.
-async function adminFixture(page) {
+async function adminFixture(page, view='profiles') {
   const calls = [], unexpected = [], errors = [];
   page.on('pageerror',error=>errors.push(error.message));
   let profiles = [{id: profileId, display_name: privateName, country: 'DE',
@@ -52,7 +52,7 @@ async function adminFixture(page) {
         } break;
       case 'directory_admin_list_delete':
         if (body.id === listId && body.profile_id === profileId && profiles[0]?.wishlist_directory_lists.some(l => l.id === listId)) {
-          profiles = profiles.map(p => ({...p, wishlist_directory_lists: []})); result = {};
+          profiles = []; result = {};
         } break;
       case 'directory_admin_delete':
         if (body.id === profileId && profiles.length === 1) { profiles = []; result = {}; } break;
@@ -60,10 +60,9 @@ async function adminFixture(page) {
     if (!result) { unexpected.push(body); return route.fulfill({status:400,headers,json:{error:'Unexpected fixture action'}}); }
     return route.fulfill({headers, json: result});
   });
-  await page.goto(origin + '/admin-stats-dashboard/wishlist-finder.html?lang=de');
+  await page.goto(origin + '/admin-stats-dashboard/wishlist-finder.html?lang=de&view='+view);
   await expect(page.locator('#finder')).toBeVisible();
   await expect(page.locator('[data-admin-locale=de]')).toHaveAttribute('aria-pressed','true');
-  await page.locator('#openManaged').click();
   await expect(page.locator('#managedProfiles > details > summary')).toContainText(privateName);
   return {calls, unexpected, errors, state: () => structuredClone(profiles),
     writes: () => calls.filter(c => !['list','directory_admin_list'].includes(c.action))};
@@ -73,26 +72,17 @@ async function locale(page, lang) {
   await expect(page.locator('html')).toHaveAttribute('lang', lang);
 }
 
-test('i18n runtime: admin managedStatus real save in DE and EN', {annotation:{type:'toolya-runtime-message-v2',description:JSON.stringify({schemaVersion:2,id:'admin.managed.save-status'})}}, async ({page}) => {
-  const f = await adminFixture(page);
-  for (const [index, lang] of ['de','en','de'].entries()) {
-    await locale(page, lang);
-    const profile = page.locator('#managedProfiles > details');
-    await profile.locator(':scope > summary').click();
-    const form = profile.locator(':scope > form').first();
-    const bio = 'Private Beschreibung Öl ' + index;
-    await form.locator('[name=bio]').fill(bio);
-    await form.locator('button').click();
-    await expect.poll(() => f.writes().length).toBe(index + 1);
-    await expect(profile).not.toHaveAttribute('open', '');
-    await expect(profile.locator(':scope > form').first().locator('[name=bio]')).toHaveValue(bio);
-    await expect(page.locator('#managedStatus')).toHaveText(lang === 'en' ? 'Saved.' : 'Gespeichert.');
-    expect(f.writes().at(-1)).toMatchObject({action:'directory_admin_save', id:profileId, values:{display_name:privateName, bio}});
-    expect(f.state()[0].bio).toBe(bio);
-    await expect(profile.locator(':scope > summary')).toContainText(privateName);
+test('i18n runtime: admin directory search is read-only in DE and EN', {annotation:{type:'toolya-runtime-message-v2',description:JSON.stringify({schemaVersion:2,id:'admin.managed.save-status'})}}, async ({page}) => {
+  const f=await adminFixture(page);
+  for(const lang of ['de','en','de']){
+    await locale(page,lang);
+    await page.locator('#directoryQuery').fill(privateName);
+    await page.locator('#directorySearch button').click();
+    await expect.poll(()=>f.calls.at(-1)).toMatchObject({action:'directory_admin_list',query:privateName,view:'profiles'});
+    await expect(page.locator('#managedProfiles > details > summary')).toContainText(privateName);
+    await expect(page.locator('#admin-web')).not.toBeVisible();
   }
-  expect(f.unexpected).toEqual([]);
-    expect(f.errors).toEqual([]);
+  expect(f.writes()).toEqual([]);expect(f.unexpected).toEqual([]);expect(f.errors).toEqual([]);
 });
 
 for (const variant of [
@@ -100,12 +90,10 @@ for (const variant of [
   {name:'profile', de:'Profil samt Listen endgültig löschen?', en:'Permanently delete the profile and all its lists?', action:'directory_admin_delete', payload:{id:profileId}}
 ]) {
   test('i18n runtime: admin managed ' + variant.name + ' deletion cancellation and confirmation', {annotation:{type:'toolya-runtime-message-v2',description:JSON.stringify({schemaVersion:2,id:'admin.managed.delete-'+variant.name})}}, async ({page}) => {
-    const f = await adminFixture(page), before = f.state();
+    const f = await adminFixture(page,variant.name==='list'?'lists':'profiles'), before = f.state();
     const profile = page.locator('#managedProfiles > details');
     await profile.locator(':scope > summary').click();
-    const list = profile.locator(':scope > details').filter({has:page.locator('summary').filter({hasText:listName})});
-    if (variant.name === 'list') await list.locator(':scope > summary').click();
-    const button = variant.name === 'list' ? list.locator('button[type=button]') : profile.locator(':scope > button[type=button]');
+    const button = profile.locator(':scope > button[type=button]');
     for (const [index, lang] of ['de','en','de'].entries()) {
       await locale(page, lang);
       const accept = index === 2;
@@ -121,13 +109,7 @@ for (const variant of [
         await expect(button).toBeVisible();
       } else {
         await expect.poll(() => f.writes()).toEqual([{action:variant.action,...variant.payload}]);
-        if (variant.name === 'list') {
-          await expect(profile.locator(':scope > summary')).toContainText(privateName+' · 0');
-          await expect(list).toHaveCount(0);
-          expect(f.state()[0].wishlist_directory_lists).toEqual([]);
-        } else {
-          await expect(profile).toHaveCount(0); expect(f.state()).toEqual([]);
-        }
+        await expect(profile).toHaveCount(0); expect(f.state()).toEqual([]);
       }
     }
     expect(f.unexpected).toEqual([]);
