@@ -71,7 +71,7 @@ function mount(){
  }
  if(typeof MutationObserver==='function'){
   const observer=new MutationObserver(translateDynamic);
-  for(const el of nodes)observer.observe(el,{characterData:true,childList:true,subtree:true});
+  for(const el of nodes)observer.observe(el,{characterData:true,childList:true,subtree:true,attributes:true,attributeFilter:['aria-label','title']});
  }
  apply(dashboardLocale(),false);
 }
