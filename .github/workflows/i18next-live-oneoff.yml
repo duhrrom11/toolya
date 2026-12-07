@@ -1,0 +1,41 @@
+name: i18next live byte verification (one-off, read only)
+on:
+  push:
+    branches: [audit/i18next-live-readonly-2026-12-07]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 092b0814d465681485ef41022f92084239fa6821
+          persist-credentials: false
+      - name: Verify published bundle and ten tool pages (GET only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          temp=$(mktemp -d)
+          trap 'rm -rf "$temp"' EXIT
+          bundle=assets/vendor/i18next-23.16.8.min.js
+          expected=f2e7de67e383d73a5dec769e0829ce3406e3e9eaaf61d269178788afd7a06120
+          test "$(sha256sum "$bundle" | cut -d' ' -f1)" = "$expected"
+          paths=("$bundle")
+          for tool in baking budget car housemates loans meters moving parking pet-health plants; do
+            paths+=("tools/$tool/index.html")
+          done
+          for path in "${paths[@]}"; do
+            code=$(curl --silent --show-error --fail --proto '=https' --connect-timeout 8 --max-time 25 --retry 1 --output "$temp/body" --write-out '%{http_code}' "https://toolya.app/$path")
+            test "$code" = 200
+            cmp "$path" "$temp/body"
+            if [[ "$path" == "$bundle" ]]; then
+              test "$(sha256sum "$temp/body" | cut -d' ' -f1)" = "$expected"
+            else
+              test "$(grep -o 'src="/assets/vendor/i18next-23.16.8.min.js"' "$temp/body" | wc -l)" -eq 1
+              ! grep -q 'cdn.jsdelivr.net/npm/i18next' "$temp/body"
+            fi
+            echo "LIVE_MATCH $path HTTP $code SHA256 $(sha256sum "$temp/body" | cut -d' ' -f1)"
+          done
+          echo "LIVE_I18NEXT_ACCEPTANCE_PASS 11/11"
