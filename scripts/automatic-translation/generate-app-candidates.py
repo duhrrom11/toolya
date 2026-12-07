@@ -138,7 +138,8 @@ def run():
     print(json.dumps(report,ensure_ascii=False,indent=2))
 def self_test():
     rows=load()["entries"]
-    assert len(rows)==166
+    assert len(rows)==169
+    assert {"Erntegewicht (g)","Foto auswählen","Tagebuchnotiz"} <= {r["source"] for r in rows if r["namespace"]=="tool_plants"}
     assert not any(r["namespace"]=="tool_baking" and r["source"] in {"Faktor","So voll wird die Form:"} for r in rows)
     assert set(PROMPTS)<=set(r["source"] for r in load()["entries"])
     assert prompt_for("Tag")!="Tag"

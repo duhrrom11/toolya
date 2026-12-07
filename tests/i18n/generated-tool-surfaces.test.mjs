@@ -23,7 +23,8 @@ test('all twelve canonical tools have exact checked-in markers; overlay is rever
   assert.deepEqual([...doc.querySelectorAll('input,textarea,select,a[href]')].map(e=>e.outerHTML),privateValues,t.slug);
   total+=bindings.length;
  }
- assert.equal(total,136);
+ assert.equal(total,139);
+ for(const label of ["Erntegewicht (g)","Foto auswählen","Tagebuchnotiz"])assert.equal(generatedToolBindings('plants').filter(r=>r.source===label).length,1,label);
  const baking=generatedToolBindings('baking');
  assert(!baking.some(r=>['Faktor','So voll wird die Form:'].includes(r.source)), 'excluded calculated-result labels must not enter the overlay');
 });
