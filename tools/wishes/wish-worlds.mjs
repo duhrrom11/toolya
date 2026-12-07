@@ -3,14 +3,17 @@
  * No extra API calls, no scraping, no database writes.
  */
 const byId=id=>document.getElementById(id);
+const language=()=>globalThis.__toolyaWishesLocale==='en'?'en':'de';
+const ui=(de,en)=>language()==='en'?en:de;
+const topicLabel=topic=>ui(topic.label,topic.en);
 const topics=[
- {id:'all',label:'Alle Ideen',icon:'✨',terms:[]},
- {id:'gaming',label:'Gaming & Technik',icon:'🎮',terms:['gaming','gamer','playstation','xbox','nintendo','switch','pc','computer','technik','elektronik','kopfhörer','headset','controller','smartphone','tablet','tastatur']},
- {id:'home',label:'Wohnen & Küche',icon:'🏡',terms:['wohnen','wohnung','küche','kochen','backen','deko','möbel','lampe','kaffee','tee','garten','pflanze','kissen','geschirr']},
- {id:'books',label:'Bücher & Kreativität',icon:'📚',terms:['buch','bücher','lesen','roman','manga','comic','zeichnen','malen','basteln','kunst','kreativ','notizbuch','stift']},
- {id:'beauty',label:'Beauty & Wellness',icon:'🧴',terms:['beauty','kosmetik','pflege','parfum','duft','wellness','haut','creme','massage','entspannung']},
- {id:'outdoor',label:'Sport & Abenteuer',icon:'🏕️',terms:['sport','fitness','training','wandern','outdoor','fahrrad','yoga','camping','schwimmen','rucksack','laufen']},
- {id:'kids',label:'Familie & Spielen',icon:'🧸',terms:['kinder','baby','spielzeug','lego','puzzle','kuscheltier','puppe','familie','baustein','tonie','spiel']}
+ {id:'all',label:'Alle Ideen',en:'All ideas',icon:'✨',terms:[]},
+ {id:'gaming',label:'Gaming & Technik',en:'Gaming & technology',icon:'🎮',terms:['gaming','gamer','playstation','xbox','nintendo','switch','pc','computer','technik','elektronik','kopfhörer','headset','controller','smartphone','tablet','tastatur']},
+ {id:'home',label:'Wohnen & Küche',en:'Home & kitchen',icon:'🏡',terms:['wohnen','wohnung','küche','kochen','backen','deko','möbel','lampe','kaffee','tee','garten','pflanze','kissen','geschirr']},
+ {id:'books',label:'Bücher & Kreativität',en:'Books & creativity',icon:'📚',terms:['buch','bücher','lesen','roman','manga','comic','zeichnen','malen','basteln','kunst','kreativ','notizbuch','stift']},
+ {id:'beauty',label:'Beauty & Wellness',en:'Beauty & wellness',icon:'🧴',terms:['beauty','kosmetik','pflege','parfum','duft','wellness','haut','creme','massage','entspannung']},
+ {id:'outdoor',label:'Sport & Abenteuer',en:'Sports & adventure',icon:'🏕️',terms:['sport','fitness','training','wandern','outdoor','fahrrad','yoga','camping','schwimmen','rucksack','laufen']},
+ {id:'kids',label:'Familie & Spielen',en:'Family & play',icon:'🧸',terms:['kinder','baby','spielzeug','lego','puzzle','kuscheltier','puppe','familie','baustein','tonie','spiel']}
 ];
 let selected='all',shuffleSeed=0;
 const lower=value=>String(value||'').toLocaleLowerCase('de-DE');
@@ -31,7 +34,7 @@ function drawTopics(){
  const root=byId('wishWorldsTopics');root.replaceChildren();
  for(const topic of topics){
   const button=document.createElement('button');button.type='button';button.className='wish-worlds-topic';
-  button.textContent=topic.icon+' '+topic.label;
+  button.setAttribute('data-user-content','');button.textContent=topic.icon+' '+topicLabel(topic);
   button.setAttribute('aria-pressed',String(selected===topic.id));
   button.addEventListener('click',()=>{selected=topic.id;drawTopics();render()});
   root.append(button);
@@ -54,14 +57,14 @@ function render(){
   cover.setAttribute('aria-hidden','true');
   const body=document.createElement('div');body.className='wish-world-card-body';
   const tag=document.createElement('span');tag.className='wish-world-tag';
-  tag.textContent=(item.matching[0]||topic).label;
-  const title=document.createElement('strong');title.textContent=item.title;
+  tag.textContent=topicLabel(item.matching[0]||topic);
+  const title=document.createElement('strong');title.setAttribute('data-user-content','');title.textContent=item.title;
   const description=document.createElement('p');description.setAttribute('data-wish-owned-copy','');description.textContent='Öffentlicher Wunsch aus der Community · Preis nicht verfügbar';
-  const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer sponsored';link.textContent='Produkt entdecken ↗';
+  const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer sponsored';link.textContent=ui('Produkt entdecken ↗','Discover product ↗');
   body.append(tag,title,description,link);card.append(cover,body);grid.append(card);
  }
  const status=byId('wishWorldsStatus');
- status.textContent=!all.length?'Noch keine öffentlichen Wünsche geladen. Lade zuerst den Community-Feed weiter unten.':matches.length?matches.length+' Ideen in „'+topic.label+'“ gefunden · '+Math.min(18,matches.length)+' sichtbar.':'Noch keine Treffer. Probiere eine andere Themenwelt oder einen kürzeren Suchbegriff.';
+ status.textContent=!all.length?ui('Noch keine öffentlichen Wünsche geladen. Lade zuerst den Community-Feed weiter unten.','No public wishes loaded yet. Load the community feed below first.'):matches.length?ui(matches.length+' Ideen in „'+topicLabel(topic)+'“ gefunden · '+Math.min(18,matches.length)+' sichtbar.',matches.length+' ideas found in “'+topicLabel(topic)+'” · '+Math.min(18,matches.length)+' visible.'):ui('Noch keine Treffer. Probiere eine andere Themenwelt oder einen kürzeren Suchbegriff.','No results yet. Try another topic or a shorter search term.');
 }
 function hash(value,seed){
  let h=seed|0;for(let i=0;i<value.length;i++)h=Math.imul(h^value.charCodeAt(i),16777619);return h>>>0;
@@ -74,4 +77,5 @@ if(feed){
  let queued=false;
  new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;render()})}).observe(feed,{childList:true});
 }
+document.addEventListener('toolya:wishes-locale-change',()=>{drawTopics();render()});
 drawTopics();render();
