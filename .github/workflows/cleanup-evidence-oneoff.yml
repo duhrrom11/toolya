@@ -1,4 +1,4 @@
-name: Two-device repair isolated evidence (one-off)
+name: Cleanup release public byte verification (one-off)
 on:
   push:
     branches: [audit/cleanup-readonly-2026-12-07]
@@ -11,17 +11,31 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 4667940b55810482ff929d6a5b2a66265c30e09a
+          ref: e1a984da8fb1510de21af495a7d9afbe8a420660
           persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-          package-manager-cache: false
-      - run: npm ci --ignore-scripts
-      - name: Syntax and local-only regression
-        env:
-          CHROME_PATH: /usr/bin/google-chrome
+      - name: GET-only production comparison
+        shell: bash
         run: |
-          node --check tests/platform/connect-two-devices.browser.cjs
-          node tests/platform/connect-two-devices.browser.cjs
-          node tests/platform/connect-playwright.cjs
+          set -euo pipefail
+          temp=$(mktemp -d)
+          trap 'rm -rf "$temp"' EXIT
+          python3 - <<'PY' > "$temp/paths"
+          import json
+          for p in ['index.html','dashboard/index.html','dashboard/dashboard.js','dashboard/dashboard.css','shared/toolya/i18n/tool-entry.mjs','tools/budget/budget-planning-ui.mjs','tools/wishes/directory-dashboard.mjs','tools/wishes/lists-dashboard.mjs']: print(p)
+          for route in json.load(open('docs/runtime-port-inventory.json'))['routes'].values(): print('tools/'+route+'/index.html')
+          PY
+          while IFS= read -r path; do
+            matched=0
+            for attempt in 1 2 3 4 5 6; do
+              code=$(curl --silent --show-error --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 8 --max-time 25 --output "$temp/body" --write-out '%{http_code}' "https://toolya.app/$path") || code=error
+              if [ "$code" = 200 ] && cmp -s "$path" "$temp/body"; then
+                echo "LIVE_MATCH $path HTTP $code"
+                matched=1
+                break
+              fi
+              echo "LIVE_RETRY $path HTTP $code attempt $attempt"
+              sleep 5
+            done
+            test "$matched" -eq 1
+          done < "$temp/paths"
+          echo "LIVE_ALL_MATCHED $(wc -l < "$temp/paths")"
