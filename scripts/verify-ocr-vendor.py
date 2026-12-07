@@ -7,6 +7,8 @@ import base64
 import hashlib
 import io
 import json
+import re
+import subprocess
 from pathlib import Path, PurePosixPath
 import tarfile
 import urllib.parse
@@ -80,7 +82,31 @@ def verify_all(fetch=False, materialize=False):
     require(expected_runtime <= seen, "Missing runtime files")
     actual_runtime = {p.relative_to(VENDOR).as_posix() for p in VENDOR.rglob("*") if p.is_file() and (p.suffix in {".js", ".wasm", ".gz"} )}
     require(actual_runtime == expected_runtime, "Unexpected executable or language data")
+    if not materialize:
+        for item in MANIFEST["sourceLicenses"]:
+            data = local_path(item["path"]).read_bytes()
+            git_blob = b"blob " + str(len(data)).encode("ascii") + b"\0" + data
+            require(hashlib.sha1(git_blob).hexdigest() == item["gitBlobSha"], f"Model-source license changed: {item['path']}")
+            print("OCR_LICENSE_VERIFIED", item["path"], item["gitBlobSha"])
+        verify_runtime_sources()
     print("OCR_VENDOR_PASS", len(seen), "upstream" if fetch else "local")
+
+
+def verify_runtime_sources():
+    paths = subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "-z"]).decode().split("\0")
+    direct = re.compile(r'\b(?:window\.)?Tesseract\s*\.\s*(?:recognize|createWorker)\s*\(')
+    external = re.compile(r'https?://[^\s"\'<>`]*(?:cdn\.jsdelivr\.net/npm/(?:tesseract\.js|@tesseract\.js-data)|unpkg\.com/(?:tesseract\.js|@tesseract\.js-data)|cdnjs\.cloudflare\.com/ajax/libs/tesseract|tessdata\.projectnaptha\.com)', re.I)
+    violations = []
+    for path in paths:
+        if not path or path.startswith(("assets/vendor/", "assets/perf/", "tests/", "scripts/", "docs/", "supabase/", ".github/")):
+            continue
+        if Path(path).suffix not in {".js", ".mjs", ".cjs", ".html"}:
+            continue
+        content = (ROOT / path).read_text(encoding="utf-8")
+        if external.search(content) or direct.search(content):
+            violations.append(path)
+    require(not violations, f"Uncontrolled OCR runtime references: {violations}")
+    print("OCR_RUNTIME_REFERENCES_PASS")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

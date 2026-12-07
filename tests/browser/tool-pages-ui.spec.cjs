@@ -1095,12 +1095,13 @@ test('housemates: receipt OCR preserves manual amounts and rejects ambiguous or 
 for (const pro of [false,true]) test('baking: '+(pro?'Pro':'legacy')+' recipe OCR uses only the local release and terminates the worker',async({page})=>{
  await isolated(page,true);
  let downloads=0;
- if(!pro)await page.route('**/backstudio-pro.js?*',r=>r.abort());
+ if(!pro)await page.route(/\/backstudio-pro\.js(?:\?|$)/,r=>r.abort());
  await page.route('**/assets/vendor/ocr-5.1.1-models-1.0.0/tesseract.min.js',r=>{
   downloads++;
   return r.fulfill({contentType:'text/javascript',body:"window.Tesseract={createWorker:async(language,oem,options)=>{window.__bakingOcr={language,oem,workerPath:options.workerPath,corePath:options.corePath,langPath:options.langPath,workerBlobURL:options.workerBlobURL,cacheMethod:options.cacheMethod,terminated:false};return {recognize:async()=>({data:{text:'250 g Mehl\\n100 g Zucker'}}),terminate:async()=>{window.__bakingOcr.terminated=true}}}};"});
  });
  await page.goto(origin+'/tools/baking/index.html');
+ await expect.poll(()=>page.evaluate(()=>typeof bakingCloudReady!=='undefined'&&bakingCloudReady&&!!bakingCloudController?.ready)).toBeTruthy();
  const file=page.locator('#bs-photo');
  await expect(file).toHaveCount(1);
  if(pro){

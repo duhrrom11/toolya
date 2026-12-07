@@ -99,5 +99,17 @@
         }
       ]
     }
+  ],
+  "sourceLicenses": [
+    {
+      "path": "LICENSE.tessdata",
+      "source": "https://github.com/naptha/tessdata/blob/gh-pages/LICENSE",
+      "gitBlobSha": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64"
+    },
+    {
+      "path": "LICENSE.tessdata-best",
+      "source": "https://github.com/tesseract-ocr/tessdata_best/blob/4.0.0/LICENSE",
+      "gitBlobSha": "d9a10c0d8e868ebf8da0b3dc95bb0be634c34bfe"
+    }
   ]
 }
