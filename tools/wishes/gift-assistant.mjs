@@ -14,10 +14,13 @@ function addCard(root,title,lines){const box=el('article','','card');box.append(
 async function allRows(table,columns,userId,order){let rows=[];for(let start=0;start<20000;start+=500){let q=db.from(table).select(columns).eq('user_id',userId).order(order,{ascending:true}).range(start,start+499);const {data,error}=await q;if(error)throw error;rows.push(...(data||[]));if((data||[]).length<500)return rows}throw new Error(ui('Zu viele Datensätze für eine vollständige Auswertung'))}
 let taskBusy=false,taskUserId=null,taskEvents=[],assistantReady=false,localePending=false,checklistBusy=0,planningSnapshot=null;
 let assistantStatusKey=null;
+const checklistFeedback=new Map();
+function checklistFeedbackText(record){return record.count===undefined?ui(record.key):ui(record.key)+record.count+ui(' neue Aufgaben erstellt. Vorhandene Aufgaben wurden nicht verändert.')}
+function showChecklistFeedback(id,node,key,count){const record={key,count};checklistFeedback.set(String(id),record);node.textContent=checklistFeedbackText(record)}
 function showAssistantStatus(key){assistantStatusKey=key;$('status').textContent=ui(key)}
 function refreshTaskDisplay(){renderTaskEvents();renderWeeklyTasks();renderDaily();renderOccasionPlanning()}
 async function changeTask(task,field,newValue,button){
- if(taskBusy)return;
+ if(taskBusy||checklistBusy||!taskUserId)return;
  const oldValue=task[field];if(oldValue===newValue)return;
  const confirmation=ui('Aufgabe „')+task.title+(field==='status'?ui('“ wirklich als erledigt markieren?'):ui('“ wirklich auf ')+newValue+ui(' verschieben?'));
  if(!window.confirm(confirmation))return;
@@ -132,11 +135,11 @@ function renderOccasionPlanning(){
  const incomplete=history.filter(h=>h.gifts.length&&h.gifts.some(g=>g.status!=='gifted')).length;
  if(incomplete)lines.push(ui("📌 Historische Beobachtung: In ")+incomplete+ui(" Abschlussjahr(en) waren Geschenke dieses Anlasses noch nicht als verschenkt markiert."));
  if(history.length)lines.push(ui("Datengrundlage: ")+history.map(h=>h.year).join(', ')+'.');else lines.push(ui("Keine Anlasshistorie: Checklisten-Vorlauf ist eine allgemeine Empfehlung, keine historische Erkenntnis."));
- const card=addCard(root,o.title,lines);card.dataset.occasionId=String(o.id);
+ const card=addCard(root,o.title,lines);card.dataset.occasionId=String(o.id);card.querySelector('h3').setAttribute('data-user-content','');
  const label=el('label',ui("Checkliste auswählen")),select=document.createElement('select');for(const [value,name] of [['standard',ui("Standard (21 Tage)")],['shipping',ui("Versand (28 Tage)")],['last_minute',ui("Kurzfristig (5 Tage)")]]){const option=document.createElement('option');option.value=value;option.textContent=name;select.append(option)}select.value=savedControls.get(String(o.id))?.template||(hasShipping?'shipping':'standard');label.append(select);card.append(label);
  const confirmLabel=el('label','','confirm'),check=document.createElement('input');check.type='checkbox';check.checked=Boolean(savedControls.get(String(o.id))?.confirmed);confirmLabel.append(check,el('span',ui("Ich bestätige die Erstellung dieser Checkliste für ")+new Date(o.next).getUTCFullYear()+ui(". Bereits vorhandene Aufgaben bleiben erhalten.")));card.append(confirmLabel);
- const button=el('button',ui("Ausgewählte Checkliste übernehmen")),feedback=el('p','','feedback');card.append(button,feedback);
- button.addEventListener('click',async()=>{if(!check.checked){feedback.textContent=ui("Bitte zuerst die Übernahme ausdrücklich bestätigen.");return}if(!window.confirm(ui("Checkliste für „")+o.title+ui("“ im Jahr ")+new Date(o.next).getUTCFullYear()+ui(" jetzt erstellen?")))return;button.disabled=true;checklistBusy++;feedback.textContent=ui("Übernahme läuft …");try{const {data,error}=await db.rpc('wishlist_create_occasion_checklist_year',{p_occasion_id:o.id,p_template:select.value,p_year:new Date(o.next).getUTCFullYear()});if(error){feedback.textContent=ui("Übernahme fehlgeschlagen. Bitte Anmeldung und Anlass prüfen.");return}feedback.textContent=ui("Übernahme abgeschlossen: ")+Number(data||0)+ui(" neue Aufgaben erstellt. Vorhandene Aufgaben wurden nicht verändert.");check.checked=false}catch{feedback.textContent=ui("Übernahme fehlgeschlagen. Bitte Anmeldung und Anlass prüfen.")}finally{button.disabled=false;checklistBusy--;if(localePending&&!checklistBusy&&!taskBusy){localePending=false;refreshTaskDisplay()}}});
+ const button=el('button',ui("Ausgewählte Checkliste übernehmen")),feedback=el('p','','feedback');card.append(button,feedback);const previousFeedback=checklistFeedback.get(String(o.id));if(previousFeedback)feedback.textContent=checklistFeedbackText(previousFeedback);
+ button.addEventListener('click',async()=>{if(checklistBusy||taskBusy||!taskUserId||button.disabled)return;if(!check.checked){showChecklistFeedback(o.id,feedback,'Bitte zuerst die Übernahme ausdrücklich bestätigen.');return}if(!window.confirm(ui("Checkliste für „")+o.title+ui("“ im Jahr ")+new Date(o.next).getUTCFullYear()+ui(" jetzt erstellen?")))return;const template=select.value,year=new Date(o.next).getUTCFullYear();button.disabled=true;checklistBusy++;showChecklistFeedback(o.id,feedback,'Übernahme läuft …');try{const {data,error}=await db.rpc('wishlist_create_occasion_checklist_year',{p_occasion_id:o.id,p_template:template,p_year:year});if(error)throw error;showChecklistFeedback(o.id,feedback,'Übernahme abgeschlossen: ',Number(data||0));check.checked=false}catch{showChecklistFeedback(o.id,feedback,'Übernahme fehlgeschlagen. Bitte Anmeldung und Anlass prüfen.')}finally{button.disabled=false;checklistBusy--;if(localePending&&!checklistBusy&&!taskBusy){localePending=false;refreshTaskDisplay()}}});
  }
  if(!closings.length)addCard(tips,ui("Mit dem ersten Jahresabschluss starten"),[ui("Historische Budgetvorschläge werden erst möglich, wenn ein Jahresabschluss gespeichert wurde. Bis dahin bleiben allgemeine Checklistenregeln verfügbar.")]);
  else{
