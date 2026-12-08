@@ -35,7 +35,7 @@ const server=http.createServer((req,res)=>{
    const errors=[];page.on('pageerror',error=>errors.push(error.message));
    await page.goto('http://127.0.0.1:'+server.address().port+'/tools/'+tool+'/index.html');
    await page.locator('.ty-tool-language [data-tool-locale="en"]').click();
-   if(tool==='parking')assert.equal(await page.locator('#timerStatus').textContent(),'No active parking timer',mode+' English status');
+   if(tool==='parking')assert.equal(await page.locator('#timerStatus').textContent(),'No active parking ticket timer',mode+' English status');
    assert.equal(await page.locator('.ty-tool-language [data-tool-locale="en"]').getAttribute('aria-pressed'),'true');
    if(tool==='moving'){
     assert.equal(await page.locator('button[onclick="saveLocation()"]' ).textContent(),'Save location',mode+' moving selector');
