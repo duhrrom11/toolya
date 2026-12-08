@@ -1381,8 +1381,6 @@
             dashboard.append(warning);
             refreshHouseholdPreloadLocale();
         }
-        document.addEventListener('toolya:locale-change', refreshHouseholdPreloadLocale);
-
         async function ladeWGObjekt(cloudObj) {
             const arrayFields = ['flatmates', 'notes', 'data', 'goals', 'events', 'inventory', 'cleaning', 'shopping', 'cooking', 'contracts'];
             const objectFields = ['budgets', 'diets', 'infoboard'];
@@ -1636,6 +1634,8 @@
             refreshHouseholdFeedbackLocale();
             // Refresh labels in place; keep unsaved form values and stored keys untouched.
         });
+        // Unlike the data renderer, the setup and failure panels do not require a loaded WG.
+        document.addEventListener('toolya:locale-change', refreshHouseholdPreloadLocale);
 
         /* Storage Helper */
         function getFlatmates() { 
