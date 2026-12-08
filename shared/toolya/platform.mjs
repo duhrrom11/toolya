@@ -106,7 +106,7 @@ function bindBrowserTranslationSettings(){
   if(!trigger)return;
   setTimeout(()=>{
    const modal=document.querySelector('#settingsModal,#settings-modal,#toolya-display-settings,[data-settings-dialog],.settings-modal');
-   const surface=modal&&(modal.firstElementChild||modal);
+   const surface=modal&&(modal.id==='toolya-display-settings'?modal:(modal.firstElementChild||modal));
    if(!surface)return;
    import('./i18n/browser-translation-help.mjs?v=20261208-settings').then(({mountBrowserTranslationSettings})=>mountBrowserTranslationSettings({document,surface,locale:platformLocale()}));
   },0);
