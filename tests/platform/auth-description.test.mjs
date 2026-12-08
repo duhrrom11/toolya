@@ -18,7 +18,7 @@ async function start(html, {loading=false, user=null, error=null}={}) {
    onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}};}
  };
  const window={supabase:{createClient:()=>({auth})},dispatchEvent:()=>true};
- runInNewContext(gate,{window,document,URLSearchParams,Event:dom.Event,
+ runInNewContext(gate,{window,document,URLSearchParams,Event:dom.Event,CustomEvent:dom.CustomEvent,
    setTimeout:()=>1,clearTimeout:()=>{},location:{search:'',reload(){throw Error('unexpected reload');}}});
  await new Promise(resolve=>setImmediate(resolve));
  return {document,window,ready(){
@@ -36,6 +36,7 @@ for(const slug of tools){
      const main=document.querySelector('body > main#main-content');
      assert.ok(panel&&main);
      assert.equal(window.toolyaGuestAccess.isGuest(),true);
+     assert.equal(await window.toolyaGuestAccess.ready,'guest');
      if(loading){
        assert.equal(panel.dataset.toolyaGuestDescriptionPlaced,undefined);
        // Reproduce the actual B3 renderer wrapping main before the guest callback.
@@ -73,6 +74,7 @@ test('verified users and unavailable authentication never relocate the account g
    assert.equal(document.documentElement.classList.contains('toolya-auth-unavailable'),!!args.error);
    assert.equal(document.documentElement.classList.contains('toolya-auth-pending'),!!args.error);
    assert.equal(window.toolyaGuestAccess.isVerified(),!!args.user);
+   assert.equal(await window.toolyaGuestAccess.ready,args.user?'verified':'unavailable');
  }
  assert.match(css,/\.toolya-auth-guest \.toolya-auth-status\[data-toolya-guest-description-placed\]\s*\{/);
  assert.match(css,/\.toolya-auth-guest #main-content \{ display:none/);

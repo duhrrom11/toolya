@@ -1,9 +1,13 @@
 const {test,expect}=require('playwright/test');
 const {origin,isolatedWishlist,isolatedEstate}=require('./tool-pages-fixtures.cjs');
-test('wishlist: public discovery works without authentication and no private writes',async({page})=>{
+test('wishlist: guest sees account requirement and cannot access discovery or write',async({page})=>{
  await isolatedWishlist(page,false);
  await page.goto(origin+'/tools/wishes/public.html');
- await expect(page.locator('#profile a[href*="wishes=add"]')).toBeVisible();
+ await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
+ await expect(page.locator('#toolyaAuthRequired')).toBeVisible();
+ await expect(page.locator('#profile a[href*="wishes=add"]')).toBeHidden();
+ await page.locator('#toolyaAuthStart').click();
+ await expect(page.locator('.toolya-soft-auth-dialog')).toBeVisible();
  expect(await page.evaluate(()=>window.__wishlistMock.writes.length)).toBe(0);
 });
 test('wishlist: published profiles can be paused and scrolled on mobile',async({page})=>{
@@ -11,7 +15,7 @@ test('wishlist: published profiles can be paused and scrolled on mobile',async({
   user_id:'11111111-1111-4111-8111-11111111111'+i,
   display_name:'Synthetisches Wunschprofil '+i,lists:[{url:'https://www.amazon.de/hz/wishlist/ls/ABC123'}]
  }));
- await isolatedWishlist(page,false,profiles);
+ await isolatedWishlist(page,true,profiles);
  await page.setViewportSize({width:375,height:812});
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.goto(origin+'/tools/wishes/public.html');
@@ -34,7 +38,7 @@ test('wishlist: published profiles can be paused and scrolled on mobile',async({
  await expect(viewport.getByRole('link')).toHaveCount(3);
 });
 test('wishlist: public profile retry distinguishes connection failure from an unavailable profile',async({page})=>{
- await isolatedWishlist(page,false,[],true);
+ await isolatedWishlist(page,true,[],true);
  await page.goto(origin+'/tools/wishes/public.html?profile=11111111-1111-4111-8111-111111111111');
  await expect(page.locator('#detailStatus')).toContainText('konnte gerade nicht geladen werden');
  const retry=page.getByRole('button',{name:'Profil erneut laden'});

@@ -14,8 +14,8 @@ const MIME={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=
  '.json':'application/json','.png':'image/png','.webp':'image/webp',
  '.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2'};
 let server,browser;
-const source='Öffentliche Amazon-Wunschlisten entdecken – ohne vorher nach dem Link fragen zu müssen.';
-const translation='Discover public Amazon wish lists without having to ask for a link.';
+const source='Für die Suche im öffentlichen Wunschlisten-Verzeichnis brauchst du ein kostenloses Toolya-Konto. Die Originallisten bleiben öffentlich.';
+const translation='A free Toolya account is required to search the public wish list directory. Original lists remain public.';
 const legalGerman='Werbung · Amazon-Partnerlinks. Als Amazon-Partner verdiene ich an qualifizierten Verkäufen.';
 const legalEnglish='Advertisement · Amazon affiliate links. As an Amazon Associate, I earn from qualifying purchases.';
 

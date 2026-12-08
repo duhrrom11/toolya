@@ -298,7 +298,19 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
   assert(await dashboard.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   await dashboard.close();
 
+  // Public guide remains readable; only calculator interactions require a verified account.
   await page.goto(origin+'/backform-rechner/');
+  await page.waitForFunction(()=>window.toolyaGuestAccess?.isGuest());
+  assert(await page.locator('main h1').isVisible(),'guide remains readable without account');
+  await page.locator('#pan-calculator button[type=submit]').click();
+  assert(await page.locator('.toolya-soft-auth-dialog').isVisible(),'guest calculation opens sign-in');
+  assert.equal(await page.locator('#pan-calculator output[aria-label="Umrechnungsergebnis"]').textContent(),'');
+  await page.locator('.toolya-soft-auth-dialog [data-browse]').click();
+  const calculatorSdk='**/assets/vendor/supabase-2.119.2.js*';
+  await page.route(calculatorSdk,route=>route.fulfill({contentType:'text/javascript',body:`window.supabase={createClient:()=>({auth:{getUser:async()=>({data:{user:{id:'isolated-guide-fixture',is_anonymous:false}},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})}})};`}));
+  await page.goto(origin+'/backform-rechner/');
+  await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified());
+  await page.unroute(calculatorSdk);
   await page.keyboard.press('Tab');
   assert(await page.locator('.guide-skip').evaluate(link => link === document.activeElement));
   await page.keyboard.press('Enter');

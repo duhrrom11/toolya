@@ -1,6 +1,6 @@
 import {directoryFavorites} from './directory-favorites.mjs';
 import {directoryUrl, editorUrl, httpsUrl, identityId as uuid, mascotUrl, verifiedAccount} from './directory-links.mjs';
-import {wishesText} from '../../shared/toolya/i18n/wishes-copy.mjs?v=20261128-profile-claims';
+import {wishesText} from '../../shared/toolya/i18n/wishes-copy.mjs?v=20261208-auth-gate';
 import {readAppLocale} from '../../shared/toolya/i18n/locale.mjs';
 // Deployment must explicitly choose production or preview; never infer it from URL parameters.
 const PROD_PROJECT = 'yheogmeaosuigyaxkwth';
@@ -62,6 +62,12 @@ const detailMode=targetParams.has('profile')||targetParams.has('list');
 if(editorMode||detailMode){
  const robots=document.createElement('meta');robots.name='robots';robots.content='noindex,follow';document.head.append(robots);
 }
+document.getElementById('toolyaAuthStart')?.addEventListener('click',()=>window.toolyaGuestAccess?.open());
+const authAccess=window.toolyaGuestAccess;
+const authState=authAccess?await authAccess.ready:await new Promise(resolve=>{const done=event=>resolve(event.detail?.state||'unavailable');window.addEventListener('toolya-auth-ready',done,{once:true});setTimeout(()=>resolve('unavailable'),9000)});
+if(authState!=='verified'){
+ if(authState==='guest')document.getElementById('toolyaAuthRequired')?.removeAttribute('hidden');
+}else{
 let favoritesRevision=0;
 function favoriteError(){status('favoriteStatus',ui('Gemerkt konnte gerade nicht aktualisiert werden.'))}
 const favorites=directoryFavorites(db,()=>{refreshPublicCopy();void renderFavorites()},favoriteError);
@@ -375,4 +381,6 @@ if(editorMode){
  if(window.toolyaAccountState)void favorites.account(verifiedAccount()?.id||null);
  void renderFavorites();
  await Promise.allSettled([filters(),search(),detail()]);
+}
+
 }

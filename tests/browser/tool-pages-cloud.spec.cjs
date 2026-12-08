@@ -467,9 +467,9 @@ test('household budget: guest DE/EN roundtrip does not unlock protected controls
   await expect(page.locator('#main-content')).toBeHidden();
   const gate=page.locator('.toolya-soft-auth-dialog');
   for(const [lang,title,browse] of [
-    ['en','Ready to get started?','Continue browsing'],
-    ['de','Bereit, loszuwerkeln?','Erst einmal weiter umschauen'],
-    ['en','Ready to get started?','Continue browsing']
+    ['en','Ready to get started?','Keep browsing without using this tool'],
+    ['de','Bereit, loszuwerkeln?','Weiter stöbern, ohne das Tool zu verwenden'],
+    ['en','Ready to get started?','Keep browsing without using this tool']
   ]){
     const language=page.locator('.ty-tool-language button[data-tool-locale="'+lang+'"]').first();
     await expect(language).toBeVisible();
