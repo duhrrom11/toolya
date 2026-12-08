@@ -499,7 +499,7 @@ test('household locale refresh is gated on completed load and preserves unsaved 
  const html=await readFile(new URL('../../tools/housemates/index.html',import.meta.url),'utf8');
  assert.match(html,/let householdReadyForLocaleRefresh = false/);
  assert.match(html,/renderApp\(\);\s*householdReadyForLocaleRefresh = true/);
- assert.match(html,/document\.addEventListener\('toolya:locale-change', \(\) => \{\s*if \(!householdReadyForLocaleRefresh\) return;\s*renderApp\(\);/);
+ assert.match(html,/document\.addEventListener\('toolya:locale-change', \(\) => \{\s*if \(!householdReadyForLocaleRefresh\) return;\s*renderApp\(\{ preserveMemberInputs: true \}\);/);
  const region=html.slice(html.indexOf('// Presentation-only refresh'),html.indexOf('/* Storage Helper */'));
  assert.ok(!region.includes('saveData(') && !region.includes('speichereWGinCloud('),'locale switch never persists data');
  assert.ok(!region.includes('openCookingModal(') && !region.includes('openDietModal('),'locale switch does not reset unsaved modal inputs');
@@ -2190,16 +2190,19 @@ test('Sprint A household note and receipt titles change language without resetti
  runInContext('refreshOpenHouseholdFormTitles()',context);
  assert.equal(document.getElementById('noteModalTitle').textContent,'✏️ Edit sticky note');
  assert.equal(document.getElementById('formTitle').textContent,'✏️ Edit transaction: Rent November');
+ assert.equal(document.getElementById('saveBtn').textContent,'💾 Save');
  assert.equal(price.value,'125.40');
  assert.equal(note.value,'Unsaved note');
  context.window.__toolyaUILocale='de';
  runInContext('refreshOpenHouseholdFormTitles()',context);
  assert.equal(document.getElementById('formTitle').textContent,'✏️ Buchung bearbeiten: Rent November');
+ assert.equal(document.getElementById('saveBtn').textContent,'💾 Speichern');
  context.editingNoteId=null;context.editingReceiptId=null;
  context.window.__toolyaUILocale='en';
  runInContext('refreshOpenHouseholdFormTitles()',context);
  assert.equal(document.getElementById('noteModalTitle').textContent,'✏️ New sticky note');
  assert.equal(document.getElementById('formTitle').textContent,'✍️ Record transaction / receipt');
+ assert.equal(document.getElementById('saveBtn').textContent,'Save transaction / receipt');
  assert.equal(note.value,'Unsaved note');
  assert.equal(price.value,'125.40');
  document.getElementById('noteModal').classList.add('hidden');
@@ -2920,7 +2923,7 @@ test('housemate rotating support text provides six paired, locale-aware labels',
  assert.ok(translatedLabels.every((entry)=>entry.length>5 && !originalLabels.includes(entry)));
  assert.match(source,/kofiEl\.dataset\.kofiCopyIndex = String\(idx\)/,'selected message index is preserved');
  assert.match(source,/function refreshVisibleKofiText\(\) \{\s*const kofiEl = document\.getElementById\('kofiText'\)/,'visible-message refresh reads existing selected index');
- assert.match(source,/document\.addEventListener\('toolya:locale-change', \(\) => \{\s*if \(!householdReadyForLocaleRefresh\) return;\s*renderApp\(\);\s*refreshVisibleKofiText\(\)/,'existing guarded locale handler invokes the read-only refresh');
+ assert.match(source,/document\.addEventListener\('toolya:locale-change', \(\) => \{\s*if \(!householdReadyForLocaleRefresh\) return;\s*renderApp\(\{ preserveMemberInputs: true \}\);\s*refreshVisibleKofiText\(\)/,'existing guarded locale handler invokes the read-only refresh');
 });
 
 

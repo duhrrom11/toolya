@@ -1595,7 +1595,7 @@
         // Presentation-only refresh: never run on an unloaded or failed WG.
         document.addEventListener('toolya:locale-change', () => {
             if (!householdReadyForLocaleRefresh) return;
-            renderApp();
+            renderApp({ preserveMemberInputs: true });
             refreshVisibleKofiText();
             refreshOpenBudgetLabels();
             refreshOpenCookingDayLabels();
@@ -1726,7 +1726,7 @@
         }
 
         /* Render App */
-        function renderApp() {
+        function renderApp({ preserveMemberInputs = false } = {}) {
             const mateNames = getFlatmateNames();
             const data = getData();
             const budgets = getBudgets();
@@ -1734,27 +1734,31 @@
             const now = new Date();
             const currentMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 
-            replaceMateOptions('receiptPaymentPayer', mateNames);
-            const splitContainer = document.getElementById('splitCheckboxes');
-            splitContainer.replaceChildren(...mateNames.map(name => {
-                const label = document.createElement('label');
-                label.className = 'flex items-center space-x-2 cursor-pointer';
-                const checkbox = document.createElement('input');
-                checkbox.type = 'checkbox';
-                checkbox.name = 'splitMate';
-                checkbox.value = name;
-                checkbox.checked = true;
-                checkbox.className = 'rounded text-emerald-600';
-                const span = document.createElement('span');
-                span.textContent = name;
-                label.append(checkbox, span);
-                return label;
-            }));
-
-            replaceMateOptions('cleanTaskAssignee', mateNames);
-            replaceMateOptions('contractPayer', mateNames);
-            replaceMateOptions('eventOwner', mateNames);
-            replaceMateOptions('noteAuthorInput', mateNames);
+            // Member names are not translated. Keep selected payer, split checkboxes,
+            // other assignments and focus unchanged on a presentation-only refresh.
+            if (!preserveMemberInputs) {
+                replaceMateOptions('receiptPaymentPayer', mateNames);
+                const splitContainer = document.getElementById('splitCheckboxes');
+                splitContainer.replaceChildren(...mateNames.map(name => {
+                    const label = document.createElement('label');
+                    label.className = 'flex items-center space-x-2 cursor-pointer';
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.name = 'splitMate';
+                    checkbox.value = name;
+                    checkbox.checked = true;
+                    checkbox.className = 'rounded text-emerald-600';
+                    const span = document.createElement('span');
+                    span.textContent = name;
+                    label.append(checkbox, span);
+                    return label;
+                }));
+    
+                replaceMateOptions('cleanTaskAssignee', mateNames);
+                replaceMateOptions('contractPayer', mateNames);
+                replaceMateOptions('eventOwner', mateNames);
+                replaceMateOptions('noteAuthorInput', mateNames);
+            }
 
             let totalIncome = 0;
             let totalExpense = 0;
@@ -1895,7 +1899,9 @@
                 } else {
                     formTitle.textContent = english ? '✍️ Record transaction / receipt' : '✍️ Buchung / WG-Kassenbon erfassen';
                 }
-                saveButton.textContent = english ? 'Save transaction / receipt' : 'Buchung / Kassenbon speichern';
+                saveButton.textContent = editingReceiptId
+                    ? (english ? '💾 Save' : '💾 Speichern')
+                    : (english ? 'Save transaction / receipt' : 'Buchung / Kassenbon speichern');
             }
         }
         function openNoteModal() {
