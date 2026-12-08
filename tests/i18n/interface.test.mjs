@@ -374,7 +374,7 @@ test('moving box cards localize status and actions without changing stored box f
   "'No description' : 'Keine Beschreibung'",
   "'Contents' : 'Inhalt'", "'Value' : 'Wert'",
   "'Expires' : 'Ablauf'", "'No matching boxes at this location.'",
-  "'No matching entries found.'", "'Detected' : 'Erkannt'"
+  "'No matching entries found.'", 'data-tool-en="Detected: ">Erkannt: </span>'
  ];
  for(const label of expected)assert.ok(html.includes(label),'missing English box-card translation: '+label);
  assert.match(html,/document\.addEventListener\('toolya:locale-change', \(\) => \{/);
