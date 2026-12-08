@@ -441,7 +441,16 @@ body.b3-home .ty-adventure .b3-hub-logo{font-family:Inter,ui-sans-serif,system-u
 body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 132px;width:132px;min-width:132px!important;min-height:44px;line-height:1.15;white-space:normal!important;overflow-wrap:normal}
 @media(max-width:680px){
 
- body.b3-home .ty-adventure .b3-hub-nav #userInfo{flex-basis:88px;width:88px;min-width:88px!important;padding:5px 6px!important}
+ /* Explicit mobile rows prevent a late font or account label from rewrapping the header. */
+ body.b3-home .ty-adventure .b3-hub-topbar{display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-areas:"brand" "account" "links";grid-template-rows:minmax(44px,auto) minmax(44px,auto) minmax(44px,auto);align-items:center;gap:8px}
+ body.b3-home .ty-adventure .b3-hub-logo{grid-area:brand;justify-self:start}
+ body.b3-home .ty-adventure .b3-hub-nav{grid-area:account;display:grid!important;grid-template-columns:74px minmax(88px,132px) 44px;justify-content:start;align-items:center;gap:4px;width:100%!important;min-width:0!important}
+ body.b3-home .ty-adventure .b3-hub-nav #userInfo{width:100%;min-width:0!important;max-width:none!important;min-height:44px;padding:5px 6px!important}
+ body.b3-home .ty-adventure .ty-adventure-nav{grid-area:links;position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;width:100%;min-width:0;gap:2px}
+ body.b3-home .ty-adventure .ty-adventure-nav details{position:static;min-width:0}
+ body.b3-home .ty-adventure .ty-adventure-nav summary{justify-content:center;white-space:normal;overflow-wrap:anywhere;padding:7px 4px;min-height:44px}
+ body.b3-home .ty-adventure .ty-adventure-nav details .ty-adventure-dropdown{left:0;right:0;top:100%;min-width:0}
+ body.b3-home .ty-adventure .ty-adventure-nav .ty-adventure-dropdown a{white-space:normal;overflow-wrap:anywhere}
 }
 </style>
 </head>
