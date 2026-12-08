@@ -127,34 +127,19 @@ test('dashboard separates profiles and lists, selects the owner, and retains the
   await expect(shared.getByRole('link',{name:'Originalliste bei Amazon öffnen'})).toHaveCount(0);
 });
 
-test('guest favorites migrate once and an isolated second browser can remove them',async({browser})=>{
+test('guest cannot open the wish-list finder or load its private workspace',async({browser})=>{
   const rows=fixtures(true);
   const guest=await browser.newContext({serviceWorkers:'block'});
-  const first=await browser.newContext({serviceWorkers:'block'});
-  const second=await browser.newContext({serviceWorkers:'block'});
   try{
     await isolate(guest,rows,false);
     const page=await guest.newPage();
     await page.goto(origin+publicPage+'?profile='+personId);
-    await page.getByRole('button',{name:/Profil merken/}).click();
-    await expect(page.locator('#favoriteItems')).toContainText('Zoë Schröder');
-    const storage=await guest.storageState();
-    await isolate(first,rows);
-    await first.addInitScript(({storage,origin})=>{
-      for(const entry of storage.origins.find(row=>row.origin===origin)?.localStorage||[])localStorage.setItem(entry.name,entry.value);
-    },{storage,origin});
-    const signed=await first.newPage();
-    await signed.goto(origin+publicPage);
-    await expect(signed.locator('#favoriteItems')).toContainText('Zoë Schröder');
-    expect(rows.wishlist_directory_favorites).toHaveLength(1);
-    await isolate(second,rows);
-    const other=await second.newPage();
-    await other.goto(origin+publicPage);
-    await expect(other.locator('#favoriteItems')).toContainText('Zoë Schröder');
-    await other.locator('#favoriteItems').getByRole('button',{name:'Entfernen'}).click();
-    await expect(other.locator('#favoriteCount')).toHaveText('0');
+    await expect(page.locator('#toolyaAuthRequired')).toBeVisible();
+    await expect(page.locator('#toolyaAuthRequired')).toContainText('Für die Suche brauchst du ein kostenloses Toolya-Konto.');
+    await expect(page.locator('#selectedProfile')).toBeHidden();
+    await expect(page.locator('#discover')).toBeHidden();
     expect(rows.wishlist_directory_favorites).toHaveLength(0);
-  }finally{await Promise.all([guest.close(),first.close(),second.close()]);}
+  }finally{await guest.close();}
 });
 
 async function readQR(page, path, four=false) {
