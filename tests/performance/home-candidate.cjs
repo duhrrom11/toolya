@@ -23,6 +23,9 @@ const hasWelcome=root=>fs.existsSync(welcomeFile(root))&&fs.readFileSync(welcome
 const onboardingRemoved=hasWelcome(base)&&!hasWelcome(candidate);
 const finderRemoved=['index.html','en/index.html'].every(file=>homeText(base,file).includes('id="toolSearch"')&&!homeText(candidate,file).includes('id="toolSearch"'));
 if(redesign)assert.ok(cobaltTransition||discoveryTransition||translationHelpMoved||finderRemoved||onboardingRemoved,'explicitly recognized one-time UX transition required');
+// These explicit layout migrations can shift the magazine's fractional raster origin.
+// Keep actual geometry, paint styles, decoded pixels and 30 dB checks unchanged.
+const magazineOriginTransition=discoveryTransition||(finderRemoved&&onboardingRemoved);
 
 const imageRows=responsive?JSON.parse(fs.readFileSync(path.join(candidate,'assets/toolya/optimized/home-responsive.json'),'utf8')):[];
 fs.mkdirSync(report,{recursive:true});
@@ -155,7 +158,7 @@ async function serve(root){
      const photo=page.locator('.ty-inside-feature-photo');
      await photo.scrollIntoViewIfNeeded();await photo.evaluate(e=>e.decode());
      const magazineFile=locale+'-'+width+'-'+label+'-magazine.png';
-     if(redesign&&discoveryTransition){
+     if(redesign&&magazineOriginTransition){
       // Moving the panel changes the absolute fractional paint origin. Retain the
       // real screenshot and geometry; compare the exact same artwork and computed
       // paint properties in a fresh document at a common integer raster origin.
@@ -297,7 +300,7 @@ async function serve(root){
     assert.deepEqual(after.cards.map(c=>c.art),before.cards.map(c=>c.art),'all twelve image paths retained');
     for(const art of new Set(after.cards.map(c=>c.art))){assert.ok(fs.readFileSync(path.join(base,art.slice(1))).equals(fs.readFileSync(path.join(candidate,art.slice(1)))),'original card artwork bytes '+art);}
     for(const key of ['hero','magazine']){assert.equal(after.images[key],before.images[key]);const file=after.images[key].slice(1);assert.ok(fs.readFileSync(path.join(base,file)).equals(fs.readFileSync(path.join(candidate,file))),'responsive artwork bytes '+key);}
-    if(discoveryTransition){const f=label=>path.join(report,'decoded',locale+'-'+width+'-'+label+'-magazine.png');assert.ok(fs.readFileSync(f('baseline')).equals(fs.readFileSync(f('candidate'))),'decoded magazine pixels must be identical');}
+    if(magazineOriginTransition){const f=label=>path.join(report,'decoded',locale+'-'+width+'-'+label+'-magazine.png');assert.ok(fs.readFileSync(f('baseline')).equals(fs.readFileSync(f('candidate'))),'decoded magazine pixels must be identical');}
     console.log('APPROVED_UX_LAYOUT',JSON.stringify({locale,width,before:before.cards.map(c=>c.rect),after:after.cards.map(c=>c.rect)}));
    }else{
     close(shots[1].data.hero,shots[0].data.hero);
