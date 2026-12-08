@@ -14,7 +14,7 @@ function fakeI18next(){
 }
 test('existing dialogue and runtime translations resolve through one i18next instance',()=>{
  const i18next=fakeI18next(),adapter=createToolyaI18nextAdapter(i18next);
- assert.equal(adapter.translateTool('parking','en','Kein aktiver Parkschein-Timer'),'No active parking timer');
+ assert.equal(adapter.translateTool('parking','en','Kein aktiver Parkschein-Timer'),'No active parking ticket timer');
  assert.equal(adapter.translateTool('parking','de','Kein aktiver Parkschein-Timer'),'Kein aktiver Parkschein-Timer');
  assert.equal(adapter.translateAccount('en','Nicht angemeldet'),'Not signed in');
  assert.equal(adapter.translateTool('parking','en','Unknown user note'),'Unknown user note');
@@ -40,7 +40,7 @@ test('marketing and guide strings translate through the shared instance without 
  assert.equal(adapter.translateExact('en','marketing','Diese Anleitung auf Deutsch ansehen'),'Read this guide in German');
  assert.equal(adapter.translateExact('de','marketing','Alle Tools'),'Alle Tools');
  assert.equal(adapter.translateExact('en','marketing','Private Einkaufsliste'),'Private Einkaufsliste');
- assert.equal(adapter.translateTool('parking','en','Kein aktiver Parkschein-Timer'),'No active parking timer');
+ assert.equal(adapter.translateTool('parking','en','Kein aktiver Parkschein-Timer'),'No active parking ticket timer');
 });
 
 test('native dialogs translate reviewed nested validation messages without rewriting unknown diagnostics',()=>{

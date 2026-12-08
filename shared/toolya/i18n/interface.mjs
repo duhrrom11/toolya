@@ -1306,7 +1306,7 @@ const toolParagraphCopy=Object.freeze({
     "Gespeicherte Parkvorgänge": "Saved parking sessions",
     "Gebühren (Gefiltert)": "Fees (filtered)",
     "GPS-Standort": "GPS location",
-    "Kein aktiver Parkschein-Timer": "No active parking timer",
+    "Kein aktiver Parkschein-Timer": "No active parking ticket timer",
     "Stamm-Parkplatz wählen:": "Choose a favourite parking spot:",
     "Keine Parkvorgänge gespeichert.": "No parking sessions saved.",
     "Digitale Parkscheiben": "Digital parking discs",
@@ -2924,10 +2924,10 @@ const toolRuntimeStatus=Object.freeze({
   'Keine Ausgaben in diesem Monat.':'No expenses this month.'
  },
  parking:{
-  'Kein aktiver Parkschein-Timer':'No active parking timer',
-  '⏰ ABGELAUFEN!':'⏰ TIME EXPIRED!',
-  'Bitte Parkzeit verlängern oder zum Auto gehen!':'Extend parking time or return to your car!',
-  'Parkzeit läuft...':'Parking timer running…',
+  'Kein aktiver Parkschein-Timer':'No active parking ticket timer',
+  '⏰ ABGELAUFEN!':'⏰ EXPIRED!',
+  'Bitte Parkzeit verlängern oder zum Auto gehen!':'Extend your parking time or return to your car!',
+  'Parkzeit läuft...':'Parking time is running...',
   'Gespeichert ✓':'Saved ✓',
   'Nicht gespeichert':'Not saved'
  }
@@ -2938,6 +2938,13 @@ const budgetOcrReverseAliases=Object.freeze({
  'ℹ️ Details detected. Existing field values were not overwritten.':'ℹ️ Angaben erkannt. Bereits ausgefüllte Felder wurden nicht überschrieben.',
  '⚠️ No clear total or valid date detected. Please enter the details manually.':'⚠️ Kein eindeutiger Gesamtbetrag oder gültiges Datum erkannt. Bitte manuell eintragen.'
 });
+// Accept earlier adapter wording, but use the native timer's copy consistently.
+const parkingTimerLegacyAliases=Object.freeze({
+ 'No active parking timer':'Kein aktiver Parkschein-Timer',
+ '⏰ TIME EXPIRED!':'⏰ ABGELAUFEN!',
+ 'Extend parking time or return to your car!':'Bitte Parkzeit verlängern oder zum Auto gehen!',
+ 'Parking timer running…':'Parkzeit läuft...'
+});
 const toolRuntimePrefixes=Object.freeze({budget:[['✏️ Buchung bearbeiten: ','✏️ Edit transaction: ']]});
 export function translateToolRuntimeStatus(tool,language,message){
  if(typeof message!=='string'||(language!=='en'&&language!=='de'))return message;
@@ -2945,6 +2952,10 @@ export function translateToolRuntimeStatus(tool,language,message){
  const table=Object.hasOwn(catalogue,tool)?catalogue[tool]:undefined;
  if(table&&Object.hasOwn(table,message))return table[message];
  if(tool==='budget'&&language==='de'&&Object.hasOwn(budgetOcrReverseAliases,message))return budgetOcrReverseAliases[message];
+ if(tool==='parking'&&Object.hasOwn(parkingTimerLegacyAliases,message)){
+  const de=parkingTimerLegacyAliases[message];
+  return language==='de'?de:toolRuntimeStatus.parking[de];
+ }
  const prefixes=Object.hasOwn(toolRuntimePrefixes,tool)?toolRuntimePrefixes[tool]:[];
  for(const [de,en]of prefixes){
   const source=language==='en'?de:en,target=language==='en'?en:de;

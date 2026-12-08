@@ -2599,9 +2599,10 @@ test('trusted dynamic OCR, editing and parking alerts translate both directions 
  const scenarios=[
   ['budget','🔍 Scanne Kassenbon... Bitte warten.','🔍 Scanning receipt… Please wait.'],
   ['budget','Keine Ausgaben in diesem Monat.','No expenses this month.'],
-  ['parking','⏰ ABGELAUFEN!','⏰ TIME EXPIRED!'],
-  ['parking','Kein aktiver Parkschein-Timer','No active parking timer'],
-  ['parking','Bitte Parkzeit verlängern oder zum Auto gehen!','Extend parking time or return to your car!']
+  ['parking','⏰ ABGELAUFEN!','⏰ EXPIRED!'],
+  ['parking','Kein aktiver Parkschein-Timer','No active parking ticket timer'],
+  ['parking','Bitte Parkzeit verlängern oder zum Auto gehen!','Extend your parking time or return to your car!'],
+  ['parking','Parkzeit läuft...','Parking time is running...']
  ];
  for(const [tool,de,en]of scenarios){
   assert.equal(translateToolRuntimeStatus(tool,'en',de),en);
@@ -3706,4 +3707,47 @@ test('icon-only tool actions have distinct accessible names in German and Englis
    }
   }
  }
+});
+
+
+test('shared runtime and native parking timer agree across language changes and legacy statuses', async () => {
+ const {readFileSync}=await import('node:fs');
+ const {runInNewContext}=await import('node:vm');
+ const {createToolyaI18nextAdapter}=await import('../../shared/toolya/i18n/i18next-runtime-adapter.mjs');
+ const read=path=>readFileSync(new URL('../../'+path,import.meta.url),'utf8');
+ const source=read('shared/toolya/i18n/tool-entry.mjs');
+ const native=read('tools/parking/index.html');
+ const start=source.indexOf('const localizeStatus=(message)=>{'),end=source.indexOf('const header=',start);
+ const domStart=source.indexOf('function localizeRuntimeStatus(){'),domEnd=source.indexOf('\n attachRuntimeNodes();',domStart);
+ const nativeStart=native.indexOf('const parkingTimerCopy = Object.freeze('),nativeEnd=native.indexOf('async function stopTimer()',nativeStart);
+ assert.ok(start>=0&&end>start&&domStart>=0&&domEnd>domStart&&nativeStart>=0&&nativeEnd>nativeStart);
+ const bundles={};
+ const adapter=createToolyaI18nextAdapter({isInitialized:false,init(){this.isInitialized=true;return this;},addResourceBundle(locale,ns,entries){(bundles[locale]??={})[ns]={...(bundles[locale]?.[ns]||{}),...entries};},getResourceBundle(locale,ns){return bundles[locale]?.[ns];},t(key,opts){return bundles[opts.lng]?.[opts.ns]?.[key]??opts.defaultValue;}});
+ const {document}=parseHTML('<html><body><p id="timerStatus"></p><div id="timerDisplay">12m 34s</div><input id="parkDesc" value="Privater Parkplatz"></body></html>');
+ const status=document.getElementById('timerStatus'),display=document.getElementById('timerDisplay'),input=document.getElementById('parkDesc');
+ const ctx={document,window:{__toolyaUILocale:'en'},name:'parking',selected:'en',i18nextAdapter:adapter,translateToolRuntimeStatus,runtimeNodes:[status,display],attachRuntimeNodes:()=>{}};
+ const refresh=runInNewContext(source.slice(start,end)+'\n'+source.slice(domStart,domEnd)+'\n'+native.slice(nativeStart,nativeEnd)+'\n({shared:localizeRuntimeStatus,native:refreshParkingTimerLocale})',ctx);
+ const cases=[
+  [status,'Kein aktiver Parkschein-Timer','No active parking ticket timer','No active parking timer'],
+  [status,'Parkzeit läuft...','Parking time is running...','Parking timer running…'],
+  [status,'Bitte Parkzeit verlängern oder zum Auto gehen!','Extend your parking time or return to your car!','Extend parking time or return to your car!'],
+  [display,'⏰ ABGELAUFEN!','⏰ EXPIRED!','⏰ TIME EXPIRED!']
+ ];
+ for(const [node,de,en,legacy] of cases){
+  assert.ok(native.includes(en),'native renderer uses canonical text');
+  assert.equal(adapter.translateTool('parking','en',de),en);
+  for(const initial of [de,en,legacy]){
+   node.textContent=initial;
+   for(const lang of ['en','de','en','de']){
+    ctx.selected=ctx.window.__toolyaUILocale=lang;
+    refresh.shared();assert.equal(node.textContent,lang==='en'?en:de);
+    refresh.native();assert.equal(node.textContent,lang==='en'?en:de);
+    refresh.shared();assert.equal(node.textContent,lang==='en'?en:de);
+   }
+  }
+ }
+ status.textContent='Privater Status';display.textContent='12m 34s';
+ for(const lang of ['en','de']){ctx.selected=ctx.window.__toolyaUILocale=lang;refresh.shared();refresh.native();assert.equal(status.textContent,'Privater Status');assert.equal(display.textContent,'12m 34s');assert.equal(input.value,'Privater Parkplatz');}
+ assert.equal(document.getElementById('parkDesc'),input);
+ assert.equal(translateToolRuntimeStatus('budget','de','No active parking timer'),'No active parking timer');
 });
