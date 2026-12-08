@@ -13,7 +13,7 @@ let searchLifecycle;
 let readDoctorState=null;
 // Transient search presentation only; never persist results or replay requests.
 let readPlantSearchState=null;
-// Keep only completed identification suggestions in memory during locale rebuilds.
+// Keep only completed identification suggestions and fixed status keys during locale rebuilds.
 // Never carry over the photo, camera stream or consent.
 let readScannerResultState=null;
 function build({type}={}){
@@ -344,15 +344,17 @@ function build({type}={}){
  scanner.append(sources,photo,nativeCamera,cameraArea,cameraNotice);
  const scanOut=result(scanner);
  let scanRequest=0, cameraRequest=0, selectedPhoto=null, selectedMessage='';
- let completedMatches=null;
- readScannerResultState=()=>completedMatches?{
-  matches:completedMatches.map(match=>({...match})),
+ let completedMatches=null, scanStatus='';
+ readScannerResultState=()=>completedMatches||scanStatus?{
+  matches:completedMatches?.map(match=>({...match}))??null,
+  status:scanStatus,
   panelOpen:scanner.parentElement.open,
   dialogOpen:dialog.open&&!!dialogBody.querySelector('[data-plant-scan-results]')
  }:null;
 
  function setPhoto(image,message){
   completedMatches=null;
+  scanStatus='';
   selectedPhoto=image;
   selectedMessage=message;
   scanRequest++;
@@ -393,6 +395,7 @@ function build({type}={}){
   scanButton.hidden=true;
   scanRequest++;
   completedMatches=null;
+  scanStatus='';
   scanConsent.checked=false;
   scanOut.replaceChildren();
   cameraNotice.textContent=tr('Bitte erlaube den Zugriff auf die Kamera.','Please allow camera access.');
@@ -444,22 +447,37 @@ function build({type}={}){
  scanner.append(el('p',tr('Treffer sind Vorschläge, keine sichere Bestimmung. Nicht zur Beurteilung von Essbarkeit oder Giftigkeit verwenden.','Matches are suggestions, not definitive identification. Do not use to determine edibility or toxicity.'),'text-xs'));
  const scannerPrivacy=el('a',tr('Datenschutz zur Fotoerkennung','Photo identification privacy notice'),'underline text-xs');scannerPrivacy.href=tr('/privacy.html#plants-photo-privacy','/en/privacy.html#plants-photo-privacy');scannerPrivacy.target='_blank';scannerPrivacy.rel='noopener noreferrer';scanner.append(scannerPrivacy);
  const consentLabel=el('label','','flex items-start gap-2 text-sm');const scanConsent=el('input');scanConsent.type='checkbox';consentLabel.append(scanConsent,el('span',tr('Ich willige ein, dass mein aufbereitetes Pflanzenfoto zur Artbestimmung an Pl@ntNet gesendet wird.','I consent to my prepared plant photo being sent to Pl@ntNet for species identification.')));scanner.append(consentLabel);
+ function showScanStatus(status){
+  scanStatus=status;
+  const messages={
+   invalid:tr('JPEG oder PNG bis 5 MB wählen.','Choose JPEG or PNG up to 5 MB.'),
+   consent:tr('Bitte zuerst der Fotoübertragung zustimmen.','Please consent to photo transmission first.'),
+   pending:tr('Foto wird vorbereitet und bestimmt …','Preparing and identifying photo …'),
+   interrupted:tr('Bestimmung unterbrochen. Wähle für eine neue Bestimmung erneut ein Foto aus und stimme der Übertragung zu.','Identification interrupted. Choose a photo again and consent to transmission for a new identification.'),
+   empty:tr('Keine unterstützte Zimmerpflanze erkannt. Versuche ein anderes Foto.','No supported indoor plant found. Try another photo.'),
+   quota:tr('Tageskontingent erreicht. Morgen erneut versuchen.','Daily quota reached. Try again tomorrow.'),
+   rate:tr('Zu viele Anfragen. Kurz warten.','Too many requests. Try again shortly.'),
+   unavailable:tr('Erkennung nicht verfügbar. Manuelle Artwahl bleibt möglich.','Identification unavailable. Manual species selection remains possible.')
+  };
+  scanOut.textContent=messages[status]||'';
+ }
  const scanButton=btn(scanner,'Foto bestimmen','Identify photo',async()=>{
  completedMatches=null;
- const token=++scanRequest;const f=selectedPhoto;if(!f||!['image/jpeg','image/png'].includes(f.type)||f.size>5000000||!f.size){scanOut.textContent=tr('JPEG oder PNG bis 5 MB wählen.','Choose JPEG or PNG up to 5 MB.');return;}
- if(!scanConsent.checked){scanOut.textContent=tr('Bitte zuerst der Fotoübertragung zustimmen.','Please consent to photo transmission first.');return;}
- scanConsent.checked=false;scanButton.disabled=true;scanOut.textContent=tr('Foto wird vorbereitet und bestimmt …','Preparing and identifying photo …');
+ const token=++scanRequest;const f=selectedPhoto;if(!f||!['image/jpeg','image/png'].includes(f.type)||f.size>5000000||!f.size){showScanStatus('invalid');return;}
+ if(!scanConsent.checked){showScanStatus('consent');return;}
+ scanConsent.checked=false;scanButton.disabled=true;showScanStatus('pending');
  try{
  const {preparePlantPhoto}=await import('./plant-photo.mjs?v=20261129-camera');const blob=await preparePlantPhoto(f);
  if(token!==scanRequest||!scanner.isConnected)return;
  const matches=await window.toolyaGardenCloud?.identify(blob,en()?'en':'de');if(token!==scanRequest||!scanner.isConnected)return;
  if(!Array.isArray(matches)||!matches.every(m=>m&&typeof m.name==='string'&&Number.isFinite(m.score)&&m.score>=0&&m.score<=1))throw Error('Unavailable');scanOut.replaceChildren();
  const indoorMatches=matches.filter(match=>isSearchablePlant(match.name));
- if(!indoorMatches.length){scanOut.textContent=tr('Keine unterstützte Zimmerpflanze erkannt. Versuche ein anderes Foto.','No supported indoor plant found. Try another photo.');return;}
+ if(!indoorMatches.length){showScanStatus('empty');return;}
+ scanStatus='';
  completedMatches=indoorMatches.slice(0,5).map(m=>({name:m.name,common:typeof m.common==='string'?m.common:'',score:m.score}));
  renderScannerResults(completedMatches,scanner.parentElement.open);
 
- }catch(error){if(token===scanRequest&&scanner.isConnected)scanOut.textContent=error?.code==='provider_limit'?tr('Tageskontingent erreicht. Morgen erneut versuchen.','Daily quota reached. Try again tomorrow.'):error?.code==='rate'?tr('Zu viele Anfragen. Kurz warten.','Too many requests. Try again shortly.'):tr('Erkennung nicht verfügbar. Manuelle Artwahl bleibt möglich.','Identification unavailable. Manual species selection remains possible.');}finally{scanButton.disabled=false;}
+ }catch(error){if(token===scanRequest&&scanner.isConnected)showScanStatus(error?.code==='provider_limit'?'quota':error?.code==='rate'?'rate':'unavailable');}finally{scanButton.disabled=false;}
  });
  scanner.append(scanOut);
  function scannerCards(target,indoorMatches){
@@ -491,8 +509,15 @@ function build({type}={}){
  if(previousScanner){
   completedMatches=previousScanner.matches;
   scanner.parentElement.open=previousScanner.panelOpen;
-  renderScannerResults(completedMatches,previousScanner.dialogOpen);
-  cameraNotice.textContent=tr('Ergebnisse der letzten Bestimmung. Für eine neue Bestimmung wähle erneut ein Foto aus.','Results from the last identification. Choose a photo again for a new identification.');
+  if(completedMatches){
+   renderScannerResults(completedMatches,previousScanner.dialogOpen);
+   selectedMessage=tr('Ergebnisse der letzten Bestimmung. Für eine neue Bestimmung wähle erneut ein Foto aus.','Results from the last identification. Choose a photo again for a new identification.');
+   cameraNotice.textContent=selectedMessage;
+  }else{
+   // A previous request may already have reached the provider. Never replay it.
+   // A consent warning must not suggest the discarded photo is still available.
+   showScanStatus(previousScanner.status==='pending'?'interrupted':previousScanner.status==='consent'?'invalid':previousScanner.status);
+  }
  }
  function openDoctor(plant,previous){
   const content=el('div','','plants-panel-content');
