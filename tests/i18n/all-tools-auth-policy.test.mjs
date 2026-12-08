@@ -15,7 +15,7 @@ test('all twelve tools require a verified Toolya account',()=>{
  }
  assert.match(read('tools/estate/index.html'),/id="login-panel"/);
  const wishes=read('tools/wishes/public.html');
- assert.match(wishes,/auth-page-gate\.js" data-scope="all"/);
+ assert.match(wishes,/auth-page-gate\.js\?v=[^"]+" data-scope="all"/);
  assert.match(read('tools/wishes/public-amazon.mjs'),/if\(authState!==['"]verified['"]\)/);
  const de=read('index.html'),en=read('en/index.html');
  assert.match(de,/Ein kostenloses Toolya-Konto ist für die Nutzung aller zwölf Tools erforderlich/);
