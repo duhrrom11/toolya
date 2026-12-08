@@ -50,7 +50,8 @@ async function verify([url,file]){
     assert.equal(response.status(),200);
     await p.evaluate(async()=>{await document.fonts.ready;await document.querySelector('.ty-hero-art').decode();});
     await p.locator('.ty-inside-feature-photo').scrollIntoViewIfNeeded();
-    await p.locator('.ty-inside-feature-photo').evaluate(e=>e.decode());
+    await p.waitForFunction(()=>{const img=document.querySelector('.ty-inside-feature-photo');return Boolean(img?.currentSrc&&img.complete&&img.naturalWidth>0);});
+     await p.locator('.ty-inside-feature-photo').evaluate(e=>e.decode());
     const data=await p.evaluate(()=>{
      const hero=document.querySelector('.ty-hero-art'),mag=document.querySelector('.ty-inside-feature-photo'),pre=[...document.querySelectorAll('link[rel="preload"]')].find(l=>l.getAttribute('imagesrcset')?.includes('home-hero-'));
      return {lang:document.documentElement.lang,hero:new URL(hero.currentSrc).pathname,magazine:new URL(mag.currentSrc).pathname,preload:pre?.getAttribute('imagesrcset')===hero.getAttribute('srcset')&&pre?.getAttribute('imagesizes')===hero.getAttribute('sizes'),priority:hero.fetchPriority,heroLoading:hero.loading,lazy:mag.loading,decoding:mag.decoding,cards:document.querySelectorAll('.ty-tool-card').length,overflow:document.documentElement.scrollWidth>innerWidth+1,shifts:window.shifts};
@@ -75,6 +76,7 @@ async function verify([url,file]){
      await p.goto(origin+(locale==='de'?'/':'/en/'),{waitUntil:'load'});
      await p.evaluate(async()=>{await document.fonts.ready;await document.querySelector('.ty-hero-art').decode();});
      await p.locator('.ty-inside-feature-photo').scrollIntoViewIfNeeded();
+     await p.waitForFunction(()=>{const img=document.querySelector('.ty-inside-feature-photo');return Boolean(img?.currentSrc&&img.complete&&img.naturalWidth>0);});
      await p.locator('.ty-inside-feature-photo').evaluate(e=>e.decode());
      await p.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>e.name.includes('/outfits-q85.')));
      await p.evaluate(async()=>{
