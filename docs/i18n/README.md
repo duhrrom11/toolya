@@ -60,3 +60,8 @@ Die Prüfungen erzeugen ausschließlich lokale Reports und GitHub-Actions-Artefa
 ## Gezielte fachliche Korrekturen
 
 Der erste priorisierte Übersetzungs-Follow-up ist die [öffentliche Wunschlisten-Seite](WISHES-EDITORIAL.md). Dort werden ausschließlich 28 ausdrücklich markierte redaktionelle Paragraphen/Spans und der öffentliche Seitentitel übersetzt. Der separate Browser-Regressionstest blockiert alle produktiven Netzwerkanfragen. Dies ersetzt **nicht** das noch offene Gesamt-Review sämtlicher dynamischer App-Zustände.
+
+
+## Hilfe zur Browserübersetzung
+
+Die optionale Hilfe zur Übersetzung in weitere Sprachen steht als eingeklappte Rubrik in den gemeinsamen Toolya-Einstellungen. Sie erklärt die integrierte Übersetzungsfunktion des verwendeten Browsers; Toolya lädt keinen Übersetzungsdienst und startet keine Übersetzung. Die Browserhilfe darf keine nutzergeschriebenen Inhalte verändern. Der gemeinsame Plattform-Einstieg markiert die Toolya-Wortmarke als nicht übersetzbar. Keine zusätzlichen Übersetzungshinweise in Startseiten, Guides oder Wunschlistenseiten einblenden.

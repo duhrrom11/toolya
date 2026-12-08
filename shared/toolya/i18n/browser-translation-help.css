@@ -1,6 +1,0 @@
-.ty-browser-translation-help{display:block;max-width:1100px;margin:.4rem auto;padding:.45rem .8rem;border-inline-start:3px solid #8a73c8;border-radius:.35rem;background:#f7f4ff;color:#51446f;font:500 .84rem/1.45 system-ui,sans-serif}
-.ty-browser-translation-help summary{width:max-content;max-width:100%;min-height:32px;display:flex;align-items:center;cursor:pointer;font-weight:700}
-.ty-browser-translation-help summary:focus-visible{outline:3px solid #087985;outline-offset:3px;border-radius:.2rem}
-.ty-browser-translation-help p{max-width:72ch;margin:.4rem 0 .25rem}
-.ty-browser-translation-help[open]{padding:.55rem .85rem}
-@media(max-width:600px){.ty-browser-translation-help{margin:.35rem .75rem;padding-inline:.65rem}}

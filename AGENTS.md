@@ -59,6 +59,7 @@ Repository: duhrrom11/toolya. Production target: https://toolya.app (niemals too
 - Ein statischer deutscher Text ist zunächst ein Review-Kandidat; der Bericht darf keine vollständig bestätigte Übersetzungsquote behaupten.
 - Wortmarke Toolya, Nutzereinträge, Passwörter, gespeicherte Account-/Cloud-Werte, Anhänge und Mascot-Auswahl niemals übersetzen oder verändern.
 - Bestehende englische Guides bleiben noindex, solange fachliche Prüfung und produktive App-Übersetzung nicht abgeschlossen sind; DE/EN-Links und korrektes `lang` erhalten.
+- Browser-Übersetzungshilfe gehört in den gemeinsamen Einstellungsbereich von `shared/toolya/platform.mjs`; keine sichtbaren Übersetzungshinweise in Seitenkopf oder Seiteninhalt ergänzen. Browserhinweise dürfen keine automatische Übersetzung auslösen und keine nutzergeschriebenen Inhalte verändern.
 - Die Qualitäts-CLI schreibt ausschließlich Berichte und isolierte JSON-Exporte nach `test-results/`, niemals in die produktiven Kataloge. i18next-cli und i18n-check sind evaluiert, aber hier nicht installiert.
 
 ## Allgemeine ChatGPT-Arbeit (Productivity System v1)

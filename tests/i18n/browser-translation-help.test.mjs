@@ -2,45 +2,51 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseHTML} from 'linkedom';
 import {readFileSync} from 'node:fs';
-import {mountBrowserTranslationHelp} from '../../shared/toolya/i18n/browser-translation-help.mjs';
+import {mountBrowserTranslationSettings} from '../../shared/toolya/i18n/browser-translation-help.mjs';
 
 function fixture(){
- const {document}=parseHTML('<!doctype html><html lang="de"><head></head><body><header><nav><span class="lang"><a data-set-locale="de">DE</a><a data-set-locale="en">EN</a></span></nav></header><main><a class="brand">Toolya</a></main></body></html>');
+ const {document}=parseHTML('<!doctype html><html lang="de"><head></head><body><header><a class="brand">Toolya</a></header><dialog id="settingsModal"><div class="ty-settings-panel"><button id="cancelSettingsBtn">Schließen</button></div></dialog></body></html>');
  return document;
 }
-test('public browser translation help is local, collapsed, bilingual and preserves the Toolya wordmark',()=>{
- const document=fixture(),anchor=document.querySelector('.lang');
- const help=mountBrowserTranslationHelp({document,anchor,locale:'de'});
- assert.ok(help);
- assert.equal(help.element.tagName,'DETAILS');
- assert.equal(help.element.hasAttribute('open'),false);
- assert.equal(help.element.parentElement,anchor.parentElement);
- assert.equal(help.element.lang,'de');
- assert.equal(help.element.querySelector('summary').textContent,'Weitere Sprachen?');
- assert.match(help.element.querySelector('p').textContent,/Browsermenü/);
+test('browser translation guidance is a collapsed bilingual section inside shared settings',()=>{
+ const document=fixture(),surface=document.querySelector('.ty-settings-panel');
+ const section=mountBrowserTranslationSettings({document,surface,locale:'de'});
+ assert.ok(section);
+ assert.equal(section.element.tagName,'DETAILS');
+ assert.equal(section.element.hasAttribute('open'),false);
+ assert.equal(section.element.parentElement,surface);
+ assert.equal(section.element.lang,'de');
+ assert.equal(section.element.querySelector('summary').textContent,'Sprache und Übersetzung');
+ assert.match(section.element.querySelector('p').textContent,/Browsermenü/);
  assert.equal(document.querySelector('.brand').getAttribute('translate'),'no');
- const style=document.querySelector('link[data-browser-translation-help-style]');
- assert.ok(style);
- assert.match(style.href,/browser-translation-help\.css$/);
- assert.doesNotMatch(style.href,/^https?:/);
- help.setLocale('en');
- assert.equal(help.element.lang,'en');
- assert.equal(help.element.querySelector('summary').textContent,'More languages?');
- assert.match(help.element.querySelector('p').textContent,/browser menu/);
+ assert.equal(document.querySelector('link[data-browser-translation-help-style]'),null);
+ section.setLocale('en');
+ const summaryNode=section.element.querySelector('summary').firstChild;
+ const textNode=section.element.querySelector('p').firstChild;
+ section.setLocale('en');
+ assert.equal(section.element.querySelector('summary').firstChild,summaryNode);
+ assert.equal(section.element.querySelector('p').firstChild,textNode);
+ assert.equal(section.element.lang,'en');
+ assert.equal(section.element.querySelector('summary').textContent,'Language and translation');
+ assert.match(section.element.querySelector('p').textContent,/browser menu/);
 });
-test('help requires an existing public language control and does not duplicate itself',()=>{
- const document=fixture(),anchor=document.querySelector('.lang');
- assert.equal(mountBrowserTranslationHelp({document:{querySelector(){return null}},locale:'de'}),null);
- const first=mountBrowserTranslationHelp({document,anchor,locale:'de'});
- const second=mountBrowserTranslationHelp({document,anchor,locale:'en'});
- assert.equal(document.querySelectorAll('[data-browser-translation-help]').length,1);
+test('settings guidance is deduplicated and requires a shared settings surface',()=>{
+ const document=fixture(),surface=document.querySelector('.ty-settings-panel');
+ assert.equal(mountBrowserTranslationSettings({document,locale:'de'}),null);
+ const first=mountBrowserTranslationSettings({document,surface,locale:'de'});
+ const second=mountBrowserTranslationSettings({document,surface,locale:'en'});
+ assert.equal(surface.querySelectorAll('[data-browser-translation-settings]').length,1);
  assert.equal(second.element,first.element);
  assert.equal(second.element.lang,'en');
 });
-test('browser guidance is wired only to public page entrypoints',()=>{
+test('browser translation guidance is mounted by the shared platform settings, not public page content',()=>{
  const read=path=>readFileSync(new URL('../../'+path,import.meta.url),'utf8');
+ const platform=read('shared/toolya/platform.mjs');
+ assert.match(platform,/bindBrowserTranslationSettings/);
+ assert.ok(platform.includes("import('./i18n/browser-translation-help.mjs?v=20261208-settings')"));
+ assert.equal(platform.includes("import {mountBrowserTranslationSettings}"),false);
  for(const path of ['shared/toolya/i18n/public-home.mjs','shared/toolya/i18n/marketing.mjs','shared/toolya/i18n/wishes-entry.mjs']){
-  assert.match(read(path),/browser-translation-help\.mjs/);
+  assert.doesNotMatch(read(path),/mountBrowserTranslation(?:Help|Settings)/);
  }
- assert.doesNotMatch(read('shared/toolya/i18n/tool-entry.mjs'),/browser-translation-help\.mjs/);
+ assert.doesNotMatch(read('shared/toolya/i18n/tool-entry.mjs'),/mountBrowserTranslation(?:Help|Settings)/);
 });
