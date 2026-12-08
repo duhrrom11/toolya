@@ -771,9 +771,9 @@
         // Display only: all stored quantities and calculation inputs stay numeric.
         function formatPlantDisplayNumber(value, decimals = 2) {
             const amount = Number(value);
-            return amount.toLocaleString(window.__toolyaUILocale === 'en' ? 'en-GB' : 'de-DE', {
-                minimumFractionDigits: decimals, maximumFractionDigits: decimals
-            });
+            return window.__toolyaUILocale === 'en'
+                ? amount.toLocaleString('en-GB', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+                : amount.toFixed(decimals);
         }
 
         // ROI Rechner
@@ -798,7 +798,7 @@
             let display = document.getElementById('roiProfitDisplay');
             display.innerText = (profit >= 0 ? '+ ' : '') + formatPlantDisplayNumber(profit) + ' €';
             display.className = profit >= 0 ? 'text-xl font-extrabold text-emerald-700' : 'text-xl font-extrabold text-red-600';
-            document.getElementById('roiDetailsText').innerText = window.__toolyaUILocale === 'en' ? `Total harvest: ${formatPlantDisplayNumber(totalKg)} kg (market value: €${formatPlantDisplayNumber(harvestValue)} minus expenses: €${formatPlantDisplayNumber(expenses)})` : `Gesamtertrag: ${formatPlantDisplayNumber(totalKg)} kg (Marktwert: ${formatPlantDisplayNumber(harvestValue)} € abzüglich ${formatPlantDisplayNumber(expenses)} € Ausgaben)`;
+            document.getElementById('roiDetailsText').innerText = window.__toolyaUILocale === 'en' ? `Total harvest: ${formatPlantDisplayNumber(totalKg)} kg (market value: €${formatPlantDisplayNumber(harvestValue)} minus expenses: €${formatPlantDisplayNumber(expenses)})` : `Gesamtertrag: ${totalKg.toFixed(2)} kg (Marktwert: ${harvestValue.toFixed(2)} € abzüglich ${expenses.toFixed(2)} € Ausgaben)`;
         }
 
         // Zisterne
@@ -1614,7 +1614,7 @@
                         const grams = Number(entry?.grams);
                         return sum + (Number.isFinite(grams) && grams > 0 ? grams : 0);
                     }, 0) : 0;
-                    let harvestBadge = harvestSum > 0 ? `<span class="text-[10px] bg-purple-100 text-purple-800 font-semibold px-2 py-0.5 rounded-full">🍅 ${harvestSum >= 1000 ? formatPlantDisplayNumber(harvestSum/1000, 1)+' kg' : formatPlantDisplayNumber(harvestSum, 0)+' g'}</span>` : '';
+                    let harvestBadge = harvestSum > 0 ? `<span class="text-[10px] bg-purple-100 text-purple-800 font-semibold px-2 py-0.5 rounded-full">🍅 ${harvestSum >= 1000 ? formatPlantDisplayNumber(harvestSum/1000, 1)+'kg' : harvestSum+'g'}</span>` : '';
 
                     let diaryHtml = Array.isArray(p.diary) && p.diary.length > 0 ? `<div class="mt-2 bg-amber-50 border p-2 rounded-xl text-[11px] text-amber-900 space-y-1"><span class="font-bold">📖 ${window.__toolyaUILocale === 'en' ? 'Diary' : 'Tagebuch'}:</span>` + 
                         p.diary.filter(d => d && typeof d === 'object').map(d => `<div class="text-[10px] text-gray-600"><span class="font-semibold">${escapeHtml(displayLegacyDate(d.date))}:</span> ${escapeHtml(d.text)}</div>`).join('') + `</div>` : '';
