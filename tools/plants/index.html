@@ -621,7 +621,7 @@
             // Refresh only already-open calculation and garden planning panels;
             // never repopulate their input fields or persist data on locale changes.
             if (plantsCloudReady && !document.getElementById('roiModal')?.classList.contains('hidden')) calculateRoiValues();
-            if (plantsCloudReady && !document.getElementById('cisternModal')?.classList.contains('hidden')) updateCisternDisplay();
+            if (plantsCloudReady) updateCisternDisplay(); // also refresh the always-visible cistern statistic
             if (plantsCloudReady && !document.getElementById('beetModal')?.classList.contains('hidden')) renderBeetGrid();
             if (plantsCloudReady && !document.getElementById('galleryModal')?.classList.contains('hidden')) {
                 const plantId = Number(document.getElementById('galleryPlantId')?.value);
@@ -1614,7 +1614,7 @@
                         const grams = Number(entry?.grams);
                         return sum + (Number.isFinite(grams) && grams > 0 ? grams : 0);
                     }, 0) : 0;
-                    let harvestBadge = harvestSum > 0 ? `<span class="text-[10px] bg-purple-100 text-purple-800 font-semibold px-2 py-0.5 rounded-full">🍅 ${harvestSum >= 1000 ? (harvestSum/1000).toFixed(1)+'kg' : harvestSum+'g'}</span>` : '';
+                    let harvestBadge = harvestSum > 0 ? `<span class="text-[10px] bg-purple-100 text-purple-800 font-semibold px-2 py-0.5 rounded-full">🍅 ${harvestSum >= 1000 ? formatPlantDisplayNumber(harvestSum/1000, 1)+'kg' : harvestSum+'g'}</span>` : '';
 
                     let diaryHtml = Array.isArray(p.diary) && p.diary.length > 0 ? `<div class="mt-2 bg-amber-50 border p-2 rounded-xl text-[11px] text-amber-900 space-y-1"><span class="font-bold">📖 ${window.__toolyaUILocale === 'en' ? 'Diary' : 'Tagebuch'}:</span>` + 
                         p.diary.filter(d => d && typeof d === 'object').map(d => `<div class="text-[10px] text-gray-600"><span class="font-semibold">${escapeHtml(displayLegacyDate(d.date))}:</span> ${escapeHtml(d.text)}</div>`).join('') + `</div>` : '';
