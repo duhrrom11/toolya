@@ -5,7 +5,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||und
 try{
  for(const locale of ['de','en']){
  const page=await browser.newPage({viewport:{width:locale==='de'?320:390,height:900},isMobile:true,hasTouch:true});
- await page.addInitScript(locale=>{window.__toolyaUILocale=locale;window.calls=[];window.toolyaGardenCloud={identify:async(blob,lang)=>{window.calls.push({type:blob.type,size:blob.size,lang,isFile:blob instanceof File});if(window.mode==='quota')throw Object.assign(Error(),{code:'provider_limit'});if(window.mode==='empty')return [];if(window.mode==='fail')throw Error();return [{name:'Solanum lycopersicum',common:'Tomato',score:0.91}];}};},locale);
+ await page.addInitScript(locale=>{window.__toolyaUILocale=locale;window.calls=[];window.toolyaGardenCloud={identify:async(blob,lang)=>{window.calls.push({type:blob.type,size:blob.size,lang,isFile:blob instanceof File});if(window.mode==='pending')await new Promise(resolve=>{window.finishIdentify=resolve;});if(window.mode==='rate')throw Object.assign(Error(),{code:'rate'});if(window.mode==='quota')throw Object.assign(Error(),{code:'provider_limit'});if(window.mode==='empty')return [];if(window.mode==='fail')throw Error();return [{name:'Solanum lycopersicum',common:'Tomato',score:0.91}];}};},locale);
  await page.addInitScript(()=>{
   window.cameraCalls=[];
   const media=async options=>{
@@ -43,7 +43,36 @@ try{
  await search.getByRole('button',{name:locale==='de'?'Tomate – Sorte unbekannt':'Tomato – variety unknown',exact:true}).click();
  assert.equal(await page.locator('#plantSpecies').inputValue(),'Solanum lycopersicum');
  await scanner.locator('summary').click();
- for(const [mode,re] of [['empty',/Keine unterstützte|No supported/],['quota',/Tageskontingent|Daily quota/],['fail',/nicht verfügbar|unavailable/]]){await page.evaluate(m=>window.mode=m,mode);assert.equal(await consent.isChecked(),false);await consent.check();await button.click();await status.getByText(re).waitFor();}
+ const switchLocale=lang=>page.evaluate(lang=>{window.__toolyaUILocale=lang;document.dispatchEvent(new Event('toolya:locale-change'));},lang);
+ const opposite=locale==='de'?'en':'de';
+ for(const [mode,de,en] of [['empty','Keine unterstützte Zimmerpflanze erkannt. Versuche ein anderes Foto.','No supported indoor plant found. Try another photo.'],['quota','Tageskontingent erreicht. Morgen erneut versuchen.','Daily quota reached. Try again tomorrow.'],['rate','Zu viele Anfragen. Kurz warten.','Too many requests. Try again shortly.'],['fail','Erkennung nicht verfügbar. Manuelle Artwahl bleibt möglich.','Identification unavailable. Manual species selection remains possible.']]){
+  await input.setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:Buffer.from(bytes)});
+  await page.evaluate(m=>window.mode=m,mode);
+  assert.equal(await consent.isChecked(),false);await consent.check();await button.click();
+  await status.getByText(locale==='de'?de:en,{exact:true}).waitFor();
+  const calls=await page.evaluate(()=>window.calls.length);
+  await switchLocale(opposite);await status.getByText(opposite==='de'?de:en,{exact:true}).waitFor();
+  await switchLocale(locale);await status.getByText(locale==='de'?de:en,{exact:true}).waitFor();
+  assert.equal(await consent.isChecked(),false);assert.equal(await input.evaluate(el=>el.files.length),0);
+  assert.equal(await page.evaluate(()=>window.calls.length),calls);
+ }
+ await input.setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:Buffer.from(bytes)});
+ await button.click();await status.getByText(/zuerst der Fotoübertragung|consent to photo transmission/).waitFor();
+ await switchLocale(opposite);await status.getByText(/JPEG oder PNG|Choose JPEG or PNG/).waitFor();
+ await switchLocale(locale);
+ await input.setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:Buffer.from(bytes)});
+ await page.evaluate(()=>window.mode='pending');await consent.check();await button.click();
+ await page.waitForFunction(()=>typeof window.finishIdentify==='function');
+ const pendingCalls=await page.evaluate(()=>window.calls.length);
+ await switchLocale(opposite);
+ await status.getByText(/Bestimmung unterbrochen|Identification interrupted/).waitFor();
+ await page.evaluate(()=>window.finishIdentify());
+ await switchLocale(locale);
+ await status.getByText(/Bestimmung unterbrochen|Identification interrupted/).waitFor();
+ assert.equal(await page.evaluate(()=>window.calls.length),pendingCalls);
+ assert.equal(await consent.isChecked(),false);
+ assert.equal(await dialog.count(),0);
+ console.log('PLANTS_SCANNER_STATUS_LOCALE_OK',locale);
  await consent.check();await input.setInputFiles({name:'second.png',mimeType:'image/png',buffer:Buffer.from(bytes)});assert.equal(await consent.isChecked(),false);
  await page.evaluate(()=>document.dispatchEvent(new Event('toolya:plants-cloud-reset')));assert.equal(await scanner.evaluate(el=>el.open),false);await scanner.locator('summary').click();assert.equal(await input.evaluate(el=>el.files.length),0);assert.equal(await scanner.getByRole('checkbox').isChecked(),false);console.log('PLANTS_SESSION_RESET_OK',locale);
  const camera=scanner.getByRole('button',{name:locale==='de'?'Kamera öffnen':'Open camera',exact:true});
