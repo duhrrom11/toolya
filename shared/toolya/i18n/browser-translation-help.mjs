@@ -2,14 +2,6 @@ const COPY=Object.freeze({
  de:{summary:'Sprache und Übersetzung',text:'Toolya gibt es auf Deutsch und Englisch. Für andere Sprachen kannst du die eingebaute Übersetzung deines Browsers verwenden: Öffne das Browsermenü und wähle „Seite übersetzen“ oder „Übersetzen“. Die Übersetzung erstellt dein Browser.'},
  en:{summary:'Language and translation',text:'Toolya is available in German and English. For other languages, use your browser’s built-in translation: open the browser menu and choose “Translate page” or “Translate”. Your browser performs the translation.'}
 });
-function ensureStyles(document){
- if(document.querySelector('link[data-browser-translation-help-style]'))return;
- const link=document.createElement('link');
- link.rel='stylesheet';
- link.href=new URL('./browser-translation-help.css',import.meta.url).href;
- link.dataset.browserTranslationHelpStyle='';
- document.head?.append(link);
-}
 function activeLocale(document){
  const view=document.defaultView||globalThis;
  const active=view.__toolyaUILocale||view.__toolyaWishesLocale||view.__toolyaEstateLocale||view.__toolyaDashboardLocale||view.__toolyaAdminLocale;
@@ -18,7 +10,6 @@ function activeLocale(document){
 }
 export function mountBrowserTranslationSettings({document=globalThis.document,surface,locale}={}){
  if(!document||!surface)return null;
- ensureStyles(document);
  for(const brand of document.querySelectorAll('.brand,.b3-hub-logo,[data-toolya-brand],.b3-hub-logo-mark,.b3-brand-mark,.ty-footer-wordmark,.ty-tool-wordmark'))brand.setAttribute('translate','no');
  let details=surface.querySelector('[data-browser-translation-settings]');
  if(!details){
