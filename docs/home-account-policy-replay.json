@@ -1,0 +1,74 @@
+{
+  "index.html": [
+    [
+      "            \"text\": \"Ja. Die öffentlichen Anleitungen, Alltagsfragen und das Magazin Toolya Inside sind ohne Login frei zugänglich. Für persönliche Tool-Funktionen benötigst du in der Regel ein kostenloses Toolya-Konto. Ausnahmen sind das öffentliche Wunschlisten-Verzeichnis, die Basisrechnung in der Backform-Anleitung und lokale Dashboard-Funktionen. Zu den Anleitungen.\"\n",
+      "            \"text\": \"Ein kostenloses Toolya-Konto ist für die Nutzung aller zwölf Tools erforderlich. Öffentliche Anleitungen, Alltagsfragen und Toolya Inside kannst du ohne Konto lesen. Zu den Anleitungen.\"\n"
+    ],
+    [
+      "            \"text\": \"Im öffentlichen Wunschlisten-Verzeichnis kannst du ohne Login suchen. Für das Eintragen und Verwalten deiner eigenen Liste benötigst du dein Toolya-Konto. Die Wunschlisten-Anleitung erklärt den Ablauf; die Originalliste bleibt bei Amazon.\"\n",
+      "            \"text\": \"Für die Suche im Verzeichnis und die Verwaltung eigener Profile brauchst du ein kostenloses Toolya-Konto. Veröffentlichte Amazon-Listen bleiben über direkte Links erreichbar.\"\n"
+    ],
+    [
+      "            \"text\": \"Ja. Die öffentliche Backform-Anleitung enthält eine Basisrechnung und Umrechnungsbeispiele. Zum Speichern persönlicher Rezepte im Backstudio benötigst du ein Konto.\"\n",
+      "            \"text\": \"Die Anleitung und Beispiele kannst du frei lesen. Für die Basisrechnung und das Backstudio brauchst du ein kostenloses Toolya-Konto.\"\n"
+    ],
+    [
+      "        <div id=\"toolsGrid\" class=\"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6\">\n",
+      "        <p class=\"ty-helper-note\" id=\"toolAccessNote\">Alle zwölf Tools sind kostenlos. Zur Nutzung brauchst du ein kostenloses Toolya-Konto. Anleitungen und Alltagsfragen kannst du ohne Konto lesen.</p>\n        <div id=\"toolsGrid\" class=\"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6\">\n"
+    ],
+    [
+      "          <details id=\"faq-access\" open><summary>Kann ich Toolya ohne Anmeldung nutzen?</summary><p>Ja. Die öffentlichen Anleitungen, Alltagsfragen und das Magazin Toolya Inside sind ohne Login frei zugänglich. Für persönliche Tool-Funktionen benötigst du in der Regel ein kostenloses Toolya-Konto. Ausnahmen sind das öffentliche Wunschlisten-Verzeichnis, die Basisrechnung in der Backform-Anleitung und lokale Dashboard-Funktionen. <a href=\"#anleitungen\">Zu den Anleitungen</a>.</p></details>\n",
+      "          <details id=\"faq-access\" open><summary>Kann ich Toolya ohne Anmeldung nutzen?</summary><p>Ein kostenloses Toolya-Konto ist für die Nutzung aller zwölf Tools erforderlich. Öffentliche Anleitungen, Alltagsfragen und Toolya Inside kannst du ohne Konto lesen. <a href=\"#anleitungen\">Zu den Anleitungen</a>.</p></details>\n"
+    ],
+    [
+      "          <details id=\"faq-wishes\"><summary>Wie finde oder veröffentliche ich eine Amazon-Wunschliste?</summary><p>Im <a href=\"/tools/wishes/public.html\">öffentlichen Wunschlisten-Verzeichnis</a> kannst du ohne Login suchen. Für das Eintragen und Verwalten deiner eigenen Liste benötigst du dein Toolya-Konto. Die <a href=\"/amazon-wunschliste-veroeffentlichen/\">Wunschlisten-Anleitung</a> erklärt den Ablauf; die Originalliste bleibt bei Amazon.</p></details>\n          <details id=\"faq-baking\"><summary>Kann ich ein Backrezept ohne Anmeldung umrechnen?</summary><p>Ja. Die <a href=\"/backform-rechner/\">öffentliche Backform-Anleitung</a> enthält eine Basisrechnung und Umrechnungsbeispiele. Zum Speichern persönlicher Rezepte im Backstudio benötigst du ein Konto.</p></details>\n",
+      "          <details id=\"faq-wishes\"><summary>Wie finde oder veröffentliche ich eine Amazon-Wunschliste?</summary><p>Für die Suche im Verzeichnis und die Verwaltung eigener Profile brauchst du ein kostenloses Toolya-Konto. Veröffentlichte Amazon-Listen bleiben über direkte Links erreichbar.</p></details>\n          <details id=\"faq-baking\"><summary>Kann ich ein Backrezept ohne Anmeldung umrechnen?</summary><p>Die Anleitung und Beispiele kannst du frei lesen. Für die Basisrechnung und das Backstudio brauchst du ein kostenloses Toolya-Konto.</p></details>\n"
+    ],
+    [
+      "                    <p id=\"toolAccessHelp\" class=\"text-sm text-gray-700\" lang=\"de\" hidden>Das Tool konnte gerade nicht geöffnet werden. Melde dich bei Toolya an. Falls du bereits angemeldet bist, prüfe deine Internetverbindung und versuche es erneut.</p>\n",
+      "                    <p id=\"toolAccessHelp\" class=\"text-sm text-gray-700\" lang=\"de\" hidden>Zum Öffnen eines der zwölf Tools brauchst du ein kostenloses Toolya-Konto. Melde dich an oder registriere dich. Wenn du bereits angemeldet bist, prüfe deine Internetverbindung.</p>\n"
+    ],
+    [
+      "            if(!link || event.defaultPrevented || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return;\n            // Guest previews are enabled only for tools using the shared gate.\n            if (/^\\/tools\\/(baking|budget|car|housemates|loans|meters|moving|parking|pet-health|plants)\\/index\\.html$/.test(new URL(link.href, location.href).pathname)) return;\n            // The public wish-list directory is intentionally accessible without an account.\n            if (link.closest('.tool-card')?.dataset.id === 'wishlist' && new URL(link.href, location.href).pathname === '/tools/wishes/public.html') return;\n            event.preventDefault();\n",
+      "            if(!link || event.defaultPrevented || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return;\n            event.preventDefault();\n"
+    ]
+  ],
+  "en/index.html": [
+    [
+      "            \"text\": \"Yes. The public guides, everyday questions and Toolya Inside magazine are freely accessible without a login. Personal tool functions generally require a free Toolya account. The public wish list directory, basic cake pan calculation in the guide and local dashboard functions are exceptions. Find the guides.\"\n",
+      "            \"text\": \"A free Toolya account is required to use any of the twelve tools. Public guides, everyday questions and Toolya Inside remain available without an account. Find the guides.\"\n"
+    ],
+    [
+      "            \"text\": \"Search the public wish list directory without signing in. To submit or manage your own list, use your Toolya account and follow the wish list guide. The original list remains on Amazon.\"\n",
+      "            \"text\": \"A free Toolya account is required to search the directory or manage your own profile. Published Amazon lists remain publicly accessible through their direct links.\"\n"
+    ],
+    [
+      "            \"text\": \"Yes. The public cake pan guide includes a basic calculator and conversion examples. Saving personal recipes in the baking studio requires an account.\"\n",
+      "            \"text\": \"The guide and examples are public. A free Toolya account is required to use the calculator or the baking studio.\"\n"
+    ],
+    [
+      "        <div id=\"toolsGrid\" class=\"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6\">\n",
+      "        <p class=\"ty-helper-note\" id=\"toolAccessNote\">All twelve tools are free and require a free Toolya account. You can read the guides and everyday questions without an account.</p>\n        <div id=\"toolsGrid\" class=\"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6\">\n"
+    ],
+    [
+      "          <details id=\"faq-access\" open><summary>Can I use Toolya without an account?</summary><p>Yes. The public guides, everyday questions and Toolya Inside magazine are freely accessible without a login. Personal tool functions generally require a free Toolya account. The public wish list directory, basic cake pan calculation in the guide and local dashboard functions are exceptions. <a href=\"#anleitungen\">Find the guides</a>.</p></details>\n",
+      "          <details id=\"faq-access\" open><summary>Can I use Toolya without an account?</summary><p>A free Toolya account is required to use any of the twelve tools. Public guides, everyday questions and Toolya Inside remain available without an account. <a href=\"#anleitungen\">Find the guides</a>.</p></details>\n"
+    ],
+    [
+      "          <details id=\"faq-wishes\"><summary>How can I find or publish an Amazon wish list?</summary><p>Search the <a href=\"/tools/wishes/public.html?lang=en\">public wish list directory</a> without signing in. To submit or manage your own list, use your Toolya account and follow the <a href=\"/en/publish-amazon-wishlist/\">wish list guide</a>. The original list remains on Amazon.</p></details>\n          <details id=\"faq-baking\"><summary>Can I convert a cake recipe without signing in?</summary><p>Yes. The <a href=\"/en/cake-pan-calculator/\">public cake pan guide</a> includes a basic calculator and conversion examples. Saving personal recipes in the baking studio requires an account.</p></details>\n",
+      "          <details id=\"faq-wishes\"><summary>How can I find or publish an Amazon wish list?</summary><p>A free Toolya account is required to search the directory or manage your own profile. Published Amazon lists remain publicly accessible through their direct links.</p></details>\n          <details id=\"faq-baking\"><summary>Can I convert a cake recipe without signing in?</summary><p>The guide and examples are public. A free Toolya account is required to use the calculator or the baking studio.</p></details>\n"
+    ],
+    [
+      "                    <p id=\"toolAccessHelp\" class=\"text-sm text-gray-700\" lang=\"en\" hidden>Sign in to Toolya to open this tool. If you are already signed in, check your connection and try again.</p>\n",
+      "                    <p id=\"toolAccessHelp\" class=\"text-sm text-gray-700\" lang=\"en\" hidden>A free Toolya account is required to use any of the twelve tools. Sign in or register. If you are already signed in, check your connection.</p>\n"
+    ],
+    [
+      "            if(!link || event.defaultPrevented || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return;\n            // Guest previews are enabled only for tools using the shared gate.\n            if (/^\\/tools\\/(baking|budget|car|housemates|loans|meters|moving|parking|pet-health|plants)\\/index\\.html$/.test(new URL(link.href, location.href).pathname)) return;\n            // The public wish-list directory is intentionally accessible without an account.\n            if (link.closest('.tool-card')?.dataset.id === 'wishlist' && new URL(link.href, location.href).pathname === '/tools/wishes/public.html') return;\n            event.preventDefault();\n",
+      "            if(!link || event.defaultPrevented || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return;\n            event.preventDefault();\n"
+    ],
+    [
+      "                    help.textContent = \"Sign in to Toolya to open this tool. If you are already signed in, check your connection and try again.\";\n",
+      "                    help.textContent = \"A free Toolya account is required to use any of the twelve tools. Sign in or register. If you are already signed in, check your connection.\";\n"
+    ]
+  ]
+}
