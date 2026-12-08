@@ -134,7 +134,9 @@ async function serve(root){
     if(redesign&&label==='candidate')await page.locator('#ty-ux-welcome').waitFor({state:'attached'});
     const data=await page.evaluate(()=>{
      const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(x=>Math.round(x));};
-     return {hero:rect(document.querySelector('.ty-hero-art')),cards:[...document.querySelectorAll('.ty-tool-card')].map(e=>({text:e.querySelector('h3').textContent,rect:rect(e),href:e.querySelector('a.ty-tool-link').getAttribute('href'),art:new URL(e.querySelector('img.ty-tool-art').getAttribute('src'),location.href).pathname})),overflow:document.documentElement.scrollWidth>innerWidth,lang:document.documentElement.lang};
+     const overflow=document.documentElement.scrollWidth>innerWidth;
+     const overflowNodes=overflow?[...document.querySelectorAll('body *')].map(e=>{const r=e.getBoundingClientRect();return {tag:e.tagName,id:e.id,cls:typeof e.className==='string'?e.className:'',left:Math.round(r.left),right:Math.round(r.right),width:Math.round(r.width),scrollWidth:e.scrollWidth,clientWidth:e.clientWidth}}).filter(x=>x.right>innerWidth+1||x.left<-1).sort((a,b)=>b.right-a.right).slice(0,12):[];
+     return {hero:rect(document.querySelector('.ty-hero-art')),cards:[...document.querySelectorAll('.ty-tool-card')].map(e=>({text:e.querySelector('h3').textContent,rect:rect(e),href:e.querySelector('a.ty-tool-link').getAttribute('href'),art:new URL(e.querySelector('img.ty-tool-art').getAttribute('src'),location.href).pathname})),overflow,overflowNodes,documentWidth:document.documentElement.scrollWidth,bodyWidth:document.body.scrollWidth,lang:document.documentElement.lang};
     });
     assert.equal(data.cards.length,12);
     assert.equal(data.lang,locale);
@@ -192,7 +194,7 @@ async function serve(root){
      fs.writeFileSync(path.join(report,locale+'-'+width+'-'+label+'-art.png'),Buffer.from(decoded,'base64'));
      await art.screenshot({path:path.join(report,locale+'-'+width+'-review-art-'+label+'.png'),animations:'disabled'});
      if(label==='candidate'){
-      assert.equal(data.overflow,false,'redesigned page fits viewport');
+      assert.equal(data.overflow,false,'redesigned page fits viewport: '+JSON.stringify(data.overflowNodes));
       for(const [i,card] of data.cards.entries()){
        const [x,y,w,h]=card.rect;assert.ok(x>=-1&&x+w<=width+1&&w>0&&h>0,'visible card fits '+i);
        for(const other of data.cards.slice(0,i)){const [ox,oy,ow,oh]=other.rect;assert.ok(x>=ox+ow-1||ox>=x+w-1||y>=oy+oh-1||oy>=y+h-1,'cards do not overlap');}
