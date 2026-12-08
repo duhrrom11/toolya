@@ -18,8 +18,11 @@ const discoveryAfterCards=root=>['index.html','en/index.html'].every(file=>{
 });
 const cobaltTransition=['index.html','en/index.html'].every(file=>!homeText(base,file).includes('class="ty-cobalt-primary"')&&homeText(candidate,file).includes('class="ty-cobalt-primary"'));
 const discoveryTransition=!discoveryAfterCards(base)&&discoveryAfterCards(candidate);
+const welcomeFile=root=>path.join(root,'shared/toolya/ux-shell.mjs');
+const hasWelcome=root=>fs.existsSync(welcomeFile(root))&&fs.readFileSync(welcomeFile(root),'utf8').includes('const mountWelcome=');
+const onboardingRemoved=hasWelcome(base)&&!hasWelcome(candidate);
 const finderRemoved=['index.html','en/index.html'].every(file=>homeText(base,file).includes('id="toolSearch"')&&!homeText(candidate,file).includes('id="toolSearch"'));
-if(redesign)assert.ok(cobaltTransition||discoveryTransition||translationHelpMoved||finderRemoved,'explicitly recognized one-time UX transition required');
+if(redesign)assert.ok(cobaltTransition||discoveryTransition||translationHelpMoved||finderRemoved||onboardingRemoved,'explicitly recognized one-time UX transition required');
 
 const imageRows=responsive?JSON.parse(fs.readFileSync(path.join(candidate,'assets/toolya/optimized/home-responsive.json'),'utf8')):[];
 fs.mkdirSync(report,{recursive:true});
@@ -96,7 +99,7 @@ async function matchedCard(browser,site,locale,width,file){
   await page.goto(url,{waitUntil:'load'});
   const card=page.locator('.ty-tool-card').first();
   await card.waitFor();
-  if(redesign&&site.root===candidate)await page.locator('#ty-ux-welcome').waitFor({state:'attached'});
+  if(redesign&&site.root===candidate)await page.locator('body[data-ty-ux-mounted="true"]').waitFor({state:'attached'});
   // Same scroll sequence on the real and header-matched documents.
   const photo=page.locator('.ty-inside-feature-photo');
   await photo.scrollIntoViewIfNeeded();await photo.evaluate(e=>e.decode());
@@ -135,7 +138,10 @@ async function serve(root){
     await page.goto(site.origin+(locale==='de'?'/':'/en/'),{waitUntil:'load'});
     await page.evaluate(async()=>{await document.fonts.ready;await document.querySelector('.ty-hero-art').decode();});
     await page.locator('.ty-tool-card').first().waitFor();
-    if(redesign&&label==='candidate')await page.locator('#ty-ux-welcome').waitFor({state:'attached'});
+    if(responsive&&label==='candidate'&&fs.existsSync(welcomeFile(candidate))){
+     await page.locator('body[data-ty-ux-mounted="true"]').waitFor({state:'attached'});
+     if(!hasWelcome(candidate))assert.equal(await page.locator('#ty-ux-start, #ty-ux-welcome, #ty-ux-demo, #ty-ux-extra-demos').count(),0,'no welcome or demo panels');
+    }
     const data=await page.evaluate(()=>{
      const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(x=>Math.round(x));};
      const overflow=document.documentElement.scrollWidth>innerWidth;
@@ -250,10 +256,15 @@ async function serve(root){
        assert.equal(await page.locator('#toolDiscovery .b3-discovery-top, #toolDiscovery .ty-tool-finder, #b3-result-count, #searchEmptyState').count(),0,'no discovery title, search or result counter');
        assert.equal(await page.locator('.ty-tool-card:visible').count(),12,'all twelve tools visible without search');
       }
-      assert.ok(await page.locator('#ty-ux-welcome').isVisible());
-      assert.ok(await page.locator('#ty-ux-demo').isVisible());
-      assert.ok(await page.locator('#ty-ux-extra-demos').isVisible());
-      assert.ok(await page.locator('#toolsGrid').evaluate(e=>Boolean(e.compareDocumentPosition(document.getElementById('ty-ux-start'))&Node.DOCUMENT_POSITION_FOLLOWING)),'tool cards precede optional onboarding');
+      if(hasWelcome(candidate)){
+       assert.ok(await page.locator('#ty-ux-welcome').isVisible());
+       assert.ok(await page.locator('#ty-ux-demo').isVisible());
+       assert.ok(await page.locator('#ty-ux-extra-demos').isVisible());
+       assert.ok(await page.locator('#toolsGrid').evaluate(e=>Boolean(e.compareDocumentPosition(document.getElementById('ty-ux-start'))&Node.DOCUMENT_POSITION_FOLLOWING)),'tool cards precede optional onboarding');
+      }else{
+       assert.equal(await page.locator('#ty-ux-start, #ty-ux-welcome, #ty-ux-demo, #ty-ux-extra-demos').count(),0,'all three onboarding and demo sections removed');
+       assert.equal(await page.locator('.ty-tool-card:visible').count(),12,'all twelve actual tools retained');
+      }
       if(discoveryTransition)assert.ok(await page.locator('#toolsGrid').evaluate(e=>Boolean(e.compareDocumentPosition(document.querySelector('.ty-adventure-panels'))&Node.DOCUMENT_POSITION_FOLLOWING)),'tool catalog precedes optional explainer panels');
       if(hasFinder){
        await search.fill(locale==='de'?'gießen':'water');
