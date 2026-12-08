@@ -33,9 +33,14 @@
       action.dataset.toolyaGuestAllow='';
       action.dataset.toolyaGuestOpenAuth='';
       action.className='toolya-guest-auth-action';
-      action.textContent=t('Anmelden oder kostenlos registrieren','Sign in or register for free');
       panel.append(action);
       action.addEventListener('click',open);
+    }
+    const updateActionLabel=()=>{action.textContent=t('Anmelden oder kostenlos registrieren','Sign in or register for free');};
+    updateActionLabel();
+    if(action.dataset.toolyaGuestLocaleListener!=='true'){
+      document.addEventListener('toolya:locale-change',updateActionLabel);
+      action.dataset.toolyaGuestLocaleListener='true';
     }
     panel.dataset.toolyaGuestDescriptionPlaced = 'true';
   }

@@ -50,7 +50,12 @@ for(const slug of tools){
      assert.equal(panel.dataset.toolyaGuestDescriptionPlaced,'true');
      for(const lang of ['de','en'])assert.ok(panel.querySelector('.toolya-public-description [lang="'+lang+'"]').textContent.trim());
      assert.ok(panel.querySelector('a[href]'));
-     assert.ok(panel.querySelector('[data-toolya-guest-open-auth]'));
+     const action=panel.querySelector('[data-toolya-guest-open-auth]');
+     assert.ok(action);
+     assert.equal(action.textContent,'Anmelden oder kostenlos registrieren');
+     document.documentElement.lang='en';
+     document.dispatchEvent(new document.defaultView.Event('toolya:locale-change'));
+     assert.equal(action.textContent,'Sign in or register for free');
      assert.ok(panel.querySelector('#toolya-auth-retry'));
    }
  });
