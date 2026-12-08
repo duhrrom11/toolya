@@ -44,7 +44,7 @@ test('browser translation guidance is mounted by the shared platform settings, n
  const platform=read('shared/toolya/platform.mjs');
  assert.match(platform,/bindBrowserTranslationSettings/);
  assert.ok(platform.includes("import('./i18n/browser-translation-help.mjs?v=20261208-settings')"));
- assert.doesNotMatch(platform,/^\\s*mountBrowserTranslationSettings\\(/m);
+ assert.equal(platform.split('\\n').some(line=>line.trim().startsWith('mountBrowserTranslationSettings(')),false);
  for(const path of ['shared/toolya/i18n/public-home.mjs','shared/toolya/i18n/marketing.mjs','shared/toolya/i18n/wishes-entry.mjs']){
   assert.doesNotMatch(read(path),/mountBrowserTranslation(?:Help|Settings)/);
  }
