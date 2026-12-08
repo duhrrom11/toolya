@@ -11,11 +11,15 @@ let searchLifecycle;
 // Only the local, non-sensitive doctor UI state survives a language rebuild.
 // A cloud reset or any other result dialog must discard it.
 let readDoctorState=null;
+// Transient search presentation only; never persist results or replay requests.
+let readPlantSearchState=null;
 function build({type}={}){
  stopPlantCamera();
  searchLifecycle?.abort();
  searchLifecycle=new AbortController();
  const previousSearch=type==='toolya:plants-cloud-reset'?'':searchRoot?.querySelector('input')?.value || '';
+ const previousSearchState=type==='toolya:locale-change'?readPlantSearchState?.():null;
+ readPlantSearchState=null;
  const activeDialog=root.querySelector('dialog[open]');
  const previousDoctor=type==='toolya:locale-change'&&activeDialog?.open?readDoctorState?.():null;
  readDoctorState=null;
@@ -133,8 +137,12 @@ function build({type}={}){
   searchRoot.append(attribution);
 
   let searchRequest=0;
+  let searchState={choices:[],status:'idle'};
+  // Preserve only data needed to redraw existing results, not promises or callbacks.
+  readPlantSearchState=()=>({...searchState,choices:[...searchState.choices]});
   function clearResults(){
    searchRequest++;
+   searchState={choices:[],status:'idle'};
    cards.replaceChildren();
    feedback.textContent='';
   }
@@ -145,16 +153,60 @@ function build({type}={}){
    clearResults();
   },{signal:searchLifecycle.signal});
 
-  function addChoice(label,scientific,common,detail,source){
-   const card=el('li','','plants-result-card');
-   btn(card,label,label,()=>{
-    useSpecies(scientific,common,source);
-    query.value=common;
-    clearResults();
-    feedback.textContent=tr(`Ausgewählt: ${label}`,`Selected: ${label}`);
-   });
-   if(detail)card.append(el('p',detail,'plants-scientific'));
-   cards.append(card);
+  function choiceCopy(choice){
+   if(choice.local){
+    const common=name(choice.local);
+    return {common,label:tr(`${common} – Sorte unbekannt`,`${common} – variety unknown`)};
+   }
+   return {common:choice.common,label:choice.common};
+  }
+  function renderSearch(){
+   cards.replaceChildren();
+   for(const choice of searchState.choices){
+    const {common,label}=choiceCopy(choice);
+    const card=el('li','','plants-result-card');
+    btn(card,label,label,()=>{
+     useSpecies(choice.scientific,common,choice.source);
+     query.value=common;
+     clearResults();
+     searchState.status='selected';
+     // The chosen name is now user data; preserve it exactly across languages.
+     searchState.selected={common,local:!!choice.local};
+     renderSearch();
+    });
+    if(choice.detail)card.append(el('p',choice.detail,'plants-scientific'));
+    cards.append(card);
+   }
+   const count=searchState.choices.length;
+   switch(searchState.status){
+    case 'selected':{
+     const {common,local}=searchState.selected;
+     const label=local?tr(`${common} – Sorte unbekannt`,`${common} – variety unknown`):common;
+     feedback.textContent=tr(`Ausgewählt: ${label}`,`Selected: ${label}`);
+     break;
+    }
+    case 'short':feedback.textContent=tr('Gib mindestens zwei Zeichen ein.','Enter at least two characters.');break;
+    case 'pending':feedback.textContent=tr('Katalog wird durchsucht …','Searching catalogue …');break;
+    case 'interrupted':feedback.textContent=tr('Katalogsuche unterbrochen. Starte die Suche erneut.','Catalogue search interrupted. Search again.');break;
+    case 'error':feedback.textContent=tr('Der erweiterte Katalog ist gerade nicht erreichbar. Du kannst es erneut versuchen.','The extended catalogue is currently unavailable. You can try again.');break;
+    case 'done':
+     feedback.textContent=count
+      ? tr(`${count} Treffer`,`${count} results`)+(searchState.refine?tr(' · Suche für weitere Sorten genauer.',' · Refine your search to find more varieties.'):'')
+      : tr('Keine Treffer. Versuche einen kürzeren oder botanischen Namen.','No results. Try a shorter or scientific name.');
+     if(!count && document.getElementById('plantManualCare')){
+      const term=searchState.term;
+      const choice=el('li');
+      btn(choice,'Pflanze manuell anlegen','Add plant manually',()=>{
+       useSpecies(term,term);
+       const manual=document.getElementById('plantManualCare');
+       manual.hidden=false;
+       manual.open=true;
+      });
+      cards.append(choice);
+     }
+     break;
+    default:feedback.textContent='';
+   }
   }
 
   form.addEventListener('submit',async event=>{
@@ -163,19 +215,15 @@ function build({type}={}){
    const token=searchRequest;
    const term=query.value.trim().replace(/\s+/g,' ');
    if(term.length<2){
-    feedback.textContent=tr('Gib mindestens zwei Zeichen ein.','Enter at least two characters.');
-    return;
+    searchState.status='short';renderSearch();return;
    }
 
    const local=searchCarePlants(term);
    const resolved=resolveCarePlant(term);
    if(resolved&&isSearchablePlant(resolved.scientific)&&!local.includes(resolved))local.push(resolved);
-   for(const p of local){
-    const common=name(p);
-    addChoice(tr(`${common} – Sorte unbekannt`,`${common} – variety unknown`),p.scientific,common,p.scientific);
-   }
+   searchState={choices:local.map(p=>({local:{de:p.de,en:p.en},scientific:p.scientific,detail:p.scientific})),status:'pending',term};
    const generic=local.find(p=>[p.de,p.en,p.scientific].some(n=>n.toLowerCase()===term.toLowerCase()));
-   feedback.textContent=tr('Katalog wird durchsucht …','Searching catalogue …');
+   renderSearch();
    try{
     const {matches,total}=await searchCatalogue(generic?.scientific??term);
     if(token!==searchRequest||!cards.isConnected)return;
@@ -185,26 +233,20 @@ function build({type}={}){
      displayed.add(p.name.toLowerCase());
      const scientific=resolveCarePlant(p.scientific)?.scientific===p.scientific
       ? `${p.scientific} (${p.name})` : p.scientific;
-     addChoice(p.name,scientific,p.name,p.source+' · '+p.license,p.source);
+     searchState.choices.push({common:p.name,scientific,detail:p.source+' · '+p.license,source:p.source});
     }
-    feedback.textContent=cards.childElementCount
-     ? tr(`${cards.childElementCount} Treffer`,`${cards.childElementCount} results`)+(total>matches.length?tr(' · Suche für weitere Sorten genauer.',' · Refine your search to find more varieties.'):'')
-     : tr('Keine Treffer. Versuche einen kürzeren oder botanischen Namen.','No results. Try a shorter or scientific name.');
-    if(!cards.childElementCount && document.getElementById('plantManualCare')){
-     const choice=el('li');
-     btn(choice,'Pflanze manuell anlegen','Add plant manually',()=>{
-      useSpecies(term,term);
-      const manual=document.getElementById('plantManualCare');
-      manual.hidden=false;
-      manual.open=true;
-     });
-     cards.append(choice);
-    }
+    searchState.status='done';searchState.refine=total>matches.length;renderSearch();
    }catch{
     if(token!==searchRequest||!cards.isConnected)return;
-    feedback.textContent=tr('Der erweiterte Katalog ist gerade nicht erreichbar. Du kannst es erneut versuchen.','The extended catalogue is currently unavailable. You can try again.');
+    searchState.status='error';renderSearch();
    }
   });
+  if(previousSearchState){
+   searchState=previousSearchState;
+   // The old request belongs to detached nodes. Never claim it is still running.
+   if(searchState.status==='pending')searchState.status='interrupted';
+   renderSearch();
+  }
  }
 
  const number=i=>i.value.trim()===''?NaN:Number(i.value);
