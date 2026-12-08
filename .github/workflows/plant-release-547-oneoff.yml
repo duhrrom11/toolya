@@ -1,0 +1,29 @@
+name: Plant release 547 read-only verification
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/plant-release-547-oneoff.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: c89c99a3069f83489b046ac3efd9cc20c6bb8412
+          persist-credentials: false
+      - name: Verify published plants page bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          url='https://toolya.app/tools/plants/?release=c89c99a'
+          code="$(curl --silent --show-error --fail --retry 2 --max-time 25 -o "$tmp/live" -w '%{http_code}' "$url")"
+          test "$code" = 200
+          cmp --silent tools/plants/index.html "$tmp/live"
+          sha256sum tools/plants/index.html "$tmp/live"
+          printf 'HTTP %s byte-identical /tools/plants/\n' "$code"
+          echo PLANT_RELEASE_547_PASS
