@@ -13,8 +13,8 @@
       "            \"text\": \"Die Anleitung und Beispiele kannst du frei lesen. Für die Basisrechnung und das Backstudio brauchst du ein kostenloses Toolya-Konto.\"\n"
     ],
     [
-      "        <div id=\"toolsGrid\" class=\"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6\">\n",
-      "        <p class=\"ty-helper-note\" id=\"toolAccessNote\">Alle zwölf Tools sind kostenlos. Zur Nutzung brauchst du ein kostenloses Toolya-Konto. Anleitungen und Alltagsfragen kannst du ohne Konto lesen.</p>\n        <div id=\"toolsGrid\" class=\"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6\">\n"
+      "      <p>Antworten zu kostenlosen Tools, öffentlichen Anleitungen, deinem Konto, Datenspeicherung und Dashboard.</p>\n",
+      "      <p>Antworten zu kostenlosen Tools, öffentlichen Anleitungen, deinem Konto, Datenspeicherung und Dashboard.</p>\n      <p class=\"ty-helper-note\" id=\"toolAccessNote\">Alle zwölf Tools sind kostenlos. Zur Nutzung brauchst du ein kostenloses Toolya-Konto. Anleitungen und Alltagsfragen kannst du ohne Konto lesen.</p>\n"
     ],
     [
       "          <details id=\"faq-access\" open><summary>Kann ich Toolya ohne Anmeldung nutzen?</summary><p>Ja. Die öffentlichen Anleitungen, Alltagsfragen und das Magazin Toolya Inside sind ohne Login frei zugänglich. Für persönliche Tool-Funktionen benötigst du in der Regel ein kostenloses Toolya-Konto. Ausnahmen sind das öffentliche Wunschlisten-Verzeichnis, die Basisrechnung in der Backform-Anleitung und lokale Dashboard-Funktionen. <a href=\"#anleitungen\">Zu den Anleitungen</a>.</p></details>\n",
@@ -47,8 +47,8 @@
       "            \"text\": \"The guide and examples are public. A free Toolya account is required to use the calculator or the baking studio.\"\n"
     ],
     [
-      "        <div id=\"toolsGrid\" class=\"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6\">\n",
-      "        <p class=\"ty-helper-note\" id=\"toolAccessNote\">All twelve tools are free and require a free Toolya account. You can read the guides and everyday questions without an account.</p>\n        <div id=\"toolsGrid\" class=\"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6\">\n"
+      "      <p>Answers about free tools, public guides, accounts, data storage and your personal dashboard.</p>\n",
+      "      <p>Answers about free tools, public guides, accounts, data storage and your personal dashboard.</p>\n      <p class=\"ty-helper-note\" id=\"toolAccessNote\">All twelve tools are free and require a free Toolya account. You can read the guides and everyday questions without an account.</p>\n"
     ],
     [
       "          <details id=\"faq-access\" open><summary>Can I use Toolya without an account?</summary><p>Yes. The public guides, everyday questions and Toolya Inside magazine are freely accessible without a login. Personal tool functions generally require a free Toolya account. The public wish list directory, basic cake pan calculation in the guide and local dashboard functions are exceptions. <a href=\"#anleitungen\">Find the guides</a>.</p></details>\n",
