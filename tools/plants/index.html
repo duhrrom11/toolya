@@ -622,6 +622,8 @@
             // never repopulate their input fields or persist data on locale changes.
             if (plantsCloudReady && !document.getElementById('roiModal')?.classList.contains('hidden')) calculateRoiValues();
             if (plantsCloudReady) updateCisternDisplay(); // also refresh the always-visible cistern statistic
+            const qrModal = document.getElementById('qrModal');
+            if (plantsCloudReady && qrModal && !qrModal.classList.contains('hidden')) refreshOpenPlantQrLocale();
             if (plantsCloudReady && !document.getElementById('beetModal')?.classList.contains('hidden')) renderBeetGrid();
             if (plantsCloudReady && !document.getElementById('galleryModal')?.classList.contains('hidden')) {
                 const plantId = Number(document.getElementById('galleryPlantId')?.value);
@@ -1451,9 +1453,9 @@
                 const canvas = document.createElement('canvas');
                 canvas.className = 'w-40 max-w-full h-auto';
                 canvas.setAttribute('role', 'img');
-                canvas.setAttribute('aria-label', careText('QR-Code für ' + name, 'QR code for ' + name));
                 await generator.toCanvas(canvas, `Pflanze: ${name} | Gießen: alle ${interval}T`, { scale: 4, margin: 4 });
                 if (!plantsCloudReady || plantsCloudController !== controller) return;
+                canvas.setAttribute('aria-label', careText('QR-Code für ' + name, 'QR code for ' + name));
                 document.getElementById('qrTitle').textContent = name;
                 document.getElementById('qrcode').replaceChildren(canvas);
                 document.getElementById('qrModal').classList.remove('hidden');
@@ -1461,6 +1463,12 @@
                 if (!plantsCloudReady || plantsCloudController !== controller) return;
                 alert(careText('Der QR-Code konnte nicht erstellt werden. Bitte versuche es erneut.', 'The QR code could not be created. Please try again.'));
             }
+        }
+        // Change only the accessible label, never regenerate the private QR payload.
+        function refreshOpenPlantQrLocale() {
+            const canvas = document.querySelector('#qrcode canvas[role="img"]');
+            const title = document.getElementById('qrTitle');
+            if (canvas && title) canvas.setAttribute('aria-label', careText('QR-Code für ' + title.textContent, 'QR code for ' + title.textContent));
         }
         function closeQrModal() { document.getElementById('qrModal').classList.add('hidden'); }
         document.addEventListener('toolya:plants-cloud-reset', () => {
