@@ -147,12 +147,43 @@ async function serve(root){
     if(responsive){
      const photo=page.locator('.ty-inside-feature-photo');
      await photo.scrollIntoViewIfNeeded();await photo.evaluate(e=>e.decode());
-     await photo.screenshot({path:path.join(report,locale+'-'+width+'-'+label+'-magazine.png'),animations:'disabled'});
+     const magazineFile=locale+'-'+width+'-'+label+'-magazine.png';
      if(redesign&&discoveryTransition){
-      const decoded=await photo.evaluate(e=>{const r=e.getBoundingClientRect();if(!e.complete||!e.naturalWidth||r.width<=0||r.height<=0)throw Error('magazine artwork not visible');const c=document.createElement('canvas');c.width=e.naturalWidth;c.height=e.naturalHeight;c.getContext('2d').drawImage(e,0,0);return c.toDataURL('image/png');});
+      // Moving the panel changes the absolute fractional paint origin. Retain the
+      // real screenshot and geometry; compare the exact same artwork and computed
+      // paint properties in a fresh document at a common integer raster origin.
+      fs.mkdirSync(path.join(report,'magazine-natural'),{recursive:true});
+      await photo.screenshot({path:path.join(report,'magazine-natural',magazineFile),animations:'disabled'});
+      const measured=await photo.evaluate(e=>{
+       const r=e.getBoundingClientRect(),s=getComputedStyle(e);
+       if(!e.complete||!e.naturalWidth||r.width<=0||r.height<=0||r.left< -1||r.right>innerWidth+1)throw Error('magazine artwork not visible or outside viewport');
+       const props=['objectFit','objectPosition','borderRadius','opacity','filter','transform','borderWidth','padding','boxSizing','imageRendering','visibility'];
+       const styles=Object.fromEntries(props.map(k=>[k,s[k]]));
+       if(styles.visibility!=='visible'||styles.opacity!=='1'||styles.transform!=='none')throw Error('unexpected magazine visibility or transform');
+       const c=document.createElement('canvas');c.width=e.naturalWidth;c.height=e.naturalHeight;c.getContext('2d').drawImage(e,0,0);
+       return {width:r.width,height:r.height,styles,src:e.currentSrc,decoded:c.toDataURL('image/png')};
+      });
+      const {decoded,src,...geometry}=measured;data.magazineGeometry=geometry;
       fs.mkdirSync(path.join(report,'decoded'),{recursive:true});
-      fs.writeFileSync(path.join(report,'decoded',locale+'-'+width+'-'+label+'-magazine.png'),Buffer.from(decoded.split(',')[1],'base64'));
-     }
+      fs.writeFileSync(path.join(report,'decoded',magazineFile),Buffer.from(decoded.split(',')[1],'base64'));
+      const reference=label==='baseline'?geometry:shots[0].data.magazineGeometry;
+      assert.ok(Math.abs(geometry.width-reference.width)<=1&&Math.abs(geometry.height-reference.height)<=1,'magazine actual dimensions within one CSS pixel: '+JSON.stringify({geometry,reference}));
+      assert.deepEqual(geometry.styles,reference.styles,'magazine actual computed paint properties unchanged');
+      const raster=await context.newPage();
+      try{
+       await raster.goto(site.origin+'/offline.html');
+       await raster.evaluate(({src,geometry,reference})=>{
+        document.documentElement.style.cssText='margin:0;padding:0;background:#fff';
+        document.body.replaceChildren();
+        document.body.style.cssText='margin:0;padding:0;background:#fff';
+        const img=document.createElement('img');img.id='magazine-raster';
+        Object.assign(img.style,geometry.styles,{display:'block',position:'absolute',left:'0px',top:'0px',width:reference.width+'px',height:reference.height+'px',maxWidth:'none',maxHeight:'none',margin:'0'});
+        img.src=src;document.body.append(img);
+       },{src,geometry,reference});
+       const rendered=raster.locator('#magazine-raster');await rendered.evaluate(e=>e.decode());
+       await rendered.screenshot({path:path.join(report,magazineFile),animations:'disabled'});
+      }finally{await raster.close();}
+     }else await photo.screenshot({path:path.join(report,magazineFile),animations:'disabled'});
      data.images=await page.evaluate(()=>{
       const h=document.querySelector('.ty-hero-art'),m=document.querySelector('.ty-inside-feature-photo');
       const p=[...document.querySelectorAll('link[rel="preload"][as="image"]')].find(l=>l.getAttribute('imagesrcset')?.includes('home-hero-'));
