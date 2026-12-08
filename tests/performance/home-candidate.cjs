@@ -164,8 +164,9 @@ async function serve(root){
       return {width:r.width,height:r.height,controls:['#userInfo','#settingsBtn','#ty-connection','.ty-language-switcher'].flatMap(selector=>{const el=document.querySelector(selector);if(!el)return [];const b=el.getBoundingClientRect();return [{selector,visible:b.width>0&&b.height>0&&getComputedStyle(el).visibility!=='hidden',inBounds:b.left>=-1&&b.right<=innerWidth+1,label:el.getAttribute('aria-label')||el.textContent}];})};
      });
      assert.ok(header.controls.every(x=>x.visible&&x.inBounds&&x.label),'header controls visible, labelled and in viewport');
-     if(label==='candidate')assert.ok(data.images.shifts.reduce((n,x)=>n+x.value,0)<=0.1,'layout instability');
-     console.log('RESPONSIVE_BROWSER',JSON.stringify({locale,width,label,images:data.images,imageRequests,header}));
+     const layoutShiftTotal=data.images.shifts.reduce((n,x)=>n+x.value,0);
+     console.log('RESPONSIVE_BROWSER',JSON.stringify({locale,width,label,images:data.images,imageRequests,header,layoutShiftTotal}));
+     if(label==='candidate')assert.ok(layoutShiftTotal<=0.1,'layout instability');
     }
     const first=page.locator('.ty-tool-card').first();
     await first.scrollIntoViewIfNeeded();await first.locator('img.ty-tool-art').evaluate(e=>e.decode());

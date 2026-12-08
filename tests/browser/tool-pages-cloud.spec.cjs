@@ -3,10 +3,10 @@ const {origin,tools,isolated}=require('./tool-pages-fixtures.cjs');
 async function verifyGuestPreview(page,path){
   await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
   expect(new URL(page.url()).pathname).toBe(path);
-  const control=page.locator('main input:not([type=hidden]):visible:enabled, main button:visible:enabled, main select:visible:enabled, main textarea:visible:enabled, input:not([type=hidden]):visible:enabled').filter({hasNot:page.locator('#settingsModal')});
-  const target=await control.evaluateAll(nodes=>nodes.findIndex(n=>!n.closest('#settingsModal,#settingsBtn,#userInfo,[data-toolya-guest-allow]')));
-  expect(target).toBeGreaterThanOrEqual(0);
-  await control.nth(target).click();
+  await expect(page.locator('#main-content')).toBeHidden();
+  const action=page.locator('[data-toolya-guest-open-auth]');
+  await expect(action).toBeVisible();
+  await action.click();
   const gate=page.locator('.toolya-soft-auth-dialog');
   await expect(gate).toBeVisible();
   expect(await page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(0);
@@ -464,6 +464,7 @@ test('household budget: guest DE/EN roundtrip does not unlock protected controls
   await page.setViewportSize({width:375,height:900});
   await page.goto(origin+'/tools/budget/index.html?lang=de');
   await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
+  await expect(page.locator('#main-content')).toBeHidden();
   const gate=page.locator('.toolya-soft-auth-dialog');
   for(const [lang,title,browse] of [
     ['en','Ready to get started?','Continue browsing'],
@@ -476,7 +477,8 @@ test('household budget: guest DE/EN roundtrip does not unlock protected controls
     await expect(page.locator('html')).toHaveAttribute('lang',lang);
     await expect(gate).not.toBeVisible();
     await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess.isVerified())).toBe(false);
-    await page.locator('#receiptTitle').click();
+    await expect(page.locator('[data-toolya-guest-open-auth]')).toHaveText(lang==='en'?'Sign in or register for free':'Anmelden oder kostenlos registrieren');
+    await page.locator('[data-toolya-guest-open-auth]').click();
     await expect(gate).toBeVisible();
     await expect(gate.getByRole('heading',{name:title,exact:true})).toBeVisible();
     await gate.getByRole('button',{name:browse,exact:true}).click();
@@ -492,7 +494,8 @@ for(const locale of ['de','en']){
     await page.goto(origin+'/tools/budget/index.html?lang='+locale);
     await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
     await page.evaluate(()=>{window.__toolyaMock.rejectSignIn=true;});
-    await page.locator('#receiptTitle').click();
+    await expect(page.locator('#main-content')).toBeHidden();
+    await page.locator('[data-toolya-guest-open-auth]').click();
     const gate=page.locator('.toolya-soft-auth-dialog');
     await expect(gate).toBeVisible();
     const email=gate.locator('#toolya-soft-email'),password=gate.locator('#toolya-soft-password');

@@ -157,7 +157,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
      assert.equal(await page.locator('#ty-connection').count(),0,'public header hides nonessential connectivity status');
      assert.equal((await page.locator('#userInfo').textContent()).trim(),english?'Sign in':'Anmelden','visible account label follows page language');
      assert.match(await page.locator('#userInfo').getAttribute('aria-label'),english?/Sign in/:/Anmelden/,'account label and accessible name use the same action');
-     assert((await page.locator('#toolsGrid').evaluate(el=>el.compareDocumentPosition(document.querySelector('.ty-adventure-panels')))&Node.DOCUMENT_POSITION_FOLLOWING),'tool finder and cards precede the secondary explainer and magazine panels');
+    assert(await page.locator('#toolsGrid').evaluate(el=>el.compareDocumentPosition(document.querySelector('.ty-adventure-panels'))&Node.DOCUMENT_POSITION_FOLLOWING),'tool finder and cards precede the secondary explainer and magazine panels');
 
     }
     if(route==='/index.html'||english){
