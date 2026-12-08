@@ -11,3 +11,7 @@
 #favoriteItems > div {display:flex;align-items:center;gap:.5rem}
 #favoriteItems button {padding:.25rem .6rem}
 [hidden] {display:none!important}
+
+html.toolya-auth-pending main>section:not(#toolyaAuthRequired),html.toolya-auth-guest main>section:not(#toolyaAuthRequired){display:none!important}
+html.toolya-auth-guest #toolyaAuthRequired{display:block!important;max-width:42rem;margin:2rem auto;padding:1.5rem;border:1px solid #c7d9e2;border-radius:1rem;background:#fff}
+html.toolya-auth-guest .public-wish-nav{display:none!important}
