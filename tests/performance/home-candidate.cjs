@@ -22,10 +22,15 @@ const welcomeFile=root=>path.join(root,'shared/toolya/ux-shell.mjs');
 const hasWelcome=root=>fs.existsSync(welcomeFile(root))&&fs.readFileSync(welcomeFile(root),'utf8').includes('const mountWelcome=');
 const onboardingRemoved=hasWelcome(base)&&!hasWelcome(candidate);
 const finderRemoved=['index.html','en/index.html'].every(file=>homeText(base,file).includes('id="toolSearch"')&&!homeText(candidate,file).includes('id="toolSearch"'));
-if(redesign)assert.ok(cobaltTransition||discoveryTransition||translationHelpMoved||finderRemoved||onboardingRemoved,'explicitly recognized one-time UX transition required');
+const dashboardBeforePanels=root=>['index.html','en/index.html'].every(file=>{
+ const html=homeText(root,file),grid=html.indexOf('id="toolsGrid"'),dashboard=html.indexOf('class="b3-hero-preview b3-dashboard-teaser"'),panels=html.indexOf('class="ty-adventure-panels"');
+ return grid>=0&&dashboard>grid&&panels>dashboard;
+});
+const dashboardMoved=!dashboardBeforePanels(base)&&dashboardBeforePanels(candidate);
+if(redesign)assert.ok(cobaltTransition||discoveryTransition||translationHelpMoved||finderRemoved||onboardingRemoved||dashboardMoved,'explicitly recognized one-time UX transition required');
 // These explicit layout migrations can shift the magazine's fractional raster origin.
 // Keep actual geometry, paint styles, decoded pixels and 30 dB checks unchanged.
-const magazineOriginTransition=discoveryTransition||(finderRemoved&&onboardingRemoved);
+const magazineOriginTransition=discoveryTransition||(finderRemoved&&onboardingRemoved)||dashboardMoved;
 
 const imageRows=responsive?JSON.parse(fs.readFileSync(path.join(candidate,'assets/toolya/optimized/home-responsive.json'),'utf8')):[];
 fs.mkdirSync(report,{recursive:true});
@@ -151,6 +156,18 @@ async function serve(root){
      const overflowNodes=overflow?[...document.querySelectorAll('body *')].map(e=>{const r=e.getBoundingClientRect();return {tag:e.tagName,id:e.id,cls:typeof e.className==='string'?e.className:'',left:Math.round(r.left),right:Math.round(r.right),width:Math.round(r.width),scrollWidth:e.scrollWidth,clientWidth:e.clientWidth}}).filter(x=>x.right>innerWidth+1||x.left<-1).sort((a,b)=>b.right-a.right).slice(0,12):[];
      return {hero:rect(document.querySelector('.ty-hero-art')),cards:[...document.querySelectorAll('.ty-tool-card')].map(e=>({text:e.querySelector('h3').textContent,rect:rect(e),href:e.querySelector('a.ty-tool-link').getAttribute('href'),art:new URL(e.querySelector('img.ty-tool-art').getAttribute('src'),location.href).pathname})),overflow,overflowNodes,documentWidth:document.documentElement.scrollWidth,bodyWidth:document.body.scrollWidth,lang:document.documentElement.lang};
     });
+    if(label==='candidate'&&dashboardBeforePanels(candidate)){
+     const dashboard=page.locator('main .b3-dashboard-teaser');
+     assert.equal(await dashboard.count(),1);
+     assert.ok(await dashboard.evaluate(e=>e.previousElementSibling?.id==='toolsGrid'&&e.nextElementSibling?.classList.contains('ty-adventure-panels')),'dashboard immediately follows the tool grid');
+     assert.ok(await dashboard.evaluate(e=>{const r=e.getBoundingClientRect(),g=document.getElementById('toolsGrid').getBoundingClientRect();return Math.abs(r.width-g.width)<=2&&r.top>=g.bottom-1}),'dashboard spans the tool grid without overlap');
+     assert.ok(await dashboard.locator('.b3-dashboard-card').isVisible());
+     assert.ok(await dashboard.locator('.ty-dashboard-guide').isVisible());
+     assert.equal(await dashboard.locator('.ty-dashboard-actions').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(248, 227, 160)','distinct sunshine background');
+     await page.evaluate(()=>document.body.classList.add('b3-dark'));
+     assert.equal(await dashboard.locator('.ty-dashboard-actions').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(38, 51, 78)','distinct night-blue background');
+     await page.evaluate(()=>document.body.classList.remove('b3-dark'));
+    }
     assert.equal(data.cards.length,12);
     assert.equal(data.lang,locale);
     await page.locator('.ty-hero-art').screenshot({path:path.join(report,locale+'-'+width+'-'+label+'-hero.png'),animations:'disabled'});
