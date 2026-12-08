@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {parseHTML} from 'linkedom';
+import {symptomAdvice} from '../../tools/plants/garden-core.mjs';
+
+const source=readFileSync(new URL('../../tools/plants/garden-ui.mjs',import.meta.url),'utf8');
+
+test('open plant doctor restores localized symptom, advice and confirmation without diary side effects',()=>{
+ const doctorStart=source.indexOf(' function openDoctor(plant,previous){');
+ const doctorEnd=source.indexOf("\n document.getElementById('plantsList')",doctorStart);
+ const showStart=source.indexOf(' function showResult(title,content){');
+ const showEnd=source.indexOf(' function resultText(',showStart);
+ const captureStart=source.indexOf(' const previousDoctor=');
+ const captureEnd=source.indexOf(' searchRoot?.replaceChildren()',captureStart);
+ const restoreStart=source.indexOf(' if(previousDoctor){',doctorEnd);
+ const restoreEnd=source.indexOf('\n}\nif(root)',restoreStart);
+ assert.ok(doctorStart>=0&&doctorEnd>doctorStart&&showStart>=0&&showEnd>showStart&&captureStart>=0&&captureEnd>captureStart&&restoreStart>=0&&restoreEnd>restoreStart);
+ const {document,window:domWindow}=parseHTML('<html><body><h2 id="title"></h2><div id="body"></div></body></html>');
+ const dialogTitle=document.getElementById('title'),dialogBody=document.getElementById('body');
+ const dialog={open:false,close(){this.open=false;},showModal(){this.open=true;}};
+ const plant={id:17,name:'Private Pflanze & Co'};
+ let plants=[plant],diary=[],currentSelect;
+ const window={__toolyaUILocale:'de',toolyaGardenCloud:{read:()=>({plants})},openDiaryModal:(...args)=>diary.push(args)};
+ const tr=(de,en)=>window.__toolyaUILocale==='en'?en:de;
+ const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
+ const select=(parent,de,en,opts)=>{
+  const node=el('select');let value=opts[0][0];
+  Object.defineProperties(node,{value:{get:()=>value,set:v=>{value=v;}},selectedOptions:{get:()=>[{textContent:tr(opts.find(o=>o[0]===value)[1],opts.find(o=>o[0]===value)[2])}]}});
+  parent.append(node);currentSelect=node;return node;
+ };
+ const result=parent=>{const node=el('div','','plants-output');parent.append(node);return node;};
+ const btn=(parent,de,en,fn)=>{const node=el('button',tr(de,en));node.addEventListener('click',fn);parent.append(node);return node;};
+ const ctx={document,window,dialog,dialogTitle,dialogBody,tr,el,select,result,btn,symptomAdvice};
+ const api=runInNewContext('let readDoctorState=null;\n'+source.slice(showStart,showEnd)+'\n'+source.slice(doctorStart,doctorEnd)+'\nfunction rebuild(type,activeDialog){'+source.slice(captureStart,captureEnd)+'\n'+source.slice(restoreStart,restoreEnd)+'\n}({openDoctor,rebuild,showResult,state:()=>readDoctorState?.()})',ctx);
+ const click=label=>{const button=[...dialogBody.querySelectorAll('button')].find(b=>b.textContent===label);assert.ok(button,label);button.dispatchEvent(new domWindow.Event('click'));};
+ const switchTo=lang=>{window.__toolyaUILocale=lang;api.rebuild('toolya:locale-change',dialog.open?dialog:null);};
+ const output=()=>dialogBody.querySelector('.plants-output').textContent;
+ api.openDoctor(plant);
+ currentSelect.value='spots';currentSelect.dispatchEvent(new domWindow.Event('change'));
+ switchTo('en');assert.equal(currentSelect.value,'spots');assert.equal(output(),'');
+ assert.equal(dialogTitle.textContent,'Plant doctor · '+plant.name);
+ click('Check possible causes');assert.match(output(),/^Possible causes: /);
+ switchTo('de');assert.equal(currentSelect.value,'spots');assert.match(output(),/^Mögliche Ursachen: /);
+ click('Beobachtung bestätigen');assert.match(dialogBody.textContent,/Ins Tagebuch eintragen\?/);
+ switchTo('en');assert.match(dialogBody.textContent,/Add to the diary\?/);assert.equal(diary.length,0);
+ click('No');switchTo('de');assert.match(output(),/^Mögliche Ursachen: /);
+ assert.ok(!dialogBody.textContent.includes('Ins Tagebuch eintragen?'));assert.equal(diary.length,0);
+ click('Mögliche Ursachen prüfen');click('Beobachtung bestätigen');switchTo('en');click('Yes, add to diary');
+ assert.equal(diary.length,1);assert.equal(diary[0][0],plant.id);assert.match(diary[0][1],/^Observation: Spots\nPossible causes: /);
+ switchTo('de');assert.equal(dialog.open,false,'closed doctor is not reopened');
+ api.openDoctor(plant);api.rebuild('toolya:plants-cloud-reset',dialog);assert.equal(dialog.open,false);assert.equal(api.state(),undefined);
+ api.openDoctor(plant);plants=[];switchTo('en');assert.equal(dialog.open,false,'removed plant is not restored');
+ plants=[plant];api.openDoctor(plant);api.showResult('Other result',el('p','Other'));
+ switchTo('de');assert.equal(dialog.open,false,'non-doctor result is not restored');
+ assert.equal(diary.length,1,'no implicit diary action');
+});
