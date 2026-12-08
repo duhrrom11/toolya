@@ -228,7 +228,9 @@ jobs:
           const discovery=files.every(file=>{const order=(root)=>{const s=read(root,file);return s.indexOf('id="toolsGrid"')<s.indexOf('class="ty-adventure-panels"')};return !order(process.argv[2])&&order(process.argv[3]);});
           const help=read(path.join(process.argv[2],'shared/toolya/i18n'),'public-home.mjs').includes('mountBrowserTranslationHelp')&&!read(path.join(process.argv[3],'shared/toolya/i18n'),'public-home.mjs').includes('mountBrowserTranslationHelp');
           const finderRemoved=files.every(file=>read(process.argv[2],file).includes('id="toolSearch"')&&!read(process.argv[3],file).includes('id="toolSearch"'));
-          if(cobalt||discovery||help||finderRemoved)process.exit(0);
+          const onboarding=root=>{const file=path.join(root,'shared/toolya/ux-shell.mjs');return fs.existsSync(file)&&fs.readFileSync(file,'utf8').includes('const mountWelcome=')};
+          const onboardingRemoved=onboarding(process.argv[2])&&!onboarding(process.argv[3]);
+          if(cobalt||discovery||help||finderRemoved||onboardingRemoved)process.exit(0);
           process.exit(1);
           JS
           then
