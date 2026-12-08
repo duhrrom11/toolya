@@ -67,7 +67,25 @@ try{
  await consent.check();await button.click();
  await dialog.getByText(/Solanum lycopersicum/).waitFor();
  assert.deepEqual(await page.evaluate(()=>window.calls.map(({type,lang})=>[type,lang])),[['image/jpeg',locale]]);
+ // Locale changes keep only completed result descriptors, not the photo or consent.
+ const other=locale==='de'?'en':'de';
+ for(const lang of [other,locale]){
+  await page.evaluate(lang=>{window.__toolyaUILocale=lang;document.dispatchEvent(new Event('toolya:locale-change'));},lang);
+  const currentScanner=page.locator('#plants-scanner');
+  await dialog.getByRole('heading',{name:lang==='de'?'Vorschläge zur Pflanzenart':'Suggested species'}).waitFor();
+  await dialog.getByText('Solanum lycopersicum · 91 %',{exact:true}).waitFor();
+  await dialog.getByRole('button',{name:lang==='de'?'In die Suche übernehmen':'Use in search'}).waitFor();
+  assert.equal(await currentScanner.evaluate(el=>el.open),true);
+  assert.equal(await currentScanner.getByRole('checkbox').isChecked(),false);
+  assert.equal(await currentScanner.locator('#plants-scan-file').evaluate(el=>el.files.length),0);
+  assert.equal(await page.evaluate(()=>window.calls.length),1);
+  assert.equal(await page.evaluate(()=>window.cameraCalls.length),1);
+ }
  await dialog.getByRole('button',{name:locale==='de'?'Schließen':'Close',exact:true}).click();
+ await scanner.getByText(/Ergebnisse der letzten Bestimmung|Results from the last identification/).waitFor();
+ await button.click();await status.getByText(/JPEG oder PNG|Choose JPEG or PNG/).waitFor();
+ assert.equal(await page.evaluate(()=>window.calls.length),1);
+ console.log('PLANTS_SCANNER_LOCALE_RESULTS_OK',locale);
 
  await page.evaluate(()=>{window.denyCamera=true;});
  await camera.click();

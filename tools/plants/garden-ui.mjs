@@ -13,10 +13,15 @@ let searchLifecycle;
 let readDoctorState=null;
 // Transient search presentation only; never persist results or replay requests.
 let readPlantSearchState=null;
+// Keep only completed identification suggestions in memory during locale rebuilds.
+// Never carry over the photo, camera stream or consent.
+let readScannerResultState=null;
 function build({type}={}){
  stopPlantCamera();
  searchLifecycle?.abort();
  searchLifecycle=new AbortController();
+ const previousScanner=type==='toolya:locale-change'?readScannerResultState?.():null;
+ readScannerResultState=null;
  const previousSearch=type==='toolya:plants-cloud-reset'?'':searchRoot?.querySelector('input')?.value || '';
  const previousSearchState=type==='toolya:locale-change'?readPlantSearchState?.():null;
  readPlantSearchState=null;
@@ -339,8 +344,15 @@ function build({type}={}){
  scanner.append(sources,photo,nativeCamera,cameraArea,cameraNotice);
  const scanOut=result(scanner);
  let scanRequest=0, cameraRequest=0, selectedPhoto=null, selectedMessage='';
+ let completedMatches=null;
+ readScannerResultState=()=>completedMatches?{
+  matches:completedMatches.map(match=>({...match})),
+  panelOpen:scanner.parentElement.open,
+  dialogOpen:dialog.open&&!!dialogBody.querySelector('[data-plant-scan-results]')
+ }:null;
 
  function setPhoto(image,message){
+  completedMatches=null;
   selectedPhoto=image;
   selectedMessage=message;
   scanRequest++;
@@ -380,6 +392,7 @@ function build({type}={}){
   cameraArea.hidden=false;
   scanButton.hidden=true;
   scanRequest++;
+  completedMatches=null;
   scanConsent.checked=false;
   scanOut.replaceChildren();
   cameraNotice.textContent=tr('Bitte erlaube den Zugriff auf die Kamera.','Please allow camera access.');
@@ -432,6 +445,7 @@ function build({type}={}){
  const scannerPrivacy=el('a',tr('Datenschutz zur Fotoerkennung','Photo identification privacy notice'),'underline text-xs');scannerPrivacy.href=tr('/privacy.html#plants-photo-privacy','/en/privacy.html#plants-photo-privacy');scannerPrivacy.target='_blank';scannerPrivacy.rel='noopener noreferrer';scanner.append(scannerPrivacy);
  const consentLabel=el('label','','flex items-start gap-2 text-sm');const scanConsent=el('input');scanConsent.type='checkbox';consentLabel.append(scanConsent,el('span',tr('Ich willige ein, dass mein aufbereitetes Pflanzenfoto zur Artbestimmung an Pl@ntNet gesendet wird.','I consent to my prepared plant photo being sent to Pl@ntNet for species identification.')));scanner.append(consentLabel);
  const scanButton=btn(scanner,'Foto bestimmen','Identify photo',async()=>{
+ completedMatches=null;
  const token=++scanRequest;const f=selectedPhoto;if(!f||!['image/jpeg','image/png'].includes(f.type)||f.size>5000000||!f.size){scanOut.textContent=tr('JPEG oder PNG bis 5 MB wählen.','Choose JPEG or PNG up to 5 MB.');return;}
  if(!scanConsent.checked){scanOut.textContent=tr('Bitte zuerst der Fotoübertragung zustimmen.','Please consent to photo transmission first.');return;}
  scanConsent.checked=false;scanButton.disabled=true;scanOut.textContent=tr('Foto wird vorbereitet und bestimmt …','Preparing and identifying photo …');
@@ -442,7 +456,13 @@ function build({type}={}){
  if(!Array.isArray(matches)||!matches.every(m=>m&&typeof m.name==='string'&&Number.isFinite(m.score)&&m.score>=0&&m.score<=1))throw Error('Unavailable');scanOut.replaceChildren();
  const indoorMatches=matches.filter(match=>isSearchablePlant(match.name));
  if(!indoorMatches.length){scanOut.textContent=tr('Keine unterstützte Zimmerpflanze erkannt. Versuche ein anderes Foto.','No supported indoor plant found. Try another photo.');return;}
- function scannerCards(target){
+ completedMatches=indoorMatches.slice(0,5).map(m=>({name:m.name,common:typeof m.common==='string'?m.common:'',score:m.score}));
+ renderScannerResults(completedMatches,scanner.parentElement.open);
+
+ }catch(error){if(token===scanRequest&&scanner.isConnected)scanOut.textContent=error?.code==='provider_limit'?tr('Tageskontingent erreicht. Morgen erneut versuchen.','Daily quota reached. Try again tomorrow.'):error?.code==='rate'?tr('Zu viele Anfragen. Kurz warten.','Too many requests. Try again shortly.'):tr('Erkennung nicht verfügbar. Manuelle Artwahl bleibt möglich.','Identification unavailable. Manual species selection remains possible.');}finally{scanButton.disabled=false;}
+ });
+ scanner.append(scanOut);
+ function scannerCards(target,indoorMatches){
   for(const m of indoorMatches.slice(0,5)){
    const card=el('div','','plants-result-card');
    card.append(el('h3',m.common||m.name),el('p',m.name+' · '+Math.round(m.score*100)+' %'));
@@ -458,13 +478,22 @@ function build({type}={}){
    target.append(card);
   }
  }
- scannerCards(scanOut);
- const scanCards=el('div','','plants-result-list');scannerCards(scanCards);
- if(scanner.parentElement.open)showResult(tr('Vorschläge zur Pflanzenart','Suggested species'),scanCards);
-
- }catch(error){if(token===scanRequest&&scanner.isConnected)scanOut.textContent=error?.code==='provider_limit'?tr('Tageskontingent erreicht. Morgen erneut versuchen.','Daily quota reached. Try again tomorrow.'):error?.code==='rate'?tr('Zu viele Anfragen. Kurz warten.','Too many requests. Try again shortly.'):tr('Erkennung nicht verfügbar. Manuelle Artwahl bleibt möglich.','Identification unavailable. Manual species selection remains possible.');}finally{scanButton.disabled=false;}
- });
- scanner.append(scanOut);
+ function renderScannerResults(matches,openResult){
+  scanOut.replaceChildren();
+  scannerCards(scanOut,matches);
+  if(openResult){
+   const scanCards=el('div','','plants-result-list');
+   scanCards.setAttribute('data-plant-scan-results','');
+   scannerCards(scanCards,matches);
+   showResult(tr('Vorschläge zur Pflanzenart','Suggested species'),scanCards);
+  }
+ }
+ if(previousScanner){
+  completedMatches=previousScanner.matches;
+  scanner.parentElement.open=previousScanner.panelOpen;
+  renderScannerResults(completedMatches,previousScanner.dialogOpen);
+  cameraNotice.textContent=tr('Ergebnisse der letzten Bestimmung. Für eine neue Bestimmung wähle erneut ein Foto aus.','Results from the last identification. Choose a photo again for a new identification.');
+ }
  function openDoctor(plant,previous){
   const content=el('div','','plants-panel-content');
   const symptom=select(content,'Symptom','Symptom',[
