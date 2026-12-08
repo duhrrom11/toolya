@@ -35,3 +35,30 @@ test('dashboard mount observes attribute-only updates and preserves pending acco
  assert.ok(document.querySelector('dialog').hasAttribute('open'));
  assert.equal(button.disabled,true);
 });
+
+test('dashboard watering status switches complete fallback and count labels, preserving diagnostic suffixes',async()=>{
+ const {document,window}=parseHTML('<html lang="de"><body><nav class="b3-hub-nav"></nav><p id="watering-connect-status"></p><input id="private-plant-name" value="Löschen"><input id="watering-connect-date" value="2026-12-08"></body></html>');
+ const context={document,Event:window.Event,MutationObserver:window.MutationObserver,dashboardText,applyDashboardPageLocale,initializeToolyaI18next:()=>null,createToolyaI18nextAdapter:()=>null,persistAppLocale:()=>{},__toolyaDashboardLocale:'en'};
+ context.dashboardLocale=()=>context.__toolyaDashboardLocale;
+ runInNewContext(source.replace(/^import .*;$/gm,''),context);
+ const settle=async()=>{for(let i=0;i<8;i++)await Promise.resolve()};
+ const status=document.querySelector('#watering-connect-status');
+ const dashboard=readFileSync(new URL('../../dashboard/dashboard.js',import.meta.url),'utf8');
+ assert.ok(dashboard.includes("'Planung nicht gespeichert: '+(error?.message||'Bitte erneut laden.')"));
+ assert.ok(dashboard.includes("'Gießaufgaben aus Toolya Cloud · '+wateringTasks.length+' Pflanzen'"));
+ const pairs=[
+  ['Planung nicht gespeichert: Bitte erneut laden.','Scheduling not saved: Please reload.'],
+  ['Gießaufgaben aus Toolya Cloud · 0 Pflanzen','Watering tasks from Toolya Cloud · 0 plants'],
+  ['Gießaufgaben aus Toolya Cloud · 17 Pflanzen','Watering tasks from Toolya Cloud · 17 plants'],
+  ['Planung nicht gespeichert: PRIVATE Löschen / 42','Scheduling not saved: PRIVATE Löschen / 42']
+ ];
+ for(const [de,en] of pairs){
+  assert.equal(dashboardText(de,'en'),en);
+  assert.equal(dashboardText(en,'de'),de);
+  status.textContent=de;await settle();assert.equal(status.textContent,en);
+  document.querySelector('[data-dashboard-locale="de"]').click();await settle();assert.equal(status.textContent,de);
+  document.querySelector('[data-dashboard-locale="en"]').click();await settle();assert.equal(status.textContent,en);
+ }
+ assert.equal(document.querySelector('#private-plant-name').value,'Löschen');
+ assert.equal(document.querySelector('#watering-connect-date').value,'2026-12-08');
+});
