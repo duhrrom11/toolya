@@ -19,10 +19,7 @@ test('browser translation guidance is a collapsed bilingual section inside share
  assert.equal(section.element.querySelector('summary').textContent,'Sprache und Übersetzung');
  assert.match(section.element.querySelector('p').textContent,/Browsermenü/);
  assert.equal(document.querySelector('.brand').getAttribute('translate'),'no');
- const style=document.querySelector('link[data-browser-translation-help-style]');
- assert.ok(style);
- assert.match(style.href,/browser-translation-help\.css$/);
- assert.doesNotMatch(style.href,/^https?:/);
+ assert.equal(document.querySelector('link[data-browser-translation-help-style]'),null);
  section.setLocale('en');
  const summaryNode=section.element.querySelector('summary').firstChild;
  const textNode=section.element.querySelector('p').firstChild;
@@ -45,8 +42,9 @@ test('settings guidance is deduplicated and requires a shared settings surface',
 test('browser translation guidance is mounted by the shared platform settings, not public page content',()=>{
  const read=path=>readFileSync(new URL('../../'+path,import.meta.url),'utf8');
  const platform=read('shared/toolya/platform.mjs');
- assert.match(platform,/mountBrowserTranslationSettings/);
- assert.match(platform,/mountBrowserTranslationSettings\(\{document,surface,locale:platformLocale\(\)\}\)/);
+ assert.match(platform,/bindBrowserTranslationSettings/);
+ assert.match(platform,/import\\('./i18n\\/browser-translation-help\\.mjs\\?v=20261208-settings'\\)/);
+ assert.doesNotMatch(platform,/mountBrowserTranslationSettings\\(\\{document,surface,locale:platformLocale\\(\\)\\}\\)/);
  for(const path of ['shared/toolya/i18n/public-home.mjs','shared/toolya/i18n/marketing.mjs','shared/toolya/i18n/wishes-entry.mjs']){
   assert.doesNotMatch(read(path),/mountBrowserTranslation(?:Help|Settings)/);
  }
