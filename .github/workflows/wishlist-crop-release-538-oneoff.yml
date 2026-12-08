@@ -1,0 +1,46 @@
+name: Verify live wishlist crop release
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/wishlist-crop-release-538-oneoff.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ed673c0ff00a0d7e388b493683f826be607f08fa
+          persist-credentials: false
+      - name: Compare live crop and Finder assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          for path in admin-stats-dashboard/wishlist-finder.html admin-stats-dashboard/wishlist-finder.css admin-stats-dashboard/wishlist-guided.mjs admin-stats-dashboard/snapshot-crop.mjs supabase/functions/wishlist-discovery/guided-model.mjs supabase/functions/wishlist-discovery/model.mjs; do
+            code="$(curl --silent --show-error --fail --retry 2 --max-time 25 -o "$tmp/live" -w '%{http_code}' "https://toolya.app/$path?release=538-audit")"
+            test "$code" = 200
+            cmp --silent "$path" "$tmp/live"
+            printf 'HTTP %s byte-identical %s\n' "$code" "$path"
+          done
+          code="$(curl --silent --show-error --fail --retry 2 --max-time 25 -o "$tmp/live" -w '%{http_code}' 'https://toolya.app/admin-stats-dashboard/wishlist-finder.mjs?v=4')"
+          test "$code" = 200
+          grep -Fq "from './wishlist-guided.mjs?v=4'" "$tmp/live"
+          echo "HTTP 200 Finder imports live crop integration"
+          for endpoint in wishlist-discovery wishlist-snapshot-renderer; do
+            code="$(curl --silent --show-error --max-time 25 -o "$tmp/denied" -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data '{"action":"status"}' "https://yheogmeaosuigyaxkwth.supabase.co/functions/v1/$endpoint")"
+            test "$code" = 401
+            echo "HTTP 401 unauthenticated $endpoint denied"
+          done
+          echo "FINDER_CROP_LIVE_ASSETS_PASS"
+      - uses: actions/setup-node@v7
+        with: {node-version: '22', cache: npm}
+      - run: npm ci --ignore-scripts
+      - run: bash scripts/ci-install-chromium.sh
+      - name: Isolated browser crop verification
+        run: |
+          mkdir -p test-results
+          node tests/platform/wishlist-finder-browser.cjs
