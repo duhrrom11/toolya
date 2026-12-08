@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {parseHTML} from 'linkedom';
+import {verifiedPublicPair} from '../../scripts/i18n-public-pairs.mjs';
 
 const root=resolve(import.meta.dirname,'../..');
 const config=JSON.parse(readFileSync(resolve(root,'docs/i18n/quality-config.json'),'utf8'));
@@ -33,5 +34,19 @@ test('all 16 public DE/EN marketing pages have reciprocal hreflang and self-cano
     assert.match(robots,/\bindex\b/i,path+' explicit indexing directive');
    }
   }
+ }
+});
+
+test('Labs pairs count only with correct reciprocal language metadata and both files',()=>{
+ const pairs=[['labs/index.html','en/labs/index.html'],['labs/erste-nacht/index.html','en/labs/first-night/index.html']];
+ const read=path=>readFileSync(resolve(root,path),'utf8');
+ for(const [de,en] of pairs){
+  const has=path=>[de,en].includes(path);
+  assert.equal(verifiedPublicPair(de,en,{has,read}),true,de);
+  assert.equal(verifiedPublicPair(de,en,{has:path=>path===de,read}),false,'missing English counterpart');
+  const corrupt=(before,after)=>path=>path===en?read(path).replace(before,after):read(path);
+  assert.equal(verifiedPublicPair(de,en,{has,read:corrupt('lang="en"','lang="de"')}),false,'wrong document language');
+  assert.equal(verifiedPublicPair(de,en,{has,read:corrupt('rel="canonical"','rel="invalid"')}),false,'missing canonical');
+  assert.equal(verifiedPublicPair(de,en,{has,read:corrupt('hreflang="de"','hreflang="fr"')}),false,'missing reciprocal alternate');
  }
 });
