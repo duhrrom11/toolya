@@ -93,7 +93,7 @@ test('English guides open the applications in English and explain account requir
   for(const [i,slug] of Object.keys(pages).slice(1,5).entries()){
     const html=read(pages[slug]);
     assertEnglishToolLinks(html,'/tools/'+apps[i]+'/index.html',apps[i]==='baking'?1:2,slug);
-    if(slug==='baking')assert.match(html,/A free Toolya account is required to use it\./,slug);
+    if(slug==='baking')assert.match(html,/Sign in or register for a free Toolya account to use this calculator\./,slug);
     else assert.match(html,/Some features require a free Toolya account\./,slug);
     assert.doesNotMatch(html,/partial English interface|still appear in German/,slug);
   }
