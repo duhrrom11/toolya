@@ -10,11 +10,13 @@ test('unloaded household setup and failure panels refresh in place in both langu
  const start=source.indexOf('function zeigeErstellungsScreen()');
  const end=source.indexOf('async function ladeWGObjekt',start);
  assert.ok(start>=0&&end>start);
+ const listener=source.match(/document\.addEventListener\('toolya:locale-change', refreshHouseholdPreloadLocale\);/);
+ assert.ok(listener,'independent presentation-only handler registered');
  for(const initial of ['de','en']){
   const {document,window}=parseHTML('<html><body><main id="main-content"><section data-b3-panel><input value="private draft"></section></main></body></html>');
   let reloads=0;
   const ctx={document,window:{__toolyaUILocale:initial,location:{reload(){reloads++;}}}};
-  const api=runInNewContext(source.slice(start,end)+'\n({setup:zeigeErstellungsScreen,failure:showHouseholdLoadFailure})',ctx);
+  const api=runInNewContext(source.slice(start,end)+'\n'+listener[0]+'\n({setup:zeigeErstellungsScreen,failure:showHouseholdLoadFailure})',ctx);
   const panel=document.querySelector('[data-b3-panel]'),input=panel.querySelector('input');
   const switchTo=lang=>{ctx.window.__toolyaUILocale=lang;document.dispatchEvent(new window.Event('toolya:locale-change'));};
   api.setup();
