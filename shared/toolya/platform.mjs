@@ -3,7 +3,6 @@ import {ToolyaBuddy} from './buddy.mjs';
 import {mountUxShell,readUxRoute} from './ux-shell.mjs';
 import {unifyToolSettings} from './settings-unify.mjs?v=20261126-shared-settings';
 import {readAppLocale} from './i18n/locale.mjs';
-import {mountBrowserTranslationSettings} from './i18n/browser-translation-help.mjs?v=20261208-settings';
 const magazineFooterOnly=document.documentElement.hasAttribute('data-toolya-magazine');
 const ASSETS=new URL('../../assets/toolya/',import.meta.url).href;
 const OPTIMIZED_OUTFITS=new URL('../../assets/toolya/optimized/outfits-q85.13c6fa20b3f66c088f00efe43d7eb47a7cc436ed59b6dc57c44f202169a0518f.webp',import.meta.url).href;
@@ -98,7 +97,21 @@ function apply(){const p=read();buddy.setCharacter(['turquoise','purple'].includ
 apply();
 const hasAppearanceSettings=Boolean(readUxRoute(location.pathname,TOOLS));
 // Reuse each tool's settings surface, with a fallback on pages without one.
-let fallbackDialog=null,fallbackTrigger=null;
+let fallbackDialog=null,fallbackTrigger=null,browserTranslationClickBound=false;
+function bindBrowserTranslationSettings(){
+ if(browserTranslationClickBound)return;
+ browserTranslationClickBound=true;
+ document.addEventListener('click',event=>{
+  const trigger=event.target?.closest?.('#settingsBtn,#settingsButton,#openSettingsBtn,[data-settings-open],.b3-settings-trigger,.toolya-settings-trigger,.ty-tool-hero-settings,[aria-label="Einstellungen öffnen"],[aria-label="Open settings"],button[id*="setting" i],button[class*="setting" i],button[id*="einstellung" i],button[class*="einstellung" i]');
+  if(!trigger)return;
+  setTimeout(()=>{
+   const modal=document.querySelector('#settingsModal,#settings-modal,#toolya-display-settings,[data-settings-dialog],.settings-modal');
+   const surface=modal&&(modal.firstElementChild||modal);
+   if(!surface)return;
+   import('./i18n/browser-translation-help.mjs?v=20261208-settings').then(({mountBrowserTranslationSettings})=>mountBrowserTranslationSettings({document,surface,locale:platformLocale()}));
+  },0);
+ },true);
+}
 function mountSettings(){
  if(magazineFooterOnly)return;
  const modal=document.querySelector('#settingsModal,#settings-modal');
@@ -161,7 +174,7 @@ function mountSettings(){
   surface.insertBefore(install,anchor||support);
   document.dispatchEvent(new Event('toolya:pwa-settings-mounted'));
  }
- mountBrowserTranslationSettings({document,surface,locale:platformLocale()});
+ bindBrowserTranslationSettings();
  if(modal&&fallbackDialog){fallbackDialog.remove();fallbackTrigger.remove();fallbackDialog=null;fallbackTrigger=null}
 }
 mountSettings();window.addEventListener('storage',e=>{if(e.key===key||e.key===null)apply()});
