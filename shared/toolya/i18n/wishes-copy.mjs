@@ -1182,7 +1182,7 @@ export const WISHES_COPY=Object.freeze({
  "✨ Neue Wunschwelten gefolgter Profile": "✨ New wish worlds from followed profiles",
  "Als gesehen markieren": "Mark as seen",
  "👥 Neue Follower": "👥 New followers",
- "❤️ Aktivitäten auf deinen Wunschwelten": "❤️ Activity on your wish worlds"
+ "❤️ Aktivitäten auf deinen Wunschwelten": "❤️ Activity on your wish worlds",
 "Toolya-Konto erforderlich": "Toolya account required",
 "Für die Suche brauchst du ein kostenloses Toolya-Konto. Melde dich an oder registriere dich. Nach dem Login kannst du suchen, Profile entdecken und eigene Listen verwalten.": "A free Toolya account is required to use the finder. Sign in or register to search, discover profiles and manage your own lists.",
 "Jetzt anmelden oder kostenlos registrieren": "Sign in or register for free",
