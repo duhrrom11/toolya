@@ -8,12 +8,17 @@ const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textCont
 const name=p=>en()?p.en:p.de;
 let stopPlantCamera=()=>{};
 let searchLifecycle;
+// Only the local, non-sensitive doctor UI state survives a language rebuild.
+// A cloud reset or any other result dialog must discard it.
+let readDoctorState=null;
 function build({type}={}){
  stopPlantCamera();
  searchLifecycle?.abort();
  searchLifecycle=new AbortController();
  const previousSearch=type==='toolya:plants-cloud-reset'?'':searchRoot?.querySelector('input')?.value || '';
  const activeDialog=root.querySelector('dialog[open]');
+ const previousDoctor=type==='toolya:locale-change'&&activeDialog?.open?readDoctorState?.():null;
+ readDoctorState=null;
  if(activeDialog)activeDialog.close();
  searchRoot?.replaceChildren();
  root.replaceChildren();
@@ -48,6 +53,7 @@ function build({type}={}){
  dialogHeader.append(dialogTitle,close);dialog.append(dialogHeader,dialogBody);root.append(dialog);
 
  function showResult(title,content){
+  readDoctorState=null;
   dialogTitle.textContent=title;dialogBody.replaceChildren(content);dialogBody.scrollTop=0;
   if(!dialog.open)dialog.showModal();
  }
@@ -417,15 +423,20 @@ function build({type}={}){
  }catch(error){if(token===scanRequest&&scanner.isConnected)scanOut.textContent=error?.code==='provider_limit'?tr('Tageskontingent erreicht. Morgen erneut versuchen.','Daily quota reached. Try again tomorrow.'):error?.code==='rate'?tr('Zu viele Anfragen. Kurz warten.','Too many requests. Try again shortly.'):tr('Erkennung nicht verfügbar. Manuelle Artwahl bleibt möglich.','Identification unavailable. Manual species selection remains possible.');}finally{scanButton.disabled=false;}
  });
  scanner.append(scanOut);
- function openDoctor(plant){
+ function openDoctor(plant,previous){
   const content=el('div','','plants-panel-content');
   const symptom=select(content,'Symptom','Symptom',[
    ['yellow','Gelbe Blätter','Yellow leaves'],['brown','Braune Spitzen','Brown tips'],
    ['spots','Flecken','Spots'],['wilt','Welke','Wilting'],['pests','Sichtbare Schädlinge','Visible pests']
   ]);
+  if(previous&&['yellow','brown','spots','wilt','pests'].includes(previous.symptom))symptom.value=previous.symptom;
   const output=result(content);
   const actions=el('div','','plants-action-row');
-  btn(content,'Mögliche Ursachen prüfen','Check possible causes',()=>{
+  let stage='initial';
+  function renderStage(nextStage){
+   stage=nextStage;
+   actions.replaceChildren();
+   if(stage==='initial'){output.textContent='';return;}
    const labels={
     watering:tr('Wasserversorgung','Watering'),light:tr('Licht','Light'),nutrients:tr('Nährstoffe','Nutrients'),
     humidity:tr('Luftfeuchte','Humidity'),sunburn:tr('Sonnenbrand','Sunburn'),pests:tr('Schädlinge','Pests'),
@@ -436,20 +447,24 @@ function build({type}={}){
    const causes=symptomAdvice(symptom.value).map(key=>labels[key]).join(' · ');
    output.textContent=tr('Mögliche Ursachen: ','Possible causes: ')+causes+'\n'+
     tr('Prüfe Blattunterseiten, Erde und Wurzeln.','Inspect leaf undersides, soil and roots.');
-   actions.replaceChildren();
-   btn(actions,'Beobachtung bestätigen','Confirm observation',()=>{
-    actions.replaceChildren(el('p',tr('Ins Tagebuch eintragen?','Add to the diary?')));
+   if(stage==='advice'){
+    btn(actions,'Beobachtung bestätigen','Confirm observation',()=>renderStage('confirmation'));
+   }else if(stage==='confirmation'){
+    actions.append(el('p',tr('Ins Tagebuch eintragen?','Add to the diary?')));
     btn(actions,'Ja, ins Tagebuch','Yes, add to diary',()=>{
      dialog.close();
      window.openDiaryModal(plant.id,tr('Beobachtung: ','Observation: ')+observation+'\n'+
       tr('Mögliche Ursachen: ','Possible causes: ')+causes);
     });
-    btn(actions,'Nein','No',()=>actions.replaceChildren());
-   });
-  });
-  symptom.addEventListener('change',()=>{output.textContent='';actions.replaceChildren();});
+    btn(actions,'Nein','No',()=>renderStage('dismissed'));
+   }
+  }
+  btn(content,'Mögliche Ursachen prüfen','Check possible causes',()=>renderStage('advice'));
+  symptom.addEventListener('change',()=>renderStage('initial'));
   content.append(actions);
+  if(previous&&['advice','confirmation','dismissed'].includes(previous.stage))renderStage(previous.stage);
   showResult(tr('Pflanzendoktor','Plant doctor')+' · '+plant.name,content);
+  readDoctorState=()=>({plantId:plant.id,symptom:symptom.value,stage});
  }
 
  document.getElementById('plantsList')?.addEventListener('click',event=>{
@@ -460,6 +475,12 @@ function build({type}={}){
   openDoctor(plant);
  },{signal:searchLifecycle.signal});
 
+ // Recreate only the previously open doctor from the current authenticated snapshot.
+ // Do not reopen search/photo dialogs, repeat requests, or confirm a diary entry.
+ if(previousDoctor){
+  const plant=window.toolyaGardenCloud?.read()?.plants?.find(p=>p?.id===previousDoctor.plantId);
+  if(plant)openDoctor(plant,previousDoctor);
+ }
 }
 if(root){
  build();
