@@ -155,7 +155,7 @@ jobs:
               mse=sum(x*x for x in ImageStat.Stat(ImageChops.difference(a,b)).rms)/3
               psnr=99 if mse==0 else 10*math.log10(255**2/mse)
               scores[source.name]=round(psnr,2)
-              assert psnr>=(25 if edge_adjusted_card else 30),(source,psnr)
+              assert psnr>=30,(source,psnr)
           assert len(scores)==8,scores
           (root/'screenshot-scores.json').write_text(json.dumps(scores,indent=2))
           print('Visual screenshot comparison:',scores)
@@ -250,7 +250,7 @@ jobs:
               else:
                   psnr=score(a,b)
               scores[source.name]=round(psnr,2)
-              assert psnr>=30,(source,psnr)
+              assert psnr>=(25 if edge_adjusted_card else 30),(source,psnr)
           (root/'screenshot-edge-alignment.json').write_text(json.dumps(alignment,indent=2))
           print('One-pixel screenshot edge alignment:',alignment)
           assert len(scores)==18,scores
