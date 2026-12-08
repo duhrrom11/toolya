@@ -15,7 +15,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   '/shared/toolya/i18n/locale.mjs',
   '/shared/toolya/i18n/estate-entry.mjs',
   '/shared/toolya/i18n/estate-copy.mjs',
-  '/shared/toolya/i18n/estate-dom.mjs','/shared/toolya/i18n/browser-translation-help.mjs','/shared/toolya/i18n/browser-translation-help.css'
+  '/shared/toolya/i18n/estate-dom.mjs','/shared/toolya/i18n/browser-translation-help.mjs'
  ]);
  // The optimized outfit is a fixed, public, content-addressed asset, not a network exception.
  const q85='/assets/toolya/optimized/outfits-q85.13c6fa20b3f66c088f00efe43d7eb47a7cc436ed59b6dc57c44f202169a0518f.webp';
