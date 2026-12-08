@@ -18,7 +18,19 @@ const discoveryAfterCards=root=>['index.html','en/index.html'].every(file=>{
 });
 const cobaltTransition=['index.html','en/index.html'].every(file=>!homeText(base,file).includes('class="ty-cobalt-primary"')&&homeText(candidate,file).includes('class="ty-cobalt-primary"'));
 const discoveryTransition=!discoveryAfterCards(base)&&discoveryAfterCards(candidate);
-if(redesign)assert.ok(cobaltTransition||discoveryTransition||translationHelpMoved,'explicitly recognized one-time UX transition required');
+const welcomeFile=root=>path.join(root,'shared/toolya/ux-shell.mjs');
+const hasWelcome=root=>fs.existsSync(welcomeFile(root))&&fs.readFileSync(welcomeFile(root),'utf8').includes('const mountWelcome=');
+const onboardingRemoved=hasWelcome(base)&&!hasWelcome(candidate);
+const finderRemoved=['index.html','en/index.html'].every(file=>homeText(base,file).includes('id="toolSearch"')&&!homeText(candidate,file).includes('id="toolSearch"'));
+const dashboardBeforePanels=root=>['index.html','en/index.html'].every(file=>{
+ const html=homeText(root,file),grid=html.indexOf('id="toolsGrid"'),dashboard=html.indexOf('class="b3-hero-preview b3-dashboard-teaser"'),panels=html.indexOf('class="ty-adventure-panels"');
+ return grid>=0&&dashboard>grid&&panels>dashboard;
+});
+const dashboardMoved=!dashboardBeforePanels(base)&&dashboardBeforePanels(candidate);
+if(redesign)assert.ok(cobaltTransition||discoveryTransition||translationHelpMoved||finderRemoved||onboardingRemoved||dashboardMoved,'explicitly recognized one-time UX transition required');
+// These explicit layout migrations can shift the magazine's fractional raster origin.
+// Keep actual geometry, paint styles, decoded pixels and 30 dB checks unchanged.
+const magazineOriginTransition=discoveryTransition||(finderRemoved&&onboardingRemoved)||dashboardMoved;
 
 const imageRows=responsive?JSON.parse(fs.readFileSync(path.join(candidate,'assets/toolya/optimized/home-responsive.json'),'utf8')):[];
 fs.mkdirSync(report,{recursive:true});
@@ -95,7 +107,7 @@ async function matchedCard(browser,site,locale,width,file){
   await page.goto(url,{waitUntil:'load'});
   const card=page.locator('.ty-tool-card').first();
   await card.waitFor();
-  if(redesign&&site.root===candidate)await page.locator('#ty-ux-welcome').waitFor({state:'attached'});
+  if(redesign&&site.root===candidate)await page.locator('body[data-ty-ux-mounted="true"]').waitFor({state:'attached'});
   // Same scroll sequence on the real and header-matched documents.
   const photo=page.locator('.ty-inside-feature-photo');
   await photo.scrollIntoViewIfNeeded();await photo.evaluate(e=>e.decode());
@@ -134,13 +146,28 @@ async function serve(root){
     await page.goto(site.origin+(locale==='de'?'/':'/en/'),{waitUntil:'load'});
     await page.evaluate(async()=>{await document.fonts.ready;await document.querySelector('.ty-hero-art').decode();});
     await page.locator('.ty-tool-card').first().waitFor();
-    if(redesign&&label==='candidate')await page.locator('#ty-ux-welcome').waitFor({state:'attached'});
+    if(responsive&&label==='candidate'&&fs.existsSync(welcomeFile(candidate))){
+     await page.locator('body[data-ty-ux-mounted="true"]').waitFor({state:'attached'});
+     if(!hasWelcome(candidate))assert.equal(await page.locator('#ty-ux-start, #ty-ux-welcome, #ty-ux-demo, #ty-ux-extra-demos').count(),0,'no welcome or demo panels');
+    }
     const data=await page.evaluate(()=>{
      const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(x=>Math.round(x));};
      const overflow=document.documentElement.scrollWidth>innerWidth;
      const overflowNodes=overflow?[...document.querySelectorAll('body *')].map(e=>{const r=e.getBoundingClientRect();return {tag:e.tagName,id:e.id,cls:typeof e.className==='string'?e.className:'',left:Math.round(r.left),right:Math.round(r.right),width:Math.round(r.width),scrollWidth:e.scrollWidth,clientWidth:e.clientWidth}}).filter(x=>x.right>innerWidth+1||x.left<-1).sort((a,b)=>b.right-a.right).slice(0,12):[];
      return {hero:rect(document.querySelector('.ty-hero-art')),cards:[...document.querySelectorAll('.ty-tool-card')].map(e=>({text:e.querySelector('h3').textContent,rect:rect(e),href:e.querySelector('a.ty-tool-link').getAttribute('href'),art:new URL(e.querySelector('img.ty-tool-art').getAttribute('src'),location.href).pathname})),overflow,overflowNodes,documentWidth:document.documentElement.scrollWidth,bodyWidth:document.body.scrollWidth,lang:document.documentElement.lang};
     });
+    if(label==='candidate'&&dashboardBeforePanels(candidate)){
+     const dashboard=page.locator('main .b3-dashboard-teaser');
+     assert.equal(await dashboard.count(),1);
+     assert.ok(await dashboard.evaluate(e=>e.previousElementSibling?.id==='toolsGrid'&&e.nextElementSibling?.classList.contains('ty-adventure-panels')),'dashboard immediately follows the tool grid');
+     assert.ok(await dashboard.evaluate(e=>{const r=e.getBoundingClientRect(),g=document.getElementById('toolsGrid').getBoundingClientRect();return Math.abs(r.width-g.width)<=2&&r.top>=g.bottom-1}),'dashboard spans the tool grid without overlap');
+     assert.ok(await dashboard.locator('.b3-dashboard-card').isVisible());
+     assert.ok(await dashboard.locator('.ty-dashboard-guide').isVisible());
+     assert.equal(await dashboard.locator('.ty-dashboard-actions').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(248, 227, 160)','distinct sunshine background');
+     await page.evaluate(()=>document.body.classList.add('b3-dark'));
+     assert.equal(await dashboard.locator('.ty-dashboard-actions').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(38, 51, 78)','distinct night-blue background');
+     await page.evaluate(()=>document.body.classList.remove('b3-dark'));
+    }
     assert.equal(data.cards.length,12);
     assert.equal(data.lang,locale);
     await page.locator('.ty-hero-art').screenshot({path:path.join(report,locale+'-'+width+'-'+label+'-hero.png'),animations:'disabled'});
@@ -148,7 +175,7 @@ async function serve(root){
      const photo=page.locator('.ty-inside-feature-photo');
      await photo.scrollIntoViewIfNeeded();await photo.evaluate(e=>e.decode());
      const magazineFile=locale+'-'+width+'-'+label+'-magazine.png';
-     if(redesign&&discoveryTransition){
+     if(redesign&&magazineOriginTransition){
       // Moving the panel changes the absolute fractional paint origin. Retain the
       // real screenshot and geometry; compare the exact same artwork and computed
       // paint properties in a fresh document at a common integer raster origin.
@@ -242,22 +269,35 @@ async function serve(root){
       const search=page.locator('#toolSearch');const cta=page.locator('.ty-cobalt-primary');
       assert.equal(await cta.getAttribute('href'),'#toolDiscovery');
       assert.ok(await cta.evaluate(e=>e.getBoundingClientRect().height>=44),'CTA touch target');
-      assert.ok(await search.evaluate(e=>e.labels.length===1&&e.getBoundingClientRect().height>=44),'search label and touch target');
-      assert.ok(await page.locator('#ty-ux-welcome').isVisible());
-      assert.ok(await page.locator('#ty-ux-demo').isVisible());
-      assert.ok(await page.locator('#ty-ux-extra-demos').isVisible());
-      assert.ok(await page.locator('#toolsGrid').evaluate(e=>Boolean(e.compareDocumentPosition(document.getElementById('ty-ux-start'))&Node.DOCUMENT_POSITION_FOLLOWING)),'tool cards precede optional onboarding');
+      const hasFinder=homeText(candidate,locale==='en'?'en/index.html':'index.html').includes('id="toolSearch"');
+      if(hasFinder)assert.ok(await search.evaluate(e=>e.labels.length===1&&e.getBoundingClientRect().height>=44),'search label and touch target');
+      else{
+       assert.equal(await search.count(),0,'no homepage search input');
+       assert.equal(await page.locator('#toolDiscovery .b3-discovery-top, #toolDiscovery .ty-tool-finder, #b3-result-count, #searchEmptyState').count(),0,'no discovery title, search or result counter');
+       assert.equal(await page.locator('.ty-tool-card:visible').count(),12,'all twelve tools visible without search');
+      }
+      if(hasWelcome(candidate)){
+       assert.ok(await page.locator('#ty-ux-welcome').isVisible());
+       assert.ok(await page.locator('#ty-ux-demo').isVisible());
+       assert.ok(await page.locator('#ty-ux-extra-demos').isVisible());
+       assert.ok(await page.locator('#toolsGrid').evaluate(e=>Boolean(e.compareDocumentPosition(document.getElementById('ty-ux-start'))&Node.DOCUMENT_POSITION_FOLLOWING)),'tool cards precede optional onboarding');
+      }else{
+       assert.equal(await page.locator('#ty-ux-start, #ty-ux-welcome, #ty-ux-demo, #ty-ux-extra-demos').count(),0,'all three onboarding and demo sections removed');
+       assert.equal(await page.locator('.ty-tool-card:visible').count(),12,'all twelve actual tools retained');
+      }
       if(discoveryTransition)assert.ok(await page.locator('#toolsGrid').evaluate(e=>Boolean(e.compareDocumentPosition(document.querySelector('.ty-adventure-panels'))&Node.DOCUMENT_POSITION_FOLLOWING)),'tool catalog precedes optional explainer panels');
-      await search.fill(locale==='de'?'gießen':'water');
-      assert.ok(await page.locator('.tool-card[data-id="pflanzen"]').isVisible(),'synonym finds plants');
-      assert.equal(await page.locator('.tool-card[data-id="kassenbon"]').isVisible(),false);
-      await search.fill('zzzz-no-match');assert.equal(await page.locator('.ty-tool-card:visible').count(),0);assert.ok(await page.locator('#searchEmptyState').isVisible());
-      await search.fill('');assert.equal(await page.locator('.ty-tool-card:visible').count(),12);
+      if(hasFinder){
+       await search.fill(locale==='de'?'gießen':'water');
+       assert.ok(await page.locator('.tool-card[data-id="pflanzen"]').isVisible(),'synonym finds plants');
+       assert.equal(await page.locator('.tool-card[data-id="kassenbon"]').isVisible(),false);
+       await search.fill('zzzz-no-match');assert.equal(await page.locator('.ty-tool-card:visible').count(),0);assert.ok(await page.locator('#searchEmptyState').isVisible());
+       await search.fill('');assert.equal(await page.locator('.ty-tool-card:visible').count(),12);
+      }
       await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
       await page.waitForFunction(()=>window.scrollY<=1);
       assert.ok(await cta.evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight-(innerWidth<768?76:0)+1}),'primary action available in initial viewport');
       await page.screenshot({path:path.join(report,locale+'-'+width+'-review-top.png'),animations:'disabled'});
-      await search.scrollIntoViewIfNeeded();await page.screenshot({path:path.join(report,locale+'-'+width+'-review-finder.png'),animations:'disabled'});
+      await (hasFinder?search:page.locator('#toolDiscovery')).scrollIntoViewIfNeeded();await page.screenshot({path:path.join(report,locale+'-'+width+'-review-finder.png'),animations:'disabled'});
      }
     }
     await page.locator('#settingsBtn').click();await page.locator('#settingsModal').waitFor({state:'visible'});await page.keyboard.press('Escape');
@@ -277,7 +317,7 @@ async function serve(root){
     assert.deepEqual(after.cards.map(c=>c.art),before.cards.map(c=>c.art),'all twelve image paths retained');
     for(const art of new Set(after.cards.map(c=>c.art))){assert.ok(fs.readFileSync(path.join(base,art.slice(1))).equals(fs.readFileSync(path.join(candidate,art.slice(1)))),'original card artwork bytes '+art);}
     for(const key of ['hero','magazine']){assert.equal(after.images[key],before.images[key]);const file=after.images[key].slice(1);assert.ok(fs.readFileSync(path.join(base,file)).equals(fs.readFileSync(path.join(candidate,file))),'responsive artwork bytes '+key);}
-    if(discoveryTransition){const f=label=>path.join(report,'decoded',locale+'-'+width+'-'+label+'-magazine.png');assert.ok(fs.readFileSync(f('baseline')).equals(fs.readFileSync(f('candidate'))),'decoded magazine pixels must be identical');}
+    if(magazineOriginTransition){const f=label=>path.join(report,'decoded',locale+'-'+width+'-'+label+'-magazine.png');assert.ok(fs.readFileSync(f('baseline')).equals(fs.readFileSync(f('candidate'))),'decoded magazine pixels must be identical');}
     console.log('APPROVED_UX_LAYOUT',JSON.stringify({locale,width,before:before.cards.map(c=>c.rect),after:after.cards.map(c=>c.rect)}));
    }else{
     close(shots[1].data.hero,shots[0].data.hero);

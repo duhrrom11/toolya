@@ -227,7 +227,12 @@ jobs:
           const cobalt=files.every(file=>!read(process.argv[2],file).includes('class="ty-cobalt-primary"')&&read(process.argv[3],file).includes('class="ty-cobalt-primary"'));
           const discovery=files.every(file=>{const order=(root)=>{const s=read(root,file);return s.indexOf('id="toolsGrid"')<s.indexOf('class="ty-adventure-panels"')};return !order(process.argv[2])&&order(process.argv[3]);});
           const help=read(path.join(process.argv[2],'shared/toolya/i18n'),'public-home.mjs').includes('mountBrowserTranslationHelp')&&!read(path.join(process.argv[3],'shared/toolya/i18n'),'public-home.mjs').includes('mountBrowserTranslationHelp');
-          if(cobalt||discovery||help)process.exit(0);
+          const finderRemoved=files.every(file=>read(process.argv[2],file).includes('id="toolSearch"')&&!read(process.argv[3],file).includes('id="toolSearch"'));
+          const onboarding=root=>{const file=path.join(root,'shared/toolya/ux-shell.mjs');return fs.existsSync(file)&&fs.readFileSync(file,'utf8').includes('const mountWelcome=')};
+          const onboardingRemoved=onboarding(process.argv[2])&&!onboarding(process.argv[3]);
+          const dashboardOrder=root=>files.every(file=>{const s=read(root,file),g=s.indexOf('id="toolsGrid"'),d=s.indexOf('class="b3-hero-preview b3-dashboard-teaser"'),p=s.indexOf('class="ty-adventure-panels"');return g>=0&&d>g&&p>d});
+          const dashboardMoved=!dashboardOrder(process.argv[2])&&dashboardOrder(process.argv[3]);
+          if(cobalt||discovery||help||finderRemoved||onboardingRemoved||dashboardMoved)process.exit(0);
           process.exit(1);
           JS
           then

@@ -227,7 +227,7 @@ test('isolated UX shell: settings, navigation, shortcuts and browser-local widge
  }finally{await browser.close()}
 });
 
-test('guest onboarding and demos: real home markup, no external requests or stored demo values',{timeout:60000},async()=>{
+test('simplified guest home shell: no onboarding or demos, retained tool navigation, no stored values',{timeout:60000},async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
  try{
   for(const lang of ['de','en']){
@@ -246,16 +246,17 @@ test('guest onboarding and demos: real home markup, no external requests or stor
     return route.abort();
    });
    const page=await context.newPage();await page.goto('https://toolya.invalid'+(lang==='de'?'/':'/en/'));
-   await page.locator('#ty-ux-welcome summary').click();
-   assert.equal(await page.locator('#ty-ux-welcome input[type=checkbox]').count(),12);
-   await page.locator('#ty-ux-demo summary').click();
-   await page.locator('#ty-ux-demo input').fill('1400');
-   assert.match(await page.locator('#ty-ux-demo output').textContent(),/1[.,]000/);
-   await page.locator('#ty-ux-extra-demos summary').click();
-   await page.locator('#ty-ux-extra-demos input[type=checkbox]').first().check();
-   assert.match(await page.locator('#ty-ux-extra-demos output').first().textContent(),/1 (von|of) 3/);
-   await page.locator('#ty-ux-extra-demos input[type=number]').fill('4');
-   assert.match(await page.locator('#ty-ux-extra-demos output').last().textContent(),/heute|today/);
+   await page.locator('body[data-ty-ux-mounted="true"]').waitFor();
+   assert.equal(await page.locator('#ty-ux-welcome,#ty-ux-demo,#ty-ux-extra-demos').count(),0);
+   assert.equal(await page.locator('#toolsGrid .tool-card:visible').count(),12);
+   assert.equal(await page.locator('#toolsGrid .fav-btn[aria-pressed="false"]').count(),12);
+   const finder=page.locator('.ty-ux-mobile-nav a[href$="#toolDiscovery"]');
+   assert.equal(await finder.count(),1);
+   assert.equal(await finder.isVisible(),true);
+   assert.equal(await finder.getAttribute('aria-current'),'page');
+   await finder.click();
+   assert.equal(new URL(page.url()).hash,'#toolDiscovery');
+   assert.equal(await page.locator('#toolDiscovery').count(),1);
    assert.equal(await page.evaluate(()=>localStorage.length),0);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
    await context.close();

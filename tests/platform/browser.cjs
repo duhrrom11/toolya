@@ -217,19 +217,13 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  assert.equal(await page.locator('.ty-duo-message').isVisible(),false,'four taps do not trigger Easter egg');
  await tickleButton.tap();assert.match(await page.locator('.ty-duo-message').textContent(),/kitzlig/);
  assert.equal(await hero.getAttribute('data-reaction'),null,'reduced motion does not animate');
- // The approved redesign provides a real search without hiding tools by default.
- assert.equal(await page.locator('#toolSearch').count(),1);
- await page.locator('#toolSearch').fill('gießen');
- assert.equal(await page.locator('#toolsGrid .tool-card[data-id="pflanzen"]').isVisible(),true);
- assert.equal(await page.locator('#toolsGrid .tool-card[data-id="kassenbon"]').isVisible(),false);
- await page.locator('#toolSearch').fill('zzzz-kein-tool');
- assert.equal(await page.locator('#searchEmptyState').isVisible(),true);
- await page.locator('#toolSearch').fill('');
- assert.equal(await page.locator('#searchEmptyState').isVisible(),false);
+ // Owner-approved simplified catalog: no finder, result count or onboarding.
+ await page.locator('body[data-ty-ux-mounted="true"]').waitFor({state:'attached'});
+ assert.equal(await page.locator('#toolSearch,#searchEmptyState,#b3-result-count,#toolDiscovery .b3-discovery-top,#ty-ux-start').count(),0);
+ assert.equal(await page.locator('#toolsGrid + .b3-dashboard-teaser').count(),1,'dashboard directly follows tool grid');
  assert.equal(await page.locator('#toolsGrid .tool-card:visible').count(),12,'all original tools retained');
  assert.equal(await page.locator('#toolsGrid .tool-card[data-category="finanzen"]:visible').count(),3,'finance tools remain visible');
  assert.equal(await page.locator('#toolsGrid .tool-card[data-category="tiere"]:visible').count(),1,'pet tool remains visible');
- assert.equal(await page.locator('#b3-result-count').textContent(),'12 von 12 Tools');
  const homeCards=await page.locator('#toolsGrid .tool-card').evaluateAll(nodes=>nodes.map(n=>({id:n.dataset.id,href:n.querySelector('a.ty-tool-link')?.getAttribute('href'),label:n.querySelector('.fav-btn')?.getAttribute('aria-label')})));
  assert.equal(new Set(homeCards.map(c=>c.id)).size,12);
  assert.ok(homeCards.every(c=>c.href&&c.label),'every tool has navigation and an accessible favourite action');

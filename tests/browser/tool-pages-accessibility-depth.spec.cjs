@@ -4,18 +4,19 @@ const {writeFileSync}=require('node:fs');
 const {inspectAccessibility}=require('./accessibility-evidence.cjs');
 const {origin,isolated,isolatedWishlist,isolatedEstate}=require('./tool-pages-fixtures.cjs');
 test.use({serviceWorkers:'block'});
-for(const path of ['/','/en/'])test('home checkbox sizes and skip-link keyboard focus '+path,async({page})=>{
+for(const path of ['/','/en/'])test('home simplified catalog, dashboard targets and skip-link keyboard focus '+path,async({page})=>{
  await isolated(page,false);
  await page.goto(origin+path);
- await expect(page.locator('#ty-ux-welcome')).toBeAttached({timeout:15000});
- for(const id of ['ty-ux-welcome','ty-ux-extra-demos']){
-  const details=page.locator('#'+id);await expect(details).toBeAttached();
-  await details.locator('summary').click();
-  const checks=details.locator('input[type=checkbox]');expect(await checks.count()).toBeGreaterThan(0);
-  for(const checkbox of await checks.all()){
-   const size=await checkbox.evaluate(e=>{const r=e.getBoundingClientRect();return [r.width,r.height]});
-   expect(size[0]).toBeGreaterThanOrEqual(24);expect(size[1]).toBeGreaterThanOrEqual(24);
-  }
+ await expect(page.locator('body')).toHaveAttribute('data-ty-ux-mounted','true',{timeout:15000});
+ await expect(page.locator('#ty-ux-start,#ty-ux-welcome,#ty-ux-demo,#ty-ux-extra-demos,#toolSearch')).toHaveCount(0);
+ await expect(page.locator('#toolsGrid .ty-tool-card')).toHaveCount(12);
+ const dashboard=page.locator('#toolsGrid + .b3-dashboard-teaser');
+ await expect(dashboard).toBeVisible();
+ for(const target of await dashboard.locator('a').all()){
+  await expect(target).toBeVisible();
+  const size=await target.evaluate(e=>{const r=e.getBoundingClientRect();return [r.width,r.height]});
+  expect(size[0]).toBeGreaterThanOrEqual(44);expect(size[1]).toBeGreaterThanOrEqual(44);
+  await target.focus();await expect(target).toBeFocused();
  }
  const skip=page.locator('a[href="#main-content"]').first();await skip.focus();await page.keyboard.press('Tab');await page.keyboard.press('Shift+Tab');await expect(skip).toBeFocused();
  await page.keyboard.press('Enter');await expect(page.locator('#main-content')).toBeFocused();
