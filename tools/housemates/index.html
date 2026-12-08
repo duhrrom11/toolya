@@ -1602,6 +1602,7 @@
             refreshOpenDietPlaceholders();
             refreshOpenHouseholdFormTitles();
             refreshHouseholdMemberFormTitle();
+            refreshHouseholdFeedbackLocale();
             // Refresh labels in place; keep unsaved form values and stored keys untouched.
         });
 
@@ -2134,6 +2135,35 @@
                     </div>
                 `;
             }).join('');
+        }
+
+        // Only application-owned feedback; never read receipt text or Wi-Fi credentials.
+        function refreshHouseholdFeedbackLocale() {
+            const english = window.__toolyaUILocale === 'en';
+            const groups = [
+                ['ocrStatus', [
+                    ['🔍 Scanne Kassenbon...', '🔍 Scanning receipt…'],
+                    ['⚠️ Kein eindeutiger Gesamtbetrag erkannt. Bitte Betrag manuell eintragen.', '⚠️ No clear total detected. Enter the amount manually.'],
+                    ['ℹ️ Gesamtbetrag erkannt. Vorhandener Betrag wurde nicht überschrieben.', 'ℹ️ Total detected. Existing amount was not overwritten.'],
+                    ['✅ Betrag erkannt. Bitte Angaben prüfen.', '✅ Amount detected. Please review the details.'],
+                    ['❌ Texterkennung fehlgeschlagen.', '❌ Text recognition failed.']
+                ]],
+                ['wlanQrcode', [
+                    ['Kein WLAN-Name angegeben.', 'No Wi-Fi network name provided.'],
+                    ['QR-Erstellung abgebrochen.', 'QR code creation cancelled.']
+                ]]
+            ];
+            for (const [id, pairs] of groups) {
+                const element = document.getElementById(id);
+                // Never replace a generated QR image/canvas or other nested content.
+                if (!element || element.children.length) continue;
+                for (const [de, en] of pairs) {
+                    if (element.textContent !== de && element.textContent !== en) continue;
+                    const next = english ? en : de;
+                    if (element.textContent !== next) element.textContent = next;
+                    break;
+                }
+            }
         }
 
         let ocrGeneration = 0;
