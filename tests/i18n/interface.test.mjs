@@ -503,7 +503,8 @@ test('household locale refresh is gated on completed load and preserves unsaved 
  const region=html.slice(html.indexOf('// Presentation-only refresh'),html.indexOf('/* Storage Helper */'));
  assert.ok(!region.includes('saveData(') && !region.includes('speichereWGinCloud('),'locale switch never persists data');
  assert.ok(!region.includes('openCookingModal(') && !region.includes('openDietModal('),'locale switch does not reset unsaved modal inputs');
- assert.ok(html.includes("retry.textContent = window.__toolyaUILocale === 'en' ? 'Try again' : 'Erneut versuchen'"));
+ assert.ok(html.includes("failure.querySelector('button').textContent = english ? 'Try again' : 'Erneut versuchen'"));
+ assert.match(html,/document\.addEventListener\('toolya:locale-change', refreshHouseholdPreloadLocale\);/);
 });
 
 test('expanded static labels across four tools translate and reverse without changing option semantics',()=>{
