@@ -1306,7 +1306,7 @@ const toolParagraphCopy=Object.freeze({
     "Gespeicherte Parkvorgänge": "Saved parking sessions",
     "Gebühren (Gefiltert)": "Fees (filtered)",
     "GPS-Standort": "GPS location",
-    "Kein aktiver Parkschein-Timer": "No active parking timer",
+    "Kein aktiver Parkschein-Timer": "No active parking ticket timer",
     "Stamm-Parkplatz wählen:": "Choose a favourite parking spot:",
     "Keine Parkvorgänge gespeichert.": "No parking sessions saved.",
     "Digitale Parkscheiben": "Digital parking discs",
