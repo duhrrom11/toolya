@@ -171,7 +171,7 @@ async function serve(root){
       assert.deepEqual(geometry.styles,reference.styles,'magazine actual computed paint properties unchanged');
       const raster=await context.newPage();
       try{
-       await raster.goto(site.origin+'/offline.html');
+       await raster.setContent('<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>');
        await raster.evaluate(({src,geometry,reference})=>{
         document.documentElement.style.cssText='margin:0;padding:0;background:#fff';
         document.body.replaceChildren();
