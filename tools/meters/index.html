@@ -1012,6 +1012,14 @@
         function renderPrognosis(data) {
             const card = document.getElementById('prognosisCard');
             const content = document.getElementById('prognosisContent');
+            // Display only: preserve the existing rounding and German format.
+            const english = window.__toolyaUILocale === 'en';
+            const formatEstimate = (value, digits) => {
+                const fixed = Number(value).toFixed(digits);
+                return english && Number.isFinite(Number(fixed))
+                    ? Number(fixed).toLocaleString('en-GB', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+                    : fixed;
+            };
             
             let types = ['Strom', 'Kaltwasser', 'Gas'];
             let html = "";
@@ -1065,16 +1073,16 @@
                         html += `
                             <div class="p-4 bg-gray-50 border rounded-xl space-y-1.5">
                                 <h4 class="font-bold text-sm">${escapeHtml(window.__toolyaUILocale === 'en' ? ({Strom:'Electricity',Kaltwasser:'Cold water',Gas:'Gas'}[t] || t) : t)} ${window.__toolyaUILocale === 'en' ? 'forecast & current costs' : 'Prognose & Live-Kosten'}</h4>
-                                <p class="text-xs">${window.__toolyaUILocale === 'en' ? 'Estimate / year:' : 'Hochrechnung / Jahr:'} <strong>${yearlyEst} ${unit}</strong></p>
+                                <p class="text-xs">${window.__toolyaUILocale === 'en' ? 'Estimate / year:' : 'Hochrechnung / Jahr:'} <strong>${formatEstimate(yearlyEst, 1)} ${unit}</strong></p>
                                 ${yearlyCost === null
                                     ? (window.__toolyaUILocale === 'en' ? '<p class="text-xs text-amber-700">To estimate costs, enter a tariff price and, for gas, a conversion factor.</p>' : '<p class="text-xs text-amber-700">Für die Kostenprognose bitte Tarifpreis und bei Gas auch den Umrechnungsfaktor hinterlegen.</p>')
-                                    : `<p class="text-xs">${window.__toolyaUILocale === 'en' ? 'Daily average:' : 'Tages-Schnitt:'} <strong class="text-sky-700">${(yearlyCost / 365).toFixed(2)} € / ${window.__toolyaUILocale === 'en' ? 'day' : 'Tag'}</strong></p>
-                                       <p class="text-xs">${window.__toolyaUILocale === 'en' ? 'Costs:' : 'Kosten:'} <strong>${yearlyCost.toFixed(2)} €</strong>${yearlyAbschlag === null ? (window.__toolyaUILocale === 'en' ? ' (Advance payment not entered)' : ' (Abschlag nicht hinterlegt)') : ` (${window.__toolyaUILocale === 'en' ? 'Paid:' : 'Bezahlt:'} ${yearlyAbschlag.toFixed(2)} €)`}</p>
+                                    : `<p class="text-xs">${window.__toolyaUILocale === 'en' ? 'Daily average:' : 'Tages-Schnitt:'} <strong class="text-sky-700">${formatEstimate(yearlyCost / 365, 2)} € / ${window.__toolyaUILocale === 'en' ? 'day' : 'Tag'}</strong></p>
+                                       <p class="text-xs">${window.__toolyaUILocale === 'en' ? 'Costs:' : 'Kosten:'} <strong>${formatEstimate(yearlyCost, 2)} €</strong>${yearlyAbschlag === null ? (window.__toolyaUILocale === 'en' ? ' (Advance payment not entered)' : ' (Abschlag nicht hinterlegt)') : ` (${window.__toolyaUILocale === 'en' ? 'Paid:' : 'Bezahlt:'} ${formatEstimate(yearlyAbschlag, 2)} €)`}</p>
                                        ${yearlyAbschlag === null ? '' : `<p class="text-xs font-bold ${yearlyCost > yearlyAbschlag ? 'text-red-600' : 'text-emerald-600'}">
-                                           ${yearlyCost > yearlyAbschlag ? (window.__toolyaUILocale === 'en' ? '⚠️ Additional payment: approx. ' : '⚠️ Nachzahlung: ca. ') + (yearlyCost - yearlyAbschlag).toFixed(2) + ' €' : (window.__toolyaUILocale === 'en' ? '🎉 Credit: approx. ' : '🎉 Guthaben: ca. ') + (yearlyAbschlag - yearlyCost).toFixed(2) + ' €'}
+                                           ${yearlyCost > yearlyAbschlag ? (window.__toolyaUILocale === 'en' ? '⚠️ Additional payment: approx. ' : '⚠️ Nachzahlung: ca. ') + formatEstimate(yearlyCost - yearlyAbschlag, 2) + ' €' : (window.__toolyaUILocale === 'en' ? '🎉 Credit: approx. ' : '🎉 Guthaben: ca. ') + formatEstimate(yearlyAbschlag - yearlyCost, 2) + ' €'}
                                        </p>`}
                                        <p class="text-xs bg-white p-2 rounded-lg border font-semibold text-sky-900">
-                                           ${window.__toolyaUILocale === 'en' ? '💡 New advance payment:' : '💡 Neuer Abschlag:'} <span class="text-sky-700 text-sm">${(Math.ceil((yearlyCost / 12) / 10) * 10).toFixed(0)} € / ${window.__toolyaUILocale === 'en' ? 'month' : 'Monat'}</span>
+                                           ${window.__toolyaUILocale === 'en' ? '💡 New advance payment:' : '💡 Neuer Abschlag:'} <span class="text-sky-700 text-sm">${formatEstimate(Math.ceil((yearlyCost / 12) / 10) * 10, 0)} € / ${window.__toolyaUILocale === 'en' ? 'month' : 'Monat'}</span>
                                        </p>`}
                             </div>
                         `;
