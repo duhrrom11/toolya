@@ -2914,6 +2914,8 @@ const toolRuntimeStatus=Object.freeze({
   "Keine Einzelpreise erkannt. Du kannst Artikel selbst eintragen.": "No individual prices recognised. You can enter items yourself.",
   "Gespeichert.": "Saved.",
   '🔍 Scanne Kassenbon... Bitte warten.':'🔍 Scanning receipt… Please wait.',
+  '✅ Texterkennung: 1 Feld(er) ausgefüllt. Bitte Angaben prüfen.':'✅ Text recognition: 1 field(s) filled. Please review the details.',
+  '✅ Texterkennung: 2 Feld(er) ausgefüllt. Bitte Angaben prüfen.':'✅ Text recognition: 2 field(s) filled. Please review the details.',
   'ℹ️ Angaben erkannt. Bereits ausgefüllte Felder wurden nicht überschrieben.':'ℹ️ Details recognised. Existing fields were not overwritten.',
   '⚠️ Kein eindeutiger Gesamtbetrag oder gültiges Datum erkannt. Bitte manuell eintragen.':'⚠️ No clear total or valid date recognised. Enter the details manually.',
   '❌ Texterkennung fehlgeschlagen.':'❌ Text recognition failed.',
@@ -2931,12 +2933,18 @@ const toolRuntimeStatus=Object.freeze({
  }
 });
 const toolRuntimeReverse=Object.freeze(Object.fromEntries(Object.entries(toolRuntimeStatus).map(([name,labels])=>[name,Object.fromEntries(Object.entries(labels).map(([de,en])=>[en,de]))])));
+// The native receipt renderer also emits these two English wording variants.
+const budgetOcrReverseAliases=Object.freeze({
+ 'ℹ️ Details detected. Existing field values were not overwritten.':'ℹ️ Angaben erkannt. Bereits ausgefüllte Felder wurden nicht überschrieben.',
+ '⚠️ No clear total or valid date detected. Please enter the details manually.':'⚠️ Kein eindeutiger Gesamtbetrag oder gültiges Datum erkannt. Bitte manuell eintragen.'
+});
 const toolRuntimePrefixes=Object.freeze({budget:[['✏️ Buchung bearbeiten: ','✏️ Edit transaction: ']]});
 export function translateToolRuntimeStatus(tool,language,message){
  if(typeof message!=='string'||(language!=='en'&&language!=='de'))return message;
  const catalogue=language==='en'?toolRuntimeStatus:toolRuntimeReverse;
  const table=Object.hasOwn(catalogue,tool)?catalogue[tool]:undefined;
  if(table&&Object.hasOwn(table,message))return table[message];
+ if(tool==='budget'&&language==='de'&&Object.hasOwn(budgetOcrReverseAliases,message))return budgetOcrReverseAliases[message];
  const prefixes=Object.hasOwn(toolRuntimePrefixes,tool)?toolRuntimePrefixes[tool]:[];
  for(const [de,en]of prefixes){
   const source=language==='en'?de:en,target=language==='en'?en:de;
