@@ -17,7 +17,7 @@ export function mountSnapshotCrop({imageData,t,onApply,onCancel}){
  const button=(de,en,fn)=>{const b=el('button',t(de,en));b.type='button';b.onclick=fn;return b;};
  const image=new Image();let selection=[],start=null,drag=null,ready=false;
  const fields=[['Links','Left'],['Oben','Top'],['Rechts','Right'],['Unten','Bottom']].map(([de,en],i)=>{
-  const label=el('label',t(de,en));const field=el('input');field.type='number';field.min='0';field.step='1';
+  const label=el('label',t(de,en));const field=el('input');field.type='number';field.min='0';field.step='1';field.disabled=true;
   field.addEventListener('input',()=>{if(!ready)return;selection[i]=Number(field.value);draw(false);});
   label.append(field);controls.append(label);return field;
  });
@@ -50,7 +50,7 @@ export function mountSnapshotCrop({imageData,t,onApply,onCancel}){
  const presets=el('div');presets.className='snapshot-crop-actions';presets.append(button('Original','Original',reset),button('16:9','16:9',()=>aspect(16/9)),button('4:3','4:3',()=>aspect(4/3)),button('1:1','1:1',()=>aspect(1)));
  const actions=el('div');actions.className='snapshot-crop-actions';actions.append(apply,button('Abbrechen','Cancel',onCancel));
  root.append(el('p',t('Ziehe den gewünschten Ausschnitt oder stelle die vier Bildkanten ein.','Drag the desired crop or adjust the four image edges.')),canvas,presets,controls,status,actions);
- image.onload=()=>{canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;ready=true;fields.forEach((f,i)=>{f.max=String(i%2?canvas.height:canvas.width);});reset();};
+ image.onload=()=>{canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;ready=true;fields.forEach((f,i)=>{f.max=String(i%2?canvas.height:canvas.width);f.disabled=false;});reset();};
  image.onerror=()=>{status.textContent=t('Bild konnte nicht geöffnet werden.','Image could not be opened.');};
  if(snapshotImage(imageData))image.src=imageData;else status.textContent=t('Ungültiger Screenshot.','Invalid screenshot.');
  return root;
