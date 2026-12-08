@@ -2,6 +2,7 @@
    Key material, documents, ciphertext and form data are never translated. */
 export const ESTATE_COPY=Object.freeze({
 "Tresor einrichten und regelmäßig prüfen": "Set up and regularly review your vault",
+"Lade nur Dateien hoch, die du im Tresor behalten möchtest. Einträge und Anhänge werden verschlüsselt gespeichert.": "Upload only files you want to keep in your vault. Entries and attachments are stored encrypted.",
 "1. Unterlagen und Wünsche erfassen.": "1. Record your documents and wishes.",
 "2. Vertrauenspersonen auswählen und jeder Person nur ihren eigenen Schlüssel geben.": "2. Choose trusted people and give each person only their own key.",
 "3. Online-Sicherung prüfen und das Tresorpasswort sicher verwahren.": "3. Verify your online backup and keep your vault password safe.",

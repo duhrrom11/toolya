@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {parseHTML} from 'linkedom';
+const read=path=>readFileSync(new URL('../../'+path,import.meta.url),'utf8');
+test('public wishlist showcase announces loading, separates empty/error states and offers localized retry',()=>{
+ const html=read('tools/wishes/public.html'),script=read('tools/wishes/public-amazon.mjs'),copy=read('shared/toolya/i18n/wishes-copy.mjs');
+ const {document}=parseHTML(html);
+ assert.equal(document.querySelector('#wishPublicTrack [role="status"]')?.textContent.trim(),'Öffentliche Profile werden geladen …');
+ const retry=document.getElementById('retryPublicProfiles');
+ assert.ok(retry&&retry.hidden&&retry.type==='button');
+ assert.match(script,/carouselViewport\.setAttribute\('aria-busy','true'\)/);
+ assert.match(script,/carouselViewport\.setAttribute\('aria-busy','false'\)/);
+ assert.match(script,/if\(response\.error\)\s*\{[\s\S]*?retry\.hidden=false/);
+ assert.match(script,/if\(!unique\.length\)\s*\{[\s\S]*?role','status'[\s\S]*?return/);
+ assert.match(script,/\$\('retryPublicProfiles'\)\.onclick=search/);
+ assert.match(script,/localize\(\$\('retryPublicProfiles'\)/);
+ assert.match(copy,/"Profile erneut laden": "Load profiles again"/);
+ assert.match(copy,/"Die veröffentlichten Profile konnten gerade nicht geladen werden\.[^"]+": "Public profiles could not be loaded[^"]+"/);
+});

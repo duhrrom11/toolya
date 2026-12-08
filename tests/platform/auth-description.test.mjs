@@ -28,7 +28,7 @@ async function start(html, {loading=false, user=null, error=null}={}) {
 }
 
 for(const slug of tools){
- test(slug+': guest description is preserved in both languages and moved after the real main content',async()=>{
+ test(slug+': guest description is preserved in both languages and placed before private tool content',async()=>{
    const html=read('tools/'+slug+'/index.html');
    for(const loading of [true,false]){
      const {document,window,ready}=await start(html,{loading});
@@ -42,13 +42,15 @@ for(const slug of tools){
        const shell=document.createElement('div');shell.className='b3-shell';
        main.before(shell);shell.append(main);
        ready();
-       assert.equal(shell.nextElementSibling,panel);
+       assert.equal(shell.querySelector('.toolya-auth-status').nextElementSibling,main);
+       assert.ok(shell.contains(panel));
      } else {
-       assert.equal(main.nextElementSibling,panel);
+       assert.equal(panel.nextElementSibling,main);
      }
      assert.equal(panel.dataset.toolyaGuestDescriptionPlaced,'true');
      for(const lang of ['de','en'])assert.ok(panel.querySelector('.toolya-public-description [lang="'+lang+'"]').textContent.trim());
      assert.ok(panel.querySelector('a[href]'));
+     assert.ok(panel.querySelector('[data-toolya-guest-open-auth]'));
      assert.ok(panel.querySelector('#toolya-auth-retry'));
    }
  });
@@ -68,6 +70,7 @@ test('verified users and unavailable authentication never relocate the account g
    assert.equal(window.toolyaGuestAccess.isVerified(),!!args.user);
  }
  assert.match(css,/\.toolya-auth-guest \.toolya-auth-status\[data-toolya-guest-description-placed\]\s*\{/);
+ assert.match(css,/\.toolya-auth-guest #main-content \{ display:none/);
  assert.match(css,/\.toolya-auth-pending \.toolya-auth-status\s*\{\s*display: block/);
 });
 

@@ -46,3 +46,16 @@ test('English home preserves German tool IDs and existing English guide routes',
  assert.equal(en.querySelector('meta[name="robots"]').content,'index,follow');
  for(const a of en.querySelectorAll('.ty-tool-link'))assert.match(a.getAttribute('href'),/^\/tools\/.*\?lang=en$/);
 });
+
+test('home discovery precedes explainers in both locales and account labels match accessibility names',()=>{
+ for(const path of ['index.html','en/index.html']){
+  const d=page(path),english=path.startsWith('en/');
+  const source=readFileSync(new URL('../../'+path,import.meta.url),'utf8');
+  const order=(a,b)=>Boolean(d.getElementById(a).compareDocumentPosition(d.querySelector(b))&4);
+  assert.ok(order('toolDiscovery','.ty-adventure-panels'),'tool discovery follows the hero and precedes explanation panels');
+  assert.ok(order('toolsGrid','.ty-adventure-panels'),'all tool cards precede the secondary panels');
+  assert.equal(d.querySelector('#ty-connection'),null,'no technical connection badge in the public header');
+  assert.match(source,english?/error \|\| user \? "Check account" : "Sign in"/:/error \|\| user \? "Konto prüfen" : "Anmelden"/);
+  assert.match(source,english?/const action\s*=.*Sign in/:/const action\s*=.*Anmelden oder registrieren/);
+ }
+});

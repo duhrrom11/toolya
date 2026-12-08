@@ -77,3 +77,5 @@ body.wishlist-redesign.b3-dark .wish-creation-tile{background:var(--ty-soft);bor
 body.wishlist-redesign.b3-dark .wish-creation-tile p{color:var(--ty-text-muted)}
 body.wishlist-redesign.b3-dark #wishlistCloudSection{background:var(--ty-surface);border-color:var(--ty-line)}
 body.wishlist-redesign.b3-dark .public-wish-nav a:hover{background:var(--ty-soft)}
+
+body.wishlist-redesign .wish-showcase-retry{margin:.75rem 0 0;min-height:44px}

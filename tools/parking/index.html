@@ -231,6 +231,7 @@
                     <label class="helferlein-field" for="parkPhotoInput"><span class="helferlein-field-label" data-tool-en="Parking photo">Parkplatzfoto</span><div data-toolya-file-control><input type="file" id="parkPhotoInput" accept="image/*" capture="environment" class="text-xs p-1.5 border rounded-xl file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700" aria-label="Parkplatzfoto" data-tool-en-aria-label="Parking photo"></div></label>
                 </div>
                 <button type="button" id="saveParkingGpsBtn" onclick="saveParkingSession(true)" class="b3-action b3-outline w-full bg-blue-50 hover:bg-blue-100 text-blue-700 font-medium py-2.5 rounded-xl text-sm" data-tool-en="📍 Save GPS location">📍 GPS-Standort speichern</button>
+                <p class="text-xs text-gray-600" data-tool-en="Your location is requested only when you tap this button. The coordinates are saved with this parking spot.">Dein Standort wird nur abgefragt, wenn du diese Schaltfläche antippst. Die Koordinaten werden mit diesem Parkplatz gespeichert.</p>
                 <p id="parkingGpsFeedback" class="text-xs text-gray-600" role="status" aria-live="polite"></p>
                 <button onclick="saveParkingSession()" class="b3-action w-full bg-amber-600 hover:bg-amber-700 text-white font-medium py-2.5 rounded-xl text-sm shadow-sm">Parkplatz speichern</button>
             </div>
@@ -568,7 +569,7 @@
                 catch(error){console.error('Parkvorgang nicht bestätigt',error);alert('Speichern nicht bestätigt. Cloud-Datenstand prüfen.');}
                 finally{release();}
             };
-            if(navigator.geolocation){
+            if(requireGps&&navigator.geolocation){
                 if(requireGps)message('GPS-Standort wird ermittelt …','Getting GPS location …');
                 navigator.geolocation.getCurrentPosition(
                     position=>{
@@ -579,7 +580,8 @@
                     unavailable,
                     {timeout:12000,maximumAge:requireGps?0:30000,enableHighAccuracy:requireGps}
                 );
-            }else unavailable();
+            }else if(requireGps)unavailable();
+            else void finish(null);
         }
 
         async function processPhotoAndSave(desc,sector,cost,gps,photoInput,connectRequested=false) {
