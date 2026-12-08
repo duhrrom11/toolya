@@ -146,16 +146,13 @@ test('DE/EN homepage navigation follows the dark palette with readable controls'
     });
     const darkBar=await snapshot(bar);
     assert.deepEqual(channels(darkBar.background),channels(palette.surface),label+' dark header');
-    for(const selector of ['.b3-hub-logo','.ty-adventure-nav summary','.ty-language-switcher a','#ty-connection','#settingsBtn','#userInfo']){
+    for(const selector of ['.b3-hub-logo','.ty-adventure-nav summary','.ty-language-switcher a','#settingsBtn','#userInfo']){
      for(const control of await bar.locator(selector).all()){
       const style=await snapshot(control);
       check(style.color,style.background,label+' '+selector);
      }
     }
-    const status=bar.locator('#ty-connection');
-    await status.evaluate(el=>el.dataset.online='false');
-    const offline=await snapshot(status);
-    check(offline.color,offline.background,label+' offline');
+    assert.equal(await bar.locator('#ty-connection').count(),0,label+' nonessential connectivity status is absent');
     assert.equal(await bar.locator('#settingsBtn img').evaluate(el=>getComputedStyle(el).filter),'invert(1)',label+' gear');
     for(const menu of await bar.locator('.ty-adventure-nav details').all()){
      const summary=menu.locator('summary');

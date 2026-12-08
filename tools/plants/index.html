@@ -187,7 +187,7 @@
         <!-- Erfassung: Neue Pflanze -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" data-b3-panel="create" data-b3-size="l" id="b3-create">
             <div class="flex justify-between items-center">
-                <h2 class="text-lg font-bold" data-tool-en="Add a plant" id="ty-jump-add" data-ty-jump="add" data-ty-jump-order="2" data-ty-jump-de="Pflanze anlegen" data-ty-jump-en="Add plant">Pflanze anlegen</h2>
+                <h2 class="text-lg font-bold" data-tool-en="Add a plant" id="ty-jump-add" data-ty-jump="add" data-ty-jump-order="0" data-ty-jump-de="Pflanze anlegen" data-ty-jump-en="Add plant">Pflanze anlegen</h2>
 
             </div>
             
@@ -266,7 +266,7 @@
                 </div>
             </details>
             <section class="bg-sky-50 p-3 rounded-xl border border-sky-100" aria-labelledby="plant-plan-preview">
-                <h3 id="plant-plan-preview" class="font-bold" data-tool-en="Your watering and feeding plan" data-ty-jump="watering" data-ty-jump-order="0" data-ty-jump-de="Gießen &amp; düngen" data-ty-jump-en="Water &amp; fertilise">Dein Gieß- und Düngeplan</h3>
+                <h3 id="plant-plan-preview" class="font-bold" data-tool-en="Your watering and feeding plan" data-ty-jump="watering" data-ty-jump-order="2" data-ty-jump-de="Gießen &amp; düngen" data-ty-jump-en="Water &amp; fertilise">Dein Gieß- und Düngeplan</h3>
                 <p id="waterMlHint" role="status" class="text-sm"></p>
             </section>
             <details id="plantManualCare" hidden>
@@ -293,13 +293,13 @@
         </div>
 
             <section aria-labelledby="plant-care-calendar-title" class="border rounded-xl p-3" id="b3-calendar" data-b3-panel="calendar" data-b3-size="m">
-                <h3 id="plant-care-calendar-title" class="font-bold" data-tool-en="Care calendar" data-ty-jump="calendar" data-ty-jump-order="1" data-ty-jump-de="Pflegekalender" data-ty-jump-en="Care calendar">Pflegekalender</h3>
+                <h3 id="plant-care-calendar-title" class="font-bold" data-tool-en="Care calendar" data-ty-jump="calendar" data-ty-jump-order="3" data-ty-jump-de="Pflegekalender" data-ty-jump-en="Care calendar">Pflegekalender</h3>
                 <div id="plantCareCalendar"></div>
             </section>
         <!-- Pflanzen-Liste mit Filter -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4" data-b3-panel="plants" data-b3-size="l" id="b3-plants">
             <div class="flex flex-col sm:flex-row justify-between items-center gap-3">
-                <h3 class="font-bold text-lg" id="ty-jump-plants" data-ty-jump="plants" data-ty-jump-order="3" data-ty-jump-de="Meine Pflanzen" data-ty-jump-en="My plants">📋 Meine Pflanzen &amp; Vermehrung</h3>
+                <h3 class="font-bold text-lg" id="ty-jump-plants" data-ty-jump="plants" data-ty-jump-order="1" data-ty-jump-de="Meine Pflanzen" data-ty-jump-en="My plants">📋 Meine Pflanzen &amp; Vermehrung</h3>
                 <label class="helferlein-field" for="filterLocation"><span class="helferlein-field-label">Pflanzen nach Standort filtern</span><select id="filterLocation" onchange="renderApp()" class="p-2 border rounded-xl text-xs bg-white w-full sm:w-auto" aria-label="Pflanzen nach Standort filtern">
                     <option value="" data-tool-en="All locations / rooms">Alle Standorte / Räume</option>
                 </select></label>

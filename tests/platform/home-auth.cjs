@@ -40,15 +40,18 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
  await page.waitForTimeout(200);
  assert(await page.evaluate(()=>window.__signedOutEvents<3),'guest status must not create a SIGNED_OUT loop');
  await page.goto(origin+'/tools/parking/');
- // Guests stay on the tool preview; protected input opens the soft login wall.
+ // Guests get a consistent account explanation and action before the private tool.
  await page.waitForFunction(()=>window.toolyaGuestAccess?.isGuest());
  assert.equal(page.url(),origin+'/tools/parking/');
- await page.locator('#parkDesc').click();
+ const guestPanel=page.locator('.toolya-auth-status');
+ assert(await guestPanel.getByRole('button',{name:'Anmelden oder kostenlos registrieren'}).isVisible());
+ assert(await page.locator('#main-content').isHidden(),'private tool metrics and forms are not shown as empty guest data');
+ await guestPanel.getByRole('button',{name:'Anmelden oder kostenlos registrieren'}).click();
  const soft=page.locator('.toolya-soft-auth-dialog');
  await soft.waitFor();
  await soft.getByRole('button',{name:'Weiter stöbern, ohne das Tool zu verwenden'}).click();
  assert(await soft.isHidden(),'guest can dismiss the login wall');
- await page.locator('#parkDesc').click();
+ await guestPanel.getByRole('button',{name:'Anmelden oder kostenlos registrieren'}).click();
  await soft.locator('#toolya-soft-email').fill(user.email);
  await soft.locator('#toolya-soft-password').fill('synthetic-only-password');
  await soft.locator('[data-login]').click();
@@ -151,7 +154,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
  assert(refreshes>0,'expired persisted session must use the refresh endpoint');
 
  await page.evaluate(()=>{window.__signedOutEvents=0;supabaseClient.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')window.__signedOutEvents++});window.__logoutDone=false;logoutUser().then(()=>window.__logoutDone=true)});
- await page.waitForFunction(()=>window.__logoutDone&&document.querySelector('#userInfo').textContent==='Login',{},{timeout:5000});
+ await page.waitForFunction(()=>window.__logoutDone&&document.querySelector('#userInfo').textContent==='Anmelden',{},{timeout:5000});
  await page.getByRole('button',{name:'Nicht angemeldet. Anmelden oder registrieren',exact:true}).waitFor();
  await page.waitForFunction(()=>document.querySelector('#cloudStatus').textContent==='Nicht angemeldet',{},{timeout:5000});
  await page.waitForTimeout(200);

@@ -1091,7 +1091,8 @@ test('global password recovery remains a single token-based flow; tool translati
   assert.equal(classes.contains('toolya-auth-pending'),false);
   assert.equal(classes.contains('toolya-auth-guest'),true);
   assert.equal(classes.contains('toolya-auth-unavailable'),false);
-  assert.equal(document.getElementById('main-content').nextElementSibling,document.querySelector('.toolya-auth-status'));
+  assert.equal(document.querySelector('.toolya-auth-status').nextElementSibling,document.getElementById('main-content'));
+  assert.ok(document.querySelector('.toolya-auth-status [data-toolya-guest-open-auth]'));
  }
  assert.doesNotMatch(authGate,/resetPasswordForEmail|updateUser\(/,'auth gate does not invent another password recovery flow');
 });

@@ -217,6 +217,7 @@ function makePublicCarouselCard(p){
 const carouselViewport=$('wishPublicViewport');
 const carouselTrack=$('wishPublicTrack');
 const carouselToggle=$('wishPublicToggle');
+localize($('retryPublicProfiles'),()=>{$('retryPublicProfiles').textContent=ui('Profile erneut laden')});
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 let carouselPaused=false;
 function updateCarouselMotion(){
@@ -237,17 +238,30 @@ else window.addEventListener('resize',updateCarouselMotion);
 if(typeof reducedMotion.addEventListener==='function')reducedMotion.addEventListener('change',updateCarouselMotion);
 else reducedMotion.addListener?.(updateCarouselMotion);
 async function refreshCloud(currentGeneration){
- const track=carouselTrack;
- track.replaceChildren(copyText('p','Öffentliche Profile werden geladen …','wish-showcase-loading'));
+ const track=carouselTrack,retry=$('retryPublicProfiles');
+ retry.hidden=true;
+ carouselViewport.setAttribute('aria-busy','true');
+ const loading=copyText('p','Öffentliche Profile werden geladen …','wish-showcase-loading');
+ loading.setAttribute('role','status');loading.setAttribute('aria-live','polite');
+ track.replaceChildren(loading);
  updateCarouselMotion();
  let response;
  try{response=await deadline(()=>publicDb.from('wishlist_directory').select('user_id,display_name,city,country,bio,logo_url,lists,imported').order('updated_at',{ascending:false}).limit(80))}catch{response={error:true}}
  if(currentGeneration!==generation)return;
- if(response.error){track.replaceChildren(copyText('p','Die veröffentlichten Profile konnten gerade nicht geladen werden. Verwende die Suche oben.','wish-showcase-loading'));return}
+ carouselViewport.setAttribute('aria-busy','false');
+ if(response.error){
+  const error=copyText('p','Die veröffentlichten Profile konnten gerade nicht geladen werden. Du kannst es erneut versuchen oder die Suche oben verwenden.','wish-showcase-loading');
+  error.setAttribute('role','status');error.setAttribute('aria-live','polite');
+  track.replaceChildren(error);retry.hidden=false;return;
+ }
  const profiles=(response.data||[]).filter(p=>p&&p.user_id&&p.display_name&&Array.isArray(p.lists)&&p.lists.some(l=>l.url));
  for(let i=profiles.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[profiles[i],profiles[j]]=[profiles[j],profiles[i]]}
  const unique=[...new Map(profiles.map(p=>[p.user_id,p])).values()].slice(0,12);
- if(!unique.length){track.replaceChildren(copyText('p','Noch keine veröffentlichten Wunschlisten vorhanden.','wish-showcase-loading'));return}
+ if(!unique.length){
+  const empty=copyText('p','Noch keine öffentlichen Profile vorhanden. Nutze die Suche, um Wunschlisten direkt zu finden.','wish-showcase-loading');
+  empty.setAttribute('role','status');empty.setAttribute('aria-live','polite');
+  track.replaceChildren(empty);return;
+ }
  const group=document.createElement('div');group.className='wish-public-group';for(const p of unique)group.append(makePublicCarouselCard(p));
  track.replaceChildren(group);
  if(unique.length>2){const cloned=document.createElement('div');cloned.className=group.className;for(const p of unique)cloned.append(makePublicCarouselCard(p));cloned.setAttribute('aria-hidden','true');cloned.inert=true;for(const a of cloned.querySelectorAll('a'))a.tabIndex=-1;track.append(cloned);track.style.setProperty('--wish-scroll-seconds',Math.max(25,unique.length*5)+'s')}
@@ -340,6 +354,7 @@ async function detail(){
 $('retryDetail').onclick=detail;
 $('settingsToProfile').onclick=()=>window.closeSettings();
 $('retrySearch').onclick=search;
+$('retryPublicProfiles').onclick=search;
 let debounce;
 $('search').oninput=()=>{
  clearTimeout(debounce);
