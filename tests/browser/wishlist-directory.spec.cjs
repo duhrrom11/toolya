@@ -231,3 +231,24 @@ test('all four PNG formats carry both QR targets, and language variants survive 
   await page.getByRole('link',{name:'Share list'}).click();
   await expect(editor.getByRole('heading',{name:'Design cards'})).toBeVisible();
 });
+
+test('verified wishlist favorite toggles and persists through the isolated account store',async({context,page})=>{
+  const rows=fixtures(true);await isolate(context,rows,true);
+  await page.goto(publicPage+'?profile='+personId);
+  await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isVerified())).toBe(true);
+  const button=page.locator('#profileDetail [data-profile-favorite="'+personId+'"]');
+  await expect(button).toHaveCount(1);
+  await expect(button).toHaveAttribute('aria-pressed','false');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed','true');
+  await expect(button).toHaveAttribute('aria-label','Profil nicht mehr merken: Zoë Schröder');
+  expect(rows.wishlist_directory_favorites.map(row=>row.profile_id)).toEqual([personId]);
+  await page.reload();
+  await expect(button).toHaveAttribute('aria-pressed','true');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed','false');
+  await expect(button).toHaveAttribute('aria-label','Profil merken: Zoë Schröder');
+  expect(rows.wishlist_directory_favorites).toHaveLength(0);
+  expect(rows.wishlist_directory_profiles).toHaveLength(1);
+  expect(rows.wishlist_directory_lists).toHaveLength(1);
+});
