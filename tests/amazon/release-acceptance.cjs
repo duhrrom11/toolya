@@ -20,12 +20,12 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
     return db;
    }};
   });
-  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(origin+'/tools/wishes/public.html');await page.locator('#wishPublicTrack .wish-public-card').waitFor();
+  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(origin+'/tools/wishes/public.html');await page.locator('#toolyaAuthRequired').waitFor({state:'visible'});
   assert.equal(await page.locator('#homeNewWish,#homeNewList,#createList').count(),0);
   assert.equal(await page.locator('#search').count(),1);assert.equal(await page.locator('#profile a[href*="wishes=add"]').count(),1);assert.doesNotMatch(fs.readFileSync('tools/wishes/public-amazon.mjs','utf8'),/renderIdeas|rankProducts|amazonSearchUrl/,'removed Amazon recommendations must stay removed');
   assert.equal(await page.locator('#countryFilter').count(),1);
   assert.equal(await page.locator('#bio,#interests,#interestFilter').count(),0,'old biography and interest controls removed');
-  assert.equal(await page.locator('#wishPublicTrack .wish-public-card').count(),1,'published profile carousel renders');
+  assert.equal(await page.locator('#wishPublicTrack .wish-public-card').count(),0,'guest cannot load published profiles before sign-in');
   assert.equal(await page.evaluate(()=>window.__publicClientCount),1,'public directory uses independent lock-free read client');
   assert.equal(await page.locator('#settingsModal details[data-settings-section="account"]').count(),1,'no duplicate account accordion even before platform initializes');
   assert.equal(await page.locator('#results .profile-card').count(),0);
@@ -93,7 +93,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
   await page.locator('#logoutUser').click();
   await page.waitForFunction(()=>document.querySelector('#cloudStatus')?.textContent?.includes('Nicht angemeldet'));
   assert.equal(await page.locator('#profileForm').count(),0);
-  assert.equal(await page.locator('#wishPublicTrack .wish-public-card').count(),1,'carousel remains public after logout');
+  assert.equal(await page.locator('#wishPublicTrack .wish-public-card').count(),0,'guest cannot reload published profiles after logout');
   await page.locator('details.toolya-appearance summary').click();
   await page.getByLabel('Farbschema',{exact:true}).waitFor({state:'visible'});
   await page.locator('#cancelSettingsBtn').click();
@@ -114,7 +114,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
   await page.waitForFunction(()=>window.toolyaGuestAccess?.isGuest());
   for(const character of ['turquoise','purple']){
    await page.evaluate(character=>{const key='helferlein-toolya-preferences-v1';localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage.getItem(key)||'{}'),character}));},character);
-   await page.locator('#search').click();
+   await page.locator('#toolyaAuthStart').click();
    const gate=page.locator('.toolya-soft-auth-dialog');
    await gate.waitFor({state:'visible'});
    assert.match(await gate.locator('img').getAttribute('src'),new RegExp('_'+character+'_'));
@@ -123,7 +123,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
    await gate.locator('[data-browse]').click();
    await gate.waitFor({state:'hidden'});
   }
-  await page.locator('#search').click();
+  await page.locator('#toolyaAuthStart').click();
   await page.locator('#toolya-soft-email').fill('offline@example.invalid');
   await page.locator('#toolya-soft-password').fill('offline-password');
   await page.locator('.toolya-soft-auth-dialog [data-login]').click();
