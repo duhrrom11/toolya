@@ -13,6 +13,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
  // No Supabase request is ever sent; all snapshot reads are in-memory.
  if(u.origin===origin&&u.pathname==='/assets/vendor/supabase-2.119.2.js'&&(/\/tools\/(budget|moving|housemates|car|pet-health|parking|loans|plants|meters|baking|wishes)\//.test(r.request().frame()?.url()||'')||(dashboardVerifiedFixture&&new URL(r.request().frame().url()).pathname==='/dashboard/'))){
   return r.fulfill({status:200,contentType:'text/javascript',body:`
+   (()=>{
    const dashboardTables=['dashboard_tasks','dashboard_reminders'];
    const fixtureKey='mascot-dashboard-cloud-fixture';
    const readRows=()=>JSON.parse(sessionStorage.getItem(fixtureKey)||'{"dashboard_tasks":[],"dashboard_reminders":[]}');
@@ -52,6 +53,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     }},
     async rpc(name){if(name==='wishlist_directory_filters')return {data:{countries:[],occasions:[],interests:[]},error:null};if(['search_wishlist_directory','search_wishlist_profiles','get_wishlist_public_profile','get_wishlist_public_list'].includes(name))return {data:[],error:null};throw Error('Unexpected cloud write in mascot fixture')}
    }}};
+   })();
   `});
  }
 if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(staticHosts.has(u.hostname)&&r.request().method()==='GET')return r.continue();if(r.request().method()!=='GET'&&(u.pathname.includes('/rest/v1/')||u.pathname.includes('/functions/v1/'))&&!['/rest/v1/rpc/search_public_amazon_wishlists','/rest/v1/rpc/search_wishlist_profiles','/rest/v1/rpc/wishlist_profile_filters','/rest/v1/rpc/search_wishlist_directory','/rest/v1/rpc/wishlist_directory_filters'].includes(u.pathname)){blockedWrites++;blockedWriteUrls.push(r.request().method()+' '+u.hostname+u.pathname)}return r.abort()};await context.route('**/*',guard);
