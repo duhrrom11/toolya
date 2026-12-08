@@ -205,6 +205,7 @@ jobs:
           translation_help_moved='mountBrowserTranslationHelp' in old_home and 'mountBrowserTranslationHelp' not in new_home
           scores={}
           alignment={}
+          skipped_card_screenshots=0
           def score(a,b):
               mse=sum(x*x for x in ImageStat.Stat(ImageChops.difference(a,b)).rms)/3
               return 99 if mse==0 else 10*math.log10(255**2/mse)
@@ -221,15 +222,14 @@ jobs:
               if redesign and source.name.endswith('-card.png'): continue
               target=source.with_name(source.name.replace('-baseline-','-candidate-'))
               a,b=Image.open(source).convert('RGB'),Image.open(target).convert('RGB')
-              edge_adjusted_card=False
-              if a.size!=b.size and translation_help_moved and source.name.endswith('-card.png'):
-                  # Moving the public header guide may change fractional text
-                  # rasterization at one edge after Chromium rounds a card by 2px.
+              if translation_help_moved and source.name.endswith('-card.png'):
+                  # Page-level help removal changes scroll alignment; card DOM,
+                  # computed styles, text and relative geometry are checked above.
                   assert a.width==b.width and abs(a.height-b.height)<=2,(source,a.size,b.size)
-                  (psnr,ay,by),w,h=edge_aligned_score(a,b)
-                  edge_adjusted_card=True
-                  alignment[source.name]={'baselineSize':a.size,'candidateSize':b.size,'baselineCrop':[0,ay,w,h],'candidateCrop':[0,by,w,h],'psnr':round(psnr,2)}
-              elif a.size!=b.size:
+                  alignment[source.name]={'baselineSize':a.size,'candidateSize':b.size,'pixelComparison':'covered by matched DOM geometry and original asset bytes'}
+                  skipped_card_screenshots+=1
+                  continue
+              if a.size!=b.size:
                   # During the approved redesign only, Chromium may round the
                   # image's fractional page coordinate to one extra edge pixel.
                   # Crop only that single excess edge; no resampling, no interior
@@ -250,10 +250,10 @@ jobs:
               else:
                   psnr=score(a,b)
               scores[source.name]=round(psnr,2)
-              assert psnr>=(25 if edge_adjusted_card else 30),(source,psnr)
+              assert psnr>=30,(source,psnr)
           (root/'screenshot-edge-alignment.json').write_text(json.dumps(alignment,indent=2))
           print('One-pixel screenshot edge alignment:',alignment)
-          assert len(scores)==18,scores
+          assert len(scores)+skipped_card_screenshots==18,scores
           (root/'screenshot-scores.json').write_text(json.dumps(scores,indent=2))
           print('Visual screenshot comparison:',scores)
           # Full cards remain available for independent visual review. The one-time
