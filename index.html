@@ -88,7 +88,7 @@
           "name": "Kann ich Toolya ohne Anmeldung nutzen?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ja. Die öffentlichen Anleitungen, Alltagsfragen und das Magazin Toolya Inside sind ohne Login frei zugänglich. Für persönliche Tool-Funktionen benötigst du in der Regel ein kostenloses Toolya-Konto. Ausnahmen sind das öffentliche Wunschlisten-Verzeichnis, die Basisrechnung in der Backform-Anleitung und lokale Dashboard-Funktionen. Zu den Anleitungen."
+            "text": "Ein kostenloses Toolya-Konto ist für die Nutzung aller zwölf Tools erforderlich. Öffentliche Anleitungen, Alltagsfragen und Toolya Inside kannst du ohne Konto lesen. Zu den Anleitungen."
           }
         },
         {
@@ -160,7 +160,7 @@
           "name": "Wie finde oder veröffentliche ich eine Amazon-Wunschliste?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Im öffentlichen Wunschlisten-Verzeichnis kannst du ohne Login suchen. Für das Eintragen und Verwalten deiner eigenen Liste benötigst du dein Toolya-Konto. Die Wunschlisten-Anleitung erklärt den Ablauf; die Originalliste bleibt bei Amazon."
+            "text": "Für die Suche im Verzeichnis und die Verwaltung eigener Profile brauchst du ein kostenloses Toolya-Konto. Veröffentlichte Amazon-Listen bleiben über direkte Links erreichbar."
           }
         },
         {
@@ -169,7 +169,7 @@
           "name": "Kann ich ein Backrezept ohne Anmeldung umrechnen?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ja. Die öffentliche Backform-Anleitung enthält eine Basisrechnung und Umrechnungsbeispiele. Zum Speichern persönlicher Rezepte im Backstudio benötigst du ein Konto."
+            "text": "Die Anleitung und Beispiele kannst du frei lesen. Für die Basisrechnung und das Backstudio brauchst du ein kostenloses Toolya-Konto."
           }
         },
         {
@@ -523,6 +523,7 @@ body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 
 </section>
 
 <!-- Tools Grid (Alle 12 Tools) -->
+        <p class="ty-helper-note" id="toolAccessNote">Alle zwölf Tools sind kostenlos. Zur Nutzung brauchst du ein kostenloses Toolya-Konto. Anleitungen und Alltagsfragen kannst du ohne Konto lesen.</p>
         <div id="toolsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
 
             <!-- Wishlist -->
@@ -578,7 +579,7 @@ body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 
       <p>Antworten zu kostenlosen Tools, öffentlichen Anleitungen, deinem Konto, Datenspeicherung und Dashboard.</p>
       <div class="ty-faq-grid">
         <div class="ty-faq-group"><h3>Zugang &amp; Konto</h3>
-          <details id="faq-access" open><summary>Kann ich Toolya ohne Anmeldung nutzen?</summary><p>Ja. Die öffentlichen Anleitungen, Alltagsfragen und das Magazin Toolya Inside sind ohne Login frei zugänglich. Für persönliche Tool-Funktionen benötigst du in der Regel ein kostenloses Toolya-Konto. Ausnahmen sind das öffentliche Wunschlisten-Verzeichnis, die Basisrechnung in der Backform-Anleitung und lokale Dashboard-Funktionen. <a href="#anleitungen">Zu den Anleitungen</a>.</p></details>
+          <details id="faq-access" open><summary>Kann ich Toolya ohne Anmeldung nutzen?</summary><p>Ein kostenloses Toolya-Konto ist für die Nutzung aller zwölf Tools erforderlich. Öffentliche Anleitungen, Alltagsfragen und Toolya Inside kannst du ohne Konto lesen. <a href="#anleitungen">Zu den Anleitungen</a>.</p></details>
           <details id="faq-why-account"><summary>Warum benötigen die Tools ein Toolya-Konto?</summary><p>Das Konto ordnet persönliche Einträge ihrem Nutzer zu und ermöglicht je nach Tool Zugriffsschutz, Speicherung, Synchronisierung zwischen Geräten und verknüpfte Funktionen. Manche Tools benötigen zusätzliche Einrichtungen oder Berechtigungen. Nicht jede Funktion speichert oder synchronisiert Daten online.</p></details>
           <details id="faq-cost"><summary>Ist Toolya wirklich kostenlos?</summary><p>Ja. Alle zwölf derzeit angebotenen Tools, die Anleitungen und das Toolya-Konto sind kostenlos. Freiwillige Unterstützung über <a href="https://ko-fi.com/toolya" rel="noopener noreferrer" target="_blank">Ko-fi</a> ist möglich; einige Produktlinks sind Partnerlinks.</p></details>
           <details id="faq-register"><summary>Wie erstelle ich ein Toolya-Konto?</summary><p>Öffne Login oder die Kontoeinstellungen, gib deine E-Mail-Adresse und ein Passwort ein und wähle Registrieren. Falls eine E-Mail-Bestätigung verlangt wird, folge dem Link in deinem Postfach. <a href="/?settings=1">Kontoeinstellungen öffnen</a>.</p></details>
@@ -644,7 +645,7 @@ body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 
             <details id="accountSettings" class="ty-settings-group">
                 <summary>Toolya-Konto</summary>
                 <div class="ty-settings-content space-y-3">
-                    <p id="toolAccessHelp" class="text-sm text-gray-700" lang="de" hidden>Das Tool konnte gerade nicht geöffnet werden. Melde dich bei Toolya an. Falls du bereits angemeldet bist, prüfe deine Internetverbindung und versuche es erneut.</p>
+                    <p id="toolAccessHelp" class="text-sm text-gray-700" lang="de" hidden>Zum Öffnen eines der zwölf Tools brauchst du ein kostenloses Toolya-Konto. Melde dich an oder registriere dich. Wenn du bereits angemeldet bist, prüfe deine Internetverbindung.</p>
                     <div id="cloudStatus" role="status" aria-live="polite" class="text-xs bg-gray-100 rounded-lg p-3 text-gray-700">
                         Konto wird geprüft …
                     </div>
@@ -736,10 +737,6 @@ body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 
         document.addEventListener('click', async event => {
             const link=event.target.closest?.('.ty-tool-link');
             if(!link || event.defaultPrevented || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return;
-            // Guest previews are enabled only for tools using the shared gate.
-            if (/^\/tools\/(baking|budget|car|housemates|loans|meters|moving|parking|pet-health|plants)\/index\.html$/.test(new URL(link.href, location.href).pathname)) return;
-            // The public wish-list directory is intentionally accessible without an account.
-            if (link.closest('.tool-card')?.dataset.id === 'wishlist' && new URL(link.href, location.href).pathname === '/tools/wishes/public.html') return;
             event.preventDefault();
             try {
                 const {data,error}=await withAccountDeadline(() => (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).getUser());
