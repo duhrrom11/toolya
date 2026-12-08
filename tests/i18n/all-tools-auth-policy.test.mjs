@@ -15,6 +15,8 @@ test('all twelve tools require a verified Toolya account',()=>{
  }
  assert.match(read('tools/estate/index.html'),/id="login-panel"/);
  const wishes=read('tools/wishes/public.html');
+ assert.equal([...wishes.matchAll(/<script\b[^>]*\bsrc="[^"]*\/assets\/vendor\/supabase-2\.119\.2\.js"/g)].length,1,'Wishlist SDK is loaded exactly once');
+ assert.equal([...wishes.matchAll(/<script\b[^>]*\bsrc="[^"]*\/shared\/toolya\/supabase-client\.js"/g)].length,1,'Wishlist shared client is loaded exactly once');
  assert.match(wishes,/auth-page-gate\.js\?v=[^"]+" data-scope="all"/);
  assert.match(read('tools/wishes/public-amazon.mjs'),/if\(authState!==['"]verified['"]\)/);
  const de=read('index.html'),en=read('en/index.html');
