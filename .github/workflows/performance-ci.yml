@@ -244,6 +244,9 @@ jobs:
           old_home=(temp/'perf-current-base/shared/toolya/i18n/public-home.mjs').read_text()
           new_home=(temp/'perf-candidate/shared/toolya/i18n/public-home.mjs').read_text()
           translation_help_moved='mountBrowserTranslationHelp' in old_home and 'mountBrowserTranslationHelp' not in new_home
+          def discovery_after_cards(folder):
+              return all((lambda html: 0<=html.find('id="toolsGrid"')<html.find('class="ty-adventure-panels"'))((folder/file).read_text()) for file in ('index.html','en/index.html'))
+          discovery_transition=not discovery_after_cards(temp/'perf-current-base') and discovery_after_cards(temp/'perf-candidate')
           scores={}
           alignment={}
           skipped_card_screenshots=0
@@ -270,7 +273,16 @@ jobs:
                   alignment[source.name]={'baselineSize':a.size,'candidateSize':b.size,'pixelComparison':'covered by matched DOM geometry and original asset bytes'}
                   skipped_card_screenshots+=1
                   continue
-              if a.size!=b.size:
+              if a.size!=b.size and redesign and discovery_transition and source.name.endswith('-magazine.png') and max(abs(a.width-b.width),abs(a.height-b.height))>1:
+                  # Moving Inside beneath the tool grid slightly changes its available
+                  # width. Preserve original screenshots, enforce a small proportional
+                  # size change, and compare the entire rendered image at equal scale.
+                  # The browser separately verifies identical decoded source pixels.
+                  assert max(abs(a.width-b.width)/a.width,abs(a.height-b.height)/a.height)<=0.02,(source,a.size,b.size)
+                  assert abs(a.width/a.height-b.width/b.height)<=0.02,(source,a.size,b.size)
+                  psnr=score(a,b.resize(a.size,Image.Resampling.LANCZOS))
+                  alignment[source.name]={'baselineSize':a.size,'candidateSize':b.size,'method':'whole-image scale normalization for approved discovery move','psnr':round(psnr,2)}
+              elif a.size!=b.size:
                   # During the approved redesign only, Chromium may round the
                   # image's fractional page coordinate to one extra edge pixel.
                   # Crop only that single excess edge; no resampling, no interior

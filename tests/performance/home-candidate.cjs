@@ -148,6 +148,11 @@ async function serve(root){
      const photo=page.locator('.ty-inside-feature-photo');
      await photo.scrollIntoViewIfNeeded();await photo.evaluate(e=>e.decode());
      await photo.screenshot({path:path.join(report,locale+'-'+width+'-'+label+'-magazine.png'),animations:'disabled'});
+     if(redesign&&discoveryTransition){
+      const decoded=await photo.evaluate(e=>{const r=e.getBoundingClientRect();if(!e.complete||!e.naturalWidth||r.width<=0||r.height<=0)throw Error('magazine artwork not visible');const c=document.createElement('canvas');c.width=e.naturalWidth;c.height=e.naturalHeight;c.getContext('2d').drawImage(e,0,0);return c.toDataURL('image/png');});
+      fs.mkdirSync(path.join(report,'decoded'),{recursive:true});
+      fs.writeFileSync(path.join(report,'decoded',locale+'-'+width+'-'+label+'-magazine.png'),Buffer.from(decoded.split(',')[1],'base64'));
+     }
      data.images=await page.evaluate(()=>{
       const h=document.querySelector('.ty-hero-art'),m=document.querySelector('.ty-inside-feature-photo');
       const p=[...document.querySelectorAll('link[rel="preload"][as="image"]')].find(l=>l.getAttribute('imagesrcset')?.includes('home-hero-'));
@@ -241,6 +246,7 @@ async function serve(root){
     assert.deepEqual(after.cards.map(c=>c.art),before.cards.map(c=>c.art),'all twelve image paths retained');
     for(const art of new Set(after.cards.map(c=>c.art))){assert.ok(fs.readFileSync(path.join(base,art.slice(1))).equals(fs.readFileSync(path.join(candidate,art.slice(1)))),'original card artwork bytes '+art);}
     for(const key of ['hero','magazine']){assert.equal(after.images[key],before.images[key]);const file=after.images[key].slice(1);assert.ok(fs.readFileSync(path.join(base,file)).equals(fs.readFileSync(path.join(candidate,file))),'responsive artwork bytes '+key);}
+    if(discoveryTransition){const f=label=>path.join(report,'decoded',locale+'-'+width+'-'+label+'-magazine.png');assert.ok(fs.readFileSync(f('baseline')).equals(fs.readFileSync(f('candidate'))),'decoded magazine pixels must be identical');}
     console.log('APPROVED_UX_LAYOUT',JSON.stringify({locale,width,before:before.cards.map(c=>c.rect),after:after.cards.map(c=>c.rect)}));
    }else{
     close(shots[1].data.hero,shots[0].data.hero);
