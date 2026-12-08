@@ -29,7 +29,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
   assert.equal(await page.evaluate(()=>window.__publicClientCount),1,'public directory uses independent lock-free read client');
   assert.equal(await page.locator('#settingsModal details[data-settings-section="account"]').count(),1,'no duplicate account accordion even before platform initializes');
   assert.equal(await page.locator('#results .profile-card').count(),0);
-  assert.equal(await page.locator('#favoriteCount').textContent(),'0','empty favorites are clearly labeled');
+  assert.equal(await page.locator('#favorites').isVisible(),false,'saved favorites stay hidden until sign-in');
   assert.equal(await page.locator('#wishCreateSection .wish-creation-tile').count(),3,'three creation cards');
   // Wishlist remains the only gift-themed role; header and Ko-fi share the selected outfit atlas.
   const outfitManifest='assets/toolya/optimized/outfits-q85.json';
