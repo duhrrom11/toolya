@@ -99,11 +99,17 @@
 
 /* Static public information, never account data. Guests keep the normal soft gate. */
 .toolya-auth-guest .toolya-auth-status[data-toolya-guest-description-placed] {
-  display:block; box-sizing:border-box; width:calc(100% - 2rem); max-width:42rem; margin:1rem auto; padding:1rem;
-  color:#1e293b; background:#fff; font:1rem/1.5 system-ui,sans-serif;
+  display:block; box-sizing:border-box; width:calc(100% - 2rem); max-width:42rem; margin:2rem auto; padding:1.25rem;
+  border:1px solid #b8d7e2; border-radius:1rem; color:#183747; background:#fff; box-shadow:0 8px 26px #17395112; font:1rem/1.5 system-ui,sans-serif;
 }
+.toolya-guest-auth-action { display:inline-flex!important; align-items:center; justify-content:center; min-height:44px; margin:0 0 .75rem; padding:.7rem 1rem!important; border:1px solid #087c91!important; border-radius:.75rem!important; background:#087c91!important; color:#fff!important; font-weight:750!important; text-decoration:none!important; cursor:pointer; }
+.toolya-guest-auth-action:hover { background:#066779!important; }
+.toolya-guest-auth-action:focus-visible { outline:3px solid #086b78; outline-offset:3px; }
+.toolya-auth-guest #main-content { display:none!important; }
+/* Override tool-specific important layout rules, including Backstudio. */
+html.toolya-auth-guest body #main-content { display:none!important; }
 .toolya-auth-guest .toolya-auth-status:has(.toolya-public-description) > [role="status"],
-.toolya-auth-guest .toolya-auth-status:has(.toolya-public-description) > button { display:none; }
+.toolya-auth-guest .toolya-auth-status:has(.toolya-public-description) > button:not([data-toolya-guest-open-auth]) { display:none; }
 .toolya-public-description [lang="en"],
 html[lang="en"] .toolya-public-description [lang="de"] { display:none; }
 html[lang="en"] .toolya-public-description [lang="en"] { display:inline; }
