@@ -546,6 +546,23 @@
             document.getElementById('parkDesc').value = name;
         }
 
+        // Translate only the two application-owned GPS status messages, not user data.
+        function refreshParkingGpsLocale() {
+            const feedback = document.getElementById('parkingGpsFeedback');
+            if (!feedback) return;
+            const pairs = [
+                ['GPS-Standort wird ermittelt …', 'Getting GPS location …'],
+                ['GPS-Standort nicht verfügbar. Bitte Standortzugriff erlauben und erneut versuchen.', 'GPS location unavailable. Allow location access and try again.']
+            ];
+            for (const [de, en] of pairs) {
+                if (feedback.textContent === de || feedback.textContent === en) {
+                    const next = window.__toolyaUILocale === 'en' ? en : de;
+                    if (feedback.textContent !== next) feedback.textContent = next;
+                    break;
+                }
+            }
+        }
+
         let parkingSaveInProgress=false;
         function saveParkingSession(requireGps=false) {
             if(parkingSaveInProgress)return;
@@ -709,6 +726,7 @@
 
         document.addEventListener('toolya:locale-change', () => {
             refreshParkingTimerLocale();
+            refreshParkingGpsLocale();
             if (parkingCloudReady) renderParkingList();
         });
 
