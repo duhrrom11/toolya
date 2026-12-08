@@ -16,7 +16,7 @@ test('one i18next instance initialized once and receives existing tool resources
  assert.equal(initializeToolyaI18next(instance),instance);
  assert.equal(instance.registrationCalls,registrationCount,'catalogues must not be re-registered');
  assert.equal(instance.options.keySeparator,false);
- assert.equal(bundles.get('en:tool_parking')['Kein aktiver Parkschein-Timer'],'No active parking timer');
+ assert.equal(bundles.get('en:tool_parking')['Kein aktiver Parkschein-Timer'],'No active parking ticket timer');
 });
 test('missing CDN i18next fails closed and leaves legacy fallback available',()=>{
  assert.equal(initializeToolyaI18next(undefined),null);
