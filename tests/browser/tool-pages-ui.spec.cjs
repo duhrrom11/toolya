@@ -4202,7 +4202,7 @@ for(const fixture of [
 
 
 for(const item of tools){
- test(item.tool+': guest public information is below the tool in both languages',async({page},testInfo)=>{
+ test(item.tool+': guest public information precedes hidden private tool content in both languages',async({page},testInfo)=>{
   await isolated(page,false,false);
   // Model a returning guest who has already declined optional analytics.
   // Consent handling is tested separately; do not trigger account actions here.
@@ -4210,7 +4210,7 @@ for(const item of tools){
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto(origin+item.path+'?lang=en');
   await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
-  const panel=page.locator('body > .toolya-auth-status');
+  const panel=page.locator('.toolya-auth-status[data-toolya-guest-description-placed]');
   const main=page.locator('main#main-content');
   await expect(panel).toHaveAttribute('data-toolya-guest-description-placed','true');
   await expect(page.locator('body > .b3-shell')).toBeVisible();
@@ -4225,9 +4225,12 @@ for(const item of tools){
    for(const width of [320,768,1440]){
     await page.setViewportSize({width,height:900});
     await expect(panel).toBeVisible();
-    expect(await main.evaluate((m)=>Boolean(m.compareDocumentPosition(document.querySelector('.toolya-auth-status'))&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
-    const geometry=await panel.evaluate(p=>({top:p.getBoundingClientRect().top,mainBottom:document.getElementById('main-content').getBoundingClientRect().bottom,width:p.getBoundingClientRect().width,viewport:innerWidth}));
-    expect(geometry.top).toBeGreaterThanOrEqual(geometry.mainBottom-1);
+    await expect(main).toBeHidden();
+    await expect(panel.locator('[data-toolya-guest-open-auth]')).toBeVisible();
+    expect(await panel.evaluate(p=>Boolean(p.compareDocumentPosition(document.getElementById('main-content'))&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+    const geometry=await panel.evaluate(p=>({left:p.getBoundingClientRect().left,right:p.getBoundingClientRect().right,width:p.getBoundingClientRect().width,viewport:innerWidth}));
+    expect(geometry.left).toBeGreaterThanOrEqual(-1);
+    expect(geometry.right).toBeLessThanOrEqual(geometry.viewport+1);
     expect(geometry.width).toBeLessThanOrEqual(geometry.viewport);
    }
   }
