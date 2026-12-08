@@ -2,11 +2,13 @@
 const {test,expect}=require('playwright/test');
 const {resolve}=require('node:path');
 
-test('English cake-pan guide calculates an example and includes the complete module instructions',async({page})=>{
+test('English cake-pan guide requires a free account to use the calculator and keeps the guide public',async({page})=>{
  await page.route('https://**/*',route=>route.abort());
  await page.goto('/en/cake-pan-calculator/');
  await page.locator('#ty-en-pan-calculator button[type=submit]').click();
- await expect(page.locator('#ty-en-pan-calculator output')).toContainText(/0[.,]64/);
+ await expect(page.locator('.toolya-soft-auth-dialog')).toBeVisible();
+ await expect(page.locator('.toolya-soft-auth-dialog [data-intro]')).toContainText('A free Toolya account is required');
+ await expect(page.locator('#ty-en-pan-calculator output')).toBeEmpty();
  await expect(page.locator('#studio-guide')).toContainText('Recipe photo and OCR');
  await expect(page.locator('#faq')).toContainText('Bundt pan');
  // The public English guide is intentionally indexed and listed in the sitemap.
