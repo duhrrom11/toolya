@@ -1,0 +1,35 @@
+name: Finder release 538 read-only verification
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/wishlist-snapshot-release-538-oneoff.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: e247aed0fb0d5a09606e953c133350c252feba2e
+          persist-credentials: false
+      - name: Compare live crop assets and check authentication
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          for path in admin-stats-dashboard/wishlist-finder.html admin-stats-dashboard/wishlist-finder.css admin-stats-dashboard/wishlist-finder.mjs admin-stats-dashboard/wishlist-guided.mjs admin-stats-dashboard/snapshot-crop.mjs supabase/functions/wishlist-discovery/guided-model.mjs; do
+            code="$(curl --silent --show-error --fail --retry 2 --max-time 25 -o "$tmp/live" -w '%{http_code}' "https://toolya.app/$path?release=e247aed")"
+            test "$code" = 200
+            cmp --silent "$path" "$tmp/live"
+            printf 'HTTP %s byte-identical %s\n' "$code" "$path"
+          done
+          code="$(curl --silent --show-error --max-time 25 -o "$tmp/denied" -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data '{"action":"status"}' https://yheogmeaosuigyaxkwth.supabase.co/functions/v1/wishlist-snapshot-renderer)"
+          test "$code" = 401
+          echo "HTTP 401 renderer unauthenticated status denied"
+          code="$(curl --silent --show-error --max-time 25 -o "$tmp/denied" -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data '{"action":"list"}' https://yheogmeaosuigyaxkwth.supabase.co/functions/v1/wishlist-discovery)"
+          test "$code" = 401
+          echo "HTTP 401 finder unauthenticated list denied"
+          echo "FINDER_RELEASE_538_PASS"
