@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {parseHTML} from 'linkedom';
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
@@ -22,5 +23,14 @@ test('sensitive vehicle, pet, loan and estate fields explain purpose and privacy
   ]) {
     const html = read(file);
     for (const term of terms) assert.ok(html.includes(term), `${file} should explain ${term}`);
+  }
+});
+
+test('plant care and pet health quick starts begin with the required profile setup', () => {
+  for (const file of ['tools/plants/index.html', 'tools/pet-health/index.html']) {
+    const {document} = parseHTML(read(file));
+    const first = [...document.querySelectorAll('[data-ty-jump-order]')].sort((a, b) => Number(a.dataset.tyJumpOrder) - Number(b.dataset.tyJumpOrder))[0];
+    assert.equal(first?.getAttribute('data-ty-jump'), 'add', file);
+    assert.equal(first?.getAttribute('data-ty-jump-order'), '0', file);
   }
 });
