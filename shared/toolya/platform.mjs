@@ -178,7 +178,7 @@ function mountSettings(){
  if(modal&&fallbackDialog){fallbackDialog.remove();fallbackTrigger.remove();fallbackDialog=null;fallbackTrigger=null}
 }
 mountSettings();window.addEventListener('storage',e=>{if(e.key===key||e.key===null)apply()});
-function donations(){for(const mark of document.querySelectorAll('.b3-hub-logo-mark,.b3-brand-mark')){if(mark.dataset.toolyaNav)continue;mark.dataset.toolyaNav='true';mark.classList.add('ty-nav-mascot');const img=document.createElement('img');img.alt='';img.src=pixel;img.width=40;img.height=40;mark.replaceChildren(img);attach(img);}for(const panel of document.querySelectorAll('.hl-alert-panel')){if(panel.dataset.toolyaDecorated)continue;panel.dataset.toolyaDecorated='true';const img=document.createElement('img');img.alt='';img.src=pixel;img.width=84;img.height=84;panel.prepend(img);const rec=attach(img,'dialog');rec.emotion=panel.querySelector('#hl-alert-message')?.textContent==='Gespeichert'?'proud':'concerned';}for(const img of document.querySelectorAll('.tb-dialog-avatar'))attach(img,'dialog');refreshFrames()}
+function donations(){for(const brand of document.querySelectorAll('.brand,.b3-hub-logo,[data-toolya-brand],.b3-hub-logo-mark,.b3-brand-mark,.ty-footer-wordmark,.ty-tool-wordmark'))if(brand.getAttribute('translate')!=='no')brand.setAttribute('translate','no');for(const mark of document.querySelectorAll('.b3-hub-logo-mark,.b3-brand-mark')){if(mark.dataset.toolyaNav)continue;mark.dataset.toolyaNav='true';mark.classList.add('ty-nav-mascot');const img=document.createElement('img');img.alt='';img.src=pixel;img.width=40;img.height=40;mark.replaceChildren(img);attach(img);}for(const panel of document.querySelectorAll('.hl-alert-panel')){if(panel.dataset.toolyaDecorated)continue;panel.dataset.toolyaDecorated='true';const img=document.createElement('img');img.alt='';img.src=pixel;img.width=84;img.height=84;panel.prepend(img);const rec=attach(img,'dialog');rec.emotion=panel.querySelector('#hl-alert-message')?.textContent==='Gespeichert'?'proud':'concerned';}for(const img of document.querySelectorAll('.tb-dialog-avatar'))attach(img,'dialog');refreshFrames()}
 const footerIconSprite=new URL('./footer-icons.svg',import.meta.url).href;
 function footerIcon(name){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -273,7 +273,7 @@ function mountFooter(){
  const footer=document.createElement('footer');footer.className='toolya-signature-footer';footer.setAttribute('aria-label',homeCopy('Toolya Seitenabschluss',"Toolya footer"));
  const inner=document.createElement('div');inner.className='ty-footer-inner';
  const brand=document.createElement('div');brand.className='ty-footer-brand';
- const logo=document.createElement('a');logo.className='ty-footer-wordmark';logo.href=new URL(englishHome?'../../en/':'../../',import.meta.url).href;logo.setAttribute('aria-label',homeCopy('Toolya Startseite',"Toolya home"));logo.textContent='Toolya';
+ const logo=document.createElement('a');logo.className='ty-footer-wordmark';logo.setAttribute('translate','no');logo.href=new URL(englishHome?'../../en/':'../../',import.meta.url).href;logo.setAttribute('aria-label',homeCopy('Toolya Startseite',"Toolya home"));logo.textContent='Toolya';
  
  brand.append(logo);const caption=document.createElement('small');caption.textContent='© '+new Date().getFullYear()+homeCopy(' Toolya · Dein smarter Tool-Begleiter',' Toolya · Your smart tool companion');brand.append(caption);
  const links=document.createElement('nav');links.className='ty-footer-links';links.setAttribute('aria-label',homeCopy('Footer-Navigation',"Footer navigation"));
@@ -328,7 +328,7 @@ function mountToolHero(){
  const inner=document.createElement('div');inner.className='ty-tool-hero-inner';
  const copy=document.createElement('div');copy.className='ty-tool-hero-copy';
  const top=document.createElement('div');top.className='ty-tool-hero-top';
- const logo=document.createElement('a');logo.className='ty-tool-wordmark';logo.href=new URL(englishHome?'../../en/':'../../',import.meta.url).href;logo.setAttribute('aria-label',homeCopy('Toolya Startseite',"Toolya home"));
+ const logo=document.createElement('a');logo.className='ty-tool-wordmark';logo.setAttribute('translate','no');logo.href=new URL(englishHome?'../../en/':'../../',import.meta.url).href;logo.setAttribute('aria-label',homeCopy('Toolya Startseite',"Toolya home"));
  const mark=document.createElement('span');mark.className='b3-hub-logo-mark';mark.textContent='✳';mark.setAttribute('aria-hidden','true');logo.append(mark,document.createTextNode(' Toolya'));
  const actions=document.createElement('div');actions.className='ty-tool-hero-actions';
  const account=old.querySelector('#userInfo.b3-auth-status');
