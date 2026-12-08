@@ -18,7 +18,8 @@ const discoveryAfterCards=root=>['index.html','en/index.html'].every(file=>{
 });
 const cobaltTransition=['index.html','en/index.html'].every(file=>!homeText(base,file).includes('class="ty-cobalt-primary"')&&homeText(candidate,file).includes('class="ty-cobalt-primary"'));
 const discoveryTransition=!discoveryAfterCards(base)&&discoveryAfterCards(candidate);
-if(redesign)assert.ok(cobaltTransition||discoveryTransition||translationHelpMoved,'explicitly recognized one-time UX transition required');
+const finderRemoved=['index.html','en/index.html'].every(file=>homeText(base,file).includes('id="toolSearch"')&&!homeText(candidate,file).includes('id="toolSearch"'));
+if(redesign)assert.ok(cobaltTransition||discoveryTransition||translationHelpMoved||finderRemoved,'explicitly recognized one-time UX transition required');
 
 const imageRows=responsive?JSON.parse(fs.readFileSync(path.join(candidate,'assets/toolya/optimized/home-responsive.json'),'utf8')):[];
 fs.mkdirSync(report,{recursive:true});
@@ -242,22 +243,30 @@ async function serve(root){
       const search=page.locator('#toolSearch');const cta=page.locator('.ty-cobalt-primary');
       assert.equal(await cta.getAttribute('href'),'#toolDiscovery');
       assert.ok(await cta.evaluate(e=>e.getBoundingClientRect().height>=44),'CTA touch target');
-      assert.ok(await search.evaluate(e=>e.labels.length===1&&e.getBoundingClientRect().height>=44),'search label and touch target');
+      const hasFinder=homeText(candidate,locale==='en'?'en/index.html':'index.html').includes('id="toolSearch"');
+      if(hasFinder)assert.ok(await search.evaluate(e=>e.labels.length===1&&e.getBoundingClientRect().height>=44),'search label and touch target');
+      else{
+       assert.equal(await search.count(),0,'no homepage search input');
+       assert.equal(await page.locator('#toolDiscovery .b3-discovery-top, #toolDiscovery .ty-tool-finder, #b3-result-count, #searchEmptyState').count(),0,'no discovery title, search or result counter');
+       assert.equal(await page.locator('.ty-tool-card:visible').count(),12,'all twelve tools visible without search');
+      }
       assert.ok(await page.locator('#ty-ux-welcome').isVisible());
       assert.ok(await page.locator('#ty-ux-demo').isVisible());
       assert.ok(await page.locator('#ty-ux-extra-demos').isVisible());
       assert.ok(await page.locator('#toolsGrid').evaluate(e=>Boolean(e.compareDocumentPosition(document.getElementById('ty-ux-start'))&Node.DOCUMENT_POSITION_FOLLOWING)),'tool cards precede optional onboarding');
       if(discoveryTransition)assert.ok(await page.locator('#toolsGrid').evaluate(e=>Boolean(e.compareDocumentPosition(document.querySelector('.ty-adventure-panels'))&Node.DOCUMENT_POSITION_FOLLOWING)),'tool catalog precedes optional explainer panels');
-      await search.fill(locale==='de'?'gießen':'water');
-      assert.ok(await page.locator('.tool-card[data-id="pflanzen"]').isVisible(),'synonym finds plants');
-      assert.equal(await page.locator('.tool-card[data-id="kassenbon"]').isVisible(),false);
-      await search.fill('zzzz-no-match');assert.equal(await page.locator('.ty-tool-card:visible').count(),0);assert.ok(await page.locator('#searchEmptyState').isVisible());
-      await search.fill('');assert.equal(await page.locator('.ty-tool-card:visible').count(),12);
+      if(hasFinder){
+       await search.fill(locale==='de'?'gießen':'water');
+       assert.ok(await page.locator('.tool-card[data-id="pflanzen"]').isVisible(),'synonym finds plants');
+       assert.equal(await page.locator('.tool-card[data-id="kassenbon"]').isVisible(),false);
+       await search.fill('zzzz-no-match');assert.equal(await page.locator('.ty-tool-card:visible').count(),0);assert.ok(await page.locator('#searchEmptyState').isVisible());
+       await search.fill('');assert.equal(await page.locator('.ty-tool-card:visible').count(),12);
+      }
       await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
       await page.waitForFunction(()=>window.scrollY<=1);
       assert.ok(await cta.evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight-(innerWidth<768?76:0)+1}),'primary action available in initial viewport');
       await page.screenshot({path:path.join(report,locale+'-'+width+'-review-top.png'),animations:'disabled'});
-      await search.scrollIntoViewIfNeeded();await page.screenshot({path:path.join(report,locale+'-'+width+'-review-finder.png'),animations:'disabled'});
+      await (hasFinder?search:page.locator('#toolDiscovery')).scrollIntoViewIfNeeded();await page.screenshot({path:path.join(report,locale+'-'+width+'-review-finder.png'),animations:'disabled'});
      }
     }
     await page.locator('#settingsBtn').click();await page.locator('#settingsModal').waitFor({state:'visible'});await page.keyboard.press('Escape');
