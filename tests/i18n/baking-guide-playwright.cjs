@@ -57,7 +57,22 @@ const server=createServer((req,res)=>{
    if(!['GET','HEAD'].includes(request.method())){writes++;return route.abort();}
    return route.continue();
   });
+  // Keep the live byte checks and public guest behavior real; all account responses are isolated.
+  const sdk='**/assets/vendor/supabase-2.119.2.js*';
+  let verified=false;
+  await page.route(sdk,route=>route.fulfill({contentType:'text/javascript',body:`window.supabase={createClient:()=>({auth:{getUser:async()=>({data:{user:${verified?"{id:'isolated-baking-fixture',is_anonymous:false}":"null"}},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})}})};`}));
+  for(const [path,form] of [['/en/cake-pan-calculator/','#ty-en-pan-calculator'],['/backform-rechner/','#pan-calculator']]){
+   assert.equal((await page.goto(origin+path)).status(),200);
+   await page.waitForFunction(()=>window.toolyaGuestAccess?.isGuest());
+   assert.ok(await page.locator('main h1').isVisible(),path+' guide is public');
+   await page.locator(form+' button[type=submit]').click();
+   assert.ok(await page.locator('.toolya-soft-auth-dialog').isVisible(),path+' guest calculation requires sign-in');
+   assert.equal(await page.locator(form+' [data-recipe-result]').innerText(),'');
+   await page.locator('.toolya-soft-auth-dialog [data-browse]').click();
+  }
+  verified=true;
   assert.equal((await page.goto(origin+'/en/cake-pan-calculator/')).status(),200);
+  await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified());
   await page.locator('#ty-en-pan-calculator button[type=submit]').click();
   const result=await page.locator('#ty-en-pan-calculator output').innerText();
   assert.match(result,/0[.,]64/,'10-inch recipe converted to 8-inch pan');
@@ -70,6 +85,7 @@ const server=createServer((req,res)=>{
    await page.setViewportSize({width:390,height:844});
    assert.equal((await page.goto(origin+path)).status(),200);
    assert.equal(page.url(),origin+path);
+   await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified());
    const batch=page.locator(form+' [data-recipe-batch]');
    await batch.fill('200 g flour\n150 ml milk');
    await page.locator(form+' button[type=submit]').click();
@@ -91,7 +107,7 @@ const server=createServer((req,res)=>{
   }
   assert.equal(errors.length,0,'page script must not throw');
   assert.equal(writes,0,'unexpected same-origin write');
-  if(live)console.log('RECIPE_LIVE_SUMMARY',JSON.stringify({passed:2,files:5,serverWrites:writes,thirdPartyRequestsBlocked:true}));
+  if(live)console.log('RECIPE_LIVE_SUMMARY',JSON.stringify({passed:2,files:5,serverWrites:writes,thirdPartyRequestsBlocked:true,accountFixture:'isolated',guestGateChecked:true}));
   console.log('English baking guide browser checks passed:',result.replace(/\s+/g,' ').slice(0,150));
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1}).finally(()=>{if(server.listening)server.close()});

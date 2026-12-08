@@ -14,8 +14,8 @@ const MIME={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=
  '.json':'application/json','.png':'image/png','.webp':'image/webp',
  '.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2'};
 let server,browser;
-const source='Öffentliche Amazon-Wunschlisten entdecken – ohne vorher nach dem Link fragen zu müssen.';
-const translation='Discover public Amazon wish lists without having to ask for a link.';
+const source='Für die Suche im öffentlichen Wunschlisten-Verzeichnis brauchst du ein kostenloses Toolya-Konto. Die Originallisten bleiben öffentlich.';
+const translation='A free Toolya account is required to search the public wish list directory. Original lists remain public.';
 const legalGerman='Werbung · Amazon-Partnerlinks. Als Amazon-Partner verdiene ich an qualifizierten Verkäufen.';
 const legalEnglish='Advertisement · Amazon affiliate links. As an Amazon Associate, I earn from qualifying purchases.';
 
@@ -89,11 +89,11 @@ async function run(){
   const page=await context.newPage();
   try{
    await page.goto(origin+'/tools/wishes/public.html?lang=en',{waitUntil:'domcontentloaded'});
-   await page.waitForFunction(()=>document.documentElement.lang==='en'&&
-    !!document.querySelector('.ty-wishes-language')&&
-    document.querySelector('p[data-wishes-copy]')?.textContent.includes('Discover public Amazon'),{timeout:20000});
+   await page.waitForFunction(expected=>document.documentElement.lang==='en'&&
+    !!document.querySelector('.ty-wishes-language')&&window.toolyaGuestAccess?.isVerified()&&
+    document.querySelector('.ty-tool-hero-copy > p[data-wish-owned-copy]')?.textContent===expected,translation,{timeout:20000});
    assert.equal(await page.title(),'Find Amazon wish lists by name – no link needed | Toolya');
-   assert.equal(await page.locator('p[data-wishes-copy]').first().textContent(),translation);
+   assert.equal(await page.locator('.ty-tool-hero-copy > p[data-wish-owned-copy]').textContent(),translation);
    assert.equal(await page.locator('.wish-creation-adnote').textContent(),legalEnglish);
    assert.equal(await page.locator('#profile a[href*="wishes=add"]').textContent(),'Add an Amazon wish list');
    assert.equal(await page.locator('.wish-showcase-search').textContent(),'Search for a specific wish list ↗');
@@ -104,7 +104,8 @@ async function run(){
    }
    // Some author-owned elements are removed or replaced when the wishlist app
    // initializes. The DOM unit test verifies 28 plain source nodes and three mixed FAQ answers.
-   const activeEditorial=await page.locator('p[data-wishes-copy],span[data-wishes-copy]').count();
+   await page.locator('.wish-public-card').first().waitFor();
+   const activeEditorial=await page.locator('p[data-wishes-copy],span[data-wishes-copy]').evaluateAll(nodes=>nodes.filter(node=>!node.closest('.toolya-auth-status,#toolyaAuthRequired')).length);
    assert.ok(activeEditorial===23,
     'Expected the majority of author-owned copy to remain visible, got '+activeEditorial);
    const faq=page.locator('.faq');
@@ -118,7 +119,7 @@ async function run(){
    }));
    await page.locator('[data-wishes-locale="de"]').click();
    await page.waitForFunction(()=>document.documentElement.lang==='de');
-   assert.equal(await page.locator('p[data-wishes-copy]').first().textContent(),source);
+   assert.equal(await page.locator('.ty-tool-hero-copy > p[data-wish-owned-copy]').textContent(),source);
    assert.equal(await page.locator('.wish-creation-adnote').textContent(),legalGerman);
    assert.equal(await page.locator('#profile a[href*="wishes=add"]').textContent(),'Amazon-Wunschliste hinzufügen');
    assert.equal(await page.locator('.wish-showcase-search').textContent(),'Wunschliste gezielt suchen ↗');

@@ -233,6 +233,19 @@ const socialPreviewPatch = {
     }
   ]
 };
+// The approved account-policy copy and link changes are a separate reversible migration.
+// Do not rewrite earlier editorial, soft-login or artwork snapshots.
+const accountPolicyPatch=require('../docs/home-account-policy-replay.json');
+function applyAccountPolicy(source,file,reverse=false){
+ const edits=accountPolicyPatch[file];
+ assert.ok(edits?.length,'missing account-policy migration '+file);
+ for(const [a,b] of reverse?[...edits].reverse():edits){
+  const from=reverse?b:a,to=reverse?a:b;
+  assert.equal(source.split(from).length,2,file+' ambiguous account-policy anchor '+from.slice(0,60));
+  source=source.replace(from,to);
+ }
+ return source;
+}
 const root=path.resolve(process.argv[2]||'');
 assert.ok(process.argv[2]&&root!==process.cwd(),'isolated snapshot required');
 function apply(source,ops,reverse=false){
@@ -278,8 +291,8 @@ for(const [file,ops] of Object.entries(patch)){
   try{apply(current,ops,true);}catch{current=apply(original,transition[file]);apply(current,ops,true);}
   fs.writeFileSync(p,current);
  }else if(process.argv[3]==='--reverse') {
-  fs.writeFileSync(p,apply(apply(apply(original,socialPreviewPatch[file]||[],true),[softLoginPatch[file]],true),ops,true));
+  fs.writeFileSync(p,apply(apply(apply(applyAccountPolicy(original,file,true),socialPreviewPatch[file]||[],true),[softLoginPatch[file]],true),ops,true));
  }else {
-  fs.writeFileSync(p,apply(apply(apply(original,ops),[softLoginPatch[file]]),socialPreviewPatch[file]||[]));
+  fs.writeFileSync(p,applyAccountPolicy(apply(apply(apply(original,ops),[softLoginPatch[file]]),socialPreviewPatch[file]||[]),file));
  }
 }

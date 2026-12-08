@@ -4,6 +4,9 @@
   const scope = document.currentScript?.dataset?.scope || 'all';
   let verified = false;
   let guest = false, auth, dialog, reloading = false;
+  let resolveReady;
+  const ready = new Promise(resolve => { resolveReady = resolve; });
+  const finish = state => { resolveReady(state); window.dispatchEvent(new CustomEvent('toolya-auth-ready', { detail: { state } })); };
   const en = () => {
     const lang = new URLSearchParams(location.search).get('lang');
     if(lang === 'en' || lang === 'de') return lang === 'en';
@@ -41,6 +44,7 @@
     root.classList.add('toolya-auth-guest');
     root.classList.remove('toolya-auth-pending','toolya-auth-unavailable');
     document.getElementById('toolya-cloud-gate')?.remove();
+    finish('guest');
   };
   function open() {
     if(!guest || !document.body || dialog?.open)return;
@@ -58,12 +62,12 @@
     q('h2').before(mascot);
     q('[data-close]').setAttribute('aria-label',t('Schließen','Close'));
     q('h2').textContent=t('Bereit, loszuwerkeln?','Ready to get started?');
-    q('[data-intro]').textContent=t('Erstelle dein kostenloses Toolya-Konto oder melde dich an, um dieses Tool zu nutzen.','Create your free Toolya account or sign in to use this tool.');
+    q('[data-intro]').textContent=t('Für alle zwölf Toolya-Tools brauchst du ein kostenloses Konto. Melde dich an oder registriere dich, um dieses Tool zu nutzen.','A free Toolya account is required to use any of the twelve tools. Sign in or register to continue.');
     q('[data-email]').textContent=t('E-Mail-Adresse','Email address');
     q('[data-password]').textContent=t('Passwort','Password');
     q('[data-login]').textContent=t('Anmelden','Sign in');
     q('[data-register]').textContent=t('Kostenlos registrieren','Register for free');
-    q('[data-browse]').textContent=t('Erst einmal weiter umschauen','Continue browsing');
+    q('[data-browse]').textContent=t('Weiter stöbern, ohne das Tool zu verwenden','Keep browsing without using this tool');
     q('[data-recovery]').textContent=t('Passwort vergessen?','Forgot your password?');
     q('[data-recovery]').href=en()?'/en/?settings=1':'/?settings=1';
     const form=q('form'),email=q('#toolya-soft-email'),password=q('#toolya-soft-password'),status=q('[data-status]');
@@ -94,7 +98,7 @@
     dialog.addEventListener('close',()=>{password.value='';});
     document.body.append(dialog);dialog.showModal();
   }
-  window.toolyaGuestAccess=Object.freeze({isGuest:()=>guest,isVerified:()=>verified,open});
+  window.toolyaGuestAccess=Object.freeze({isGuest:()=>guest,isVerified:()=>verified,open,ready});
   const controls='input,textarea,select,button,[contenteditable]:not([contenteditable="false"]),[role="button"],[role="switch"],[onclick],a[download],a[href^="javascript:"],form';
   function intercept(e){
     if(verified)return;
@@ -105,7 +109,7 @@
     // surrounding forms or any tool controls.
     if(target.matches('#toolya-consent-panel > .actions > button.reject, #toolya-consent-panel > .actions > button.accept'))return;
     // Language selection is presentation-only, also before account verification.
-    if(target.matches('.ty-tool-language button[data-tool-locale="de"],.ty-tool-language button[data-tool-locale="en"]'))return;
+    if(target.matches('.ty-tool-language button[data-tool-locale="de"],.ty-tool-language button[data-tool-locale="en"],.ty-wishes-language button[data-wishes-locale="de"],.ty-wishes-language button[data-wishes-locale="en"]'))return;
     if(scope==='selected'&&!target.closest('[data-toolya-auth-required]'))return;
     if(target.id==='toolya-auth-retry')return;
     // Block protected interactions while identity is unresolved as well as for guests.
@@ -114,7 +118,7 @@
     e.preventDefault();e.stopImmediatePropagation();if(e.isTrusted&&guest)open();
   }
   for(const name of ['pointerdown','click','keydown','beforeinput','paste','drop','change','submit'])document.addEventListener(name,intercept,true);
-  const unavailable = () => root.classList.add('toolya-auth-unavailable');
+  const unavailable = () => { root.classList.add('toolya-auth-unavailable'); finish('unavailable'); };
 
   document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('toolya-auth-retry')?.addEventListener('click', () => window.location.reload());
@@ -152,6 +156,7 @@
     verified=true;
     root.classList.remove('toolya-auth-pending');
     window.dispatchEvent(new Event('toolya-auth-verified'));
+    finish('verified');
   }).catch(() => {
     if (finished) return;
     finished = true;

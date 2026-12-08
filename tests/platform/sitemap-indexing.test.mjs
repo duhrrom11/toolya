@@ -55,7 +55,7 @@ test('only allowlisted public tool entries may be indexed; account and admin HTM
     assert.ok(!hasNoindex(page), path + ' unexpectedly noindex');
     assert.ok(page.querySelector('.toolya-auth-status .toolya-public-description [lang="de"]')?.textContent.trim(), path + ' missing public description');
     assert.ok(page.querySelector('.toolya-auth-status .toolya-public-description [lang="en"]')?.textContent.trim(), path + ' missing English description');
-    assert.ok(page.querySelector('script[src$="auth-page-gate.js"]'), path + ' lost auth gate');
+    assert.ok(page.querySelector('script[src*="auth-page-gate.js"]'), path + ' lost auth gate');
     assert.ok(!sitemap.has(origin + '/' + path.replace(/index\.html$/, '')), path + ' duplicate directory URL');
   }
   for (const path of privateAreas) {
