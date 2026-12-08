@@ -1,4 +1,4 @@
-import {wishesText} from './wishes-copy.mjs?v=20261128-directory';
+import {wishesText} from './wishes-copy.mjs?v=20261208-auth-gate';
 import {applyWishLocale} from './wishes-dom.mjs?v=20261128-directory';
 import {readAppLocale,persistAppLocale} from './locale.mjs';
 import {mountBrowserTranslationHelp} from './browser-translation-help.mjs';
