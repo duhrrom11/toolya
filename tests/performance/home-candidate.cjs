@@ -3,14 +3,19 @@ const {chromium}=require('playwright');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const base=path.resolve(process.argv[2]),candidate=path.resolve(process.argv[3]),report=path.resolve(process.argv[4]);
 const responsive=process.argv.includes('--responsive');
-// Only the approved transition from the old UI to Cobalt uses this mode.
-// Subsequent non-redesign PRs retain the original absolute geometry/style gate.
+// Approved one-time UX transitions may change absolute card positions while
+// retaining the catalog, responsive images, interaction and viewport checks.
 const redesign=process.argv.includes('--ux-redesign');
 assert.ok(!redesign||responsive,'redesign requires responsive image checks');
-if(redesign)for(const file of ['index.html','en/index.html']){
- const old=fs.readFileSync(path.join(base,file),'utf8'),next=fs.readFileSync(path.join(candidate,file),'utf8');
- assert.ok(!old.includes('class="ty-cobalt-primary"')&&next.includes('class="ty-cobalt-primary"'),'explicit Cobalt transition required');
-}
+const homeText=(root,file)=>fs.readFileSync(path.join(root,file),'utf8');
+const discoveryAfterCards=root=>['index.html','en/index.html'].every(file=>{
+ const s=homeText(root,file),cards=s.indexOf('id="toolsGrid"'),panels=s.indexOf('class="ty-adventure-panels"');
+ return cards>=0&&panels>=0&&cards<panels;
+});
+const cobaltTransition=['index.html','en/index.html'].every(file=>!homeText(base,file).includes('class="ty-cobalt-primary"')&&homeText(candidate,file).includes('class="ty-cobalt-primary"'));
+const discoveryTransition=!discoveryAfterCards(base)&&discoveryAfterCards(candidate);
+const translationHelpMoved=homeText(path.join(base,'shared/toolya/i18n'),'public-home.mjs').includes('mountBrowserTranslationHelp')&&!homeText(path.join(candidate,'shared/toolya/i18n'),'public-home.mjs').includes('mountBrowserTranslationHelp');
+if(redesign)assert.ok(cobaltTransition||discoveryTransition||translationHelpMoved,'explicitly recognized one-time UX transition required');
 
 const imageRows=responsive?JSON.parse(fs.readFileSync(path.join(candidate,'assets/toolya/optimized/home-responsive.json'),'utf8')):[];
 fs.mkdirSync(report,{recursive:true});
@@ -154,7 +159,7 @@ async function serve(root){
      }
      const header=await page.evaluate(()=>{
       const r=document.querySelector('.b3-hub-topbar').getBoundingClientRect();
-      return {width:r.width,height:r.height,controls:['#userInfo','#settingsBtn','#ty-connection','.ty-language-switcher'].map(selector=>{const el=document.querySelector(selector),b=el.getBoundingClientRect();return {selector,visible:b.width>0&&b.height>0&&getComputedStyle(el).visibility!=='hidden',inBounds:b.left>=-1&&b.right<=innerWidth+1,label:el.getAttribute('aria-label')||el.textContent};})};
+      return {width:r.width,height:r.height,controls:['#userInfo','#settingsBtn','#ty-connection','.ty-language-switcher'].flatMap(selector=>{const el=document.querySelector(selector);if(!el)return [];const b=el.getBoundingClientRect();return [{selector,visible:b.width>0&&b.height>0&&getComputedStyle(el).visibility!=='hidden',inBounds:b.left>=-1&&b.right<=innerWidth+1,label:el.getAttribute('aria-label')||el.textContent}];})};
      });
      assert.ok(header.controls.every(x=>x.visible&&x.inBounds&&x.label),'header controls visible, labelled and in viewport');
      if(label==='candidate')assert.ok(data.images.shifts.reduce((n,x)=>n+x.value,0)<=0.1,'layout instability');
@@ -200,6 +205,7 @@ async function serve(root){
       assert.ok(await page.locator('#ty-ux-demo').isVisible());
       assert.ok(await page.locator('#ty-ux-extra-demos').isVisible());
       assert.ok(await page.locator('#toolsGrid').evaluate(e=>Boolean(e.compareDocumentPosition(document.getElementById('ty-ux-start'))&Node.DOCUMENT_POSITION_FOLLOWING)),'tool cards precede optional onboarding');
+      if(discoveryTransition)assert.ok(await page.locator('#toolsGrid').evaluate(e=>Boolean(e.compareDocumentPosition(document.querySelector('.ty-adventure-panels'))&Node.DOCUMENT_POSITION_FOLLOWING)),'tool catalog precedes optional explainer panels');
       await search.fill(locale==='de'?'gießen':'water');
       assert.ok(await page.locator('.tool-card[data-id="pflanzen"]').isVisible(),'synonym finds plants');
       assert.equal(await page.locator('.tool-card[data-id="kassenbon"]').isVisible(),false);

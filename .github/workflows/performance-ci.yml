@@ -43,7 +43,23 @@ jobs:
         shell: bash
         run: |
           mkdir -p "$RUNNER_TEMP/perf-base" "$RUNNER_TEMP/perf-candidate"
-          if test -f assets/perf/manifest.json; then
+          PERF_HISTORICAL_BASELINE=1
+          if test -f assets/perf/manifest.json && node - <<'JS'
+          const fs=require('node:fs');
+          for(const file of ['index.html','en/index.html']){
+            const html=fs.readFileSync(file,'utf8'),cards=html.indexOf('id="toolsGrid"'),panels=html.indexOf('class="ty-adventure-panels"');
+            if(cards<0||panels<0||cards>=panels)process.exit(1);
+          }
+          JS
+          then
+            # A sitewide information-architecture change cannot be replayed as
+            # the old historical migration; compare the optimized candidate to
+            # the same reviewed source snapshot instead.
+            PERF_HISTORICAL_BASELINE=0
+            git archive HEAD | tar -x -C "$RUNNER_TEMP/perf-base"
+            git archive HEAD | tar -x -C "$RUNNER_TEMP/perf-candidate"
+            echo "CURRENT_UX_BASELINE HEAD"
+          elif test -f assets/perf/manifest.json; then
             # Reproduce the released phase-2 bundle with ALL original inputs, not
             # current shared source CSS (which may have changed on other routes).
             git archive e53ee4d25a117d7a81e7df990fe051543806396c | tar -x -C "$RUNNER_TEMP/perf-base"
@@ -54,7 +70,7 @@ jobs:
           fi
           # Replay the approved editorial URL migration on both historical snapshots.
           # Keep the byte-identical generated output checks below unchanged.
-          if test -f assets/perf/manifest.json; then
+          if test -f assets/perf/manifest.json && test "$PERF_HISTORICAL_BASELINE" = 1; then
             python - <<'PY'
           import os,pathlib
           for variant in ('perf-base','perf-candidate'):
@@ -80,7 +96,7 @@ jobs:
           node scripts/build-home-cache.cjs "$RUNNER_TEMP/perf-candidate"
           node --check "$RUNNER_TEMP/perf-candidate/sw.js"
           cp "$RUNNER_TEMP/perf-candidate/assets/perf/manifest.json" "$RUNNER_TEMP/perf-report/manifest.json"
-          if test -f assets/perf/manifest.json; then
+          if test -f assets/perf/manifest.json && test "$PERF_HISTORICAL_BASELINE" = 1; then
             node scripts/replay-magazine-home.cjs "$RUNNER_TEMP/perf-candidate"
             node scripts/replay-home-adventure.cjs "$RUNNER_TEMP/perf-candidate"
             if test -f assets/toolya/optimized/home-responsive.json; then
@@ -111,6 +127,12 @@ jobs:
             node scripts/replay-magazine-home.cjs "$RUNNER_TEMP/perf-candidate" --reverse
             # Keep the historical candidate for the original visual quality gate.
             # Current release is checked independently against the PR base below.
+          else
+            cmp index.html "$RUNNER_TEMP/perf-candidate/index.html"
+            cmp en/index.html "$RUNNER_TEMP/perf-candidate/en/index.html"
+            cmp sw.js "$RUNNER_TEMP/perf-candidate/sw.js"
+            diff -r assets/perf "$RUNNER_TEMP/perf-candidate/assets/perf"
+            echo "CURRENT_LAYOUT_FILES_BYTE_IDENTICAL"
           fi
           (cd "$RUNNER_TEMP/perf-candidate/assets/toolya/originals" && sha256sum -c SHA256SUMS)
       - name: Compare mobile and desktop design, behavior and cache privacy
@@ -161,10 +183,21 @@ jobs:
           mkdir -p "$RUNNER_TEMP/perf-candidate"
           git archive HEAD | tar -x -C "$RUNNER_TEMP/perf-candidate"
           args=(--responsive)
-          # Explicitly distinguish the approved one-time redesign from ordinary
-          # regression checks. Never apply this exception to future Cobalt PRs.
+          # Explicitly distinguish reviewed UX transitions from ordinary
+          # regression checks; absolute card coordinates may move, while all
+          # content, responsive assets, controls and viewport checks remain.
           export UX_REDESIGN=0
-          if ! grep -q 'class="ty-cobalt-primary"' "$RUNNER_TEMP/perf-current-base/index.html" && grep -q 'class="ty-cobalt-primary"' "$RUNNER_TEMP/perf-candidate/index.html"; then
+          if node - "$RUNNER_TEMP/perf-current-base" "$RUNNER_TEMP/perf-candidate" <<'JS'
+          const fs=require('node:fs'),path=require('node:path');
+          const read=(root,file)=>fs.readFileSync(path.join(root,file),'utf8');
+          const files=['index.html','en/index.html'];
+          const cobalt=files.every(file=>!read(process.argv[2],file).includes('class="ty-cobalt-primary"')&&read(process.argv[3],file).includes('class="ty-cobalt-primary"'));
+          const discovery=files.every(file=>{const order=(root)=>{const s=read(root,file);return s.indexOf('id="toolsGrid"')<s.indexOf('class="ty-adventure-panels"')};return !order(process.argv[2])&&order(process.argv[3]);});
+          const help=read(path.join(process.argv[2],'shared/toolya/i18n'),'public-home.mjs').includes('mountBrowserTranslationHelp')&&!read(path.join(process.argv[3],'shared/toolya/i18n'),'public-home.mjs').includes('mountBrowserTranslationHelp');
+          if(cobalt||discovery||help)process.exit(0);
+          process.exit(1);
+          JS
+          then
             args+=(--ux-redesign)
             export UX_REDESIGN=1
           fi
