@@ -240,7 +240,7 @@ export async function guidedAction(db:any, actor:string, body:any, key:string, r
   }
   case 'guided_snapshot_remove':{
    const candidate=await getCandidate(body.id);
-   must(await db.from('wishlist_finder_snapshots').delete().eq('candidate_id',candidate.id));
+   must(await db.rpc('wishlist_snapshot_remove_and_opt_out',{p_id:candidate.id}));
    return reply(200,{ok:true});
   }
   case 'guided_enrich':{
