@@ -88,7 +88,7 @@
           "name": "Can I use Toolya without an account?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. The public guides, everyday questions and Toolya Inside magazine are freely accessible without a login. Personal tool functions generally require a free Toolya account. The public wish list directory, basic cake pan calculation in the guide and local dashboard functions are exceptions. Find the guides."
+            "text": "A free Toolya account is required to use any of the twelve tools. Public guides, everyday questions and Toolya Inside remain available without an account. Find the guides."
           }
         },
         {
@@ -160,7 +160,7 @@
           "name": "How can I find or publish an Amazon wish list?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Search the public wish list directory without signing in. To submit or manage your own list, use your Toolya account and follow the wish list guide. The original list remains on Amazon."
+            "text": "A free Toolya account is required to search the directory or manage your own profile. Published Amazon lists remain publicly accessible through their direct links."
           }
         },
         {
@@ -169,7 +169,7 @@
           "name": "Can I convert a cake recipe without signing in?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. The public cake pan guide includes a basic calculator and conversion examples. Saving personal recipes in the baking studio requires an account."
+            "text": "The guide and examples are public. A free Toolya account is required to use the calculator or the baking studio."
           }
         },
         {
@@ -524,6 +524,7 @@ body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 
 </section>
 
 <!-- Tools Grid (All 12 Tools) -->
+        <p class="ty-helper-note" id="toolAccessNote">All twelve tools are free and require a free Toolya account. You can read the guides and everyday questions without an account.</p>
         <div id="toolsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
 
             <!-- Wishlist -->
@@ -580,7 +581,7 @@ body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 
       <p>Answers about free tools, public guides, accounts, data storage and your personal dashboard.</p>
       <div class="ty-faq-grid">
         <div class="ty-faq-group"><h3>Access &amp; account</h3>
-          <details id="faq-access" open><summary>Can I use Toolya without an account?</summary><p>Yes. The public guides, everyday questions and Toolya Inside magazine are freely accessible without a login. Personal tool functions generally require a free Toolya account. The public wish list directory, basic cake pan calculation in the guide and local dashboard functions are exceptions. <a href="#anleitungen">Find the guides</a>.</p></details>
+          <details id="faq-access" open><summary>Can I use Toolya without an account?</summary><p>A free Toolya account is required to use any of the twelve tools. Public guides, everyday questions and Toolya Inside remain available without an account. <a href="#anleitungen">Find the guides</a>.</p></details>
           <details id="faq-why-account"><summary>Why do the tools require a Toolya account?</summary><p>An account identifies the owner of personal records and supports access control, saving, synchronisation between devices and connected functions where available. Some tools require additional setup or permissions. Not every feature stores or synchronises data online.</p></details>
           <details id="faq-cost"><summary>Is Toolya free to use?</summary><p>Yes. All twelve currently offered tools and the guides are free to use, including the Toolya account. Voluntary support via <a href="https://ko-fi.com/toolya" rel="noopener noreferrer" target="_blank">Ko-fi</a> is welcome; some product links are affiliate links.</p></details>
           <details id="faq-register"><summary>How do I create a Toolya account?</summary><p>Open Login or the account settings, enter your email address and a password, then choose Register. If email confirmation is requested, follow the link in your inbox. <a href="/en/?settings=1">Open account settings</a>.</p></details>
@@ -646,7 +647,7 @@ body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 
             <details id="accountSettings" class="ty-settings-group">
                 <summary>Toolya account</summary>
                 <div class="ty-settings-content space-y-3">
-                    <p id="toolAccessHelp" class="text-sm text-gray-700" lang="en" hidden>Sign in to Toolya to open this tool. If you are already signed in, check your connection and try again.</p>
+                    <p id="toolAccessHelp" class="text-sm text-gray-700" lang="en" hidden>A free Toolya account is required to use any of the twelve tools. Sign in or register. If you are already signed in, check your connection.</p>
                     <div id="cloudStatus" role="status" aria-live="polite" class="text-xs bg-gray-100 rounded-lg p-3 text-gray-700">
                         Checking account …
                     </div>
@@ -730,10 +731,6 @@ body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 
         document.addEventListener('click', async event => {
             const link=event.target.closest?.('.ty-tool-link');
             if(!link || event.defaultPrevented || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return;
-            // Guest previews are enabled only for tools using the shared gate.
-            if (/^\/tools\/(baking|budget|car|housemates|loans|meters|moving|parking|pet-health|plants)\/index\.html$/.test(new URL(link.href, location.href).pathname)) return;
-            // The public wish-list directory is intentionally accessible without an account.
-            if (link.closest('.tool-card')?.dataset.id === 'wishlist' && new URL(link.href, location.href).pathname === '/tools/wishes/public.html') return;
             event.preventDefault();
             try {
                 const {data,error}=await withAccountDeadline(() => (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).getUser());
@@ -978,7 +975,7 @@ body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 
                 help.hidden = !toolAccess;
                 if (toolAccessEnglish) {
                     help.lang = 'en';
-                    help.textContent = "Sign in to Toolya to open this tool. If you are already signed in, check your connection and try again.";
+                    help.textContent = "A free Toolya account is required to use any of the twelve tools. Sign in or register. If you are already signed in, check your connection.";
                 }
                 modal.classList.remove('hidden');
                 modal.classList.add('flex');
