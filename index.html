@@ -318,6 +318,8 @@ body.b3-home .ty-adventure .ty-hero-art{width:100%;height:100%;object-fit:contai
 .ty-adventure-panels{max-width:1440px;margin:0 auto 20px;display:grid;grid-template-columns:minmax(0,2.25fr) minmax(0,1fr);gap:16px;align-items:stretch}
 /* Preserve the header's original desktop panel width after moving the section inside main. */
 @media(min-width:1001px){.b3-hub-main > .ty-adventure-panels{margin-inline:-8px}}
+/* Preserve the original header's mobile panel inset after moving the panels into main. */
+@media(max-width:680px){.b3-hub-main > .ty-adventure-panels{margin-inline:calc(clamp(12px,3vw,40px) - 5vw)}}
 .ty-adventure-panel{background:#ffffffed;border:1px solid #d9e3f6;border-radius:22px;padding:20px;box-shadow:0 12px 26px #26386b15;min-width:0;color:#17173f}
 .ty-adventure-panel h2{font-size:clamp(18px,2vw,24px);font-weight:850;margin:0 0 12px}
 .ty-adventure-panel a{color:#086b78;text-decoration:none}.ty-adventure-panel a:hover{text-decoration:underline}
