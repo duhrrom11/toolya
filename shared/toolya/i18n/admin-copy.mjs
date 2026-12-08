@@ -175,11 +175,17 @@ export const ADMIN_COPY=Object.freeze({
  "Bitte mit dem Administratorkonto anmelden.": "Sign in with an administrator account.",
  "Bitte eine Datei auswählen.": "Please select a file.",
  "Maximal 1,5 MB pro Datei.": "Maximum 1.5 MB per file.",
+ "Maximal drei Quellseiten pro Durchlauf.": "Maximum three source pages per batch.",
+ "Auf dieser Seite fehlen keine erkennbaren Bilder.": "No recognisable images are missing on this page.",
  "Keine Einträge gefunden.": "No entries found."
 });
 const reverse=Object.freeze(Object.fromEntries(Object.entries(ADMIN_COPY).map(([de,en])=>[en,de])));
 export function adminText(value,lang){if(typeof value!=='string')return value;const table=lang==='en'?ADMIN_COPY:reverse;if(Object.hasOwn(table,value))return table[value];
 const patterns=[
+ [/^(\d+) von (\d+) Funden ergänzt\.$/,'$1 of $2 findings enriched.'],
+ [/^Dienst nicht erreichbar \(HTTP (\d{3})\)\.$/,'Service unavailable (HTTP $1).'],
+ [/^(\d+) von (\d+) Funden mit Bildvorschlägen\.$/,'$1 of $2 findings with image suggestions.'],
+ [/^(\d+) von (\d+) Funden mit Bildvorschlägen · (\d+) Quellen nicht lesbar\.$/,'$1 of $2 findings with image suggestions · $3 sources could not be read.'],
  [/^(\d+) bereits gespeichert\. Rest nicht eingelesen: ([\s\S]*)$/,'$1 already saved. Remaining entries not imported: $2'],
  [/^Seite (\d+)$/,'Page $1'],
  [/^(\d+) von (\d+) sichtbaren neuen Wunschlisten ausgewählt$/,'$1 of $2 visible new wish lists selected'],

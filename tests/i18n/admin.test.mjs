@@ -89,3 +89,34 @@ test('admin import validation and publication guard retain exact safety semantic
  assert.equal(adminText(german,'de'),german);
  assert.equal(adminText('Imported private title: '+german,'en'),'Imported private title: '+german);
 });
+
+test('finder image, enrichment and service statuses are fully translated by the mounted admin entrypoint',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {runInNewContext}=await import('node:vm');
+ const finder=readFileSync(new URL('../../admin-stats-dashboard/wishlist-finder.mjs',import.meta.url),'utf8');
+ const entry=readFileSync(new URL('../../shared/toolya/i18n/admin-entry.mjs',import.meta.url),'utf8');
+ const {document,window}=parseHTML('<html lang="de"><head><title>Wunschlisten-Finder · Toolya</title></head><body><header></header><main><p id="result"></p><p id="progress"></p><div id="rows"><h3>Auf dieser Seite fehlen keine erkennbaren Bilder.</h3></div><input value="Maximal drei Quellseiten pro Durchlauf."></main></body></html>');
+ const context={document,Event:window.Event,MutationObserver:window.MutationObserver,adminText,applyAdminLocale,readAppLocale:()=> 'en',persistAppLocale:()=>{}};
+ runInNewContext(entry.replace(/^import .*;$/gm,''),context);
+ const settle=async()=>{for(let i=0;i<8;i++)await Promise.resolve()};
+ const pairs=[
+  ['progress','Maximal drei Quellseiten pro Durchlauf.','Maximum three source pages per batch.'],
+  ['result','Auf dieser Seite fehlen keine erkennbaren Bilder.','No recognisable images are missing on this page.'],
+  ['result','0 von 8 Funden mit Bildvorschlägen.','0 of 8 findings with image suggestions.'],
+  ['result','3 von 8 Funden mit Bildvorschlägen · 2 Quellen nicht lesbar.','3 of 8 findings with image suggestions · 2 sources could not be read.'],
+  ['result','2 von 5 Funden ergänzt.','2 of 5 findings enriched.'],
+  ['result','Dienst nicht erreichbar (HTTP 503).','Service unavailable (HTTP 503).']
+ ];
+ assert.ok(finder.includes("found+' von '+batch.length+' Funden mit Bildvorschlägen'"));
+ assert.ok(finder.includes("done+' von '+batch.length+' Funden ergänzt.'"));
+ assert.ok(finder.includes("'Dienst nicht erreichbar (HTTP '+response.status+').'"));
+ for(const [id,de,en] of pairs){
+  const node=document.getElementById(id);node.textContent=de;await settle();assert.equal(node.textContent,en,de);
+  document.querySelector('[data-admin-locale="de"]').click();await settle();assert.equal(node.textContent,de);
+  document.querySelector('[data-admin-locale="en"]').click();await settle();assert.equal(node.textContent,en);
+ }
+ const opaque='PRIVATE Diagnostik / HTTP 503';
+ document.getElementById('result').textContent=opaque;await settle();assert.equal(document.getElementById('result').textContent,opaque);
+ assert.equal(document.querySelector('#rows h3').textContent,'Auf dieser Seite fehlen keine erkennbaren Bilder.');
+ assert.equal(document.querySelector('input').value,'Maximal drei Quellseiten pro Durchlauf.');
+});
