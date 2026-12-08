@@ -18,7 +18,7 @@ async function start(html, {loading=false, user=null, error=null}={}) {
    onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}};}
  };
  const window={supabase:{createClient:()=>({auth})},dispatchEvent:()=>true};
- runInNewContext(gate,{window,document,URLSearchParams,Event:dom.Event,
+ runInNewContext(gate,{window,document,URLSearchParams,Event:dom.Event,CustomEvent:dom.CustomEvent,
    setTimeout:()=>1,clearTimeout:()=>{},location:{search:'',reload(){throw Error('unexpected reload');}}});
  await new Promise(resolve=>setImmediate(resolve));
  return {document,window,ready(){
@@ -28,7 +28,7 @@ async function start(html, {loading=false, user=null, error=null}={}) {
 }
 
 for(const slug of tools){
- test(slug+': guest description is preserved in both languages and moved after the real main content',async()=>{
+ test(slug+': guest description is preserved in both languages and placed before private tool content',async()=>{
    const html=read('tools/'+slug+'/index.html');
    for(const loading of [true,false]){
      const {document,window,ready}=await start(html,{loading});
@@ -36,19 +36,27 @@ for(const slug of tools){
      const main=document.querySelector('body > main#main-content');
      assert.ok(panel&&main);
      assert.equal(window.toolyaGuestAccess.isGuest(),true);
+     assert.equal(await window.toolyaGuestAccess.ready,'guest');
      if(loading){
        assert.equal(panel.dataset.toolyaGuestDescriptionPlaced,undefined);
        // Reproduce the actual B3 renderer wrapping main before the guest callback.
        const shell=document.createElement('div');shell.className='b3-shell';
        main.before(shell);shell.append(main);
        ready();
-       assert.equal(shell.nextElementSibling,panel);
+       assert.equal(shell.querySelector('.toolya-auth-status').nextElementSibling,main);
+       assert.ok(shell.contains(panel));
      } else {
-       assert.equal(main.nextElementSibling,panel);
+       assert.equal(panel.nextElementSibling,main);
      }
      assert.equal(panel.dataset.toolyaGuestDescriptionPlaced,'true');
      for(const lang of ['de','en'])assert.ok(panel.querySelector('.toolya-public-description [lang="'+lang+'"]').textContent.trim());
      assert.ok(panel.querySelector('a[href]'));
+     const action=panel.querySelector('[data-toolya-guest-open-auth]');
+     assert.ok(action);
+     assert.equal(action.textContent,'Anmelden oder kostenlos registrieren');
+     document.documentElement.lang='en';
+     document.dispatchEvent(new document.defaultView.Event('toolya:locale-change'));
+     assert.equal(action.textContent,'Sign in or register for free');
      assert.ok(panel.querySelector('#toolya-auth-retry'));
    }
  });
@@ -66,8 +74,10 @@ test('verified users and unavailable authentication never relocate the account g
    assert.equal(document.documentElement.classList.contains('toolya-auth-unavailable'),!!args.error);
    assert.equal(document.documentElement.classList.contains('toolya-auth-pending'),!!args.error);
    assert.equal(window.toolyaGuestAccess.isVerified(),!!args.user);
+   assert.equal(await window.toolyaGuestAccess.ready,args.user?'verified':'unavailable');
  }
  assert.match(css,/\.toolya-auth-guest \.toolya-auth-status\[data-toolya-guest-description-placed\]\s*\{/);
+ assert.match(css,/\.toolya-auth-guest #main-content \{ display:none/);
  assert.match(css,/\.toolya-auth-pending \.toolya-auth-status\s*\{\s*display: block/);
 });
 

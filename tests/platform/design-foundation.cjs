@@ -154,7 +154,10 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
      const menu=page.locator('.ty-adventure-nav details').first();
      await menu.locator('summary').focus();await page.keyboard.press('Enter');assert(await menu.evaluate(e=>e.open),'menu opens by keyboard');
      await page.keyboard.press('Escape');assert(!await menu.evaluate(e=>e.open),'menu closes by keyboard');
-     assert.equal(await page.locator('#ty-connection').textContent(),'Online');
+     assert.equal(await page.locator('#ty-connection').count(),0,'public header hides nonessential connectivity status');
+     assert.equal((await page.locator('#userInfo').textContent()).trim(),english?'Sign in':'Anmelden','visible account label follows page language');
+     assert.match(await page.locator('#userInfo').getAttribute('aria-label'),english?/Sign in/:/Anmelden/,'account label and accessible name use the same action');
+    assert(await page.locator('#toolsGrid').evaluate(el=>el.compareDocumentPosition(document.querySelector('.ty-adventure-panels'))&Node.DOCUMENT_POSITION_FOLLOWING),'tool finder and cards precede the secondary explainer and magazine panels');
 
     }
     if(route==='/index.html'||english){

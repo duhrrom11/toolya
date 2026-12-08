@@ -140,10 +140,11 @@
         </div>
 
         <!-- Erfassung: Haustier & Gesundheits-Eintrag -->
+        <p class="toolya-data-note"><span data-tool-en="Microchip numbers, allergies, vet contacts and health notes can be personal information. Add only the details you need for your pet's care.">Chipnummern, Allergien, Tierarztkontakte und Gesundheitsnotizen sind persönliche Angaben. Trage nur ein, was du für die Versorgung deines Tieres brauchst.</span> <a href="/privacy.html" data-tool-en="Privacy notice">Datenschutzhinweise</a></p>
         <div class="b3-pet-create-grid grid grid-cols-1 md:grid-cols-2 gap-4" data-b3-panel="create" id="b3-create">
             <!-- 1. Haustier anlegen -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
-                <h2 class="text-lg font-bold" id="ty-jump-add" data-ty-jump="add" data-ty-jump-order="3" data-ty-jump-de="Haustier anlegen" data-ty-jump-en="Add pet">🐕 1. Haustier-Profil & Tierarzt-Praxis</h2>
+                <h2 class="text-lg font-bold" id="ty-jump-add" data-ty-jump="add" data-ty-jump-order="0" data-ty-jump-de="Haustier anlegen" data-ty-jump-en="Add pet">🐕 1. Haustier-Profil & Tierarzt-Praxis</h2>
                 <label class="helferlein-field" for="petName"><span class="helferlein-field-label" data-tool-en="Pet name">Name des Haustiers</span><input type="text" id="petName" placeholder="Name des Haustiers (z.B. Luna)" class="w-full p-3 border rounded-xl text-sm" aria-label="Name des Haustiers (z.B. Luna)" data-tool-en-placeholder="Pet name (e.g. Luna)" data-tool-en-aria-label="Pet name"></label>
                 <div class="grid grid-cols-2 gap-2">
                     <label class="helferlein-field" for="petSpecies"><span class="helferlein-field-label" data-tool-en="Species / breed">Tierart / Rasse</span><input type="text" id="petSpecies" placeholder="Tierart / Rasse (z.B. Hund / Labrador)" class="p-3 border rounded-xl text-sm" aria-label="Tierart / Rasse (z.B. Hund / Labrador)" data-tool-en-placeholder="Species / breed (e.g. dog / Labrador)" data-tool-en-aria-label="Species / breed"></label>
@@ -184,7 +185,7 @@
 
             <!-- 2. Gesundheits-Eintrag hinzufügen -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-3">
-                <h2 class="text-lg font-bold" id="ty-jump-entry" data-ty-jump="entry" data-ty-jump-order="0" data-ty-jump-de="Gesundheitseintrag" data-ty-jump-en="Add health entry">💉 2. Gesundheits-Eintrag & Tagebuch</h2>
+                <h2 class="text-lg font-bold" id="ty-jump-entry" data-ty-jump="entry" data-ty-jump-order="2" data-ty-jump-de="Gesundheitseintrag" data-ty-jump-en="Add health entry">💉 2. Gesundheits-Eintrag & Tagebuch</h2>
                 <label class="helferlein-field" for="eventPetSelect"><span class="helferlein-field-label" data-tool-en="Pet for this entry">Haustier für den Eintrag</span><select id="eventPetSelect" class="w-full p-3 border rounded-xl text-sm bg-white" onchange="updateEventFormFields()" aria-label="Haustier für den Eintrag" data-tool-en-aria-label="Pet for this entry">
                     <option value="" data-tool-en="-- Select pet --">-- Haustier wählen --</option>
                 </select></label>
@@ -249,7 +250,7 @@
             <!-- Gesundheits-Einträge mit Filter -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-4">
                 <div class="flex flex-col sm:flex-row justify-between items-center gap-2">
-                    <h3 class="font-bold text-lg" id="ty-jump-calendar" data-ty-jump="calendar" data-ty-jump-order="2" data-ty-jump-de="Termine &amp; Kosten" data-ty-jump-en="Appointments &amp; costs">📋 Kalender & Kosten</h3>
+                    <h3 class="font-bold text-lg" id="ty-jump-calendar" data-ty-jump="calendar" data-ty-jump-order="3" data-ty-jump-de="Termine &amp; Kosten" data-ty-jump-en="Appointments &amp; costs">📋 Kalender & Kosten</h3>
                     <label class="helferlein-field" for="filterPetSelect"><span class="helferlein-field-label" data-tool-en="Filter history by pet">Verlauf nach Haustier filtern</span><select id="filterPetSelect" onchange="renderApp()" class="p-2 border rounded-xl text-xs bg-white w-full sm:w-auto" aria-label="Verlauf nach Haustier filtern" data-tool-en-aria-label="Filter history by pet">
                         <option value="" data-tool-en="Show all pets">Alle Haustiere anzeigen</option>
                     </select></label>
