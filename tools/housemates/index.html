@@ -1339,7 +1339,49 @@
                 </div>
             `;
             dashboard.prepend(setup);
+            refreshHouseholdPreloadLocale();
         }
+
+        // These panels exist before a household has loaded. Refresh only fixed UI copy,
+        // never the status diagnostic, retry handler or inaccessible data panels.
+        function refreshHouseholdPreloadLocale() {
+            const english = window.__toolyaUILocale === 'en';
+            const setup = document.getElementById('b3-wg-onboarding');
+            if (setup) {
+                setup.setAttribute('aria-label', english ? 'Set up a new household planner' : 'Neuen WG-Planer einrichten');
+                setup.querySelector('h2').textContent = english ? 'Shared household planner' : 'Gemeinsamer WG-Planer';
+                setup.querySelector('p:not(#setup-status)').textContent = english
+                    ? 'New household data is stored securely in your signed-in account. Initially only the creator has access; sharing edits requires granting members access.'
+                    : 'Neue WG-Daten werden geschützt in deinem angemeldeten Konto gespeichert. Zugriff hat zunächst nur der Ersteller; gemeinsames Bearbeiten erfordert eine spätere Mitgliederfreigabe.';
+                setup.querySelector('button').textContent = english ? '🔐 Create private household (sign-in required)' : '🔐 Private WG erstellen (Anmeldung erforderlich)';
+            }
+            const failure = document.getElementById('household-load-failure');
+            if (failure) {
+                failure.querySelector('[data-household-load-message]').textContent = english
+                    ? 'The household could not be loaded safely. Check your connection and try again.'
+                    : 'Die WG konnte gerade nicht sicher geladen werden. Prüfe deine Verbindung und versuche es erneut.';
+                failure.querySelector('button').textContent = english ? 'Try again' : 'Erneut versuchen';
+            }
+        }
+
+        function showHouseholdLoadFailure() {
+            const dashboard = document.getElementById('main-content');
+            dashboard.replaceChildren();
+            const warning = document.createElement('section');
+            warning.id = 'household-load-failure';
+            warning.className = 'p-6 bg-amber-50 border border-amber-300 rounded-2xl text-amber-900';
+            warning.setAttribute('role', 'alert');
+            const message = document.createElement('span');
+            message.setAttribute('data-household-load-message', '');
+            const retry = document.createElement('button');
+            retry.type = 'button';
+            retry.className = 'block mt-3 px-4 py-2 rounded-xl border border-current font-semibold';
+            retry.addEventListener('click', () => window.location.reload());
+            warning.append(message, retry);
+            dashboard.append(warning);
+            refreshHouseholdPreloadLocale();
+        }
+        document.addEventListener('toolya:locale-change', refreshHouseholdPreloadLocale);
 
         async function ladeWGObjekt(cloudObj) {
             const arrayFields = ['flatmates', 'notes', 'data', 'goals', 'events', 'inventory', 'cleaning', 'shopping', 'cooking', 'contracts'];
@@ -1569,18 +1611,7 @@
                 // A different WG must never silently inherit this browser's cached data.
                 const lastLoadedId = localStorage.getItem('wg_last_loaded_bin_id');
                 if (isSecureWgId(wgBinId) || lastLoadedId !== wgBinId) {
-                    document.getElementById('main-content').replaceChildren();
-                    const warning = document.createElement('section');
-                    warning.className = 'p-6 bg-amber-50 border border-amber-300 rounded-2xl text-amber-900';
-                    warning.setAttribute('role', 'alert');
-                    warning.textContent = window.__toolyaUILocale === 'en' ? 'The household could not be loaded safely. Check your connection and try again.' : 'Die WG konnte gerade nicht sicher geladen werden. Prüfe deine Verbindung und versuche es erneut.';
-                    const retry = document.createElement('button');
-                    retry.type = 'button';
-                    retry.className = 'block mt-3 px-4 py-2 rounded-xl border border-current font-semibold';
-                    retry.textContent = window.__toolyaUILocale === 'en' ? 'Try again' : 'Erneut versuchen';
-                    retry.addEventListener('click', () => window.location.reload());
-                    warning.append(retry);
-                    document.getElementById('main-content').append(warning);
+                    showHouseholdLoadFailure();
                     checkUserSession();
                     return;
                 }
