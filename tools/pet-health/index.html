@@ -734,13 +734,28 @@
             const filterSelect = document.getElementById('filterPetSelect');
 
             const options = '<option value="" data-tool-en="-- Select pet --">-- Haustier wählen --</option>' + 
-                data.pets.map(p => `<option value="${petHtml(p.id)}">${petHtml(p.name)} (${petHtml(p.species || 'Haustier')})</option>`).join('');
+                data.pets.map(p => `<option value="${petHtml(p.id)}"${p.species ? '' : ' data-pet-species-fallback'}>${petHtml(p.name)} (${petHtml(p.species || 'Haustier')})</option>`).join('');
             
             const filterOptions = '<option value="" data-tool-en="Show all pets">Alle Haustiere anzeigen</option>' + 
                 data.pets.map(p => `<option value="${petHtml(p.id)}">${petHtml(p.name)}</option>`).join('');
 
             eventSelect.innerHTML = options;
             filterSelect.innerHTML = filterOptions;
+            refreshPetDropdownLocale(data);
+        }
+
+        // Localize only application-owned placeholders and the absent-species label.
+        // Never rebuild the dropdown on language changes or translate entered names/species.
+        function refreshPetDropdownLocale(data = getData()) {
+            const english = window.__toolyaUILocale === 'en';
+            const eventSelect = document.getElementById('eventPetSelect');
+            const filterSelect = document.getElementById('filterPetSelect');
+            eventSelect.querySelector('option[value=""]').textContent = english ? '-- Select pet --' : '-- Haustier wählen --';
+            filterSelect.querySelector('option[value=""]').textContent = english ? 'Show all pets' : 'Alle Haustiere anzeigen';
+            for (const option of eventSelect.querySelectorAll('option[data-pet-species-fallback]')) {
+                const pet = data.pets.find(p => String(p.id) === option.value);
+                if (pet) option.textContent = pet.name + ' (' + (english ? 'Pet' : 'Haustier') + ')';
+            }
         }
 
         function renderApp() {
@@ -796,7 +811,7 @@
                                 <button onclick="deletePet(${petJsArg(p.id)})" class="text-xs text-red-500 hover:underline">${label('Löschen', 'Delete')}</button>
                             </div>
                             <div class="text-[11px] flex flex-wrap gap-2 text-gray-600 pt-1">
-                                ${p.tasso ? `<span class="bg-teal-100 text-teal-800 font-semibold px-2 py-0.5 rounded-full">🛡️ TASSO / Register</span>` : `<span class="bg-gray-200 text-gray-700 px-2 py-0.5 rounded-full">${label('Nicht registriert', 'Not registered')}</span>`}
+                                ${p.tasso ? `<span class="bg-teal-100 text-teal-800 font-semibold px-2 py-0.5 rounded-full">🛡️ TASSO / ${label('Register', 'Registry')}</span>` : `<span class="bg-gray-200 text-gray-700 px-2 py-0.5 rounded-full">${label('Nicht registriert', 'Not registered')}</span>`}
                                 ${p.food ? `<span>🥣 ${petHtml(p.food)}</span>` : ''}
                                 ${p.allergies ? `<span class="text-red-700 font-semibold">⚠️ ${label('Allergie', 'Allergy')}: ${petHtml(p.allergies)}</span>` : ''}
                                 ${p.passport ? `<button onclick="zoomImage(${petJsArg(p.passport)})" class="b3-action b3-outline text-blue-600 font-semibold underline">📄 ${label('EU-Ausweis anzeigen', 'View EU pet passport')}</button>` : ''}
@@ -936,7 +951,7 @@
 
         document.addEventListener('toolya:locale-change', () => {
             syncHelpToggleLocale();
-            if (petCloudReady) renderApp();
+            if (petCloudReady) { refreshPetDropdownLocale(); renderApp(); }
         });
 
         function zoomImage(src) {
