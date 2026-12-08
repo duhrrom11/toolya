@@ -920,19 +920,14 @@ for(const routeName of ['assistant','bookmarks','cockpit','collection','dashboar
 test('wishlist: public detail and search states stay usable without writes',async({page},testInfo)=>{
  const profile={user_id:'22222222-2222-4222-8222-222222222222',display_name:'Isoliertes öffentliches Wunschprofil mit langem Namen',country:'Schweiz',city:'Prüfort',bio:'Nur synthetische Browseransicht.',interests:['Bücher'],lists:[{id:'22222222-2222-4222-8222-222222222223',name:'Isolierte Bücherwünsche',url:'https://www.amazon.de/hz/wishlist/ls/ABC123'}]};
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await isolatedWishlist(page,false,[profile]);await page.emulateMedia({reducedMotion:'reduce'});
- await page.goto(origin+'/tools/wishes/public.html?profile='+profile.user_id);await expect(page.locator('#profileDetail .profile-card')).toHaveCount(1);
- await page.locator('.toolya-signature-footer').waitFor();if(await page.locator('#toolya-consent-panel').isVisible())await page.getByRole('button',{name:'Ablehnen',exact:true}).click();
- const buttons=page.locator('[data-profile-favorite="'+profile.user_id+'"]');await expect(buttons).toHaveCount(1);
- await buttons.first().click();for(const b of await buttons.all()){await expect(b).toHaveAttribute('aria-pressed','true');await expect(b).toHaveAttribute('aria-label','Profil nicht mehr merken: '+profile.display_name);}
- await buttons.first().click();for(const b of await buttons.all()){await expect(b).toHaveAttribute('aria-pressed','false');await expect(b).toHaveAttribute('aria-label','Profil merken: '+profile.display_name);}
- for(const width of [320,768,1440]){
-  await page.setViewportSize({width,height:1000});const panel=page.locator('#selectedProfile');await panel.evaluate(e=>e.scrollIntoView({block:'start'}));
-  expect(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
-  await page.screenshot({path:testInfo.outputPath('wishlist-detail-'+width+'.png')});
-  await panel.evaluate(e=>e.scrollIntoView({block:'end'}));await page.screenshot({path:testInfo.outputPath('wishlist-detail-bottom-'+width+'.png')});
- }
- // Public details and guest favorites above remain anonymous. Search requires verified identity.
- await page.locator('#search').click();
+ await page.goto(origin+'/tools/wishes/public.html?profile='+profile.user_id);
+ await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
+ await expect(page.locator('#toolyaAuthRequired')).toBeVisible();
+ await expect(page.locator('#profileDetail .profile-card')).toHaveCount(0);
+ await expect(page.locator('[data-profile-favorite]')).toHaveCount(0);
+ expect(await page.evaluate(()=>window.__wishlistMock.publicReads)).toEqual([]);
+ expect(await page.evaluate(()=>window.__wishlistMock.writes)).toEqual([]);
+ await page.locator('#toolyaAuthStart').click();
  await expect(page.locator('.toolya-soft-auth-dialog')).toBeVisible();
  await page.locator('.toolya-soft-auth-dialog [data-browse]').click();
  await expect(page.locator('.toolya-soft-auth-dialog')).toBeHidden();
@@ -940,6 +935,19 @@ test('wishlist: public detail and search states stay usable without writes',asyn
  await isolatedWishlist(page,true,[profile]);
  await page.goto(origin+'/tools/wishes/public.html?profile='+profile.user_id);
  await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isVerified())).toBe(true);
+ await expect(page.locator('#profileDetail .profile-card')).toHaveCount(1);
+ await page.locator('.toolya-signature-footer').waitFor();if(await page.locator('#toolya-consent-panel').isVisible())await page.getByRole('button',{name:'Ablehnen',exact:true}).click();
+ const buttons=page.locator('[data-profile-favorite="'+profile.user_id+'"]');await expect(buttons).toHaveCount(1);
+ // Reading a verified profile is not itself a favorite mutation.
+ await expect(buttons.first()).toHaveAttribute('aria-pressed','false');
+ await expect(buttons.first()).toHaveAttribute('aria-label','Profil merken: '+profile.display_name);
+ for(const width of [320,768,1440]){
+  await page.setViewportSize({width,height:1000});const panel=page.locator('#selectedProfile');await panel.evaluate(e=>e.scrollIntoView({block:'start'}));
+  expect(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await page.screenshot({path:testInfo.outputPath('wishlist-detail-'+width+'.png')});
+  await panel.evaluate(e=>e.scrollIntoView({block:'end'}));await page.screenshot({path:testInfo.outputPath('wishlist-detail-bottom-'+width+'.png')});
+ }
+ // Authenticated search preserves empty, failure and retry coverage.
  for(const [state,message]of [['empty','Keine passende öffentliche Amazon-Wunschliste'],['searchError','gerade nicht geladen'],['recovery','1 passende Einträge auf dieser Seite']]){
   await page.evaluate(state=>{window.__wishlistMock.empty=state==='empty';window.__wishlistMock.searchError=state==='searchError'},state);
   if(state==='recovery')await page.locator('#retrySearch').click();

@@ -11,8 +11,9 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
  const guard=r=>{const u=new URL(r.request().url());
  // Isolated registered user for protected tool interactions.
  // No Supabase request is ever sent; all snapshot reads are in-memory.
- if(u.origin===origin&&u.pathname==='/assets/vendor/supabase-2.119.2.js'&&(/\/tools\/(budget|moving|housemates|car|pet-health|parking|loans|plants|meters|baking)\//.test(r.request().frame()?.url()||'')||(dashboardVerifiedFixture&&new URL(r.request().frame().url()).pathname==='/dashboard/'))){
+ if(u.origin===origin&&u.pathname==='/assets/vendor/supabase-2.119.2.js'&&(/\/tools\/(budget|moving|housemates|car|pet-health|parking|loans|plants|meters|baking|wishes)\//.test(r.request().frame()?.url()||'')||(dashboardVerifiedFixture&&new URL(r.request().frame().url()).pathname==='/dashboard/'))){
   return r.fulfill({status:200,contentType:'text/javascript',body:`
+   (()=>{
    const dashboardTables=['dashboard_tasks','dashboard_reminders'];
    const fixtureKey='mascot-dashboard-cloud-fixture';
    const readRows=()=>JSON.parse(sessionStorage.getItem(fixtureKey)||'{"dashboard_tasks":[],"dashboard_reminders":[]}');
@@ -45,12 +46,14 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
        }).then(resolve,reject)}
       };return query;
      }
+     if(['wishlist_directory','wishlist_directory_favorites'].includes(table))return {select(){return this},eq(){return this},order(){return this},async limit(){return {data:[],error:null}},then(resolve,reject){return Promise.resolve({data:[],error:null}).then(resolve,reject)}};
      if(table!=='user_data')throw Error('Unexpected table');return {
      select(){return this},eq(){return this},
      async maybeSingle(){return {data:null,error:null}}
     }},
-    async rpc(){throw Error('Unexpected cloud write in mascot fixture')}
+    async rpc(name){if(name==='wishlist_directory_filters')return {data:{countries:[],occasions:[],interests:[]},error:null};if(['search_wishlist_directory','search_wishlist_profiles','get_wishlist_public_profile','get_wishlist_public_list'].includes(name))return {data:[],error:null};throw Error('Unexpected cloud write in mascot fixture')}
    }}};
+   })();
   `});
  }
 if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(staticHosts.has(u.hostname)&&r.request().method()==='GET')return r.continue();if(r.request().method()!=='GET'&&(u.pathname.includes('/rest/v1/')||u.pathname.includes('/functions/v1/'))&&!['/rest/v1/rpc/search_public_amazon_wishlists','/rest/v1/rpc/search_wishlist_profiles','/rest/v1/rpc/wishlist_profile_filters','/rest/v1/rpc/search_wishlist_directory','/rest/v1/rpc/wishlist_directory_filters'].includes(u.pathname)){blockedWrites++;blockedWriteUrls.push(r.request().method()+' '+u.hostname+u.pathname)}return r.abort()};await context.route('**/*',guard);
@@ -264,9 +267,10 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
 
  let checkedMoreMenus=0;
  for(const route of routes){await page.goto(origin+'/tools/'+route+'/');await page.waitForFunction(()=>window.toolyaBuddy);if(route==='wishes'){
-   // Public wishlist uses the real SDK with no session; only selected controls require login.
-   await page.waitForFunction(()=>window.toolyaGuestAccess?.isGuest());
-   assert.equal(await page.evaluate(()=>window.toolyaGuestAccess.isVerified()),false,'public wishlist remains anonymous');
+   // Clipboard and settings are exercised with an isolated verified user.
+   // Guest denial is covered independently in the wishlist browser suite.
+   await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified());
+   assert.equal(await page.evaluate(()=>window.toolyaGuestAccess.isGuest()),false,'wishlist tool requires verified identity');
   }else if(await page.evaluate(()=>!!window.toolyaGuestAccess))await page.waitForFunction(()=>window.toolyaGuestAccess.isVerified());await verifyClipboard('tools/'+route);await page.locator('.toolya-signature-footer .ty-footer-wordmark').waitFor();assert.equal(await page.locator('.ty-footer-brand img').count(),0,route+' no mascot in the wordmark');assert.equal(await page.locator('.toolya-buddy').count(),1,route);await page.evaluate(()=>toolyaBuddy.dismiss());await page.waitForFunction(()=>{const f=document.querySelector('.toolya-idle .ty-frame');return f&&!f.hidden});
   if(await verifyAuditToolDropdown(page,route)){
    checkedMoreMenus++;

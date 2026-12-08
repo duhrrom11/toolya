@@ -46,7 +46,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
  await page.locator('#parkDesc').click();
  const soft=page.locator('.toolya-soft-auth-dialog');
  await soft.waitFor();
- await soft.getByRole('button',{name:'Erst einmal weiter umschauen'}).click();
+ await soft.getByRole('button',{name:'Weiter stöbern, ohne das Tool zu verwenden'}).click();
  assert(await soft.isHidden(),'guest can dismiss the login wall');
  await page.locator('#parkDesc').click();
  await soft.locator('#toolya-soft-email').fill(user.email);

@@ -574,7 +574,7 @@ test('public wishlist editorial copy is complete and translated only when explic
  const html=readFileSync(new URL('../../tools/wishes/public.html',import.meta.url),'utf8');
  const {document}=parseHTML(html);
  const fixed=[...document.querySelectorAll('p[data-wishes-copy],span[data-wishes-copy]')].filter(el=>el.children.length===0);
- assert.equal(fixed.length,23,'all selected author-owned editorial nodes must be marked');
+ assert.equal(fixed.length,26,'all selected author-owned editorial nodes must be marked');
  const original=fixed.map(el=>el.textContent.trim());
  for(const de of original){
   assert.ok(Object.hasOwn(WISHES_COPY,de),'Missing author-owned translation: '+de);
@@ -605,8 +605,8 @@ test('public wishlist editorial copy is complete and translated only when explic
 });
 
 test('public wishlist title and privacy/affiliate statements have exact bilingual copy',()=>{
- const title='Amazon-Wunschliste nach Namen finden – ohne Link | Toolya';
- assert.equal(wishesText(title,'en'),'Find Amazon wish lists by name – no link needed | Toolya');
+ const title='Amazon-Wunschlisten finden | Kostenloses Toolya-Konto';
+ assert.equal(wishesText(title,'en'),'Find Amazon wish lists | Free Toolya account required');
  assert.equal(wishesText(wishesText(title,'en'),'de'),title);
  const disclosures=[
   'Werbung · Amazon-Partnerlinks. Als Amazon-Partner verdiene ich an qualifizierten Verkäufen.',

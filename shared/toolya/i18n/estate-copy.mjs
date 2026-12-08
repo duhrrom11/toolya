@@ -111,6 +111,7 @@ export const ESTATE_COPY=Object.freeze({
  "Digitaler Nachlass": "Digital estate",
  "Bewahre deine Unterlagen sicher auf. Entscheide, welchen Menschen du vertraust.": "Keep your documents secure. Choose who you trust.",
  "Melde dich mit deinem Toolya-Konto an.": "Sign in with your Toolya account.",
+ "Melde dich mit deinem kostenlosen Toolya-Konto an.": "Sign in with your free Toolya account.",
  "Für ältere Online-Sicherungen: das damals festgelegte Passwort für den Gerätewechsel.": "For older online backups: the password that was set for device changes at the time.",
  "Halte deine Wünsche für Beerdigung und Abschied in eigenen Worten fest. Dies ist keine automatische Beauftragung.": "Record your wishes for a funeral or farewell in your own words. This does not automatically commission any service.",
  "Bis zu zehn Menschen. Dieselben Personen können gemeinsam den Tresor lesen oder einen Notfall melden. Die hier hinterlegte E-Mail-Adresse erhält die Bestätigungen für selbst gemeldete Notfälle.": "Up to ten people. These contacts can read the vault together or report an emergency. The email address saved here receives confirmations of emergencies they report.",
