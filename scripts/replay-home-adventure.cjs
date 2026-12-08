@@ -146,15 +146,16 @@ const softLoginPatch = {
     "before": [
       "            const link=event.target.closest?.('.ty-tool-link');",
       "            if(!link || event.defaultPrevented || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return;",
-      "            // Guest previews are enabled only for tools using the shared gate.",
-      "            if (/^\\/tools\\/(baking|budget|car|housemates|loans|meters|moving|parking|pet-health|plants)\\/index\\.html$/.test(new URL(link.href, location.href).pathname)) return;",
       "            // The public wish-list directory is intentionally accessible without an account.",
       "            if (link.closest('.tool-card')?.dataset.id === 'wishlist' && new URL(link.href, location.href).pathname === '/tools/wishes/public.html') return;"
     ],
     "after": [
       "            const link=event.target.closest?.('.ty-tool-link');",
       "            if(!link || event.defaultPrevented || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return;",
-      "            event.preventDefault();"
+      "            // Guest previews are enabled only for tools using the shared gate.",
+      "            if (/^\\/tools\\/(baking|budget|car|housemates|loans|meters|moving|parking|pet-health|plants)\\/index\\.html$/.test(new URL(link.href, location.href).pathname)) return;",
+      "            // The public wish-list directory is intentionally accessible without an account.",
+      "            if (link.closest('.tool-card')?.dataset.id === 'wishlist' && new URL(link.href, location.href).pathname === '/tools/wishes/public.html') return;"
     ]
   },
   "en/index.html": {
@@ -163,15 +164,16 @@ const softLoginPatch = {
     "before": [
       "            const link=event.target.closest?.('.ty-tool-link');",
       "            if(!link || event.defaultPrevented || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return;",
-      "            // Guest previews are enabled only for tools using the shared gate.",
-      "            if (/^\\/tools\\/(baking|budget|car|housemates|loans|meters|moving|parking|pet-health|plants)\\/index\\.html$/.test(new URL(link.href, location.href).pathname)) return;",
       "            // The public wish-list directory is intentionally accessible without an account.",
       "            if (link.closest('.tool-card')?.dataset.id === 'wishlist' && new URL(link.href, location.href).pathname === '/tools/wishes/public.html') return;"
     ],
     "after": [
       "            const link=event.target.closest?.('.ty-tool-link');",
       "            if(!link || event.defaultPrevented || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return;",
-      "            event.preventDefault();"
+      "            // Guest previews are enabled only for tools using the shared gate.",
+      "            if (/^\\/tools\\/(baking|budget|car|housemates|loans|meters|moving|parking|pet-health|plants)\\/index\\.html$/.test(new URL(link.href, location.href).pathname)) return;",
+      "            // The public wish-list directory is intentionally accessible without an account.",
+      "            if (link.closest('.tool-card')?.dataset.id === 'wishlist' && new URL(link.href, location.href).pathname === '/tools/wishes/public.html') return;"
     ]
   }
 };
@@ -231,6 +233,19 @@ const socialPreviewPatch = {
     }
   ]
 };
+// The approved account-policy copy and link changes are a separate reversible migration.
+// Do not rewrite earlier editorial, soft-login or artwork snapshots.
+const accountPolicyPatch=require('../docs/home-account-policy-replay.json');
+function applyAccountPolicy(source,file,reverse=false){
+ const edits=accountPolicyPatch[file];
+ assert.ok(edits?.length,'missing account-policy migration '+file);
+ for(const [a,b] of reverse?[...edits].reverse():edits){
+  const from=reverse?b:a,to=reverse?a:b;
+  assert.equal(source.split(from).length,2,file+' ambiguous account-policy anchor '+from.slice(0,60));
+  source=source.replace(from,to);
+ }
+ return source;
+}
 const root=path.resolve(process.argv[2]||'');
 assert.ok(process.argv[2]&&root!==process.cwd(),'isolated snapshot required');
 function apply(source,ops,reverse=false){
@@ -276,8 +291,8 @@ for(const [file,ops] of Object.entries(patch)){
   try{apply(current,ops,true);}catch{current=apply(original,transition[file]);apply(current,ops,true);}
   fs.writeFileSync(p,current);
  }else if(process.argv[3]==='--reverse') {
-  fs.writeFileSync(p,apply(apply(apply(original,socialPreviewPatch[file]||[],true),[softLoginPatch[file]],true),ops,true));
+  fs.writeFileSync(p,apply(apply(apply(applyAccountPolicy(original,file,true),socialPreviewPatch[file]||[],true),[softLoginPatch[file]],true),ops,true));
  }else {
-  fs.writeFileSync(p,apply(apply(apply(original,ops),[softLoginPatch[file]]),socialPreviewPatch[file]||[]));
+  fs.writeFileSync(p,applyAccountPolicy(apply(apply(apply(original,ops),[softLoginPatch[file]]),socialPreviewPatch[file]||[]),file));
  }
 }
