@@ -408,7 +408,7 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
   const verified=Object.assign(el('input'),{type:'checkbox'}),approved=Object.assign(el('input'),{type:'checkbox'});
   const check=(input,de,en)=>{const label=el('label');label.className='guided-check';label.append(input,text(el('span'),de,en));return label;};
   const target=()=>options[Number(targets.value)]||null;
-  const clear=()=>{freshEditor.replaceChildren();data='';preview.hidden=true;preview.removeAttribute('src');verified.checked=false;approved.checked=false;};
+  const clear=()=>{freshEditor.replaceChildren();cropFresh.hidden=true;data='';preview.hidden=true;preview.removeAttribute('src');verified.checked=false;approved.checked=false;};
   const change=()=>{clear();const selected=target();open.href=selected?.url||'#';open.textContent=selected?.kind==='homepage'?t('Tatsächliche Homepage öffnen ↗','Open actual homepage ↗'):t('Amazon-Wunschliste öffnen ↗','Open Amazon wishlist ↗');};
   targets.onchange=change;
   const file=Object.assign(el('input'),{type:'file',accept:'image/png,image/jpeg,image/webp'});
@@ -420,7 +420,7 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
    let image='';
    for(const quality of [.84,.72,.6,.48,.36]){image=canvas.toDataURL('image/jpeg',quality);if(image.length<=270000)break;}
    if(image.length>270000)throw Error(t('Snapshot zu groß.','Snapshot is too large.'));
-   data=image;preview.src=image;preview.hidden=false;verified.checked=false;approved.checked=false;
+   data=image;preview.src=image;preview.hidden=false;cropFresh.hidden=false;verified.checked=false;approved.checked=false;
   }
   file.onchange=async()=>{try{clear();const selected=file.files?.[0];if(!selected)return;if(selected.size>10000000)throw Error(t('Maximal 10 MB je Bild.','Maximum 10 MB per image.'));const bitmap=await createImageBitmap(selected);try{encode(bitmap,bitmap.width,bitmap.height)}finally{bitmap.close()}}catch(error){status.textContent=error.message;}};
   const capture=btn('Geöffneten Browser-Tab aufnehmen','Capture open browser tab',async()=>{
@@ -440,6 +440,7 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
     data=image;preview.src=image;verified.checked=false;approved.checked=false;freshEditor.replaceChildren();
    }}));
   });
+  cropFresh.hidden=true;
   const cropSaved=btn('Gespeicherten Screenshot zuschneiden','Crop saved screenshot',()=>{
    if(!savedSnapshot?.image_data)return;
    const original=savedSnapshot;
