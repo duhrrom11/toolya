@@ -1885,6 +1885,8 @@ async function toolyaCloudBoot(tool) {
                     expiry.toLocaleDateString(english ? 'en-GB' : 'de-DE');
             }
             document.getElementById('stickerWarranty').textContent = warrantyLabel;
+            const qrError = modal.querySelector('[data-budget-qr-error]');
+            if (qrError) qrError.textContent = english ? 'Could not create the QR code.' : 'QR-Code konnte nicht erstellt werden.';
         }
 
         async function openQRModal(id) {
@@ -1916,7 +1918,10 @@ async function toolyaCloudBoot(tool) {
                 new QRCode(qrContainer, { text: qrText, width: 120, height: 120 });
             } catch (error) {
                 console.error('QR-Code konnte nicht erstellt werden:', error);
-                qrContainer.textContent = window.__toolyaUILocale === 'en' ? 'Could not create the QR code.' : 'QR-Code konnte nicht erstellt werden.';
+                const qrError = document.createElement('span');
+                qrError.setAttribute('data-budget-qr-error', '');
+                qrContainer.replaceChildren(qrError);
+                refreshBudgetStickerLabels();
             }
         }
 

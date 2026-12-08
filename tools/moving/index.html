@@ -434,8 +434,8 @@
     <!-- MODAL: QR Code anzeigen & Deep-Link -->
     <div id="qrModal" hidden class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 hidden z-50" onclick="closeQrModal()">
         <div class="bg-white p-6 rounded-2xl text-center space-y-3 shadow-2xl" onclick="event.stopPropagation()">
-            <h3 id="qrModalTitle" class="font-bold text-lg">QR-Code</h3>
-            <div id="qrcode" class="flex justify-center p-2 bg-white border rounded-xl"></div>
+            <h3 id="qrModalTitle" class="font-bold text-lg"><span data-tool-en="QR code for: ">QR-Code für: </span><span id="qrBoxName" translate="no"></span></h3>
+            <div id="qrcode" role="img" aria-labelledby="qrModalTitle" class="flex justify-center p-2 bg-white border rounded-xl"></div>
             <p id="qrLinkInfo" class="text-[11px] text-indigo-600 font-mono break-all"></p>
             <p class="text-xs text-gray-500" data-tool-en="Print this code. Scanning it opens the box directly in the app.">Drucke diesen Code aus. Beim Scannen öffnet sich die Kiste direkt in der App!</p>
             <button type="button" id="printSingleMovingBox" class="b3-action b3-outline" data-tool-en="Print this label">Dieses Etikett drucken</button>
@@ -1948,7 +1948,7 @@
                 closeQrModal();
                 exportQrLabelsPDF(boxId);
             };
-            document.getElementById('qrModalTitle').innerText = `${window.__toolyaUILocale === 'en' ? 'QR code for: ' : 'QR-Code für: '}${name}`;
+            document.getElementById('qrBoxName').textContent = name;
             const qrContainer = document.getElementById('qrcode');
             qrContainer.innerHTML = "";
             
@@ -1968,6 +1968,7 @@
             const dialog = document.getElementById('qrModal');
             dialog.hidden = true;
             dialog.classList.add('hidden');
+            document.getElementById('qrBoxName').textContent = '';
         }
 
         function zoomImage(src) {
