@@ -6,6 +6,10 @@ const responsive=process.argv.includes('--responsive');
 // Only the approved transition from the old UI to Cobalt uses this mode.
 // Subsequent non-redesign PRs retain the original absolute geometry/style gate.
 const redesign=process.argv.includes('--ux-redesign');
+const baseHomeI18n=fs.readFileSync(path.join(base,'shared/toolya/i18n/public-home.mjs'),'utf8');
+const candidateHomeI18n=fs.readFileSync(path.join(candidate,'shared/toolya/i18n/public-home.mjs'),'utf8');
+const translationHelpMoved=baseHomeI18n.includes('mountBrowserTranslationHelp')&&!candidateHomeI18n.includes('mountBrowserTranslationHelp');
+if(translationHelpMoved)assert.ok(fs.readFileSync(path.join(candidate,'shared/toolya/platform.mjs'),'utf8').includes('bindBrowserTranslationSettings'),'browser translation guidance must move into shared settings');
 assert.ok(!redesign||responsive,'redesign requires responsive image checks');
 if(redesign)for(const file of ['index.html','en/index.html']){
  const old=fs.readFileSync(path.join(base,file),'utf8'),next=fs.readFileSync(path.join(candidate,file),'utf8');
@@ -232,7 +236,14 @@ async function serve(root){
     console.log('APPROVED_UX_LAYOUT',JSON.stringify({locale,width,before:before.cards.map(c=>c.rect),after:after.cards.map(c=>c.rect)}));
    }else{
     close(shots[1].data.hero,shots[0].data.hero);
-    shots[1].data.cards.forEach((x,i)=>close(x.rect,shots[0].data.cards[i].rect));
+    const beforeCards=shots[0].data.cards,afterCards=shots[1].data.cards;
+    if(translationHelpMoved){
+     const offsets=afterCards.map((card,i)=>card.rect[1]-beforeCards[i].rect[1]);
+     const offset=offsets[0]||0;
+     assert.ok(offset<=2&&offset>=-64,'moved header guidance may remove at most 64px: '+JSON.stringify(offsets));
+     assert.ok(offsets.every(value=>Math.abs(value-offset)<=2),'header guidance shift must be uniform: '+JSON.stringify(offsets));
+     afterCards.forEach((card,i)=>{const rect=[...card.rect];rect[1]-=offset;close(rect,beforeCards[i].rect)});
+    }else afterCards.forEach((card,i)=>close(card.rect,beforeCards[i].rect));
    }
    if(responsive&&!redesign){
     sameCardLayout(shots[0].data.cardVisual.natural,shots[1].data.cardVisual.natural);

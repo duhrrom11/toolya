@@ -1,5 +1,5 @@
 import {csv,parseCsv,publicUrl,sourceFavicon} from '../supabase/functions/wishlist-discovery/model.mjs';
-import {mountGuidedFinder} from './wishlist-guided.mjs?v=3';
+import {mountGuidedFinder} from './wishlist-guided.mjs?v=4';
 import {fundQuality,previewTargets} from '../supabase/functions/wishlist-discovery/guided-model.mjs';
 import {applyAdminLocale} from '../shared/toolya/i18n/admin-dom.mjs';
 import {adminDate,adminNumber,createAdminPresentation} from '../shared/toolya/i18n/admin-format.mjs';

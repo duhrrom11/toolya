@@ -110,3 +110,6 @@ jobs:
       - name: Verify Finder enrichment and snapshot projection in disposable PostgreSQL
         run: |
           cat supabase/migrations/20261207235900_wishlist_finder_enrichment.sql tests/security/wishlist-finder-enrichment.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1
+      - name: Verify snapshot queue limits and private inserts in disposable PostgreSQL
+        run: |
+          cat supabase/migrations/20261208010000_wishlist_snapshot_renderer.sql tests/security/wishlist-snapshot-renderer.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1

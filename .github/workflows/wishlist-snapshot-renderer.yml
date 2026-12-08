@@ -1,0 +1,38 @@
+name: Wishlist screenshot renderer
+on:
+  pull_request:
+    paths: ['scripts/wishlist-snapshot-*', 'scripts/snapshot-renderer-seccomp.json', 'admin-stats-dashboard/**', 'supabase/functions/wishlist-discovery/**', 'supabase/migrations/*wishlist_snapshot_renderer.sql', '.github/workflows/wishlist-snapshot-renderer.yml']
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wishlist-screenshot-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  isolation:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version: '22', cache: npm}
+      - run: npm ci --ignore-scripts
+      - run: bash scripts/wishlist-snapshot-run.sh test
+  render:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version: '22', cache: npm}
+      - run: npm ci --ignore-scripts
+      - run: bash scripts/wishlist-snapshot-run.sh live
