@@ -1183,6 +1183,13 @@ export const WISHES_COPY=Object.freeze({
  "Als gesehen markieren": "Mark as seen",
  "👥 Neue Follower": "👥 New followers",
  "❤️ Aktivitäten auf deinen Wunschwelten": "❤️ Activity on your wish worlds"
+"Toolya-Konto erforderlich": "Toolya account required",
+"Für die Suche brauchst du ein kostenloses Toolya-Konto. Melde dich an oder registriere dich. Nach dem Login kannst du suchen, Profile entdecken und eigene Listen verwalten.": "A free Toolya account is required to use the finder. Sign in or register to search, discover profiles and manage your own lists.",
+"Jetzt anmelden oder kostenlos registrieren": "Sign in or register for free",
+"Konto wird geprüft …": "Checking account …",
+"Die Anmeldung kann gerade nicht geprüft werden. Prüfe deine Internetverbindung und lade die Seite erneut.": "We could not check your account. Check your connection and reload the page.",
+"Erneut versuchen": "Try again",
+"Für die Suche im öffentlichen Wunschlisten-Verzeichnis brauchst du ein kostenloses Toolya-Konto. Die Originallisten bleiben öffentlich.": "A free Toolya account is required to search the public wish list directory. Original lists remain public.",
 });
 const reverse=Object.freeze(Object.fromEntries(Object.entries(WISHES_COPY).map(([de,en])=>[en,de])));
 
