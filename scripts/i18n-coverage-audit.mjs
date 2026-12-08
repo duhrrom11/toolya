@@ -9,6 +9,7 @@ import path from 'node:path';
 import {parseHTML} from 'linkedom';
 import {reviewRuntimeLiteral} from './i18n-runtime-triage.mjs';
 import {attachRuntimeEvidence} from './i18n-runtime-evidence.mjs';
+import {verifiedPublicPair} from './i18n-public-pairs.mjs';
 
 const root=process.cwd();
 const ignored=new Set(['.git','node_modules','coverage','dist','_site']);
@@ -58,6 +59,10 @@ for(let i=0;i<deMagazine.length;i++){
  if(left.documentElement.lang!=='de'||right.documentElement.lang!=='en'||canonical(left)!==magazine.origin+de||canonical(right)!==magazine.origin+en||href(left,'de')!==magazine.origin+de||href(left,'en')!==magazine.origin+en||href(right,'de')!==magazine.origin+de||href(right,'en')!==magazine.origin+en)continue;
  pairs.set(a,b);
  if(de===magazine.editions.de.reading&&en===magazine.editions.en.reading&&[left,right].every(d=>d.querySelector('meta[name="robots"]')?.getAttribute('content')==='noindex,follow'&&d.querySelectorAll('main article').length===9))intentionalNoindex.add(b);
+}
+// Labs pages are independent static editions, not a tool runtime language switch.
+for(const [de,en] of [['labs/index.html','en/labs/index.html'],['labs/erste-nacht/index.html','en/labs/first-night/index.html']]){
+ if(verifiedPublicPair(de,en,{has:file=>fileSet.has(file),read}))pairs.set(de,en);
 }
 const bilingualPages=new Set(['404.html','offline.html']);
 const bilingualApps=new Map([['tools/moving/helper/index.html','helper-client.mjs']]);

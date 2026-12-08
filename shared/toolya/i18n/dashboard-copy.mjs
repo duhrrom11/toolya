@@ -653,7 +653,7 @@ export const DASHBOARD_COPY=Object.freeze(Object.fromEntries([
   "Cake pan calculator"
  ]
 ]));
-const fixedStatusMessages=Object.freeze([["Einkaufslisten nicht vollständig verfügbar: Bitte später erneut laden.","Shopping lists not fully available: Try loading again later."],["Änderung nicht bestätigt: Speicherkonflikt.","Change not confirmed: Save conflict."],["Entfernen nicht bestätigt: Bitte neu laden.","Removal not confirmed: Please refresh."],["Gießvorgang nicht bestätigt: Bitte Gießplan neu laden.","Watering not confirmed: Reload the watering plan."],["Gießplan nicht verfügbar: Bitte später erneut öffnen.","Watering plan unavailable: Try opening it again later."]]);
+const fixedStatusMessages=Object.freeze([["Einkaufslisten nicht vollständig verfügbar: Bitte später erneut laden.","Shopping lists not fully available: Try loading again later."],["Änderung nicht bestätigt: Speicherkonflikt.","Change not confirmed: Save conflict."],["Entfernen nicht bestätigt: Bitte neu laden.","Removal not confirmed: Please refresh."],["Gießvorgang nicht bestätigt: Bitte Gießplan neu laden.","Watering not confirmed: Reload the watering plan."],["Gießplan nicht verfügbar: Bitte später erneut öffnen.","Watering plan unavailable: Try opening it again later."],["Planung nicht gespeichert: Bitte erneut laden.","Scheduling not saved: Please reload."]]);
 const reverse=Object.freeze(Object.fromEntries(Object.entries(DASHBOARD_COPY).map(([de,en])=>[en,de])));
 const prefixes=[
  ["Cloud-Datenstand ist unverändert (Revision neu).","Cloud state unchanged (revision new)."],
@@ -742,6 +742,9 @@ export function dashboardText(value,lang=dashboardLocale()){
  if(fixed)return fixed[lang==='en'?1:0];
  const table=lang==='en'?DASHBOARD_COPY:reverse;
  if(Object.hasOwn(table,value))return table[value];
+ // Count and noun are app-owned; unlike diagnostic suffixes both must localize.
+ const wateringCount=lang==='en'?/^Gießaufgaben aus Toolya Cloud · (\d+) Pflanzen$/.exec(value):/^Watering tasks from Toolya Cloud · (\d+) plants$/.exec(value);
+ if(wateringCount)return lang==='en'?'Watering tasks from Toolya Cloud · '+wateringCount[1]+' plants':'Gießaufgaben aus Toolya Cloud · '+wateringCount[1]+' Pflanzen';
  const pairs=lang==='en'?prefixes:prefixes.map(([de,en])=>[en,de]);
  for(const [before,after] of pairs)if(value.startsWith(before))return after+value.slice(before.length);
  const match=/^(\d+) offene Artikel aus (\d+) Quellen\.$/.exec(value);
