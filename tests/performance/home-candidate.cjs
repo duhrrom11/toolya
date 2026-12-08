@@ -312,7 +312,12 @@ async function serve(root){
       await p.goto(site.origin+'/',{waitUntil:'load'});
       await p.evaluate(async()=>{await document.fonts.ready;await document.querySelector('.ty-hero-art').decode();});
       const photo=p.locator('.ty-inside-feature-photo');
-      await photo.scrollIntoViewIfNeeded();await photo.evaluate(e=>e.decode());
+      await photo.scrollIntoViewIfNeeded();
+      // Lazy responsive sources may still be selected after scrolling in a cold,
+      // unrouted mobile context. Require a real loaded image before decoding;
+      // missing/broken sources still fail the test, not a skipped cache sample.
+      await p.waitForFunction(()=>{const img=document.querySelector('.ty-inside-feature-photo');return Boolean(img?.currentSrc&&img.complete&&img.naturalWidth>0);});
+      await photo.evaluate(e=>e.decode());
       await p.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>e.name.includes('/outfits-q85.')));
       await p.waitForTimeout(500);
       const chosen=await p.evaluate(()=>[...document.querySelectorAll('.ty-hero-art,.ty-inside-feature-photo')].map(e=>new URL(e.currentSrc).pathname));
