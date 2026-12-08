@@ -91,11 +91,19 @@ jobs:
           node --check tests/performance/home-candidate.cjs
           node --check tests/performance/home-live.cjs
           bash -n scripts/ci-install-chromium.sh
-          "$RUNNER_TEMP/perf-python/bin/python" scripts/build-home-images.py "$RUNNER_TEMP/perf-candidate" > "$RUNNER_TEMP/perf-report/images.json"
-          ESBUILD_PATH="$RUNNER_TEMP/perf-build/node_modules/esbuild" node scripts/build-home-perf.cjs "$RUNNER_TEMP/perf-candidate" "$RUNNER_TEMP/perf-report/images.json"
-          node scripts/build-home-cache.cjs "$RUNNER_TEMP/perf-candidate"
-          node --check "$RUNNER_TEMP/perf-candidate/sw.js"
-          cp "$RUNNER_TEMP/perf-candidate/assets/perf/manifest.json" "$RUNNER_TEMP/perf-report/manifest.json"
+          if test "$PERF_HISTORICAL_BASELINE" = 0; then
+            # HEAD already contains the optimized, hash-addressed production
+            # bundle. Re-running the source-to-bundle builder on it would feed
+            # bundled CSS back into a builder that expects the original files.
+            cp assets/perf/manifest.json "$RUNNER_TEMP/perf-report/manifest.json"
+            echo "CURRENT_OPTIMIZED_BUNDLE_REUSED"
+          else
+            "$RUNNER_TEMP/perf-python/bin/python" scripts/build-home-images.py "$RUNNER_TEMP/perf-candidate" > "$RUNNER_TEMP/perf-report/images.json"
+            ESBUILD_PATH="$RUNNER_TEMP/perf-build/node_modules/esbuild" node scripts/build-home-perf.cjs "$RUNNER_TEMP/perf-candidate" "$RUNNER_TEMP/perf-report/images.json"
+            node scripts/build-home-cache.cjs "$RUNNER_TEMP/perf-candidate"
+            node --check "$RUNNER_TEMP/perf-candidate/sw.js"
+            cp "$RUNNER_TEMP/perf-candidate/assets/perf/manifest.json" "$RUNNER_TEMP/perf-report/manifest.json"
+          fi
           if test -f assets/perf/manifest.json && test "$PERF_HISTORICAL_BASELINE" = 1; then
             node scripts/replay-magazine-home.cjs "$RUNNER_TEMP/perf-candidate"
             node scripts/replay-home-adventure.cjs "$RUNNER_TEMP/perf-candidate"
