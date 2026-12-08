@@ -334,7 +334,7 @@
     <div id="qrModal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 hidden z-50" onclick="closeQrModal()">
         <div class="bg-white p-6 rounded-2xl max-w-sm w-full text-center space-y-4 shadow-2xl" onclick="event.stopPropagation()">
             <h3 id="qrTitle" class="font-bold text-lg text-indigo-800">QR-Code</h3>
-            <div id="qrcode" class="flex justify-center p-4 bg-gray-50 rounded-xl border"></div>
+            <div id="qrcode" role="img" aria-label="QR-Code für Verleiheintrag" data-tool-en-aria-label="QR code for loan record" class="flex justify-center p-4 bg-gray-50 rounded-xl border"></div>
             <p class="text-xs text-gray-500" data-tool-en="Scan to view details.">Scannen, um Details aufzurufen.</p>
             <button onclick="closeQrModal()" class="w-full py-2 bg-gray-200 hover:bg-gray-300 rounded-xl text-xs font-semibold b3-action b3-outline" data-tool-en="Close">Schließen</button>
         </div>
@@ -984,7 +984,7 @@
                     let gpsButton = "";
 
                     if (safeGpsUrl(i.gpsLink)) {
-                        gpsButton = `<a href="${safeGpsUrl(i.gpsLink)}" rel="noopener noreferrer" target="_blank" class="px-2 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-xl text-xs font-semibold" title="GPS-Tracker">📍 GPS</a>`;
+                        gpsButton = `<a href="${safeGpsUrl(i.gpsLink)}" rel="noopener noreferrer" target="_blank" class="px-2 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-xl text-xs font-semibold" title="${label('GPS-Tracker','GPS tracker')}" aria-label="${label('GPS-Tracker öffnen','Open GPS tracker')}">📍 GPS</a>`;
                     }
 
                     if (i.status === 'active') {
