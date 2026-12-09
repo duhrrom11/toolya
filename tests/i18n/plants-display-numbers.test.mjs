@@ -14,14 +14,16 @@ test('plant ROI and cistern outputs localize numeric display without changing st
  const context={window,document:{getElementById:id=>fields[id]},getData:()=>data,saveData:()=>assert.fail('locale display must never save')};
  const render=runInNewContext(source.slice(start,end)+'\n()=>{calculateRoiValues();updateCisternDisplay()}',context);
  for(const [lang,kg,profit,volume,liters,percent] of [
-  ['de','1234.50','5542.75','1.3 m³','1250 L / 2000 L','63% gefüllt'],
+  ['de','1.234,50','5.542,75','1,3 m³','1.250 L / 2.000 L','63% gefüllt'],
   ['en','1,234.50','5,542.75','1.3 m³','1,250 L / 2,000 L','63% full'],
-  ['de','1234.50','5542.75','1.3 m³','1250 L / 2000 L','63% gefüllt']
+  ['de','1.234,50','5.542,75','1,3 m³','1.250 L / 2.000 L','63% gefüllt']
  ]){
   window.__toolyaUILocale=lang;render();
   assert.equal(fields.roiProfitDisplay.innerText,'+ '+profit+' €');
   assert.match(fields.roiDetailsText.innerText,/^(Gesamtertrag: |Total harvest: )/);
   assert.ok(fields.roiDetailsText.innerText.includes(kg+' kg'));
+  assert.ok(fields.roiDetailsText.innerText.includes(lang==='de'?'5.555,25 €':'€5,555.25'));
+  assert.ok(fields.roiDetailsText.innerText.includes(lang==='de'?'12,50 €':'€12.50'));
   assert.equal(fields.statCistern.innerText,volume);
   assert.equal(fields.cisternDisplayLiters.innerText,liters);
   assert.equal(fields.cisternPercentText.innerText,percent);
@@ -45,5 +47,6 @@ test('locale event refreshes cistern overview even when its modal is closed',()=
  runInNewContext(source.slice(start,end+'\n        });'.length),context);callback();
  assert.equal(calls,1);
  context.plantsCloudReady=false;callback();assert.equal(calls,1);
- assert.ok(source.includes("formatPlantDisplayNumber(harvestSum/1000, 1)+'kg'"));
+ assert.ok(source.includes("formatPlantDisplayNumber(harvestSum/1000, 1)+' kg'"));
+ assert.ok(source.includes("formatPlantDisplayNumber(harvestSum, 0)+' g'"));
 });
