@@ -211,7 +211,7 @@
                         <div>
                             <label for="unit-system" class="text-xs font-medium text-slate-600 mr-2">Einheit:</label>
                             <select id="unit-system" onchange="renderRecipePreview()" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-medium">
-                                <option value="metric" selected>Metrisch (g / ml)</option>
+                                <option value="metric" selected data-tool-en="Metric (g / ml)">Metrisch (g / ml)</option>
                                 <option value="imperial">US cups / oz / fl oz</option><option value="uk">UK oz / fl oz</option>
                             </select>
                         </div>
@@ -944,7 +944,7 @@
             const rawText = document.getElementById('recipe-input').value;
             const factor = parseFloat(document.getElementById('res-factor').innerText);
             const displayName = document.getElementById('recipe-name').value || (window.__toolyaUILocale === 'en' ? 'Untitled recipe' : 'Unbenanntes Rezept');
-            const unitSys = document.getElementById('unit-system').value;
+            const unitSys = document.getElementById('unit-system').value || 'metric';
 
             const lines = rawText.split('\n');
             let outputHtml = `<p class="font-bold text-slate-800 mb-1">${escapeRecipeHtml(displayName)} (${window.__toolyaUILocale === 'en' ? 'Factor' : 'Faktor'} ×${formatBakingDisplayNumber(factor,2)})</p>`;
@@ -961,7 +961,7 @@
                     if (/^(?:ei|eier)$/i.test(unit)) {
                         const eggs = Math.round(val);
                         outputHtml += `<div><span class="text-orange-600 font-bold">${eggs} ${window.__toolyaUILocale === 'en' ? (eggs === 1 ? 'egg' : 'eggs') : (eggs === 1 ? 'Ei' : 'Eier')}</span> ${ingredient}</div>`;
-                    } else if (['g','kg','mg','oz','lb','ml','l','cup','cups','cup (us)','cups (us)','fl oz','fl oz (us)','fl oz (uk)'].includes(unitKey.replace(/^fl\s*oz\s*/,'fl oz ').trim())) {
+                    } else if ((unitSys !== 'metric' || !['g','kg','mg','ml','l'].includes(unitKey)) && ['g','kg','mg','oz','lb','ml','l','cup','cups','cup (us)','cups (us)','fl oz','fl oz (us)','fl oz (uk)'].includes(unitKey.replace(/^fl\s*oz\s*/,'fl oz ').trim())) {
                         const key = unitKey.replace(/^fl\s*oz\s*/,'fl oz ').trim();
                         const mass = {mg:0.001,g:1,kg:1000,oz:28.349523125,lb:453.59237};
                         const volume = {ml:1,l:1000,cup:236.5882365,cups:236.5882365,'cup (us)':236.5882365,'cups (us)':236.5882365,'fl oz':29.5735295625,'fl oz (us)':29.5735295625,'fl oz (uk)':28.4130625};
