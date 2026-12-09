@@ -18,6 +18,15 @@ export function fromCanonical(value,base,unit){
  if(!rule||typeof value!=='number'||!Number.isFinite(value))return null;
  const n=(value-rule[1])/rule[0];return Number.isFinite(n)?n:null;
 }
+export function alternativeDisplay(value,base,system,locale='de-DE'){
+ if(!systems.includes(system)||system==='metric'||value===null||value===undefined||String(value).trim()==='')return '';
+ const n=Number(value);if(!Number.isFinite(n))return '';
+ const units={cm:'in',mm:'in',kg:'lb',g:'oz',km:'mi',ml:system==='uk'?'fl oz (UK)':'fl oz (US)',l:system==='uk'?'gal (UK)':'gal (US)','m³':'ft³','°C':'°F'};
+ const unit=base==='l/100km'?(system==='uk'?'MPG (UK)':'MPG (US)'):units[base];
+ const result=base==='l/100km'?(n>0?100*(system==='uk'?4.54609:3.785411784)/1.609344/n:null):fromCanonical(n,base,unit);
+ if(result===null||!Number.isFinite(result))return '';
+ return new Intl.NumberFormat(locale,{maximumFractionDigits:base==='mm'?3:2}).format(result)+' '+unit;
+}
 export function readSystem(storage){try{const v=storage.getItem(preferenceKey);return systems.includes(v)?v:'metric'}catch{return 'metric'}}
 const configs={
  baking:{'orig-d':'cm','orig-l':'cm','orig-w':'cm','target-d':'cm','target-l':'cm','target-w':'cm','combo-d1':'cm','combo-d2':'cm','base-temp':'°C','room-temp':'°C','bs-form-height':'cm','bs-original-height':'cm','bs-height':'cm','bs-volume':'l','bs-special':'ml','bs-filling':'g','sugar-input':'g','bsp-frost-thickness':'mm','bsp-layer-height':'cm','bs-pan-b':'cm'},
@@ -34,7 +43,20 @@ export function mountMeasurementEntry({document:doc,window:win,tool}){
  const mounted=new Map();
  const integerFields=new Set(['plantWaterMl','editWaterMl','harvestWeightGrams']);
  const make=(tag,parent)=>{const e=doc.createElement(tag);parent.append(e);return e};
+ function refreshOutputs(){
+  for(const node of doc.querySelectorAll('[data-toolya-measure-base][data-toolya-measure-value]')){
+   const text=alternativeDisplay(node.dataset.toolyaMeasureValue,node.dataset.toolyaMeasureBase,system,copy('de-DE','en-GB'));
+   let out=node.nextElementSibling;
+   if(!out?.classList.contains('toolya-alt-output')){
+    if(!text)continue;
+    out=doc.createElement('span');out.className='toolya-alt-output';node.after(out);
+   }
+   const next=text?' ('+text+')':'';if(out.textContent!==next)out.textContent=next;
+   if(out.hidden===Boolean(text))out.hidden=!text;
+  }
+ }
  function refresh(){
+  refreshOutputs();
   for(const [id,base] of Object.entries(config)){
    const original=doc.getElementById(id);if(!original)continue;
    let row=mounted.get(id);
@@ -85,8 +107,8 @@ export function mountMeasurementEntry({document:doc,window:win,tool}){
  doc.addEventListener('toolya:locale-change',refresh);
  win.addEventListener('storage',e=>{if(e.key===preferenceKey)update()});
  doc.addEventListener('change',event=>{if(['meterType','bs-pan-shape'].includes(event.target?.id))refresh()});
- const observer=new win.MutationObserver(records=>{if(records.some(r=>r.type==='attributes'?!r.target.closest('.toolya-alt-measurement'):Array.from(r.addedNodes).some(n=>n.nodeType===1&&!n.closest('.toolya-alt-measurement'))))refresh()});
- observer.observe(doc.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden']});
+ const observer=new win.MutationObserver(records=>{if(records.some(r=>r.type==='attributes'?!r.target.closest('.toolya-alt-measurement,.toolya-alt-output'):Array.from(r.addedNodes).some(n=>n.nodeType===1&&!n.closest('.toolya-alt-measurement,.toolya-alt-output'))))refresh()});
+ observer.observe(doc.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','data-toolya-measure-value']});
  refresh();if(system!=='metric')syncRecipeSystem();
 }
 export function mountMeasurementSettings({document:doc,window:win,surface,locale}){
