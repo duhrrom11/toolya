@@ -837,6 +837,8 @@
             const current = data.cisternCurrent === undefined ? max : Number(data.cisternCurrent);
             const cur = Number.isFinite(current) ? Math.min(max, Math.max(0, current)) : max;
             let percent = Math.round((cur / max) * 100);
+            document.getElementById('statCistern').dataset.toolyaMeasureBase='l';
+            document.getElementById('statCistern').dataset.toolyaMeasureValue=String(cur);
             document.getElementById('statCistern').innerText = cur >= 1000 ? formatPlantDisplayNumber(cur/1000, 1) + ' m³' : formatPlantDisplayNumber(cur, 0) + ' L';
             document.getElementById('cisternDisplayLiters').innerText = formatPlantDisplayNumber(cur, 0) + ' L / ' + formatPlantDisplayNumber(max, 0) + ' L';
             document.getElementById('cisternPercentText').innerText = percent + (window.__toolyaUILocale === 'en' ? '% full' : '% gefüllt');
@@ -1688,6 +1690,8 @@
             document.getElementById('statPlants').innerText = totalCount;
             document.getElementById('statDueSoon').innerText = dueSoonCount;
             document.getElementById('statOverdue').innerText = overdueCount;
+            document.getElementById('statWaterNeeded').dataset.toolyaMeasureBase='ml';
+            document.getElementById('statWaterNeeded').dataset.toolyaMeasureValue=String(totalWaterTodayMl);
             document.getElementById('statWaterNeeded').innerText = totalWaterTodayMl >= 1000 ? formatPlantDisplayNumber(totalWaterTodayMl / 1000, 1) + ' L' : formatPlantDisplayNumber(totalWaterTodayMl, 0) + ' ml';
 
         }
