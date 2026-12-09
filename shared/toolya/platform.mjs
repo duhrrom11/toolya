@@ -1,3 +1,4 @@
+import {mountMeasurementSettings,mountMeasurementEntry} from './measurement-units.mjs?v=20261209-1';
 import '../../assets/toolya-consent.js?v=20261127-metricool';
 import {ToolyaBuddy} from './buddy.mjs';
 import {mountUxShell,readUxRoute} from './ux-shell.mjs';
@@ -174,10 +175,11 @@ function mountSettings(){
   surface.insertBefore(install,anchor||support);
   document.dispatchEvent(new Event('toolya:pwa-settings-mounted'));
  }
+ mountMeasurementSettings({document,window,surface,locale:platformLocale()});
  bindBrowserTranslationSettings();
  if(modal&&fallbackDialog){fallbackDialog.remove();fallbackTrigger.remove();fallbackDialog=null;fallbackTrigger=null}
 }
-mountSettings();window.addEventListener('storage',e=>{if(e.key===key||e.key===null)apply()});
+mountSettings();mountMeasurementEntry({document,window,tool});window.addEventListener('storage',e=>{if(e.key===key||e.key===null)apply()});
 function donations(){for(const brand of document.querySelectorAll('.brand,.b3-hub-logo,[data-toolya-brand],.b3-hub-logo-mark,.b3-brand-mark,.ty-footer-wordmark,.ty-tool-wordmark'))if(brand.getAttribute('translate')!=='no')brand.setAttribute('translate','no');for(const mark of document.querySelectorAll('.b3-hub-logo-mark,.b3-brand-mark')){if(mark.dataset.toolyaNav)continue;mark.dataset.toolyaNav='true';mark.classList.add('ty-nav-mascot');const img=document.createElement('img');img.alt='';img.src=pixel;img.width=40;img.height=40;mark.replaceChildren(img);attach(img);}for(const panel of document.querySelectorAll('.hl-alert-panel')){if(panel.dataset.toolyaDecorated)continue;panel.dataset.toolyaDecorated='true';const img=document.createElement('img');img.alt='';img.src=pixel;img.width=84;img.height=84;panel.prepend(img);const rec=attach(img,'dialog');rec.emotion=panel.querySelector('#hl-alert-message')?.textContent==='Gespeichert'?'proud':'concerned';}for(const img of document.querySelectorAll('.tb-dialog-avatar'))attach(img,'dialog');refreshFrames()}
 const footerIconSprite=new URL('./footer-icons.svg',import.meta.url).href;
 function footerIcon(name){
@@ -385,7 +387,7 @@ const platformReverse=Object.freeze(Object.fromEntries(Object.entries(platformCo
 function refreshPlatformLanguage(){
  const next=platformLocale()==='en';
  if(next===englishHome)return;
- englishHome=next;localizeContext();buddy.setLocale(next?'en':'de');
+ englishHome=next;mountSettings();localizeContext();buddy.setLocale(next?'en':'de');
  const defaultGreeting=document.querySelector('.ty-tool-hero-copy > p[data-toolya-default-greeting]');
  if(defaultGreeting)defaultGreeting.textContent=context.greeting;
  const table=next?platformCopy:platformReverse;
