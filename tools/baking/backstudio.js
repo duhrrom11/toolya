@@ -134,14 +134,30 @@ function renderSchedule(){
  }
  make('p',host,ui('Planung auf Basis der Rezept-Backzeit und deiner Vorbereitungs- und Abkühlzeiten. Garprobe und echte Backdauer haben Vorrang.','Schedule based on recipe baking time, preparation and cooling. Check doneness and actual baking time before serving.'));
 }
+const garageLocaleRows=new WeakMap();
+const garageEmptyLabel=()=>ui('Noch keine eigenen Formen gespeichert.','No pans saved yet.');
+// Display-only: keep the full stored precision of pan dimensions.
+const garageMeasure=value=>Number.isFinite(Number(value))?Number(value).toLocaleString(langEn()?'en-GB':'de-DE',{maximumSignificantDigits:21}):String(value??'');
+const garageLabel=(p,score,best)=>(best?'★ ':'')+(p.shape==='round'?ui('Rund Ø ','Round Ø ')+garageMeasure(p.a):p.shape==='rect'?ui('Eckig ','Rectangular ')+garageMeasure(p.a)+' × '+garageMeasure(p.b):p.shape==='volume'?ui('Spezial ','Special ')+garageMeasure(p.a)+' ml':ui('Muffins ','Muffins ')+garageMeasure(p.a))+ui(' · Abweichung ',' · Difference ')+fmt(score*100)+' %';
+function refreshGarageLocale(){
+ const root=el('bs-garage-items');if(!root)return;
+ for(const row of root.children){
+  const entry=garageLocaleRows.get(row);if(!entry)continue;
+  if(entry.empty){row.textContent=garageEmptyLabel();continue}
+  entry.label.textContent=garageLabel(entry.p,entry.score,entry.best);
+  entry.use.textContent=ui('Wählen','Select');
+  entry.remove.setAttribute('aria-label',ui('Form entfernen','Remove pan'));
+ }
+}
 function renderGarage(){
  const root=el('bs-garage-items');root.replaceChildren();const ideal=orig()*number('bs-original-height',4)/number('bs-height',4);
  const pans=data.pans.map((p,index)=>({p,index,score:Math.abs((p.shape==='volume'?p.a/(number('bs-height',4)*10):p.shape==='muffin'?p.a*38:area(p.shape,p.a,p.b))-ideal)/Math.max(ideal,1)})).sort((a,b)=>a.score-b.score);
- if(!pans.length)make('p',root,ui('Noch keine eigenen Formen gespeichert.','No pans saved yet.'));
+ if(!pans.length){const empty=make('p',root,garageEmptyLabel());garageLocaleRows.set(empty,{empty:true})}
  for(const row of pans){const div=make('div',root);div.className='bs-row';const p=row.p;
- make('span',div,(row===pans[0]?'★ ':'')+(p.shape==='round'?ui('Rund Ø ','Round Ø ')+p.a:p.shape==='rect'?ui('Eckig ','Rectangular ')+p.a+' × '+p.b:p.shape==='volume'?ui('Spezial ','Special ')+p.a+' ml':ui('Muffins ','Muffins ')+p.a)+ui(' · Abweichung ',' · Difference ')+fmt(row.score*100)+' %');
+ const best=row===pans[0],label=make('span',div,garageLabel(p,row.score,best));
  const use=make('button',div,ui('Wählen','Select'));use.type='button';use.onclick=()=>{if(p.shape==='volume'||p.shape==='muffin'){el('bs-special').value=p.shape==='volume'?p.a:p.a*100;update();return showStatus('Volumen in den Spezialformen-Rechner übernommen.','Volume transferred to the special pan calculator.')}el('combinator-mode').value='single';window.toggleCombinator();el('target-shape').value=p.shape;window.updateShapeInputs('target');if(p.shape==='round')el('target-d').value=p.a;else{el('target-l').value=p.a;el('target-w').value=p.b}window.calculateAll();update()};
  const del=make('button',div,'×');del.type='button';del.setAttribute('aria-label',ui('Form entfernen','Remove pan'));del.onclick=()=>{data.pans.splice(row.index,1);save();renderGarage()};
+ garageLocaleRows.set(div,{p,score:row.score,best,label,use,remove:del});
  }
 }
 const pantryLocaleLabels=new WeakMap();
@@ -252,7 +268,7 @@ function init(){
   const pair=statusTranslations.get(status?.textContent);
   if(pair&&status)status.textContent=langEn()?pair[1]:pair[0];
   renderBackstudioStaticCopy();
-  renderGarage();refreshPantryLocale();refreshShoppingLocale();logs();update();renderSchedule();renderMissing();
+  refreshGarageLocale();refreshPantryLocale();refreshShoppingLocale();logs();update();renderSchedule();renderMissing();
  });
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
