@@ -51,7 +51,11 @@ export function mountPanCalculator(root=document){
    });
    const unit=input.unit==='in'?'inches':'cm';
    output.textContent='Scaling factor: '+factorFmt.format(result.factor)+' · '+(result.amount===null?'Enter an ingredient quantity to resize it.':'New ingredient quantity: '+fmt.format(result.amount)+' (same unit as your recipe).')+' Pan dimensions in '+unit+'.';
-  }catch(e){error.textContent=e instanceof RangeError?e.message:'Could not calculate the amount.';}
+  }catch(e){
+   error.textContent=e instanceof RangeError?e.message:'Could not calculate the amount.';
+   return;
+  }
+  root.dispatchEvent(new Event('toolya:backform-calculation-completed'));
  });
  toggle();
 }
