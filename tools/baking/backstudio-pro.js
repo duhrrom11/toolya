@@ -436,15 +436,15 @@ function exportMemory(){
  const url=URL.createObjectURL(blob);const a=txt('a','',document.body);a.href=url;a.download=proUi('toolya-backgedaechtnis.json','toolya-baking-notes.json');a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  status('bsp-memory-status',proUi('Notizen gespeichert.','Notes exported.'));
 }
-function displayMemoryDate(entry){
+function displayMemoryDate(entry,english=proEn()){
  const fallback=entry.date||'';
  if(entry.iso){
   const date=new Date(entry.iso);
-  if(Number.isFinite(date.getTime()))return date.toLocaleDateString(proEn()?'en-GB':'de-DE');
+  if(Number.isFinite(date.getTime()))return date.toLocaleDateString(english?'en-GB':'de-DE');
  }
  // Legacy notes have a German date string without ISO. Only reformat
  // verified calendar dates; leave custom/invalid stored text untouched.
- if(!proEn())return fallback;
+ if(!english)return fallback;
  const found=/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(fallback);
  if(!found)return fallback;
  const day=Number(found[1]),month=Number(found[2]),year=Number(found[3]);
@@ -455,7 +455,7 @@ function displayMemoryDate(entry){
 function renderMemory(){
  const host=$('bsp-memory-list');if(!host)return;host.replaceChildren();
  const data=read(),logs=Array.isArray(data.logs)?data.logs:[];const search=($('bsp-memory-search')?.value||'').trim().toLocaleLowerCase('de-DE'),favorites=!!$('bsp-favorites')?.checked;
- const selected=logs.map((x,index)=>({x,index})).filter(({x})=>x&&typeof x==='object'&&(!favorites||x.favorite)&&[x.name,x.note,x.date,displayMemoryDate(x)].join(' ').toLocaleLowerCase('de-DE').includes(search)).reverse().slice(0,50);
+ const selected=logs.map((x,index)=>({x,index})).filter(({x})=>x&&typeof x==='object'&&(!favorites||x.favorite)&&[x.name,x.note,x.date,displayMemoryDate(x,false),displayMemoryDate(x,true)].join(' ').toLocaleLowerCase('de-DE').includes(search)).reverse().slice(0,50);
  if(!selected.length){txt('p',proUi('Keine Notizen gefunden.','No notes found.'),host);return}
  for(const {x,index} of selected){
   const row=txt('div',null,host);row.className='bsp-match';
