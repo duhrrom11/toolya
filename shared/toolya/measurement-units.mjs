@@ -20,8 +20,8 @@ export function fromCanonical(value,base,unit){
 }
 export function readSystem(storage){try{const v=storage.getItem(preferenceKey);return systems.includes(v)?v:'metric'}catch{return 'metric'}}
 const configs={
- baking:{'orig-d':'cm','orig-l':'cm','orig-w':'cm','target-d':'cm','target-l':'cm','target-w':'cm','combo-d1':'cm','combo-d2':'cm','base-temp':'°C','room-temp':'°C','bs-form-height':'cm','bs-original-height':'cm','bs-height':'cm','bs-volume':'l','bs-special':'ml','bs-filling':'g','sugar-input':'g'},
- car:{carKm:'km',eventKm:'km',eventLitres:'l',eventTread:'mm'},
+ baking:{'orig-d':'cm','orig-l':'cm','orig-w':'cm','target-d':'cm','target-l':'cm','target-w':'cm','combo-d1':'cm','combo-d2':'cm','base-temp':'°C','room-temp':'°C','bs-form-height':'cm','bs-original-height':'cm','bs-height':'cm','bs-volume':'l','bs-special':'ml','bs-filling':'g','sugar-input':'g','bsp-frost-thickness':'mm','bsp-layer-height':'cm','bs-pan-b':'cm'},
+ car:{carKm:'km',eventKm:'km',eventLitres:'l',eventTread:'mm',editTread:'mm'},
  'pet-health':{eventWeight:'kg'},
  plants:{plantPotSize:'cm',editPotSize:'cm',plantWaterMl:'ml',editWaterMl:'ml',cisternMaxLiters:'l',harvestWeightGrams:'g'},
  meters:{meterValue:'m³'}
@@ -32,6 +32,7 @@ export function mountMeasurementEntry({document:doc,window:win,tool}){
  let storage;try{storage=win.localStorage}catch{}
  let system=readSystem(storage);
  const mounted=new Map();
+ const integerFields=new Set(['plantWaterMl','editWaterMl','harvestWeightGrams']);
  const make=(tag,parent)=>{const e=doc.createElement(tag);parent.append(e);return e};
  function refresh(){
   for(const [id,base] of Object.entries(config)){
@@ -55,6 +56,9 @@ export function mountMeasurementEntry({document:doc,window:win,tool}){
      const n=value.value.trim()===''?NaN:Number(value.value);
      let canonical=toCanonical(n,base,unit.value);
      if(canonical!==null&&base!=='°C'&&canonical<0)canonical=null;
+     // Plant care plans and harvest records intentionally accept whole ml/g only.
+     if(canonical!==null&&integerFields.has(id))canonical=Math.round(canonical);
+     if(canonical===0&&(id==='harvestWeightGrams'||id==='cisternMaxLiters'))canonical=null;
      const min=original.min!==''&&original.min!=null?Number(original.min):-Infinity,max=original.max!==''&&original.max!=null?Number(original.max):Infinity;
      if(canonical===null||canonical<min||canonical>max){status.textContent=copy('Ungültiger Wert','Invalid value');return}
      original.value=String(canonical);
@@ -62,7 +66,7 @@ export function mountMeasurementEntry({document:doc,window:win,tool}){
      value.value='';sync();
     });
    }
-   const visible=system!=='metric'&&!original.hidden&&!original.classList.contains('hidden')&&(tool!=='meters'||!String(doc.getElementById('meterType')?.value).includes('Strom'));
+   const visible=system!=='metric'&&!original.hidden&&!original.classList.contains('hidden')&&(tool!=='meters'||['Gas','Kaltwasser','Warmwasser'].includes(doc.getElementById('meterType')?.value))&&(id!=='bs-pan-b'||doc.getElementById('bs-pan-shape')?.value==='rect');
    if(row.root.hidden===visible){row.root.hidden=!visible;row.root.style.display=visible?'flex':'none'}
    const units=Object.keys(definitions[base]).filter(u=>system==='uk'?!u.includes('(US)'):!u.includes('(UK)'));
    if(row.unit.dataset.system!==system){
@@ -70,19 +74,20 @@ export function mountMeasurementEntry({document:doc,window:win,tool}){
     row.unit.dataset.system=system;row.value.value='';
    }
    const labelText=copy('Alternativ eingeben','Enter alternative');if(row.label.textContent!==labelText)row.label.textContent=labelText;
-   const buttonText=copy('Übernehmen','Apply');if(row.button.textContent!==buttonText)row.button.textContent=buttonText;
+   const buttonText=id==='cisternMaxLiters'?copy('Umrechnen & speichern','Convert & save'):copy('Übernehmen','Apply');if(row.button.textContent!==buttonText)row.button.textContent=buttonText;
    if(row.unit.getAttribute('aria-label')!==copy('Einheit','Unit'))row.unit.setAttribute('aria-label',copy('Einheit','Unit'));
    if(visible)row.sync();
   }
  }
- function update(){system=readSystem(storage);refresh()}
+ function update(){system=readSystem(storage);refresh();syncRecipeSystem()}
+ function syncRecipeSystem(){if(tool!=='baking')return;const selector=doc.getElementById('unit-system');if(!selector)return;const next=system==='us'?'imperial':system;if(selector.value!==next){selector.value=next;selector.dispatchEvent(new win.Event('change',{bubbles:true}))}}
  doc.addEventListener('toolya:measurement-change',update);
  doc.addEventListener('toolya:locale-change',refresh);
  win.addEventListener('storage',e=>{if(e.key===preferenceKey)update()});
- doc.getElementById('meterType')?.addEventListener('change',refresh);
+ doc.addEventListener('change',event=>{if(['meterType','bs-pan-shape'].includes(event.target?.id))refresh()});
  const observer=new win.MutationObserver(records=>{if(records.some(r=>r.type==='attributes'?!r.target.closest('.toolya-alt-measurement'):Array.from(r.addedNodes).some(n=>n.nodeType===1&&!n.closest('.toolya-alt-measurement'))))refresh()});
  observer.observe(doc.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden']});
- refresh();
+ refresh();if(system!=='metric')syncRecipeSystem();
 }
 export function mountMeasurementSettings({document:doc,window:win,surface,locale}){
  if(!surface)return;
