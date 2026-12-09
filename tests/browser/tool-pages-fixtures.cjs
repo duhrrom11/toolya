@@ -11,6 +11,12 @@ async function isolated(page,authenticated,displayCss=false,initialSnapshot=null
   page.on('console',msg=>{if(msg.text().includes('[mock rpc]'))console.log('[browser]',msg.text());});
   await page.route('**/*',async route=>{
     const url=route.request().url();
+    // Historical startup HTML loads Chart.js from this exact CDN URL.
+    // Use the same offline chart stub as for the current vendored bundle.
+    if(url==='https://cdn.jsdelivr.net/npm/chart.js'){
+      return route.fulfill({status:200,contentType:'text/javascript',
+        body:'window.Chart=class{constructor(ctx,config){this.data=config.data;this.options=config.options}update(){}destroy(){}};'});
+    }
     if(url.startsWith('http://127.0.0.1:4173/')){
       // Chart.js is a display-only dependency. Replace the vendored bundle with a
       // deterministic inert chart to keep the real budget UI executable offline.
