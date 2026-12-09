@@ -210,9 +210,9 @@
                         </h2>
                         <div>
                             <label for="unit-system" class="text-xs font-medium text-slate-600 mr-2">Einheit:</label>
-                            <select id="unit-system" onchange="calculateRecipe()" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-medium">
+                            <select id="unit-system" onchange="renderRecipePreview()" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-medium">
                                 <option value="metric" selected>Metrisch (g / ml)</option>
-                                <option value="imperial">US Cups / Ounces</option>
+                                <option value="imperial">US cups / oz / fl oz</option><option value="uk">UK oz / fl oz</option>
                             </select>
                         </div>
                     </div>
@@ -951,7 +951,7 @@
 
             lines.forEach(line => {
                 if(!line.trim()) return;
-                const match = line.match(/^(\d+([.,]\d+)?)\s*(?:(g|ml|TL|EL|Stück|Pck|Eier|Ei)(?=\s|$))?\s*(.*)/i);
+                const match = line.match(/^(\d+([.,]\d+)?)\s*(?:(fl\s*oz\s*\(UK\)|fl\s*oz\s*\(US\)|fl\s*oz|cups?|kg|mg|g|ml|l|lb|oz|TL|EL|tsp|tbsp|Stück|Pck|Eier|Ei)(?=\s|$))?\s*(.*)/i);
                 if(match) {
                     let val = parseFloat(match[1].replace(',', '.')) * factor;
                     const unit = match[3] || '';
@@ -961,9 +961,22 @@
                     if (/^(?:ei|eier)$/i.test(unit)) {
                         const eggs = Math.round(val);
                         outputHtml += `<div><span class="text-orange-600 font-bold">${eggs} ${window.__toolyaUILocale === 'en' ? (eggs === 1 ? 'egg' : 'eggs') : (eggs === 1 ? 'Ei' : 'Eier')}</span> ${ingredient}</div>`;
-                    } else if (unitSys === 'imperial' && unitKey === 'g') {
-                        let cups = formatBakingDisplayNumber(val / 125, 1);
-                        outputHtml += `<div><span class="text-orange-600 font-bold">${window.__toolyaUILocale === 'en' ? 'approx.' : 'ca.'} ${cups} ${window.__toolyaUILocale === 'en' ? 'cups' : 'Cups'}</span> ${ingredient}</div>`;
+                    } else if (['g','kg','mg','oz','lb','ml','l','cup','cups','fl oz','fl oz (us)','fl oz (uk)'].includes(unitKey.replace(/\s+/g,' '))) {
+                        const key = unitKey.replace(/\s+/g,' ');
+                        const mass = {mg:0.001,g:1,kg:1000,oz:28.349523125,lb:453.59237};
+                        const volume = {ml:1,l:1000,cup:236.5882365,cups:236.5882365,'fl oz':29.5735295625,'fl oz (us)':29.5735295625,'fl oz (uk)':28.4130625};
+                        const isMass = Object.hasOwn(mass,key);
+                        const base = val * (isMass ? mass[key] : volume[key]);
+                        let result, label;
+                        if(unitSys === 'metric') {
+                            result = base; label = isMass ? 'g' : 'ml';
+                        } else if(isMass) {
+                            result = base / 28.349523125; label = 'oz';
+                        } else {
+                            result = base / (unitSys === 'uk' ? 28.4130625 : 29.5735295625);
+                            label = unitSys === 'uk' ? 'fl oz (UK)' : 'fl oz (US)';
+                        }
+                        outputHtml += `<div><span class="text-orange-600 font-bold">${formatBakingDisplayNumber(result, 2)} ${label}</span> ${ingredient}</div>`;
                     } else {
                         // Units belong to presentation only; source recipe lines
                         // and saved ingredient text retain their original spelling.
