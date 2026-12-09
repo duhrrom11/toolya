@@ -29,7 +29,7 @@ export function alternativeDisplay(value,base,system,locale='de-DE'){
 }
 export function readSystem(storage){try{const v=storage.getItem(preferenceKey);return systems.includes(v)?v:'metric'}catch{return 'metric'}}
 const configs={
- baking:{'orig-d':'cm','orig-l':'cm','orig-w':'cm','target-d':'cm','target-l':'cm','target-w':'cm','combo-d1':'cm','combo-d2':'cm','base-temp':'°C','room-temp':'°C','bs-form-height':'cm','bs-original-height':'cm','bs-height':'cm','bs-volume':'l','bs-special':'ml','bs-filling':'g','sugar-input':'g','bsp-frost-thickness':'mm','bsp-layer-height':'cm','bs-pan-b':'cm'},
+ baking:{'orig-d':'cm','orig-l':'cm','orig-w':'cm','target-d':'cm','target-l':'cm','target-w':'cm','combo-d1':'cm','combo-d2':'cm','base-temp':'°C','room-temp':'°C','bs-form-height':'cm','bs-original-height':'cm','bs-height':'cm','bs-volume':'l','bs-special':'ml','bs-filling':'g','sugar-input':'g','bsp-frost-thickness':'mm','bsp-layer-height':'cm','bs-pan-b':'cm','bs-pan-a':'cm'},
  car:{carKm:'km',eventKm:'km',eventLitres:'l',eventTread:'mm',editTread:'mm'},
  'pet-health':{eventWeight:'kg'},
  plants:{plantPotSize:'cm',editPotSize:'cm',plantWaterMl:'ml',editWaterMl:'ml',cisternMaxLiters:'l',harvestWeightGrams:'g'},
@@ -57,20 +57,22 @@ export function mountMeasurementEntry({document:doc,window:win,tool}){
  }
  function refresh(){
   refreshOutputs();
-  for(const [id,base] of Object.entries(config)){
+  for(const [id,defaultBase] of Object.entries(config)){
+   const panShape=doc.getElementById('bs-pan-shape')?.value;
+   const base=id==='bs-pan-a'&&panShape==='volume'?'ml':defaultBase;
    const original=doc.getElementById(id);if(!original)continue;
    let row=mounted.get(id);
-   if(row&&row.original!==original){row.root.remove();mounted.delete(id);row=null}
+   if(row&&(row.original!==original||row.base!==base)){row.original.removeEventListener('input',row.sync);row.original.removeEventListener('change',row.sync);row.root.remove();mounted.delete(id);row=null}
    if(!row){
     // Place outside wrapping labels so inputs and buttons are independently labelled.
     const anchor=original.closest('label')||original;
-    const root=doc.createElement('div');root.className='toolya-alt-measurement';root.style.cssText='display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;margin:.35rem 0;font-size:.8rem';
+    const root=doc.createElement('div');root.className='toolya-alt-measurement';root.style.cssText='display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;margin:.35rem 0;font-size:.8rem;min-width:0;max-width:100%';
     anchor.after(root);
     const label=make('label',root);const value=make('input',root);value.id='toolya-alt-'+id;label.htmlFor=value.id;value.type='number';value.step='any';value.style.cssText='min-width:0;width:7rem;max-width:100%';
     const unit=make('select',root);unit.setAttribute('aria-label','Unit');unit.style.maxWidth='100%';
     const button=make('button',root);button.type='button';
     const status=make('span',root);status.setAttribute('role','status');
-    row={root,original,label,value,unit,button,status};mounted.set(id,row);
+    row={root,original,label,value,unit,button,status,base};mounted.set(id,row);
     const sync=()=>{const n=original.value.trim()===''?NaN:Number(original.value.replace(',','.'));const v=fromCanonical(n,base,unit.value);const text=v===null?'':new Intl.NumberFormat(copy('de-DE','en-GB'),{maximumFractionDigits:4}).format(v)+' '+unit.value;if(status.textContent!==text)status.textContent=text};
     row.sync=sync;
     original.addEventListener('input',sync);original.addEventListener('change',sync);value.addEventListener('focus',sync);unit.addEventListener('change',()=>{value.value='';sync()});
@@ -88,7 +90,7 @@ export function mountMeasurementEntry({document:doc,window:win,tool}){
      value.value='';sync();
     });
    }
-   const visible=system!=='metric'&&!original.hidden&&!original.classList.contains('hidden')&&(tool!=='meters'||['Gas','Kaltwasser','Warmwasser'].includes(doc.getElementById('meterType')?.value))&&(id!=='bs-pan-b'||doc.getElementById('bs-pan-shape')?.value==='rect');
+   const visible=system!=='metric'&&!original.hidden&&!original.classList.contains('hidden')&&(tool!=='meters'||['Gas','Kaltwasser','Warmwasser'].includes(doc.getElementById('meterType')?.value))&&(id!=='bs-pan-b'||panShape==='rect')&&(id!=='bs-pan-a'||['round','rect','volume'].includes(panShape));
    if(row.root.hidden===visible){row.root.hidden=!visible;row.root.style.display=visible?'flex':'none'}
    const units=Object.keys(definitions[base]).filter(u=>system==='uk'?!u.includes('(US)'):!u.includes('(UK)'));
    if(row.unit.dataset.system!==system){
@@ -131,6 +133,6 @@ export function mountMeasurementSettings({document:doc,window:win,surface,locale
  setText(root.querySelector('label'),en?'Alternative input units':'Alternative Eingabeeinheiten');
  const labels=en?['Metric only','US customary','UK imperial']:['Nur metrisch','US-amerikanisch','Britisch (Imperial)'];
  Array.from(select.options).forEach((o,i)=>setText(o,labels[i]));
- setText(root.querySelector('p'),en?'Alternative inputs convert to the original units. Saved data and original fields stay metric.':'Alternative Eingaben werden in die ursprünglichen Einheiten umgerechnet. Gespeicherte Daten und Originalfelder bleiben metrisch.');
+ setText(root.querySelector('p'),en?'Alternative inputs and results use your preference. Original fields and saved data stay metric.':'Alternative Eingaben und Ergebnisse verwenden deine Auswahl. Originalfelder und gespeicherte Daten bleiben metrisch.');
  let storage;try{storage=win.localStorage}catch{}select.value=readSystem(storage);
 }
