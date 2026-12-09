@@ -1,0 +1,46 @@
+name: Final release public byte verification
+on:
+  push:
+    branches: [audit/pr567-public-http-20261209]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: c07f37a14341bb87707ef824defe60446cbcefef
+          persist-credentials: false
+      - name: Compare exact public HTTPS response bytes to release commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          temp=$(mktemp -d)
+          trap 'rm -rf "$temp"' EXIT
+          cat > "$temp/paths" <<'EOF'
+          tools/plants/garden-ui.mjs
+          tools/plants/index.html
+          EOF
+          failed=0
+          while IFS= read -r path; do
+            test -f "$path"
+            matched=0
+            for attempt in 1 2 3; do
+              code=$(curl --silent --show-error --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 8 --max-time 15 --output "$temp/body" --write-out '%{http_code}' "https://toolya.app/$path") || code=error
+              if [ "$code" = 200 ] && cmp -s "$path" "$temp/body"; then
+                echo "LIVE_MATCH $path HTTP $code"
+                matched=1
+                break
+              fi
+              echo "LIVE_RETRY $path HTTP $code attempt $attempt"
+              sleep 2
+            done
+            if [ "$matched" -ne 1 ]; then
+              echo "LIVE_MISMATCH $path"
+              failed=$((failed+1))
+            fi
+          done < "$temp/paths"
+          echo "LIVE_TOTAL $(wc -l < "$temp/paths") FAILED $failed"
+          test "$failed" -eq 0
