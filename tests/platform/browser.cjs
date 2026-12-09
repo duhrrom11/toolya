@@ -329,6 +329,37 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
   if(await page.locator('#settingsModal[aria-modal="true"]').isVisible().catch(()=>false))await page.keyboard.press('Escape');
   await page.getByRole('button',{name:'Einstellungen öffnen',exact:true}).click();await page.locator('details.toolya-appearance').evaluate(e=>{e.open=true});await page.getByLabel('Farbschema',{exact:true}).waitFor({state:'visible'});assert.equal(await page.locator('.toolya-preferences').count(),0,route+' no mascot preferences');await page.keyboard.press('Escape');await page.screenshot({path:'test-results/mascot-'+route+'-mobile.png',fullPage:true});assert.equal(await page.locator('.toolya-idle').isVisible(),false,route+' redundant strip hidden');if(await page.locator('.ty-tool-hero-inner>.ty-sprite-wrap').count())await page.locator('.ty-tool-hero-inner>.ty-sprite-wrap').screenshot({path:'test-results/mascot-'+route+'-detail.png'});
  }
+ // Exercise the real shared measurement module in a network-isolated, minimal form.
+ const measurementPage=await context.newPage();
+ await measurementPage.route(origin+'/measurement-fixture.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><body><div id="settings"></div><label for="orig-d">Diameter (cm)</label><input id="orig-d" type="number" value="26"><label for="base-temp">Temperature (C)</label><input id="base-temp" type="number" value="180"><span id="result" data-toolya-measure-base="°C" data-toolya-measure-value="180">180 °C</span><select id="unit-system"><option value="metric">Metric</option><option value="imperial">US</option><option value="uk">UK</option></select></body></html>'}));
+ await measurementPage.goto(origin+'/measurement-fixture.html');
+ await measurementPage.evaluate(async()=>{
+  window.__toolyaUILocale='en';localStorage.removeItem('toolya-measurement-system-v1');
+  const m=await import('/shared/toolya/measurement-units.mjs');
+  m.mountMeasurementSettings({document,window,surface:document.getElementById('settings'),locale:'en'});
+  m.mountMeasurementEntry({document,window,tool:'baking'});
+ });
+ const setting=measurementPage.locator('#toolya-measurement-system');
+ await measurementPage.locator('.toolya-measurement-settings summary').click();
+ assert.equal(await setting.inputValue(),'metric');
+ assert.equal(await measurementPage.locator('#toolya-alt-orig-d').isVisible(),false);
+ await setting.selectOption('us');
+ assert.equal(await measurementPage.locator('#orig-d').inputValue(),'26','preference changes must not rewrite source value');
+ assert.equal(await measurementPage.locator('#unit-system').inputValue(),'imperial');
+ await measurementPage.locator('#toolya-alt-orig-d').fill('10');
+ await measurementPage.locator('.toolya-alt-measurement').filter({has:measurementPage.locator('#toolya-alt-orig-d')}).getByRole('button',{name:'Apply'}).click();
+ assert.equal(await measurementPage.locator('#orig-d').inputValue(),'25.4');
+ await measurementPage.locator('#toolya-alt-base-temp').fill('356');
+ await measurementPage.locator('.toolya-alt-measurement').filter({has:measurementPage.locator('#toolya-alt-base-temp')}).getByRole('button',{name:'Apply'}).click();
+ assert.equal(await measurementPage.locator('#base-temp').inputValue(),'180');
+ assert.match(await measurementPage.locator('.toolya-alt-output').textContent(),/356 °F/);
+ await setting.selectOption('uk');assert.equal(await measurementPage.locator('#orig-d').inputValue(),'25.4');
+ assert.equal(await measurementPage.locator('#unit-system').inputValue(),'uk');
+ await setting.selectOption('metric');assert.equal(await measurementPage.locator('#toolya-alt-orig-d').isVisible(),false);
+ assert.equal(await measurementPage.locator('#orig-d').inputValue(),'25.4');
+ await measurementPage.evaluate(()=>localStorage.removeItem('toolya-measurement-system-v1'));
+ await measurementPage.close();
+ console.log('PASS: shared measurement settings, alternate entry, temperature, non-mutating preference round trip');
  await page.goto(origin+'/dashboard/');await page.locator('#welcome-heading').waitFor();await page.waitForFunction(()=>window.toolyaGuestAccess?.isGuest());
  assert.equal(await page.locator('.buddy-panel').count(),0,'dashboard has no duplicate companion card');
  assert.equal(await page.locator('.b3-hub-header .b3-hub-nav #settingsBtn').count(),1,'dashboard shares homepage header settings layout');
