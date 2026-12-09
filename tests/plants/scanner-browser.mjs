@@ -138,6 +138,65 @@ try{
  assert.equal(await scanner.evaluate(el=>el.open),false);
  assert.equal(await page.evaluate(()=>window.calls.length),1);
  console.log('PLANTS_CAMERA_BROWSER_OK',locale);
+
+ // Language changes discard local media and keep only a truthful localized notice.
+ await page.evaluate(()=>{window.holdCamera=false;window.releaseCamera=null;});
+ await scanner.locator('summary').click();
+ const identifyCalls=await page.evaluate(()=>window.calls.length);
+ const initialCameraCalls=await page.evaluate(()=>window.cameraCalls.length);
+ await input.setInputFiles({name:'locale-fixture.png',mimeType:'image/png',buffer:Buffer.from(bytes)});
+ await consent.check();
+ await switchLocale(opposite);
+ await scanner.getByText(/Foto beim Sprachwechsel verworfen|Photo discarded during language change/).waitFor();
+ assert.equal(await scanner.getByRole('checkbox').isChecked(),false);
+ assert.equal(await input.evaluate(el=>el.files.length),0);
+ assert.equal(await scanner.evaluate(el=>el.open),true);
+ await switchLocale(locale);
+ await scanner.getByText(locale==='de'?'Foto beim Sprachwechsel verworfen. Wähle es erneut aus, um die Bestimmung zu starten.':'Photo discarded during language change. Choose it again to start identification.',{exact:true}).waitFor();
+ await button.click();await status.getByText(/JPEG oder PNG|Choose JPEG or PNG/).waitFor();
+ assert.equal(await page.evaluate(()=>window.calls.length),identifyCalls);
+ assert.equal(await page.evaluate(()=>window.cameraCalls.length),initialCameraCalls);
+
+ await page.evaluate(()=>window.denyCamera=true);
+ await camera.click();await fallback.waitFor();
+ const deniedCalls=await page.evaluate(()=>window.cameraCalls.length);
+ await switchLocale(opposite);
+ await scanner.getByText(opposite==='de'?'Kamera nicht verfügbar. Nutze die Handykamera oder wähle ein Foto aus.':'Camera unavailable. Use the phone camera or choose a photo.',{exact:true}).waitFor();
+ await scanner.getByRole('button',{name:opposite==='de'?'Handykamera verwenden':'Use phone camera'}).waitFor();
+ await switchLocale(locale);await fallback.waitFor();
+ assert.equal(await page.evaluate(()=>window.cameraCalls.length),deniedCalls);
+
+ await page.evaluate(()=>window.denyCamera=false);
+ await camera.click();
+ await page.waitForFunction(()=>document.querySelector('#plants-scanner video').videoWidth>0);
+ const previewCalls=await page.evaluate(()=>window.cameraCalls.length);
+ await switchLocale(opposite);
+ await scanner.getByText(/Kamera beim Sprachwechsel geschlossen|Camera closed during language change/).waitFor();
+ assert.equal(await page.evaluate(()=>window.cameraTrack.readyState),'ended');
+ assert.equal(await scanner.locator('video').isHidden(),true);
+ assert.equal(await scanner.getByRole('checkbox').isChecked(),false);
+ await switchLocale(locale);
+ await scanner.getByText(locale==='de'?'Kamera beim Sprachwechsel geschlossen. Öffne sie erneut oder wähle ein Foto aus.':'Camera closed during language change. Open it again or choose a photo.',{exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>window.cameraCalls.length),previewCalls);
+
+ await page.evaluate(()=>{window.holdCamera=true;window.releaseCamera=null;});
+ await camera.click();
+ await page.waitForFunction(()=>typeof window.releaseCamera==='function');
+ const permissionCalls=await page.evaluate(()=>window.cameraCalls.length);
+ await switchLocale(opposite);
+ await scanner.getByText(/Kamera beim Sprachwechsel geschlossen|Camera closed during language change/).waitFor();
+ await page.evaluate(()=>window.releaseCamera());
+ await page.waitForFunction(()=>window.cameraTrack.readyState==='ended');
+ await switchLocale(locale);
+ assert.equal(await scanner.locator('video').isHidden(),true);
+ assert.equal(await page.evaluate(()=>window.cameraCalls.length),permissionCalls);
+ assert.equal(await page.evaluate(()=>window.calls.length),identifyCalls);
+ await page.evaluate(()=>document.dispatchEvent(new Event('toolya:plants-cloud-reset')));
+ assert.equal(await scanner.evaluate(el=>el.open),false);
+ await scanner.locator('summary').click();
+ assert.equal(await scanner.getByText(/Foto beim Sprachwechsel verworfen|Photo discarded during language change|Kamera beim Sprachwechsel geschlossen|Camera closed during language change/).count(),0);
+ assert.equal(await consent.isChecked(),false);
+ console.log('PLANTS_CAMERA_LOCALE_INTERRUPTION_OK',locale);
  console.log('PLANT_SCANNER_BROWSER_OK',locale);await page.close();
  }
 }finally{await browser.close();}

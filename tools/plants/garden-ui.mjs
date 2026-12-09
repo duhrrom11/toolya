@@ -17,10 +17,11 @@ let readPlantSearchState=null;
 // Never carry over the photo, camera stream or consent.
 let readScannerResultState=null;
 function build({type}={}){
+ // Capture presentation flags before stopping the camera, never the media itself.
+ const previousScanner=type==='toolya:locale-change'?readScannerResultState?.():null;
  stopPlantCamera();
  searchLifecycle?.abort();
  searchLifecycle=new AbortController();
- const previousScanner=type==='toolya:locale-change'?readScannerResultState?.():null;
  readScannerResultState=null;
  const previousSearch=type==='toolya:plants-cloud-reset'?'':searchRoot?.querySelector('input')?.value || '';
  const previousSearchState=type==='toolya:locale-change'?readPlantSearchState?.():null;
@@ -344,17 +345,36 @@ function build({type}={}){
  scanner.append(sources,photo,nativeCamera,cameraArea,cameraNotice);
  const scanOut=result(scanner);
  let scanRequest=0, cameraRequest=0, selectedPhoto=null, selectedMessage='';
- let completedMatches=null, scanStatus='';
- readScannerResultState=()=>completedMatches||scanStatus?{
-  matches:completedMatches?.map(match=>({...match}))??null,
-  status:scanStatus,
-  panelOpen:scanner.parentElement.open,
-  dialogOpen:dialog.open&&!!dialogBody.querySelector('[data-plant-scan-results]')
- }:null;
+ let completedMatches=null, scanStatus='', cameraNoticeKey='';
+ readScannerResultState=()=>{
+  const notice=!cameraArea.hidden?'cameraInterrupted':
+   cameraNoticeKey==='unavailable'?'unavailable':
+   selectedPhoto&&!completedMatches&&scanStatus!=='pending'?'photoDiscarded':cameraNoticeKey;
+  return completedMatches||scanStatus||notice||scanner.parentElement.open?{
+   matches:completedMatches?.map(match=>({...match}))??null,
+   status:scanStatus,
+   notice,
+   panelOpen:scanner.parentElement.open,
+   dialogOpen:dialog.open&&!!dialogBody.querySelector('[data-plant-scan-results]')
+  }:null;
+ };
+ function restoreCameraNotice(key){
+  const messages={
+   cameraInterrupted:tr('Kamera beim Sprachwechsel geschlossen. Öffne sie erneut oder wähle ein Foto aus.','Camera closed during language change. Open it again or choose a photo.'),
+   photoDiscarded:tr('Foto beim Sprachwechsel verworfen. Wähle es erneut aus, um die Bestimmung zu starten.','Photo discarded during language change. Choose it again to start identification.'),
+   unavailable:tr('Kamera nicht verfügbar. Nutze die Handykamera oder wähle ein Foto aus.','Camera unavailable. Use the phone camera or choose a photo.')
+  };
+  if(!Object.hasOwn(messages,key))return;
+  cameraNoticeKey=key;
+  selectedMessage=messages[key];
+  cameraNotice.textContent=selectedMessage;
+  if(key==='unavailable')fallback.hidden=false;
+ }
 
  function setPhoto(image,message){
   completedMatches=null;
   scanStatus='';
+  cameraNoticeKey='';
   selectedPhoto=image;
   selectedMessage=message;
   scanRequest++;
@@ -379,6 +399,7 @@ function build({type}={}){
 
  function cameraFailed(){
   stopCamera();
+  cameraNoticeKey='unavailable';
   fallback.hidden=false;
   cameraNotice.textContent=tr('Kamera nicht verfügbar. Nutze die Handykamera oder wähle ein Foto aus.','Camera unavailable. Use the phone camera or choose a photo.');
  }
@@ -389,6 +410,7 @@ function build({type}={}){
    return;
   }
   const request=++cameraRequest;
+  cameraNoticeKey='';
   openCamera.disabled=true;
   shutter.disabled=true;
   cameraArea.hidden=false;
@@ -517,6 +539,7 @@ function build({type}={}){
    // A previous request may already have reached the provider. Never replay it.
    // A consent warning must not suggest the discarded photo is still available.
    showScanStatus(previousScanner.status==='pending'?'interrupted':previousScanner.status==='consent'?'invalid':previousScanner.status);
+   restoreCameraNotice(previousScanner.notice);
   }
  }
  function openDoctor(plant,previous){
