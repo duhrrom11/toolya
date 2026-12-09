@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {parseHTML} from 'linkedom';
+
+const source=readFileSync(new URL('../../tools/plants/index.html',import.meta.url),'utf8');
+
+test('plant catalogue disclosures and summary focus survive locale-only card rendering',()=>{
+ const noteStart=source.indexOf('function renderCatalogueNote(');
+ const noteEnd=source.indexOf('function readManualCare(',noteStart);
+ const renderStart=source.indexOf('function renderApp({ preserveCatalogueOpen');
+ const renderEnd=source.indexOf('async function exportPDF()',renderStart);
+ assert.ok(noteStart>=0&&noteEnd>noteStart&&renderStart>=0&&renderEnd>renderStart);
+ const {document}=parseHTML('<html><body><select id="filterLocation"><option value="">All</option></select><div id="plantsList"></div><span id="statPlants"></span><span id="statDueSoon"></span><span id="statOverdue"></span><span id="statWaterNeeded"></span></body></html>');
+ const container=document.getElementById('plantsList');
+ const filter=document.getElementById('filterLocation');
+ let room='',active=null,focusCalls=0;
+ Object.defineProperty(filter,'value',{get:()=>room,set:value=>{room=value;}});
+ Object.defineProperty(document,'activeElement',{get:()=>active});
+ // Linkedom does not implement native details.open or focus behavior.
+ const sample=document.createElement('details');
+ Object.defineProperty(Object.getPrototypeOf(sample),'open',{configurable:true,get(){return this.hasAttribute('open');},set(value){this.toggleAttribute('open',!!value);}});
+ const summary=document.createElement('summary');
+ Object.defineProperty(Object.getPrototypeOf(summary),'focus',{configurable:true,value:function(options){assert.equal(options.preventScroll,true);active=this;focusCalls++;}});
+ const window={__toolyaUILocale:'de'};
+ const careText=(de,en)=>window.__toolyaUILocale==='en'?en:de;
+ const escapeHtml=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+ const makePlant=(id,name,location)=>({id,name,location,interval:7,lastWatered:'2026-12-01',species:'Ficus elastica',note:'Private Notiz',catalogueNote:{de:'Gummibaum',en:'Rubber plant',scientific:'Ficus elastica',source:'Toolya'}});
+ const data={plants:[makePlant(1,'Private Pflanze <1>','Room A'),makePlant(2,'Private Pflanze 2','Room B')]};
+ const before=JSON.stringify(data);
+ const ctx={document,window,careText,escapeHtml,careTip:()=>'',careSummary:()=>'',getData:()=>data,saveData:()=>assert.fail('read-only locale refresh'),renderCareCalendar:()=>{},isValidCalendarDate:value=>/^\\d{4}-\\d{2}-\\d{2}$/.test(value),connectWateringDue:()=>null,waterMlForPlant:()=>120,displayLegacyDate:value=>value,formatPlantDisplayNumber:(v,d)=>Number(v).toFixed(d)};
+ const render=runInNewContext(source.slice(noteStart,noteEnd)+'\n'+source.slice(renderStart,renderEnd)+'\nrenderApp',ctx);
+ const details=id=>container.querySelector('details[data-plant-catalogue-id="'+id+'"]');
+ render();
+ assert.equal(details(1).querySelector('summary').textContent,'Pflanzenwissen');
+ details(1).open=true;
+ active=details(1).querySelector('summary');
+ const oldFocus=active;
+ window.__toolyaUILocale='en';render({preserveCatalogueOpen:true});
+ assert.equal(details(1).open,true);assert.equal(details(2).open,false);
+ assert.equal(details(1).querySelector('summary').textContent,'Plant information');
+ assert.match(details(1).textContent,/Rubber plant/);
+ assert.equal(active,details(1).querySelector('summary'));assert.notEqual(active,oldFocus);assert.equal(focusCalls,1);
+ assert.match(container.textContent,/Private Pflanze <1>/);assert.match(container.textContent,/Private Notiz/);
+ window.__toolyaUILocale='de';render({preserveCatalogueOpen:true});
+ assert.equal(details(1).open,true);assert.equal(details(1).querySelector('summary').textContent,'Pflanzenwissen');
+ room='Room B';render({preserveCatalogueOpen:true});assert.equal(details(1),null);assert.equal(details(2).open,false);
+ assert.equal(room,'Room B');
+ room='';render();assert.equal(details(1).open,false);assert.equal(details(2).open,false);
+ details(2).open=true;render();assert.equal(details(2).open,false,'ordinary render does not restore prior disclosure state');
+ assert.equal(JSON.stringify(data),before);
+});

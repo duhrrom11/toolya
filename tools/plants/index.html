@@ -609,7 +609,7 @@
             // Update the visible estimated amount using the current form value only.
             // No cloud or local-storage write, even when the form has unsaved edits.
             if (document.getElementById('plantPotSize') && document.getElementById('waterMlHint')) calculateWaterAmount();
-            if (plantsCloudReady) { loadLocationDropdown(); renderApp(); } // read-only refresh; preserve location filter
+            if (plantsCloudReady) { loadLocationDropdown(); renderApp({ preserveCatalogueOpen: true }); } // read-only refresh; preserve location filter
             if (plantsCloudReady && !document.getElementById('seedsModal')?.classList.contains('hidden')) renderSeedList();
             if (plantsCloudReady && !document.getElementById('inventoryModal')?.classList.contains('hidden')) renderInventoryList();
             // Companion advice is generated from fixed local catalogue data.
@@ -1147,7 +1147,7 @@
             if (!info) return tip ? `<p class="text-xs mt-1">${escapeHtml(tip)}</p>` : '';
             const name = info.name || careText(info.de,info.en);
             const source = info.source || 'Toolya';
-            return `<details class="text-xs mt-2">
+            return `<details class="text-xs mt-2" data-plant-catalogue-id="${plant.id}">
                 <summary class="font-semibold">${careText('Pflanzenwissen','Plant information')}</summary>
                 <p>${escapeHtml(name)} · <i>${escapeHtml(info.scientific)}</i></p>
                 ${tip ? `<p>${escapeHtml(tip)}</p>` : ''}
@@ -1553,9 +1553,16 @@
             if (await saveData(data)) renderApp();
         }
 
-        function renderApp() {
+        function renderApp({ preserveCatalogueOpen = false } = {}) {
             let data = getData();
             const container = document.getElementById('plantsList');
+            // Preserve only visible disclosure state, and only for a locale refresh.
+            const openCatalogue = preserveCatalogueOpen ? new Set(Array.from(
+                container.querySelectorAll('details[data-plant-catalogue-id][open]'),
+                details => details.dataset.plantCatalogueId
+            )) : new Set();
+            const focusedCatalogue = preserveCatalogueOpen && document.activeElement?.matches('details[data-plant-catalogue-id] > summary') && container.contains(document.activeElement)
+                ? document.activeElement.parentElement.dataset.plantCatalogueId : null;
             const locFilter = document.getElementById('filterLocation').value;
 
             const validPlants = data.plants.filter(p => p && typeof p === 'object' && !Array.isArray(p) &&
@@ -1671,6 +1678,13 @@
                 }).join('');
             }
 
+            if (preserveCatalogueOpen) {
+                for (const details of container.querySelectorAll('details[data-plant-catalogue-id]')) {
+                    const id = details.dataset.plantCatalogueId;
+                    details.open = openCatalogue.has(id);
+                    if (focusedCatalogue === id) details.querySelector('summary')?.focus({ preventScroll: true });
+                }
+            }
             document.getElementById('statPlants').innerText = totalCount;
             document.getElementById('statDueSoon').innerText = dueSoonCount;
             document.getElementById('statOverdue').innerText = overdueCount;
