@@ -17,7 +17,7 @@ test('pan comparison dimensions localize without changing capacity, ranking or s
  const proEn=()=>window.__toolyaUILocale==='en';
  const ctx={document,window,Event,proEn,proUi:(de,en)=>proEn()?en:de,
   $:id=>document.getElementById(id),read:()=>data,n:(_id,fallback)=>fallback,
-  circle:d=>Math.PI*d*d/4,desiredVolume:()=>2200,
+  circle:d=>Math.PI*d*d/4,desiredVolume:()=>22400,
   fmt:(v,d=1)=>Number(v).toLocaleString(proEn()?'en-GB':'de-DE',{maximumFractionDigits:d}),
   txt:(tag,text,parent)=>{const x=document.createElement(tag);if(text!==null)x.textContent=String(text);parent.append(x);return x},
   action:(parent,label,fn)=>{const b=document.createElement('button');b.textContent=label;b.addEventListener('click',fn);parent.append(b);return b}
