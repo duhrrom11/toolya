@@ -131,3 +131,32 @@ test('recognized recipe units translate regardless of capitalization without rew
  assert.equal(document.querySelector('#recipe-name').value,'Privates Rezept');
  assert.equal(factor.innerText,'1.00');
 });
+
+
+test('sugar substitute display uses locale-specific number grouping without changing amounts or choices',()=>{
+ const fields={
+  'sugar-input':{value:'2500.5'},
+  'sugar-type':{value:'erythrit'},
+  'sugar-result':{innerText:''},
+  'sugar-tip':{innerText:''}
+ };
+ const window={__toolyaUILocale:'de'};
+ const {calculateSugar}=runInNewContext(extract('function formatBakingDisplayNumber(','function updateSlices(')+'\n'+extract('function calculateSugar(','function checkClimate(')+'\n({calculateSugar})',{
+  window,document:{getElementById:id=>fields[id]}
+ });
+ for(const [type,de,en] of [
+  ['erythrit','3.501 g (grober Richtwert)','3,501 g (rough estimate)'],
+  ['honey','2.000 g (Flüssigkeit im Teig um 20 ml reduzieren)','2,000 g (reduce batter liquid by 20 ml)'],
+  ['xylit','2.500,5 g','2,500.5 g'],
+  ['stevia','12,5 TL Konzentrat','12.5 tsp concentrate']
+ ]){
+  fields['sugar-type'].value=type;
+  for(const [locale,expected] of [['de',de],['en',en],['de',de]]){
+   window.__toolyaUILocale=locale;calculateSugar();
+   assert.equal(fields['sugar-result'].innerText,expected);
+   assert.ok(fields['sugar-tip'].innerText);
+   assert.equal(fields['sugar-input'].value,'2500.5');
+   assert.equal(fields['sugar-type'].value,type);
+  }
+ }
+});
