@@ -76,9 +76,23 @@ function queue(items){
  if(count)showStatus(count+' Artikel zur Backstudio-Einkaufsliste hinzugefügt. Jeder Artikel hat einen Amazon-Suchbutton.',count+' items added to your Backstudio shopping list. Each item has an Amazon search button.');
  else showStatus('Diese Artikel stehen bereits auf deiner Einkaufsliste.','These items are already on your shopping list.');
 }
+const shoppingLocaleRows=new WeakMap();
+const shoppingEmptyLabel=()=>ui('Deine Einkaufsliste ist leer.','Your shopping list is empty.');
+function refreshShoppingLocale(){
+ const root=el('bs-shopping-items');if(!root)return;
+ for(const row of root.children){
+  const entry=shoppingLocaleRows.get(row);if(!entry)continue;
+  if(entry.empty){row.textContent=shoppingEmptyLabel();continue}
+  const {item,check,link,remove}=entry;
+  check.setAttribute('aria-label',item.title+ui(' erledigt',' completed'));
+  link.textContent=ui('🔎 Amazon · Anzeige','🔎 Amazon · Ad');
+  link.title=ui('Anzeige – Amazon-Partnerlink mit Partner-ID','Advertisement – Amazon affiliate link');
+  remove.setAttribute('aria-label',item.title+ui(' entfernen',' remove'));
+ }
+}
 function renderShopping(){
  const root=el('bs-shopping-items');if(!root)return;root.setAttribute('data-user-content','');root.replaceChildren();
- if(!data.shopping.length){make('p',root,ui('Deine Einkaufsliste ist leer.','Your shopping list is empty.'));return}
+ if(!data.shopping.length){const empty=make('p',root,shoppingEmptyLabel());shoppingLocaleRows.set(empty,{empty:true});return}
  for(const item of data.shopping){
   const row=make('div',root);row.className='bs-row';
   const label=make('label',row);label.style.display='flex';label.style.alignItems='center';label.style.gap='7px';label.style.flex='1';
@@ -87,6 +101,7 @@ function renderShopping(){
   const name=make('span',label,item.title);if(item.done)name.style.textDecoration='line-through';
   const a=make('a',row,ui('🔎 Amazon · Anzeige','🔎 Amazon · Ad'));a.href=amazon(item.query||item.title);a.target='_blank';a.rel='noopener noreferrer sponsored';a.title=ui('Anzeige – Amazon-Partnerlink mit Partner-ID','Advertisement – Amazon affiliate link');
   const del=make('button',row,'×');del.type='button';del.setAttribute('aria-label',item.title+ui(' entfernen',' remove'));del.onclick=()=>{data.shopping=data.shopping.filter(x=>x.id!==item.id);save();renderShopping()};
+  shoppingLocaleRows.set(row,{item,check,link:a,remove:del});
  }
 }
 function exportShopping(){
@@ -237,7 +252,7 @@ function init(){
   const pair=statusTranslations.get(status?.textContent);
   if(pair&&status)status.textContent=langEn()?pair[1]:pair[0];
   renderBackstudioStaticCopy();
-  renderGarage();refreshPantryLocale();renderShopping();logs();update();renderSchedule();renderMissing();
+  renderGarage();refreshPantryLocale();refreshShoppingLocale();logs();update();renderSchedule();renderMissing();
  });
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
