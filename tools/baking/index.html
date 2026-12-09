@@ -901,10 +901,10 @@
                 res.innerText = formatBakingDisplayNumber(g, 1, 0) + ' g';
                 tip.innerText = window.__toolyaUILocale === 'en' ? 'Xylitol is about as sweet as sugar; baking texture may change.' : 'Xylit ist ungefähr so süß wie Zucker; beim Backen kann sich die Textur ändern.';
             } else if (type === 'erythrit') {
-                res.innerText = Math.round(g * 1.4) + (window.__toolyaUILocale === 'en' ? 'g (rough estimate)' : 'g (grober Richtwert)');
+                res.innerText = formatBakingDisplayNumber(Math.round(g * 1.4), 0) + (window.__toolyaUILocale === 'en' ? ' g (rough estimate)' : ' g (grober Richtwert)');
                 tip.innerText = window.__toolyaUILocale === 'en' ? 'Erythritol is less sweet than sugar. Larger amounts can affect texture and tolerance.' : 'Erythrit süßt weniger stark als Zucker. Größere Mengen können Textur und Verträglichkeit verändern.';
             } else if (type === 'honey') {
-                res.innerText = Math.round(g * 0.8) + (window.__toolyaUILocale === 'en' ? 'g (reduce batter liquid by 20 ml)' : 'g (Flüssigkeit im Teig um 20ml reduzieren)');
+                res.innerText = formatBakingDisplayNumber(Math.round(g * 0.8), 0) + (window.__toolyaUILocale === 'en' ? ' g (reduce batter liquid by 20 ml)' : ' g (Flüssigkeit im Teig um 20 ml reduzieren)');
                 tip.innerText = window.__toolyaUILocale === 'en' ? 'Honey is sweeter and adds moisture.' : 'Honig süßt stärker und bringt Feuchtigkeit mit.';
             } else {
                 res.innerText = formatBakingDisplayNumber(g / 200, 1) + (window.__toolyaUILocale === 'en' ? ' tsp concentrate' : ' TL Konzentrat');
