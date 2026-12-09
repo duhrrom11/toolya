@@ -150,10 +150,34 @@ function initFinder(){
  $('bs-pan-save')?.addEventListener('click',()=>queueMicrotask(renderComparisons));
  ['bs-height','bs-volume','bs-maxfill','bs-form-height'].forEach(id=>$(id)?.addEventListener('change',renderComparisons));
 }
-function renderComparisons(){
- const host=$('bsp-compare-results');if(!host)return;host.replaceChildren();
+const comparisonLocaleRows=new WeakMap();
+function comparisonActionLabel(option){
+ if(option.pans.length===1&&['round','rect'].includes(option.pans[0].shape))return proUi('Diese Form nehmen','Use this pan');
+ if(option.pans.length===2&&option.pans.every(p=>p.shape==='round'))return proUi('Beide nehmen','Use both pans');
+ return '';
+}
+function repaintComparison(entry,option,want,i){
+ const fill=want/option.capacity;
+ entry.title.textContent=(i===0?proUi('★ Empfehlung: ','★ Recommended: '):'')+option.pans.map(p=>p.label).join(' + ');
+ entry.details.textContent=proUi('Füllbedarf ','Batter required ')+fmt(want,0)+proUi(' ml / Platz für Teig ',' ml / pan capacity ')+fmt(option.capacity,0)+' ml · '+fmt(fill*100)+proUi(' % der empfohlenen Füllgrenze','% of recommended fill limit')+(fill>1?proUi(' – diese Form ist zu klein!',' – this pan is too small!'):'');
+ if(entry.button)entry.button.textContent=comparisonActionLabel(option);
+}
+function comparisonKey(option,want){
+ return JSON.stringify([want,option.capacity,option.area,option.pans.map(p=>[p.i,p.shape,p.a,p.b])]);
+}
+function refreshComparisonsLocale(){
+ const host=$('bsp-compare-results');if(!host||!host.children.length)return;
+ renderComparisons({preserveControls:true});
+}
+function renderComparisons({preserveControls=false}={}){
+ const host=$('bsp-compare-results');if(!host)return;
  const pans=(read().pans||[]).map((p,i)=>({...panSpecs(p),p,i})).filter(p=>p.label&&Number.isFinite(p.capacity)&&p.capacity>0);
- if(!pans.length){txt('p',proUi('Trage zuerst deine Backformen ein.','Add your baking pans first.'),host);return}
+ if(!pans.length){
+  const first=host.firstElementChild;
+  if(preserveControls&&host.children.length===1&&comparisonLocaleRows.get(first)?.empty){first.textContent=proUi('Trage zuerst deine Backformen ein.','Add your baking pans first.');return}
+  host.replaceChildren();
+  const empty=txt('p',proUi('Trage zuerst deine Backformen ein.','Add your baking pans first.'),host);comparisonLocaleRows.set(empty,{empty:true});return
+ }
  const want=$('bsp-compare-target')?.value==='mixed'?n('bs-volume',1.5)*1000:desiredVolume();
  const options=pans.map(p=>({pans:[p],capacity:p.capacity,area:p.area}));
  for(let i=0;i<pans.length;i++)for(let j=i;j<pans.length;j++)options.push({pans:[pans[i],pans[j]],capacity:pans[i].capacity+pans[j].capacity,area:pans[i].area!==null&&pans[j].area!==null?pans[i].area+pans[j].area:null});
@@ -161,14 +185,17 @@ function renderComparisons(){
   const score=x=>{const relative=(x.capacity-want)/Math.max(want,1);return (relative<0?Math.abs(relative)*2.5:relative)+.08*(x.pans.length-1)};
   return score(a)-score(b)
  });
- options.slice(0,6).forEach((option,i)=>{
+ const selected=options.slice(0,6),rows=[...host.children];
+ if(preserveControls&&rows.length===selected.length&&rows.every((row,i)=>comparisonLocaleRows.get(row)?.key===comparisonKey(selected[i],want))){
+  selected.forEach((option,i)=>repaintComparison(comparisonLocaleRows.get(rows[i]),option,want,i));return;
+ }
+ host.replaceChildren();
+ selected.forEach((option,i)=>{
   const row=txt('div',null,host);row.className='bsp-match';
-  const label=option.pans.map(p=>p.label).join(' + ');
-  const fill=want/option.capacity;
-  txt('strong',(i===0?proUi('★ Empfehlung: ','★ Recommended: '):'')+label,row);
-  txt('span',proUi('Füllbedarf ','Batter required ')+fmt(want,0)+proUi(' ml / Platz für Teig ',' ml / pan capacity ')+fmt(option.capacity,0)+' ml · '+fmt(fill*100)+proUi(' % der empfohlenen Füllgrenze','% of recommended fill limit')+(fill>1?proUi(' – diese Form ist zu klein!',' – this pan is too small!'):''),row);
+  const title=txt('strong','',row),details=txt('span','',row);
+  let button=null;
   if(option.pans.length===1&&['round','rect'].includes(option.pans[0].shape)){
-   action(row,proUi('Diese Form nehmen','Use this pan'),()=>{
+   button=action(row,comparisonActionLabel(option),()=>{
     const p=option.pans[0];
     $('combinator-mode').value='single';window.toggleCombinator?.();
     $('target-shape').value=p.shape;window.updateShapeInputs?.('target');
@@ -176,11 +203,12 @@ function renderComparisons(){
     window.calculateAll?.();for(const id of ['target-d','target-l','target-w'])$(id)?.dispatchEvent(new Event('input',{bubbles:true}));
    });
   }else if(option.pans.length===2&&option.pans.every(p=>p.shape==='round')){
-   action(row,proUi('Beide nehmen','Use both pans'),()=>{
+   button=action(row,comparisonActionLabel(option),()=>{
     $('combinator-mode').value='double';window.toggleCombinator?.();
     $('combo-d1').value=option.pans[0].a;$('combo-d2').value=option.pans[1].a;window.calculateAll?.();$('combo-d1').dispatchEvent(new Event('input',{bubbles:true}));
    })
   }
+  const entry={key:comparisonKey(option,want),title,details,button};comparisonLocaleRows.set(row,entry);repaintComparison(entry,option,want,i);
  });
 }
 function parseNumber(x){
@@ -497,7 +525,7 @@ function init(){
   document.addEventListener('toolya:locale-change',()=>{
    localizeProControls();
    localizeProLiveStatuses();
-   renderReviewedPreview();renderComparisons();updateCake();renderMemory({preserveControls:true});redraw3D();
+   renderReviewedPreview();refreshComparisonsLocale();updateCake();renderMemory({preserveControls:true});redraw3D();
   });
  // Default rating for extended notes (in the original memory card).
  const memory=cardOf('bs-logs');if(memory){const rating=txt('label',null,memory);txt('span','Wie gut hat es geklappt? (1–5 Sterne)',rating);const input=txt('input',null,rating);input.id='bsp-rating';input.type='number';input.min='1';input.max='5';input.value='3'}
