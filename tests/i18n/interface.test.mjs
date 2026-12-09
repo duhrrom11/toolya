@@ -1724,7 +1724,7 @@ test('Sprint A plant ROI and dashboard numeric displays keep stored values untou
  assert.ok(match,'pure number display helper present');
  const format=new Function('window','value','decimals',match[1]);
  assert.equal(format({__toolyaUILocale:'en'},1234.5,2),'1,234.50');
- assert.equal(format({__toolyaUILocale:'de'},1234.5,2),'1234.50');
+ assert.equal(format({__toolyaUILocale:'de'},1234.5,2),'1.234,50');
  assert.equal(format({__toolyaUILocale:'en'},1.5,1),'1.5');
  assert.equal(format({__toolyaUILocale:'en'},-1250.4,2),'-1,250.40');
  for(const source of [
@@ -2215,14 +2215,14 @@ test('Sprint A household note and receipt titles change language without resetti
  assert.ok(!listener.includes('saveNote(')&&!listener.includes('saveReceipt('),'locale update read-only');
 });
 
-test('Sprint A plant whole-unit watering and cistern values format English thousands only at display',async()=>{
+test('Sprint A plant whole-unit watering and cistern values format locale-specific thousands only at display',async()=>{
  const {readFile}=await import('node:fs/promises');
  const html=await readFile(new URL('../../tools/plants/index.html',import.meta.url),'utf8');
  const match=html.match(/function formatPlantDisplayNumber\(value, decimals = 2\) \{([\s\S]*?)\n        \}/);
  assert.ok(match);
  const format=new Function('window','value','decimals',match[1]);
  assert.equal(format({__toolyaUILocale:'en'},12345,0),'12,345');
- assert.equal(format({__toolyaUILocale:'de'},12345,0),'12345');
+ assert.equal(format({__toolyaUILocale:'de'},12345,0),'12.345');
  assert.equal(format({__toolyaUILocale:'en'},12345.5,1),'12,345.5');
  assert.ok(html.includes("formatPlantDisplayNumber(cur, 0) + ' L / ' + formatPlantDisplayNumber(max, 0) + ' L'"));
  assert.ok(html.includes("formatPlantDisplayNumber(totalWaterTodayMl, 0) + ' ml'"));
