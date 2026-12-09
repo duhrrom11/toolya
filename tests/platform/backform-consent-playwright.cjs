@@ -106,6 +106,33 @@ async function exercise(browser, origin, language) {
     await page.waitForFunction(() => !!document.querySelector('script[src*="googletagmanager.com/gtag/js"]'));
     assert.equal(trackerRequests.some(host => /metricool|google-analytics/.test(host)), false);
 
+    // The vendor tag can also try to send runtime diagnostics. The guide
+    // policy must keep both beacon-style requests and tracking pixels out.
+    const directives = await page.evaluate(async () => {
+      const blocked = new Set();
+      const url = 'https://www.googletagmanager.com/a?test=isolated';
+      const observe = event => {
+        if (event.blockedURI.startsWith('https://www.googletagmanager.com')) {
+          blocked.add(event.effectiveDirective);
+        }
+      };
+      document.addEventListener('securitypolicyviolation', observe);
+      try {
+        await Promise.allSettled([
+          fetch(url),
+          new Promise(resolve => {
+            const image = new Image();
+            image.onload = image.onerror = resolve;
+            image.src = url;
+          })
+        ]);
+        return [...blocked].sort();
+      } finally {
+        document.removeEventListener('securitypolicyviolation', observe);
+      }
+    });
+    assert.deepEqual(directives, ['connect-src', 'img-src']);
+
     if (!german && process.env.TOOLYA_BACKFORM_CAPTURE) {
       await page.locator('#calculator').screenshot({path: process.env.TOOLYA_BACKFORM_CAPTURE});
     }
