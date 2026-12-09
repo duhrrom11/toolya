@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {toCanonical,fromCanonical,readSystem,preferenceKey} from '../../shared/toolya/measurement-units.mjs';
+import {toCanonical,fromCanonical,alternativeDisplay,readSystem,preferenceKey} from '../../shared/toolya/measurement-units.mjs';
 test('alternative units retain canonical physical quantities and distinguish US and UK',()=>{
  for(const [v,base,unit,expected] of [
  [10,'cm','in',25.4],[32,'°C','°F',0],[356,'°C','°F',180],
@@ -19,4 +19,18 @@ test('alternative units retain canonical physical quantities and distinguish US 
  assert.equal(readSystem({getItem:key=>key===preferenceKey?'uk':null}),'uk');
  assert.equal(readSystem({getItem:()=> 'invalid'}),'metric');
  assert.equal(readSystem(undefined),'metric');
+});
+
+test('international displays distinguish reciprocal fuel economy and preserve metric mode',()=>{
+ assert.equal(alternativeDisplay(8,'l/100km','us','en-GB'),'29.4 MPG (US)');
+ assert.equal(alternativeDisplay(8,'l/100km','uk','en-GB'),'35.31 MPG (UK)');
+ assert.equal(alternativeDisplay(8,'l/100km','us','de-DE'),'29,4 MPG (US)');
+ assert.equal(alternativeDisplay(0,'l/100km','us'),'');
+ assert.equal(alternativeDisplay(180,'°C','us','en-GB'),'356 °F');
+ assert.equal(alternativeDisplay(1,'kg','us','en-GB'),'2.2 lb');
+ assert.equal(alternativeDisplay(1,'m³','uk','en-GB'),'35.31 ft³');
+ assert.equal(alternativeDisplay(7,'kWh','uk'),'');
+ assert.equal(alternativeDisplay(7,'kg','metric'),'');
+ assert.equal(alternativeDisplay(null,'kg','us'),'');
+ assert.equal(alternativeDisplay('invalid','kg','us'),'');
 });
