@@ -129,11 +129,24 @@ function renderGarage(){
  const del=make('button',div,'×');del.type='button';del.setAttribute('aria-label',ui('Form entfernen','Remove pan'));del.onclick=()=>{data.pans.splice(row.index,1);save();renderGarage()};
  }
 }
+const pantryLocaleLabels=new WeakMap();
+const pantryLabel=i=>i.name+' ('+fmt(i.qty*factor())+' '+i.unit+ui(' für deine Form benötigt',' needed for your pan')+')';
+const pantryPlaceholder=i=>ui('Mein Vorrat (','In my pantry (')+i.unit+')';
+function refreshPantryLocale(){
+ const root=el('bs-pantry');if(!root)return;
+ // Repaint only generated labels; keep the existing inputs, focus and draft values.
+ for(const input of root.querySelectorAll('input[data-pantry-key]')){
+  const entry=pantryLocaleLabels.get(input);if(!entry)continue;
+  entry.text.textContent=pantryLabel(entry.item);
+  input.placeholder=pantryPlaceholder(entry.item);
+ }
+}
 function renderPantry(){
  const root=el('bs-pantry');root.replaceChildren();
  for(const i of parsed().filter(x=>x.qty>0)){
-  const key=pantryKey(i),label=make('label',root,i.name+' ('+fmt(i.qty*factor())+' '+i.unit+ui(' für deine Form benötigt',' needed for your pan')+')');
-  const input=make('input',label);input.type='number';input.min='0';input.step='any';input.placeholder=ui('Mein Vorrat (','In my pantry (')+i.unit+')';input.dataset.original=i.qty;
+  const key=pantryKey(i),label=make('label',root,pantryLabel(i));
+  const input=make('input',label);input.type='number';input.min='0';input.step='any';input.placeholder=pantryPlaceholder(i);input.dataset.original=i.qty;
+  pantryLocaleLabels.set(input,{item:i,text:label.firstChild});
   input.dataset.pantryKey=key;input.value=data.pantry[key]??'';
   input.addEventListener('input',()=>{
    if(input.value===''||!Number.isFinite(Number(input.value))||Number(input.value)<0)delete data.pantry[key];
@@ -224,7 +237,7 @@ function init(){
   const pair=statusTranslations.get(status?.textContent);
   if(pair&&status)status.textContent=langEn()?pair[1]:pair[0];
   renderBackstudioStaticCopy();
-  renderGarage();renderPantry();renderShopping();logs();update();renderSchedule();renderMissing();
+  renderGarage();refreshPantryLocale();renderShopping();logs();update();renderSchedule();renderMissing();
  });
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
