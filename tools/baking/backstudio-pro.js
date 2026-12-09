@@ -418,7 +418,7 @@ function initMemory(){
  const gallery=txt('div',null,pane);gallery.id='bsp-memory-list';
  $('bsp-memory-search').addEventListener('input',renderMemory);check.addEventListener('change',renderMemory);
  // The existing legacy memory button remains valid; observe its local render updates.
- new MutationObserver(()=>queueMicrotask(renderMemory)).observe($('bs-logs'),{childList:true,subtree:false});
+ new MutationObserver(()=>queueMicrotask(()=>renderMemory({preserveControls:true}))).observe($('bs-logs'),{childList:true,subtree:false});
  renderMemory();
 }
 function saveExtendedLog(){
@@ -452,17 +452,41 @@ function displayMemoryDate(entry,english=proEn()){
  if(date.getUTCFullYear()!==year||date.getUTCMonth()!==month-1||date.getUTCDate()!==day)return fallback;
  return date.toLocaleDateString('en-GB',{timeZone:'UTC'});
 }
-function renderMemory(){
- const host=$('bsp-memory-list');if(!host)return;host.replaceChildren();
+const memoryLocaleRows=new WeakMap();
+function repaintMemoryRow(entry){
+ const {x,title,details,favorite,remove}=entry;
+ title.textContent=(x.favorite?'★ ':'')+(x.name||proUi('Backerfahrung','Baking note'))+' · '+displayMemoryDate(x);
+ details.textContent=[x.minutes&&x.minutes+' min',x.temperature&&x.temperature+' °C',x.rating&&x.rating+proUi('/5 Sterne','/5 stars'),x.shape&&proUi('Form: ','Pan: ')+({'round':proUi('Rund','Round'),'rect':proUi('Rechteck','Rectangular'),'volume':proUi('Spezialform','Special pan'),'muffin':proUi('Muffinmulden','Muffin cups')}[x.shape]||x.shape),x.note].filter(Boolean).join(' · ');
+ favorite.textContent=x.favorite?proUi('★ Favorit','★ Favorite'):proUi('☆ Favorit','☆ Favorite');
+ remove.textContent=proUi('Löschen','Delete');
+}
+function renderMemory({preserveControls=false}={}){
+ const host=$('bsp-memory-list');if(!host)return;
  const data=read(),logs=Array.isArray(data.logs)?data.logs:[];const search=($('bsp-memory-search')?.value||'').trim().toLocaleLowerCase('de-DE'),favorites=!!$('bsp-favorites')?.checked;
  const selected=logs.map((x,index)=>({x,index})).filter(({x})=>x&&typeof x==='object'&&(!favorites||x.favorite)&&[x.name,x.note,x.date,displayMemoryDate(x,false),displayMemoryDate(x,true)].join(' ').toLocaleLowerCase('de-DE').includes(search)).reverse().slice(0,50);
- if(!selected.length){txt('p',proUi('Keine Notizen gefunden.','No notes found.'),host);return}
+ // A locale repaint and the legacy log observer may both run. Reuse controls
+ // only when the ordered records and their action indices are unchanged.
+ if(preserveControls){
+  const rows=[...host.children];
+  if(!selected.length&&rows.length===1&&memoryLocaleRows.get(rows[0])?.empty){
+   rows[0].textContent=proUi('Keine Notizen gefunden.','No notes found.');return;
+  }
+  if(selected.length&&rows.length===selected.length&&rows.every((row,i)=>{
+   const entry=memoryLocaleRows.get(row);return entry?.x===selected[i].x&&entry.index===selected[i].index;
+  })){
+   for(const row of rows)repaintMemoryRow(memoryLocaleRows.get(row));
+   return;
+  }
+ }
+ host.replaceChildren();
+ if(!selected.length){const empty=txt('p',proUi('Keine Notizen gefunden.','No notes found.'),host);memoryLocaleRows.set(empty,{empty:true});return}
  for(const {x,index} of selected){
   const row=txt('div',null,host);row.className='bsp-match';
-  txt('strong',(x.favorite?'★ ':'')+(x.name||proUi('Backerfahrung','Baking note'))+' · '+displayMemoryDate(x),row);
-  txt('span',[x.minutes&&x.minutes+' min',x.temperature&&x.temperature+' °C',x.rating&&x.rating+proUi('/5 Sterne','/5 stars'),x.shape&&proUi('Form: ','Pan: ')+({'round':proUi('Rund','Round'),'rect':proUi('Rechteck','Rectangular'),'volume':proUi('Spezialform','Special pan'),'muffin':proUi('Muffinmulden','Muffin cups')}[x.shape]||x.shape),x.note].filter(Boolean).join(' · '),row);
-  action(row,x.favorite?proUi('★ Favorit','★ Favorite'):proUi('☆ Favorit','☆ Favorite'),()=>{const state=read();if(!Array.isArray(state.logs)||!state.logs[index])return;state.logs[index].favorite=!state.logs[index].favorite;if(write(state))renderMemory()});
-  action(row,proUi('Löschen','Delete'),()=>{if(!confirm(proUi('Diese Notiz löschen?','Delete this note?')))return;const state=read();if(!Array.isArray(state.logs))return;state.logs.splice(index,1);if(write(state))renderMemory()})
+  const title=txt('strong','',row),details=txt('span','',row);
+  const favorite=action(row,x.favorite?proUi('★ Favorit','★ Favorite'):proUi('☆ Favorit','☆ Favorite'),()=>{const state=read();if(!Array.isArray(state.logs)||!state.logs[index])return;state.logs[index].favorite=!state.logs[index].favorite;if(write(state))renderMemory()});
+  const remove=action(row,proUi('Löschen','Delete'),()=>{if(!confirm(proUi('Diese Notiz löschen?','Delete this note?')))return;const state=read();if(!Array.isArray(state.logs))return;state.logs.splice(index,1);if(write(state))renderMemory()})
+  const entry={x,index,title,details,favorite,remove};
+  memoryLocaleRows.set(row,entry);repaintMemoryRow(entry);
  }
 }
 function init(){
@@ -472,7 +496,7 @@ function init(){
   document.addEventListener('toolya:locale-change',()=>{
    localizeProControls();
    localizeProLiveStatuses();
-   renderReviewedPreview();renderComparisons();updateCake();renderMemory();redraw3D();
+   renderReviewedPreview();renderComparisons();updateCake();renderMemory({preserveControls:true});redraw3D();
   });
  // Default rating for extended notes (in the original memory card).
  const memory=cardOf('bs-logs');if(memory){const rating=txt('label',null,memory);txt('span','Wie gut hat es geklappt? (1–5 Sterne)',rating);const input=txt('input',null,rating);input.id='bsp-rating';input.type='number';input.min='1';input.max='5';input.value='3'}
