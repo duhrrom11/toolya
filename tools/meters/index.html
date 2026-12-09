@@ -949,7 +949,7 @@
                                     ${diffText}
                                 </div>
                                 <p class="text-xs text-gray-600 mt-1">
-                                    ${window.__toolyaUILocale === 'en' ? 'Reading:' : 'Stand:'} <strong class="text-gray-900">${escapeHtml(r.value)} ${unitLabel}</strong> | ${window.__toolyaUILocale === 'en' ? 'Date:' : 'Datum:'} ${escapeHtml(r.date)}
+                                    ${window.__toolyaUILocale === 'en' ? 'Reading:' : 'Stand:'} <strong class="text-gray-900"><span data-toolya-measure-base="${unitLabel}" data-toolya-measure-value="${escapeHtml(r.value)}">${escapeHtml(r.value)} ${unitLabel}</span></strong> | ${window.__toolyaUILocale === 'en' ? 'Date:' : 'Datum:'} ${escapeHtml(r.date)}
                                     ${r.note ? (window.__toolyaUILocale === 'en' ? ' | Note: ' : ' | Notiz: ') + escapeHtml(r.note) : ''}
                                 </p>
                             </div>

@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm';
 const source=readFileSync(new URL('../../tools/plants/index.html',import.meta.url),'utf8');
 
 test('plant ROI and cistern outputs localize numeric display without changing stored data or draft inputs',()=>{
- const fields=Object.fromEntries(['roiExpenses','roiPricePerKg','roiProfitDisplay','roiDetailsText','statCistern','cisternDisplayLiters','cisternPercentText'].map(id=>[id,{value:'',innerText:''}]));
+ const fields=Object.fromEntries(['roiExpenses','roiPricePerKg','roiProfitDisplay','roiDetailsText','statCistern','cisternDisplayLiters','cisternPercentText'].map(id=>[id,{value:'',innerText:'',dataset:{}}]));
  fields.roiExpenses.value='12.5';fields.roiPricePerKg.value='4.5';
  const data={totalHarvestGrams:1234500,cisternMax:2000,cisternCurrent:1250};
  const before=JSON.stringify(data),window={__toolyaUILocale:'de'};
@@ -25,6 +25,8 @@ test('plant ROI and cistern outputs localize numeric display without changing st
   assert.ok(fields.roiDetailsText.innerText.includes(lang==='de'?'5.555,25 €':'€5,555.25'));
   assert.ok(fields.roiDetailsText.innerText.includes(lang==='de'?'12,50 €':'€12.50'));
   assert.equal(fields.statCistern.innerText,volume);
+  assert.equal(fields.statCistern.dataset.toolyaMeasureBase,'l');
+  assert.equal(fields.statCistern.dataset.toolyaMeasureValue,'1250');
   assert.equal(fields.cisternDisplayLiters.innerText,liters);
   assert.equal(fields.cisternPercentText.innerText,percent);
   assert.equal(fields.roiExpenses.value,'12.5');assert.equal(fields.roiPricePerKg.value,'4.5');

@@ -1037,7 +1037,7 @@ async function toolyaCloudBoot(tool) {
                                     ${c.photo ? `<button type="button" class="b3-photo-trigger" aria-label="${window.__toolyaUILocale === 'en' ? 'Enlarge vehicle photo' : 'Fahrzeugfoto vergrößern'}" onclick="zoomImage(this.firstElementChild.src)"><img alt="${window.__toolyaUILocale === 'en' ? 'Vehicle photo' : 'Fahrzeugfoto'}" src="${carHtml(c.photo)}" class="w-12 h-12 object-cover rounded-full border shadow-sm cursor-pointer flex-shrink-0"></button>` : defaultCarIcon}
                                     <div>
                                         <h4 class="font-bold text-sm text-red-800">${carHtml(c.name)}</h4>
-                                        <p class="text-xs text-gray-600">${carHtml(c.plate || label('k.Kennzeichen','no registration'))} ${c.km ? '| ' + carHtml(c.km) + ' km' : ''}</p>
+                                        <p class="text-xs text-gray-600">${carHtml(c.plate || label('k.Kennzeichen','no registration'))} ${c.km ? '| ' + '<span data-toolya-measure-base="km" data-toolya-measure-value="'+carHtml(c.km)+'">'+carHtml(c.km)+' km</span>' : ''}</p>
                                     </div>
                                 </div>
                                 <div class="flex items-center gap-1.5 b3-car-card-actions">
@@ -1122,7 +1122,7 @@ async function toolyaCloudBoot(tool) {
                 let totalTankCost = monthTankEvents.reduce((s, e) => s + (e.cost || 0), 0);
                 let validCons = monthTankEvents.filter(e => e.consumption).map(e => e.consumption);
                 let avgCons = validCons.length > 0 ? (validCons.reduce((a,b)=>a+b,0) / validCons.length).toFixed(1) : "-";
-                fuelStatsContent.innerHTML = `${label('Getankt:', 'Fuelled:')} <b>${decimal(totalLitres, 1)} ${label('Liter','litres')}</b> | ${label('Kosten:','Costs:')} <b>${decimal(totalTankCost)} €</b> | ${label('Ø Verbrauch:','Avg. consumption:')} <b>${avgCons === '-' ? '-' : decimal(avgCons, 1)} l/100km</b>`;
+                fuelStatsContent.innerHTML = `${label('Getankt:', 'Fuelled:')} <b><span data-toolya-measure-base="l" data-toolya-measure-value="${Number(totalLitres)}">${decimal(totalLitres, 1)} ${label('Liter','litres')}</span></b> | ${label('Kosten:','Costs:')} <b>${decimal(totalTankCost)} €</b> | ${label('Ø Verbrauch:','Avg. consumption:')} <b><span data-toolya-measure-base="l/100km" data-toolya-measure-value="${Number(avgCons)}">${avgCons === '-' ? '-' : decimal(avgCons, 1)} l/100km</span></b>`;
             } else {
                 fuelStatsBox.classList.add('hidden');
             }
@@ -1147,14 +1147,14 @@ async function toolyaCloudBoot(tool) {
                     let treadBadge = "";
                     if (e.tread !== null && e.tread !== undefined && !isNaN(e.tread)) {
                         let treadColor = e.tread < 3 ? "bg-red-100 text-red-800" : (e.tread <= 4 ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-800");
-                        treadBadge = `<span class="text-[10px] ${treadColor} font-semibold px-2 py-0.5 rounded-full">📏 ${carHtml(e.tread)} mm</span>`;
+                        treadBadge = `<span class="text-[10px] ${treadColor} font-semibold px-2 py-0.5 rounded-full">📏 <span data-toolya-measure-base="mm" data-toolya-measure-value="${carHtml(e.tread)}">${carHtml(e.tread)} mm</span></span>`;
                     }
 
                     let tankBadge = "";
                     if (e.type === 'Tanken') {
-                        if (e.litres) tankBadge += `<span class="text-[10px] bg-blue-100 text-blue-800 font-semibold px-2 py-0.5 rounded-full">⛽ ${decimal(e.litres, 1)} L</span>`;
-                        if (e.consumption) tankBadge += `<span class="text-[10px] bg-indigo-100 text-indigo-800 font-semibold px-2 py-0.5 rounded-full">⚡ ${decimal(e.consumption, 1)} l/100km</span>`;
-                        if (e.km) tankBadge += `<span class="text-[10px] bg-gray-100 text-gray-800 font-semibold px-2 py-0.5 rounded-full">📍 ${carHtml(e.km)} km</span>`;
+                        if (e.litres) tankBadge += `<span class="text-[10px] bg-blue-100 text-blue-800 font-semibold px-2 py-0.5 rounded-full">⛽ <span data-toolya-measure-base="l" data-toolya-measure-value="${Number(e.litres)}">${decimal(e.litres, 1)} L</span></span>`;
+                        if (e.consumption) tankBadge += `<span class="text-[10px] bg-indigo-100 text-indigo-800 font-semibold px-2 py-0.5 rounded-full">⚡ <span data-toolya-measure-base="l/100km" data-toolya-measure-value="${Number(e.consumption)}">${decimal(e.consumption, 1)} l/100km</span></span>`;
+                        if (e.km) tankBadge += `<span class="text-[10px] bg-gray-100 text-gray-800 font-semibold px-2 py-0.5 rounded-full">📍 <span data-toolya-measure-base="km" data-toolya-measure-value="${carHtml(e.km)}">${carHtml(e.km)} km</span></span>`;
                     }
 
                     let receiptBtn = e.receipt ? `<button onclick="zoomImage(${carJsArg(e.receipt)})" class="px-2 py-1 bg-red-50 text-red-700 rounded-lg text-xs font-semibold hover:bg-red-100 b3-action b3-outline" title="${label('Beleg anzeigen','View receipt')}">🧾 ${label('Beleg','Receipt')}</button>` : '';
