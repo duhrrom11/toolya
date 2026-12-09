@@ -129,12 +129,13 @@ function redraw3D(){
  status('bsp-3d-status',proUi('3D-Ansicht: ca. ','3D view: approx. ')+fmt(fillRatio*100)+proUi(' % Füllung. Volumenschätzung setzt gerade Wände voraus.','% filled. Volume estimates assume straight pan walls.'));
 }
 function render3D(){if(!state.object||!state.renderer)return;state.object.rotation.set(state.rotX,state.rotY,0);state.renderer.render(state.scene,state.camera)}
+const comparisonMeasure=value=>Number.isFinite(Number(value))?Number(value).toLocaleString(proEn()?'en-GB':'de-DE',{maximumSignificantDigits:21}):String(value??'');
 function panSpecs(p){
  const h=n('bs-form-height',7),fraction=n('bs-maxfill',.7);
- if(p.shape==='round')return {area:circle(Number(p.a)),capacity:circle(Number(p.a))*h*10*fraction,label:proUi('Rund Ø ','Round Ø ')+p.a+' cm',shape:'round',a:Number(p.a)};
- if(p.shape==='rect')return {area:Number(p.a)*Number(p.b),capacity:Number(p.a)*Number(p.b)*h*10*fraction,label:proUi('Rechteck ','Rectangular ')+p.a+' × '+p.b+' cm',shape:'rect',a:Number(p.a),b:Number(p.b)};
- if(p.shape==='volume')return {area:null,capacity:Number(p.a)*fraction,label:proUi('Spezialform ','Special pan ')+p.a+' ml',shape:'volume',a:Number(p.a)};
- if(p.shape==='muffin')return {area:null,capacity:Number(p.a)*100*fraction,label:p.a+proUi(' Muffinmulden (je ca. 100 ml)',' muffin cups (approx. 100 ml each)'),shape:'muffin',a:Number(p.a)};
+ if(p.shape==='round')return {area:circle(Number(p.a)),capacity:circle(Number(p.a))*h*10*fraction,label:proUi('Rund Ø ','Round Ø ')+comparisonMeasure(p.a)+' cm',shape:'round',a:Number(p.a)};
+ if(p.shape==='rect')return {area:Number(p.a)*Number(p.b),capacity:Number(p.a)*Number(p.b)*h*10*fraction,label:proUi('Rechteck ','Rectangular ')+comparisonMeasure(p.a)+' × '+comparisonMeasure(p.b)+' cm',shape:'rect',a:Number(p.a),b:Number(p.b)};
+ if(p.shape==='volume')return {area:null,capacity:Number(p.a)*fraction,label:proUi('Spezialform ','Special pan ')+comparisonMeasure(p.a)+' ml',shape:'volume',a:Number(p.a)};
+ if(p.shape==='muffin')return {area:null,capacity:Number(p.a)*100*fraction,label:comparisonMeasure(p.a)+proUi(' Muffinmulden (je ca. 100 ml)',' muffin cups (approx. 100 ml each)'),shape:'muffin',a:Number(p.a)};
  return null;
 }
 function initFinder(){
