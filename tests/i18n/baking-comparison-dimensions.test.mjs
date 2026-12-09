@@ -17,7 +17,7 @@ test('pan comparison dimensions localize without changing capacity, ranking or s
  const proEn=()=>window.__toolyaUILocale==='en';
  const ctx={document,window,Event,proEn,proUi:(de,en)=>proEn()?en:de,
   $:id=>document.getElementById(id),read:()=>data,n:(_id,fallback)=>fallback,
-  circle:d=>Math.PI*d*d/4,desiredVolume:()=>22400,
+  circle:d=>Math.PI*d*d/4,desiredVolume:()=>2240,
   fmt:(v,d=1)=>Number(v).toLocaleString(proEn()?'en-GB':'de-DE',{maximumFractionDigits:d}),
   txt:(tag,text,parent)=>{const x=document.createElement(tag);if(text!==null)x.textContent=String(text);parent.append(x);return x},
   action:(parent,label,fn)=>{const b=document.createElement('button');b.textContent=label;b.addEventListener('click',fn);parent.append(b);return b}
@@ -56,7 +56,7 @@ test('comparison locale refresh keeps existing actions and does not create unsol
  const {document,Event}=parseHTML('<html><body><div id="bsp-compare-results"></div><input id="bsp-compare-target" value="recipe"><input id="combinator-mode"><input id="target-shape"><input id="target-d"><input id="target-l"><input id="target-w"><input id="combo-d1"><input id="combo-d2"></body></html>');
  const data={pans:[{shape:'round',a:24.125},{shape:'round',a:18.5}]};
  const before=JSON.stringify(data);
- let want=22400,calculations=0;
+ let want=2240,calculations=0;
  const window={__toolyaUILocale:'de',calculateAll:()=>calculations++};
  const proEn=()=>window.__toolyaUILocale==='en';
  const ctx={document,window,Event,proEn,proUi:(de,en)=>proEn()?en:de,
