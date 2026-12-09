@@ -920,8 +920,10 @@ test('sign-out errors across moving, plants and baking do not claim success or r
 test('Backstudio Pro recommendations and saved shape labels localize without modifying source keys',async()=>{
  const {readFile}=await import('node:fs/promises');
  const source=await readFile(new URL('../../tools/baking/backstudio-pro.js',import.meta.url),'utf8');
- assert.match(source,/action\(row,proUi\('Diese Form nehmen','Use this pan'\)/);
- assert.match(source,/action\(row,proUi\('Beide nehmen','Use both pans'\)/);
+ assert.match(source,/return proUi\('Diese Form nehmen','Use this pan'\)/);
+ assert.match(source,/return proUi\('Beide nehmen','Use both pans'\)/);
+ assert.equal((source.match(/action\(row,comparisonActionLabel\(option\),/g)||[]).length,2);
+ assert.match(source,/entry\.button\.textContent=comparisonActionLabel\(option\)/);
  assert.match(source,/x\.shape&&proUi\('Form: ','Pan: '\)/);
  for(const key of ['round','rect','volume','muffin']){
   assert.ok(source.includes("'"+key+"':proUi("),'shape '+key+' uses a display-only translation');
