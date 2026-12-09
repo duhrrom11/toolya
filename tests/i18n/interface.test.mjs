@@ -318,7 +318,7 @@ test('plant card watering states and accessible controls localize without modify
   "'Water every' : 'Gießen: alle'", "'💧 Water' : '💧 Gießen'",
   "careText('Pflanzendoktor','Plant doctor')", "careText('Düngen','Feed')", "'Gallery' : 'Galerie'", "'Edit' : 'Bearbeiten'"
  ])assert.ok(html.includes(text),'missing translated plant card: '+text);
- assert.match(html,/if \(plantsCloudReady\) \{ loadLocationDropdown\(\); renderApp\(\); \}/,'switching locale refreshes locations and cards only when cloud data is ready');
+ assert.match(html,/if \(plantsCloudReady\) \{ loadLocationDropdown\(\); renderApp\(\{ preserveCatalogueOpen: true \}\); \}/,'switching locale refreshes locations and cards only when cloud data is ready');
  assert.ok(html.includes('? `<span class="text-[10px] bg-gray-100'), 'missing-date label uses interpolated template');
  assert.match(html,/escapeHtml\(p\.name\)/,'plant name escaped');
  assert.match(html,/escapeHtml\(p\.interval\)/,'watering interval escaped');
@@ -1777,7 +1777,7 @@ test('Sprint A plant locale change refreshes only visible read-only panels',asyn
    getElementById:id=>id==='plantPotSize'?{value:'18'}:id==='waterMlHint'?{innerText:''}:id==='galleryPlantId'?{value:'7'}:panels.has(id)?{classList:{contains:()=>false}}:null
   },
   renderGardenCalendar:()=>record('calendar'),calculateWaterAmount:()=>record('water'),
-  loadLocationDropdown:()=>record('locations'),renderApp:()=>record('cards'),renderSeedList:()=>record('seeds'),
+  loadLocationDropdown:()=>record('locations'),renderApp:options=>{assert.equal(options.preserveCatalogueOpen,true);record('cards');},renderSeedList:()=>record('seeds'),
   renderInventoryList:()=>record('inventory'),calculateRoiValues:()=>record('roi'),
   updateCisternDisplay:()=>record('cistern'),renderBeetGrid:()=>record('bed'),
   renderGalleryGrid:id=>{assert.equal(id,7);record('gallery');}
