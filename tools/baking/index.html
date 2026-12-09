@@ -852,6 +852,8 @@
             document.getElementById('factor-display').innerText = '× ' + formatBakingDisplayNumber(factor, 2);
             document.getElementById('res-time').innerText = adjTime + (window.__toolyaUILocale === 'en' ? ' min' : ' Min.');
             document.getElementById('res-temp').innerText = adjTemp + ' °C';
+            document.getElementById('res-temp').dataset.toolyaMeasureBase='°C';
+            document.getElementById('res-temp').dataset.toolyaMeasureValue=String(adjTemp);
 
             const heightRatio = factor;
             const warningBox = document.getElementById('volume-warning-box');
