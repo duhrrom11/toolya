@@ -13,9 +13,10 @@ test('Backstudio native focus and actual WebGL rendering, without production wri
   if(await page.locator('#toolya-consent-panel').isVisible())await page.getByRole('button',{name:'Ablehnen',exact:true}).click();
   await page.locator('#btn-tab-rechner').click();
   await page.evaluate(()=>{window.toolyaBackstudioState.pans.splice(0,Infinity,{shape:'round',a:24.125},{shape:'round',a:18.5})});
-  await page.evaluate(()=>openTab('finder'));
+  await page.locator('#bsui-recommendations .bsui-return').click();
   const finder=page.locator('#bsp-compare-results');
-  await page.getByRole('button',{name:'Passende Formen finden',exact:true}).click();
+  await finder.locator('xpath=..').getByRole('button',{name:'Passende Formen finden',exact:true}).click();
+  await expect(finder.locator('button')).toHaveCount(5);
   const button=finder.getByRole('button',{name:'Diese Form nehmen',exact:true}).first();
   await button.focus();
   const handle=await button.elementHandle();
@@ -28,8 +29,8 @@ test('Backstudio native focus and actual WebGL rendering, without production wri
   await page.keyboard.press('Tab');
   expect(await handle.evaluate(e=>document.activeElement!==e)).toBe(true);
   console.log('NATIVE_FOCUS_PASS: DE/EN/DE same button and native Tab navigation');
-  await page.locator('#btn-tab-rechner').click();
-  await page.getByRole('button',{name:'Form drehen',exact:true}).click();
+  await page.locator('[data-view="finder"] .bsui-return').click();
+  await page.locator('#bsui-webgl .bsp-actions button').first().click();
   const canvas=page.locator('#bsp-3d canvas');
   await expect(canvas).toBeVisible({timeout:30000});
   expect(await canvas.evaluate(c=>!!c.getContext('webgl2'))).toBe(true);
