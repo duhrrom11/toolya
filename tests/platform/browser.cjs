@@ -331,8 +331,7 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  }
  // Exercise the real shared measurement module in a network-isolated, minimal form.
  const measurementPage=await context.newPage();
- await measurementPage.route(origin+'/measurement-fixture.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><body><div id="settings"></div><label for="orig-d">Diameter (cm)</label><input id="orig-d" type="number" value="26"><label for="base-temp">Temperature (C)</label><input id="base-temp" type="number" value="180"><span id="result" data-toolya-measure-base="°C" data-toolya-measure-value="180">180 °C</span><select id="unit-system"><option value="metric">Metric</option><option value="imperial">US</option><option value="uk">UK</option></select></body></html>'}));
- await measurementPage.goto(origin+'/measurement-fixture.html');
+ await measurementPage.goto(origin+'/tests/fixtures/measurement-fixture.html');
  await measurementPage.evaluate(async()=>{
   window.__toolyaUILocale='en';localStorage.removeItem('toolya-measurement-system-v1');
   const m=await import('/shared/toolya/measurement-units.mjs');
