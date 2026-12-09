@@ -33,7 +33,11 @@ function localizeConsentPanel(panel,settings){
  panel.querySelector('strong').textContent=copy.heading;
  const description=panel.querySelector('p'),privacy=description.querySelector('a');
  // Update text nodes only, retaining the existing safe privacy link and listeners.
- description.firstChild.nodeValue=copy.message;
+ description.firstChild.nodeValue=BACKFORM_GUIDE
+  ?(language==='en'
+    ?'May we use Google Analytics to count completed pan calculations? The calculator works without analytics. '
+    :'Dürfen wir mit Google Analytics abgeschlossene Backform-Berechnungen zählen? Der Rechner funktioniert auch ohne Statistik. ')
+  :copy.message;
  privacy.href=copy.privacyHref;
  privacy.textContent=copy.privacy;
  panel.querySelector('.reject').textContent=copy.reject;
@@ -41,6 +45,7 @@ function localizeConsentPanel(panel,settings){
  settings.lang=language;
  settings.textContent=copy.settings;
 }
+const BACKFORM_GUIDE = /^\/(?:backform-rechner|en\/cake-pan-calculator)\/(?:index\.html)?$/.test(location.pathname);
 const KEY = 'toolya.analytics.consent.v2';
 const GA_ID = 'G-11L9Y8YK7B';
 let choice = null;
@@ -90,8 +95,10 @@ function enableAnalytics() {
   window.gtag('js', new Date());
   window.gtag('config', GA_ID, { allow_google_signals: false, allow_ad_personalization_signals: false, send_page_view: false });
   // Never send URL query strings, fragments, referrers or sensitive tool interactions.
-  window.gtag('event', 'page_view', { page_location: location.origin + location.pathname, page_referrer: '', page_title: document.title, ...(debugEnabled ? { debug_mode: true } : {}) });
-  recordToolOpen();
+  if (!BACKFORM_GUIDE) {
+    window.gtag('event', 'page_view', { page_location: location.origin + location.pathname, page_referrer: '', page_title: document.title, ...(debugEnabled ? { debug_mode: true } : {}) });
+    recordToolOpen();
+  }
   const tag = document.createElement('script');
   tag.async = true;
   tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA_ID);
@@ -110,7 +117,7 @@ function enableAnalytics() {
     tag.addEventListener('error', () => { status.textContent = status.textContent.replace('wird geladen', 'blockiert oder nicht erreichbar'); });
   }
   document.head.appendChild(tag);
-  enableMetricool();
+  if (!BACKFORM_GUIDE) enableMetricool();
 }
 function enableMetricool() {
   // Avoid transmitting token-bearing URLs, sensitive areas or referrers.
@@ -140,7 +147,18 @@ function recordToolOpen() {
 }
 // Regular estate pages remain consent-gated; local handover and key printing never collect analytics.
 const analyticsAllowed = !/^\/tools\/estate\/(?:handover|print-key)\.html$/.test(location.pathname);
-if (choice === 'yes' && analyticsAllowed) enableAnalytics();
+if (choice === 'yes' && analyticsAllowed && !BACKFORM_GUIDE) enableAnalytics();
+if (BACKFORM_GUIDE) {
+  document.addEventListener('toolya:backform-calculation-completed', () => {
+    if (choice !== 'yes') return;
+    enableAnalytics();
+    window.gtag('event', 'backform_calculation_completed', {
+      tool_name: 'baking',
+      page_location: location.origin + location.pathname,
+      page_referrer: ''
+    });
+  });
+}
 function init() {
   if (document.getElementById('toolya-consent-panel')) return;
   const stylesheet = document.createElement('link');
@@ -158,8 +176,9 @@ function init() {
     choice = value;
     try { localStorage.setItem(KEY, value); } catch {}
     panel.hidden = true;
-    if (value === 'yes' && analyticsAllowed) enableAnalytics();
-    else if (loaded) {
+    if (value === 'yes') {
+      if (analyticsAllowed && !BACKFORM_GUIDE) enableAnalytics();
+    } else if (loaded) {
       window.gtag?.('consent', 'update', { analytics_storage: 'denied' });
       clearAnalyticsCookies();
       // Reload removes both tracking scripts and active listeners.

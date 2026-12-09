@@ -37,6 +37,7 @@ panForm.addEventListener('invalid', event => {
 }, true);
 panForm.addEventListener('submit', event => {
   event.preventDefault();
+  if (!panForm.checkValidity()) return;
   const data = new FormData(panForm);
   const area = prefix => panArea(data.get(prefix + 'Shape'), Number(data.get(prefix + 'Size')), Number(data.get(prefix + 'Width')));
   const factor = area('target') / area('source');
@@ -44,4 +45,5 @@ panForm.addEventListener('submit', event => {
   const result = amount === '' ? '' : ` · Neue Menge: ${formatAmount.format(Number(amount) * factor)} in derselben Einheit`;
   panError.textContent = '';
   panResult.value = `Faktor: × ${formatFactor.format(factor)}${result}`;
+  document.dispatchEvent(new Event("toolya:backform-calculation-completed"));
 });
