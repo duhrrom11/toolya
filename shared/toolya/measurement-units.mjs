@@ -48,7 +48,7 @@ export function mountMeasurementEntry({document:doc,window:win,tool}){
     const button=make('button',root);button.type='button';
     const status=make('span',root);status.setAttribute('role','status');
     row={root,original,label,value,unit,button,status};mounted.set(id,row);
-    const sync=()=>{const n=original.value.trim()===''?NaN:Number(original.value.replace(',','.'));const v=fromCanonical(n,base,unit.value);status.textContent=v===null?'':new Intl.NumberFormat(copy('de-DE','en-GB'),{maximumFractionDigits:4}).format(v)+' '+unit.value};
+    const sync=()=>{const n=original.value.trim()===''?NaN:Number(original.value.replace(',','.'));const v=fromCanonical(n,base,unit.value);const text=v===null?'':new Intl.NumberFormat(copy('de-DE','en-GB'),{maximumFractionDigits:4}).format(v)+' '+unit.value;if(status.textContent!==text)status.textContent=text};
     row.sync=sync;
     original.addEventListener('input',sync);original.addEventListener('change',sync);value.addEventListener('focus',sync);unit.addEventListener('change',()=>{value.value='';sync()});
     button.addEventListener('click',()=>{
@@ -71,7 +71,7 @@ export function mountMeasurementEntry({document:doc,window:win,tool}){
    }
    const labelText=copy('Alternativ eingeben','Enter alternative');if(row.label.textContent!==labelText)row.label.textContent=labelText;
    const buttonText=copy('Übernehmen','Apply');if(row.button.textContent!==buttonText)row.button.textContent=buttonText;
-   row.unit.setAttribute('aria-label',copy('Einheit','Unit'));
+   if(row.unit.getAttribute('aria-label')!==copy('Einheit','Unit'))row.unit.setAttribute('aria-label',copy('Einheit','Unit'));
    if(visible)row.sync();
   }
  }
@@ -99,10 +99,11 @@ export function mountMeasurementSettings({document:doc,window:win,surface,locale
   const support=surface.querySelector('.ty-settings-kofi-button');surface.insertBefore(root,support?.parentElement===surface?support:null);
  }
  const en=locale==='en',select=root.querySelector('select');
- root.querySelector('summary').textContent=en?'Measurement units':'Maßeinheiten';
- root.querySelector('label').textContent=en?'Alternative input units':'Alternative Eingabeeinheiten';
+ const setText=(node,text)=>{if(node.textContent!==text)node.textContent=text};
+ setText(root.querySelector('summary'),en?'Measurement units':'Maßeinheiten');
+ setText(root.querySelector('label'),en?'Alternative input units':'Alternative Eingabeeinheiten');
  const labels=en?['Metric only','US customary','UK imperial']:['Nur metrisch','US-amerikanisch','Britisch (Imperial)'];
- Array.from(select.options).forEach((o,i)=>o.textContent=labels[i]);
- root.querySelector('p').textContent=en?'Alternative inputs convert to the original units. Saved data and original fields stay metric.':'Alternative Eingaben werden in die ursprünglichen Einheiten umgerechnet. Gespeicherte Daten und Originalfelder bleiben metrisch.';
+ Array.from(select.options).forEach((o,i)=>setText(o,labels[i]));
+ setText(root.querySelector('p'),en?'Alternative inputs convert to the original units. Saved data and original fields stay metric.':'Alternative Eingaben werden in die ursprünglichen Einheiten umgerechnet. Gespeicherte Daten und Originalfelder bleiben metrisch.');
  let storage;try{storage=win.localStorage}catch{}select.value=readSystem(storage);
 }
