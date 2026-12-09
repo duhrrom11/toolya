@@ -151,7 +151,7 @@ function refreshGarageLocale(){
 }
 function renderGarage(){
  const root=el('bs-garage-items');root.replaceChildren();const ideal=orig()*number('bs-original-height',4)/number('bs-height',4);
- const pans=data.pans.map((p,index)=>({p,index,score:Math.abs((p.shape==='volume'?p.a/(number('bs-height',4)*10):p.shape==='muffin'?p.a*38:area(p.shape,p.a,p.b))-ideal)/Math.max(ideal,1)})).sort((a,b)=>a.score-b.score);
+ const pans=data.pans.map((p,index)=>({p,index,score:Math.abs((p.shape==='volume'?p.a/Math.max(number('bs-height',4),.1):p.shape==='muffin'?p.a*100/Math.max(number('bs-height',4),.1):area(p.shape,p.a,p.b))-ideal)/Math.max(ideal,1)})).sort((a,b)=>a.score-b.score);
  if(!pans.length){const empty=make('p',root,garageEmptyLabel());garageLocaleRows.set(empty,{empty:true})}
  for(const row of pans){const div=make('div',root);div.className='bs-row';const p=row.p;
  const best=row===pans[0],label=make('span',div,garageLabel(p,row.score,best));
@@ -188,7 +188,7 @@ function renderPantry(){
 }
 function update(){
  if(!(orig()>0&&target()>0))return;
- const f=factor(),h=number('bs-height',4),ph=number('bs-form-height',7),liters=number('bs-volume',1.5),fill=liters*1000/Math.max(target()*ph*10,1),percent=fill*100;
+ const f=factor(),h=number('bs-height',4),ph=number('bs-form-height',7),liters=number('bs-volume',1.5),fill=liters*1000/Math.max(target()*ph,1),percent=fill*100;
  el('bs-fillbar').style.height=Math.max(0,Math.min(percent,100))+'%';
  el('bs-fillbar').style.background=percent>75?'#ea580c':'#0d9488';
  el('bs-filltext').textContent=fmt(percent)+ui(' % rechnerische Füllhöhe · ',' % calculated fill level · ')+(percent>75?ui('Achtung, mögliche Überfüllung!','Warning: possible overfilling!'):ui('Füllhöhe auf Grundlage gerader Wände geschätzt.','Estimated assuming straight pan walls.'));
@@ -199,13 +199,13 @@ function update(){
  const btn=make('button',row,'🛒');btn.title=ui('Zur Einkaufsliste','Add to shopping list');btn.type='button';btn.onclick=()=>queue([{title:adjusted(i),query:i.name}]);
  const a=make('a',row,ui('Amazon ↗ · Anzeige','Amazon ↗ · Ad'));a.href=amazon(i.name);a.target='_blank';a.rel='noopener noreferrer sponsored';a.title=ui('Anzeige – Amazon-Partnerlink','Advertisement – Amazon affiliate link');
  }
- const remaining=liters*1000-target()*ph*10*number('bs-maxfill',.7);
+ const remaining=liters*1000-target()*ph*number('bs-maxfill',.7);
  el('bs-leftover').textContent=remaining>0?ui('Ca. ','Approx. ')+fmt(remaining)+ui(' ml mehr Teig als die eingestellte empfohlene Füllgrenze. Das entspricht ungefähr ',' ml more batter than the recommended fill limit. This is about ')+fmt(remaining/100)+ui(' Muffinförmchen à 100 ml.',' muffin cups of 100 ml each.'):ui('Teigmenge liegt innerhalb der eingestellten Füllgrenze (rechnerische Näherung).','Batter is within the specified fill limit (approximation).');
  const minutes=number('base-time',45),mat=el('bs-material').value,kind=el('bs-dough').value;
  const center=Math.max(5,minutes+(Math.sqrt(h/number('bs-original-height',4))-1)*minutes*.35+(mat==='glass'?5:mat==='dark'?-3:0));
  el('bs-oven').textContent=ui('Ab ca. ','Start checking after approx. ')+fmt(Math.max(5,center-12))+'–'+fmt(center+12)+ui(' Minuten prüfen · ',' minutes · ')+(kind==='cheese'?ui('Wackelprobe','Wobble test'):kind==='yeast'?ui('Klopfprobe','Tap test'):ui('Stäbchenprobe','Skewer test'))+ui('. Unverbindliche Schätzung, Ofen und Rezept sind entscheidend.','. This is an estimate; follow your oven and recipe.');
  const n=number('bs-layers',3);el('bs-layers-result').textContent=n+ui(' Böden à ca. ',' layers of approx. ')+fmt(h/n)+' cm · '+fmt((n-1)*number('bs-filling',200))+ui(' g Füllung für ',' g filling for ')+(n-1)+ui(' Schichten.',' layers.');
- el('bs-special-result').textContent=ui('Volumenfaktor gegenüber Original (bei gleicher Füllhöhe): ×','Volume factor compared with the original (same fill height): ×')+fmt(number('bs-special',1500)/(orig()*number('bs-original-height',4)*10));
+ el('bs-special-result').textContent=ui('Volumenfaktor gegenüber Original (bei gleicher Füllhöhe): ×','Volume factor compared with the original (same fill height): ×')+fmt(number('bs-special',1500)/(orig()*number('bs-original-height',4)));
  const portions=[...el('bs-pantry').querySelectorAll('input')].filter(i=>i.value!==''&&Number(i.value)>=0).map(i=>Number(i.value)/Number(i.dataset.original));
  el('bs-pantry-result').textContent=portions.length?ui('Dein Vorrat ermöglicht maximal ×','Your pantry supports up to ×')+fmt(Math.min(...portions))+ui(' des ursprünglichen Rezepts.',' of the original recipe.'):ui('Vorratsmenge für mindestens eine Zutat eintragen.','Enter the available quantity for at least one ingredient.');
  renderMissing();

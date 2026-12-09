@@ -96,6 +96,13 @@ async function exercise(browser, origin, language) {
       'event', 'backform_calculation_completed',
       {tool_name:'baking', page_location: origin + routePath, page_referrer:''}
     ]]);
+    const initialization = await page.evaluate(() => (window.dataLayer || []).map(call => Array.from(call)));
+    const guideConfig = {send_page_view:false, page_location:origin + routePath, page_referrer:'', ignore_referrer:true};
+    const setIndex = initialization.findIndex(call => call[0] === 'set' && typeof call[1] === 'object');
+    const configIndex = initialization.findIndex(call => call[0] === 'config');
+    assert.ok(setIndex >= 0 && setIndex < configIndex);
+    assert.deepEqual(initialization[setIndex][1], guideConfig);
+    for (const [key, value] of Object.entries(guideConfig)) assert.equal(initialization[configIndex][2][key], value);
     await page.waitForFunction(() => !!document.querySelector('script[src*="googletagmanager.com/gtag/js"]'));
     assert.equal(trackerRequests.some(host => /metricool|google-analytics/.test(host)), false);
 

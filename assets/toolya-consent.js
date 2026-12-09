@@ -92,8 +92,18 @@ function enableAnalytics() {
   });
   window.gtag('consent', 'update', { analytics_storage: 'granted' });
   if (debugEnabled) window.gtag('set', 'debug_mode', true);
+  // Apply the guide overrides before tag initialization and on its destination.
+  const guideConfig = BACKFORM_GUIDE ? {
+    send_page_view: false,
+    page_location: location.origin + location.pathname,
+    page_referrer: '',
+    ignore_referrer: true
+  } : null;
+  if (guideConfig) window.gtag('set', guideConfig);
   window.gtag('js', new Date());
-  window.gtag('config', GA_ID, { allow_google_signals: false, allow_ad_personalization_signals: false, send_page_view: false });
+  window.gtag('config', GA_ID, { allow_google_signals: false, allow_ad_personalization_signals: false, send_page_view: false,
+    ...guideConfig
+  });
   // Never send URL query strings, fragments, referrers or sensitive tool interactions.
   if (!BACKFORM_GUIDE) {
     window.gtag('event', 'page_view', { page_location: location.origin + location.pathname, page_referrer: '', page_title: document.title, ...(debugEnabled ? { debug_mode: true } : {}) });
@@ -101,6 +111,7 @@ function enableAnalytics() {
   }
   const tag = document.createElement('script');
   tag.async = true;
+  if (BACKFORM_GUIDE) tag.referrerPolicy = 'no-referrer';
   tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA_ID);
   if (debugEnabled) {
     const status = document.createElement('aside');
