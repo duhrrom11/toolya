@@ -53,8 +53,8 @@ const circle=d=>Math.PI*d*d/4;
 const shapeArea=(s,a,b)=>s==='rect'?a*b:circle(a);
 const formArea=prefix=>{const s=$(prefix+'-shape')?.value;return s==='rect'?n(prefix+'-l',30)*n(prefix+'-w',10):circle(n(prefix+'-d',26))};
 const actualTarget=()=>$('combinator-mode')?.value==='double'?circle(n('combo-d1',20))+circle(n('combo-d2',16)):formArea('target');
-const sourceVolume=()=>formArea('orig')*Math.max(n('bs-original-height',4),.1)*10;
-const desiredVolume=()=>actualTarget()*Math.max(n('bs-height',4),.1)*10;
+const sourceVolume=()=>formArea('orig')*Math.max(n('bs-original-height',4),.1);
+const desiredVolume=()=>actualTarget()*Math.max(n('bs-height',4),.1);
 const sourceFactor=()=>desiredVolume()/Math.max(sourceVolume(),1);
 const amazon=(term)=>'https://www.amazon.de/s?k='+encodeURIComponent(term)+'&tag=duhrrom-21';
 const cardOf=id=>$(id)?.closest('article');
@@ -111,7 +111,7 @@ function redraw3D(){
  const T=state.three,g=state.object;disposeGroup(g);
  const isRect=$('target-shape')?.value==='rect'&&$('combinator-mode')?.value!=='double';
  const isDouble=$('combinator-mode')?.value==='double';
- const fillRatio=Math.min(1,Math.max(0,n('bs-volume',1.5)*1000/Math.max(actualTarget()*n('bs-form-height',7)*10,1)));
+ const fillRatio=Math.min(1,Math.max(0,n('bs-volume',1.5)*1000/Math.max(actualTarget()*n('bs-form-height',7),1)));
  const height=2.5,wall=new T.MeshPhysicalMaterial({color:0x9ca3af,transparent:true,opacity:.3,roughness:.35,side:T.DoubleSide,depthWrite:false});
  const batter=new T.MeshStandardMaterial({color:fillRatio>.75?0xb45309:0xe9a54f,roughness:.72});
  const steel=new T.MeshStandardMaterial({color:0x64748b,metalness:.65,roughness:.3});
@@ -132,8 +132,8 @@ function render3D(){if(!state.object||!state.renderer)return;state.object.rotati
 const comparisonMeasure=value=>Number.isFinite(Number(value))?Number(value).toLocaleString(proEn()?'en-GB':'de-DE',{maximumSignificantDigits:21}):String(value??'');
 function panSpecs(p){
  const h=n('bs-form-height',7),fraction=n('bs-maxfill',.7);
- if(p.shape==='round')return {area:circle(Number(p.a)),capacity:circle(Number(p.a))*h*10*fraction,label:proUi('Rund Ø ','Round Ø ')+comparisonMeasure(p.a)+' cm',shape:'round',a:Number(p.a)};
- if(p.shape==='rect')return {area:Number(p.a)*Number(p.b),capacity:Number(p.a)*Number(p.b)*h*10*fraction,label:proUi('Rechteck ','Rectangular ')+comparisonMeasure(p.a)+' × '+comparisonMeasure(p.b)+' cm',shape:'rect',a:Number(p.a),b:Number(p.b)};
+ if(p.shape==='round')return {area:circle(Number(p.a)),capacity:circle(Number(p.a))*h*fraction,label:proUi('Rund Ø ','Round Ø ')+comparisonMeasure(p.a)+' cm',shape:'round',a:Number(p.a)};
+ if(p.shape==='rect')return {area:Number(p.a)*Number(p.b),capacity:Number(p.a)*Number(p.b)*h*fraction,label:proUi('Rechteck ','Rectangular ')+comparisonMeasure(p.a)+' × '+comparisonMeasure(p.b)+' cm',shape:'rect',a:Number(p.a),b:Number(p.b)};
  if(p.shape==='volume')return {area:null,capacity:Number(p.a)*fraction,label:proUi('Spezialform ','Special pan ')+comparisonMeasure(p.a)+' ml',shape:'volume',a:Number(p.a)};
  if(p.shape==='muffin')return {area:null,capacity:Number(p.a)*100*fraction,label:comparisonMeasure(p.a)+proUi(' Muffinmulden (je ca. 100 ml)',' muffin cups (approx. 100 ml each)'),shape:'muffin',a:Number(p.a)};
  return null;
