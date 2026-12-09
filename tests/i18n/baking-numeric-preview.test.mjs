@@ -102,3 +102,32 @@ test('baking display-only scaling labels round-trip without changing machine fac
   assert.equal(recipe.value,'Omas geheime Zutaten');
  }
 });
+
+
+test('recognized recipe units translate regardless of capitalization without rewriting source',()=>{
+ const {document}=parseHTML('<html><body><input id="recipe-name" value="Privates Rezept"><textarea id="recipe-input"></textarea><select id="unit-system"><option value="metric">Metric</option><option value="imperial">Imperial</option></select><span id="res-factor"></span><div id="print-card"></div></body></html>');
+ const recipe=document.querySelector('#recipe-input');
+ const original='2 tl Omas Vanille\n3 eL Private Mischung\n4 STÜCK Apfel\n2 pck Backpulver\n250 G Spezialmehl\n1 Ei Eigelb';
+ recipe.value=original;
+ const factor=document.querySelector('#res-factor');
+ Object.defineProperty(factor,'innerText',{configurable:true,value:'1.00'});
+ const units=document.querySelector('#unit-system');
+ let system='metric';
+ Object.defineProperty(units,'value',{get:()=>system});
+ const window={__toolyaUILocale:'de'};
+ const {renderRecipePreview}=runInNewContext(source+'\n({renderRecipePreview})',{document,window});
+ const preview=()=>{renderRecipePreview();return document.querySelector('#print-card').textContent;};
+ assert.match(preview(),/2tl Omas Vanille/);
+ window.__toolyaUILocale='en';
+ const english=preview();
+ for(const expected of ['2 tsp Omas Vanille','3 tbsp Private Mischung','4 pcs Apfel','2 packets Backpulver','250G Spezialmehl','1 egg Eigelb'])assert.ok(english.includes(expected),expected);
+ system='imperial';
+ assert.match(preview(),/approx\. 2\.0 cups Spezialmehl/);
+ window.__toolyaUILocale='de';
+ assert.match(preview(),/ca\. 2,0 Cups Spezialmehl/);
+ system='metric';
+ assert.match(preview(),/2tl Omas Vanille/);
+ assert.equal(recipe.value,original);
+ assert.equal(document.querySelector('#recipe-name').value,'Privates Rezept');
+ assert.equal(factor.innerText,'1.00');
+});

@@ -34,9 +34,10 @@ test('plant stock unit stays stored in German and only its default display is lo
 test('baking recipe previews translate only recognized display units without persisting', async () => {
  const html = await tool('baking');
  const preview = html.slice(html.indexOf('function renderRecipePreview()'), html.indexOf('function calculateRecipe()'));
- for(const unit of ["TL: ' tsp'", "EL: ' tbsp'", "Stück: ' pcs'", "Pck: ' packets'"])
+ for(const unit of ["tl: ' tsp'", "el: ' tbsp'", "stück: ' pcs'", "pck: ' packets'"])
   assert.ok(preview.includes(unit), `missing English unit: ${unit}`);
- assert.match(preview, /\[unit\] \|\| unit/);
+ assert.match(preview, /const unitKey = unit\.toLowerCase\(\)/);
+ assert.match(preview, /\[unitKey\] \|\| unit/);
  assert.match(preview, /escapeRecipeHtml\(match\[4\] \|\| ''\)/);
  assert.doesNotMatch(preview, /saveRecipeToStorage|persistRecipes/);
 });
