@@ -122,9 +122,9 @@ test('recognized recipe units translate regardless of capitalization without rew
  const english=preview();
  for(const expected of ['2 tsp Omas Vanille','3 tbsp Private Mischung','4 pcs Apfel','2 packets Backpulver','250G Spezialmehl','1 egg Eigelb'])assert.ok(english.includes(expected),expected);
  system='imperial';
- assert.match(preview(),/approx\. 2\.0 cups Spezialmehl/);
+ assert.match(preview(),/8\.82 oz Spezialmehl/);
  window.__toolyaUILocale='de';
- assert.match(preview(),/ca\. 2,0 Cups Spezialmehl/);
+ assert.match(preview(),/8,82 oz Spezialmehl/);
  system='metric';
  assert.match(preview(),/2tl Omas Vanille/);
  assert.equal(recipe.value,original);
