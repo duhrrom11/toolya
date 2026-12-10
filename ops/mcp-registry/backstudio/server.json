@@ -1,0 +1,23 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.duhrrom11/toolya-backstudio",
+  "title": "Toolya Backstudio",
+  "description": "Scale recipe ingredients for round and rectangular baking pans with optional batter depths.",
+  "version": "0.1.0",
+  "websiteUrl": "https://toolya.app/tools/baking/",
+  "icons": [
+    {
+      "src": "https://toolya.app/apple-touch-icon.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "180x180"
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://toolya-ai-backstudio.toolya.workers.dev/mcp"
+    }
+  ]
+}
