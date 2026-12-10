@@ -16,24 +16,21 @@ test('entry fails closed and rate limiter does not collect identifiers', async()
 });
 test('bundled Cloudflare worker in local workerd: SDK handshake, list, call, validation, no live request',async()=>{
  const require=createRequire(process.env.TOOLYA_BUILD_TOOLS+'/package.json');
- const {Miniflare}=require('miniflare');
- const mf=new Miniflare({modules:true,scriptPath:process.env.TOOLYA_BUNDLE,
-   compatibilityDate:'2026-12-07',compatibilityFlags:['nodejs_compat'],cf:false,
-   bindings:{TOOLYA_MCP_HOST:host},
-   rateLimits:{PILOT_LIMIT:{namespaceId:'26121001',simple:{limit:60,period:60}}},
-   outboundService:async()=>new Response('Unexpected outbound request',{status:503})});
+ const {createTestHarness}=require('wrangler');
+ const mf=createTestHarness({workers:[{configPath:'./wrangler.toml'}]});
  const client=new Client({name:'toolya-worker-test',version:'1.0.0'},{versionNegotiation:{mode:'auto'}});
  try {
-   const status=await mf.dispatchFetch(url+'/');
+   await mf.listen();
+   const status=await mf.fetch(url+'/');
    assert.equal(status.status,200);assert.equal((await status.json()).service,'Toolya Backstudio MCP');
-   await client.connect(new StreamableHTTPClientTransport(new URL(url+'/mcp'),{fetch:(u,i)=>mf.dispatchFetch(String(u),i)}));
+   await client.connect(new StreamableHTTPClientTransport(new URL(url+'/mcp'),{fetch:(u,i)=>mf.fetch(String(u),i)}));
    const tools=await client.listTools();assert.deepEqual(tools.tools.map(t=>t.name),['scale_baking_recipe']);
    const r=await client.callTool({name:'scale_baking_recipe',arguments:{source:{shape:'round',diameter:26},target:{shape:'round',diameter:20},amounts:[300]}});
    assert.notEqual(r.isError,true);assert.ok(Math.abs(r.structuredContent.factor-400/676)<1e-12);
    assert.equal(r.structuredContent.toolUrl,'https://toolya.app/tools/baking/');
    const invalid=await client.callTool({name:'scale_baking_recipe',arguments:{source:{shape:'round',diameter:0},target:{shape:'round',diameter:20}}});
    assert.equal(invalid.isError,true);
-   const blocked=await mf.dispatchFetch(url+'/mcp',{method:'POST',headers:{origin:'https://other.invalid','content-type':'application/json'},body:'{}'});
+   const blocked=await mf.fetch(url+'/mcp',{method:'POST',headers:{origin:'https://other.invalid','content-type':'application/json'},body:'{}'});
    assert.equal(blocked.status,403);
- } finally {await client.close();await mf.dispose();}
+ } finally {await client.close();await mf.close();}
 });
