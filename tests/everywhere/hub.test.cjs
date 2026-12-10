@@ -24,7 +24,8 @@ test('Original public packages match pinned byte sizes and SHA-256, with downloa
  const expected=[
  ['Toolya-Chromium-0.1.0.zip',4088,'8a05991ce85780dfa3eff1908f73a143f75e6292fca962b0301b2ea5c59080c5'],
  ['Toolya-Firefox-0.1.0.zip',4191,'e43586e60d32576f945bd712bb9646a69b8849d0a462cef26c67225b21f58995'],
- ['Toolya-Backstudio.xlsx',6165,'316b2307edc9f1df989e2e421a318ad08e3845f405d248368d7061489d3ced20']];
+ ['Toolya-Backstudio.xlsx',6165,'316b2307edc9f1df989e2e421a318ad08e3845f405d248368d7061489d3ced20'],
+ ['Toolya-Backstudio-1.1.xlsx',6150,'d3aa027ca3a433c228592a5d8bfc68bcf90445e5e91dce81b3dadcdc57010c69']];
  const dir='everywhere/downloads/';
  assert.equal(read(dir+'SHA256SUMS.txt'),expected.map(([name,,hash])=>hash+'  '+name).join('\n')+'\n');
  for(const [name,size,hash] of expected){
@@ -38,5 +39,17 @@ test('Original public packages match pinned byte sizes and SHA-256, with downloa
    assert.ok(html.includes('href="/'+dir+'SHA256SUMS.txt"'));
    assert.ok(!html.includes('16407870732'));
   }
+ }
+});
+
+test('Sheets and Excel each offer latest workbook; archive and honest compatibility status remain clear',()=>{
+ for(const page of ['everywhere/index.html','en/everywhere/index.html']){
+  const html=read(page);for(const host of ['Google Sheets','Microsoft Excel']){
+   const card=html.match(new RegExp('<article class="card" data-integration="'+host+'">[\\s\\S]*?<\\/article>'))[0];
+   assert.ok(card.includes('href="/everywhere/downloads/Toolya-Backstudio-1.1.xlsx" download'),host);
+   assert.ok(card.includes('14'),host);
+  }
+  assert.ok(html.includes('Toolya-Backstudio.xlsx" download>Version 1.0'));
+  assert.ok(!html.includes('docs.google.com/spreadsheets'));
  }
 });
