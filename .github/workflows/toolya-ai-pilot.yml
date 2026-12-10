@@ -36,3 +36,14 @@ jobs:
         run: |
           git diff --exit-code -- package-lock.json
           node --input-type=module -e "import fs from 'node:fs'; import assert from 'node:assert/strict'; const p=JSON.parse(fs.readFileSync('package-lock.json','utf8')).packages; for(const [name,v] of Object.entries(p)) if(name){assert.ok(['Apache-2.0','MIT','ISC'].includes(v.license),name);assert.match(v.integrity,/^sha512-/);assert.match(v.resolved,/^https:\/\/registry\.npmjs\.org\//);console.log(name,v.version,v.license)}"
+      - name: Bundle and test in local Cloudflare runtime (no deployment)
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -eu
+          export TOOLYA_BUILD_TOOLS="$RUNNER_TEMP/toolya-ai-build-tools"
+          npm install --prefix "$TOOLYA_BUILD_TOOLS" --ignore-scripts --no-audit --no-fund wrangler@4.172.0
+          "$TOOLYA_BUILD_TOOLS/node_modules/.bin/wrangler" deploy --dry-run --outdir "$RUNNER_TEMP/toolya-ai-bundle"
+          export TOOLYA_BUNDLE="$RUNNER_TEMP/toolya-ai-bundle/cloudflare-entry.js"
+          test -f "$TOOLYA_BUNDLE"
+          node --test cloudflare.test.mjs
