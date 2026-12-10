@@ -2,7 +2,22 @@ const {test}=require('node:test');const assert=require('node:assert/strict');con
 const root=path.resolve(__dirname,'../..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 test('Both languages have truthful statuses, canonical links and existing local resources',()=>{const de=read('everywhere/index.html'),en=read('en/everywhere/index.html');for(const [html,lang,route] of [[de,'de','/everywhere/'],[en,'en','/en/everywhere/']]){assert.ok(html.includes('<html lang="'+lang+'"'));assert.ok(html.includes('rel="canonical" href="https://toolya.app'+route+'"'));assert.ok(html.includes('hreflang="de" href="https://toolya.app/everywhere/"'));assert.ok(html.includes('hreflang="en" href="https://toolya.app/en/everywhere/"'));assert.equal([...html.matchAll(/data-integration="/g)].length,16);assert.ok(html.includes('2.50.8'));assert.ok(html.includes('0.73.0'));assert.ok(!html.includes('docs.google.com/spreadsheets'));assert.equal([...html.matchAll(/<script\b[^>]*>/gi)].length,1);const meta=JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);assert.equal(meta.publisher['@id'],'https://toolya.app/legal.html#betreiber');assert.equal(meta.inLanguage,lang);assert.equal(meta.url,'https://toolya.app'+route);for(const m of html.matchAll(/href="(\/[^"]+)"/g)){const rel=m[1].split('#')[0].split('?')[0];if(!rel||rel==='/')continue;const local=path.join(root,rel);assert.ok(fs.existsSync(local),rel);}for(const m of html.matchAll(/href="https:\/\/github.com\/duhrrom11\/toolya\/blob\/main\/([^"#]+)(?:#[^"]+)?"/g))assert.ok(fs.existsSync(path.join(root,m[1])),m[1]);}assert.deepEqual([...de.matchAll(/data-integration="([^"]+)"/g)].map(x=>x[1]),[...en.matchAll(/data-integration="([^"]+)"/g)].map(x=>x[1]));assert.ok(de.includes('native Excel-Ausführung nicht bestätigt'));assert.ok(en.includes('native Excel execution unverified'));assert.ok(en.includes('signed installation and store releases pending'));});
-test('Both homepage footers link to the corresponding integration directory',()=>{for(const [file,url] of [['index.html','/everywhere/'],['en/index.html','/en/everywhere/']]){const footer=read(file).match(/<footer\b[\s\S]*?<\/footer>/i)[0];assert.ok(footer.includes('href="'+url+'"'));}});
+test('Everywhere is a semantic child of Labs in the home menu, with matching Labs overview and return link',()=>{
+ for(const [prefix,file] of [['','index.html'],['en/','en/index.html']]){
+  const labs='/'+prefix+'labs/', hub='/'+prefix+'everywhere/';
+  const home=read(file),nav=home.match(/<nav class="ty-adventure-nav"[\s\S]*?<\/nav>/)[0];
+  const group='<ul class="ty-labs-group"><li><a href="'+labs+'">Toolya Labs</a><ul><li><a href="'+hub+'">Toolya Everywhere</a></li></ul></li></ul>';
+  assert.ok(nav.includes(group),file);
+  const footer=home.match(/<footer\b[\s\S]*?<\/footer>/i)[0];
+  assert.ok(footer.includes('href="'+labs+'"'));assert.ok(!footer.includes('href="'+hub+'"'));
+  const overview=read(prefix+'labs/index.html');
+  assert.ok(overview.includes('<a href="#everywhere">Toolya Everywhere</a>'));
+  assert.ok(overview.includes('<section id="everywhere"><h2>Toolya Everywhere</h2>'));
+  assert.ok(overview.includes('href="'+hub+'"'));
+  const directory=read(prefix+'everywhere/index.html');
+  assert.ok(directory.includes('<a href="'+labs+'">Toolya Labs</a>'));
+ }
+});
 
 test('Original public packages match pinned byte sizes and SHA-256, with download links in both languages',()=>{
  const crypto=require('node:crypto');
