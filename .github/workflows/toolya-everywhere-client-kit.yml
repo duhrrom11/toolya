@@ -1,0 +1,47 @@
+# Isolated acceptance check, not a deployment or periodic job.
+name: Toolya Everywhere client kit
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'ops/mcp-registry/backstudio/clients/**'
+      - '.github/workflows/toolya-everywhere-client-kit.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/toolya-everywhere-client-kit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Validate inert client configurations
+        run: |
+          node --check ops/mcp-registry/backstudio/clients/check.mjs
+          node ops/mcp-registry/backstudio/clients/check.mjs
+      - name: Fetch and verify official Gemini CLI release
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --max-time 60 --fail --location --silent --show-error https://github.com/google-gemini/gemini-cli/releases/download/v0.73.0/gemini-cli-bundle.zip -o gemini.zip
+          echo 'e938d0f8867f18a0a04597252dc7cc65d3a1ee784d5e243605a21223ca147d16  gemini.zip' | sha256sum -c -
+          mkdir gemini-bundle
+          unzip -q gemini.zip -d gemini-bundle
+          test "$(node gemini-bundle/gemini.js --version | xargs)" = 0.73.0
+      - name: Gemini CLI live handshake with installed extension
+        run: |
+          set -euo pipefail
+          kit="$GITHUB_WORKSPACE/ops/mcp-registry/backstudio/clients"
+          export HOME="$(mktemp -d "$RUNNER_TEMP/gemini-home.XXXXXX")"
+          export GEMINI_CLI_HOME="$HOME"
+          export CI=true NO_COLOR=1
+          unset GEMINI_API_KEY GOOGLE_API_KEY GOOGLE_APPLICATION_CREDENTIALS
+          cd "$HOME"
+          mkdir -p .gemini/extensions/toolya-backstudio
+          cp "$kit/gemini/"* .gemini/extensions/toolya-backstudio/
+          printf '%s\n' '{"general":{"enableAutoUpdate":false},"telemetry":{"enabled":false},"privacy":{"usageStatisticsEnabled":false}}' > .gemini/settings.json
+          timeout 40s node "$RUNNER_TEMP/gemini-bundle/gemini.js" mcp list 2>&1 | tee "$RUNNER_TEMP/gemini-list.txt"
+          grep -E 'toolya-backstudio.* - Connected' "$RUNNER_TEMP/gemini-list.txt"
+          echo 'Actual Gemini CLI connection established; no model call or account credentials.'

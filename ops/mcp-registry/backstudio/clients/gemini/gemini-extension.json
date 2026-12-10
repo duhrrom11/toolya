@@ -1,0 +1,15 @@
+{
+  "name": "toolya-backstudio",
+  "version": "0.1.0",
+  "description": "Scale recipe ingredients between round and rectangular baking pans.",
+  "contextFileName": "GEMINI.md",
+  "mcpServers": {
+    "toolya-backstudio": {
+      "httpUrl": "https://toolya-ai-backstudio.toolya.workers.dev/mcp",
+      "includeTools": [
+        "scale_baking_recipe"
+      ],
+      "timeout": 15000
+    }
+  }
+}

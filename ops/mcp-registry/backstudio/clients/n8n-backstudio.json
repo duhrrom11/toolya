@@ -1,0 +1,63 @@
+{
+  "name": "Toolya Backstudio – manual recipe scaling",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "520a31bd-c56f-454b-8a07-c20fb3bfed6d",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "serverTransport": "httpStreamable",
+        "endpointUrl": "https://toolya-ai-backstudio.toolya.workers.dev/mcp",
+        "authentication": "none",
+        "tool": {
+          "__rl": true,
+          "value": "scale_baking_recipe",
+          "mode": "id"
+        },
+        "inputMode": "json",
+        "jsonInput": "{\n  \"source\": {\n    \"shape\": \"round\",\n    \"diameter\": 26\n  },\n  \"target\": {\n    \"shape\": \"round\",\n    \"diameter\": 20\n  },\n  \"amounts\": [\n    300,\n    200,\n    150\n  ]\n}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "6ab7ba73-8334-46b3-9c53-915c60b064d7",
+      "name": "Scale ingredients with Toolya",
+      "type": "@n8n/n8n-nodes-langchain.mcpClient",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Scale ingredients with Toolya",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "pinData": {}
+}
