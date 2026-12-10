@@ -21,3 +21,10 @@ assert.deepEqual(n.connections,{'Manual Trigger':{main:[[{node:'Scale ingredient
 assert.equal(n.nodes.some(node=>node.credentials),false);
 assert.ok(readFileSync(new URL('./codex-config.toml',import.meta.url),'utf8').includes('url = "'+url+'"'));
 console.log('5 client configurations and Gemini extension match published Registry endpoint; manual n8n workflow verified structurally.');
+
+assert.deepEqual(read('./lmstudio-mcp.json'),{mcpServers:{[id]:{url}}});
+assert.deepEqual(read('./flowise-mcp.json'),{url});
+assert.deepEqual(read('./opencode-mcp.json'),{$schema:'https://opencode.ai/config.json',mcp:{servers:{[id]:{type:'remote',url}}}});
+assert.equal(readFileSync(new URL('./librechat-mcp.yaml',import.meta.url),'utf8'),`mcpServers:\n  ${id}:\n    type: streamable-http\n    url: ${url}\n`);
+assert.ok(readFileSync(new URL('./README.md',import.meta.url),'utf8').includes('Claude / Cowork / Claude Desktop'));
+console.log('Additional host configuration contracts verified structurally.');
