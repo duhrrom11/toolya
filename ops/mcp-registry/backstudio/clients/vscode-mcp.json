@@ -1,0 +1,8 @@
+{
+  "servers": {
+    "toolya-backstudio": {
+      "type": "http",
+      "url": "https://toolya-ai-backstudio.toolya.workers.dev/mcp"
+    }
+  }
+}

@@ -1,0 +1,3 @@
+# Merge only this named table into your existing Codex config; do not overwrite it.
+[mcp_servers.toolya-backstudio]
+url = "https://toolya-ai-backstudio.toolya.workers.dev/mcp"

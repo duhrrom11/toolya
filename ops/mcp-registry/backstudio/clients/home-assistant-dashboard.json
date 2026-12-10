@@ -1,0 +1,104 @@
+{
+  "type": "grid",
+  "title": "Toolya",
+  "columns": 2,
+  "square": false,
+  "cards": [
+    {
+      "type": "button",
+      "name": "Backstudio",
+      "icon": "mdi:cake-variant",
+      "show_state": false,
+      "tap_action": {
+        "action": "url",
+        "url_path": "https://toolya.app/tools/baking/"
+      },
+      "hold_action": {
+        "action": "none"
+      },
+      "double_tap_action": {
+        "action": "none"
+      }
+    },
+    {
+      "type": "button",
+      "name": "Zählerstände",
+      "icon": "mdi:counter",
+      "show_state": false,
+      "tap_action": {
+        "action": "url",
+        "url_path": "https://toolya.app/tools/meters/"
+      },
+      "hold_action": {
+        "action": "none"
+      },
+      "double_tap_action": {
+        "action": "none"
+      }
+    },
+    {
+      "type": "button",
+      "name": "Haushaltsbuch",
+      "icon": "mdi:wallet",
+      "show_state": false,
+      "tap_action": {
+        "action": "url",
+        "url_path": "https://toolya.app/tools/budget/"
+      },
+      "hold_action": {
+        "action": "none"
+      },
+      "double_tap_action": {
+        "action": "none"
+      }
+    },
+    {
+      "type": "button",
+      "name": "WG-Organisator",
+      "icon": "mdi:home-account",
+      "show_state": false,
+      "tap_action": {
+        "action": "url",
+        "url_path": "https://toolya.app/tools/housemates/"
+      },
+      "hold_action": {
+        "action": "none"
+      },
+      "double_tap_action": {
+        "action": "none"
+      }
+    },
+    {
+      "type": "button",
+      "name": "Pflanzenpflege",
+      "icon": "mdi:sprout",
+      "show_state": false,
+      "tap_action": {
+        "action": "url",
+        "url_path": "https://toolya.app/tools/plants/"
+      },
+      "hold_action": {
+        "action": "none"
+      },
+      "double_tap_action": {
+        "action": "none"
+      }
+    },
+    {
+      "type": "button",
+      "name": "Tiergesundheit",
+      "icon": "mdi:paw",
+      "show_state": false,
+      "tap_action": {
+        "action": "url",
+        "url_path": "https://toolya.app/tools/pet-health/"
+      },
+      "hold_action": {
+        "action": "none"
+      },
+      "double_tap_action": {
+        "action": "none"
+      }
+    }
+  ]
+}

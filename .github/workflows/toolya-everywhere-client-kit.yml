@@ -1,0 +1,75 @@
+# Isolated acceptance check, not a deployment or periodic job.
+name: Toolya Everywhere client kit
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'ops/mcp-registry/backstudio/clients/**'
+      - '.github/workflows/toolya-everywhere-client-kit.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/toolya-everywhere-client-kit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Validate inert client configurations
+        run: |
+          node --check ops/mcp-registry/backstudio/clients/check.mjs
+          node ops/mcp-registry/backstudio/clients/check.mjs
+      - name: Fetch and verify official Gemini CLI release
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --max-time 60 --fail --location --silent --show-error https://github.com/google-gemini/gemini-cli/releases/download/v0.73.0/gemini-cli-bundle.zip -o gemini.zip
+          echo 'e938d0f8867f18a0a04597252dc7cc65d3a1ee784d5e243605a21223ca147d16  gemini.zip' | sha256sum -c -
+          mkdir gemini-bundle
+          unzip -q gemini.zip -d gemini-bundle
+          test "$(node gemini-bundle/gemini.js --version | xargs)" = 0.73.0
+      - name: Gemini CLI live handshake with installed extension
+        run: |
+          set -euo pipefail
+          kit="$GITHUB_WORKSPACE/ops/mcp-registry/backstudio/clients"
+          export HOME="$(mktemp -d "$RUNNER_TEMP/gemini-home.XXXXXX")"
+          export GEMINI_CLI_HOME="$HOME"
+          export CI=true NO_COLOR=1
+          unset GEMINI_API_KEY GOOGLE_API_KEY GOOGLE_APPLICATION_CREDENTIALS
+          mkdir -p "$HOME/.gemini" "$HOME/workspace/extension"
+          cp "$kit/gemini/"* "$HOME/workspace/extension/"
+          cd "$HOME/workspace"
+          # Grant trust only to this empty, disposable workspace and our reviewed extension copy.
+          # Never disable trust globally or modify an existing user's configuration.
+          export GEMINI_CLI_TRUSTED_FOLDERS_PATH="$HOME/.gemini/trustedFolders.json"
+          jq -n --arg p "$(pwd -P)" '{($p):"TRUST_FOLDER"}' > "$GEMINI_CLI_TRUSTED_FOLDERS_PATH"
+          printf '%s\n' '{"general":{"enableAutoUpdate":false},"security":{"folderTrust":{"enabled":true}},"telemetry":{"enabled":false},"privacy":{"usageStatisticsEnabled":false}}' > "$HOME/.gemini/settings.json"
+          timeout 40s node "$RUNNER_TEMP/gemini-bundle/gemini.js" extensions install "$PWD/extension" --consent
+          timeout 40s node "$RUNNER_TEMP/gemini-bundle/gemini.js" mcp list 2>&1 | tee "$RUNNER_TEMP/gemini-list.txt"
+          grep -E 'toolya-backstudio.* - Connected' "$RUNNER_TEMP/gemini-list.txt"
+          echo 'Actual Gemini CLI connection established; no model call or account credentials.'
+  n8n-native:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/toolya-everywhere-client-kit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Import and execute existing workflow in disposable n8n
+        shell: bash
+        run: |
+          set -euo pipefail
+          image=docker.n8n.io/n8nio/n8n:2.50.8
+          docker pull "$image"
+          docker image inspect --format '{{index .RepoDigests 0}}' "$image"
+          work=$(mktemp -d)
+          trap 'docker rm -f toolya-n8n-ci >/dev/null 2>&1 || true; sudo rm -rf "$work"' EXIT
+          chmod 777 "$work"
+          jq '.id="ToolyaBackstudioCI" | .active=false' ops/mcp-registry/backstudio/clients/n8n-backstudio.json > "$work/workflow.json"
+          docker run --name toolya-n8n-ci --rm --cap-drop ALL --security-opt no-new-privileges -v "$work:/home/node/.n8n" -e N8N_DIAGNOSTICS_ENABLED=false -e N8N_VERSION_NOTIFICATIONS_ENABLED=false -e N8N_TEMPLATES_ENABLED=false -e N8N_PERSONALIZATION_ENABLED=false -e N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true "$image" import:workflow --input=/home/node/.n8n/workflow.json
+          docker run --name toolya-n8n-ci --rm --cap-drop ALL --security-opt no-new-privileges -v "$work:/home/node/.n8n" -e N8N_DIAGNOSTICS_ENABLED=false -e N8N_VERSION_NOTIFICATIONS_ENABLED=false -e N8N_TEMPLATES_ENABLED=false -e N8N_PERSONALIZATION_ENABLED=false -e N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true "$image" execute --id=ToolyaBackstudioCI --rawOutput > "$work/result.log"
+          cat "$work/result.log"
+          node ops/mcp-registry/backstudio/clients/verify-n8n-output.mjs "$work/result.log"
