@@ -1,0 +1,37 @@
+// Read-only production smoke test; intentionally separate from isolated PR tests.
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const crypto=require('node:crypto');
+const {setTimeout:sleep}=require('node:timers/promises');
+const origin='https://toolya.app';
+const dir='/everywhere/downloads/';
+const root=path.resolve(__dirname,'../..');
+const manifest=fs.readFileSync(path.join(root,dir,'SHA256SUMS.txt'),'utf8');
+async function get(route){
+ const response=await fetch(origin+route,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});
+ assert.equal(response.status,200,route);
+ return Buffer.from(await response.arrayBuffer());
+}
+async function check(){
+ for(const [route,lang,home] of [['/everywhere/','de','/'],['/en/everywhere/','en','/en/']]){
+  const html=(await get(route)).toString('utf8');
+  assert.ok(html.includes('<html lang="'+lang+'"'),route);
+  assert.equal([...html.matchAll(/data-integration="/g)].length,16,route);
+  const homepage=(await get(home)).toString('utf8');
+  assert.ok(homepage.includes('href="'+route+'"'),home);
+  for(const name of ['Toolya-Chromium-0.1.0.zip','Toolya-Firefox-0.1.0.zip','Toolya-Backstudio.xlsx'])assert.ok(html.includes('href="'+dir+name+'" download'),route+' '+name);
+  console.log('LIVE verified '+route+' and '+home+' navigation');
+ }
+ assert.equal((await get(dir+'SHA256SUMS.txt')).toString('utf8'),manifest);
+ for(const line of manifest.trim().split('\n')){
+  const [hash,name]=line.split('  ');
+  assert.match(name,/^Toolya-[A-Za-z0-9.-]+\.(zip|xlsx)$/);
+  const actual=await get(dir+name);
+  const expected=fs.readFileSync(path.join(root,dir,name));
+  assert.equal(crypto.createHash('sha256').update(actual).digest('hex'),hash,name);
+  assert.deepEqual(actual,expected,name);
+  console.log('LIVE download verified '+name+' '+actual.length+' bytes '+hash);
+ }
+}
+(async()=>{for(let attempt=1;attempt<=10;attempt++){try{await check();return;}catch(e){if(attempt===10)throw e;console.warn('Awaiting Pages rollout, attempt '+attempt+': '+e.message);await sleep(30000);}}})().catch(e=>{console.error(e);process.exitCode=1;});

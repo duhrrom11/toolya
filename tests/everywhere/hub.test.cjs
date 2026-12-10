@@ -1,5 +1,27 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
 const root=path.resolve(__dirname,'../..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
-test('Both languages have truthful statuses, canonical links and existing local resources',()=>{const de=read('everywhere/index.html'),en=read('en/everywhere/index.html');for(const [html,lang,route] of [[de,'de','/everywhere/'],[en,'en','/en/everywhere/']]){assert.ok(html.includes('<html lang="'+lang+'"'));assert.ok(html.includes('rel="canonical" href="https://toolya.app'+route+'"'));assert.ok(html.includes('hreflang="de" href="https://toolya.app/everywhere/"'));assert.ok(html.includes('hreflang="en" href="https://toolya.app/en/everywhere/"'));assert.equal([...html.matchAll(/data-integration="/g)].length,16);assert.ok(html.includes('2.50.8'));assert.ok(html.includes('0.73.0'));assert.ok(!html.includes('docs.google.com/spreadsheets'));assert.equal([...html.matchAll(/<script\b[^>]*>/gi)].length,1);const meta=JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);assert.equal(meta.publisher['@id'],'https://toolya.app/legal.html#betreiber');assert.equal(meta.inLanguage,lang);assert.equal(meta.url,'https://toolya.app'+route);for(const m of html.matchAll(/href="(\/[^"]+)"/g)){const rel=m[1].split('#')[0].split('?')[0];if(!rel||rel==='/')continue;const local=path.join(root,rel);assert.ok(fs.existsSync(local),rel);}for(const m of html.matchAll(/href="https:\/\/github.com\/duhrrom11\/toolya\/blob\/main\/([^"#]+)(?:#[^"]+)?"/g))assert.ok(fs.existsSync(path.join(root,m[1])),m[1]);}assert.deepEqual([...de.matchAll(/data-integration="([^"]+)"/g)].map(x=>x[1]),[...en.matchAll(/data-integration="([^"]+)"/g)].map(x=>x[1]));assert.ok(de.includes('kein öffentlicher XLSX-Download'));assert.ok(en.includes('signed installation and store releases pending'));});
+test('Both languages have truthful statuses, canonical links and existing local resources',()=>{const de=read('everywhere/index.html'),en=read('en/everywhere/index.html');for(const [html,lang,route] of [[de,'de','/everywhere/'],[en,'en','/en/everywhere/']]){assert.ok(html.includes('<html lang="'+lang+'"'));assert.ok(html.includes('rel="canonical" href="https://toolya.app'+route+'"'));assert.ok(html.includes('hreflang="de" href="https://toolya.app/everywhere/"'));assert.ok(html.includes('hreflang="en" href="https://toolya.app/en/everywhere/"'));assert.equal([...html.matchAll(/data-integration="/g)].length,16);assert.ok(html.includes('2.50.8'));assert.ok(html.includes('0.73.0'));assert.ok(!html.includes('docs.google.com/spreadsheets'));assert.equal([...html.matchAll(/<script\b[^>]*>/gi)].length,1);const meta=JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);assert.equal(meta.publisher['@id'],'https://toolya.app/legal.html#betreiber');assert.equal(meta.inLanguage,lang);assert.equal(meta.url,'https://toolya.app'+route);for(const m of html.matchAll(/href="(\/[^"]+)"/g)){const rel=m[1].split('#')[0].split('?')[0];if(!rel||rel==='/')continue;const local=path.join(root,rel);assert.ok(fs.existsSync(local),rel);}for(const m of html.matchAll(/href="https:\/\/github.com\/duhrrom11\/toolya\/blob\/main\/([^"#]+)(?:#[^"]+)?"/g))assert.ok(fs.existsSync(path.join(root,m[1])),m[1]);}assert.deepEqual([...de.matchAll(/data-integration="([^"]+)"/g)].map(x=>x[1]),[...en.matchAll(/data-integration="([^"]+)"/g)].map(x=>x[1]));assert.ok(de.includes('native Excel-Ausführung nicht bestätigt'));assert.ok(en.includes('native Excel execution unverified'));assert.ok(en.includes('signed installation and store releases pending'));});
 test('Both homepage footers link to the corresponding integration directory',()=>{for(const [file,url] of [['index.html','/everywhere/'],['en/index.html','/en/everywhere/']]){const footer=read(file).match(/<footer\b[\s\S]*?<\/footer>/i)[0];assert.ok(footer.includes('href="'+url+'"'));}});
+
+test('Original public packages match pinned byte sizes and SHA-256, with download links in both languages',()=>{
+ const crypto=require('node:crypto');
+ const expected=[
+ ['Toolya-Chromium-0.1.0.zip',4088,'8a05991ce85780dfa3eff1908f73a143f75e6292fca962b0301b2ea5c59080c5'],
+ ['Toolya-Firefox-0.1.0.zip',4191,'e43586e60d32576f945bd712bb9646a69b8849d0a462cef26c67225b21f58995'],
+ ['Toolya-Backstudio.xlsx',6165,'316b2307edc9f1df989e2e421a318ad08e3845f405d248368d7061489d3ced20']];
+ const dir='everywhere/downloads/';
+ assert.equal(read(dir+'SHA256SUMS.txt'),expected.map(([name,,hash])=>hash+'  '+name).join('\n')+'\n');
+ for(const [name,size,hash] of expected){
+  const bytes=fs.readFileSync(path.join(root,dir,name));
+  assert.equal(bytes.length,size,name);
+  assert.equal(bytes.subarray(0,4).toString('hex'),'504b0304');
+  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),hash,name);
+  for(const page of ['everywhere/index.html','en/everywhere/index.html']){
+   const html=read(page);
+   assert.ok(html.includes('href="/'+dir+name+'" download'),page+' '+name);
+   assert.ok(html.includes('href="/'+dir+'SHA256SUMS.txt"'));
+   assert.ok(!html.includes('16407870732'));
+  }
+ }
+});
