@@ -47,10 +47,10 @@ test('homepage preloads match responsive image, existing application scripts sta
   for(const m of h.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/g))assert.doesNotThrow(()=>JSON.parse(m[1]));
  }
 });
-test('sitemap has reciprocal alternates, self references and an existing fallback for all 33 bilingual pairs',()=>{
+test('sitemap has reciprocal alternates, self references and an existing fallback for all 34 bilingual pairs',()=>{
  const sitemap=read('sitemap.xml');
  const entries=[...sitemap.matchAll(/<url><loc>([^<]+)<\/loc>([\s\S]*?)<\/url>/g)];
- assert.equal(entries.length,77);
+ assert.equal(entries.length,79);
  const standalone = entries.filter(([,url,body])=>!body.includes('hreflang=')).map(([,url])=>url).sort();
  assert.deepEqual(standalone, ['baking','budget','car','housemates','loans','meters','moving','parking','pet-health','plants'].map(slug=>'https://toolya.app/tools/'+slug+'/index.html').concat('https://toolya.app/tools/wishes/public.html').sort());
  const grouped=new Map(entries.map(([,url,body])=>[url,Object.fromEntries([...body.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)].map(([,lang,href])=>[lang,href]))]));
@@ -62,7 +62,7 @@ test('sitemap has reciprocal alternates, self references and an existing fallbac
   assert.deepEqual(grouped.get(links.de),links);
   assert.deepEqual(grouped.get(links.en),links);
  }
- assert.equal(count,66);
+ assert.equal(count,68);
 });
 test('Tools dropdown links to Toolya Labs in the current locale',()=>{
  for (const [page, target] of [['index.html','/labs/'],['en/index.html','/en/labs/']]) {
