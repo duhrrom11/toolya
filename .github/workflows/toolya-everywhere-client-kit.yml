@@ -50,3 +50,26 @@ jobs:
           timeout 40s node "$RUNNER_TEMP/gemini-bundle/gemini.js" mcp list 2>&1 | tee "$RUNNER_TEMP/gemini-list.txt"
           grep -E 'toolya-backstudio.* - Connected' "$RUNNER_TEMP/gemini-list.txt"
           echo 'Actual Gemini CLI connection established; no model call or account credentials.'
+  n8n-native:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/toolya-everywhere-client-kit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Import and execute existing workflow in disposable n8n
+        shell: bash
+        run: |
+          set -euo pipefail
+          image=docker.n8n.io/n8nio/n8n:2.50.8
+          docker pull "$image"
+          docker image inspect --format '{{index .RepoDigests 0}}' "$image"
+          work=$(mktemp -d)
+          trap 'docker rm -f toolya-n8n-ci >/dev/null 2>&1 || true; sudo rm -rf "$work"' EXIT
+          chmod 777 "$work"
+          jq '.id="ToolyaBackstudioCI" | .active=false' ops/mcp-registry/backstudio/clients/n8n-backstudio.json > "$work/workflow.json"
+          docker run --name toolya-n8n-ci --rm --cap-drop ALL --security-opt no-new-privileges -v "$work:/home/node/.n8n" -e N8N_DIAGNOSTICS_ENABLED=false -e N8N_VERSION_NOTIFICATIONS_ENABLED=false -e N8N_TEMPLATES_ENABLED=false -e N8N_PERSONALIZATION_ENABLED=false -e N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true "$image" import:workflow --input=/home/node/.n8n/workflow.json
+          docker run --name toolya-n8n-ci --rm --cap-drop ALL --security-opt no-new-privileges -v "$work:/home/node/.n8n" -e N8N_DIAGNOSTICS_ENABLED=false -e N8N_VERSION_NOTIFICATIONS_ENABLED=false -e N8N_TEMPLATES_ENABLED=false -e N8N_PERSONALIZATION_ENABLED=false -e N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true "$image" execute --id=ToolyaBackstudioCI --rawOutput > "$work/result.log"
+          cat "$work/result.log"
+          node ops/mcp-registry/backstudio/clients/verify-n8n-output.mjs "$work/result.log"
