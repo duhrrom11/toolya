@@ -1,0 +1,11 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "toolya-backstudio": {
+        "type": "remote",
+        "url": "https://toolya-ai-backstudio.toolya.workers.dev/mcp"
+      }
+    }
+  }
+}
