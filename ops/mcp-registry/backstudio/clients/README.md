@@ -19,3 +19,17 @@ Import n8n-backstudio.json into an existing n8n installation supporting the stan
 
 ## Verification boundaries
 Gemini actual CLI connection test in isolated CI; other clients are configuration-level integrations, not installed into anyone's account or marketplace. No paid model calls, no deployment, no change to the original OpenAI submission. Recheck each host before claiming its end-to-end compatibility. The official MCP server may apply rate limits; do not run bulk tests or automatic retries.
+
+## Additional hosts (configuration-level, 2026-12-10)
+
+Claude / Cowork / Claude Desktop: add a custom connector named Toolya Backstudio using `https://toolya-ai-backstudio.toolya.workers.dev/mcp` in connector settings. Free accounts allow one custom connector; organizational policy applies. No OAuth credentials required by Toolya. Review tool permissions; remove the named connector to disconnect. Source: https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp .
+
+LM Studio: merge lmstudio-mcp.json into the existing MCP settings (Program > Install > Edit mcp.json). Keep tool confirmation enabled. Source: https://github.com/lmstudio-ai/docs/blob/main/0_app/2_mcp/index.mdx .
+
+LibreChat: add a remote MCP in MCP Settings with Streamable HTTPS, or merge the named entry from librechat-mcp.yaml into existing administrator configuration. Source: https://www.librechat.ai/docs/features/mcp .
+
+Flowise: add Custom MCP to an Agent node, paste flowise-mcp.json into MCP Server Config, refresh available actions and select only scale_baking_recipe. Keep security checks enabled. Source: https://docs.flowiseai.com/tutorials/tools-and-mcp .
+
+OpenCode: merge opencode-mcp.json into the current documented MCP servers configuration; older versions may use a different nesting. Review permissions and inspect the server in /mcps. Source: https://opencode.ai/docs/mcp-servers .
+
+These are opt-in configuration examples, not marketplace listings or verified host executions. No account changes, model calls, new hosting or source redistribution license. Existing host and model costs may apply. Remove only the named entry to undo installation.
