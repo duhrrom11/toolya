@@ -28,3 +28,18 @@ assert.deepEqual(read('./opencode-mcp.json'),{$schema:'https://opencode.ai/confi
 assert.equal(readFileSync(new URL('./librechat-mcp.yaml',import.meta.url),'utf8'),`mcpServers:\n  ${id}:\n    type: streamable-http\n    url: ${url}\n`);
 assert.ok(readFileSync(new URL('./README.md',import.meta.url),'utf8').includes('Claude / Cowork / Claude Desktop'));
 console.log('Additional host configuration contracts verified structurally.');
+
+const dashboard=read('./home-assistant-dashboard.json');
+assert.equal(dashboard.type,'grid');
+assert.equal(dashboard.columns,2);
+assert.equal(dashboard.square,false);
+assert.deepEqual(dashboard.cards.map(c=>c.tap_action.url_path),['baking','meters','budget','housemates','plants','pet-health'].map(slug=>'https://toolya.app/tools/'+slug+'/'));
+for(const c of dashboard.cards){
+  assert.deepEqual(Object.keys(c).sort(),['type','name','icon','show_state','tap_action','hold_action','double_tap_action'].sort());
+  assert.equal(c.type,'button'); assert.equal(c.show_state,false);
+  assert.deepEqual(Object.keys(c.tap_action).sort(),['action','url_path']);
+  assert.equal(c.tap_action.action,'url');
+  assert.deepEqual(c.hold_action,{action:'none'});assert.deepEqual(c.double_tap_action,{action:'none'});
+}
+assert.ok(readFileSync(new URL('./home-assistant.md',import.meta.url),'utf8').includes(url));
+console.log('Home Assistant native dashboard links and MCP endpoint verified structurally; real host execution not tested.');
