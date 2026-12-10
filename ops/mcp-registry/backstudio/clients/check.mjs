@@ -43,3 +43,11 @@ for(const c of dashboard.cards){
 }
 assert.ok(readFileSync(new URL('./home-assistant.md',import.meta.url),'utf8').includes(url));
 console.log('Home Assistant native dashboard links and MCP endpoint verified structurally; real host execution not tested.');
+
+const make=read('./make-backstudio-example.json');
+assert.equal(make.serverUrl,url);assert.equal(make.tool,tool);
+assert.deepEqual(make.arguments,{source:{shape:'round',diameter:26},target:{shape:'round',diameter:20},amounts:[300,200,150]});
+const makeFactor=(make.arguments.target.diameter/make.arguments.source.diameter)**2;
+assert.ok(Math.abs(makeFactor-make.expected.factor)<1e-12);
+assert.deepEqual(make.arguments.amounts.map(v=>Math.round(v*makeFactor*100)/100),make.expected.roundedAmounts);
+console.log('Make reference fixture geometry verified; no Make runtime execution.');
