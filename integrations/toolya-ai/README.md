@@ -15,3 +15,7 @@ Node.js 24+. Install the isolated pinned SDK dependencies using npm ci --ignore-
 4. Measure opt-in human website usage separately from AI tool calls; no tracking change or mandatory navigation in this pilot.
 
 References: https://agentskills.io/specification ; https://ts.sdk.modelcontextprotocol.io/v2/testing ; https://ts.sdk.modelcontextprotocol.io/v2/serving/web-standard ; https://developers.cloudflare.com/workers/platform/limits/ .
+
+## Pilot deployment request — 2026-12-10
+
+Operator confirmed Workers Free, dedicated production branch, isolated build root, gated build/deploy commands and disabled preview builds. Runtime code/config remains exactly the tested commit aa4047aba2a6b8f9cdb850451d120182ec81fa93 ([pilot CI](https://github.com/duhrrom11/toolya/actions/runs/48484875714), [overall CI](https://github.com/duhrrom11/toolya/actions/runs/48484875742)). This documentation-only commit requests the first dedicated Worker build via the configured Git integration. It is not proof of deployment or external interoperability. No changes to main, website or database. No marketplace submission.
