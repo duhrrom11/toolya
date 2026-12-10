@@ -1,0 +1,38 @@
+# Explicitly authorized one-time read-only pilot release acceptance; no deployment.
+name: Toolya AI live acceptance
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [main]
+    paths:
+      - '.github/workflows/toolya-ai-live-acceptance.yml'
+permissions:
+  contents: read
+jobs:
+  verify-live:
+    if: github.event.pull_request.number == 585 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/toolya-ai-backstudio-pilot'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Require explicit one-time release verification marker
+        id: gate
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$(git rev-parse HEAD)" = "$HEAD_SHA" ] && [ "$(git log -1 --format=%s)" = 'test: one-time live Backstudio release acceptance' ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v7
+        if: steps.gate.outputs.run == 'true'
+        with:
+          node-version: '24'
+      - name: Install locked client and test live read-only service
+        if: steps.gate.outputs.run == 'true'
+        working-directory: integrations/toolya-ai
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node live-acceptance.mjs
