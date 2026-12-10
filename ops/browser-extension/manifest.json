@@ -5,6 +5,10 @@
   "description": "Quick access to all twelve Toolya web tools.",
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Toolya"
+    "default_title": "Toolya",
+    "default_icon": "icon.png"
+  },
+  "icons": {
+    "128": "icon.png"
   }
 }
