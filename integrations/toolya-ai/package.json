@@ -1,0 +1,21 @@
+{
+  "name": "toolya-ai-backstudio-pilot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test core.test.mjs mcp.test.mjs",
+    "test:core": "node --test core.test.mjs",
+    "start:stdio": "node stdio.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.4.0",
+    "zod": "4.2.1"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.4.0"
+  }
+}
