@@ -51,3 +51,9 @@ const makeFactor=(make.arguments.target.diameter/make.arguments.source.diameter)
 assert.ok(Math.abs(makeFactor-make.expected.factor)<1e-12);
 assert.deepEqual(make.arguments.amounts.map(v=>Math.round(v*makeFactor*100)/100),make.expected.roundedAmounts);
 console.log('Make reference fixture geometry verified; no Make runtime execution.');
+
+const zapier=read('./zapier-backstudio-example.json');
+assert.deepEqual(zapier.connection,{serverUrl:url,transport:'Streamable HTTP',oauth:false});
+assert.deepEqual(zapier.action,{event:'Run Read-Only Tool',tool,arguments:make.arguments,handleErrors:true,parseContent:true});
+assert.deepEqual(zapier.expected,make.expected);
+console.log('Zapier MCP reference fixture verified structurally; native runtime not tested.');
