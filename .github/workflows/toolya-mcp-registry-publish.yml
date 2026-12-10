@@ -1,0 +1,83 @@
+# Single explicitly approved release; not a recurring publisher.
+name: Publish Toolya Backstudio to MCP Registry (v0.1.0)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/toolya-mcp-registry-publish.yml'
+permissions: {}
+concurrency:
+  group: toolya-backstudio-registry-v010
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'duhrrom11/toolya' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && startsWith(github.event.head_commit.message, 'release: publish Toolya Backstudio MCP Registry v0.1.0 (#589)')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Gate exact authorized release and revalidate public metadata
+        id: preflight
+        run: |
+          set -euo pipefail
+          test "$(git log -1 --format=%s)" = 'release: publish Toolya Backstudio MCP Registry v0.1.0 (#589)'
+          manifest=ops/mcp-registry/backstudio/server.json
+          test "$(git hash-object "$manifest")" = 476cc8f323bcceda290bf2ef0231126aa77c50a3
+          base=https://registry.modelcontextprotocol.io/v0.1
+          record="$base/servers/io.github.duhrrom11%2Ftoolya-backstudio/versions/latest"
+          code=$(curl --proto '=https' --max-time 20 --silent --show-error -w '%{http_code}' "$record" -o "$RUNNER_TEMP/existing.json")
+          case "$code" in
+            404) echo 'publish=true' >> "$GITHUB_OUTPUT";;
+            200) echo 'Existing entry; do not overwrite or republish.'; exit 1;;
+            *) echo "Unexpected lookup HTTP $code"; exit 1;;
+          esac
+          curl --proto '=https' --max-time 25 --fail-with-body --silent --show-error -H 'Content-Type: application/json' --data-binary @"$manifest" "$base/validate" -o "$RUNNER_TEMP/validate.json"
+          jq -e '.valid == true' "$RUNNER_TEMP/validate.json"
+          for path in tools/baking/ apple-touch-icon.png en/privacy-backstudio-ai.html en/terms-backstudio-ai.html; do
+            code=$(curl --proto '=https' --max-time 15 --silent --show-error -w '%{http_code}' "https://toolya.app/$path" -o /dev/null)
+            echo "$path HTTP $code"
+            test "$code" = 200
+          done
+          curl --proto '=https' --max-time 15 --fail --silent --show-error https://toolya-ai-backstudio.toolya.workers.dev/ | jq -e '.service == "Toolya Backstudio MCP" and .version == "0.1.0" and .endpoint == "/mcp"'
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+        if: steps.preflight.outputs.publish == 'true'
+      - name: Verify the exact official publisher release
+        if: steps.preflight.outputs.publish == 'true'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          base=https://github.com/modelcontextprotocol/registry/releases/download/v1.8.23
+          archive=mcp-publisher_linux_amd64.tar.gz
+          curl --proto '=https' --max-time 45 --fail --location --silent --show-error --output "$archive" "$base/$archive"
+          curl --proto '=https' --max-time 30 --fail --location --silent --show-error --output "$archive.sigstore.json" "$base/$archive.sigstore.json"
+          echo "d338561760933e87af6dfce4673b0b9e76d2bb7b954f8d090a9285a77a2d449c  $archive" | sha256sum -c -
+          echo "4a157a3e0356252a8de46b03e71a0218cb2111d80e8d11b01922dbabf2803389  $archive.sigstore.json" | sha256sum -c -
+          cosign verify-blob --bundle "$archive.sigstore.json" --certificate-identity 'https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/v1.8.23' --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' "$archive"
+          tar xzf "$archive" mcp-publisher
+          test -x mcp-publisher
+      - name: Publish exactly once with ephemeral GitHub OIDC
+        if: steps.preflight.outputs.publish == 'true'
+        working-directory: ops/mcp-registry/backstudio
+        run: |
+          set -euo pipefail
+          test "$(git hash-object server.json)" = 476cc8f323bcceda290bf2ef0231126aa77c50a3
+          # Never publish if a record appeared after preflight.
+          code=$(curl --proto '=https' --max-time 20 --silent --show-error -w '%{http_code}' 'https://registry.modelcontextprotocol.io/v0.1/servers/io.github.duhrrom11%2Ftoolya-backstudio/versions/latest' -o /dev/null)
+          test "$code" = 404
+          export HOME="$(mktemp -d "$RUNNER_TEMP/mcp-publisher-home.XXXXXX")"
+          chmod 700 "$HOME"
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc --registry=https://registry.modelcontextprotocol.io
+          "$RUNNER_TEMP/mcp-publisher" publish
+      - name: Independently read back exact public registry version
+        if: steps.preflight.outputs.publish == 'true'
+        run: |
+          set -euo pipefail
+          url='https://registry.modelcontextprotocol.io/v0.1/servers/io.github.duhrrom11%2Ftoolya-backstudio/versions/0.1.0'
+          curl --proto '=https' --max-time 20 --fail --silent --show-error "$url" -o "$RUNNER_TEMP/registry-result.json"
+          jq -e '.server.name == "io.github.duhrrom11/toolya-backstudio" and .server.version == "0.1.0" and .server.remotes == [{"type":"streamable-http","url":"https://toolya-ai-backstudio.toolya.workers.dev/mcp"}] and ._meta["io.modelcontextprotocol.registry/official"].status == "active"' "$RUNNER_TEMP/registry-result.json"
+          jq '{server:{name:.server.name,title:.server.title,version:.server.version,websiteUrl:.server.websiteUrl,remotes:.server.remotes},official:._meta["io.modelcontextprotocol.registry/official"]}' "$RUNNER_TEMP/registry-result.json"
