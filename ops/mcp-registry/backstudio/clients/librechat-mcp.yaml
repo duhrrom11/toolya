@@ -1,0 +1,4 @@
+mcpServers:
+  toolya-backstudio:
+    type: streamable-http
+    url: https://toolya-ai-backstudio.toolya.workers.dev/mcp
