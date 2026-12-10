@@ -1,0 +1,52 @@
+# Metadata validation only. No auth, publish, package release or deployment.
+name: Toolya MCP Registry validation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'ops/mcp-registry/backstudio/server.json'
+      - '.github/workflows/toolya-mcp-registry-validation.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/toolya-backstudio-mcp-registry'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Validate only the public manifest against official registry
+        run: |
+          set -euo pipefail
+          manifest=ops/mcp-registry/backstudio/server.json
+          jq -e '.name=="io.github.duhrrom11/toolya-backstudio" and .version=="0.1.0" and (.description|length)<=100 and .remotes==[{"type":"streamable-http","url":"https://toolya-ai-backstudio.toolya.workers.dev/mcp"}] and (has("packages")|not) and (has("_meta")|not)' "$manifest"
+          curl --proto '=https' --max-time 25 --fail-with-body --silent --show-error \
+            -H 'Content-Type: application/json' --data-binary @"$manifest" \
+            https://registry.modelcontextprotocol.io/v0.1/validate -o "$RUNNER_TEMP/registry-validation.json"
+          cat "$RUNNER_TEMP/registry-validation.json"
+          jq -e '.valid == true' "$RUNNER_TEMP/registry-validation.json"
+      - name: Check existing exact registry identifier without writing
+        run: |
+          set -euo pipefail
+          status=$(curl --proto '=https' --max-time 20 --silent --show-error -w '%{http_code}' \
+            'https://registry.modelcontextprotocol.io/v0.1/servers/io.github.duhrrom11%2Ftoolya-backstudio/versions/latest' -o "$RUNNER_TEMP/registry-existing.json")
+          echo "Exact identifier lookup HTTP $status"
+          if [ "$status" = 200 ]; then
+            jq -e '.server.name == "io.github.duhrrom11/toolya-backstudio"' "$RUNNER_TEMP/registry-existing.json"
+            jq '{name:.server.name,version:.server.version,remotes:.server.remotes}' "$RUNNER_TEMP/registry-existing.json"
+            echo 'Existing entry: reconcile before any future publish.'
+          elif [ "$status" = 404 ]; then
+            echo 'No visible latest entry at check time; does not reserve the namespace.'
+          else
+            echo 'Registry lookup unconfirmed'; exit 1
+          fi
+      - name: Verify public website, brand icon and legal links
+        run: |
+          set -euo pipefail
+          for path in tools/baking/ apple-touch-icon.png en/privacy-backstudio-ai.html en/terms-backstudio-ai.html; do
+            status=$(curl --proto '=https' --max-time 15 --silent --show-error -w '%{http_code}' "https://toolya.app/$path" -o "$RUNNER_TEMP/registry-link")
+            echo "$path HTTP $status"
+            test "$status" = 200
+          done
