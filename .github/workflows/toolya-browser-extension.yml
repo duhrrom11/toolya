@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   package-and-test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -23,11 +23,18 @@ jobs:
           node ops/browser-extension/package.cjs test-results/toolya-extension
           cd test-results/toolya-extension
           zip -X ../toolya-extension.zip manifest.json popup.html popup.css popup.js icon.png
-      - run: npx playwright install --with-deps chromium
+      - run: |
+          node ops/browser-extension/package.cjs test-results/toolya-firefox --firefox
+          node -e "const a=require('node:assert/strict');const m=require('./test-results/toolya-firefox/manifest.json');a.deepEqual(m.browser_specific_settings.gecko,{id:'launcher@toolya.app',strict_min_version:'140.0',data_collection_permissions:{required:['none']}});a.equal(m.permissions,undefined);a.equal(m.host_permissions,undefined)"
+          cd test-results/toolya-firefox
+          zip -X ../toolya-firefox.zip manifest.json popup.html popup.css popup.js icon.png
+      - run: npx playwright install --with-deps chromium firefox
+      - run: node ops/browser-extension/firefox-test.cjs test-results/toolya-firefox
       - run: node ops/browser-extension/browser-test.cjs test-results/toolya-extension
       - uses: actions/upload-artifact@v4
         with:
           name: toolya-browser-extension
           path: |
             test-results/toolya-extension.zip
+            test-results/toolya-firefox.zip
             test-results/toolya-extension-*.png
