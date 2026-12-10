@@ -33,3 +33,7 @@ Flowise: add Custom MCP to an Agent node, paste flowise-mcp.json into MCP Server
 OpenCode: merge opencode-mcp.json into the current documented MCP servers configuration; older versions may use a different nesting. Review permissions and inspect the server in /mcps. Source: https://opencode.ai/docs/mcp-servers .
 
 These are opt-in configuration examples, not marketplace listings or verified host executions. No account changes, model calls, new hosting or source redistribution license. Existing host and model costs may apply. Remove only the named entry to undo installation.
+
+## Home Assistant and Apple Shortcuts
+
+See [Home Assistant](home-assistant.md) for a native MCP client setup and six link-only dashboard cards. See [Apple Shortcuts](apple-shortcuts.md) for a manual Siri web launcher. Both are opt-in, no new hosting, and require real host acceptance before claiming full compatibility. No sensor sync or direct Shortcuts calculation implemented.
