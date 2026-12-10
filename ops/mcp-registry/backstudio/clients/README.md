@@ -37,3 +37,7 @@ These are opt-in configuration examples, not marketplace listings or verified ho
 ## Home Assistant and Apple Shortcuts
 
 See [Home Assistant](home-assistant.md) for a native MCP client setup and six link-only dashboard cards. See [Apple Shortcuts](apple-shortcuts.md) for a manual Siri web launcher. Both are opt-in, no new hosting, and require real host acceptance before claiming full compatibility. No sensor sync or direct Shortcuts calculation implemented.
+
+## Spreadsheet and Make integrations
+
+See [Google Sheets](google-sheets.md), [Excel](excel.md) and [Make](make.md). Make uses its native MCP Client; the sample JSON is a reference fixture, not an importable blueprint. No Make account or native runtime test established. No scheduled execution or credit purchases.
