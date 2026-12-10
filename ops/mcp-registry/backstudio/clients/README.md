@@ -18,7 +18,7 @@ Codex: `codex mcp add toolya-backstudio --url https://toolya-ai-backstudio.tooly
 Import n8n-backstudio.json into an existing n8n installation supporting the standalone MCP Client node v1.1. It is inactive and manual-trigger-only. No AI model, webhooks, schedules, credentials, or other destinations. The standalone client uses HTTP Streamable / None / scale_baking_recipe / JSON input. Edit the sample values in the node and run manually. Settings request no saved execution data, but the host may retain data according to its own settings; use no sensitive data. The example uses synthetic amounts only. Output should contain structuredContent with factor 400/676 and amounts approximately 177.51, 118.34, 88.76. Native n8n 2.50.8 import and execution were verified on 2026-12-10 in GitHub Actions run 48552464448, job 149172795748: the actual MCP response returned factor 0.591715976331361 and amounts 177.5147928994083, 118.34319526627219, 88.75739644970415. Other n8n versions remain unverified. Source: https://github.com/n8n-io/n8n-docs/blob/main/docs/integrations/builtin/core-nodes/n8n-nodes-langchain.mcpClient.md .
 
 ## Verification boundaries
-Gemini CLI 0.73.0 installation and connection and n8n 2.50.8 native execution verified in isolated CI run 48552464448. Other host examples remain configuration-level, except the separately documented Google Sheets sample. No external marketplace listing or personal installation verified. No paid model calls, no deployment, no change to the original OpenAI submission. Recheck each host before claiming its end-to-end compatibility. The official MCP server may apply rate limits; do not run bulk tests or automatic retries.
+Gemini CLI 0.73.0 installation and connection and n8n 2.50.8 native execution verified in isolated CI run 48552464448. Other host examples remain configuration-level, except the separately documented native Google Sheets formula tests. No external marketplace listing or personal installation verified. No paid model calls, no deployment, no change to the original OpenAI submission. Recheck each host before claiming its end-to-end compatibility. The official MCP server may apply rate limits; do not run bulk tests or automatic retries.
 
 ## Additional hosts (configuration-level, 2026-12-10)
 
@@ -40,7 +40,7 @@ See [Home Assistant](home-assistant.md) for a native MCP client setup and six li
 
 ## Spreadsheet and Make integrations
 
-See [Google Sheets](google-sheets.md), [Excel](excel.md) and [Make](make.md). Make uses its native MCP Client; the sample JSON is a reference fixture, not an importable blueprint. No Make account or native runtime test established. No scheduled execution or credit purchases.
+See [Google Sheets](google-sheets.md), [Excel](excel.md) and [Make](make.md). Backstudio workbook 1.1 is a public German-language XLSX download with 14 local calculation tests and equivalent 14 native Sheets formula tests. Native Microsoft Excel execution, direct Sheets XLSX import and public native copy sharing remain unverified. Version 1.0 remains available as an archive. Make uses its native MCP Client; the sample JSON is a reference fixture, not an importable blueprint. No Make account or native runtime test established. No scheduled execution or credit purchases.
 
 ## Zapier
 
