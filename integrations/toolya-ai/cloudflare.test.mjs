@@ -21,16 +21,17 @@ test('bundled Cloudflare worker in local workerd: SDK handshake, list, call, val
  const client=new Client({name:'toolya-worker-test',version:'1.0.0'},{versionNegotiation:{mode:'auto'}});
  try {
    await mf.listen();
-   const status=await mf.fetch(url+'/');
+   const worker = mf.getWorker();
+   const status=await worker.fetch(url+'/');
    assert.equal(status.status,200);assert.equal((await status.json()).service,'Toolya Backstudio MCP');
-   await client.connect(new StreamableHTTPClientTransport(new URL(url+'/mcp'),{fetch:(u,i)=>mf.fetch(String(u),i)}));
+   await client.connect(new StreamableHTTPClientTransport(new URL(url+'/mcp'),{fetch:(u,i)=>worker.fetch(String(u),i)}));
    const tools=await client.listTools();assert.deepEqual(tools.tools.map(t=>t.name),['scale_baking_recipe']);
    const r=await client.callTool({name:'scale_baking_recipe',arguments:{source:{shape:'round',diameter:26},target:{shape:'round',diameter:20},amounts:[300]}});
    assert.notEqual(r.isError,true);assert.ok(Math.abs(r.structuredContent.factor-400/676)<1e-12);
    assert.equal(r.structuredContent.toolUrl,'https://toolya.app/tools/baking/');
    const invalid=await client.callTool({name:'scale_baking_recipe',arguments:{source:{shape:'round',diameter:0},target:{shape:'round',diameter:20}}});
    assert.equal(invalid.isError,true);
-   const blocked=await mf.fetch(url+'/mcp',{method:'POST',headers:{origin:'https://other.invalid','content-type':'application/json'},body:'{}'});
+   const blocked=await worker.fetch(url+'/mcp',{method:'POST',headers:{origin:'https://other.invalid','content-type':'application/json'},body:'{}'});
    assert.equal(blocked.status,403);
  } finally {await client.close();await mf.close();}
 });
