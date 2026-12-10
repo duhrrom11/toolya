@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
@@ -12,6 +12,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
-      - run: npm install --no-save --ignore-scripts playwright@1.62.1
+      - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: node --test tests/privacy/ga4-consent.test.cjs
