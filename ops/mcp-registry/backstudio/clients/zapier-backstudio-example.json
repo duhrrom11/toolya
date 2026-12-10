@@ -1,0 +1,36 @@
+{
+  "connection": {
+    "serverUrl": "https://toolya-ai-backstudio.toolya.workers.dev/mcp",
+    "transport": "Streamable HTTP",
+    "oauth": false
+  },
+  "action": {
+    "event": "Run Read-Only Tool",
+    "tool": "scale_baking_recipe",
+    "arguments": {
+      "source": {
+        "shape": "round",
+        "diameter": 26
+      },
+      "target": {
+        "shape": "round",
+        "diameter": 20
+      },
+      "amounts": [
+        300,
+        200,
+        150
+      ]
+    },
+    "handleErrors": true,
+    "parseContent": true
+  },
+  "expected": {
+    "factor": 0.591715976331361,
+    "roundedAmounts": [
+      177.51,
+      118.34,
+      88.76
+    ]
+  }
+}
