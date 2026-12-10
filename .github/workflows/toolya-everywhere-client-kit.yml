@@ -38,10 +38,15 @@ jobs:
           export GEMINI_CLI_HOME="$HOME"
           export CI=true NO_COLOR=1
           unset GEMINI_API_KEY GOOGLE_API_KEY GOOGLE_APPLICATION_CREDENTIALS
-          cd "$HOME"
-          mkdir -p .gemini/extensions/toolya-backstudio
-          cp "$kit/gemini/"* .gemini/extensions/toolya-backstudio/
-          printf '%s\n' '{"general":{"enableAutoUpdate":false},"telemetry":{"enabled":false},"privacy":{"usageStatisticsEnabled":false}}' > .gemini/settings.json
+          mkdir -p "$HOME/.gemini" "$HOME/workspace/extension"
+          cp "$kit/gemini/"* "$HOME/workspace/extension/"
+          cd "$HOME/workspace"
+          # Grant trust only to this empty, disposable workspace and our reviewed extension copy.
+          # Never disable trust globally or modify an existing user's configuration.
+          export GEMINI_CLI_TRUSTED_FOLDERS_PATH="$HOME/.gemini/trustedFolders.json"
+          jq -n --arg p "$(pwd -P)" '{($p):"TRUST_FOLDER"}' > "$GEMINI_CLI_TRUSTED_FOLDERS_PATH"
+          printf '%s\n' '{"general":{"enableAutoUpdate":false},"security":{"folderTrust":{"enabled":true}},"telemetry":{"enabled":false},"privacy":{"usageStatisticsEnabled":false}}' > "$HOME/.gemini/settings.json"
+          timeout 40s node "$RUNNER_TEMP/gemini-bundle/gemini.js" extensions install "$PWD/extension" --consent
           timeout 40s node "$RUNNER_TEMP/gemini-bundle/gemini.js" mcp list 2>&1 | tee "$RUNNER_TEMP/gemini-list.txt"
           grep -E 'toolya-backstudio.* - Connected' "$RUNNER_TEMP/gemini-list.txt"
           echo 'Actual Gemini CLI connection established; no model call or account credentials.'
