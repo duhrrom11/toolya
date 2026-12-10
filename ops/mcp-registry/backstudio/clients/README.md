@@ -41,3 +41,7 @@ See [Home Assistant](home-assistant.md) for a native MCP client setup and six li
 ## Spreadsheet and Make integrations
 
 See [Google Sheets](google-sheets.md), [Excel](excel.md) and [Make](make.md). Make uses its native MCP Client; the sample JSON is a reference fixture, not an importable blueprint. No Make account or native runtime test established. No scheduled execution or credit purchases.
+
+## Zapier
+
+See [Zapier](zapier.md) for native MCP Client beta connection instructions and a reference fixture. No Zapier account, verified Free entitlement, actual Zap execution or catalog publication. No automatic schedules or paid features enabled.
