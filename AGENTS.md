@@ -70,3 +70,7 @@ Repository: duhrrom11/toolya. Production target: https://toolya.app (niemals too
 - `npm run productivity:check` prüft strukturelle Ausgabeverträge mit synthetischen Fixtures, **nicht** die faktische Richtigkeit echter ChatGPT-Antworten. Fehlende Quellen oder Aktionen ausdrücklich kennzeichnen.
 - Fabric-Musterprinzip übernommen; Promptfoo, MarkItDown und n8n sind optionale externe Werkzeuge, derzeit keine Runtime-/CI-Abhängigkeit. Details: `docs/ai/productivity/README.md`.
 - Niemals Chat-Inhalte, persönliche Dokumente, API-Keys oder produktive Daten in Prompt-/Fixture-Dateien committen. Keine Automationen, Veröffentlichungen oder Provider-Verbindungen ohne tatsächlich geprüfte Berechtigungen.
+
+## Social-Media-Linkvorschauen
+
+- Alle öffentlichen Social-Media-Metadaten (Open Graph und X/Twitter) unabhängig von der Seitensprache statisch auf Englisch (en_GB) ausliefern; englische Titel, Beschreibungen und gegebenenfalls Bildtexte verwenden. Lokalisierte SEO-Titel, Beschreibungen, hreflang und Seiteninhalte unverändert lassen. Keine privaten Inhalte in Vorschauen aufnehmen. Neue öffentliche Routen in die Prüfungen aufnehmen; `node --test tests/ai/social-preview.test.cjs` ausführen.
