@@ -10,8 +10,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: social-preview-live-${github.event_name}-${github.ref}
-  cancel-in-progress: ${github.event_name == 'pull_request'}
+  group: social-preview-live-${{github.event_name}}-${{github.ref}}
+  cancel-in-progress: ${{github.event_name == 'pull_request'}}
 jobs:
   audit:
     runs-on: ubuntu-latest
@@ -26,6 +26,6 @@ jobs:
       - name: Wait for Pages and compare every public preview
         run: node tests/ai/social-preview-live.cjs
         env:
-          TOOLYA_EXPECT_PR_BASE: ${github.event_name == 'pull_request' && '1' || '0'}
+          TOOLYA_EXPECT_PR_BASE: ${{github.event_name == 'pull_request' && '1' || '0'}}
           TOOLYA_LIVE_RETRIES: "30"
           TOOLYA_LIVE_RETRY_DELAY_MS: "5000"
