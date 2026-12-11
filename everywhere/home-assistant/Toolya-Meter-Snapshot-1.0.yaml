@@ -1,0 +1,55 @@
+blueprint:
+  name: Toolya meter snapshot 1.0
+  description: Manual local reading preview. No network or account writes. Use only a cumulative meter.
+  domain: script
+  homeassistant:
+    min_version: "2026.11.3"
+  input:
+    meter_sensor:
+      name: Cumulative meter sensor
+      description: Choose the actual cumulative meter, not power, flow rate or a daily resetting counter.
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+    meter_kind:
+      name: Meter kind
+      selector:
+        select:
+          options:
+            - electricity
+            - water
+            - gas
+mode: single
+sequence:
+  - variables:
+      sensor_entity: !input meter_sensor
+      kind: !input meter_kind
+  - variables:
+      result: >-
+        {% set s = states[sensor_entity] %}
+        {% set unit = 'kWh' if kind == 'electricity' else 'm³' %}
+        {% set device = 'energy' if kind == 'electricity' else kind %}
+        {% if kind not in ['electricity', 'water', 'gas'] %}
+          {{ {'status': 'invalid_kind'} }}
+        {% elif s is none or s is not defined or not is_number(s.state) %}
+          {{ {'status': 'unavailable_or_invalid'} }}
+        {% elif s.attributes.get('unit_of_measurement') != unit or s.attributes.get('device_class') != device or s.attributes.get('state_class') not in ['total', 'total_increasing'] %}
+          {{ {'status': 'wrong_sensor_type_or_unit'} }}
+        {% elif not 0 <= (s.state | float) <= 1000000000 %}
+          {{ {'status': 'invalid_range'} }}
+        {% else %}
+          {% set age = as_timestamp(utcnow()) - as_timestamp(s.last_reported) %}
+          {% if not 0 <= age <= 86400 %}
+            {{ {'status': 'stale_or_future_report'} }}
+          {% else %}
+            {{ {'status': 'ok', 'kind': kind, 'date': s.last_reported.date().isoformat(), 'value': s.state | float, 'unit': 'kWh' if kind == 'electricity' else 'm3', 'reported_at_utc': s.last_reported.isoformat()} }}
+          {% endif %}
+        {% endif %}
+  - action: persistent_notification.create
+    data:
+      title: Toolya meter reading (local)
+      notification_id: "toolya_meter_{{ sensor_entity | replace('.', '_') }}"
+      message: |-
+        Toolya local reading; review before copying. Timestamp is Home Assistant report time, not guaranteed measurement time.
+        {{ result | to_json }}
