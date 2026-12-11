@@ -32,6 +32,19 @@ async function check(){
   for(const name of ['Toolya-Chromium-0.1.0.zip','Toolya-Firefox-0.1.0.zip','Toolya-Backstudio.xlsx','Toolya-Backstudio-1.1.xlsx'])assert.ok(html.includes('href="'+dir+name+'" download'),route+' '+name);
   for(const name of automation)assert.ok(html.includes('href="/everywhere/automation/'+name+'" download'),route+' '+name);
   for(const name of ha)assert.ok(html.includes('href="/everywhere/home-assistant/'+name+'" download'),route+' '+name);
+  const guidePairs=[["backform-rechner","cake-pan-calculator"],["haushaltsbuch","household-budget"],["autokosten","vehicle-costs"],["digitaler-nachlass","digital-estate"],["wg-organisator","roommate-organizer"],["verliehene-dinge","lent-items"],["zaehlerstaende","meter-readings"],["umzugskisten","moving-boxes"],["parkplatz-merker","parking-spot"],["tiergesundheit","pet-health"],["pflanzenpflege","plant-care"],["amazon-wunschliste-veroeffentlichen","publish-amazon-wishlist"]];
+  const prefix=lang==='en'?'en/':'';
+  const col=lang==='en'?1:0;
+  const guideSection=html.match(/<section id="tool-guides">[\s\S]*?<\/section>/)?.[0];
+  assert.ok(guideSection);assert.equal([...guideSection.matchAll(/<li><a href="/g)].length,12);
+  for(const pair of guidePairs)assert.ok(guideSection.includes('href="/'+prefix+pair[col]+'/"'));
+  for(const [index,anchors] of [[0,['spreadsheet-template','n8n-workflows']],[6,['home-assistant-meter']]]){
+   const guideRoute='/'+prefix+guidePairs[index][col]+'/';
+   const guide=(await get(guideRoute)).toString('utf8');
+   const block=guide.match(/<section id="everywhere-integrations">[\s\S]*?<\/section>/)?.[0];assert.ok(block,guideRoute);
+   for(const anchor of anchors){assert.ok(block.includes('href="'+route+'#'+anchor+'"'));assert.ok(html.includes('id="'+anchor+'"'));}
+  }
+  console.log('LIVE portfolio links and reciprocal guides verified '+lang);
   const preview=html.match(/<section id="calculator-preview">[\s\S]*?<\/section>/)?.[0];
   assert.ok(preview,route+' draft preview');
   assert.equal(preview.split(lang==='de'?'Entwurf – nicht live':'Draft – not live').length-1,4);

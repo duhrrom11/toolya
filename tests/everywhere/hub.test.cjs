@@ -80,3 +80,19 @@ test('Home Assistant downloads are opt-in local actions, with no advertised sync
   }
  }
 });
+
+test('All twelve guides have canonical links, reciprocal relevant entry points and stable integration anchors',()=>{
+ const pairs=[["backform-rechner","cake-pan-calculator"],["haushaltsbuch","household-budget"],["autokosten","vehicle-costs"],["digitaler-nachlass","digital-estate"],["wg-organisator","roommate-organizer"],["verliehene-dinge","lent-items"],["zaehlerstaende","meter-readings"],["umzugskisten","moving-boxes"],["parkplatz-merker","parking-spot"],["tiergesundheit","pet-health"],["pflanzenpflege","plant-care"],["amazon-wunschliste-veroeffentlichen","publish-amazon-wishlist"]];
+ for(const [lang,prefix,col] of [['de','',0],['en','en/',1]]){
+  const html=read(prefix+'everywhere/index.html');
+  const section=html.match(/<section id="tool-guides">[\s\S]*?<\/section>/)[0];
+  assert.equal([...section.matchAll(/<li><a href="/g)].length,12);
+  for(const pair of pairs){const route='/'+prefix+pair[col]+'/';assert.ok(section.includes('href="'+route+'"'),route);assert.ok(read(prefix+pair[col]+'/index.html').includes('rel="canonical" href="https://toolya.app'+route+'"'),route);}
+  for(const id of ['getting-started','tool-guides','n8n-workflows','spreadsheet-template','home-assistant-meter']){assert.equal([...html.matchAll(new RegExp('id="'+id+'"','g'))].length,1,id);assert.ok(html.includes('href="#'+id+'"'),id);}
+  for(const [index,anchors] of [[0,['spreadsheet-template','n8n-workflows']],[6,['home-assistant-meter']]]){
+   const guide=read(prefix+pairs[index][col]+'/index.html');const block=guide.match(/<section id="everywhere-integrations">[\s\S]*?<\/section>/)[0];
+   for(const anchor of anchors)assert.ok(block.includes('href="/'+prefix+'everywhere/#'+anchor+'"'),anchor);
+   assert.doesNotMatch(block,/workers\.dev|<script/);
+  }
+ }
+});
