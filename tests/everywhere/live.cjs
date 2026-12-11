@@ -27,7 +27,7 @@ async function check(){
   assert.ok(labsPage.includes('href="'+route+'"'),labs);
   assert.ok(html.includes('<a href="'+labs+'">Toolya Labs</a>'),route);
   console.log('LIVE Labs hierarchy verified '+lang);
-  for(const name of ['Toolya-Chromium-0.1.0.zip','Toolya-Firefox-0.1.0.zip','Toolya-Backstudio.xlsx'])assert.ok(html.includes('href="'+dir+name+'" download'),route+' '+name);
+  for(const name of ['Toolya-Chromium-0.1.0.zip','Toolya-Firefox-0.1.0.zip','Toolya-Backstudio.xlsx','Toolya-Backstudio-1.1.xlsx'])assert.ok(html.includes('href="'+dir+name+'" download'),route+' '+name);
   console.log('LIVE verified '+route+' and '+home+' navigation');
  }
  assert.equal((await get(dir+'SHA256SUMS.txt')).toString('utf8'),manifest);
