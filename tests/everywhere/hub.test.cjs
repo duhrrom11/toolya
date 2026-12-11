@@ -67,3 +67,16 @@ test('Calculator previews are explicitly unavailable and preserve Backstudio end
   assert.ok(html.includes('https://toolya-ai-backstudio.toolya.workers.dev/mcp'));
  }
 });
+
+test('Home Assistant downloads are opt-in local actions, with no advertised sync',()=>{
+ const dir='everywhere/home-assistant/';
+ for(const name of ['Toolya-Meter-Snapshot-1.0.yaml','Toolya-Meter-Daily-1.0.yaml']){
+  const yaml=read(dir+name);assert.match(yaml,/action: persistent_notification\.create/);
+  assert.doesNotMatch(yaml,/https?:\/\/|rest_command|mqtt\.publish|shell_command|notify\.|webhook/);
+  if(name.includes('Daily'))assert.match(yaml,/initial_state: false/);
+  for(const [page,status] of [['everywhere/index.html','Keine automatische Synchronisation'],['en/everywhere/index.html','No automatic sync']]){
+   const card=read(page).match(/<article class="card" data-integration="Home Assistant">[\s\S]*?<\/article>/)[0];
+   assert.ok(card.includes('href="/'+dir+name+'" download'));assert.ok(card.includes(status));
+  }
+ }
+});
