@@ -118,7 +118,7 @@ test('The live direct-link checker rejects missing, swapped, duplicate and misla
   assertDirectToolLinks(html,lang);
   const variants=[
    section.replace(/ · <a href="\/tools\/baking\/"[^>]*>[^<]+<\/a>/,''),
-   section.replace('href="/tools/baking/"','href="/tools/car/"').replace('href="/tools/car/" aria-label','href="/tools/budget/" aria-label'),
+   section.replace('href="/tools/baking/"','href="/tools/__swap__/"').replace('href="/tools/car/"','href="/tools/baking/"').replace('href="/tools/__swap__/"','href="/tools/car/"'),
    section.replace('href="/tools/baking/"','href="/tools/budget/"'),
    section.replace(/aria-label="[^"]+"/,'aria-label="Wrong label"'),
    section.replace(/<li><a href="[^"]+"/,'<li><a href="/wrong/"')
