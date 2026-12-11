@@ -30,6 +30,11 @@ async function check(){
   console.log('LIVE Labs hierarchy verified '+lang);
   for(const name of ['Toolya-Chromium-0.1.0.zip','Toolya-Firefox-0.1.0.zip','Toolya-Backstudio.xlsx','Toolya-Backstudio-1.1.xlsx'])assert.ok(html.includes('href="'+dir+name+'" download'),route+' '+name);
   for(const name of automation)assert.ok(html.includes('href="/everywhere/automation/'+name+'" download'),route+' '+name);
+  const preview=html.match(/<section id="calculator-preview">[\s\S]*?<\/section>/)?.[0];
+  assert.ok(preview,route+' draft preview');
+  assert.equal(preview.split(lang==='de'?'Entwurf – nicht live':'Draft – not live').length-1,2);
+  assert.doesNotMatch(preview,/workers\.dev/);
+  console.log('LIVE calculator draft labels verified '+lang);
   console.log('LIVE verified '+route+' and '+home+' navigation');
  }
  for(const name of automation){
