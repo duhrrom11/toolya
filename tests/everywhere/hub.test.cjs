@@ -150,3 +150,23 @@ test('The live direct-link checker rejects missing, swapped, duplicate and misla
   for(const changed of variants){assert.notEqual(changed,section);assert.throws(()=>assertDirectToolLinks(html.replace(section,changed),lang),lang);}
  }
 });
+
+test('Baking guides offer the approved read-only Google Sheets copy directly with existing fallbacks',()=>{
+ const copyUrl='https://docs.google.com/spreadsheets/d/1O5YNyrD-kbenMjEB8weeAMuHllE85AwMcBtVwYH_Cvs/copy';
+ for(const [lang,prefix,slug,label,account,readonly,language] of [
+  ['de','','backform-rechner','Eigene Google-Sheets-Kopie erstellen','Google-Konto erforderlich','nur lesbar','deutschsprachigen'],
+  ['en','en/','cake-pan-calculator','Create your own Google Sheets copy','Google account required','read-only','German-language']
+ ]){
+  const guide=read(prefix+slug+'/index.html'),hub=read(prefix+'everywhere/index.html');
+  const block=guide.match(/<section id="everywhere-integrations">[\s\S]*?<\/section>/)[0];
+  const card=hub.match(/<article class="card" data-integration="Google Sheets">[\s\S]*?<\/article>/)[0];
+  assert.ok(card.includes('href="'+copyUrl+'" rel="noreferrer"'),lang);
+  assert.deepEqual([...guide.matchAll(/href="(https:\/\/docs\.google\.com\/spreadsheets\/[^"]+)"/g)].map(m=>m[1]),[copyUrl],lang);
+  assert.ok(block.includes('<a href="'+copyUrl+'" rel="noreferrer">'+label+'</a>'),lang);
+  for(const hint of [account,readonly,language])assert.ok(block.includes(hint),lang+' '+hint);
+  for(const anchor of ['spreadsheet-template','n8n-workflows'])assert.ok(block.includes('href="/'+prefix+'everywhere/#'+anchor+'"'),lang);
+  assert.match(block,/XLSX-Import in Sheets und die Ausführung in Microsoft Excel sind noch nicht bestätigt|importing XLSX into Sheets and running it in Microsoft Excel remain unverified/);
+  assert.ok(guide.includes('href="/tools/baking/"'),lang);
+  assert.doesNotMatch(block,/<script|onclick|target=|<iframe|\bhidden\b/i,lang);
+ }
+});
