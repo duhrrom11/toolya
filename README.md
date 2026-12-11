@@ -8,6 +8,19 @@ Die bestehende Wishlist unter `/tools/wishes/` und ihr Amazon-Importer bleiben e
 
 [Release-Nachweise](docs/TOOLYA-RELEASE-STATUS.md) · [Master-Roadmap](docs/TOOLYA-MASCOT-UNIVERSE-WORK-ROADMAP.md)
 
+## Toolya Everywhere – Integrationen
+
+[Deutsch](https://toolya.app/everywhere/) · [English](https://toolya.app/en/everywhere/)
+
+- [Browser-Launcher](https://toolya.app/everywhere/#browser): Entwicklerpakete für zwölf Alltagstools; keine Store-Veröffentlichung.
+- [Backstudio mit n8n](https://toolya.app/everywhere/#n8n-workflows): manuelle Workflows, darunter ein lokaler Batch-Workflow ohne KI-Modell.
+- [Tabellenvorlage](https://toolya.app/everywhere/#spreadsheet-template): XLSX-Rechenvorlage ohne Makros; Import-/Anwendungsstatus siehe Hub.
+- [Home Assistant](https://toolya.app/everywhere/#home-assistant-meter): lokale Zähler-Benachrichtigungen, keine automatische Kontosynchronisation.
+- [KI-Integrationen](https://toolya.app/everywhere/#integrations): Backstudio-MCP und Konfigurationsbeispiele mit ausgewiesenem Teststatus.
+- [Anleitungen für alle zwölf Werkzeuge](https://toolya.app/everywhere/#tool-guides).
+
+Die Toolya-Integrationen sind kostenlos; Drittanbieter können eigene Tarif- und Nutzungslimits haben. Die zwölf Webtools benötigen ein kostenloses Toolya-Konto, Backstudio-MCP nicht.
+
 ## KI-Entwicklung und neue Tool-Prototypen
 
 [Agentenregeln](AGENTS.md) · [AI-Architektur](docs/ai/ARCHITECTURE.md) · [Entwicklungsablauf](docs/ai/DEVELOPMENT-WORKFLOW.md) · [Tool Generator](docs/ai/TOOL-GENERATOR.md)
