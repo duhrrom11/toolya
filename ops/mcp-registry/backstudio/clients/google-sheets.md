@@ -4,7 +4,9 @@ No Apps Script, add-on, external API calls, credentials or new infrastructure. F
 
 ## Public download and setup
 
-Download [Backstudio 1.1 XLSX](https://toolya.app/everywhere/downloads/Toolya-Backstudio-1.1.xlsx). The workbook is in German. In Google Sheets, create or open a spreadsheet, choose File → Import → Upload, select the downloaded XLSX and import as a new spreadsheet. Overwrite the yellow sample inputs. The native formula implementation has passed the tests below; the XLSX-to-Sheets import itself could not be completed with the connected import action and remains unverified. If import fails, reproduce the formulas below. A direct public native copy link is not available yet. Keep your recipes private and avoid granting edit access to a shared template.
+[Create your own Google Sheets copy](https://docs.google.com/spreadsheets/d/1O5YNyrD-kbenMjEB8weeAMuHllE85AwMcBtVwYH_Cvs/copy). Sign in to your existing Google account and confirm Make a copy. The German-language original is shared read-only; edit the yellow sample inputs only in your personal copy. The operator confirmed successful copying with a separate Google account on 2026-12-11. No Toolya account or paid add-on is required for this formula template. Keep your recipes private and follow Google's own account and storage limits.
+
+Alternatively, download [Backstudio 1.1 XLSX](https://toolya.app/everywhere/downloads/Toolya-Backstudio-1.1.xlsx). The workbook is in German. In Google Sheets, create or open a spreadsheet, choose File → Import → Upload, select the downloaded XLSX and import as a new spreadsheet. Overwrite the yellow sample inputs. The native formula implementation has passed the tests below; the XLSX-to-Sheets import itself could not be completed with the connected import action and remains unverified. If import fails, reproduce the formulas below. Keep your recipes private and avoid granting edit access to a shared template.
 
 ## Reproduce
 
@@ -32,7 +34,7 @@ Local workbook formula engine: six scenarios passed (round, mixed geometry, dept
 
 ## Version 1.1 compatibility verification
 
-A separate private native copy was used for all 14 cases below. All passed with the updated ISBLANK formula in D16:D65. The sample inputs were restored, and the original private sheet was not modified. The updated formula distinguishes a literal blank from a numeric zero; a nonnumeric entry yields “Prüfen”. No public sharing action is supported by the available Drive connector, so no private URL is published.
+A separate private native copy was used for all 14 cases below. All passed with the updated ISBLANK formula in D16:D65. The sample inputs were restored, and the original private sheet was not modified. The updated formula distinguishes a literal blank from a numeric zero; a nonnumeric entry yields “Prüfen”. At the time of these tests, no public sharing had been performed. The separate release copy described above was subsequently shared by the operator; the private original remains private.
 
 | Scenario | Expected output | Native Sheets | Local XLSX formula engine |
 |---|---:|---|---|
