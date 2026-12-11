@@ -32,7 +32,8 @@ async function check(){
   for(const name of automation)assert.ok(html.includes('href="/everywhere/automation/'+name+'" download'),route+' '+name);
   const preview=html.match(/<section id="calculator-preview">[\s\S]*?<\/section>/)?.[0];
   assert.ok(preview,route+' draft preview');
-  assert.equal(preview.split(lang==='de'?'Entwurf – nicht live':'Draft – not live').length-1,2);
+  assert.equal(preview.split(lang==='de'?'Entwurf – nicht live':'Draft – not live').length-1,4);
+  for(const tool of ['meters','car','housemates','budget'])assert.ok(preview.includes('href="/tools/'+tool+'/"'));
   assert.doesNotMatch(preview,/workers\.dev/);
   console.log('LIVE calculator draft labels verified '+lang);
   console.log('LIVE verified '+route+' and '+home+' navigation');

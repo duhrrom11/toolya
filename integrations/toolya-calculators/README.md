@@ -1,4 +1,4 @@
-# Toolya Everywhere calculators — 0.1.0 draft
+# Toolya Everywhere calculators — 0.2.0 draft
 
 Status: review-only, no public endpoint, no production deployment. This independent package must not replace the existing Backstudio service, registry metadata or OpenAI submission. It reuses the SDK/Zod versions and guarded stateless HTTP adapter from release/toolya-ai-backstudio; only the package identity changes. No credentials, account access, database, storage, external fetch or model calls. No Cloudflare configuration, deployment workflow, new Worker or public URL is provisioned.
 
@@ -11,9 +11,16 @@ Synthetic examples:
 - electricity: 100 to 150 kWh from 2026-01-01 to 2026-01-11, EUR 0.30/kWh -> 50 kWh, 5/day, 1825/year, EUR 547.50 usage estimate.
 - car: 10000 to 10500 km, 35 litres, EUR 1.80/litre, 200 km trip -> 7 L/100 km, EUR 12.60/100 km, 14 litres and EUR 25.20 estimated trip fuel.
 
+## Added in 0.2.0 — shared expenses and savings reserves
+
+- calculate_household_settlement: equal-share expenses only. Supply memberCount (2–20) and up to 50 expenses. Each expense has payer (member number, 1 through memberCount), amountCents (integer EUR cents 0–1,000,000,000), and optional splitWith (distinct member numbers, at least one; omitted means all). No names, account IDs, receipts, income or actual transfers. Adapted from the existing WG net-balance and greedy debtor/creditor matching algorithm. Unlike the UI's floating-point shares and cent tolerance, each expense is apportioned in whole cents; remainder cents go to lowest included member numbers, stable for the same numbering. Balances sum to exactly zero; transfers are positive suggestions, not executed payments. Greedy matching is not a guarantee of globally minimal number of transfers. Example: 3 members, member 1 pays 10000 cents: members 2 and 3 each owe 3333 cents to member 1. Renumbering members may change who bears a remainder cent.
+- calculate_budget_reserve: targetCents (positive integer EUR cents), savedCents (nonnegative integer), each at most 1,000,000,000; explicit asOf and due dates (valid ISO calendar dates, 1900–2200). Directly calls existing pure reserveMonthly in tools/budget/budget-planning.mjs with synthetic id and title, no account module calls. Remaining amount is max(target-saved,0). Existing convention counts both current and target calendar months, minimum one, rounds monthly amount up to the next cent. A past due date is flagged overdue (unless funded); same date due_today; remaining balance should be reviewed immediately. No assumption about actual paydays, interest, income or feasibility. Example target EUR 1000, saved EUR 200, asOf 2026-12-11, due 2027-03-01: remaining EUR 800, four calendar months, EUR 200/month. This is arithmetic, not financial advice.
+
+Version 0.2.0 adds two tools without changing the existing meter and car schemas or results. The finance calculation uses the existing pure addCents and reserveMonthly functions; the latter imports budget domain, relations and organization modules, which have been reviewed for no I/O. Deployment must bundle those local modules from the same commit, not fetch them at runtime. The package lock dependency versions are unchanged. Public Backstudio remains a separate service.
+
 ## Safety and verification
 
-Strict Zod input/output schemas, read-only/idempotent annotations, bounded payload (16 KiB) and arrays, HTTPS host/path checks, reject cross-origin requests, cookies, authorization and non-JSON or unrelated methods. A separate remote draft refuses requests without explicit host and rate-limit binding, or when limiter fails. The actual tests use synthetic inputs, real SDK in-process HTTP and stdio, no actual remote socket or live account. Run npm ci --ignore-scripts and npm test in a disposable CI environment. No personal installation required for this work.
+Strict Zod input/output schemas, read-only/idempotent annotations, bounded payload (16 KiB) and arrays, HTTPS host/path checks, reject cross-origin requests, cookies, authorization and non-JSON or unrelated methods. A separate remote draft refuses requests without explicit host and rate-limit binding, or when limiter fails. Tests include cent reconciliation on 100 deterministic synthetic 50-expense datasets and direct reserveMonthly parity, plus the four-tool SDK list/call contract. The actual tests use synthetic inputs, real SDK in-process HTTP and stdio, no actual remote socket or live account. Run npm ci --ignore-scripts and npm test in a disposable CI environment. No personal installation required for this work.
 
 ## Hosting decision gate — reviewed 2026-12-11
 

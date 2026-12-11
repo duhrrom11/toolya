@@ -1,14 +1,14 @@
 {
   "name": "toolya-everywhere-calculators-draft",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test core.test.mjs mcp.test.mjs",
-    "test:core": "node --test core.test.mjs",
+    "test": "node --test core.test.mjs finance.test.mjs mcp.test.mjs",
+    "test:core": "node --test core.test.mjs finance.test.mjs",
     "start:stdio": "node stdio.mjs"
   },
   "dependencies": {

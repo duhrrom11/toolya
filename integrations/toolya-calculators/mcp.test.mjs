@@ -9,10 +9,17 @@ const m={kind:'electricity',readings:[{date:'2026-01-01',value:100},{date:'2026-
 const c={previousOdometerKm:10000,currentOdometerKm:10500,litres:35,fullTankToFullTank:true,fuelPriceEURPerLitre:1.8,tripKm:200};
 async function verify(client){
  const {tools}=await client.listTools();
- assert.deepEqual(tools.map(t=>t.name).sort(),['calculate_car_fuel_cost','calculate_meter_consumption']);
+ assert.deepEqual(tools.map(t=>t.name).sort(),['calculate_budget_reserve','calculate_car_fuel_cost','calculate_household_settlement','calculate_meter_consumption']);
  for(const t of tools){assert.equal(t.annotations.readOnlyHint,true);assert.equal(t.annotations.destructiveHint,false);assert.equal(t.annotations.idempotentHint,true);assert.equal(t.annotations.openWorldHint,false);assert.equal(t.inputSchema.additionalProperties,false);}
  const a=await client.callTool({name:'calculate_meter_consumption',arguments:m});assert.notEqual(a.isError,true);assert.equal(a.structuredContent.projectedConsumption,1825);assert.equal(a.structuredContent.projectedCostEUR,547.5);
  const b=await client.callTool({name:'calculate_car_fuel_cost',arguments:c});assert.notEqual(b.isError,true);assert.equal(b.structuredContent.litresPer100Km,7);assert.equal(b.structuredContent.tripLitres,14);
+ const wg={memberCount:3,expenses:[{payer:1,amountCents:10000}]};
+ const saving={targetCents:100000,savedCents:20000,asOf:'2026-12-11',due:'2027-03-01'};
+ const d=await client.callTool({name:'calculate_household_settlement',arguments:wg});assert.notEqual(d.isError,true);assert.deepEqual(d.structuredContent.transfers,[{from:2,to:1,amountCents:3333},{from:3,to:1,amountCents:3333}]);
+ const e=await client.callTool({name:'calculate_budget_reserve',arguments:saving});assert.notEqual(e.isError,true);assert.equal(e.structuredContent.monthlyCents,20000);
+ for(const [name,args] of [['calculate_household_settlement',{...wg,expenses:[{payer:4,amountCents:1}]}],['calculate_budget_reserve',{...saving,due:'2026-02-29'}],['calculate_budget_reserve',{...saving,accountId:'synthetic'}]]){
+  assert.equal((await client.callTool({name,arguments:args})).isError,true);
+ }
  for(const [name,args] of [['calculate_meter_consumption',{...m,kind:'gas'}],['calculate_meter_consumption',{...m,secret:'synthetic'}],['calculate_car_fuel_cost',{...c,fullTankToFullTank:false}],['calculate_car_fuel_cost',{...c,currentOdometerKm:10000}]]){
   const res=await client.callTool({name,arguments:args});assert.equal(res.isError,true);
  }
