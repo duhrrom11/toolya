@@ -1,5 +1,6 @@
 // Read-only production smoke test; intentionally separate from isolated PR tests.
 const assert=require('node:assert/strict');
+const {assertDirectToolLinks}=require('./assert-direct-tool-links.cjs');
 const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
@@ -38,6 +39,8 @@ async function check(){
   const guideSection=html.match(/<section id="tool-guides">[\s\S]*?<\/section>/)?.[0];
   assert.ok(guideSection);assert.equal([...guideSection.matchAll(/<li><a href="/g)].length,12);
   for(const pair of guidePairs)assert.ok(guideSection.includes('href="/'+prefix+pair[col]+'/"'));
+  assertDirectToolLinks(html,lang);
+  console.log('LIVE all 12 paired direct tool links verified '+lang);
   for(const [index,anchors] of [[0,['spreadsheet-template','n8n-workflows']],[6,['home-assistant-meter']]]){
    const guideRoute='/'+prefix+guidePairs[index][col]+'/';
    const guide=(await get(guideRoute)).toString('utf8');
