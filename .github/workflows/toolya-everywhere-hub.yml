@@ -36,7 +36,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci
-      - run: node --test tests/everywhere/hub.test.cjs
+      - run: node --test tests/everywhere/hub.test.cjs tests/everywhere/automation.test.cjs
       - run: python3 tests/everywhere/workbook_structure.py
       - run: npx playwright install --with-deps chromium
       - run: node tests/everywhere/browser.cjs

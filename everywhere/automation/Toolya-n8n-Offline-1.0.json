@@ -1,0 +1,52 @@
+{
+  "name": "Toolya Backstudio – offline batch 1.0",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "520a31bd-c56f-454b-8a07-c20fb3bfed6d",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Toolya Backstudio offline recipe calculation, v1.0. No I/O.\nfunction scaleRecipe(recipe) {\n  if (!recipe || typeof recipe !== 'object') throw new Error('Recipe object required');\n  const dimension = (v) => {\n    if (typeof v !== 'number' || !Number.isFinite(v) || v < 1 || v > 100)\n      throw new Error('Dimensions must be numbers from 1 to 100 cm');\n    return v;\n  };\n  const area = (p) => {\n    if (!p || typeof p !== 'object') throw new Error('Pan required');\n    if (p.shape === 'round') return Math.PI * dimension(p.diameter) ** 2 / 4;\n    if (p.shape === 'rectangle') return dimension(p.length) * dimension(p.width);\n    throw new Error('Unknown pan shape');\n  };\n  const a = area(recipe.source), b = area(recipe.target);\n  const x = recipe.source.depth, y = recipe.target.depth;\n  const hasX = x !== undefined && x !== null, hasY = y !== undefined && y !== null;\n  if (hasX !== hasY) throw new Error('Provide both depths or neither');\n  const factor = hasX ? b * dimension(y) / (a * dimension(x)) : b / a;\n  if (!Array.isArray(recipe.amounts) || recipe.amounts.length < 1 || recipe.amounts.length > 50)\n    throw new Error('Provide 1 to 50 ingredient amounts');\n  const amounts = recipe.amounts.map(v => {\n    if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 1000000)\n      throw new Error('Ingredient amounts must be numbers from 0 to 1000000');\n    return v * factor;\n  });\n  return {factor, amounts};\n}\n\n// Replace this sample array with your own recipes (max 50 per run).\nconst recipes = [\n  {\n    \"source\": {\n      \"shape\": \"round\",\n      \"diameter\": 26\n    },\n    \"target\": {\n      \"shape\": \"round\",\n      \"diameter\": 20\n    },\n    \"amounts\": [\n      300,\n      200,\n      150\n    ]\n  },\n  {\n    \"source\": {\n      \"shape\": \"rectangle\",\n      \"length\": 20,\n      \"width\": 20,\n      \"depth\": 4\n    },\n    \"target\": {\n      \"shape\": \"rectangle\",\n      \"length\": 10,\n      \"width\": 20,\n      \"depth\": 6\n    },\n    \"amounts\": [\n      100,\n      0,\n      50\n    ]\n  }\n];\nif (!Array.isArray(recipes) || recipes.length < 1 || recipes.length > 50) throw new Error('Provide 1 to 50 recipes');\nreturn recipes.map((recipe, index) => ({json: {index, ...scaleRecipe(recipe)}}));\n"
+      },
+      "id": "25d3b860-3765-442c-81fc-0d840d50df7d",
+      "name": "Scale recipes offline",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Scale recipes offline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "pinData": {}
+}

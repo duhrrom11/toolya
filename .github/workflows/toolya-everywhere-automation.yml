@@ -1,0 +1,36 @@
+name: Toolya Everywhere automation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'everywhere/automation/**'
+      - 'tests/everywhere/automation.test.cjs'
+      - 'tests/everywhere/verify-offline-n8n.mjs'
+      - '.github/workflows/toolya-everywhere-automation.yml'
+permissions:
+  contents: read
+jobs:
+  offline-n8n:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/everywhere-automation-templates'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: node --test tests/everywhere/automation.test.cjs
+      - name: Import and execute offline workflow in disposable network-isolated n8n
+        shell: bash
+        run: |
+          set -euo pipefail
+          image=docker.n8n.io/n8nio/n8n@sha256:ee7b3e874b0e178087d9533c72b07d5d96faa8ebd0cb920f762ad9d75dcbbd08
+          docker pull "$image"
+          work=$(mktemp -d)
+          trap 'docker rm -f toolya-n8n-offline-ci >/dev/null 2>&1 || true; sudo rm -rf "$work"' EXIT
+          chmod 777 "$work"
+          jq '.id="ToolyaOfflineCI" | .active=false' everywhere/automation/Toolya-n8n-Offline-1.0.json > "$work/workflow.json"
+          args=(--name toolya-n8n-offline-ci --rm --network none --cap-drop ALL --security-opt no-new-privileges -v "$work:/home/node/.n8n" -e N8N_DIAGNOSTICS_ENABLED=false -e N8N_VERSION_NOTIFICATIONS_ENABLED=false -e N8N_TEMPLATES_ENABLED=false -e N8N_PERSONALIZATION_ENABLED=false -e N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true)
+          docker run "${args[@]}" "$image" import:workflow --input=/home/node/.n8n/workflow.json
+          docker run "${args[@]}" "$image" execute --id=ToolyaOfflineCI --rawOutput > "$work/result.log"
+          cat "$work/result.log"
+          node tests/everywhere/verify-offline-n8n.mjs "$work/result.log"

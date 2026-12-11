@@ -45,3 +45,7 @@ See [Google Sheets](google-sheets.md), [Excel](excel.md) and [Make](make.md). Ba
 ## Zapier
 
 See [Zapier](zapier.md) for native MCP Client beta connection instructions and a reference fixture. No Zapier account, verified Free entitlement, actual Zap execution or catalog publication. No automatic schedules or paid features enabled.
+
+## Automation downloads 1.0
+
+See [automation templates](automation.md) for the unchanged native-tested MCP workflow, separate offline n8n batch workflow, Make clipboard example and paste-ready Zapier step. Native Make/Zapier acceptance is not established. The new offline code and local checks require no account or external calls; host usage limits apply. See release CI for native offline n8n evidence. No marketplace publication or automatic activation.
