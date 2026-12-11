@@ -110,3 +110,19 @@ test('Everywhere pairs all twelve localized guides with accessible direct tool l
   }
  }
 });
+
+test('The live direct-link checker rejects missing, swapped, duplicate and mislabeled links',()=>{
+ const {assertDirectToolLinks}=require('./assert-direct-tool-links.cjs');
+ for(const [page,lang] of [['everywhere/index.html','de'],['en/everywhere/index.html','en']]){
+  const html=read(page),section=html.match(/<section id="tool-guides">[\s\S]*?<\/section>/)[0];
+  assertDirectToolLinks(html,lang);
+  const variants=[
+   section.replace(/ · <a href="\/tools\/baking\/"[^>]*>[^<]+<\/a>/,''),
+   section.replace('href="/tools/baking/"','href="/tools/__swap__/"').replace('href="/tools/car/"','href="/tools/baking/"').replace('href="/tools/__swap__/"','href="/tools/car/"'),
+   section.replace('href="/tools/baking/"','href="/tools/budget/"'),
+   section.replace(/aria-label="[^"]+"/,'aria-label="Wrong label"'),
+   section.replace(/<li><a href="[^"]+"/,'<li><a href="/wrong/"')
+  ];
+  for(const changed of variants){assert.notEqual(changed,section);assert.throws(()=>assertDirectToolLinks(html.replace(section,changed),lang),lang);}
+ }
+});
