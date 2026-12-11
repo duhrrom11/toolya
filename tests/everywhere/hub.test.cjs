@@ -58,9 +58,9 @@ test('Calculator previews are explicitly unavailable and preserve Backstudio end
  for(const [page,status] of [['everywhere/index.html','Entwurf – nicht live'],['en/everywhere/index.html','Draft – not live']]){
   const html=read(page);
   const section=html.match(/<section id="calculator-preview">[\s\S]*?<\/section>/)[0];
-  assert.equal(section.split(status).length-1,2);
+  assert.equal(section.split(status).length-1,4);
   assert.ok(html.includes('href="#calculator-preview"'));
-  for(const tool of ['meters','car'])assert.ok(section.includes('href="/tools/'+tool+'/"'));
+  for(const tool of ['meters','car','housemates','budget'])assert.ok(section.includes('href="/tools/'+tool+'/"'));
   assert.ok(section.includes('integrations/toolya-calculators/README.md'));
   assert.doesNotMatch(section,/workers\.dev|data-integration=/);
   assert.equal([...html.matchAll(/data-integration="/g)].length,16);
