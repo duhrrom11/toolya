@@ -89,14 +89,18 @@ export function createDueSource(client,source,{calendar=false}={}){
   if(uid!==owner||!visibleIds.has(item?.id)||item.source!==source||
    item.kind!=='task')throw Error('Aufgabe muss zuerst neu geladen werden.');
   if(source!=='loans')throw Error('Diese Frist kann nur im Original-Tool bestätigt werden.');
+  if(typeof item.itemId!=='string'||!safeId(item.itemId)||item.id!=='loans:'+item.itemId||item.readonly===true)
+   throw Error('Aufgabe muss zuerst neu geladen werden.');
   if(done!==true)throw Error('Rückgaben können nur im Original-Tool zurückgesetzt werden.');
   // Re-read before mutation, and CAS against that latest revision.
   const row=await repo.read();
   if((await verified())!==uid)throw Error('Konto beim Speichern gewechselt.');
   if(!row.exists)throw Error('Rückgabe nicht mehr vorhanden.');
   const data=config.validate(row.data);
-  const record=data.items.find(i=>i&&String(i.id)===item.itemId);
-  if(!record||record.status!=='active'||!validDay(record.returnDate))
+  const matches=data.items.filter(i=>i&&safeId(i.id)&&String(i.id)===item.itemId);
+  if(matches.length!==1)throw Error('Rückgabe ist nicht eindeutig. Bitte im Original-Tool prüfen.');
+  const record=matches[0];
+  if(record.status!=='active'||!validDay(record.returnDate))
    throw Error('Rückgabe wurde bereits verändert.');
   if(record.returnDate!==item.due)throw Error('Rückgabetermin wurde geändert. Bitte neu laden.');
   record.status='returned';
