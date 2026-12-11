@@ -1,0 +1,33 @@
+name: Toolya Everywhere calculators draft
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'integrations/toolya-calculators/**'
+      - '.github/workflows/toolya-everywhere-calculators.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: integrations/toolya-calculators
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: |
+          for f in *.mjs; do node --check "$f"; done
+          npm test
+      - name: Confirm no deploy configuration
+        run: |
+          test ! -f wrangler.toml
+          test ! -f wrangler.json
+          test ! -f wrangler.jsonc

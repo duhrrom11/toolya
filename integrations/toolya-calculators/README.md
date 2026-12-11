@@ -1,0 +1,20 @@
+# Toolya Everywhere calculators — 0.1.0 draft
+
+Status: review-only, no public endpoint, no production deployment. This independent package must not replace the existing Backstudio service, registry metadata or OpenAI submission. It reuses the SDK/Zod versions and guarded stateless HTTP adapter from release/toolya-ai-backstudio; only the package identity changes. No credentials, account access, database, storage, external fetch or model calls. No Cloudflare configuration, deployment workflow, new Worker or public URL is provisioned.
+
+## Input and output contract
+
+- calculate_meter_consumption: one meter only, kind electricity (kWh), water or gas (m3), 2–100 dated readings, numeric values 0–1e9, optional isExchange flag on the replacement reading. Dates are real UTC calendar dates, 1900–2200. Sort a copy; reject duplicate dates. Like tools/meters/index.html, sum differences and days for nondecreasing intervals not ending at a replacement. Exclude reset intervals, not subsequent valid intervals. Reject if none valid. Project constant daily average over 1–366 days (default 365). Optional price in EUR per kWh (electricity/gas) or per m3 (water); gas cost requires a supplied conversion factor in kWh/m3. No assumed gas conversion, fixed charges, advance payments or tariff lookup. Cost calculation uses unrounded values, not the UI's rounded yearly display. Output reports included/excluded intervals and units. Do not mix meters or tariffs; estimates are not bills.
+- calculate_car_fuel_cost: two odometer readings in km, 0–10,000,000, distance >=1 km, litres >0 up to 1000, explicit fullTankToFullTank=true. Uses the existing litres*100/distance formula. Litres must cover the entire full-to-full interval including intermediate fills. Optional constant fuel price EUR/litre and trip distance km; result is fuel only, not maintenance, insurance, depreciation or guaranteed actual trip cost. No live prices. Optional absent costs return null. Unrounded output; display rounding belongs to caller.
+
+Synthetic examples:
+- electricity: 100 to 150 kWh from 2026-01-01 to 2026-01-11, EUR 0.30/kWh -> 50 kWh, 5/day, 1825/year, EUR 547.50 usage estimate.
+- car: 10000 to 10500 km, 35 litres, EUR 1.80/litre, 200 km trip -> 7 L/100 km, EUR 12.60/100 km, 14 litres and EUR 25.20 estimated trip fuel.
+
+## Safety and verification
+
+Strict Zod input/output schemas, read-only/idempotent annotations, bounded payload (16 KiB) and arrays, HTTPS host/path checks, reject cross-origin requests, cookies, authorization and non-JSON or unrelated methods. A separate remote draft refuses requests without explicit host and rate-limit binding, or when limiter fails. The actual tests use synthetic inputs, real SDK in-process HTTP and stdio, no actual remote socket or live account. Run npm ci --ignore-scripts and npm test in a disposable CI environment. No personal installation required for this work.
+
+## Hosting decision gate — reviewed 2026-12-11
+
+Cloudflare documents Workers Free as 100,000 requests/day per account (shared; resets 00:00 UTC), 10 ms CPU per HTTP request. Rate limiting is local to Cloudflare locations, not an account-wide quota. Sources: https://developers.cloudflare.com/workers/platform/limits/ ; https://developers.cloudflare.com/workers/platform/pricing/ ; https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/ . The actual Toolya account plan, consumption/headroom, Worker CPU/bundle fit and deployment permission have not been independently verified. Do not assume unused free quota. No new paid plan, paid binding or observability logging, no provisioning, no reuse of Backstudio release credentials. Before release, verify actual account plan/usage and all shared services, agree isolated identity/quotas and rollback, review privacy/terms, check exact CPU and bundle on isolated runtime, run real MCP smoke checks with synthetic inputs, and only then separately approve deployment. Preserve the existing Backstudio host, name/version, tool listing, challenge and registry/OpenAI submission unchanged. No promise of free unlimited usage. All existing native-host and Sheets/Excel follow-ups remain separate.
