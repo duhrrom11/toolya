@@ -16,3 +16,9 @@ Sources checked 2026-12-10:
 - https://help.zapier.com/hc/en-us/articles/38777069364109-Connect-remote-MCP-servers-to-Zapier-using-MCP-Client
 - https://help.zapier.com/hc/en-us/articles/32337438839565-What-s-included-in-Zapier-s-Free-plan
 - https://help.zapier.com/hc/en-us/articles/44391660158733-How-to-get-started-with-API-by-Zapier
+
+## Offline code step
+
+[Download the JavaScript text](https://toolya.app/everywhere/automation/Toolya-Zapier-Code-1.0.txt) and [example recipe JSON](https://toolya.app/everywhere/automation/Toolya-Recipe-Example-1.0.json). In an existing Classic Zap draft with a suitable trigger, add Code by Zapier → Run Javascript. Under Input Data add key recipe_json and map a JSON string (for a manual test paste the example JSON text). Paste the entire downloaded JavaScript into the editor; test the action and inspect factor and amounts_json. The sample yields 400/676 and approximately [177.51,118.34,88.76]. The output amounts_json is JSON text. Invalid inputs throw an error. No external API or SDK, no schedule or additional destination. See [offline contract](automation.md#n8n). Do not activate the Zap or send data elsewhere until reviewing the trigger, quotas and privacy. The actual code is locally tested; the native Zapier editor/action remains unverified. Official Code help lists Free runtime, but your account and task limits still apply. This is a paste-ready step, not a full importable Zap. Full Classic Zap JSON import/export is restricted to Team/Enterprise. No task usage or paid subscription by Toolya's tests.
+
+References: https://help.zapier.com/hc/en-us/articles/45405528551181-Using-Code-by-Zapier ; https://help.zapier.com/hc/en-us/articles/8496310939021-Use-JavaScript-code-in-Classic-Zaps ; https://help.zapier.com/hc/en-us/articles/8496308481933-Import-and-export-Zaps-in-your-Team-or-Enterprise-account
