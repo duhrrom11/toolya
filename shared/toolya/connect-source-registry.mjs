@@ -21,10 +21,16 @@ export function createConnectRegistry(providers) {
       try{
         const data=await provider.load();
         if(!data||!Array.isArray(data.shopping)||!Array.isArray(data.tasks))throw Error('Ungültige Listenquelle.');
-        const valid=item=>item&&item.source===provider.id&&['shopping','task'].includes(item.kind)
-          &&typeof item.id==='string'&&item.id.length<=255&&typeof item.text==='string'
-          &&typeof item.done==='boolean'&&typeof item.origin==='string';
-        if(![...data.shopping,...data.tasks].every(valid))throw Error('Ungültiger Datensatz einer Listenquelle.');
+        const seen=new Set();
+        const valid=(item,kind)=>{
+          if(!item||item.source!==provider.id||item.kind!==kind||
+             typeof item.id!=='string'||!item.id.trim()||item.id.length>255||
+             typeof item.text!=='string'||typeof item.done!=='boolean'||typeof item.origin!=='string'||
+             seen.has(item.id))return false;
+          seen.add(item.id);return true;
+        };
+        if(!data.shopping.every(item=>valid(item,'shopping'))||!data.tasks.every(item=>valid(item,'task')))
+          throw Error('Ungültiger Datensatz einer Listenquelle.');
         return {data,error:null};
       }catch(error){return {data:null,error};}
     }));
