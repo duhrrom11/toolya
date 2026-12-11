@@ -7,6 +7,7 @@ const {setTimeout:sleep}=require('node:timers/promises');
 const origin='https://toolya.app';
 const dir='/everywhere/downloads/';
 const root=path.resolve(__dirname,'../..');
+const automation=["Toolya-n8n-MCP-1.0.json","Toolya-n8n-Offline-1.0.json","Toolya-Zapier-Code-1.0.txt","Toolya-Make-Clipboard-1.0.json","Toolya-Recipe-Example-1.0.json"];
 const manifest=fs.readFileSync(path.join(root,dir,'SHA256SUMS.txt'),'utf8');
 async function get(route){
  const response=await fetch(origin+route,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});
@@ -28,7 +29,13 @@ async function check(){
   assert.ok(html.includes('<a href="'+labs+'">Toolya Labs</a>'),route);
   console.log('LIVE Labs hierarchy verified '+lang);
   for(const name of ['Toolya-Chromium-0.1.0.zip','Toolya-Firefox-0.1.0.zip','Toolya-Backstudio.xlsx','Toolya-Backstudio-1.1.xlsx'])assert.ok(html.includes('href="'+dir+name+'" download'),route+' '+name);
+  for(const name of automation)assert.ok(html.includes('href="/everywhere/automation/'+name+'" download'),route+' '+name);
   console.log('LIVE verified '+route+' and '+home+' navigation');
+ }
+ for(const name of automation){
+  const actual=await get('/everywhere/automation/'+name);
+  assert.deepEqual(actual,fs.readFileSync(path.join(root,'everywhere/automation',name)),name);
+  console.log('LIVE automation download verified '+name+' '+crypto.createHash('sha256').update(actual).digest('hex'));
  }
  assert.equal((await get(dir+'SHA256SUMS.txt')).toString('utf8'),manifest);
  for(const line of manifest.trim().split('\n')){
