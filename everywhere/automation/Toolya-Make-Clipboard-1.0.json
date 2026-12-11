@@ -1,0 +1,47 @@
+{
+  "subflows": [
+    {
+      "flow": [
+        {
+          "id": 1,
+          "module": "util:SetVariable2",
+          "version": 1,
+          "parameters": {},
+          "mapper": {
+            "name": "factor",
+            "scope": "roundtrip",
+            "value": "{{20 * 20 / (26 * 26)}}"
+          },
+          "metadata": {
+            "designer": {
+              "x": 0,
+              "y": 0,
+              "name": "Round pan 26 → 20 cm"
+            }
+          }
+        },
+        {
+          "id": 2,
+          "module": "util:SetVariable2",
+          "version": 1,
+          "parameters": {},
+          "mapper": {
+            "name": "amounts",
+            "scope": "roundtrip",
+            "value": "{{300 * 20 * 20 / (26 * 26)}};{{200 * 20 * 20 / (26 * 26)}};{{150 * 20 * 20 / (26 * 26)}}"
+          },
+          "metadata": {
+            "designer": {
+              "x": 300,
+              "y": 0,
+              "name": "Example ingredient amounts"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "version": 1
+  }
+}
