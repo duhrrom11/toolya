@@ -40,7 +40,7 @@ See [Home Assistant](home-assistant.md) for a native MCP client setup and six li
 
 ## Spreadsheet and Make integrations
 
-See [Google Sheets](google-sheets.md), [Excel](excel.md) and [Make](make.md). Backstudio workbook 1.1 is a public German-language XLSX download with 14 local calculation tests and equivalent 14 native Sheets formula tests. Native Microsoft Excel execution, direct Sheets XLSX import and public native copy sharing remain unverified. Version 1.0 remains available as an archive. Make uses its native MCP Client; the sample JSON is a reference fixture, not an importable blueprint. No Make account or native runtime test established. No scheduled execution or credit purchases.
+See [Google Sheets](google-sheets.md), [Excel](excel.md) and [Make](make.md). Backstudio workbook 1.1 is a public German-language XLSX download with 14 local calculation tests and equivalent 14 native Sheets formula tests. The operator confirmed the [native Google Sheets copy](https://docs.google.com/spreadsheets/d/1O5YNyrD-kbenMjEB8weeAMuHllE85AwMcBtVwYH_Cvs/copy) works with a separate Google account on 2026-12-11. Native Microsoft Excel execution and direct Sheets XLSX import remain unverified. Version 1.0 remains available as an archive. Make uses its native MCP Client; the sample JSON is a reference fixture, not an importable blueprint. No Make account or native runtime test established. No scheduled execution or credit purchases.
 
 ## Zapier
 

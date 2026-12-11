@@ -33,6 +33,12 @@ async function check(){
   for(const name of ['Toolya-Chromium-0.1.0.zip','Toolya-Firefox-0.1.0.zip','Toolya-Backstudio.xlsx','Toolya-Backstudio-1.1.xlsx'])assert.ok(html.includes('href="'+dir+name+'" download'),route+' '+name);
   for(const name of automation)assert.ok(html.includes('href="/everywhere/automation/'+name+'" download'),route+' '+name);
   for(const name of ha)assert.ok(html.includes('href="/everywhere/home-assistant/'+name+'" download'),route+' '+name);
+  const copyUrl='https://docs.google.com/spreadsheets/d/1O5YNyrD-kbenMjEB8weeAMuHllE85AwMcBtVwYH_Cvs/copy';
+  const sheetCard=html.match(/<article class="card" data-integration="Google Sheets">[\s\S]*?<\/article>/)?.[0];
+  assert.ok(sheetCard?.includes('href="'+copyUrl+'" rel="noreferrer"'),route);
+  assert.equal([...html.matchAll(/href="(https:\/\/docs\.google\.com\/spreadsheets\/[^"]+)"/g)].map(m=>m[1]).join(''),copyUrl,route);
+  assert.ok(sheetCard.includes('href="'+dir+'Toolya-Backstudio-1.1.xlsx" download'),route);
+  console.log('LIVE Sheets copy link and XLSX fallback verified '+lang+' (Google not contacted)');
   const guidePairs=[["backform-rechner","cake-pan-calculator"],["haushaltsbuch","household-budget"],["autokosten","vehicle-costs"],["digitaler-nachlass","digital-estate"],["wg-organisator","roommate-organizer"],["verliehene-dinge","lent-items"],["zaehlerstaende","meter-readings"],["umzugskisten","moving-boxes"],["parkplatz-merker","parking-spot"],["tiergesundheit","pet-health"],["pflanzenpflege","plant-care"],["amazon-wunschliste-veroeffentlichen","publish-amazon-wishlist"]];
   const prefix=lang==='en'?'en/':'';
   const col=lang==='en'?1:0;
