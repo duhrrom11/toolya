@@ -1,0 +1,54 @@
+name: Toolya Everywhere Home Assistant
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'everywhere/home-assistant/**'
+      - 'tests/everywhere/home_assistant_meter.py'
+      - '.github/workflows/toolya-everywhere-home-assistant.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Validate native blueprints and execute synthetic actions offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          image=ghcr.io/home-assistant/home-assistant@sha256:24e541ddae5818bf8eb27898b9ba00d0c344a655aa5097e9e9bd4b19356be847
+          docker pull "$image"
+          image_id=$(docker image inspect --format '{{.Id}}' "$image")
+          docker image inspect --format '{{json .RepoDigests}}' "$image"
+          config=$(mktemp -d)
+          trap 'sudo rm -rf "$config"' EXIT
+          mkdir -p "$config/blueprints/script/toolya" "$config/blueprints/automation/toolya"
+          cp everywhere/home-assistant/Toolya-Meter-Snapshot-1.0.yaml "$config/blueprints/script/toolya/"
+          cp everywhere/home-assistant/Toolya-Meter-Daily-1.0.yaml "$config/blueprints/automation/toolya/"
+          cat > "$config/configuration.yaml" <<'YAML'
+          homeassistant:
+            name: Isolated Toolya test
+            time_zone: UTC
+          script:
+            toolya_test:
+              use_blueprint:
+                path: toolya/Toolya-Meter-Snapshot-1.0.yaml
+                input:
+                  meter_sensor: sensor.toolya_synthetic_meter
+                  meter_kind: electricity
+          automation:
+            - id: toolya_test_daily
+              alias: Isolated Toolya daily
+              use_blueprint:
+                path: toolya/Toolya-Meter-Daily-1.0.yaml
+                input:
+                  meter_sensor: sensor.toolya_synthetic_meter
+                  meter_kind: electricity
+          YAML
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$config:/config" --entrypoint python "$image_id" -m homeassistant --script check_config --config /config
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/repo:ro" --entrypoint python "$image_id" /repo/tests/everywhere/home_assistant_meter.py
