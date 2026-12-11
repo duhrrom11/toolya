@@ -96,3 +96,17 @@ test('All twelve guides have canonical links, reciprocal relevant entry points a
   }
  }
 });
+
+test('Everywhere pairs all twelve localized guides with accessible direct tool links',()=>{
+ const slugs=["baking","budget","car","estate","housemates","loans","meters","moving","parking","pet-health","plants","wishes"];
+ for(const [page,label] of [['everywhere/index.html','Webtool öffnen'],['en/everywhere/index.html','Open web tool']]){
+  const section=read(page).match(/<section id="tool-guides">[\s\S]*?<\/section>/)[0];
+  const items=[...section.matchAll(/<li><a href="[^"]+">([^<]+)<\/a> · <a href="\/tools\/([^/]+)\/" aria-label="([^"]+)">([^<]+)<\/a><\/li>/g)];
+  assert.deepEqual(items.map(m=>m[2]),slugs,page);
+  for(const [,guide,slug,accessible,visible] of items){
+   assert.equal(accessible,label+': '+guide);
+   assert.equal(visible,label);
+   assert.ok(fs.existsSync(path.join(root,'tools',slug,'index.html')),slug);
+  }
+ }
+});
