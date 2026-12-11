@@ -87,7 +87,23 @@ test('All twelve guides have canonical links, reciprocal relevant entry points a
   const html=read(prefix+'everywhere/index.html');
   const section=html.match(/<section id="tool-guides">[\s\S]*?<\/section>/)[0];
   assert.equal([...section.matchAll(/<li><a href="/g)].length,12);
-  for(const pair of pairs){const route='/'+prefix+pair[col]+'/';assert.ok(section.includes('href="'+route+'"'),route);assert.ok(read(prefix+pair[col]+'/index.html').includes('rel="canonical" href="https://toolya.app'+route+'"'),route);}
+  for(const [index,pair] of pairs.entries()){
+   const route='/'+prefix+pair[col]+'/';
+   assert.ok(section.includes('href="'+route+'"'),route);
+   const guide=read(prefix+pair[col]+'/index.html');
+   assert.ok(guide.includes('rel="canonical" href="https://toolya.app'+route+'"'),route);
+   if(index===0||index===6)continue; // Existing specific integration links checked below.
+   const blocks=[...guide.matchAll(/<p data-everywhere-guide-link>([\s\S]*?)<\/p>/g)];
+   assert.equal(blocks.length,1,route+' reciprocal link block');
+   assert.ok(guide.indexOf(blocks[0][0])>guide.indexOf('<main'),route);
+   assert.ok(guide.indexOf(blocks[0][0])<guide.indexOf('</main>'),route);
+   const target='/'+prefix+'everywhere/#tool-guides';
+   assert.equal([...blocks[0][1].matchAll(/href="([^"]+)"/g)].map(m=>m[1]).join(''),target,route);
+   const anchor=blocks[0][1].match(/<a href="[^"]+">([^<]+)<\/a>/);
+   assert.ok(anchor&&anchor[1].includes('Toolya Everywhere'),route+' descriptive link');
+   assert.doesNotMatch(blocks[0][0],/<script|onclick|target=|nofollow|\bhidden\b/i,route);
+   assert.ok(html.includes('id="tool-guides"'),target);
+  }
   for(const id of ['getting-started','tool-guides','n8n-workflows','spreadsheet-template','home-assistant-meter']){assert.equal([...html.matchAll(new RegExp('id="'+id+'"','g'))].length,1,id);assert.ok(html.includes('href="#'+id+'"'),id);}
   for(const [index,anchors] of [[0,['spreadsheet-template','n8n-workflows']],[6,['home-assistant-meter']]]){
    const guide=read(prefix+pairs[index][col]+'/index.html');const block=guide.match(/<section id="everywhere-integrations">[\s\S]*?<\/section>/)[0];
