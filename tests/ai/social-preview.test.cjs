@@ -4,18 +4,49 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const read = p => fs.readFileSync(path.join(root,p),'utf8');
+
 function metadata(html) {
   const result = {};
   for (const tag of html.split(/<\/head>/i)[0].match(/<meta\b[^>]*>/gi) || []) {
-    const attr = key => tag.match(new RegExp('\\b'+key+'=["\']([^"\']*)["\']','i'))?.[1];
-    const key = attr('property') || attr('name');
+    const key = tag.match(/\b(?:property|name)=["']([^"']+)["']/i)?.[1];
     if (key && /^(og:|twitter:)/.test(key)) {
       assert.ok(!(key in result), 'Duplicate '+key);
-      result[key] = attr('content');
+      result[key] = tag.match(/\bcontent=["']([^"']*)["']/i)?.[1];
     }
   }
   return result;
 }
+
+function htmlFiles(directory = '') {
+  return fs.readdirSync(path.join(root,directory), {withFileTypes:true}).flatMap(entry => {
+    const relative = path.posix.join(directory,entry.name);
+    if (entry.isDirectory()) {
+      if (['.git','node_modules'].includes(entry.name)) return [];
+      return htmlFiles(relative);
+    }
+    return entry.isFile() && entry.name.endsWith('.html') ? [relative] : [];
+  });
+}
+
+test('Public social previews use complete English metadata and descriptive images', () => {
+  let count = 0;
+  for (const file of htmlFiles()) {
+    const m = metadata(read(file));
+    if (!m['og:title']) continue;
+    count++;
+    assert.equal(m['og:locale'],'en_GB',file);
+    assert.ok(m['og:description'],file+' og:description');
+    assert.ok(m['og:image'],file+' og:image');
+    assert.ok(m['og:image:alt'],file+' og:image:alt');
+    assert.equal(m['twitter:title'],m['og:title'],file+' twitter:title');
+    assert.equal(m['twitter:description'],m['og:description'],file+' twitter:description');
+    if (m['twitter:image']) {
+      assert.equal(m['twitter:image:alt'],m['og:image:alt'],file+' twitter:image:alt');
+    }
+  }
+  assert.equal(count,82,'all public social-preview pages are covered');
+});
+
 test('Public tool social previews use English static metadata', () => {
   for (const slug of ['baking','budget','car','housemates','loans','meters','moving','parking','pet-health','plants','wishes']) {
     const m = metadata(read('tools/'+slug+'/index.html'));
@@ -27,6 +58,7 @@ test('Public tool social previews use English static metadata', () => {
   }
   assert.equal(metadata(read('tools/wishes/public.html'))['og:title'],'Find public Amazon wish lists by name | Toolya');
 });
+
 test('Sitemap language pairs share English social copy', () => {
   for (const entry of read('sitemap.xml').match(/<url>[\s\S]*?<\/url>/g) || []) {
     const de = entry.match(/hreflang="de" href="https:\/\/toolya\.app\/([^"]*)"/)?.[1];
