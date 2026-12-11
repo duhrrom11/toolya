@@ -166,7 +166,7 @@ test('Baking guides offer the approved read-only Google Sheets copy directly wit
   for(const hint of [account,readonly,language])assert.ok(block.includes(hint),lang+' '+hint);
   for(const anchor of ['spreadsheet-template','n8n-workflows'])assert.ok(block.includes('href="/'+prefix+'everywhere/#'+anchor+'"'),lang);
   assert.match(block,/XLSX-Import in Sheets und die Ausführung in Microsoft Excel sind noch nicht bestätigt|importing XLSX into Sheets and running it in Microsoft Excel remain unverified/);
-  assert.ok(guide.includes('href="/tools/baking/"'),lang);
+  assert.ok(guide.includes('href="/tools/baking/index.html'+(lang==='en'?'?lang=en':'')+'"'),lang);
   assert.doesNotMatch(block,/<script|onclick|target=|<iframe|\bhidden\b/i,lang);
  }
 });
