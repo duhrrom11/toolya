@@ -1,6 +1,6 @@
 # Toolya Everywhere — automation templates 1.0
 
-All templates start manually or as an unactivated draft. No Toolya accounts, automatic writes, schedules, model calls, new paid subscriptions or external destinations. Existing host software, task/credit quotas and administrator policy still apply. The files are ordinary public downloads; not marketplace listings. Use synthetic inputs for tests. The offline calculators do not contact Toolya or synchronize its website data.
+All templates start manually or as an unactivated draft. No Toolya accounts, automatic writes, schedules, model calls, new paid subscriptions or external destinations. Existing host software, task/credit quotas and administrator policy still apply. The files are ordinary public downloads; not marketplace listings. Use synthetic inputs for tests. The offline calculators do not contact Toolya or synchronize its website data. In this guide, offline means no external calculator API call: Make and Zapier still execute on their own hosted infrastructure and may retain inputs and outputs in execution history. Use synthetic inputs for manual checks.
 
 ## n8n
 
@@ -10,11 +10,11 @@ All templates start manually or as an unactivated draft. No Toolya accounts, aut
 
 ## Make
 
-See [Make](make.md#clipboard-example). Two simple Tools / Set variable modules for the round-pan sample, with a manual setup fallback. The clipboard file is a candidate based on a published Make Community module-export shape, not an actual tested export. It contains no account connections. Native import and execution remain unverified.
+See [Make](make.md#clipboard-example). Two simple Tools / Set variable modules for the round-pan sample, with a manual setup fallback. The clipboard file is a candidate based on a published Make Community module-export shape, not an actual tested export. It contains no account connections. Native import and execution remain unverified. The manual fallback gives the exact two mapping values and an estimated two credits per run; check your remaining quota.
 
 ## Zapier
 
-See [Zapier](zapier.md#offline-code-step). A JavaScript step and separate JSON input file. Code calculates locally in the step, with no SDK/network call; native Zapier execution remains unverified. Official Code documentation lists Free runtime limits; tasks still count toward plan usage. Full Classic Zap JSON import is restricted to Team/Enterprise in the official help. No paid import workflow promised.
+See [Zapier](zapier.md#offline-code-step). A JavaScript step and separate JSON input file. Code calculates within the hosted step, with no SDK/network call; native Zapier execution remains unverified. Official Code documentation lists Free runtime limits; tasks still count toward plan usage. Full Classic Zap JSON import is restricted to Team/Enterprise in the official help. No paid import workflow promised. The manual input and task guard in the linked guide explain the existing one-action setup and standard runtime; do not enable paid overages.
 
 ## Verification
 
