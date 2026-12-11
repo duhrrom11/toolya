@@ -28,7 +28,7 @@ jobs:
       - name: Wait for Pages and audit every public social preview
         run: node tests/ai/social-preview-live.cjs
         env:
-          TOOLYA_EXPECT_PR_BASE: @@@{{ github.event_name == 'pull_request' && '1' || '0' }}
+          TOOLYA_EXPECT_PR_BASE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
           TOOLYA_LIVE_RETRIES: "18"
           TOOLYA_LIVE_RETRY_DELAY_MS: "10000"
   live-health:
