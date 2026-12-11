@@ -1,0 +1,33 @@
+// Toolya Backstudio offline recipe calculation, v1.0. No I/O.
+function scaleRecipe(recipe) {
+  if (!recipe || typeof recipe !== 'object') throw new Error('Recipe object required');
+  const dimension = (v) => {
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < 1 || v > 100)
+      throw new Error('Dimensions must be numbers from 1 to 100 cm');
+    return v;
+  };
+  const area = (p) => {
+    if (!p || typeof p !== 'object') throw new Error('Pan required');
+    if (p.shape === 'round') return Math.PI * dimension(p.diameter) ** 2 / 4;
+    if (p.shape === 'rectangle') return dimension(p.length) * dimension(p.width);
+    throw new Error('Unknown pan shape');
+  };
+  const a = area(recipe.source), b = area(recipe.target);
+  const x = recipe.source.depth, y = recipe.target.depth;
+  const hasX = x !== undefined && x !== null, hasY = y !== undefined && y !== null;
+  if (hasX !== hasY) throw new Error('Provide both depths or neither');
+  const factor = hasX ? b * dimension(y) / (a * dimension(x)) : b / a;
+  if (!Array.isArray(recipe.amounts) || recipe.amounts.length < 1 || recipe.amounts.length > 50)
+    throw new Error('Provide 1 to 50 ingredient amounts');
+  const amounts = recipe.amounts.map(v => {
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 1000000)
+      throw new Error('Ingredient amounts must be numbers from 0 to 1000000');
+    return v * factor;
+  });
+  return {factor, amounts};
+}
+
+// Code by Zapier → Run Javascript. Input Data key: recipe_json (JSON text).
+if (typeof inputData.recipe_json !== 'string' || inputData.recipe_json.length > 5000) throw new Error('recipe_json text required (max 5000 characters)');
+const result = scaleRecipe(JSON.parse(inputData.recipe_json));
+return {factor: result.factor, amounts_json: JSON.stringify(result.amounts)};
