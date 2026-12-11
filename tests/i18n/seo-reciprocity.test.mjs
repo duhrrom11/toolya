@@ -50,3 +50,24 @@ test('Labs pairs count only with correct reciprocal language metadata and both f
   assert.equal(verifiedPublicPair(de,en,{has,read:corrupt('hreflang="de"','hreflang="fr"')}),false,'missing reciprocal alternate');
  }
 });
+
+
+test('Connect guides link to each other in the same language without changing tool entry routes',()=>{
+ const groups=[
+  {budget:'haushaltsbuch',sources:['autokosten','parkplatz-merker','tiergesundheit']},
+  {budget:'en/household-budget',sources:['en/vehicle-costs','en/parking-spot','en/pet-health']}
+ ];
+ const sitemap=readFileSync(resolve(root,'sitemap.xml'),'utf8');
+ for(const {budget,sources} of groups){
+  const paths=[budget,...sources];
+  for(const path of paths){
+   const document=sourcePage(path+'/index.html');
+   const targets=path===budget?sources:[budget];
+   for(const target of targets){
+    assert.ok(sitemap.includes('<loc>https://toolya.app/'+target+'/</loc>'),target);
+    const links=[...document.querySelectorAll('main a[href]')].filter(a=>a.getAttribute('href')==='/'+target+'/');
+    assert.ok(links.some(a=>a.textContent.trim()&&!a.hasAttribute('hidden')&&!a.hasAttribute('target')&&!/\bnofollow\b/i.test(a.getAttribute('rel')||'')),path+' missing contextual link to '+target);
+   }
+  }
+ }
+});
