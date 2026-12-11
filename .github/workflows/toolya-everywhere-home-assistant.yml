@@ -21,7 +21,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          image=ghcr.io/home-assistant/home-assistant:2026.11.3
+          image=ghcr.io/home-assistant/home-assistant@sha256:24e541ddae5818bf8eb27898b9ba00d0c344a655aa5097e9e9bd4b19356be847
           docker pull "$image"
           image_id=$(docker image inspect --format '{{.Id}}' "$image")
           docker image inspect --format '{{json .RepoDigests}}' "$image"
@@ -50,5 +50,5 @@ jobs:
                   meter_sensor: sensor.toolya_synthetic_meter
                   meter_kind: electricity
           YAML
-          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges -v "$config:/config" --entrypoint python "$image_id" -m homeassistant --script check_config --config /config
-          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges -v "$PWD:/repo:ro" --entrypoint python "$image_id" /repo/tests/everywhere/home_assistant_meter.py
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$config:/config" --entrypoint python "$image_id" -m homeassistant --script check_config --config /config
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/repo:ro" --entrypoint python "$image_id" /repo/tests/everywhere/home_assistant_meter.py
