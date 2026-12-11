@@ -1,0 +1,15 @@
+{
+  "source": {
+    "shape": "round",
+    "diameter": 26
+  },
+  "target": {
+    "shape": "round",
+    "diameter": 20
+  },
+  "amounts": [
+    300,
+    200,
+    150
+  ]
+}
