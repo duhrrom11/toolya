@@ -62,15 +62,11 @@ test('Sheets and Excel each offer latest workbook; archive and honest compatibil
  }
 });
 
-test('Calculator previews are explicitly unavailable and preserve Backstudio endpoint and integration count',()=>{
- for(const [page,status] of [['everywhere/index.html','Entwurf – nicht live'],['en/everywhere/index.html','Draft – not live']]){
+test('Cancelled hosted calculator previews are absent; existing web tools and Backstudio remain',()=>{
+ for(const page of ['everywhere/index.html','en/everywhere/index.html']){
   const html=read(page);
-  const section=html.match(/<section id="calculator-preview">[\s\S]*?<\/section>/)[0];
-  assert.equal(section.split(status).length-1,4);
-  assert.ok(html.includes('href="#calculator-preview"'));
-  for(const tool of ['meters','car','housemates','budget'])assert.ok(section.includes('href="/tools/'+tool+'/"'));
-  assert.ok(section.includes('integrations/toolya-calculators/README.md'));
-  assert.doesNotMatch(section,/workers\.dev|data-integration=/);
+  assert.doesNotMatch(html, /calculator-preview|integrations\/toolya-calculators\/README\.md/);
+  for(const tool of ['meters','car','housemates','budget'])assert.ok(html.includes('href="/tools/'+tool+'/"'));
   assert.equal([...html.matchAll(/data-integration="/g)].length,16);
   assert.ok(html.includes('https://toolya-ai-backstudio.toolya.workers.dev/mcp'));
  }
