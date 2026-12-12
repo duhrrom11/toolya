@@ -1,6 +1,6 @@
 # Toolya Everywhere calculators — 0.2.0 draft
 
-Status: review-only, no public endpoint, no production deployment. This independent package must not replace the existing Backstudio service, registry metadata or OpenAI submission. It reuses the SDK/Zod versions and guarded stateless HTTP adapter from release/toolya-ai-backstudio; only the package identity changes. No credentials, account access, database, storage, external fetch or model calls. No Cloudflare configuration, deployment workflow, new Worker or public URL is provisioned.
+Status: local review only. The additional hosted MCP endpoints are cancelled as of 2026-12-12. No public endpoint, no production deployment; no new host or Worker. This independent package must not replace the existing Backstudio service, registry metadata or OpenAI submission. It reuses the SDK/Zod versions and guarded stateless HTTP adapter from release/toolya-ai-backstudio; only the package identity changes. No credentials, account access, database, storage, external fetch or model calls. No Cloudflare configuration, deployment workflow, new Worker or public URL is provisioned.
 
 ## Input and output contract
 
@@ -21,6 +21,10 @@ Version 0.2.0 adds two tools without changing the existing meter and car schemas
 ## Safety and verification
 
 Strict Zod input/output schemas, read-only/idempotent annotations, bounded payload (16 KiB) and arrays, HTTPS host/path checks, reject cross-origin requests, cookies, authorization and non-JSON or unrelated methods. A separate remote draft refuses requests without explicit host and rate-limit binding, or when limiter fails. Tests include cent reconciliation on 100 deterministic synthetic 50-expense datasets and direct reserveMonthly parity, plus the four-tool SDK list/call contract. The actual tests use synthetic inputs, real SDK in-process HTTP and stdio, no actual remote socket or live account. Run npm ci --ignore-scripts and npm test in a disposable CI environment. No personal installation required for this work.
+
+## Historical hosting assessment — superseded 2026-12-12
+
+The following assessment is historical only. Do not provision, deploy or continue the remote hosting proposal. Local stdio and pure calculation sources remain available for review. Existing public Backstudio is unchanged.
 
 ## Hosting decision gate — reviewed 2026-12-11
 

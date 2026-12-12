@@ -54,12 +54,8 @@ async function check(){
    for(const anchor of anchors){assert.ok(block.includes('href="'+route+'#'+anchor+'"'));assert.ok(html.includes('id="'+anchor+'"'));}
   }
   console.log('LIVE portfolio links and reciprocal guides verified '+lang);
-  const preview=html.match(/<section id="calculator-preview">[\s\S]*?<\/section>/)?.[0];
-  assert.ok(preview,route+' draft preview');
-  assert.equal(preview.split(lang==='de'?'Entwurf – nicht live':'Draft – not live').length-1,4);
-  for(const tool of ['meters','car','housemates','budget'])assert.ok(preview.includes('href="/tools/'+tool+'/"'));
-  assert.doesNotMatch(preview,/workers\.dev/);
-  console.log('LIVE calculator draft labels verified '+lang);
+  assert.doesNotMatch(html, /calculator-preview|integrations\/toolya-calculators\/README\.md/, route+' cancelled hosted previews');
+  console.log('LIVE cancelled hosted calculator previews absent '+lang);
   console.log('LIVE verified '+route+' and '+home+' navigation');
  }
  for(const name of automation){
