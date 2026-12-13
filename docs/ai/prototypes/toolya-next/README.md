@@ -1,4 +1,4 @@
-# Toolya Next – offline design lab, revision 6
+# Toolya Next – offline design lab, revision 7
 
 Development-only, no public deployment, no registration in existing tool routes. Open index.html locally from a repository checkout. Three layouts (Atelier, Forge, Gallery), five screens, original mascots via the unmodified welcome PNG paths. The original generated adult character art is a draft; characters.svg is a local optimized portrait derivative. No final logo or full DE/EN integration; the displayed URL is intentionally not a new wordmark. No external requests, accounts, browser persistence, payments, production data or additional dependencies.
 
@@ -20,3 +20,6 @@ Run the isolated tests `node --test tests/ai/toolya-next-*.test.cjs` and existin
 
 ## Revision 6 — Toolya Editions
 Three structured print-ready editions use current values: a customer proposal (only explicitly public details, chosen service and quote price), private decision dossier (both calculated alternatives), and private production book (workshop alternatives and purchasing/work steps). Print / Save as PDF uses a dedicated print root and clears it after print; browser print dialog is native. Existing TXT/PDF outputs remain. Order metadata and validated version-1 order JSON capture the complete current workshop, both calculations, chosen quote/manual price, trial price and document details; explicit import replacement only. No account, encryption, autosave, payment, real customer data or network. Old workshop/library JSON stays compatible. Imported user content is not translated. All added copy in the existing English catalogue. Documents are draft proposals, not invoices or legally complete offers.
+
+## Revision 7 — Budget-first two-option proposal
+The optional two-option customer edition closes the gap between the comparison and the actual customer decision. Open it directly from Pro or enable it in the customer edition. Both public prices must be entered independently; private earnings/budget checks remain outside the exported document. Neither price changes the selected single quote or trial price. The proposal states that options are mutually exclusive. Invalid/blank prices or invalid calculations block this edition. The old single-option proposal is still the default. Optional `alternativeProposal` in version-1 order JSON stores enabled state and nullable integer-cent prices; legacy files restore the default single mode. Older readers ignore the additive field. No checkout or automatic recommendations, legal sign-off or market-validation claim.
