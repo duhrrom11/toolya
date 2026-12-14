@@ -1,0 +1,20 @@
+[
+  {
+    "name": "cyber-hero",
+    "source": "assets/toolya/home/hero-duo-480.webp",
+    "width": 480,
+    "height": 346,
+    "bytes": 54098,
+    "sha256": "d32941b0839d6d9fd780692f8eae8582547f806571c2239db166ecb9d991bd67",
+    "path": "assets/toolya/optimized/cyber-hero-480.d32941b0839d6d9fd780692f8eae8582547f806571c2239db166ecb9d991bd67.webp"
+  },
+  {
+    "name": "cyber-hero",
+    "source": "assets/toolya/home/hero-duo-960.webp",
+    "width": 960,
+    "height": 693,
+    "bytes": 160204,
+    "sha256": "8ed47893ef08df29a69a072798767c1c8f6db473cde5f4434438ee02219be602",
+    "path": "assets/toolya/optimized/cyber-hero-960.8ed47893ef08df29a69a072798767c1c8f6db473cde5f4434438ee02219be602.webp"
+  }
+]

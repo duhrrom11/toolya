@@ -69,6 +69,23 @@ test('Toolya retains offline navigation fallback and restricts static caching to
         assert.ok(!Object.hasOwn(expected,'/'+r.path));
         expected['/'+r.path]=r.sha256;
       }
+      const cyberPath='assets/toolya/optimized/home-cyber-responsive.json';
+      if(existsSync(join(root,cyberPath))){
+        const rows=JSON.parse(read(cyberPath));
+        assert.deepEqual(rows.map(r=>r.width),[480,960]);
+        for(const r of rows){
+          assert.equal(r.name,'cyber-hero');
+          assert.equal(r.source,'assets/toolya/home/hero-duo-'+r.width+'.webp');
+          assert.equal(r.path,'assets/toolya/optimized/cyber-hero-'+r.width+'.'+r.sha256+'.webp');
+          assert.match(r.sha256,/^[a-f0-9]{64}$/);
+          const data=readFileSync(join(root,r.path)),original=readFileSync(join(root,r.source));
+          assert.equal(data.length,r.bytes);
+          assert.deepEqual(data,original);
+          assert.equal(createHash('sha256').update(data).digest('hex'),r.sha256);
+          assert.ok(!Object.hasOwn(expected,'/'+r.path));
+          expected['/'+r.path]=r.sha256;
+        }
+      }
       const version=createHash('sha256').update(JSON.stringify(expected)).digest('hex').slice(0,16);
       assert.ok(staticCache.includes("const PERF_CACHE = 'toolya-public-perf-"+version+"';"));
     }

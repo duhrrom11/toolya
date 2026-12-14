@@ -22,7 +22,7 @@ export function mountUxShell({locale,tools}){
  let mode='light';try{mode=normalizeTheme(localStorage.getItem(THEME_KEY))}catch{}
  const tr=(de,en)=>locale()==='en'?en:de;
  const url=(p,hash='')=>{const target=new URL(p,location.origin);if(locale()==='en'&&!target.pathname.startsWith('/en/'))target.searchParams.set('lang','en');target.hash=hash;return target.pathname+target.search+target.hash};
- const apply=()=>{const theme=resolveTheme(mode,media.matches);document.body.classList.toggle('b3-dark',theme==='dark');document.documentElement.dataset.tyUxTheme=theme;const select=document.getElementById('ty-ux-theme');if(select)select.value=mode};
+ const apply=()=>{const theme=home&&document.body.classList.contains('ty-cyber-home')?'dark':resolveTheme(mode,media.matches);document.body.classList.toggle('b3-dark',theme==='dark');document.documentElement.dataset.tyUxTheme=theme;const select=document.getElementById('ty-ux-theme');if(select)select.value=mode};
  const change=v=>{mode=normalizeTheme(v);try{localStorage.setItem(THEME_KEY,mode)}catch{}apply()};
  const opener=()=>document.querySelector('#settingsBtn,.ty-tool-hero .ty-tool-hero-settings,.ty-tool-hero .b3-settings-trigger,.toolya-settings-trigger');
  const mountAppearance=()=>{
@@ -30,7 +30,7 @@ export function mountUxShell({locale,tools}){
   if(!root)return;
   let label=document.getElementById('ty-ux-theme-label');
   if(!label){label=document.createElement('label');label.id='ty-ux-theme-label';label.className='ty-ux-theme-label';const title=document.createElement('span');title.id='ty-ux-theme-title';const select=document.createElement('select');select.id='ty-ux-theme';select.setAttribute('aria-labelledby',title.id);select.addEventListener('change',()=>change(select.value));label.append(title,select);root.prepend(label)}
-  label.firstElementChild.textContent=tr('Farbschema','Colour scheme');
+  label.firstElementChild.textContent=home&&document.body.classList.contains('ty-cyber-home')?tr('Farbschema der Tools','Tool colour scheme'):tr('Farbschema','Colour scheme');
   const select=label.querySelector('select');select.replaceChildren(...[['light',tr('Hell','Light')],['dark',tr('Dunkel','Dark')],['system',tr('System','System')]].map(([v,n])=>new Option(n,v)));select.value=mode;
  };
  const element=(tag,text,className)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;if(className)el.className=className;return el};
@@ -61,6 +61,8 @@ export function mountUxShell({locale,tools}){
   mountAppearance();apply();
   if(slug)mountToolSections(document,locale());
  };
+ // Retain the fixed home design after legacy initialisation.
+ if(home&&document.body.classList.contains('ty-cyber-home')&&document.readyState!=='complete')document.addEventListener('DOMContentLoaded',apply,{once:true});
  media.addEventListener?.('change',apply);
  window.addEventListener('storage',e=>{if(e.key===THEME_KEY||e.key===null){mode=normalizeTheme(e.key===null?null:e.newValue);apply()}});
  for(const name of ['toolya:locale-change','toolya:wishes-locale-change','toolya:estate-locale-change','toolya:dashboard-locale-change'])document.addEventListener(name,render);

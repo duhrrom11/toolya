@@ -45,6 +45,20 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
     if(route==='/index.html'||english){
      assert.equal(await page.locator('.b3-hub-logo').evaluate(el=>getComputedStyle(el).fontFamily),brand.font,'home and footer font match');
      const dashboardCard=page.locator('.b3-dashboard-card');
+     assert(await page.locator('body.ty-cyber-home').count(),'fixed Cyber Glass homepage');
+     const startLinks=page.locator('.ty-cobalt-primary,.ty-cyber-start');
+     assert.equal(await startLinks.count(),4,'four real start actions');
+     assert.deepEqual(await startLinks.evaluateAll(links=>links.map(a=>a.getAttribute('href'))),Array(4).fill('#toolDiscovery'));
+     assert.equal(await page.locator('.ty-cyber-dashboard[aria-hidden="true"]').count(),1,'illustration is not an interactive dashboard');
+     assert.equal(await page.locator('.ty-cyber-value-card').count(),4);
+     for(const link of await startLinks.all()){const r=await link.boundingBox();assert(r&&r.height>=44&&r.x>=0&&r.x+r.width<=width+1,'start action accessible at '+width);}
+     await page.locator('.ty-cobalt-primary').click();
+     assert.equal(new URL(page.url()).hash,'#toolDiscovery','start opens tool selection, not sign-in');
+     assert(await page.locator('#settingsModal').isHidden(),'start does not open account modal');
+     await page.evaluate(()=>{history.replaceState(null,'',location.pathname);window.scrollTo(0,0)});
+     assert.equal(await page.locator('html').evaluate(e=>getComputedStyle(e).colorScheme),'dark','fixed dark page from CSS');
+     assert.equal(await page.locator('#toolsGrid .ty-tool-card:visible').count(),12);
+     await page.screenshot({path:'test-results/cyber-home-'+(english?'en':'de')+'-'+width+'.png',fullPage:true,animations:'disabled'});
      assert.equal(await dashboardCard.getAttribute('href'),english?'/dashboard/?lang=en':'dashboard/','dashboard card opens personal dashboard');
      assert.equal(await page.locator('.b3-hero-preview .b3-preview-list').count(),0,'favorite preview removed');
      assert.equal(await page.locator('.b3-hub-topbar .b3-hub-logo img').count(),0,'brand has no mascot');
@@ -129,7 +143,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
      if(fs.existsSync(manifestPath)){
       const rows=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
       const hash=bytes=>require('node:crypto').createHash('sha256').update(bytes).digest('hex');
-      for(const [name,img,source] of [['inside',feature.locator('img'), 'assets/toolya/inside/romi-toolya-toolina.webp'],['hero',page.locator('.ty-hero-art'),'assets/toolya/home/hero-adventure-20261130.webp']]){
+      for(const [name,img,source] of [['inside',feature.locator('img'), 'assets/toolya/inside/romi-toolya-toolina.webp']]){
        const variants=rows.filter(r=>r.name===name);
        assert.ok(variants.length>=2);
        const src=await img.getAttribute('src');
@@ -145,8 +159,15 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
       }
      }else{
       assert.equal(await feature.locator('img').getAttribute('src'),'/assets/toolya/inside/romi-toolya-toolina.webp');
-      assert.equal(await page.locator('.ty-hero-art').getAttribute('src'),'/assets/toolya/home/hero-adventure-20261130.webp');
+      assert.ok(fs.existsSync(path.join(root,'assets/toolya/home/hero-adventure-20261130.webp')),'historical artwork retained');
      }
+     const cyberRows=JSON.parse(fs.readFileSync(path.join(root,'assets/toolya/optimized/home-cyber-responsive.json'),'utf8'));
+     const hero=page.locator('.ty-hero-art'),hash=bytes=>require('node:crypto').createHash('sha256').update(bytes).digest('hex');
+     assert.deepEqual(cyberRows.map(r=>r.width),[480,960]);
+     assert.equal(await hero.getAttribute('src'),'/'+cyberRows[1].path);
+     assert.equal(await hero.getAttribute('srcset'),cyberRows.map(r=>'/'+r.path+' '+r.width+'w').join(', '));
+     for(const row of cyberRows){const bytes=fs.readFileSync(path.join(root,row.path));assert.equal(bytes.length,row.bytes);assert.equal(hash(bytes),row.sha256);assert.ok(bytes.equals(fs.readFileSync(path.join(root,row.source))),'approved mascot bytes unchanged');}
+     assert.equal(await hero.getAttribute('fetchpriority'),'high');
      assert.deepEqual(await page.locator('.ty-adventure-nav summary').allTextContents(),english?['Tools','Resources','About us']:['Tools','Ressourcen','Über uns']);
      assert.equal(await page.locator('.ty-adventure-nav a[href^="/tools/wishes/"]').count(),0,'wishlist remains in the normal tool grid only');
      assert.equal(await page.locator('#toolsGrid .tool-card[data-id="wishlist"]').count(),1);
@@ -171,12 +192,15 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
      assert.equal((await summary.textContent()).trim(),english?'Appearance':'Darstellung');
      if(!await appearance.evaluate(e=>e.open)){await summary.focus();await summary.press('Enter');}
      assert.equal(await modal.locator('.toolya-preferences').count(),0);
-     const theme=appearance.getByLabel(english?'Colour scheme':'Farbschema',{exact:true});
+     const theme=appearance.getByLabel(english?'Tool colour scheme':'Farbschema der Tools',{exact:true});
      const previous=await theme.inputValue();
      const mascotPreferences=await page.evaluate(()=>localStorage.getItem('helferlein-toolya-preferences-v1'));
      await theme.selectOption('dark');
      assert.equal(await page.locator('html').getAttribute('data-ty-ux-theme'),'dark');
      assert.equal(await page.evaluate(()=>localStorage.getItem('helferlein-toolya-preferences-v1')),mascotPreferences);
+     await theme.selectOption('light');
+     assert.equal(await page.locator('html').getAttribute('data-ty-ux-theme'),'dark','tool setting cannot change public design');
+     assert.equal(await page.evaluate(()=>localStorage.getItem('toolya_ui_appearance_v2')),'light','tool preference remains independently saved');
      await theme.selectOption(previous);
      await page.keyboard.press('Escape');
      assert(await modal.isHidden(),'Escape closes integrated settings');

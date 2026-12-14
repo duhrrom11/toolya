@@ -449,7 +449,8 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  assert.equal(await enAppearance.count(),1,'English home has one appearance settings section');
  assert.equal((await enAppearance.locator('summary').textContent()).trim(),'Appearance');
  await enAppearance.evaluate(e=>{e.open=true});
- await enAppearance.getByLabel('Colour scheme',{exact:true}).waitFor({state:'visible'});
+ await enAppearance.getByLabel('Tool colour scheme',{exact:true}).waitFor({state:'visible'});
+ assert.equal(await page.locator('html').getAttribute('data-ty-ux-theme'),'dark','English homepage stays in the fixed Cyber Glass design');
  assert.equal(await enAppearance.locator('.toolya-preferences').count(),0);
  await page.locator('#cancelSettingsBtn').click();
  await page.goto(origin+'/tools/wishes/');assert(['/', '/index.html', '/tools/wishes/', '/tools/wishes/index.html', '/tools/wishes/public.html'].includes(new URL(page.url()).pathname),'wishlist entry stays within approved routes');await page.goto(origin+'/tools/wishes/public.html');await page.locator('#search').waitFor();await page.locator('#settingsBtn').click();await page.locator('#loginEmail').waitFor({state:'visible'});await verifyRealFormClipboard('public wishlist account','#loginEmail','#loginPassword','example@example.invalid');await page.locator('#cancelSettingsBtn').click();

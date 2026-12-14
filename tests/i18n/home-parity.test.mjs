@@ -59,3 +59,16 @@ test('home discovery precedes explainers in both locales and account labels matc
   assert.match(source,english?/const action\s*=.*Sign in/:/const action\s*=.*Anmelden oder registrieren/);
  }
 });
+
+
+test('Cyber Glass homepage remains one fixed design with tool-first entry',()=>{
+ for(const name of ['index.html','en/index.html']){
+  const d=page(name);assert.ok(d.body.classList.contains('ty-cyber-home'));assert.ok(d.body.classList.contains('b3-dark'));
+  assert.ok(d.querySelector('link[href^="/assets/toolya-cyber-home.css"]'));
+  const starts=[...d.querySelectorAll('.ty-cobalt-primary,.ty-cyber-start')];assert.equal(starts.length,4);
+  assert.ok(starts.every(a=>a.getAttribute('href')==='#toolDiscovery'));
+  assert.equal(d.querySelectorAll('.ty-cyber-dashboard[aria-hidden="true"]').length,1);
+  assert.equal(d.querySelectorAll('#toolsGrid .tool-card').length,12);
+  const hero=d.querySelector('.ty-hero-art');assert.match(hero.getAttribute('src'),/cyber-hero-960\.[a-f0-9]{64}\.webp$/);
+ }
+});

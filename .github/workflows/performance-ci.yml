@@ -232,7 +232,8 @@ jobs:
           const onboardingRemoved=onboarding(process.argv[2])&&!onboarding(process.argv[3]);
           const dashboardOrder=root=>files.every(file=>{const s=read(root,file),g=s.indexOf('id="toolsGrid"'),d=s.indexOf('class="b3-hero-preview b3-dashboard-teaser"'),p=s.indexOf('class="ty-adventure-panels"');return g>=0&&d>g&&p>d});
           const dashboardMoved=!dashboardOrder(process.argv[2])&&dashboardOrder(process.argv[3]);
-          if(cobalt||discovery||help||finderRemoved||onboardingRemoved||dashboardMoved)process.exit(0);
+          const cyber=files.every(file=>!read(process.argv[2],file).includes('ty-cyber-home')&&read(process.argv[3],file).includes('ty-cyber-home'));
+          if(cobalt||discovery||help||finderRemoved||onboardingRemoved||dashboardMoved||cyber)process.exit(0);
           process.exit(1);
           JS
           then
@@ -249,6 +250,8 @@ jobs:
           old_home=(temp/'perf-current-base/shared/toolya/i18n/public-home.mjs').read_text()
           new_home=(temp/'perf-candidate/shared/toolya/i18n/public-home.mjs').read_text()
           translation_help_moved='mountBrowserTranslationHelp' in old_home and 'mountBrowserTranslationHelp' not in new_home
+          cyber_transition=all('ty-cyber-home' not in (temp/'perf-current-base'/file).read_text() and 'ty-cyber-home' in (temp/'perf-candidate'/file).read_text() for file in ('index.html','en/index.html'))
+          assert not cyber_transition or redesign, 'Cyber Glass requires the explicit redesign gate'
           scores={}
           alignment={}
           skipped_card_screenshots=0
@@ -265,6 +268,13 @@ jobs:
                       candidates.append((score(aa,bb),ay,by))
               return max(candidates),w,h
           for source in root.glob('*-baseline-*.png'):
+              if cyber_transition and not source.name.endswith('-art.png'):
+                  target=source.with_name(source.name.replace('-baseline-','-candidate-'))
+                  a,b=Image.open(source).convert('RGB'),Image.open(target).convert('RGB')
+                  assert a.width>0 and a.height>0 and b.width>0 and b.height>0
+                  alignment[source.name]={'baselineSize':a.size,'candidateSize':b.size,'pixelComparison':'intentional fixed Cyber Glass redesign; same-design candidate screenshots remain subject to 30 dB and browser, asset, cache and accessibility tests'}
+                  skipped_card_screenshots+=1
+                  continue
               if redesign and source.name.endswith('-card.png'): continue
               target=source.with_name(source.name.replace('-baseline-','-candidate-'))
               a,b=Image.open(source).convert('RGB'),Image.open(target).convert('RGB')
@@ -299,7 +309,11 @@ jobs:
               assert psnr>=30,(source,psnr)
           (root/'screenshot-edge-alignment.json').write_text(json.dumps(alignment,indent=2))
           print('One-pixel screenshot edge alignment:',alignment)
-          assert len(scores)+skipped_card_screenshots==18,scores
+          if cyber_transition:
+              assert len(scores)==6 and skipped_card_screenshots==18,(scores,skipped_card_screenshots)
+              assert all(name.endswith('-art.png') and value==99 for name,value in scores.items()),scores
+          else:
+              assert len(scores)+skipped_card_screenshots==18,scores
           (root/'screenshot-scores.json').write_text(json.dumps(scores,indent=2))
           print('Visual screenshot comparison:',scores)
           # Full cards remain available for independent visual review. The one-time
