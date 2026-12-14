@@ -61,6 +61,8 @@ export function mountUxShell({locale,tools}){
   mountAppearance();apply();
   if(slug)mountToolSections(document,locale());
  };
+ // Retain the fixed home design after legacy initialisation.
+ if(home&&document.body.classList.contains('ty-cyber-home')&&document.readyState!=='complete')document.addEventListener('DOMContentLoaded',apply,{once:true});
  media.addEventListener?.('change',apply);
  window.addEventListener('storage',e=>{if(e.key===THEME_KEY||e.key===null){mode=normalizeTheme(e.key===null?null:e.newValue);apply()}});
  for(const name of ['toolya:locale-change','toolya:wishes-locale-change','toolya:estate-locale-change','toolya:dashboard-locale-change'])document.addEventListener(name,render);
