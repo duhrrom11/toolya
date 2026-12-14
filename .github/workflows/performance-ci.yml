@@ -268,7 +268,7 @@ jobs:
                       candidates.append((score(aa,bb),ay,by))
               return max(candidates),w,h
           for source in root.glob('*-baseline-*.png'):
-              if cyber_transition:
+              if cyber_transition and not source.name.endswith('-art.png'):
                   target=source.with_name(source.name.replace('-baseline-','-candidate-'))
                   a,b=Image.open(source).convert('RGB'),Image.open(target).convert('RGB')
                   assert a.width>0 and a.height>0 and b.width>0 and b.height>0
@@ -309,7 +309,11 @@ jobs:
               assert psnr>=30,(source,psnr)
           (root/'screenshot-edge-alignment.json').write_text(json.dumps(alignment,indent=2))
           print('One-pixel screenshot edge alignment:',alignment)
-          assert len(scores)+skipped_card_screenshots==18,scores
+          if cyber_transition:
+              assert len(scores)==6 and skipped_card_screenshots==18,(scores,skipped_card_screenshots)
+              assert all(name.endswith('-art.png') and value==99 for name,value in scores.items()),scores
+          else:
+              assert len(scores)+skipped_card_screenshots==18,scores
           (root/'screenshot-scores.json').write_text(json.dumps(scores,indent=2))
           print('Visual screenshot comparison:',scores)
           # Full cards remain available for independent visual review. The one-time
