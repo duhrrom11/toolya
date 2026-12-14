@@ -125,3 +125,41 @@ body.ty-cyber-home :is(a,button,summary,input,select):focus-visible{outline:3px 
 @media(max-width:360px){body.ty-cyber-home .ty-cyber-benefits{font-size:12px}.ty-cyber-actions>*{width:100%}.ty-cyber-dashboard{padding:3%;right:3%}}
 @media(prefers-reduced-motion:reduce){body.ty-cyber-home :is(.ty-cyber-start,.ty-cobalt-primary,.ty-tool-card,.ty-tool-art){animation:none!important;transition:none!important;transform:none!important}body.ty-cyber-home a.ty-cyber-start::after,body.ty-cyber-home .ty-hero-copy a.ty-cobalt-primary::after{display:none}}
 @media(forced-colors:active){body.ty-cyber-home .ty-adventure .b3-hub-hero h1 span{background:none;-webkit-text-fill-color:CanvasText;color:CanvasText!important}body.ty-cyber-home :is(.ty-cyber-value>div,.ty-cyber-start,.ty-cyber-dashboard,.ty-tool-card){border:1px solid ButtonText!important;box-shadow:none!important}}
+
+/* Visual review refinements: unified glass, clear tool heading and compact mobile controls. */
+body.b3-home.ty-cyber-home{
+ --cyber-glass:linear-gradient(135deg,rgba(26,53,82,.83),rgba(25,24,64,.85) 62%,rgba(55,30,79,.87));
+ --cyber-glow:0 12px 30px #0005,0 0 15px #35bfff12,inset 0 1px 0 #9edbff45;
+}
+body.ty-cyber-home .ty-adventure .b3-hub-topbar,.ty-cyber-value>div,.ty-cyber-closing{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+body.ty-cyber-home .b3-hub-header.ty-adventure{background:radial-gradient(ellipse at 75% 29%,#143c70b0,transparent 58%),radial-gradient(ellipse at 99% 64%,#6d226f70,transparent 43%),linear-gradient(120deg,#090e24,#111831 72%,#29163d)!important}
+body.ty-cyber-home .ty-adventure .ty-hero-stage{border-radius:16px;box-shadow:0 0 32px #1c6ec231,inset 0 0 40px #090e24}
+body.ty-cyber-home .ty-adventure .ty-hero-copy a.ty-cobalt-primary,body.ty-cyber-home a.ty-cyber-start,body.ty-cyber-home .ty-adventure .b3-hub-nav a.ty-cyber-start{
+ background:linear-gradient(110deg,#005d8a,#3a33ad 48%,#93247b)!important;border-color:#bbf9ff!important;box-shadow:0 0 9px #35eaff9c,0 0 22px #dd62ff64,inset 0 0 11px #c5f9ff42!important
+}
+.ty-cyber-value-card:nth-child(2n){border-color:#b4a1dd;box-shadow:0 0 12px #a752ef27,var(--cyber-glow)}
+.ty-cyber-value-card:nth-child(odd){border-color:#76bce1;box-shadow:0 0 12px #26c9fb23,var(--cyber-glow)}
+body.b3-home.ty-cyber-home #toolDiscovery{display:block!important;scroll-margin-top:16px}
+body.b3-home.ty-cyber-home #toolDiscovery .ty-cyber-tools-title{display:block!important;visibility:visible!important;margin:0 0 8px;color:#f4f7ff!important}
+body.b3-home.ty-cyber-home #toolDiscovery :is(.ty-card-guide-intro,.ty-favorites-guide){margin:6px 0}
+body.ty-cyber-home .ty-adventure .ty-language-switcher{box-sizing:border-box;min-width:0!important;gap:3px!important;padding:4px!important;border-radius:12px!important}
+body.ty-cyber-home .ty-adventure .ty-language-switcher a{box-sizing:border-box;min-width:0!important;padding:7px 8px!important;border-radius:8px;line-height:1.2!important}
+body.b3-home.ty-cyber-home #toolya-consent-panel{background:#121d36;color:#f3f6ff;border:1px solid #8da6d0;box-shadow:0 8px 26px #0009,0 0 20px #20c9ff1a}
+body.b3-home.ty-cyber-home #toolya-consent-panel a{color:#a7efff}
+body.b3-home.ty-cyber-home #toolya-consent-panel .actions button{min-height:44px;background:#253750;color:#f3f6ff;border:1px solid #a2b9dc;font-weight:750}
+body.b3-home.ty-cyber-home #toolya-consent-panel .actions button:hover{background:#354a66}
+@media(min-width:1001px){
+ body.ty-cyber-home .ty-adventure .b3-hub-hero::before{display:block;position:absolute;inset:0 -1% 0 30%;content:"";z-index:-1;background:linear-gradient(90deg,#090e24 0%,transparent 55%),url('/assets/toolya/home/cyber-city.svg') center right/cover no-repeat;opacity:.22;pointer-events:none;mask-image:linear-gradient(90deg,transparent 2%,black 35%,black 90%,transparent)}
+}
+@media(max-width:680px){
+ body.ty-cyber-home .ty-adventure .b3-hub-topbar{grid-template-areas:"brand" "account" "links";padding:8px!important;gap:5px!important;grid-template-rows:auto auto auto}
+ body.ty-cyber-home .ty-adventure .b3-hub-logo{font-size:23px}
+ body.ty-cyber-home .ty-adventure .b3-hub-nav{grid-template-columns:86px minmax(0,1fr) 44px!important;gap:4px!important}
+ body.ty-cyber-home .ty-adventure .b3-hub-nav #userInfo{width:100%;min-width:0!important;font-size:12px}
+ body.ty-cyber-home .ty-adventure .ty-language-switcher a{padding:7px 5px!important;font-size:12px!important}
+ body.ty-cyber-home .ty-adventure .ty-adventure-nav summary{font-size:12px;min-height:44px;padding:5px 2px;word-break:normal;overflow-wrap:normal;white-space:nowrap;gap:3px}
+ body.ty-cyber-home .ty-adventure .ty-adventure-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+ body.ty-cyber-home .ty-adventure .b3-hub-hero{padding-top:12px}
+ body.ty-cyber-home .ty-adventure .b3-hub-nav a.ty-cyber-nav-start{min-height:44px}
+}
+@media(max-width:360px){body.ty-cyber-home .ty-adventure .b3-hub-hero h1{font-size:30px}body.ty-cyber-home .ty-adventure .ty-hero-copy>p{font-size:14px}.ty-cyber-kicker{font-size:12px;padding:6px 9px}}
