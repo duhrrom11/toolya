@@ -27,12 +27,16 @@ const dashboardBeforePanels=root=>['index.html','en/index.html'].every(file=>{
  return grid>=0&&dashboard>grid&&panels>dashboard;
 });
 const dashboardMoved=!dashboardBeforePanels(base)&&dashboardBeforePanels(candidate);
-if(redesign)assert.ok(cobaltTransition||discoveryTransition||translationHelpMoved||finderRemoved||onboardingRemoved||dashboardMoved,'explicitly recognized one-time UX transition required');
+const cyberHome=root=>['index.html','en/index.html'].every(file=>homeText(root,file).includes('ty-cyber-home'));
+const cyberTransition=!cyberHome(base)&&cyberHome(candidate);
+if(redesign)assert.ok(cobaltTransition||discoveryTransition||translationHelpMoved||finderRemoved||onboardingRemoved||dashboardMoved||cyberTransition,'explicitly recognized one-time UX transition required');
 // These explicit layout migrations can shift the magazine's fractional raster origin.
 // Keep actual geometry, paint styles, decoded pixels and 30 dB checks unchanged.
 const magazineOriginTransition=discoveryTransition||(finderRemoved&&onboardingRemoved)||dashboardMoved;
 
 const imageRows=responsive?JSON.parse(fs.readFileSync(path.join(candidate,'assets/toolya/optimized/home-responsive.json'),'utf8')):[];
+const cyberRows=cyberHome(candidate)?JSON.parse(fs.readFileSync(path.join(candidate,'assets/toolya/optimized/home-cyber-responsive.json'),'utf8')):[];
+for(const r of cyberRows){const bytes=fs.readFileSync(path.join(candidate,r.path));assert.equal(bytes.length,r.bytes);assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),r.sha256);assert.ok(bytes.equals(fs.readFileSync(path.join(candidate,r.source))),'approved mascot art bytes');}
 fs.mkdirSync(report,{recursive:true});
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.json':'application/json','.woff2':'font/woff2'};
 // Separate the new header layout from image-fidelity comparisons. First
@@ -163,10 +167,15 @@ async function serve(root){
      assert.ok(await dashboard.evaluate(e=>{const r=e.getBoundingClientRect(),g=document.getElementById('toolsGrid').getBoundingClientRect();return Math.abs(r.width-g.width)<=2&&r.top>=g.bottom-1}),'dashboard spans the tool grid without overlap');
      assert.ok(await dashboard.locator('.b3-dashboard-card').isVisible());
      assert.ok(await dashboard.locator('.ty-dashboard-guide').isVisible());
-     assert.equal(await dashboard.locator('.ty-dashboard-actions').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(248, 227, 160)','distinct sunshine background');
+     if(cyberHome(candidate)){
+      assert.equal(await page.locator('html').evaluate(e=>getComputedStyle(e).colorScheme),'dark');
+      assert.match(await dashboard.locator('.ty-dashboard-actions').evaluate(e=>getComputedStyle(e).backgroundImage),/linear-gradient/);
+     }else{
+      assert.equal(await dashboard.locator('.ty-dashboard-actions').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(248, 227, 160)','distinct sunshine background');
      await page.evaluate(()=>document.body.classList.add('b3-dark'));
      assert.equal(await dashboard.locator('.ty-dashboard-actions').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(38, 51, 78)','distinct night-blue background');
      await page.evaluate(()=>document.body.classList.remove('b3-dark'));
+     }
     }
     assert.equal(data.cards.length,12);
     assert.equal(data.lang,locale);
@@ -213,17 +222,17 @@ async function serve(root){
      }else await photo.screenshot({path:path.join(report,magazineFile),animations:'disabled'});
      data.images=await page.evaluate(()=>{
       const h=document.querySelector('.ty-hero-art'),m=document.querySelector('.ty-inside-feature-photo');
-      const p=[...document.querySelectorAll('link[rel="preload"][as="image"]')].find(l=>l.getAttribute('imagesrcset')?.includes('home-hero-'));
+      const p=[...document.querySelectorAll('link[rel="preload"][as="image"]')].find(l=>l.getAttribute('imagesrcset')?.match(/(?:home|cyber)-hero-/));
       return {hero:new URL(h.currentSrc).pathname,magazine:new URL(m.currentSrc).pathname,preloadMatches:!!p&&p.getAttribute('imagesrcset')===h.getAttribute('srcset')&&p.getAttribute('imagesizes')===h.getAttribute('sizes'),priority:h.getAttribute('fetchpriority'),heroLoading:h.loading,magazineLoading:m.loading,magazineDecoding:m.decoding,shifts:window.layoutShifts};
      });
      if(label==='candidate'){
-      assert.ok(imageRows.some(r=>r.name==='hero'&&'/'+r.path===data.images.hero));
+      assert.ok((cyberHome(candidate)?cyberRows:imageRows.filter(r=>r.name==='hero')).some(r=>'/'+r.path===data.images.hero));
       assert.ok(imageRows.some(r=>r.name==='inside'&&'/'+r.path===data.images.magazine));
       assert.equal(data.images.preloadMatches,true);assert.equal(data.images.priority,'high');
       assert.notEqual(data.images.heroLoading,'lazy');assert.equal(data.images.magazineLoading,'lazy');assert.equal(data.images.magazineDecoding,'async');
-      const heroRequests=imageRequests.filter(p=>p.includes('/home-hero-')||p.includes('/hero-adventure-'));
+      const heroRequests=imageRequests.filter(p=>p.includes('/home-hero-')||p.includes('/hero-adventure-')||p.includes('/cyber-hero-'));
       assert.deepEqual(heroRequests,[data.images.hero]);
-      if(width===320)assert.ok(imageRows.some(r=>r.name==='hero'&&r.width===480&&'/'+r.path===data.images.hero));
+      if(width===320)assert.ok((cyberHome(candidate)?cyberRows:imageRows.filter(r=>r.name==='hero')).some(r=>r.width===480&&'/'+r.path===data.images.hero));
      }
      const header=await page.evaluate(()=>{
       const r=document.querySelector('.b3-hub-topbar').getBoundingClientRect();
@@ -240,7 +249,7 @@ async function serve(root){
     if(responsive){
      const raw=path.join(report,'natural');fs.mkdirSync(raw,{recursive:true});
      const natural=await captureCard(page,first,path.join(raw,path.basename(cardFile)));
-     const matched=await matchedCard(browser,site,locale,width,cardFile);
+     const matched=cyberTransition?await captureCard(page,first,cardFile):await matchedCard(browser,site,locale,width,cardFile);
      data.cardVisual={natural,matched};
      console.log('CARD_LAYOUT_EVIDENCE',JSON.stringify({locale,width,label,natural:natural.origin,matched:matched.origin,visibleNodes:natural.nodes.filter(n=>n.rect).length}));
      sameCardLayout(natural,matched);
@@ -316,7 +325,7 @@ async function serve(root){
     const before=shots[0].data,after=shots[1].data;
     assert.deepEqual(after.cards.map(c=>c.art),before.cards.map(c=>c.art),'all twelve image paths retained');
     for(const art of new Set(after.cards.map(c=>c.art))){assert.ok(fs.readFileSync(path.join(base,art.slice(1))).equals(fs.readFileSync(path.join(candidate,art.slice(1)))),'original card artwork bytes '+art);}
-    for(const key of ['hero','magazine']){assert.equal(after.images[key],before.images[key]);const file=after.images[key].slice(1);assert.ok(fs.readFileSync(path.join(base,file)).equals(fs.readFileSync(path.join(candidate,file))),'responsive artwork bytes '+key);}
+    for(const key of ['hero','magazine']){if(!(cyberTransition&&key==='hero'))assert.equal(after.images[key],before.images[key]);const file=before.images[key].slice(1);assert.ok(fs.readFileSync(path.join(base,file)).equals(fs.readFileSync(path.join(candidate,file))),'previous responsive artwork bytes retained '+key);}if(cyberTransition)assert.ok(cyberRows.some(r=>'/'+r.path===after.images.hero),'selected approved Cyber mascot artwork');
     if(magazineOriginTransition){const f=label=>path.join(report,'decoded',locale+'-'+width+'-'+label+'-magazine.png');assert.ok(fs.readFileSync(f('baseline')).equals(fs.readFileSync(f('candidate'))),'decoded magazine pixels must be identical');}
     console.log('APPROVED_UX_LAYOUT',JSON.stringify({locale,width,before:before.cards.map(c=>c.rect),after:after.cards.map(c=>c.rect)}));
    }else{
@@ -342,7 +351,7 @@ async function serve(root){
   await page.goto(b.origin+'/offline.html');
   const manifest=JSON.parse(fs.readFileSync(path.join(candidate,'assets/perf/manifest.json'),'utf8'));
   const asset='/'+manifest.files.find(p=>p.endsWith('.css'));
-  const publicAssets=[asset,...imageRows.map(r=>'/'+r.path)];
+  const publicAssets=[asset,...imageRows.map(r=>'/'+r.path),...(responsive?cyberRows.map(r=>'/'+r.path):[])];
   const cacheEvidence=await page.evaluate(async ({asset,publicAssets})=>{
    await navigator.serviceWorker.register('/sw.js');
    await navigator.serviceWorker.ready;

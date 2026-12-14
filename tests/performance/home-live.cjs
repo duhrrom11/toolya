@@ -5,11 +5,12 @@ const origin='https://toolya.app';
 const report=path.resolve(process.argv[2]||'test-results/home-live');
 fs.mkdirSync(report,{recursive:true});
 const rows=JSON.parse(fs.readFileSync('assets/toolya/optimized/home-responsive.json','utf8'));
+const cyberRows=JSON.parse(fs.readFileSync('assets/toolya/optimized/home-cyber-responsive.json','utf8'));
 const sw=fs.readFileSync('sw.js','utf8');
 const allow=JSON.parse(sw.match(/const PERF_ASSETS = (\{[^\n]+\});/)[1]);
 const version=sw.match(/const PERF_CACHE = '([^']+)';/)[1];
 const hash=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
-const targets=[['/','index.html'],['/en/','en/index.html'],['/sw.js','sw.js'],...Object.keys(allow).map(p=>[p,p.slice(1)])];
+const targets=[['/','index.html'],['/en/','en/index.html'],['/sw.js','sw.js'],...Object.keys(allow).map(p=>[p,p.slice(1)]),['/assets/toolya-cyber-home.css','assets/toolya-cyber-home.css'],['/assets/toolya/home/cyber-city.svg','assets/toolya/home/cyber-city.svg']];
 async function verify([url,file]){
  const local=fs.readFileSync(file),expected=hash(local);
  if(Object.hasOwn(allow,url))assert.equal(expected,allow[url]);
@@ -53,14 +54,14 @@ async function verify([url,file]){
     await p.waitForFunction(()=>{const img=document.querySelector('.ty-inside-feature-photo');return Boolean(img?.currentSrc&&img.complete&&img.naturalWidth>0);});
      await p.locator('.ty-inside-feature-photo').evaluate(e=>e.decode());
     const data=await p.evaluate(()=>{
-     const hero=document.querySelector('.ty-hero-art'),mag=document.querySelector('.ty-inside-feature-photo'),pre=[...document.querySelectorAll('link[rel="preload"]')].find(l=>l.getAttribute('imagesrcset')?.includes('home-hero-'));
+     const hero=document.querySelector('.ty-hero-art'),mag=document.querySelector('.ty-inside-feature-photo'),pre=[...document.querySelectorAll('link[rel="preload"]')].find(l=>l.getAttribute('imagesrcset')?.includes('cyber-hero-'));
      return {lang:document.documentElement.lang,hero:new URL(hero.currentSrc).pathname,magazine:new URL(mag.currentSrc).pathname,preload:pre?.getAttribute('imagesrcset')===hero.getAttribute('srcset')&&pre?.getAttribute('imagesizes')===hero.getAttribute('sizes'),priority:hero.fetchPriority,heroLoading:hero.loading,lazy:mag.loading,decoding:mag.decoding,cards:document.querySelectorAll('.ty-tool-card').length,overflow:document.documentElement.scrollWidth>innerWidth+1,shifts:window.shifts};
     });
     assert.equal(data.lang,locale);assert.equal(data.cards,12);assert.equal(data.overflow,false);
     assert.ok(data.preload);assert.equal(data.priority,'high');assert.notEqual(data.heroLoading,'lazy');
     assert.equal(data.lazy,'lazy');assert.equal(data.decoding,'async');
-    assert.ok(rows.some(x=>x.name==='hero'&&'/'+x.path===data.hero));assert.ok(rows.some(x=>x.name==='inside'&&'/'+x.path===data.magazine));
-    assert.deepEqual(images.filter(x=>x.includes('/home-hero-')||x.includes('/hero-adventure-')),[data.hero]);
+    assert.ok(cyberRows.some(x=>x.name==='cyber-hero'&&'/'+x.path===data.hero));assert.ok(rows.some(x=>x.name==='inside'&&'/'+x.path===data.magazine));
+    assert.deepEqual(images.filter(x=>x.includes('/home-hero-')||x.includes('/hero-adventure-')||x.includes('/cyber-hero-')),[data.hero]);
     await p.screenshot({path:path.join(report,locale+'-'+width+'.png'),fullPage:false,animations:'disabled'});
     views.push({locale,width,...data});console.log('LIVE_RESPONSIVE',JSON.stringify({locale,width,...data}));
    }finally{await context.close();}
