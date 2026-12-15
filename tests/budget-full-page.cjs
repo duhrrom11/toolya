@@ -110,6 +110,35 @@ const auth=`const user={id:'00000000-0000-4000-8000-000000000001',email:'preview
  assert.ok(await nav.evaluate(n=>n.scrollWidth<=n.clientWidth+1),'mobile navigation clipped');
  assert.ok(await nav.locator('a').evaluateAll(nodes=>nodes.every(n=>{const r=n.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&r.height>=44})),'mobile navigation links outside viewport');
  }
+ // Follow the real Smart saving navigation and inspect the actual calendar export.
+ const clever=page.locator('#cs-root');
+ await switchLanguage('en');
+ await clever.getByRole('heading',{name:'Smart saving',exact:true}).waitFor();
+ assert.equal(await clever.getByRole('navigation',{name:'Smart saving sections'}).count(),1);
+ for(const label of ['Shopping','Review','Overview','Planning']){
+   const tab=clever.getByRole('button',{name:label});
+   await tab.click();
+   assert.equal(await tab.getAttribute('aria-pressed'),'true');
+ }
+ const annual=clever.locator('section').filter({has:clever.getByRole('heading',{name:'Plan for the year'})});
+ const reminder='Eigener Termin, Öl';
+ await annual.getByLabel('What for?').fill(reminder);
+ await annual.getByLabel('Amount (€)',{exact:true}).fill('24');
+ await annual.getByLabel('Which month?').selectOption({label:'May'});
+ await annual.getByLabel('Which day of the month?').fill('12');
+ await annual.getByRole('button',{name:'Add',exact:true}).click();
+ await annual.getByText(reminder,{exact:true}).waitFor();
+ const download=page.waitForEvent('download');
+ await annual.getByRole('button',{name:'Calendar',exact:true}).click();
+ const file=await download;
+ assert.equal(file.suggestedFilename(),'toolya-annual-expenses.ics');
+ const calendar=await fs.readFile(await file.path(),'utf8');
+ assert.match(calendar,/^PRODID:-\/\/Toolya\/\/Household Budget\/\/EN$/m);
+ assert.match(calendar,/^DESCRIPTION:Planned expense: €24\.00$/m);
+ assert.ok(calendar.includes('SUMMARY:Eigener Termin\\, Öl'));
+ await switchLanguage('de');
+ await clever.getByRole('heading',{name:'Clever sparen',exact:true}).waitFor();
+ await clever.getByText(reminder,{exact:true}).waitFor();
  assert.deepEqual(errors,[]);
  await page.screenshot({path:path.join(output,width+'-passed.png'),fullPage:true});
  }catch(e){await page.screenshot({path:path.join(output,width+'-failed.png'),fullPage:true});failures.push({width,error:String(e)});console.error(width,e)}
