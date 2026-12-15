@@ -119,7 +119,7 @@ const assert = require('node:assert/strict'),
       await field('cost').fill('500');
       assert.match(await output.innerText(), /-€?20[.,]00/);
       await page.locator('dialog section button').first().click();
-      assert.match(await output.innerText(), /Höchstbetrag|Limit/);
+      assert.match(await output.innerText(), /Höchstbetrag|purchase limit/i);
       await page.locator('dialog details summary').first().click();
       await page.locator('dialog input[type=checkbox]:visible').last().check();
       await field('payday').fill(await field('payday').getAttribute('min'));
