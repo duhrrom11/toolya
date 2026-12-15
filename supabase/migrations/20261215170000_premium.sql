@@ -20,6 +20,11 @@ create function public.toolya_record_order(payment jsonb, pass_order jsonb)
 returns void language plpgsql security definer set search_path = '' as $$
 declare p public.toolya_kofi_payments;
 begin
+  if pass_order is not null then
+    -- Provider retries may use a fresh message id for the same purchase.
+    perform pg_advisory_xact_lock(hashtextextended(pass_order->>'purchase',0));
+    if exists(select 1 from public.toolya_pass_orders where purchase=pass_order->>'purchase') then return; end if;
+  end if;
   insert into public.toolya_kofi_payments(message_id,paid_at,payment_type,amount,currency)
     values (payment->>'message_id',(payment->>'paid_at')::timestamptz,payment->>'payment_type',
             (payment->>'amount')::numeric,payment->>'currency')
@@ -35,11 +40,25 @@ begin
     on conflict (purchase) do nothing;
 end $$;
 
+-- A single counter per account, no buyer address or attempted reference.
+create table public.toolya_claim_limits (
+ account uuid primary key references auth.users(id) on delete cascade,
+ started timestamptz not null, attempts smallint not null
+);
+alter table public.toolya_claim_limits enable row level security;
+revoke all on public.toolya_claim_limits from public, anon, authenticated, service_role;
+
 create function public.toolya_claim_order(buyer uuid, purchase_key text, proof_key text)
 returns boolean language plpgsql security definer set search_path = '' as $$
 begin
   if not exists (select 1 from auth.users where id=buyer and email_confirmed_at is not null
       and not coalesce(is_anonymous,false) and deleted_at is null) then return false; end if;
+  insert into public.toolya_claim_limits as l values(buyer,now(),1)
+    on conflict(account) do update set
+      started=case when l.started<=now()-interval '10 minutes' then now() else l.started end,
+      attempts=case when l.started<=now()-interval '10 minutes' then 1 else l.attempts+1 end
+    where l.attempts<10 or l.started<=now()-interval '10 minutes';
+  if not found then return false; end if;
   update public.toolya_pass_orders set account=buyer, claimed_at=now()
     where purchase=purchase_key and proof=proof_key and reversed_at is null and claimed_at is null;
   return found or exists(select 1 from public.toolya_pass_orders where purchase=purchase_key

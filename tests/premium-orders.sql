@@ -20,6 +20,7 @@ begin
  perform public.toolya_record_order(payment,pass);
  perform public.toolya_record_order(payment,pass);
  perform public.toolya_record_order(payment||'{"message_id":"repeat"}',pass);
+ assert not exists(select 1 from public.toolya_kofi_payments where message_id='repeat');
  assert (select count(*)=1 from public.toolya_pass_orders);
  assert not public.toolya_claim_order(other_id,repeat('a',64),repeat('c',64));
  assert public.toolya_claim_order(buyer,repeat('a',64),repeat('b',64));
@@ -44,5 +45,12 @@ begin
  assert public.toolya_claim_order(buyer,repeat('e',64),repeat('b',64));
  assert (public.toolya_my_pass()->>'until')::timestamptz='2024-02-29T08:00:00Z';
  assert not (public.toolya_my_pass()->>'active')::boolean;
+ for i in 1..11 loop
+   perform public.toolya_claim_order(buyer,repeat('0',64),repeat('0',64));
+ end loop;
+ assert (select attempts=10 from public.toolya_claim_limits where account=buyer);
+ assert not public.toolya_claim_order(buyer,repeat('e',64),repeat('b',64));
+ update public.toolya_claim_limits set started=now()-interval '10 minutes' where account=buyer;
+ assert public.toolya_claim_order(buyer,repeat('e',64),repeat('b',64));
 end $$;
 rollback;
