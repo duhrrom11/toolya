@@ -1,19 +1,27 @@
 import { createHmac } from 'node:crypto';
 
 // Only the service can derive lookup keys. Never forward a name, message or email to storage.
+export function accountKey(secret, email) {
+  if (typeof secret !== 'string' || secret.length < 32) throw Error('Missing receipt key');
+  if (typeof email !== 'string' || email.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(email)) return null;
+  return createHmac('sha256', secret).update('mailbox:' + email.toLowerCase()).digest('hex');
+}
+
 export function receiptKeys(secret, transaction, email) {
   if (typeof secret !== 'string' || secret.length < 32) throw Error('Missing receipt key');
   if (typeof transaction !== 'string' || !/^[a-zA-Z0-9_-]{16,128}$/.test(transaction) ||
       typeof email !== 'string' || email.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(email)) return null;
   const digest = value => createHmac('sha256', secret).update(value).digest('hex');
   return {
+    mailbox: accountKey(secret,email),
     purchase: digest('purchase:' + transaction),
     proof: digest('account:' + transaction + ':' + email.toLowerCase()),
   };
 }
 
 export function classifyShopOrder(data, secret, catalog) {
-  if (data.type !== 'Shop Order' || data.currency !== 'EUR' || data.is_subscription_payment !== false ||
+  if (data.kofi_transaction_id === '00000000-1111-2222-3333-444444444444' ||
+      data.type !== 'Shop Order' || data.currency !== 'EUR' || data.is_subscription_payment !== false ||
       !Array.isArray(data.shop_items) || data.shop_items.length !== 1) return null;
   const item = data.shop_items[0];
   if (!item || ![1, '1'].includes(item.quantity) || item.variation_name ||

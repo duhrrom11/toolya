@@ -69,22 +69,35 @@ export function mountPass(surface, tool, language, config=pilot) {
      const a=create('a',(months?months+t(' Monat(e)',' month(s)'):t('Dauerzugang','Lifetime access'))+' · '+price+' €');
      a.href=url;a.target='_blank';a.rel='noopener noreferrer';panel.append(a);
     }
-    const label=create('label',t('Bereits gekauft? Ko-fi-Kaufreferenz','Already purchased? Ko-fi receipt reference'));
-    const input=create('input');input.type='password';input.maxLength=128;input.autocomplete='off';label.append(input);
-    const claim=create('button',t('Diesem Konto zuordnen','Link to this account'));claim.type='button';
+    const info=create('p',t('Schon gekauft? Verwende das bestätigte Toolya-Konto mit deiner Kaufadresse. Ein Code gilt 10 Minuten.','Already purchased? Use the verified Toolya account matching your purchase email. Codes expire in 10 minutes.'));
+    const request=create('button',t('Code per E-Mail anfordern','Email me a code'));request.type='button';
+    request.onclick=async()=>{
+      request.disabled=true;
+      try{
+        const {error}=await client.functions.invoke('premium-claim',{body:{action:'request'}});
+        if(n!==generation)return;
+        if(error)throw Error();
+        message.textContent=t('Bei passendem Kauf erhältst du einen Code. Prüfe auch den Spamordner. Nach 10 Minuten kannst du erneut anfordern.','If the purchase matches, a code will arrive by email. Check spam too. Retry after 10 minutes.');
+        input.focus();
+      }catch{message.textContent=t('Versand nicht möglich. Bitte später erneut versuchen.','Unable to send. Please try again later.')}
+      finally{request.disabled=false}
+    };
+    const label=create('label',t('Einmalcode aus der E-Mail','One-time code from email'));
+    const input=create('input');input.type='text';input.maxLength=12;input.autocomplete='one-time-code';input.spellcheck=false;input.autocapitalize='none';label.append(input);
+    const claim=create('button',t('Kauf diesem Konto zuordnen','Link purchase to this account'));claim.type='button';
     claim.onclick=async()=>{
       claim.disabled=true;
       try{
-        const transaction=input.value.trim();input.value='';
-        if(!/^[a-zA-Z0-9_-]{16,128}$/.test(transaction))throw Error();
-        const {data,error}=await client.functions.invoke('premium-claim',{body:{transaction}});
+        const code=input.value.trim();input.value='';
+        if(!/^[a-f0-9]{12}$/i.test(code))throw Error();
+        const {data,error}=await client.functions.invoke('premium-claim',{body:{action:'confirm',code}});
         if(n!==generation)return;
         if(error||data?.claimed!==true)throw Error();
         await group.ontoggle();
-      }catch{message.textContent=t('Noch nicht zugeordnet. Kaufadresse und Referenz prüfen. Bitte nicht erneut kaufen.','Not linked yet. Check your purchase email and reference. Do not buy again.')}
+      }catch{message.textContent=t('Noch nicht zugeordnet. Prüfe Code und Kaufadresse. Bei Problemen bitte den Support kontaktieren. Bitte nicht erneut kaufen.','Not linked yet. Check your code and purchase email. Contact support if needed. Do not buy again.')}
       finally{claim.disabled=false}
     };
-    panel.append(label,claim);
+    panel.append(info,request,label,claim);
    }
    panel.append(message);
   }catch{if(n===generation)status.textContent=unavailable}

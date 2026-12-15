@@ -24,7 +24,7 @@ const { chromium } = require('playwright');
     onAuthStateChange:fn=>{window.logout=()=>fn('SIGNED_OUT',null);return {data:{subscription:{unsubscribe(){}}}}}},
     rpc:async()=>({data:{active:paid,lifetime:paid}}),
     functions:{invoke:async(name,options)=>{
-     if(name==='premium-claim'){paid=options.body.transaction==='test-order-1234567';return {data:{claimed:paid}}}
+     if(name==='premium-claim'){paid=options.body.action==='confirm' && options.body.code==='123456abcdef';return {data:{claimed:paid}}}
      return {data:new Blob(['isolated'])};
     }}};
    window.toolyaAuth={get:()=>client};
@@ -36,7 +36,9 @@ const { chromium } = require('playwright');
  for(const tool of ['estate','budget','moving','pet-health','baking','housemates','wishes','meters','car','plants','loans','parking']){
   for(const lang of ['en','de']){
    await page.evaluate(([l,t])=>start(l,t,true),[lang,tool]);
-   await page.click('summary');await page.fill('input','test-order-1234567');await page.click('button');
+   await page.click('summary');await page.locator('button').first().click();
+   await page.getByText(lang==='en'?'If the purchase matches':'Bei passendem Kauf',{exact:false}).waitFor();
+   await page.fill('input','123456abcdef');await page.locator('button').last().click();
    await page.getByText(lang==='en'?'Lifetime access':'Dauerzugang').waitFor();
    const d=page.waitForEvent('download');await page.click('button');assert.equal((await d).suggestedFilename(),'Toolya-'+tool+'.zip');
    await page.evaluate(()=>logout());await page.waitForFunction(()=>!document.querySelector('button'));

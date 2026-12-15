@@ -2,6 +2,9 @@ begin;
 create table public.toolya_pass_orders (
   message_id text primary key references public.toolya_kofi_payments(message_id),
   purchase text unique not null check (purchase ~ '^[0-9a-f]{64}$'),
+  mailbox text check (mailbox ~ '^[0-9a-f]{64}$'),
+  challenge text check (challenge ~ '^[0-9a-f]{64}$'),
+  requested_at timestamptz,
   proof text not null check (proof ~ '^[0-9a-f]{64}$'),
   months smallint not null check (months in (0,1,6,12)),
   account uuid references auth.users(id) on delete set null,
@@ -11,6 +14,7 @@ create table public.toolya_pass_orders (
   check (account is null or claimed_at is not null),
   check ((reversed_at is null) = (reversal_ref is null))
 );
+create index toolya_pass_mailbox on public.toolya_pass_orders(mailbox) where mailbox is not null;
 create index toolya_pass_account on public.toolya_pass_orders(account) where reversed_at is null;
 alter table public.toolya_pass_orders enable row level security;
 revoke all on public.toolya_pass_orders from public, anon, authenticated, service_role;
@@ -35,8 +39,8 @@ begin
        when 1 then 5 when 6 then 25 when 12 then 50 when 0 then 100 end) then
     raise exception 'Unexpected product';
   end if;
-  insert into public.toolya_pass_orders(message_id,purchase,proof,months)
-    values (p.message_id,pass_order->>'purchase',pass_order->>'proof',(pass_order->>'months')::int)
+  insert into public.toolya_pass_orders(message_id,purchase,proof,months,mailbox)
+    values (p.message_id,pass_order->>'purchase',pass_order->>'proof',(pass_order->>'months')::int,pass_order->>'mailbox')
     on conflict (purchase) do nothing;
 end $$;
 
@@ -59,17 +63,65 @@ begin
       attempts=case when l.started<=now()-interval '10 minutes' then 1 else l.attempts+1 end
     where l.attempts<10 or l.started<=now()-interval '10 minutes';
   if not found then return false; end if;
-  update public.toolya_pass_orders set account=buyer, claimed_at=now()
+  update public.toolya_pass_orders set account=buyer, claimed_at=now(), mailbox=null, challenge=null
     where purchase=purchase_key and proof=proof_key and reversed_at is null and claimed_at is null;
   return found or exists(select 1 from public.toolya_pass_orders where purchase=purchase_key
       and proof=proof_key and account=buyer and reversed_at is null);
 end $$;
 
+-- Issuance is server-only and restricted to a confirmed, signed-in mailbox.
+create function public.toolya_pass_code(buyer uuid, address_key text, code_key text, issue boolean)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare item public.toolya_pass_orders;
+begin
+  if code_key is null or code_key !~ '^[0-9a-f]{64}$' or not exists
+    (select 1 from auth.users where id=buyer and email_confirmed_at is not null
+      and not coalesce(is_anonymous,false) and deleted_at is null) then return false; end if;
+  select o.* into item from public.toolya_pass_orders o
+    join public.toolya_kofi_payments p using(message_id)
+    where o.mailbox=address_key and o.claimed_at is null and o.reversed_at is null
+      and p.paid_at between now()-interval '7 days' and now()
+    order by p.paid_at,o.purchase limit 1 for update of o;
+  if not found then return false; end if;
+  if issue then
+    if item.requested_at > now()-interval '10 minutes' then return false; end if;
+    update public.toolya_pass_orders set requested_at=now(),challenge=code_key
+      where message_id=item.message_id;
+    return true;
+  end if;
+  if item.challenge is null or item.requested_at is null or
+     item.requested_at<=now()-interval '10 minutes' then return false; end if;
+  -- A wrong code must never match another order or bypass the account throttle.
+  if item.challenge<>code_key then
+    perform public.toolya_claim_order(buyer, null, null);
+    return false;
+  end if;
+  return public.toolya_claim_order(buyer,item.purchase,item.proof);
+end $$;
+revoke all on function public.toolya_pass_code(uuid,text,text,boolean) from public,anon,authenticated;
+grant execute on function public.toolya_pass_code(uuid,text,text,boolean) to service_role;
+
+-- Operator reconciliation. Unmatched rows may simply be ordinary shop products.
+create function public.toolya_pass_review()
+returns table(reference text, purchased timestamptz, amount numeric, currency text, state text)
+language sql stable security definer set search_path = '' as $$
+ select p.message_id,p.paid_at,p.amount,p.currency,
+   case when o.message_id is null then 'unmatched'
+        when p.paid_at < now()-interval '7 days' then 'manual'
+        when o.requested_at > now()-interval '10 minutes' then 'code_requested'
+        else 'pending' end
+ from public.toolya_kofi_payments p left join public.toolya_pass_orders o using(message_id)
+ where p.payment_type='Shop Order' and o.claimed_at is null and o.reversed_at is null
+ order by p.paid_at desc,p.message_id
+$$;
+revoke all on function public.toolya_pass_review() from public,anon,authenticated;
+grant execute on function public.toolya_pass_review() to service_role;
+
 -- Only an operator following a verified payment-provider reversal can call this.
 create function public.toolya_reverse_order(p_message text, provider_ref text)
 returns boolean language plpgsql security definer set search_path = '' as $$
 begin
-  update public.toolya_pass_orders set reversed_at=now(), reversal_ref=provider_ref
+  update public.toolya_pass_orders set mailbox=null, challenge=null, reversed_at=now(), reversal_ref=provider_ref
    where message_id=p_message and reversed_at is null;
   return found;
 end $$;

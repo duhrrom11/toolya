@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.57.0';
-import { receiptKeys } from '../kofi-webhook/orders.mjs';
+import { redeem } from './code.mjs';
 
 const origin = 'https://toolya.app';
 const headers = {
@@ -23,12 +23,23 @@ Deno.serve(async request => {
     const { data: { user }, error } = await client.auth.getUser(token);
     if (error || !user?.email_confirmed_at || !user.email || user.is_anonymous) return reply(401);
     const body = await request.json().catch(() => null);
-    const keys = receiptKeys(Deno.env.get('TOOLYA_RECEIPT_KEY'), body?.transaction, user.email);
-    if (!keys) return reply(400);
-    const result = await client.rpc('toolya_claim_order', {
-      buyer: user.id, purchase_key: keys.purchase, proof_key: keys.proof,
-    });
-    if (result.error) return reply(503);
-    return reply(result.data === true ? 200 : 409);
+    const sender=Deno.env.get('TOOLYA_PASS_FROM');
+    const apiKey=Deno.env.get('BREVO_API_KEY');
+    if(body?.action==='request' && (!apiKey || !sender || Deno.env.get('TOOLYA_PASS_MAIL')!=='true')) return reply(503);
+    return reply(await redeem({
+      user, body, secret:Deno.env.get('TOOLYA_RECEIPT_KEY'),
+      rpc:(args:Record<string,unknown>)=>client.rpc('toolya_pass_code',args),
+      async send(email:string,code:string){
+        const result=await fetch('https://api.brevo.com/v3/smtp/email',{
+          method:'POST',signal:AbortSignal.timeout(8000),
+          headers:{'api-key':apiKey!,'Content-Type':'application/json'},
+          body:JSON.stringify({sender:{email:sender,name:'Toolya'},to:[{email}],
+            subject:'Toolya Premium · Einmalcode / One-time code',
+            textContent:'Dein Code für Toolya Premium gilt 10 Minuten. Gib ihn nur auf toolya.app ein. Niemals weitergeben.\n\n'+code+
+              '\n\nThis code expires in 10 minutes. Enter it only on toolya.app. Never share it. If you did not request it, ignore this email.'})
+        });
+        if(!result.ok) throw Error('Delivery unavailable');
+      }
+    }));
   } catch { return reply(503); }
 });

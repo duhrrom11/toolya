@@ -45,3 +45,38 @@ test('archive dispatch requires a released tool, verified identity and a current
   assert.equal((await authorizedArchive({...options,...delta})).status,status);
  assert.equal((await authorizedArchive({...options,read:path=>{assert.equal(path,'budget.zip');return {size:42}}})).status,200);
 });
+
+import { redeem } from '../supabase/functions/premium-claim/code.mjs';
+test('only the verified mailbox receives a short-lived code, bound to the account',async()=>{
+ const user={id:'first',email:fixture.email,email_confirmed_at:'confirmed'};
+ let sent='',digest='',calls=0;
+ const options={user,secret:key,body:{action:'request',email:'ignored@example.invalid'},
+   rpc(args){calls++;assert(!JSON.stringify(args).includes('@'));
+     if(args.issue)digest=args.code_key;
+     return {data:args.code_key===digest&&args.address_key===receiptKeys(key,fixture.kofi_transaction_id,user.email).mailbox}},
+   send(address,code){assert.equal(address,user.email);sent=code}};
+ assert.equal(await redeem({...options,user:{...user,is_anonymous:true}}),401);assert.equal(calls,0);
+ assert.equal(await redeem(options),202);assert.match(sent,/^[a-f0-9]{12}$/);
+ const confirm={...options,body:{action:'confirm',code:sent}};
+ assert.equal(await redeem({...confirm,user:{...user,id:'second'}}),409);
+ assert.equal(await redeem({...confirm,user:{...user,email:'other@example.invalid'}}),409);
+ assert.equal(await redeem(confirm),200);
+ assert.equal(await redeem({...options,rpc:()=>({data:false}),send:()=>assert.fail()}),202);
+ assert.equal(await redeem({...options,body:{transaction:fixture.kofi_transaction_id}}),400);
+});
+test('shop example, unrelated items and voluntary tips never unlock access',()=>{
+ for(const delta of [{kofi_transaction_id:'00000000-1111-2222-3333-444444444444'},
+  {shop_items:[{direct_link_code:'unrelated',quantity:1}]},{type:'Tip'}])
+  assert.equal(classifyShopOrder({...fixture,...delta},key,catalog),null);
+});
+test('the official shop sample never enters finance, a Tip remains a donation',async()=>{
+ const rows=[];
+ const handler=createKofiHandler({verificationToken:'fixture',storePayment:p=>rows.push(p),
+  processOrder:()=>assert.fail('test order reached payment processing')});
+ const send=delta=>handler(new Request('https://example.invalid',{method:'POST',
+    body:new URLSearchParams({data:JSON.stringify({...fixture,...delta})})}));
+ assert.equal((await send({kofi_transaction_id:'00000000-1111-2222-3333-444444444444'})).status,200);
+ assert.equal(rows.length,0);
+ assert.equal((await send({type:'Tip'})).status,200);
+ assert.equal(rows[0].payment_type,'Donation');
+});
