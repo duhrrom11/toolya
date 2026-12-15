@@ -87,3 +87,16 @@ test('inline delivery permits only the reviewed plan extension and excludes the 
  assert.equal((await authorizedArchive({...options,tool:'estate',format:'html'})).status,404);
  assert.equal((await authorizedArchive({...options,format:'html',read:path=>{assert.equal(path,'budget.html');return {size:42}}})).status,200);
 });
+
+import { shopOptions } from '../supabase/functions/kofi-webhook/orders.mjs';
+test('the same catalog drives both checkout and pass credit',()=>{
+ assert.deepEqual(shopOptions(''),[]);
+ const products=shopOptions(JSON.stringify(catalog));
+ assert.deepEqual(products.map(x=>[x.months,x.price]),[[1,5],[6,25],[12,50],[0,100]]);
+ for(const {url,price,months} of products){
+   const item={direct_link_code:new URL(url).pathname.split('/').pop(),quantity:1};
+   assert.equal(classifyShopOrder({...fixture,amount:String(price),shop_items:[item]},key,catalog).months,months);
+ }
+ for(const config of [null,[],{x:1,y:1},{'not/a/code':1},{x:2},{x:'1'}])
+   assert.throws(()=>shopOptions(JSON.stringify(config)));
+});

@@ -1,7 +1,7 @@
 import { requireVerifiedUser } from './cloud-auth-gate.mjs';
 
 // Only enable after validating shop receipts, delivery, terms and refund handling.
-export const pilot = Object.freeze({enabled:false, downloads:[], products:[], plans:{}});
+export const pilot = Object.freeze({enabled:false, downloads:[], plans:{}});
 const names = {
  estate:['Familienmappe','Family folder'], budget:['Bis zum Zahltag','Until payday'],
  moving:['Kistenübergabe','Box handover'], baking:['Backversuch','Baking trial'],
@@ -107,10 +107,34 @@ export function mountPass(surface, tool, language, config=pilot) {
     }
    }
    if(!pass.lifetime){
-    if(!pass.active)for(const {url,months,price} of config.products){
-     if(!/^https:\/\/ko-fi\.com\/s\/[a-zA-Z0-9_-]+$/.test(url))continue;
-     const a=create('a',(months?months+t(' Monat(e)',' month(s)'):t('Dauerzugang','Lifetime access'))+' · '+price+' €');
-     a.href=url;a.target='_blank';a.rel='noopener noreferrer';panel.append(a);
+    if(!pass.active){
+     const result=await client.functions.invoke('premium-claim',{body:{action:'status'}});
+     if(n!==generation)return;
+     const state=result.data?.state;
+     if(result.error || !['none','pending','sent','review'].includes(state)){
+      panel.append(create('p',t('Kaufstatus unklar. Bitte nicht erneut bezahlen.','Purchase status unavailable. Please do not pay again.')));
+     }else if(state==='review'){
+      panel.append(create('p',t('Ein Kauf muss geprüft werden. Bitte kontaktiere den Support und kaufe nicht erneut.','A purchase needs review. Contact support and do not purchase again.')));
+     }else if(state!=='none'){
+      panel.append(create('p',state==='sent'?
+       t('Code angefordert. Prüfe deinen Posteingang.','Code requested. Check your inbox.'):
+       t('Kauf gefunden. Fordere deinen Code an.','Purchase found. Request your code.')));
+     }else if(Array.isArray(result.data.products)){
+      const offers=create('div');
+      for(const {url,months,price} of result.data.products){
+       if(!/^https:\/\/ko-fi\.com\/s\/[a-zA-Z0-9_-]{1,80}$/.test(url) ||
+          ![0,1,6,12].includes(months)||!Number.isSafeInteger(price)||price<=0)continue;
+       const duration=months===0?t('Dauerzugang','Lifetime access'):
+        months===1?t('1 Monat','1 month'):months+t(' Monate',' months');
+       const a=create('a',duration+' · '+price+' €');
+       a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+       a.onclick=()=>setTimeout(()=>offers.replaceChildren(create('p',t('Ko-fi geöffnet. Nach dem Kauf hier den Code anfordern.','Ko-fi opened. Return here for your code after purchase.'))),0);
+       const row=create('p');row.append(a);offers.append(row);
+      }
+      if(offers.childElementCount){
+       panel.append(create('p',t('Einmalzahlung ohne automatische Verlängerung. Verwende bei Ko-fi dieselbe E-Mail-Adresse wie hier.','One payment, no automatic renewal. Use the same email address at Ko-fi as here.')),offers);
+      }
+     }
     }
     const info=create('p',t('Schon gekauft? Verwende das bestätigte Toolya-Konto mit deiner Kaufadresse. Ein Code gilt 10 Minuten.','Already purchased? Use the verified Toolya account matching your purchase email. Codes expire in 10 minutes.'));
     const request=create('button',t('Code per E-Mail anfordern','Email me a code'));request.type='button';

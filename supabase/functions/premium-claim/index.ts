@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.57.0';
+import { accountKey, shopOptions } from '../kofi-webhook/orders.mjs';
 import { redeem } from './code.mjs';
 
 const origin = 'https://toolya.app';
@@ -25,6 +26,15 @@ Deno.serve(async request => {
     const body = await request.json().catch(() => null);
     const sender=Deno.env.get('TOOLYA_PASS_FROM');
     const apiKey=Deno.env.get('BREVO_API_KEY');
+    if(body?.action==='status'){
+      const address_key=accountKey(Deno.env.get('TOOLYA_RECEIPT_KEY'),user.email);
+      if(!address_key) return reply(400);
+      const pending=await client.rpc('toolya_pending_pass',{address_key});
+      if(pending.error || !['none','pending','sent','review'].includes(pending.data)) return reply(503);
+      const sell=pending.data==='none' && sender && apiKey &&
+        Deno.env.get('TOOLYA_PASS_MAIL')==='true' && Deno.env.get('TOOLYA_PASS_SALES')==='true';
+      return Response.json({state:pending.data,products:sell?shopOptions(Deno.env.get('TOOLYA_PASS_PRODUCTS')):[]},{headers});
+    }
     if(body?.action==='request' && (!apiKey || !sender || Deno.env.get('TOOLYA_PASS_MAIL')!=='true')) return reply(503);
     return reply(await redeem({
       user, body, secret:Deno.env.get('TOOLYA_RECEIPT_KEY'),

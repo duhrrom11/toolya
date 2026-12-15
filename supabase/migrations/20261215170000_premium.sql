@@ -69,6 +69,21 @@ begin
       and proof=proof_key and account=buyer and reversed_at is null);
 end $$;
 
+-- Clients never supply or receive mailbox digests or see other purchases.
+create function public.toolya_pending_pass(address_key text)
+returns text language sql stable security definer set search_path = '' as $$
+  select coalesce((select case
+      when p.paid_at < now()-interval '7 days' or p.paid_at > now() then 'review'
+      when o.requested_at > now()-interval '10 minutes' then 'sent'
+      else 'pending' end
+    from public.toolya_pass_orders o join public.toolya_kofi_payments p using (message_id)
+    where o.mailbox=address_key and o.claimed_at is null and o.reversed_at is null
+    order by (p.paid_at between now()-interval '7 days' and now()) desc,p.paid_at,o.purchase
+    limit 1),'none')
+$$;
+revoke all on function public.toolya_pending_pass(text) from public,anon,authenticated;
+grant execute on function public.toolya_pending_pass(text) to service_role;
+
 -- Issuance is server-only and restricted to a confirmed, signed-in mailbox.
 create function public.toolya_pass_code(buyer uuid, address_key text, code_key text, issue boolean)
 returns boolean language plpgsql security definer set search_path = '' as $$
@@ -117,14 +132,45 @@ $$;
 revoke all on function public.toolya_pass_review() from public,anon,authenticated;
 grant execute on function public.toolya_pass_review() to service_role;
 
--- Only an operator following a verified payment-provider reversal can call this.
-create function public.toolya_reverse_order(p_message text, provider_ref text)
+-- Operator-only audit. Use opaque provider case IDs, never addresses or instructions.
+create table public.toolya_pass_adjustments (
+  event_id bigint generated always as identity primary key,
+  message_id text not null references public.toolya_pass_orders(message_id),
+  action text not null check(action in ('reverse','restore','partial_review')),
+  provider_ref text not null check(provider_ref ~ '^[A-Za-z0-9._:-]{1,100}$'),
+  recorded_at timestamptz not null default now(),
+  unique(action,provider_ref)
+);
+alter table public.toolya_pass_adjustments enable row level security;
+revoke all on public.toolya_pass_adjustments from public,anon,authenticated,service_role;
+
+create function public.toolya_adjust_pass(p_message text, p_action text, p_ref text)
 returns boolean language plpgsql security definer set search_path = '' as $$
+declare item public.toolya_pass_orders;
 begin
-  update public.toolya_pass_orders set mailbox=null, challenge=null, reversed_at=now(), reversal_ref=provider_ref
-   where message_id=p_message and reversed_at is null;
-  return found;
+  if p_action is null or p_action not in ('reverse','restore','partial_review') or
+     p_ref is null or p_ref !~ '^[A-Za-z0-9._:-]{1,100}$' then return false; end if;
+  select * into item from public.toolya_pass_orders where message_id=p_message for update;
+  if not found or (p_action='reverse' and item.reversed_at is not null) or
+     (p_action='restore' and (item.reversed_at is null or item.account is null)) then return false; end if;
+  insert into public.toolya_pass_adjustments(message_id,action,provider_ref)
+    values(p_message,p_action,p_ref) on conflict(action,provider_ref) do nothing;
+  if not found then return false; end if;
+  if p_action='reverse' then
+    update public.toolya_pass_orders set mailbox=null,challenge=null,reversed_at=now(),reversal_ref=p_ref
+      where message_id=p_message;
+  elsif p_action='restore' then
+    -- Restore only the original account and dates. Never issue another pass.
+    update public.toolya_pass_orders set reversed_at=null,reversal_ref=null where message_id=p_message;
+  end if;
+  return true;
 end $$;
+revoke all on function public.toolya_adjust_pass(text,text,text) from public,anon,authenticated;
+grant execute on function public.toolya_adjust_pass(text,text,text) to service_role;
+create function public.toolya_reverse_order(p_message text, provider_ref text)
+returns boolean language sql security definer set search_path = '' as $$
+  select public.toolya_adjust_pass(p_message,'reverse',provider_ref)
+$$;
 
 -- Recompute in purchase order so delayed claims and reversals cannot double-credit time.
 create function public.toolya_my_pass()

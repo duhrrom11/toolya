@@ -17,13 +17,19 @@ const { chromium } = require('playwright');
  await page.goto('https://isolated.invalid/');
  await page.evaluate(async()=>{
   const {mountPass}=await import('/premium.mjs');
-  window.start=(lang,tool,enabled)=>{
+  window.start=(lang,tool,enabled,state="none")=>{
    const main=document.querySelector('main');main.replaceChildren();
    let paid=false;
    const client={auth:{getUser:async()=>({data:{user:{id:'local',email_confirmed_at:'confirmed'}}}),
     onAuthStateChange:fn=>{window.logout=()=>fn('SIGNED_OUT',null);return {data:{subscription:{unsubscribe(){}}}}}},
     rpc:async()=>({data:{active:paid,lifetime:paid}}),
     functions:{invoke:async(name,options)=>{
+     if(name==='premium-claim' && options.body.action==='status'){
+      return state==='error'?{error:true}:{data:{state,products:[
+       {url:'https://ko-fi.com/s/example',price:5,months:1},
+       {url:'https://example.invalid/s/fake',price:1,months:1}
+      ]}};
+     }
      if(name==='premium-claim'){paid=options.body.action==='confirm' && options.body.code==='123456abcdef';return {data:{claimed:paid}}}
      return {data:new Blob(['isolated'])};
     }}};
@@ -33,6 +39,13 @@ const { chromium } = require('playwright');
  });
  await page.evaluate(()=>start('de','estate',false));
  assert.equal(await page.locator('details').count(),0);
+ for(const state of ['pending','sent','review','error','none']){
+  await page.evaluate(state=>start('en','budget',true,state),state);
+  await page.click('summary');await page.locator('input').waitFor();
+  assert.equal(await page.locator('a').count(),state==='none'?1:0);
+  if(state==='none')assert.equal(await page.locator('a').textContent(),'1 month · 5 €');
+  await page.evaluate(()=>logout());
+ }
  for(const tool of ['estate','budget','moving','pet-health','baking','housemates','wishes','meters','car','plants','loans','parking']){
   for(const lang of ['en','de']){
    await page.evaluate(([l,t])=>start(l,t,true),[lang,tool]);
