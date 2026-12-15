@@ -162,9 +162,9 @@ const root=path.resolve(__dirname,'../..');
     await page.locator('[data-tab='+name+']').click();
     const section=page.locator('#'+name);await section.locator(name==='people'?'#person-form':name==='alarm'?'h2':'h2').first().scrollIntoViewIfNeeded();
     await page.mouse.move(0,0);
-    await page.waitForFunction(name=>Array.from(document.querySelectorAll('#'+name+' button.secondary')).filter(e=>e.getClientRects().length).every(e=>getComputedStyle(e).backgroundColor==='rgb(255, 255, 255)'),name);
+    await page.waitForFunction(name=>Array.from(document.querySelectorAll('#'+name+' button.secondary')).filter(e=>e.getClientRects().length).every(e=>getComputedStyle(e).backgroundColor==='rgb(32, 52, 86)'),name);
     for(const b of await section.locator('button.secondary:visible').all()){
-     assert.equal(await b.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 255, 255)');
+     assert.equal(await b.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(32, 52, 86)');
      assert((await b.boundingBox()).height>=44);
     }
     await page.screenshot({path:'test-results/estate-design-'+name+'-'+width+'.png'});
@@ -172,7 +172,7 @@ const root=path.resolve(__dirname,'../..');
    }
    const summary=page.locator('#settings summary');await summary.focus();await page.keyboard.press('Enter');
    assert.equal(await page.evaluate(()=>document.activeElement.tagName),'SUMMARY');
-   assert.equal(await summary.evaluate(e=>getComputedStyle(e).outlineColor),'rgb(52, 77, 177)');
+   assert.equal(await summary.evaluate(e=>getComputedStyle(e).outlineColor),'rgb(144, 250, 255)');
    await page.locator('#new-vault-password').scrollIntoViewIfNeeded();
    await page.screenshot({path:'test-results/estate-design-password-'+width+'.png'});await summary.click();
    await page.locator('[data-tab=documents]').click();await page.locator('#new-entry').click();await page.locator('#entry-form').scrollIntoViewIfNeeded();

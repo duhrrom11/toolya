@@ -1,3 +1,4 @@
+@import url("../../shared/toolya/cyber-glass.css") screen;
 /* Retained wishlist subpages: shared light Toolya surfaces, no business logic changes. */
 html:has(body[data-toolya-legacy-wishes]){color-scheme:light;background:#f3f7fb}
 body[data-toolya-legacy-wishes]{min-height:100vh;background:#f3f7fb;color:#102b45;font-family:var(--ty-font-brand,Inter,ui-sans-serif,system-ui,sans-serif);line-height:1.55}
