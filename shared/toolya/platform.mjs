@@ -365,10 +365,13 @@ function mountToolHero(){
  const h=document.createElement('h1');const symbol=document.createElement('span');symbol.className='ty-tool-hero-icon';symbol.textContent=icon;symbol.setAttribute('aria-hidden','true');h.append(symbol,document.createTextNode(title));
  const p=document.createElement('p');p.textContent=description;
  if(tool==='wishes'&&descriptionSource?.hasAttribute('data-wishes-copy'))p.setAttribute('data-wish-owned-copy','');
- if(tool==='wishes'&&!descriptionSource?.textContent?.trim())p.setAttribute('data-toolya-default-greeting','');
+ if((tool==='wishes'||tool==='estate')&&!descriptionSource?.textContent?.trim())p.setAttribute('data-toolya-default-greeting','');
  copy.append(top,h,p);
  const img=document.createElement('img');img.className='ty-tool-hero-mascot';img.alt=homeCopy('Dein ausgewählter Toolya-Begleiter','Your selected Toolya companion');img.width=185;img.height=190;img.src=pixel;img.decoding='async';img.setAttribute('role','button');img.setAttribute('tabindex','0');img.setAttribute('aria-label',homeCopy('Toolya-Maskottchen kitzeln','Tickle Toolya mascot'));img.addEventListener('click',()=>buddy.tickle());img.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!e.repeat){e.preventDefault();if(buddy.tickle())buddy.host.querySelector('.tb-avatar')?.focus({preventScroll:true});}});
  inner.append(copy,img);attach(img,'outfit',context.role);hero.append(inner);
+ // Keep the original localized heading in place until the header is ready.
+ const pageHeading=document.querySelector('main > .hero > h1[data-toolya-hero-heading]');
+ if(pageHeading)h.replaceWith(pageHeading);
  old.before(hero);
  if(old.matches('.b3-header')){old.classList.add('ty-tool-original-header');heading?.setAttribute('aria-hidden','true');}
  else {if(heading){heading.hidden=true;}const oldBack=old.previousElementSibling;if(oldBack?.tagName==='A'&&oldBack.getAttribute('href')?.includes('index.html'))oldBack.hidden=true;}

@@ -230,6 +230,15 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
     if(route.includes('/estate/')){
      assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).colorScheme),'dark','estate uses Cyber Glass with dark OS preference');
      assert(await page.locator(route.endsWith('heirs.html')?'#access-panel':'#login-panel').isVisible(),'actual estate route rendered');
+     if(route.endsWith('/estate/index.html')){
+      assert.equal(await page.locator('h1').count(),1,'one vault title across both header and main');
+      assert(await page.locator('.ty-tool-hero h1[data-toolya-hero-heading]').isVisible(),'original heading moved to header');
+      for(const lang of ["en","de"]){
+       await page.locator("[data-estate-locale="+lang+"]").click();
+       assert.equal(await page.locator(".ty-tool-hero h1").innerText(),lang==="en"?"Digital estate: My vault":"Digitaler Nachlass: Mein Tresor");
+       assert.equal(await page.locator(".ty-tool-hero-copy > p").innerText(),lang==="en"?"Organize what matters at your own pace.":"In Ruhe das Wichtige ordnen.");
+      }
+     }
      if(route.endsWith('heirs.html'))assert(await page.locator('.estate-key-reminder').isVisible(),'key reminder preserved in main content');
      else assert(await page.locator('#owner-app').isHidden(),'private owner UI remains gated');
      const contrast=await page.locator(route.endsWith('heirs.html')?'#open-form button':'#login-form button[type=submit]').evaluate(el=>{
