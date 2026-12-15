@@ -13,6 +13,7 @@
     --cg-action: linear-gradient(110deg,#70f4ff,#a6cfff 62%,#d9a1ff);
   }
   body {
+    --b3-muted: #c6d1ed !important;
     --ty-bg: #090e24 !important;
     --ty-surface: #151e37 !important;
     --ty-text: #f4f7ff !important;
@@ -44,6 +45,8 @@
     color: var(--ty-text) !important;
   }
   .wrap.article, .site-footer {overflow-wrap:anywhere}
+  .wrap.article h1 {font-size:clamp(1.38rem,6.6vw,2rem);hyphens:auto}
+  .b3-more-item {min-height:44px !important}
   .ty-tool-hero::before, .ty-tool-hero::after {opacity:.12 !important}
   .ty-tool-wordmark, .ty-footer-wordmark, .ty-info-brand, .brand, .admin-wordmark,
   .lab-brand, .ty-tool-hero-copy :is(h1,p), .ty-footer-feature, .ty-kofi-title,
@@ -194,7 +197,7 @@
   .bsui-paper p, .mv-mode-card small,.ty-unified-settings-content small {
     color:var(--ty-text-muted) !important;
   }
-  .cs-eyebrow,.bsui-section-eyebrow,.bsui-quick-symbol,.mv-journey-eyebrow,
+  .ty-pwa-kicker,.cs-eyebrow,.bsui-section-eyebrow,.bsui-quick-symbol,.mv-journey-eyebrow,
   .text-sky-900,.text-blue-900,.text-indigo-600,.text-teal-600,.text-purple-600,.text-blue-600 {
     color:var(--ty-primary) !important;
   }
@@ -222,7 +225,8 @@
   }
 
   #plants-search,#toolya-connect-expense,#toolya-connect-car-budget,
-  #main > section.border-slate-600, .ty-settings-panel, .ty-settings-content,
+  #main > section.border-slate-600, .ty-settings-panel, .ty-settings-content, .ty-pwa-lead, .helferlein-common-section,
+  #cloudStatus, .tb-dialog, .tb-preferences, .toolya-affiliate-suggestions,.toolya-affiliate-links a,
   [data-toolya-legacy-wishes] #content > section, .wish-creation-feature,
   .ty-ux-dashboard .calendar-intro a, .ty-settings-panel details {
     background:var(--ty-surface) !important;
@@ -240,5 +244,33 @@
   }
   button.secondary {background:#203456 !important;color:var(--ty-text) !important}
   [data-toolya-legacy-wishes] main :is(.panel,.hero,.card) {background-color:var(--ty-surface) !important}
+
+  /* Expanded editors, mascot notifications and task-specific states. */
+  .ty-settings-kofi-button, .plant-calendar-day, .plants-result-card, .plants-output,
+  .plants-weather-tile, .plant-calendar-status, #toolya-moving-planner, .mv-item,
+  .mv-card, .mv-stats > div, .profile-card, .profile-hero, .profile-wishlist-link,
+  .wish-showcase-card, .wishlist-settings-panel, .dashboard-settings-panel,
+  .estate-access-actions .secondary, .tb-dialog, .tb-preferences {
+    background:var(--ty-surface) !important;
+    color:var(--ty-text) !important;
+    border-color:var(--ty-line) !important;
+  }
+  .mv-muted,.mv-phase-intro,.plant-calendar-day small,.plants-scientific,
+  .profile-summary,.profile-source-note,.profile-wishlist-copy,.profile-card .location,
+  .toolya-affiliate-suggestions p,.tb-dialog :is(.tb-body,.tb-title),.ty-pwa-lead p {
+    color:var(--ty-text-muted) !important;
+  }
+  .plant-calendar-day header, .mv-phase-header, .profile-list-count {
+    background:var(--ty-soft) !important;color:var(--ty-text) !important;
+  }
+  .plant-calendar-status[data-overdue=true] {
+    background:#442d23 !important;color:var(--ty-warning) !important;
+  }
+  .b3-plant-card-actions button.b3-plant-feed {
+    background:var(--b3-control-accent,#684192) !important;color:white !important;
+  }
+  .tb-dialog button.tb-danger, .mv-error {
+    background:#54243d !important;color:var(--ty-error) !important;
+  }
  }
 }
