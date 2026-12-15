@@ -1,6 +1,5 @@
 import '../../assets/toolya-consent.js?v=20261127-metricool';
 import {ToolyaBuddy} from './buddy.mjs';
-import {mountPass} from "./premium.mjs";
 import {mountUxShell,readUxRoute} from './ux-shell.mjs';
 import {unifyToolSettings} from './settings-unify.mjs?v=20261126-shared-settings';
 import {readAppLocale} from './i18n/locale.mjs';
@@ -137,7 +136,14 @@ function mountSettings(){
   const closeContainer=close?.closest('.b3-hub-settings-footer,.dashboard-settings-close,.wishlist-settings-footer')||(close?.id==='cancelSettingsBtn'?close.parentElement:close);
   if(closeContainer)closeContainer.before(appearance);else surface.append(appearance);
  }
- mountPass(surface,tool,platformLocale);
+ // Only explicitly enrolled account pages may load the optional module.
+ // Handover, beneficiary and print pages have a fixed network allowlist.
+ if(document.documentElement.hasAttribute('data-toolya-pass') &&
+    /^\/tools\/[a-z-]+\/(?:index\.html)?$/.test(location.pathname)){
+  import('./premium.mjs').then(({mountPass})=>{
+   if(surface.isConnected)mountPass(surface,tool,platformLocale);
+  }).catch(()=>{/* Optional delivery must never interrupt the basic interface. */});
+ }
  // The optional Ko-fi action is always the last setting, not part of the footer.
  let support=surface.querySelector('.ty-settings-kofi-button');
  if(!support){
