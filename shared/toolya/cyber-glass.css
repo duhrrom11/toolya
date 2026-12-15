@@ -1,0 +1,276 @@
+/* Screen-only entry for the app, editorial and utility stylesheets.
+   Named layer gives these targeted roles priority over unlayered legacy
+   !important utilities regardless of when platform.mjs mounts the shell. */
+@layer cyber {
+ @scope (:root:not([data-ty-ux-theme="light"])) {
+  :scope {
+    color-scheme: dark !important;
+    background: #090e24 !important;
+    --cg-line: #7b9ac3;
+    --cg-glass: linear-gradient(135deg,rgba(28,57,85,.94),rgba(27,25,61,.96) 62%,rgba(55,31,76,.94));
+    --cg-shadow: 0 12px 32px #0005,inset 0 1px 0 #9edbff35;
+    --cg-field: #0c152d;
+    --cg-action: linear-gradient(110deg,#70f4ff,#a6cfff 62%,#d9a1ff);
+  }
+  body {
+    --b3-muted: #c6d1ed !important;
+    --ty-bg: #090e24 !important;
+    --ty-surface: #151e37 !important;
+    --ty-text: #f4f7ff !important;
+    --ty-text-muted: #c6d1ed !important;
+    --ty-primary: #8cf4ff !important;
+    --ty-primary-hover: #b4faff !important;
+    --ty-on-primary: #091629 !important;
+    --ty-soft: #242d4e !important;
+    --ty-line: #657da8 !important;
+    --ty-focus: #90faff !important;
+    --ty-accent: #d9a1ff !important;
+    --ty-on-accent: #160b2c !important;
+    --ty-success: #83e6ca !important;
+    --ty-warning: #ffda87 !important;
+    --ty-error: #ffadbd !important;
+    --ty-info: #9edbff !important;
+    font-family: var(--ty-font-brand,Inter,system-ui,sans-serif) !important;
+    background: radial-gradient(ellipse at 92% 10%,#361950,transparent 38%),
+      radial-gradient(ellipse at 4% 40%,#0b3547,transparent 40%),var(--ty-bg) !important;
+    color: var(--ty-text) !important;
+    min-height: 100vh;
+  }
+  /* Shared shell and reading layouts */
+  body > header, .ty-tool-hero, .b3-hub-header, .ty-info-header, .hero,
+  .intro:is(section), .cs-hero, .operator-hero, .ty-kofi-banner, .toolya-signature-footer {
+    background: var(--cg-glass) !important;
+    box-shadow: var(--cg-shadow) !important;
+    border-color: var(--cg-line) !important;
+    color: var(--ty-text) !important;
+  }
+  .wrap.article, .site-footer {overflow-wrap:anywhere}
+  .wrap.article h1 {font-size:clamp(1.38rem,6.6vw,2rem);hyphens:auto}
+  .b3-more-item {min-height:44px !important}
+  .ty-tool-hero::before, .ty-tool-hero::after {opacity:.12 !important}
+  .ty-tool-wordmark, .ty-footer-wordmark, .ty-info-brand, .brand, .admin-wordmark,
+  .lab-brand, .ty-tool-hero-copy :is(h1,p), .ty-footer-feature, .ty-kofi-title,
+  .ty-kofi-copy, .ty-hero-character + h1, .dashboard-heading, .ty-legacy-title,
+  .article :is(h1,h2,h3,strong), .section-title, .card :is(h2,h3), .tile h2,
+  .hero h1, .wrap h1, .lab h1, .ty-settings-heading, .tb-text {
+    color: var(--ty-text) !important;
+  }
+  :is(.lead,.crumb,.byline,.original-photo-caption,.scene-caption,.section-intro,.muted,.hint,
+      .feed-hint,.footnote,.meta,.ty-legacy-note,.ty-footer-brand small,.ty-info-title,
+      .wish-section-intro,.wish-showcase-caption,.wish-showcase-loading,.wish-creation-adnote),
+  .article :is(time,figcaption), .card p, .tile p, .footer p, .ty-kofi-copy small,
+  .ty-unified-settings-panel :is(label,p,small), .toolya-data-note {
+    color: var(--ty-text-muted) !important;
+  }
+  a:not(.button,.cta,.brand,.ty-tool-wordmark,.ty-footer-wordmark,.ty-info-brand),
+  .steps li::marker, .tag, .eyebrow, .chapter-no, .glyph, .note-arrow, .ty-reading-toc-title,
+  .ty-tool-hero-icon, .helferlein-gear-symbol,.wish-creation-kicker,.calendar-kicker {
+    color: var(--ty-primary) !important;
+  }
+  .gradient {background:var(--cg-action) !important;background-clip:text !important;color:transparent !important}
+  /* Opaque backing for floating controls and dialogs */
+  dialog, .toolya-auth-status, .toolya-cloud-page-status,.toolya-public-description, .ty-unified-settings-panel, .toolya-settings-dialog,
+  .b3-photo-panel, .b3-more-content, .ty-ux-mobile-nav, .b3-mobile-nav,
+  .dashboard-settings, .tb-message-box, #toolya-consent-panel, .skip, .guide-skip,
+  .ty-info-skip, .b3-nav, .b3-backform-nav, .ty-section-nav, .ty-tool-language,
+  .ty-estate-locale, .ty-admin-language, .ty-dashboard-locale, .ty-language-choice,
+  .ty-footer-feature, .ty-wishes-language, .ty-reading-toc, .bsui-stepper {
+    background:var(--ty-surface) !important;
+    color:var(--ty-text) !important;
+    border-color:var(--cg-line) !important;
+    box-shadow:var(--cg-shadow) !important;
+  }
+  dialog::backdrop {background:#020618cf}
+  /* Groups that carry content. Avoid changing photos, canvas, maps and chart series. */
+  .operator-card,.operator-panel,.operator-advanced,.operator-note,.guided-card,.guided-finding,
+  .guided-form,.guided-review,.finder-row,.finder-info,.wish-managed-list,.wish-managed-profile,
+  .wish-edit-form,.wish-card-workspace,.wish-card-preview-panel,.card, .tile, .article, .panel, .stat, .toolbar, .sync-panel, .ty-ux-quick,
+  .ty-ux-widget-settings, .ty-unified-settings-group, .ty-pwa-settings, .ty-settings-group,
+  .bg-white, :not(body):is(.bg-gray-50,.bg-gray-100,.bg-slate-50,.bg-slate-100),
+  .plants-panel, .b3-wg-onboarding, .cs-card, .cs-metric, .cs-receipt-editor,
+  .bsui-paper, .bsui-side, .bsui-recipe-details, .bsui-additional, .mv-inventory-intro,
+  .ty-en-calculator, .guide-print, .guide-calculator, .stats, .faq, .settings,
+  .wish-creation-tile, .print-controls, .lab fieldset, body[data-toolya-legacy-wishes] article,
+  body:has(.guide-skip) main > section:not(.intro), .lab-progress, .toolya-data-note {
+    background:linear-gradient(135deg,#192944ee,#151b35f7) !important;
+    border-color:#526c93 !important;
+    color:var(--ty-text) !important;
+  }
+  .card, .tile, .bg-white.rounded-2xl, .cs-card, .bsui-paper, .panel, .wish-creation-tile {
+    box-shadow:var(--cg-shadow) !important;
+    border-radius:18px !important;
+  }
+  :is(.note,.notice,.endpoint,.pill,.ribbon,.empty,.calendar-day,.calendar-switch,
+   .ty-local-file-button,.cs-soft,.wish-count,.wish-profile-symbol,.wish-creation-tile-icon,
+   .wish-search-symbol,.wish-creation-tag,.bsui-stage-tag,.bsui-stage-dims,.bsui-site-message,
+   .bsui-hero-status,.bsui-option-best,.bg-gray-200,.bg-indigo-50,.bg-purple-50,
+   .bg-blue-50,.bg-sky-50,.bg-teal-50,.bg-indigo-100,.bg-purple-100),
+   body:has(.guide-skip) aside, .article code, .page code {
+    background:var(--ty-soft) !important;
+    color:var(--ty-text) !important;
+    border-color:var(--cg-line) !important;
+  }
+  .calendar-day.today {box-shadow:inset 0 0 0 2px var(--ty-primary) !important}
+  .calendar-day.outside {background:var(--cg-field) !important}
+  th, td, .mini-table tr, .indexing-table tr {
+    background:var(--ty-surface) !important;
+    border-color:var(--ty-line) !important;
+  }
+  th, caption, .calendar-weekday, .calendar-day-weekday, .ty-local-file-name {color:var(--ty-text-muted) !important}
+  /* Form controls and interaction */
+  input:not([type=checkbox],[type=radio],[type=color],[type=range],[type=image],[type=submit],[type=button],[type=reset]),
+  textarea, select, option {
+    background-color:var(--cg-field) !important;
+    color:var(--ty-text) !important;
+    border-color:var(--cg-line) !important;
+    caret-color:var(--ty-primary);
+  }
+  input::placeholder, textarea::placeholder {color:#b4c3e2 !important;opacity:1 !important}
+  input:where([type=radio],[type=checkbox],[type=range]) {accent-color:#70f4ff !important}
+  button:where(:not(.danger,.destructive,[class*="bg-red-"],[class*="text-red-"])),
+  .button.secondary, .cta.secondary, .b3-more-item, .ty-ux-quick a, .ty-kofi-action,
+  .ty-unified-settings-group summary, .ty-settings-group summary {
+    background:#203456 !important;
+    color:var(--ty-text) !important;
+    border-color:var(--cg-line) !important;
+  }
+  .button:not(.secondary),.cta:not(.secondary),button[type=submit],input[type=submit],
+  button.primary,button[data-login],button[data-tab][aria-current=true],.estate-action-primary,button.b3-action:not(.b3-outline),
+  button[aria-pressed=true], button[aria-selected=true], button.active,
+  .ty-tool-language [aria-current=true],.calendar-switch .active,.ty-section-nav a[aria-current=page] {
+    background:var(--cg-action) #70f4ff !important;
+    color:var(--ty-on-primary) !important;
+    border-color:var(--ty-primary) !important;
+  }
+  :is(button,.button,.cta):not(:disabled):hover {
+    box-shadow:0 0 0 2px #70f4ff,0 5px 20px #26deff36 !important;
+  }
+  :is(button,input,select,textarea):disabled {opacity:.7 !important;cursor:not-allowed}
+  :focus-visible {outline:3px solid var(--ty-focus) !important;outline-offset:3px !important}
+  @media (prefers-reduced-motion:no-preference) {
+    .button,.cta,.b3-action {transition:box-shadow .16s ease,transform .16s ease}
+    :is(.button,.cta,.b3-action):active {transform:translateY(1px)}
+  }
+  @media (prefers-reduced-motion:reduce) {
+    html {scroll-behavior:auto !important}
+    .ty-kofi-banner,.ty-kofi-banner::before,.ty-kofi-stamp,.ty-kofi-action,.ty-tool-hero-mascot {animation:none !important}
+  }
+  /* Tool details, labels and navigation. */
+  .wishes-navigation, .wishes-navigation a, .public-wish-nav a, .ty-footer-links a,
+  .ty-footer-social a, .ty-ux-mobile-nav a, .nav a:not(.button,.cta),
+  .b3-nav-links a, .b3-hub-nav a, .ty-info-header nav a, .calendar-intro a,
+  .ty-section-nav .ty-section-primary, .brand span, .steps li, .ty-pan-grid fieldset,
+  .ty-en-calculator output, .bs-grid article, #formCard > .grid, .flex > label.rounded-xl,
+  #toolya-connect-car-budget, .summary, .metric, .section, .status,
+  #helper-app, #state, .indexing-scroll, .ty-tool-language-notice, .bsui-stage-screen,
+  body[data-toolya-legacy-wishes] main > section, body.wishlist-redesign main > section,
+  .wishlist-redesign :is(.wish-profile-card,.wish-showcase-card,.wish-directory-card),
+  .ty-unified-settings-content,.ty-settings-content,.ty-settings-footer,.toolya-appearance {
+    background:var(--ty-surface) !important;
+    border-color:var(--ty-line) !important;
+    color:var(--ty-text) !important;
+  }
+  .ty-ux-mobile-nav a[aria-current=page],.b3-nav-links a:first-child,
+  .ty-info-header nav a[aria-current=page],.nav a[aria-current=page],.ty-section-nav a.ty-section-primary,
+  .wishes-navigation a[aria-current],.public-wish-nav a[aria-current],.bsui-nav[aria-current=step],
+  .ty-ux-quick a:first-child, .bsui-stepper [aria-current=step], .cs-tab[aria-selected=true],
+  .flex > label.rounded-xl:has(input:checked) {
+    background:var(--cg-action) #70f4ff !important;
+    color:var(--ty-on-primary) !important;
+    border-color:var(--ty-primary) !important;
+  }
+  .ty-ux-quick a:hover,.b3-nav-links a:hover,.public-wish-nav a:hover,.nav a:hover {
+    box-shadow:inset 0 0 0 2px var(--ty-primary) !important;
+  }
+  .b3 :is(h2,h3,h4,label,legend,summary), .bsui-title, .bsui-paper strong, .cs-metric-value,
+  .ty-footer-feature h2, .ty-ux-dashboard :is(h2,h3,summary,label,legend), .ty-en-calculator legend,
+  .wishlist-redesign main :is(h2,h3,label), [data-toolya-legacy-wishes] main :is(h2,h3,strong),
+  .ty-unified-settings-panel :is(h2,h3,summary), .ty-auth-title, .ty-info-header h1,
+  .bsui-paper span:not([class]), .summary strong, .metric strong, .calendar-agenda-heading,
+  .text-gray-900,.text-gray-800,.text-slate-900,.text-slate-800,.text-gray-700,.text-slate-700 {
+    color:var(--ty-text) !important;
+  }
+  .text-gray-400,.text-gray-500,.text-gray-600,.text-slate-400,.text-slate-500,.text-slate-600,
+  .helferlein-field-label,.toolya-affiliate-label,.cs-metric-label,.cs-hero-subtitle,.cs-small,
+  .cs-muted,.bsui-empty,.bsui-subtitle,.ty-pan-small,.bs-hint,.bsp-muted,.seo-legend,.seo-dates,
+  .intro:is(p),#helper-privacy,.wish-creation-tile p,.wishlist-redesign main p,.ty-ux-dashboard .hint,
+  .bsui-paper p, .mv-mode-card small,.ty-unified-settings-content small {
+    color:var(--ty-text-muted) !important;
+  }
+  .ty-pwa-kicker,.cs-eyebrow,.bsui-section-eyebrow,.bsui-quick-symbol,.mv-journey-eyebrow,
+  .text-sky-900,.text-blue-900,.text-indigo-600,.text-teal-600,.text-purple-600,.text-blue-600 {
+    color:var(--ty-primary) !important;
+  }
+  /* Status colours stay distinct from actions, including on destructive submits. */
+  .bg-red-50,.bg-red-100,button.danger,button.destructive,button:is(.bg-red-600,.bg-red-700,.bg-red-800),
+  .toolya-auth-error,.tb-message-box[data-type=error],.notice.error,.status.error {
+    background:#54243d !important;color:var(--ty-error) !important;border-color:#ed88a8 !important;
+  }
+  .bg-amber-50,.bg-amber-100,.bg-orange-50,.bg-orange-50\/50,.bg-amber-50\/70,
+  .notice.warning,.estate-key-reminder,.ty-tool-language-notice {
+    background:#442d23 !important;color:var(--ty-warning) !important;border-color:#d5a865 !important;
+  }
+  .bg-emerald-50,.bg-emerald-50\/60,.bg-emerald-50\/70,.bg-emerald-100,.bg-green-50,.bg-lime-50,.bg-lime-100 {
+    background:#123740 !important;color:var(--ty-success) !important;border-color:#6abbbd !important;
+  }
+  body :is(.text-red-600,.text-red-700,.text-red-800,.error,.danger,.negative) {color:var(--ty-error) !important}
+  body :is(.text-emerald-600,.text-emerald-700,.text-green-600,.text-lime-700,.success,.positive) {color:var(--ty-success) !important}
+  body :is(.text-amber-600,.text-amber-700,.text-amber-800,.text-amber-900,.text-orange-600,.text-orange-900,.warning) {color:var(--ty-warning) !important}
+  [aria-invalid=true] {border-color:var(--ty-error) !important}
+  .bar-track {background:#35466b !important}
+  .chart-bar,.ranking .bar-fill {background:var(--ty-primary) !important}
+  @media(forced-colors:active) {
+    .gradient {color:CanvasText !important}
+    :focus-visible {outline-color:Highlight !important}
+  }
+
+  #plants-search,#toolya-connect-expense,#toolya-connect-car-budget,
+  #main > section.border-slate-600, .ty-settings-panel, .ty-settings-content, .ty-pwa-lead, .helferlein-common-section,
+  #cloudStatus, .tb-dialog, .tb-preferences, .toolya-affiliate-suggestions,.toolya-affiliate-links a,
+  [data-toolya-legacy-wishes] #content > section, .wish-creation-feature,
+  .ty-ux-dashboard .calendar-intro a, .ty-settings-panel details {
+    background:var(--ty-surface) !important;
+    border-color:var(--ty-line) !important;
+    color:var(--ty-text) !important;
+  }
+  [data-toolya-legacy-wishes] :is(#status,#notice,label,td), #toolya-connect-car-budget p,
+  #toolya-connect-expense span,#toolya-connect-expense p, #info-main h3, .related-links, .operator-intro, #main > section.border-slate-600 :is(h2,p,label),
+  .ty-ux-dashboard .calendar-intro a span, .crumb span, .ty-settings-panel :is(label,summary,h2) {
+    color:var(--ty-text-muted) !important;
+  }
+  button.b3-action:not(.b3-outline) span, button.mv-mode-card[aria-pressed=true] small,
+  .ty-ux-quick a:first-child span,.ty-ux-mobile-nav a[aria-current=page] span {
+    color:inherit !important;
+  }
+  button.secondary {background:#203456 !important;color:var(--ty-text) !important}
+  [data-toolya-legacy-wishes] main :is(.panel,.hero,.card) {background-color:var(--ty-surface) !important}
+
+  /* Expanded editors, mascot notifications and task-specific states. */
+  .ty-settings-kofi-button, .plant-calendar-day, .plants-result-card, .plants-output,
+  .plants-weather-tile, .plant-calendar-status, #toolya-moving-planner, .mv-item,
+  .mv-card, .mv-stats > div, .profile-card, .profile-hero, .profile-wishlist-link,
+  .wish-showcase-card, .wishlist-settings-panel, .dashboard-settings-panel,
+  .estate-access-actions .secondary, .tb-dialog, .tb-preferences {
+    background:var(--ty-surface) !important;
+    color:var(--ty-text) !important;
+    border-color:var(--ty-line) !important;
+  }
+  .mv-muted,.mv-phase-intro,.plant-calendar-day small,.plants-scientific,
+  .profile-summary,.profile-source-note,.profile-wishlist-copy,.profile-card .location,
+  .toolya-affiliate-suggestions p,.tb-dialog :is(.tb-body,.tb-title),.ty-pwa-lead p {
+    color:var(--ty-text-muted) !important;
+  }
+  .plant-calendar-day header, .mv-phase-header, .profile-list-count {
+    background:var(--ty-soft) !important;color:var(--ty-text) !important;
+  }
+  .plant-calendar-status[data-overdue=true] {
+    background:#442d23 !important;color:var(--ty-warning) !important;
+  }
+  .b3-plant-card-actions button.b3-plant-feed {
+    background:var(--b3-control-accent,#684192) !important;color:white !important;
+  }
+  .tb-dialog button.tb-danger, .mv-error {
+    background:#54243d !important;color:var(--ty-error) !important;
+  }
+ }
+}

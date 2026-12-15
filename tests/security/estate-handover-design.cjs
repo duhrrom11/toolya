@@ -11,7 +11,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    ...['welcome','error','tip','success'].map(p=>'/assets/toolya/originals/toolya_wishlist_'+c+'_'+p+'_1024.png')
  ]),
   '/shared/toolya/footer-icons.svg',
-  '/shared/toolya/i18n/estate-choice.css',
+  '/shared/toolya/i18n/estate-choice.css','/shared/toolya/cyber-glass.css',
   '/shared/toolya/i18n/locale.mjs',
   '/shared/toolya/i18n/estate-entry.mjs',
   '/shared/toolya/i18n/estate-copy.mjs',
@@ -42,7 +42,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   fs.mkdirSync('test-results',{recursive:true});
   for(const width of [320,768,1440]){
    await page.setViewportSize({width,height:900});
-   assert.equal(await page.locator('html').evaluate(e=>getComputedStyle(e).colorScheme),'light');
+   assert.equal(await page.locator('html').evaluate(e=>getComputedStyle(e).colorScheme),'dark');
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'handover fits '+width);
    assert.equal(await page.locator('footer').count(),1);
    const hero=await page.locator('.ty-tool-hero').evaluate(e=>getComputedStyle(e).borderRadius);assert.notEqual(hero,'0px','same-origin shared header stylesheet applied');
@@ -73,6 +73,6 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   await page.getByRole('button',{name:'Print / Save as PDF',exact:true}).waitFor();
   assert.deepEqual(unexpected,[],'only fixed same-origin assets requested');
   const network=JSON.stringify(traffic);for(const secret of [marker,passphrase,masterHex])assert(!network.includes(secret),'no synthetic secret in any network URL, headers or body');
-  assert.deepEqual(errors,[]);console.log('PASS: handover 320/768/1440 light layout, focus, same-origin CSS, unchanged data/network guards, consent exclusion, protected key/export/roundtrip/wrong-password/text-only rendering; '+traffic.length+' audited static GETs. Synthetic files only.');
+  assert.deepEqual(errors,[]);console.log('PASS: handover 320/768/1440 Cyber Glass layout, focus, same-origin CSS, unchanged data/network guards, consent exclusion, protected key/export/roundtrip/wrong-password/text-only rendering; '+traffic.length+' audited static GETs. Synthetic files only.');
  }finally{await browser?.close();await new Promise(r=>server.close(r));fs.rmSync(work,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1});

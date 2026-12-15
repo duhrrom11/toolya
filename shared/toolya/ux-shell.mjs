@@ -19,7 +19,7 @@ export function mountUxShell({locale,tools}){
  if(slug)document.body.dataset.tyUxTool=slug;
  if(dashboard)document.body.classList.add('ty-ux-dashboard');
  const media=window.matchMedia('(prefers-color-scheme: dark)');
- let mode='light';try{mode=normalizeTheme(localStorage.getItem(THEME_KEY))}catch{}
+ let mode='dark';try{mode=normalizeTheme(localStorage.getItem(THEME_KEY)??'dark')}catch{}
  const tr=(de,en)=>locale()==='en'?en:de;
  const url=(p,hash='')=>{const target=new URL(p,location.origin);if(locale()==='en'&&!target.pathname.startsWith('/en/'))target.searchParams.set('lang','en');target.hash=hash;return target.pathname+target.search+target.hash};
  const apply=()=>{const theme=home&&document.body.classList.contains('ty-cyber-home')?'dark':resolveTheme(mode,media.matches);document.body.classList.toggle('b3-dark',theme==='dark');document.documentElement.dataset.tyUxTheme=theme;const select=document.getElementById('ty-ux-theme');if(select)select.value=mode};
@@ -64,7 +64,7 @@ export function mountUxShell({locale,tools}){
  // Retain the fixed home design after legacy initialisation.
  if(home&&document.body.classList.contains('ty-cyber-home')&&document.readyState!=='complete')document.addEventListener('DOMContentLoaded',apply,{once:true});
  media.addEventListener?.('change',apply);
- window.addEventListener('storage',e=>{if(e.key===THEME_KEY||e.key===null){mode=normalizeTheme(e.key===null?null:e.newValue);apply()}});
+ window.addEventListener('storage',e=>{if(e.key===THEME_KEY||e.key===null){mode=normalizeTheme(e.newValue??'dark');apply()}});
  for(const name of ['toolya:locale-change','toolya:wishes-locale-change','toolya:estate-locale-change','toolya:dashboard-locale-change'])document.addEventListener(name,render);
  document.addEventListener('toolya:pwa-settings-mounted',mountAppearance);
  const revealHash=()=>{if(!dashboard)return;const id=location.hash.slice(1);if(!['calendar-create','calendar-delivery','task-text','wish-profiles','wish-cards','tasks-heading','reminders-heading','watering-connect-heading','fav-heading','recent-heading'].includes(id))return;const target=document.getElementById(id);if(!target)return;for(let parent=target;parent&&parent!==document.body;parent=parent.parentElement){if(parent.tagName==='DETAILS')parent.open=true;if(parent.classList.contains('ty-ux-widget-hidden'))parent.classList.remove('ty-ux-widget-hidden')}target.scrollIntoView({block:'start'});if(id==='task-text'&&!target.disabled)target.focus({preventScroll:true});};

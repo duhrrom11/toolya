@@ -1,3 +1,4 @@
+@import url("../cyber-glass.css") screen;
 .ty-estate-locale{display:inline-flex;gap:3px;padding:3px;margin:5px;border:1px solid #8bbac7;border-radius:999px;background:#fff}
 .ty-estate-locale button{min-height:34px;min-width:38px;border:0;border-radius:999px;background:transparent;color:#1c4b59;padding:3px 7px;font-weight:700}
 .ty-estate-locale button[aria-pressed=true]{background:#0c6f78;color:#fff}

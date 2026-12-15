@@ -44,6 +44,7 @@ async function revealToolSetting(control){
 }
 for(const item of tools){
  test(item.tool+': shared controls on the real authenticated page at three widths',async({page},testInfo)=>{
+ await page.addInitScript(()=>localStorage.setItem('toolya_ui_appearance_v2','light')); // Explicit saved light palette.
   const fixture=item.tool==='autokosten-reifenwechsel'
    ?{cars:[{id:1,name:'Isoliertes Testfahrzeug',plate:'TEST',km:1000,photo:previewImage}],events:[{id:2,carId:1,title:'Isolierte Wartung',type:'Inspektion',date:'2026-11-17',cost:42}],tires:[]}
    :{entries:[{id:2,title:'Isolierter Testbeleg',entryType:'ausgabe',date:'2026-11-17',price:42,category:'Lebensmittel',photos:[]}],budgets:{Lebensmittel:100},goals:[{id:3,title:'Isoliertes Sparziel',target:100,current:20}]};
@@ -165,6 +166,7 @@ for(const item of tools){
 // Real inventory UIs with synthetic cloud snapshots; no production accounts or writes.
 for(const kind of ['moving','loans']){
  test(kind+': inventory actions, forms and edit dialog at three widths',async({page},testInfo)=>{
+ await page.addInitScript(()=>localStorage.setItem('toolya_ui_appearance_v2','light')); // Explicit saved light palette.
   const moving=kind==='moving',errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   const snapshot=moving
@@ -241,6 +243,7 @@ for(const kind of ['moving','loans']){
 // P1 real-page review: read-only synthetic snapshots, including existing auxiliary dialogs.
 for(const kind of ['meters','plants']){
  test(kind+': shared actions and readable care forms at three widths',async({page},testInfo)=>{
+ await page.addInitScript(()=>localStorage.setItem('toolya_ui_appearance_v2','light')); // Explicit saved light palette.
   test.setTimeout(60000);
   const meters=kind==='meters',errors=[];page.on('pageerror',e=>errors.push(e.message));
   const pixel='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jJ1sAAAAASUVORK5CYII=';
@@ -361,6 +364,7 @@ test('plants: indoor search cards and shared settings fit on the real page',asyn
 // P1 parking/pet design fixtures: real HTML and read-only synthetic cloud snapshots.
 for(const kind of ['parking','pet-health']){
  test(kind+': coherent actions and responsive forms at three widths',async({page},testInfo)=>{
+ await page.addInitScript(()=>localStorage.setItem('toolya_ui_appearance_v2','light')); // Explicit saved light palette.
   test.setTimeout(60000);
   const parking=kind==='parking',errors=[];page.on('pageerror',e=>errors.push(e.message));
   const pixel='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jJ1sAAAAASUVORK5CYII=';
@@ -465,6 +469,7 @@ for(const kind of ['parking','pet-health']){
 // P1 WG/baking: real pages, cloud responses fully intercepted, no production accounts.
 for(const kind of ['housemates','baking']){
  test(kind+': shared controls across actual tool sections and dialogs',async({page},testInfo)=>{
+ await page.addInitScript(()=>localStorage.setItem('toolya_ui_appearance_v2','light')); // Explicit saved light palette.
   test.setTimeout(90000);
   const wg=kind==='housemates',errors=[];page.on('pageerror',e=>errors.push(e.message));
   const fixture=wg?{__wg:{id:'00000000-0000-4000-8000-000000000109',updated_at:'2026-11-17T00:00:00Z',payload:{
@@ -577,6 +582,7 @@ for(const kind of ['housemates','baking']){
 // Read-only account layout acceptance; no credential submission or production access.
 for(const kind of ["car","budget","moving","loans","meters","plants","parking","pet-health","housemates","baking"]){
  test(kind+': account actions are consistent and usable at three widths',async({page},testInfo)=>{
+ await page.addInitScript(()=>localStorage.setItem('toolya_ui_appearance_v2','light')); // Explicit saved light palette.
   test.setTimeout(60000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await isolated(page,true,true);await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   await page.goto(origin+'/tools/'+kind+'/index.html');await page.locator('.toolya-signature-footer').waitFor();
@@ -602,6 +608,7 @@ for(const kind of ["car","budget","moving","loans","meters","plants","parking","
 }
 
 test('wishlist: public cards and navigation remain usable at three widths',async({page},testInfo)=>{
+ await page.addInitScript(()=>localStorage.setItem('toolya_ui_appearance_v2','light')); // Explicit saved light palette.
  const profile={user_id:'11111111-1111-4111-8111-111111111111',display_name:'Isoliertes Wunschprofil mit langem Anzeigenamen',country:'Schweiz',city:'Isolierter Ort',bio:'Synthetische Prüfansicht für Bücher, Garten und gemeinsame Geschenkideen.',interests:['Bücher','Garten'],lists:[{name:'Geburtstagswünsche',url:'https://www.amazon.de/hz/wishlist/ls/ABC123',occasion:'Geburtstag'}]};
  await isolatedWishlist(page,true,[profile]);await page.emulateMedia({reducedMotion:'reduce'});
  await page.goto(origin+'/tools/wishes/public.html');
@@ -644,6 +651,7 @@ test('wishlist: public cards and navigation remain usable at three widths',async
 });
 
 test('dashboard: shared actions, task rows and account dialog at three widths',async({page},testInfo)=>{
+ await page.addInitScript(()=>localStorage.setItem('toolya_ui_appearance_v2','light')); // Explicit saved light palette.
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await isolated(page,true,true,{__dashboard:true});
  await page.addInitScript(()=>{
   localStorage.setItem('toolya_dashboard_tasks_v1',JSON.stringify([{id:'fixture-task',text:'Isolierte Aufgabe mit langem Text für die Prüfung der mobilen Bedienfläche und der Schaltfläche zum Entfernen',done:false}]));
@@ -782,6 +790,7 @@ test('dashboard recovery keeps English and restores manual sign-out after an aut
 });
 
 for(const kind of ['car','budget','moving','meters','pet-health'])test(kind+': help and backup controls stay readable and keyboard accessible',async({page},testInfo)=>{
+ await page.addInitScript(()=>localStorage.setItem('toolya_ui_appearance_v2','light')); // Explicit saved light palette.
  test.setTimeout(60000);await isolated(page,true,true);
  await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
  await page.goto(origin+'/tools/'+kind+'/index.html');await page.locator('.toolya-signature-footer').waitFor();
@@ -819,6 +828,7 @@ for(const kind of ['car','budget','moving','meters','pet-health'])test(kind+': h
 });
 
 for(const kind of ['loans','plants','parking','housemates'])test(kind+': help disclosures and close controls at three widths',async({page},testInfo)=>{
+ await page.addInitScript(()=>localStorage.setItem('toolya_ui_appearance_v2','light')); // Explicit saved light palette.
  test.setTimeout(60000);await isolated(page,true,true);await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
  await page.goto(origin+'/tools/'+kind+'/index.html');await page.locator('.toolya-signature-footer').waitFor();
  if(await page.locator('#toolya-consent-panel').isVisible())await page.getByRole('button',{name:'Ablehnen',exact:true}).click();
@@ -839,6 +849,7 @@ for(const kind of ['loans','plants','parking','housemates'])test(kind+': help di
 });
 
 for(const kind of ['meters','baking'])test(kind+': inline help remains readable at three widths',async({page},testInfo)=>{
+ await page.addInitScript(()=>localStorage.setItem('toolya_ui_appearance_v2','light')); // Explicit saved light palette.
  test.setTimeout(60000);await isolated(page,true,true);await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
  await page.goto(origin+'/tools/'+kind+'/index.html');await page.locator('.toolya-signature-footer').waitFor();
  if(await page.locator('#toolya-consent-panel').isVisible())await page.getByRole('button',{name:'Ablehnen',exact:true}).click();
@@ -862,7 +873,7 @@ for(const kind of ['meters','baking'])test(kind+': inline help remains readable 
 });
 
 // Retained wishlist subpages: signed-out appearance only, all application traffic intercepted.
-for(const routeName of ['assistant','bookmarks','cockpit','collection','dashboard','discover','feed','gift-analytics','gift-tasks','notifications','occasions','planner','profile','report','reservations','social'])test('legacy wishes '+routeName+': signed-out light layout at three widths',async({page},testInfo)=>{
+for(const routeName of ['assistant','bookmarks','cockpit','collection','dashboard','discover','feed','gift-analytics','gift-tasks','notifications','occasions','planner','profile','report','reservations','social'])test('legacy wishes '+routeName+': signed-out Cyber Glass layout at three widths',async({page},testInfo)=>{
  test.setTimeout(60000);const errors=[];page.on('pageerror',e=>errors.push(e.message));await isolated(page,false);
  await page.addInitScript(()=>document.addEventListener('DOMContentLoaded',()=>document.body.classList.add('wishlist-dark')));
  await page.route('**/tools/wishes/toolya-client.mjs',route=>route.fulfill({contentType:'text/javascript',body:`
@@ -896,17 +907,17 @@ for(const routeName of ['assistant','bookmarks','cockpit','collection','dashboar
   await page.locator('#search').fill('');await expect(page.locator('#grid .card')).toHaveCount(1);
  }
  for(const width of [320,768,1440]){
-  await page.setViewportSize({width,height:1000});await expect(page.locator('html')).toHaveCSS('color-scheme','light');
-  await expect(page.locator('body')).toHaveCSS('background-color','rgb(243, 247, 251)');
+  await page.setViewportSize({width,height:1000});await expect(page.locator('html')).toHaveCSS('color-scheme','dark');
+  await expect(page.locator('body')).toHaveCSS('background-color','rgb(9, 14, 36)');
   await expect(page.locator('footer')).toHaveCount(1);
   const settings=page.locator('.ty-tool-hero .toolya-settings-trigger');expect(await settings.evaluate(e=>e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
-  for(const link of await page.locator('.wishes-navigation a:not([aria-current])').all()){await expect(link).toHaveCSS('background-color','rgb(255, 255, 255)');await expect(link).toHaveCSS('color','rgb(16, 43, 69)');if(width===320)expect(await link.evaluate(e=>e.getBoundingClientRect().width)).toBeGreaterThanOrEqual(100);}
-  for(const panel of await page.locator('main>section:visible,main .metric:visible').all())await expect(panel).toHaveCSS('background-color','rgb(255, 255, 255)');
-  for(const link of await page.locator('main .nav a:visible').all()){await expect(link).toHaveCSS('background-color','rgb(52, 77, 177)');await expect(link).toHaveCSS('color','rgb(255, 255, 255)');}
+  for(const link of await page.locator('.wishes-navigation a:not([aria-current])').all()){await expect(link).toHaveCSS('background-color','rgb(21, 30, 55)');await expect(link).toHaveCSS('color','rgb(244, 247, 255)');if(width===320)expect(await link.evaluate(e=>e.getBoundingClientRect().width)).toBeGreaterThanOrEqual(100);}
+  for(const panel of await page.locator('main>section:visible,main .metric:visible').all())await expect(panel).toHaveCSS('background-color','rgb(21, 30, 55)');
+  for(const link of await page.locator('main .nav a:visible').all()){await expect(link).toHaveCSS('background-color','rgb(21, 30, 55)');await expect(link).toHaveCSS('color','rgb(244, 247, 255)');}
   if(width===320){const title=page.locator('.ty-tool-hero h1');expect(await title.evaluate(e=>e.getBoundingClientRect().width)).toBeGreaterThan(250);await expect(title).toHaveCSS('hyphens','auto');}
   await expect(page.locator('h1:visible')).toHaveCount(1);await expect(page.locator('body>header')).toBeHidden();await expect(page.locator('.toolya-idle')).toBeHidden();
   for(const panel of await page.locator('main .panel:visible,main .hero:visible,main .card:visible').all()){
-   expect(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);await expect(panel).toHaveCSS('background-color','rgb(255, 255, 255)');
+   expect(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);await expect(panel).toHaveCSS('background-color','rgb(21, 30, 55)');
   }
   for(const b of await page.locator('main button:visible').all())expect(await b.evaluate(e=>e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
   const tab=page.locator('.wishes-navigation a').first();await tab.focus();expect(await tab.evaluate(e=>parseFloat(getComputedStyle(e).outlineWidth))).toBeGreaterThanOrEqual(3);

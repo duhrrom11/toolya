@@ -228,7 +228,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
      await page.locator('#info-main h1').click();await page.screenshot({path:'test-results/info-'+route.slice(1,-5)+'-'+width+'.png'});
     }
     if(route.includes('/estate/')){
-     assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).colorScheme),'light','estate stays light with dark OS preference');
+     assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).colorScheme),'dark','estate uses Cyber Glass with dark OS preference');
      assert(await page.locator(route.endsWith('heirs.html')?'#access-panel':'#login-panel').isVisible(),'actual estate route rendered');
      if(route.endsWith('heirs.html'))assert(await page.locator('.estate-key-reminder').isVisible(),'key reminder preserved in main content');
      else assert(await page.locator('#owner-app').isHidden(),'private owner UI remains gated');

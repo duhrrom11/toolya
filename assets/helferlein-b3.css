@@ -1,3 +1,4 @@
+@import url("../shared/toolya/cyber-glass.css") screen;
 /* Toolya B3 pilot: visual layer only; no business data changes. */
 :root{color-scheme:light}
 body.b3{--b3-ink:var(--ty-text,#222d49);--b3-bg:var(--ty-bg,#f6f7fb);--b3-surface:var(--ty-surface,#fff);--b3-line:var(--ty-line,#d6ddef);--b3-accent:var(--ty-primary,#344DB1);--b3-accent-2:var(--ty-accent,#f8e3a0);background:var(--b3-bg);color:var(--b3-ink);font-family:var(--ty-font-brand,Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif)}
