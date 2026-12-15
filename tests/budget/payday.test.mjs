@@ -100,3 +100,21 @@ test('a shifted payday spans a year boundary with a 35-day preview window', asyn
   assert.equal(window.items.length, 1);
   assert.equal(shiftDay('2028-03-01', -1), '2028-02-29');
 });
+
+test('purchase limit is available before entering a price and ignores lows before the purchase', () => {
+  const x = paydayItems([], {
+    bills: [{ ...bill, cents: 80000 }, { ...bill, id: 'later', due: '2026-12-26', cents: 30000 }],
+    plans: [{ ...plan, cents: 60000 }],
+  }, today);
+  const pickedDate = '2026-12-22';
+  const zero = previewPurchase(x, 100000, 10000, 0, pickedDate);
+  assert.equal(zero.baseLow, 10000);
+  assert.equal(zero.purchaseLimit, 40000);
+  assert.equal(previewPurchase(x, 100000, 10000, zero.purchaseLimit, pickedDate).low, 0);
+  assert.equal(previewPurchase(x, 100000, 10000, zero.purchaseLimit + 1, pickedDate).low, -1);
+  assert.equal(previewPurchase(x, 80000, 10000, 0, pickedDate).purchaseLimit, null);
+});
+test('a same-day income does not raise the purchase limit before it arrives', () => {
+  const x = paydayItems([], { bills: [bill], plans: [{ ...plan, start: due, cents: 90000 }] }, today);
+  assert.equal(previewPurchase(x, 50000, 0, 0, due).purchaseLimit, 8000);
+});

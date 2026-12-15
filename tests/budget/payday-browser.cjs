@@ -95,8 +95,15 @@ const assert = require('node:assert/strict'),
       const field = (s) => page.locator('[data-field=' + s + ']');
       await field('opening').fill('1000');
       await field('buffer').fill('100');
-      await field('cost').fill('86');
       const output = page.locator('dialog [role=status]');
+      for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 740 });
+        assert.match(await output.innerText(), /Höchstbetrag am gewählten Kaufdatum|Purchase limit on the selected date/);
+        assert.match(await output.innerText(), /480[.,]00/);
+        assert(await page.locator('dialog').evaluate((e) => e.scrollWidth <= e.clientWidth));
+      }
+      await page.setViewportSize({ width: 320, height: 740 });
+      await field('cost').fill('86');
       assert.match(await output.innerText(), /394[.,]00/);
       assert.match(await output.innerText(), /480[.,]00/);
       assert.equal(await page.locator('dialog img,dialog iframe').count(), 0);
@@ -133,7 +140,7 @@ const assert = require('node:assert/strict'),
     }
     assert.deepEqual(errors, []);
     assert.deepEqual(requests, []);
-    console.log('PASS DE/EN 320px, existing plans, cashflow, expiry, logout and no outbound data');
+    console.log('PASS DE/EN 320–1440px, purchase limit, existing plans, cashflow, expiry, logout and no outbound data');
   } finally {
     await browser.close();
   }

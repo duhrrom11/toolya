@@ -68,16 +68,22 @@ export function previewPurchase({ today, end, items }, opening, buffer, amount, 
     low = base,
     first = base < 0 ? today : null;
   let baseLow = base;
+  let afterPurchaseLow = null;
   const events = [...items, { date: when, kind: 'trial', title: '', cents: -amount }];
   // For uncertain same-day ordering, count outflows before income.
   events.sort((a, b) => a.date.localeCompare(b.date) || a.cents - b.cents);
   const steps = events.map((item) => {
     if (item.kind !== 'trial') base = addCents(base, item.cents);
     baseLow = Math.min(baseLow, base);
+    if (item.kind === 'trial' || afterPurchaseLow !== null) {
+      afterPurchaseLow = afterPurchaseLow === null ? base : Math.min(afterPurchaseLow, base);
+    }
     trial = addCents(trial, item.cents);
     low = Math.min(low, trial);
     if (trial < 0 && !first) first = item.date < today ? today : item.date;
     return { ...item, after: trial };
   });
-  return { base, trial, low, first, steps, baseLow };
+  // A smaller purchase cannot repair an existing shortfall. In that case there is no limit to offer.
+  const purchaseLimit = baseLow < 0 ? null : afterPurchaseLow;
+  return { base, trial, low, first, steps, baseLow, purchaseLimit };
 }

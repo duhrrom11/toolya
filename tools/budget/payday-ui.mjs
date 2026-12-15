@@ -238,19 +238,27 @@ export function renderPayday(root, snapshot, en, valid) {
               '.',
           ),
         );
-      else if (result.low < 0)
+      else {
         message.append(
           el(
             'p',
-            t(
-              'Bei diesen Zahlungen müsste der Kauf um ',
-              'With these payments, reduce the purchase by ',
-            ) +
-              money(-result.low) +
-              t(' günstiger sein. Höchstbetrag · ', ' to keep the reserve. Limit · ') +
-              money(amount(cost) + result.low),
+            t('Höchstbetrag am gewählten Kaufdatum · ', 'Purchase limit on the selected date · ') +
+              money(result.purchaseLimit),
           ),
         );
+        if (result.low < 0)
+          message.append(
+            el(
+              'p',
+              t(
+                'Bei diesen Zahlungen müsste der Kauf um ',
+                'With these payments, reduce the purchase by ',
+              ) +
+                money(-result.low) +
+                t(' günstiger sein, damit die Rücklage reicht.', ' to keep the reserve.'),
+            ),
+          );
+      }
       history.hidden = false;
       history.append(
         el('summary', t('Wie entsteht der Betrag?', 'How is this calculated?')),
