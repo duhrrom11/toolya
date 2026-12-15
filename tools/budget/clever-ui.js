@@ -42,7 +42,10 @@ const getState=()=>asState(snapshot()?.cleverSparen);
 const entries=()=>C.validEntries(snapshot()?.entries);
 const priceMap=()=>C.prices(entries());
 const money=amountText;
-function formatFinding(f){if(f.kind==='duplicate')return (f.title||tx('Buchung'))+ui(' am ',' on ')+dateText(f.date)+' – '+money(f.amount);if(f.kind==='receipt')return (f.title||tx('Einkauf'))+ui(': Artikel ',': Items ')+money(f.subtotal)+ui(', Gesamtbetrag ',', total ')+money(f.amount);return (f.title||tx('Ausgabe'))+': '+money(f.amount)+ui(' statt sonst etwa ',' instead of around ')+money(f.median)}
+// Only translate stored category keys, never receipt titles or custom names.
+const categoryLabel=key=>window.budgetCategoryLabel?.(key)??key;
+const missingPrices=n=>ui(n===1?'1 Preis fehlt':n+' Preise fehlen',n===1?'1 price missing':n+' prices missing');
+function formatFinding(f){if(f.kind==='duplicate')return (f.title||tx('Buchung'))+ui(' am ',' on ')+dateText(f.date)+' – '+money(f.amount);if(f.kind==='receipt')return (f.title||tx('Einkauf'))+ui(': Artikel ',': Items ')+money(f.subtotal)+ui(', Gesamtbetrag ',', total ')+money(f.amount);return (f.title||categoryLabel(f.category)||tx('Ausgabe'))+': '+money(f.amount)+ui(' statt sonst etwa ',' instead of around ')+money(f.median)}
 function setStatus(message,error=false){const el=$('cs-status');if(!el)return;display(el,message);el.dataset.error=String(error)}
 async function save(change){
  if(busy)return;
@@ -95,7 +98,7 @@ function renderOverview(host,data,records,prices){
  const due=C.upcomingAnnual(data.annual)[0];
  const metrics=e('div',host,'cs-metrics');
  metric(metrics,'Diese Woche noch',()=>w.remaining==null?'–':money(w.remaining),w.remaining==null?'Wochenbudget festlegen':'Nach bekannten Ausgaben');
- metric(metrics,'Nächster Einkauf',()=>data.shopping.some(x=>x.done!==true)?money(shop.total):'–',data.shopping.some(x=>x.done!==true)?(shop.missing?()=>ui(shop.missing+' Preise fehlen',shop.missing+' prices missing'):'Aus deinen Preisen'):'Einkaufsliste anlegen');
+ metric(metrics,'Nächster Einkauf',()=>data.shopping.some(x=>x.done!==true)?money(shop.total):'–',data.shopping.some(x=>x.done!==true)?(shop.missing?()=>missingPrices(shop.missing):'Aus deinen Preisen'):'Einkaufsliste anlegen');
  metric(metrics,'Im Vergleich',()=>trend.hasPrior?money(trend.difference):'–',trend.hasPrior?'Mehr (+) oder weniger (−)':'Noch zu wenig Buchungen');
  metric(metrics,'Jahreskosten',()=>data.annual.length?money(data.annual.reduce((x,y)=>x+Number(y.amount||0),0)/12):'–',data.annual.length?'Monatlich zurücklegen':'Jahreskosten eintragen');
  const grid=e('div',host,'cs-grid-two');
@@ -116,7 +119,7 @@ function renderOverview(host,data,records,prices){
  if(!trend.hasPrior)text(tip,'Mit zwei Monaten an Ausgaben kann Toolya dir erste Spartipps zeigen.','cs-soft');
  else{
   const rising=trend.categories.find(x=>x.now>x.previous&&x.previous>0);
-  text(tip,rising?()=>ui('Für '+rising.name+' hast du '+money(rising.now-rising.previous)+' mehr ausgegeben als im Vergleichszeitraum.','You spent '+money(rising.now-rising.previous)+' more on '+rising.name+' than in the comparison period.'):'Deine Ausgaben sind im Vergleich zum Vormonat nicht gestiegen.','cs-soft');
+  text(tip,rising?()=>ui('Für '+rising.name+' hast du '+money(rising.now-rising.previous)+' mehr ausgegeben als im Vergleichszeitraum.','You spent '+money(rising.now-rising.previous)+' more on '+categoryLabel(rising.name)+' than in the comparison period.'):'Deine Ausgaben sind im Vergleich zum Vormonat nicht gestiegen.','cs-soft');
   button(tip,'Ausgaben vergleichen',()=>switchPage('checking'),'cs-outline');
  }
  const shortcuts=e('div',host,'cs-shortcuts');
@@ -174,7 +177,7 @@ function renderShopping(host,data,priceMap){
   button(item,'Entfernen',()=>save(s=>{s.shopping=s.shopping.filter(x=>x.id!==row.id)}),'cs-quiet');
  }
  e('strong',list,'cs-total',()=>ui('Bekannte Preise: ','Known prices: ')+money(estimate.total));
- if(estimate.missing)text(list,()=>ui(estimate.missing+' Artikel ohne Preis. Gesamtkosten können höher sein.',estimate.missing+' items without a price. Total costs may be higher.'),'cs-warning');
+ if(estimate.missing)text(list,()=>ui(estimate.missing+' Artikel ohne Preis. Gesamtkosten können höher sein.',(estimate.missing===1?'1 item':estimate.missing+' items')+' without a price. Total costs may be higher.'),'cs-warning');
  text(list,'Geschätzte Preise aus deinen Kassenbons.','cs-muted');
  const meal=section(host,'Was kostet unser Essen?','Wähle deine Zutaten aus der Preisliste.');
  const mealForm=e('form',meal,'cs-meal-form');
@@ -211,7 +214,7 @@ function renderShopping(host,data,priceMap){
  if(!data.meals.length)text(meal,'Noch kein Gericht gespeichert.','cs-soft');
  for(const dish of data.meals){
   const cost=C.mealEstimate(dish,priceMap),row=e('div',meal,'cs-meal-row'),copy=e('div',row);
-  e('strong',copy,'',dish.name);text(copy,()=>Number(dish.servings)+ui(' Personen · ',' people · ')+(cost.missing?ui(cost.missing+' Preise fehlen',cost.missing+' prices missing'):tx('Alle Preise bekannt')),'cs-small');
+  e('strong',copy,'',dish.name);text(copy,()=>Number(dish.servings)+ui(Number(dish.servings)===1?' Person · ':' Personen · ',Number(dish.servings)===1?' person · ':' people · ')+(cost.missing?missingPrices(cost.missing):tx('Alle Preise bekannt')),'cs-small');
   e('strong',row,'',()=>money(cost.total)+(cost.missing?' + ?':''));
   button(row,'Löschen',()=>save(s=>{s.meals=s.meals.filter(x=>x.id!==dish.id)}),'cs-quiet');
   if(!cost.missing)text(row,()=>ui('Pro Person: ','Per person: ')+money(cost.perServing),'cs-small');
@@ -282,13 +285,13 @@ function renderChecking(host,data,records,priceMap){
   text(compare,()=>ui('Letzter Monat: ','Last month: ')+money(changes.previous)+ui(' · Dieser Monat: ',' · This month: ')+money(changes.current),'cs-muted');
   for(const cat of changes.categories.slice(0,6)){
    const row=e('div',compare,'cs-change-row');
-   e('strong',row,'',cat.name);e('span',row,'',()=>money(cat.now)+' / '+money(cat.previous));
+   e('strong',row,'',()=>categoryLabel(cat.name));e('span',row,'',()=>money(cat.now)+' / '+money(cat.previous));
   }
  }
  const tips=section(grid,'Deine Spartipps','Tipps aus deinen Ausgaben.');
  const rising=changes.hasPrior?changes.categories.filter(x=>x.previous>0&&x.now>x.previous).slice(0,3):[];
  if(!rising.length)text(tips,'Aktuell keine größeren Kostensteigerungen erkennbar. Mit mehr Buchungen werden die Tipps genauer.','cs-soft');
- for(const cat of rising)text(tips,()=>ui('Bei '+cat.name+' wurden '+money(cat.now-cat.previous)+' mehr ausgegeben. Hier lohnt sich ein Blick auf einzelne Käufe.','Spending on '+cat.name+' increased by '+money(cat.now-cat.previous)+'. It may be worth reviewing individual purchases.'),'cs-tip');
+ for(const cat of rising)text(tips,()=>ui('Bei '+cat.name+' wurden '+money(cat.now-cat.previous)+' mehr ausgegeben. Hier lohnt sich ein Blick auf einzelne Käufe.','Spending on '+categoryLabel(cat.name)+' increased by '+money(cat.now-cat.previous)+'. It may be worth reviewing individual purchases.'),'cs-tip');
  const alerts=section(host,'Kassenbon prüfen','Doppelte Beträge und auffällige Kassenbons zum Nachprüfen.');
  const findings=C.duplicateAlerts(records);
  if(!findings.length)text(alerts,'Keine auffälligen Buchungen gefunden.','cs-soft');
@@ -345,7 +348,7 @@ function mountReceiptEditor(){
  window.addEventListener('toolya:receipt-ocr',ev=>{
   const next=C.parser(ev.detail?.text||'');if(!next.length){setStatus('Keine Einzelpreise erkannt. Du kannst Artikel selbst eintragen.');return}
   receiptItems=next.map(x=>({...x,selected:true}));drawReceiptItems();
-  setStatus(()=>ui(next.length+' Artikel erkannt. Bitte prüfen und dann den Beleg speichern.',next.length+' items recognised. Review them and then save the receipt.'));
+  setStatus(()=>ui(next.length+' Artikel erkannt. Bitte prüfen und dann den Beleg speichern.',(next.length===1?'1 item':next.length+' items')+' recognised. Review them and then save the receipt.'));
  });
  window.addEventListener('toolya:receipt-edit',ev=>{receiptItems=safeArray(ev.detail?.lineItems).map(x=>({...x,selected:true}));drawReceiptItems()});
  window.addEventListener('toolya:receipt-clear',()=>{receiptItems=[];drawReceiptItems()});
@@ -356,7 +359,7 @@ function drawReceiptItems(){
  if(!receiptItems.length)text(host,'Noch keine Artikel. Scanne einen Kassenbon oder trage Artikel selbst ein.','cs-muted');
  for(const [index,item] of receiptItems.entries()){
   const row=e('div',host,'cs-receipt-item');
-  const check=e('input',row);check.type='checkbox';check.checked=item.selected!==false;display(check,()=>ui('Artikel ','Item ')+(index+1)+ui(' übernehmen',' include'),'aria-label');
+  const check=e('input',row);check.type='checkbox';check.checked=item.selected!==false;display(check,()=>ui('Artikel '+(index+1)+' übernehmen','Include item '+(index+1)),'aria-label');
   check.addEventListener('change',()=>{item.selected=check.checked;receiptSubtotal()});
   const name=field(row,'Artikel','text',item.name||'',{placeholder:'z. B. Milch 1 l'});
   name.addEventListener('change',()=>{item.name=name.value.slice(0,100)});
