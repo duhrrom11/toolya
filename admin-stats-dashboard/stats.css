@@ -40,3 +40,21 @@ button:focus-visible, select:focus-visible, a:focus-visible {
 }
 
 .amazon-admin-nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 18px}.amazon-admin-nav a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid #9eb7c2;border-radius:10px;background:white}.amazon-admin-nav a[aria-current="page"]{font-weight:bold;text-decoration:underline}#directoryManagement[hidden]{display:none}
+
+/* These views mount after the operator role has been confirmed. */
+@media screen {
+  @layer cyber {
+    .analytics-columns > div, .ranking, .seo-charts article, .chart, .amazon-admin-nav a {
+      color: var(--ty-text) !important;
+      background: var(--ty-surface) !important;
+      border-color: var(--ty-line) !important;
+    }
+    .amazon-admin-nav a[aria-current=page] {
+      background: var(--cg-action) #70f4ff !important;
+      color: var(--ty-on-primary) !important;
+    }
+    .amazon-admin-nav a:hover { outline: 2px solid var(--ty-primary) }
+    .bar-track .bar-fill { background:var(--ty-primary) !important }
+    .chart-col:hover .chart-bar { background:var(--ty-accent) !important }
+  }
+}
