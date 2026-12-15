@@ -35,3 +35,13 @@ test('optional orders path runs only after validated webhook; writes must succee
   assert.equal((await send({})).status,503);
   assert.equal(payments,1);assert.equal(orders,2);
 });
+
+import { authorizedArchive } from '../supabase/functions/premium-download/access.mjs';
+test('archive dispatch requires a released tool, verified identity and a current pass',async()=>{
+ const options={tool:'budget',enabled:['budget'],identity:()=>({id:'a',email_confirmed_at:'confirmed'}),
+  status:()=>({active:true}),read:()=>assert.fail('Private file accessed')};
+ for(const [delta,status] of [[{tool:'estate'},404],[{tool:'../budget'},404],[{identity:()=>null},401],
+  [{identity:()=>({id:'a',is_anonymous:true})},401],[{status:()=>({active:false})},403],[{status:()=>null},403]])
+  assert.equal((await authorizedArchive({...options,...delta})).status,status);
+ assert.equal((await authorizedArchive({...options,read:path=>{assert.equal(path,'budget.zip');return {size:42}}})).status,200);
+});
