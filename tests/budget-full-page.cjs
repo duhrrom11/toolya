@@ -120,7 +120,7 @@ const auth=`const user={id:'00000000-0000-4000-8000-000000000001',email:'preview
    await tab.click();
    assert.equal(await tab.getAttribute('aria-pressed'),'true');
  }
- const annual=clever.locator('section').filter({has:clever.getByRole('heading',{name:'Plan for the year'})});
+ const annual=clever.locator('section').filter({has:page.getByRole('heading',{name:'Plan for the year'})});
  const reminder='Eigener Termin, Öl';
  await annual.getByLabel('What for?').fill(reminder);
  await annual.getByLabel('Amount (€)',{exact:true}).fill('24');
