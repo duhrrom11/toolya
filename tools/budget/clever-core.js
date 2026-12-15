@@ -113,7 +113,7 @@
     const mid=Math.floor(prior.length/2),median=prior.length%2?prior[mid]:(prior[mid-1]+prior[mid])/2;
     const value=amount(row.price);
     if(median>0&&value>median*2.5&&value>median+25){
-     alerts.push({kind:'high',label:'Ungewöhnlich hoher Betrag',text:(row.title||row.category||'Ausgabe')+': '+euro(value)+' statt sonst etwa '+euro(median),ids:[row.id],display:{kind:'high',title:row.title||row.category,amount:value,median}});
+     alerts.push({kind:'high',label:'Ungewöhnlich hoher Betrag',text:(row.title||row.category||'Ausgabe')+': '+euro(value)+' statt sonst etwa '+euro(median),ids:[row.id],display:{kind:'high',title:row.title,category:row.category,amount:value,median}});
     }
    }
    history.push({price:amount(row.price),date:row.date});

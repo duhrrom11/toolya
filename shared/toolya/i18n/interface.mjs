@@ -984,6 +984,7 @@ const b3NavigationCopy=Object.freeze({
    Never translate configuration IDs, targets or action handlers themselves. */
 const additionalB3NavCopy=Object.freeze({
  "budget": {
+  "💚 Clever sparen": "💚 Smart saving",
   "📊 Übersicht": "📊 Overview",
   "📈 Statistiken": "📈 Statistics",
   "🎯 Budgets": "🎯 Budgets",
@@ -2784,6 +2785,11 @@ const toolRuntimeStatus=Object.freeze({
  budget:{
   "💚 NEU IM HAUSHALTSBUCH": "💚 NEW IN HOUSEHOLD BUDGET",
   "Clever sparen": "Smart saving",
+  "Artikel": "Item",
+  "Meine Zutaten": "My ingredients",
+  "Speichern": "Save",
+  "Löschen": "Delete",
+  "Ausgabe": "Expense",
   "Dein Geld im Blick. Ohne Rechnen.": "Keep track of your money. No calculations needed.",
   "Clever-sparen-Bereiche": "Smart saving sections",
   "🏠 Überblick": "🏠 Overview",
