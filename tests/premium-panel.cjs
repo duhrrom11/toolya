@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
  await page.route('**/*',route=>{
    const name=new URL(route.request().url()).pathname;
    if(name==='/')return route.fulfill({contentType:'text/html',body:'<main></main>'});
-   if(['/tools/moving/moving-helper-sheet.mjs','/tools/moving/moving-state.mjs'].includes(name))
+   if(['/tools/moving/moving-helper-sheet.mjs','/tools/moving/moving-state.mjs','/tools/pet-health/visit-summary.mjs'].includes(name))
     return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(name.slice(1))});
    if(!['/premium.mjs','/cloud-auth-gate.mjs'].includes(name))return route.abort();
    return route.fulfill({contentType:'text/javascript',body:fs.readFileSync('shared/toolya'+name)});
@@ -110,6 +110,34 @@ const { chromium } = require('playwright');
   await page.evaluate(()=>{window.sheetData.moving.assignments[0].trip='CHANGED'});
   await page.getByRole('button',{name:save,exact:true}).click();
   await page.getByText(locale==='en'?'The move plan has changed. Reopen the helper list.':'Der Umzugsplan hat sich geändert. Öffne die Helferliste erneut.',{exact:true}).waitFor();
+  await page.evaluate(()=>logout());
+  assert.equal(await page.getByRole('button',{name:save,exact:true}).count(),0);
+ }
+ for(const locale of ['de','en']){
+  await page.evaluate(async locale=>{
+   const {mountPass}=await import('/premium.mjs');
+   const main=document.querySelector('main');main.replaceChildren();
+   const client=window.toolyaAuth.get();
+   client.rpc=async()=>({data:{active:true,lifetime:true}});
+   const today=new Intl.DateTimeFormat('sv-SE').format(new Date());
+   window.testPetSnapshot={pets:[{id:1,name:'Poppy',chip:'PRIVATE-CHIP'},{id:2,name:'PRIVATE-SECOND-PET'}],
+     events:[{id:1,petId:1,type:'Kontrolle',date:today,title:'Test encounter',cost:2312,notes:'PRIVATE-NOTE'},
+      {id:2,petId:1,type:'Tagebuch',date:today,title:'PRIVATE-UNSELECTED'},
+      {id:3,petId:2,type:'Tagebuch',date:today,title:'PRIVATE-OTHER-EVENT'}]};
+   window.toolyaPetPremiumSnapshot=user=>user==='local'?window.testPetSnapshot:null;
+   mountPass(main,'pet-health',()=>locale,{enabled:true,downloads:['pet-health'],plans:{}});
+  },locale);
+  const title=locale==='en'?'Visit summary from my diary':'Besuchsübersicht aus meinem Tagebuch';
+  const save=locale==='en'?'Download visit summary':'Besuchsübersicht herunterladen';
+  await page.click('summary');
+  await page.getByRole('button',{name:title,exact:true}).click();
+  assert.equal(await page.getByRole('button',{name:save,exact:true}).isDisabled(),true);
+  await page.getByRole('checkbox',{name:/Test encounter/}).check();
+  const [delivery]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:save,exact:true}).click()]);
+  const html=fs.readFileSync(await delivery.path(),'utf8');
+  assert.match(html,/Poppy/);assert.match(html,/Test encounter/);
+  assert.match(html,locale==='en'?/Check-up/:/Kontrolle/);
+  assert.doesNotMatch(html,/PRIVATE|2312/);
   await page.evaluate(()=>logout());
   assert.equal(await page.getByRole('button',{name:save,exact:true}).count(),0);
  }

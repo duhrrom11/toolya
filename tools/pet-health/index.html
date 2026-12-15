@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de" class="h-full">
+<html lang="de" class="h-full" data-toolya-pass>
 <head>
 <link rel="manifest" href="/manifest.json">
 <script defer src="/assets/toolya-pwa.js"></script>
@@ -516,6 +516,10 @@
             if(!petCloudReady||!petCloudController?.ready)return {pets:[],events:[],meds:[]};
             return petCloudController.snapshot();
         }
+        window.toolyaPetPremiumSnapshot=expectedUser=>{
+            if(!expectedUser||expectedUser!==petCloudUserId||!petCloudReady||!petCloudController?.ready)return null;
+            return getData();
+        };
         async function saveData(data){
             if(!petCloudReady||!petCloudController?.ready){petCloudBlock('load-failed');return false;}
             try{

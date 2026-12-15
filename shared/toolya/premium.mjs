@@ -106,24 +106,31 @@ export function mountPass(surface, tool, language, config=pilot) {
      }
      panel.append(open);
     }
-    if(tool==='moving'&&config.downloads.includes('moving')&&typeof window.toolyaMovingPremiumSnapshot==='function'){
-     const open=create('button',t('Helferliste aus meinem Umzug','Helper list from my move'));
+    const ownerPreview=tool==='moving'?
+     {snapshot:window.toolyaMovingPremiumSnapshot,title:t('Helferliste aus meinem Umzug','Helper list from my move'),
+      unavailable:t('Öffne zuerst deinen aktiven Umzug und prüfe deinen Premium-Zugang.','Open your active move and verify your Premium access first.'),
+      load:async()=>(await import('../../tools/moving/moving-helper-sheet.mjs')).mountMovingHelperSheet}:
+     tool==='pet-health'?
+     {snapshot:window.toolyaPetPremiumSnapshot,title:t('Besuchsübersicht aus meinem Tagebuch','Visit summary from my diary'),
+      unavailable:t('Öffne zuerst dein Tiergesundheitstagebuch und prüfe deinen Premium-Zugang.','Open your pet health diary and verify your Premium access first.'),
+      load:async()=>(await import('../../tools/pet-health/visit-summary.mjs')).mountVisitSummary}:null;
+    if(ownerPreview&&config.downloads.includes(tool)&&typeof ownerPreview.snapshot==='function'){
+     const open=create('button',ownerPreview.title);
      open.type='button';
      const local=create('div');
      panel.append(open,local);
-     const current=()=>n===generation&&group.open&&local.isConnected&&window.toolyaMovingPremiumSnapshot(user.id);
+     const current=()=>n===generation&&group.open&&local.isConnected&&ownerPreview.snapshot(user.id);
      open.onclick=async()=>{
       open.disabled=true;
       local.replaceChildren();
       try{
        const {data:latest,error}=await client.rpc('toolya_my_pass');
-       const snapshot=current();
-       if(error||latest?.active!==true||!snapshot)throw Error();
-       const {mountMovingHelperSheet}=await import('../../tools/moving/moving-helper-sheet.mjs');
+       if(error||latest?.active!==true||!current())throw Error();
+       const mount=await ownerPreview.load();
        const live=current();
        if(!live)return;
-       mountMovingHelperSheet(local,live,en,current);
-      }catch{if(n===generation)local.textContent=t('Öffne zuerst deinen aktiven Umzug und prüfe deinen Premium-Zugang.','Open your active move and verify your Premium access first.');}
+       mount(local,live,en,current);
+      }catch{if(n===generation)local.textContent=ownerPreview.unavailable;}
       finally{open.disabled=false;}
      };
     }
