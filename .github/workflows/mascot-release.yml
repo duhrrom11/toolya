@@ -37,6 +37,11 @@ jobs:
         run: node tests/platform/design-foundation.cjs
       - if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
         run: node tests/security/estate-handover-design.cjs
+      - name: Check staged Premium download on the estate owner route
+        if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node tests/security/estate-premium-entry.cjs
       - name: Validate B3 release inventory before publishing
         run: node scripts/verify-b3-release.cjs --check-local
       - name: Verify public B3 delivery after Pages release
