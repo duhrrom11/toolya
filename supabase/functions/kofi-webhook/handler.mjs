@@ -60,7 +60,7 @@ function paymentFields(data) {
   };
 }
 
-export function createKofiHandler({ verificationToken, getUser, storePayment, readPayments }) {
+export function createKofiHandler({ verificationToken, getUser, storePayment, readPayments, processOrder }) {
   const encoder = new TextEncoder();
   const secret = encoder.encode(verificationToken || '');
   const webhookReply = (status, body) => reply(status, body, {});
@@ -88,7 +88,8 @@ export function createKofiHandler({ verificationToken, getUser, storePayment, re
         }
         const payment = paymentFields(data);
         if (!payment) return webhookReply(400, { error: 'Invalid payment' });
-        await storePayment(payment);
+        if (processOrder && data.type === 'Shop Order') await processOrder(payment, data);
+        else await storePayment(payment);
         return webhookReply(200, { ok: true });
       }
 

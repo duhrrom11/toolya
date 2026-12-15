@@ -1,0 +1,28 @@
+import { createHmac } from 'node:crypto';
+
+// Only the service can derive lookup keys. Never forward a name, message or email to storage.
+export function receiptKeys(secret, transaction, email) {
+  if (typeof secret !== 'string' || secret.length < 32) throw Error('Missing receipt key');
+  if (typeof transaction !== 'string' || !/^[a-zA-Z0-9_-]{16,128}$/.test(transaction) ||
+      typeof email !== 'string' || email.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(email)) return null;
+  const digest = value => createHmac('sha256', secret).update(value).digest('hex');
+  return {
+    purchase: digest('purchase:' + transaction),
+    proof: digest('account:' + transaction + ':' + email.toLowerCase()),
+  };
+}
+
+export function classifyShopOrder(data, secret, catalog) {
+  if (data.type !== 'Shop Order' || data.currency !== 'EUR' || data.is_subscription_payment !== false ||
+      !Array.isArray(data.shop_items) || data.shop_items.length !== 1) return null;
+  const item = data.shop_items[0];
+  if (!item || ![1, '1'].includes(item.quantity) || item.variation_name ||
+      typeof item.direct_link_code !== 'string' || !Object.hasOwn(catalog, item.direct_link_code)) return null;
+  const months = catalog[item.direct_link_code];
+  if (![1, 6, 12, 0].includes(months)) return null;
+  const price = new Map([[1, 5], [6, 25], [12, 50], [0, 100]]).get(months);
+  // Unexpected totals including multiple products, taxes or tips require manual review.
+  if (!/^\d+(?:\.\d{1,2})?$/.test(data.amount) || Number(data.amount) !== price) return null;
+  const keys = receiptKeys(secret, data.kofi_transaction_id, data.email);
+  return keys && { ...keys, months };
+}

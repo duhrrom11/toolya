@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.57.0';
+import { classifyShopOrder } from './orders.mjs';
 import { createKofiHandler } from './handler.mjs';
 
 const url = Deno.env.get('SUPABASE_URL')!;
@@ -6,7 +7,16 @@ const auth = { persistSession: false, autoRefreshToken: false };
 const client = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { auth });
 const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth });
 
+const processOrder = Deno.env.get('TOOLYA_PASSES_ENABLED') === 'true'
+  ? async (payment: Record<string, string>, raw: Record<string, unknown>) => {
+      const shop = JSON.parse(Deno.env.get('TOOLYA_PASS_PRODUCTS') || '{}');
+      const order = classifyShopOrder(raw, Deno.env.get('TOOLYA_RECEIPT_KEY'), shop);
+      const { error } = await admin.rpc('toolya_record_order', { payment, pass_order: order });
+      if (error) throw new Error('Order unavailable');
+    } : undefined;
+
 Deno.serve(createKofiHandler({
+  processOrder,
   verificationToken: Deno.env.get('KOFI_VERIFICATION_TOKEN'),
   async getUser(token: string) {
     const { data, error } = await client.auth.getUser(token);
