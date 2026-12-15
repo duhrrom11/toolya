@@ -82,6 +82,28 @@ export function renderPayday(root, snapshot, en, valid) {
   );
   payday.min = shiftDay(today, 1);
   payday.max = shiftDay(end, 1);
+  if (snapshot.suggestedPaydays?.length) {
+    const label = el('label', t('Oder aus geplanten Eingängen wählen', 'Or choose a date from expected income'));
+    const select = el('select');
+    select.dataset.field = 'suggested-payday';
+    select.style.cssText = payday.style.cssText;
+    const placeholder = el('option', t('Datum auswählen', 'Select a date'));
+    placeholder.value = '';
+    select.append(placeholder);
+    for (const day of snapshot.suggestedPaydays) {
+      const option = el('option', date(day));
+      option.value = day;
+      select.append(option);
+    }
+    select.addEventListener('change', () => {
+      if (!select.value) return;
+      payday.value = select.value;
+      select.value = '';
+      update();
+    });
+    label.append(select);
+    form.append(label);
+  }
   const jump = el('button', t('Zum Ergebnis ↓', 'View result ↓'));
   jump.type = 'button';
   jump.style.cssText =

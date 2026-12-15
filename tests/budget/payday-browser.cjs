@@ -41,12 +41,15 @@ const assert = require('node:assert/strict'),
             String(d.getMonth() + 1).padStart(2, '0'),
             String(d.getDate()).padStart(2, '0'),
           ].join('-');
+          const dateNext = new Date(d.getFullYear(), d.getMonth(), d.getDate()+1);
+          const next = [dateNext.getFullYear(),String(dateNext.getMonth()+1).padStart(2,'0'),String(dateNext.getDate()).padStart(2,'0')].join('-');
           const ctx = { user: 'test', controller: { revision: 1 } };
           const api = {
             context: () => ctx,
             sameContext: (c) => c === ctx,
             entries: () => [
               { date: today, id: 1, title: 'Hidden detail', price: 21, photos: ['SECRET'] },
+              { date: next, id: 2, title:'Expected income', entryType:'einnahme', price: 123 },
             ],
             planning: () => ({
               bills: [
@@ -121,9 +124,12 @@ const assert = require('node:assert/strict'),
       await page.locator('dialog section button').first().click();
       assert.match(await output.innerText(), /Höchstbetrag|purchase limit/i);
       await page.locator('dialog details summary').first().click();
-      await page.locator('dialog input[type=checkbox]:visible').last().check();
-      await field('payday').fill(await field('payday').getAttribute('min'));
+      await page.locator('dialog label').filter({hasText:'Bonus'}).getByRole('checkbox').check();
+      const next = await field('payday').getAttribute('min');
+      await field('suggested-payday').selectOption(next);
+      assert.equal(await field('payday').inputValue(), next);
       assert.match(await output.innerText(), /80[.,]00/);
+      assert.doesNotMatch(await output.innerText(), /203[.,]00/);
       await page.evaluate(() => window.toolyaBudgetPlanning.clear());
       await page.waitForFunction(() => !document.querySelector('dialog'));
       await page.evaluate(() => (window.active = false));

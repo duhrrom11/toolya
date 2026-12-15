@@ -12,7 +12,13 @@ export function shiftDay(day, offset) {
 
 export function paydayWindow(entries, planning, today) {
   const defaultEnd = payPeriod(today, validatePlanning(planning).payday).end;
-  return { ...paydayItems(entries, planning, today, shiftDay(today, 34)), defaultEnd };
+  const end = shiftDay(today, 34);
+  // A suggested payday itself is excluded from spending through the preceding day.
+  const snapshot = paydayItems(entries, planning, today, shiftDay(today, 35));
+  const suggestedPaydays = [...new Set(snapshot.items.filter((item) =>
+    item.date > snapshot.today && item.cents > 0
+  ).map((item) => item.date))];
+  return { ...snapshot, end, defaultEnd, suggestedPaydays, items: snapshot.items.filter((item) => item.date <= end) };
 }
 
 // The opening balance already includes posted transactions through today.

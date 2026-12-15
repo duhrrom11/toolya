@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { paydayItems, previewPurchase } from '../../tools/budget/payday.mjs';
+import { paydayItems, paydayWindow, previewPurchase } from '../../tools/budget/payday.mjs';
 const today = '2026-12-15',
   due = '2026-12-17';
 const bill = { id: 'rent', title: 'Rent', due, cents: 42000 };
@@ -117,4 +117,20 @@ test('purchase limit is available before entering a price and ignores lows befor
 test('a same-day income does not raise the purchase limit before it arrives', () => {
   const x = paydayItems([], { bills: [bill], plans: [{ ...plan, start: due, cents: 90000 }] }, today);
   assert.equal(previewPurchase(x, 50000, 0, 0, due).purchaseLimit, 8000);
+});
+
+test('planned income dates can be chosen without changing the saved default or projection', () => {
+  const opening = [
+    { date: today, entryType: 'einnahme', price: 99 },
+    { date: '2026-12-20', entryType: 'einnahme', price: 12 },
+    { date: '2027-01-19', entryType: 'einnahme', price: 34 },
+    { date: '2027-01-20', entryType: 'einnahme', price: 56 },
+  ];
+  const recurring = { bills: [bill], plans: [plan] };
+  const x = paydayWindow(opening, recurring, today);
+  assert.deepEqual(x.suggestedPaydays, ['2026-12-20', '2027-01-19']);
+  assert.equal(x.defaultEnd, '2026-12-31');
+  assert.equal(x.items.some((item) => item.date === '2027-01-19'), false);
+  assert.equal(recurring.plans[0].start, '2026-12-20');
+  assert.equal(opening.length, 4);
 });
