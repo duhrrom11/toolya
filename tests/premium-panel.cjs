@@ -11,6 +11,8 @@ const { chromium } = require('playwright');
  await page.route('**/*',route=>{
    const name=new URL(route.request().url()).pathname;
    if(name==='/')return route.fulfill({contentType:'text/html',body:'<main></main>'});
+   if(['/tools/moving/moving-helper-sheet.mjs','/tools/moving/moving-state.mjs'].includes(name))
+    return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(name.slice(1))});
    if(!['/premium.mjs','/cloud-auth-gate.mjs'].includes(name))return route.abort();
    return route.fulfill({contentType:'text/javascript',body:fs.readFileSync('shared/toolya'+name)});
  });
@@ -82,6 +84,34 @@ const { chromium } = require('playwright');
    await page.getByText('Keep editing',{exact:true}).click();
    await page.evaluate(()=>logout());await page.waitForFunction(()=>!document.querySelector('iframe'));
   }
+ }
+ for(const locale of ['de','en']){
+  await page.evaluate(async locale=>{
+   const {mountPass}=await import('/premium.mjs');
+   const main=document.querySelector('main');main.replaceChildren();
+   const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+   const client=window.toolyaAuth.get();
+   client.rpc=async()=>({data:{active:true,lifetime:true}});
+   window.toolyaMovingPremiumSnapshot=user=>user==='local'?window.sheetData:null;
+   window.sheetData={locations:[],boxes:[{id:12,name:'PRIVATE-BOX',contents:['PRIVATE'],keepWithMe:false}],
+    moving:{schemaVersion:1,projects:[{id:id(1),name:'PRIVATE-PROJECT',status:'active'}],
+     rooms:[{id:id(2),projectId:id(1),name:'PRIVATE-ROOM'}],
+     assignments:[{id:id(3),projectId:id(1),targetRoomId:id(2),boxId:12,trip:'PRIVATE-TRIP',status:'planned',priority:'normal'}]}};
+   mountPass(main,'moving',()=>locale,{enabled:true,downloads:['moving'],plans:{}});
+  },locale);
+  const title=locale==='en'?'Helper list from my move':'Helferliste aus meinem Umzug';
+  const save=locale==='en'?'Download helper list':'Helferliste herunterladen';
+  await page.click('summary');
+  await page.getByRole('button',{name:title,exact:true}).click();
+  const [delivery]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:save,exact:true}).click()]);
+  const html=fs.readFileSync(await delivery.path(),'utf8');
+  assert.match(html,locale==='en'?/Box 12/:/Kiste 12/);
+  assert.doesNotMatch(html,/PRIVATE/);
+  await page.evaluate(()=>{window.sheetData.moving.assignments[0].trip='CHANGED'});
+  await page.getByRole('button',{name:save,exact:true}).click();
+  await page.getByText(locale==='en'?'The move plan has changed. Reopen the helper list.':'Der Umzugsplan hat sich geändert. Öffne die Helferliste erneut.',{exact:true}).waitFor();
+  await page.evaluate(()=>logout());
+  assert.equal(await page.getByRole('button',{name:save,exact:true}).count(),0);
  }
  assert.deepEqual(errors,[]);console.log('PASS premium panel, disabled state, 12 tools × 2 languages, claim, download, sign-out');
  } finally {await b.close()}

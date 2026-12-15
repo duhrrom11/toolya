@@ -106,6 +106,27 @@ export function mountPass(surface, tool, language, config=pilot) {
      }
      panel.append(open);
     }
+    if(tool==='moving'&&config.downloads.includes('moving')&&typeof window.toolyaMovingPremiumSnapshot==='function'){
+     const open=create('button',t('Helferliste aus meinem Umzug','Helper list from my move'));
+     open.type='button';
+     const local=create('div');
+     panel.append(open,local);
+     const current=()=>n===generation&&group.open&&local.isConnected&&window.toolyaMovingPremiumSnapshot(user.id);
+     open.onclick=async()=>{
+      open.disabled=true;
+      local.replaceChildren();
+      try{
+       const {data:latest,error}=await client.rpc('toolya_my_pass');
+       const snapshot=current();
+       if(error||latest?.active!==true||!snapshot)throw Error();
+       const {mountMovingHelperSheet}=await import('../../tools/moving/moving-helper-sheet.mjs');
+       const live=current();
+       if(!live)return;
+       mountMovingHelperSheet(local,live,en,current);
+      }catch{if(n===generation)local.textContent=t('Öffne zuerst deinen aktiven Umzug und prüfe deinen Premium-Zugang.','Open your active move and verify your Premium access first.');}
+      finally{open.disabled=false;}
+     };
+    }
     const files=[...new Set([tool,...config.downloads])].filter(x=>config.downloads.includes(x)&&Object.hasOwn(names,x));
     for(const id of files){
      const download=create('button',names[id][Number(en)]+' · ZIP');download.type='button';
