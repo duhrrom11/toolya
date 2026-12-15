@@ -44,6 +44,32 @@ const { chromium } = require('playwright');
    await page.evaluate(()=>logout());await page.waitForFunction(()=>!document.querySelector('button'));
   }
  }
+ // Exercise actual private plans when supplied locally. CI only needs the synthetic fixture.
+ const root=process.env.TOOLYA_TEST_PLANS;
+ for(const id of root?['budget','car','meters','plants','moving','pet-health','baking','wishes','housemates','loans','parking']:['budget']){
+  const html=root?fs.readFileSync(require('node:path').join(root,'Toolya-'+id+'.html'),'utf8'):'<html lang="de"><body><button id="lang" onclick="document.documentElement.lang=\'en\'">English</button></body></html>';
+  const hash=require('node:crypto').createHash('sha256').update(html).digest('hex');
+  for(const valid of [false,true]){
+   await page.evaluate(async({html,id,hash,valid})=>{
+    const {mountPass}=await import('/premium.mjs');
+    const main=document.querySelector('main');main.replaceChildren();
+    const client=window.toolyaAuth.get();
+    client.rpc=async()=>({data:{active:true,lifetime:true}});
+    client.functions.invoke=async()=>({data:new Blob([valid?html:html+'!'])});
+    window.toolyaAuth.get=()=>client;
+    mountPass(main,id,()=>'en',{enabled:true,downloads:[],products:[],plans:{[id]:hash}});
+   },{html,id,hash,valid});
+   await page.click('summary');await page.click('main button');
+   if(!valid){await page.getByText('Unable to open the plan.',{exact:false}).waitFor();assert.equal(await page.locator('iframe').count(),0);continue}
+   await page.frameLocator('iframe').locator('html[lang="en"]').waitFor();
+   const frame=page.frames()[1];
+   assert(await frame.evaluate(()=>{try{void parent.document;return false}catch{return true}}));
+   if(root)assert(await frame.evaluate('!!output && document.documentElement.scrollWidth<=innerWidth'));
+   await page.getByText('Back',{exact:true}).click();
+   await page.getByText('Keep editing',{exact:true}).click();
+   await page.evaluate(()=>logout());await page.waitForFunction(()=>!document.querySelector('iframe'));
+  }
+ }
  assert.deepEqual(errors,[]);console.log('PASS premium panel, disabled state, 12 tools × 2 languages, claim, download, sign-out');
  } finally {await b.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

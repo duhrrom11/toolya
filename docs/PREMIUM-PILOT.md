@@ -19,3 +19,9 @@ The production finance receiver is independent of the pilot. Keep TOOLYA_PASSES_
 - tests/premium-orders.sql runs only in an empty test database. It rolls back all synthetic records.
 
 The panel test uses a mock client and a synthetic archive. It does not certify checkout, the hosted service, actual recipients or external deployment.
+
+## Optional inline mobile plans
+
+The protected archive and inline plan have independent release lists. Leave TOOLYA_RELEASED_PLANS empty until approval. For each reviewed plan, place the exact UTF-8 bytes at <slug>.html in the private bucket. Pin their SHA-256 as pilot.plans[slug] in the reviewed client release. The account page opens its own plan in a sandbox without same-origin privileges, account access or automatic transfer of records. Users must save before closing. On logout the viewer is removed immediately. Keep the existing estate CSP intact. Estate is download-only. Do not add a frame exception.
+
+Run tests/premium-panel.cjs with TOOLYA_TEST_PLANS pointing to the private Tools folder to validate all eleven plans at 320px. Without it, a synthetic document tests integrity rejection, account isolation and sign-out. No private HTML files belong in the repository.

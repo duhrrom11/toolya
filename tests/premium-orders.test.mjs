@@ -80,3 +80,10 @@ test('the official shop sample never enters finance, a Tip remains a donation',a
  assert.equal((await send({type:'Tip'})).status,200);
  assert.equal(rows[0].payment_type,'Donation');
 });
+test('inline delivery permits only the reviewed plan extension and excludes the vault',async()=>{
+ const options={tool:'budget',enabled:['budget','estate'],identity:()=>({id:'a',email_confirmed_at:'confirmed'}),
+  status:()=>({active:true}),read:()=>assert.fail('Private file accessed')};
+ for(const format of ['../html','js','HTML',1,null])assert.equal((await authorizedArchive({...options,format})).status,404);
+ assert.equal((await authorizedArchive({...options,tool:'estate',format:'html'})).status,404);
+ assert.equal((await authorizedArchive({...options,format:'html',read:path=>{assert.equal(path,'budget.html');return {size:42}}})).status,200);
+});

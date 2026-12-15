@@ -24,9 +24,12 @@ Deno.serve(async request => {
     auth,global:{headers:{Authorization:authorization}},
   });
   try {
-    const tool = (await request.json().catch(()=>null))?.tool;
+    const body = await request.json().catch(()=>null);
+    const tool = body?.tool;
+    const format = body?.format ?? 'zip';
+    const list = format === 'html' ? 'TOOLYA_RELEASED_PLANS' : 'TOOLYA_RELEASED_DOWNLOADS';
     const result = await authorizedArchive({
-      tool, enabled:(Deno.env.get('TOOLYA_RELEASED_DOWNLOADS') || '').split(','),
+      tool, format, enabled:(Deno.env.get(list) || '').split(','),
       async identity(){return (await client.auth.getUser(authorization.slice(7))).data.user;},
       async status(){
         const {data,error} = await client.rpc('toolya_my_pass');
@@ -39,6 +42,6 @@ Deno.serve(async request => {
     });
     if (!result.file) return fail(result.status);
     return new Response(result.file,{headers:{...headers,'Content-Type':'application/octet-stream',
-      'Content-Disposition':'attachment; filename="Toolya-'+tool+'.zip"'}});
+      'Content-Disposition':'attachment; filename="Toolya-'+tool+'.'+format+'"'}});
   } catch {return fail(503);}
 });

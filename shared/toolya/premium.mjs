@@ -1,7 +1,7 @@
 import { requireVerifiedUser } from './cloud-auth-gate.mjs';
 
 // Only enable after validating shop receipts, delivery, terms and refund handling.
-export const pilot = Object.freeze({enabled:false, downloads:[], products:[]});
+export const pilot = Object.freeze({enabled:false, downloads:[], products:[], plans:{}});
 const names = {
  estate:['Familienmappe','Family folder'], budget:['Bis zum Zahltag','Until payday'],
  moving:['Kistenübergabe','Box handover'], baking:['Backversuch','Baking trial'],
@@ -18,8 +18,9 @@ export function mountPass(surface, tool, language, config=pilot) {
  const panel=create('div');panel.className='ty-settings-content';
  const heading=create('summary','Toolya Premium');group.append(heading,panel);
  surface.append(group);
- let generation=0,subscription;
+ let generation=0,subscription,viewer;
  function reset(){
+   viewer?.remove();viewer=null;
    generation++;panel.replaceChildren();subscription?.unsubscribe();subscription=null;
  }
  group.ontoggle=async()=>{
@@ -45,6 +46,48 @@ export function mountPass(surface, tool, language, config=pilot) {
      t('Aktiv bis ','Active until ')+new Date(pass.until).toLocaleString(en?'en-GB':'de-DE')):'Basic';
    const message=create('p');message.setAttribute('role','status');
    if(pass.active){
+    // Only reviewed, pinned offline plans can run. Never grant access to the parent origin.
+    const expected=config.plans?.[tool];
+    if(tool!=='estate' && typeof expected==='string' && /^[a-f0-9]{64}$/.test(expected)){
+     const open=create('button',names[tool][Number(en)]+t(' öffnen',' · Open'));
+     open.type='button';
+     open.onclick=async()=>{
+      open.disabled=true;
+      try{
+       const {data,error}=await client.functions.invoke('premium-download',{body:{tool,format:'html'}});
+       if(error || !(data instanceof Blob) || !data.size || data.size>2000000)throw Error();
+       const bytes=await data.arrayBuffer();
+       const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),
+         x=>x.toString(16).padStart(2,'0')).join('');
+       if(hash!==expected)throw Error();
+       if(n!==generation || !group.isConnected || !group.open)return;
+       const dialog=create('dialog'),frame=create('iframe'),bar=create('div');
+       dialog.setAttribute('aria-label',names[tool][Number(en)]);
+       dialog.style.cssText='width:100%;height:100%;max-width:100%;max-height:100dvh;padding:0;border:0;background:#0b1021;color:white;display:flex;flex-direction:column';
+       bar.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px';
+       const close=create('button',t('Zurück','Back')),cancel=create('button',t('Weiterarbeiten','Keep editing'));
+       const note=create('span',t('Vor dem Schließen sichern','Save before closing'));
+       cancel.hidden=true;close.type=cancel.type='button';
+       close.style.minHeight=cancel.style.minHeight='44px';
+       cancel.onclick=()=>{cancel.hidden=true;close.textContent=t('Zurück','Back');close.focus()};
+       close.onclick=()=>{
+        if(cancel.hidden){cancel.hidden=false;close.textContent=t('Plan schließen','Close plan');cancel.focus();return}
+        dialog.close();dialog.remove();viewer=null;open.focus();
+       };
+       dialog.oncancel=e=>{e.preventDefault();if(cancel.hidden)close.click();else cancel.click()};
+       frame.title=names[tool][Number(en)];
+       frame.style.cssText='border:0;width:100%;flex:1;min-height:0';
+       frame.setAttribute('sandbox','allow-scripts allow-downloads allow-modals');
+       frame.referrerPolicy='no-referrer';
+       const html=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+       frame.srcdoc=en?html.replace('</body>', `<script>if(document.documentElement.lang==='de')document.getElementById('lang')?.click()</script></body>`):html;
+       bar.append(close,cancel,note);dialog.append(bar,frame);document.body.append(dialog);
+       viewer=dialog;dialog.showModal();
+      }catch{viewer?.remove();viewer=null;message.textContent=t('Plan kann nicht geöffnet werden. Bitte versuche den Download.','Unable to open the plan. Try the download.')}
+      finally{open.disabled=false}
+     };
+     panel.append(open);
+    }
     const files=[...new Set([tool,...config.downloads])].filter(x=>config.downloads.includes(x)&&Object.hasOwn(names,x));
     for(const id of files){
      const download=create('button',names[id][Number(en)]+' · ZIP');download.type='button';
