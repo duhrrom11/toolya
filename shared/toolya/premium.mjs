@@ -20,7 +20,7 @@ export function mountPass(surface, tool, language, config=pilot) {
  surface.append(group);
  let generation=0,subscription,viewer;
  function reset(){
-   viewer?.remove();viewer=null;
+   if(viewer){viewer.close();viewer.remove();viewer=null;}
    generation++;panel.replaceChildren();subscription?.unsubscribe();subscription=null;
  }
  group.ontoggle=async()=>{
@@ -51,8 +51,8 @@ export function mountPass(surface, tool, language, config=pilot) {
     if(tool!=='estate' && typeof expected==='string' && /^[a-f0-9]{64}$/.test(expected)){
      const open=create('button',names[tool][Number(en)]+t(' öffnen',' · Open'));
      open.type='button';
-     open.onclick=async()=>{
-      open.disabled=true;
+     const launch=async(button,usePlanning=false)=>{
+      button.disabled=true;
       try{
        const {data,error}=await client.functions.invoke('premium-download',{body:{tool,format:'html'}});
        if(error || !(data instanceof Blob) || !data.size || data.size>2000000)throw Error();
@@ -60,19 +60,19 @@ export function mountPass(surface, tool, language, config=pilot) {
        const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),
          x=>x.toString(16).padStart(2,'0')).join('');
        if(hash!==expected)throw Error();
-       if(n!==generation || !group.isConnected || !group.open)return;
+       if(n!==generation || !group.isConnected || !group.open || viewer)return;
        const dialog=create('dialog'),frame=create('iframe'),bar=create('div');
        dialog.setAttribute('aria-label',names[tool][Number(en)]);
-       dialog.style.cssText='width:100%;height:100%;max-width:100%;max-height:100dvh;padding:0;border:0;background:#0b1021;color:white;display:flex;flex-direction:column';
+       dialog.style.cssText='box-sizing:border-box;width:100%;height:100%;max-width:100%;max-height:100dvh;padding:0;border:0;background:#0b1021;color:white;display:flex;flex-direction:column';
        bar.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px';
        const close=create('button',t('Zurück','Back')),cancel=create('button',t('Weiterarbeiten','Keep editing'));
        const note=create('span',t('Vor dem Schließen sichern','Save before closing'));
        cancel.hidden=true;close.type=cancel.type='button';
-       close.style.minHeight=cancel.style.minHeight='44px';
+       for(const control of [close,cancel])control.style.cssText='min-height:44px;background:#1a3051;border:1px solid #6791b4;color:white;border-radius:10px;padding:8px 12px;font:inherit';
        cancel.onclick=()=>{cancel.hidden=true;close.textContent=t('Zurück','Back');close.focus()};
        close.onclick=()=>{
         if(cancel.hidden){cancel.hidden=false;close.textContent=t('Plan schließen','Close plan');cancel.focus();return}
-        dialog.close();dialog.remove();viewer=null;open.focus();
+        dialog.close();dialog.remove();viewer=null;button.focus();
        };
        dialog.oncancel=e=>{e.preventDefault();if(cancel.hidden)close.click();else cancel.click()};
        frame.title=names[tool][Number(en)];
@@ -80,12 +80,30 @@ export function mountPass(surface, tool, language, config=pilot) {
        frame.setAttribute('sandbox','allow-scripts allow-downloads allow-modals');
        frame.referrerPolicy='no-referrer';
        const html=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+       if(usePlanning){
+        const local=create('div');
+        dialog.append(bar,local);bar.append(close,cancel,note);document.body.append(dialog);
+        note.textContent=t('Vorschau · keine Speicherung','Preview · nothing saved');
+        viewer=dialog;
+        dialog.addEventListener('close',()=>{dialog.remove();if(viewer===dialog)viewer=null},{once:true});
+        dialog.showModal();
+        await window.toolyaBudgetPlanning.showPayday(local,user.id,en);
+        return;
+       }
        frame.srcdoc=en?html.replace('</body>', `<script>if(document.documentElement.lang==='de')document.getElementById('lang')?.click()</script></body>`):html;
        bar.append(close,cancel,note);dialog.append(bar,frame);document.body.append(dialog);
        viewer=dialog;dialog.showModal();
-      }catch{viewer?.remove();viewer=null;message.textContent=t('Plan kann nicht geöffnet werden. Bitte versuche den Download.','Unable to open the plan. Try the download.')}
-      finally{open.disabled=false}
+      }catch{if(n!==generation)return;viewer?.close();viewer?.remove();viewer=null;message.textContent=t('Plan kann nicht geöffnet werden. Bitte versuche den Download.','Unable to open the plan. Try the download.')}
+      finally{button.disabled=false}
      };
+     open.onclick=()=>launch(open);
+     if(tool==='budget'&&typeof window.toolyaBudgetPlanning?.showPayday==='function'){
+      const personal=create('button',t('Mit meiner Finanzplanung rechnen','Use my financial plan'));
+      personal.type='button';
+      personal.onclick=()=>launch(personal,true);
+      panel.append(personal);
+      open.textContent=t('Separaten Plan mit Beispiel öffnen','Open standalone plan with example');
+     }
      panel.append(open);
     }
     const files=[...new Set([tool,...config.downloads])].filter(x=>config.downloads.includes(x)&&Object.hasOwn(names,x));

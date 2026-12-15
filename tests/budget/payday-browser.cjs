@@ -1,0 +1,143 @@
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict'),
+  fs = require('node:fs'),
+  crypto = require('node:crypto');
+(async () => {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROME_PATH,
+    args: ['--no-sandbox'],
+  });
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 740 } });
+    page.setDefaultTimeout(4000);
+    const errors = [],
+      requests = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.route('**/*', (route) => {
+      const url = new URL(route.request().url()),
+        path = url.pathname.slice(1);
+      if (url.origin === 'https://isolated.invalid') {
+        if (!path)
+          return route.fulfill({
+            contentType: 'text/html',
+            body: '<meta charset="utf-8"><main></main><div id="planning"></div>',
+          });
+        if (/^(shared\/toolya|tools\/budget)\/[a-z-]+\.mjs$/.test(path))
+          return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path) });
+      }
+      requests.push(url.href);
+      return route.abort();
+    });
+    const hash = crypto.createHash('sha256').update('reviewed').digest('hex');
+    for (const lang of ['de', 'en']) {
+      await page.goto('https://isolated.invalid/');
+      await page.evaluate(
+        async ({ lang, hash }) => {
+          const { mountPass } = await import('/shared/toolya/premium.mjs');
+          const { mountPlanning } = await import('/tools/budget/budget-planning-ui.mjs');
+          const d = new Date();
+          const today = [
+            d.getFullYear(),
+            String(d.getMonth() + 1).padStart(2, '0'),
+            String(d.getDate()).padStart(2, '0'),
+          ].join('-');
+          const ctx = { user: 'test', controller: { revision: 1 } };
+          const api = {
+            context: () => ctx,
+            sameContext: (c) => c === ctx,
+            entries: () => [
+              { date: today, id: 1, title: 'Hidden detail', price: 21, photos: ['SECRET'] },
+            ],
+            planning: () => ({
+              bills: [
+                { id: 'a', title: 'Rent <img src=x>', cents: 42000, due: today },
+                { id: 'b', title: 'Paid', cents: 2100, due: today, paidBookingId: 1 },
+              ],
+              plans: [
+                {
+                  id: 'c',
+                  title: 'Bonus',
+                  start: today,
+                  interval: 'monthly',
+                  direction: 'income',
+                  cents: 10000,
+                },
+              ],
+            }),
+          };
+          window.active = true;
+          window.toolyaBudgetPlanning = mountPlanning(document.querySelector('#planning'), api);
+          const client = {
+            auth: {
+              getUser: async () => ({
+                data: { user: { id: 'test', email_confirmed_at: 'confirmed' } },
+              }),
+              onAuthStateChange: (fn) => {
+                window.logout = () => fn('SIGNED_OUT', null);
+                return { data: { subscription: { unsubscribe() {} } } };
+              },
+            },
+            rpc: async () => ({ data: { active: window.active, lifetime: true } }),
+            functions: { invoke: async () => ({ data: new Blob(['reviewed']) }) },
+          };
+          window.toolyaAuth = { get: () => client };
+          mountPass(document.querySelector('main'), 'budget', () => lang, {
+            enabled: true,
+            downloads: [],
+            plans: { budget: hash },
+          });
+        },
+        { lang, hash },
+      );
+      await page.click('main summary');
+      const open = page.locator('main button').first();
+      await open.click();
+      const field = (s) => page.locator('[data-field=' + s + ']');
+      await field('opening').fill('1000');
+      await field('buffer').fill('100');
+      await field('cost').fill('86');
+      const output = page.locator('dialog [role=status]');
+      assert.match(await output.innerText(), /394[.,]00/);
+      assert.match(await output.innerText(), /480[.,]00/);
+      assert.equal(await page.locator('dialog img,dialog iframe').count(), 0);
+      assert(!/SECRET|Hidden detail|Paid/.test(await page.locator('dialog').textContent()));
+      assert(await page.locator('dialog').evaluate((e) => e.scrollWidth <= e.clientWidth));
+      if (process.env.TOOLYA_SCREEN_DIR) {
+        await page
+          .locator('dialog > div')
+          .last()
+          .evaluate((e) => (e.scrollTop = 0));
+        await page.screenshot({ path: process.env.TOOLYA_SCREEN_DIR + '/payday-' + lang + '.png' });
+      }
+      await field('cost').fill('500');
+      assert.match(await output.innerText(), /-€?20[.,]00/);
+      await page.locator('dialog section button').first().click();
+      assert.match(await output.innerText(), /Höchstbetrag|Limit/);
+      await page.locator('dialog details summary').first().click();
+      await page.locator('dialog input[type=checkbox]:visible').last().check();
+      await field('payday').fill(await field('payday').getAttribute('min'));
+      assert.match(await output.innerText(), /80[.,]00/);
+      await page.evaluate(() => window.toolyaBudgetPlanning.clear());
+      await page.waitForFunction(() => !document.querySelector('dialog'));
+      await page.evaluate(() => (window.active = false));
+      await open.click();
+      await page.waitForFunction(
+        () => !document.querySelector('dialog') && !document.querySelector('main button').disabled,
+      );
+      assert.equal(await field('opening').count(), 0);
+      await page.evaluate(() => (window.active = true));
+      await open.click();
+      await field('opening').waitFor();
+      await page.evaluate(() => window.logout());
+      await page.waitForFunction(() => !document.querySelector('dialog'));
+    }
+    assert.deepEqual(errors, []);
+    assert.deepEqual(requests, []);
+    console.log('PASS DE/EN 320px, existing plans, cashflow, expiry, logout and no outbound data');
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

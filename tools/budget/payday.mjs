@@ -1,0 +1,83 @@
+import { addCents, parseBankDate } from './budget-domain.mjs';
+import { isIncome, signedBookingCents } from './budget-relations.mjs';
+import { validatePlanning, forecast, payPeriod, billStatus } from './budget-planning.mjs';
+
+const iso = (value) => parseBankDate(value, 'ISO');
+
+export function shiftDay(day, offset) {
+  const d = new Date(iso(day) + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + offset);
+  return d.toISOString().slice(0, 10);
+}
+
+export function paydayWindow(entries, planning, today) {
+  const defaultEnd = payPeriod(today, validatePlanning(planning).payday).end;
+  return { ...paydayItems(entries, planning, today, shiftDay(today, 34)), defaultEnd };
+}
+
+// The opening balance already includes posted transactions through today.
+// Only named amounts and dates enter this local, disposable view.
+export function paydayItems(entries, planning, today, through) {
+  today = iso(today);
+  const p = validatePlanning(planning);
+  const end = through === undefined ? payPeriod(today, p.payday).end : iso(through);
+  const { pending, actual, reserve } = forecast(entries, p, today, end);
+  if (actual.invalid) throw Error('invalid-bookings');
+  const items = [],
+    postedToday = new Set();
+  function append(date, title, cents, kind) {
+    if (!Number.isSafeInteger(cents)) throw Error('invalid-money');
+    items.push({ date, title: String(title ?? ''), cents, kind });
+  }
+  for (const entry of entries) {
+    if (!entry || entry.transferId != null) continue;
+    const date = iso(entry.date);
+    if (date === today) postedToday.add(signedBookingCents(entry) * (isIncome(entry) ? 1 : -1));
+    if (date <= today || date > end) continue;
+    append(date, entry.title, signedBookingCents(entry) * (isIncome(entry) ? 1 : -1), 'booking');
+  }
+  for (const row of pending) {
+    append(
+      row.date,
+      row.title,
+      row.cents * (row.direction === 'income' ? 1 : -1),
+      row.planId ? 'plan' : 'bill',
+    );
+  }
+  for (const b of p.bills) {
+    if (b.due < today && billStatus(entries, b, today, p.bills) === 'overdue') {
+      append(b.due, b.title, -b.cents, 'overdue');
+    }
+  }
+  items.sort((a, b) => a.date.localeCompare(b.date) || a.cents - b.cents);
+  const counts = new Map();
+  for (const x of items) {
+    const key = x.date + '/' + x.cents;
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  for (const x of items)
+    x.review =
+      (x.date === today && postedToday.has(x.cents)) || counts.get(x.date + '/' + x.cents) > 1;
+  return { today, end, reserve, items };
+}
+
+export function previewPurchase({ today, end, items }, opening, buffer, amount, when) {
+  if (iso(when) < today || when > end || buffer < 0 || amount < 0) throw Error('invalid-scenario');
+  let base = addCents(opening, -buffer),
+    trial = base,
+    low = base,
+    first = base < 0 ? today : null;
+  let baseLow = base;
+  const events = [...items, { date: when, kind: 'trial', title: '', cents: -amount }];
+  // For uncertain same-day ordering, count outflows before income.
+  events.sort((a, b) => a.date.localeCompare(b.date) || a.cents - b.cents);
+  const steps = events.map((item) => {
+    if (item.kind !== 'trial') base = addCents(base, item.cents);
+    baseLow = Math.min(baseLow, base);
+    trial = addCents(trial, item.cents);
+    low = Math.min(low, trial);
+    if (trial < 0 && !first) first = item.date < today ? today : item.date;
+    return { ...item, after: trial };
+  });
+  return { base, trial, low, first, steps, baseLow };
+}

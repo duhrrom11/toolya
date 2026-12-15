@@ -29,3 +29,9 @@ Run tests/premium-panel.cjs with TOOLYA_TEST_PLANS pointing to the private Tools
 ## Repeatable offline order test
 
 Install @electric-sql/pglite@0.6.3 in an isolated test directory outside the web root and set NODE_PATH to its node_modules directory. Run node tests/premium-integration.mjs from the repository root. This creates four disposable databases and uses a simulated mail transport. The default mapping is fictional. TOOLYA_TEST_CATALOG may contain the four-code JSON mapping in a private local test. TOOLYA_TEST_PLANS optionally points to reviewed offline files. Never commit those inputs or enable a real webhook for this test.
+
+## Budget preview (disabled pilot)
+
+The budget pass offers a standalone plan and a separate read-only preview. The preview checks the reviewed download, active pass and current budget session before reading local entries. No budget data goes to the downloaded document. The user supplies a combined current balance including posted transactions through today. Transfers are excluded. Review unlinked equal amounts, overdue bills, future bookings and scheduled payments. Income is opt-in. The next payday defaults to the stored monthly date and can move within 35 days without changing saved settings. Same-day expenses precede income. If the reserve is already breached without the purchase, the preview reports that gap separately.
+
+Run node --test tests/budget/payday.test.mjs and node tests/budget/payday-browser.cjs with Playwright and CHROME_PATH. Browser coverage uses synthetic accounts and a mocked entitlement only. The client projection is not a security boundary. Server enforcement remains required for paid files. No live payment or real account acceptance is implied.

@@ -1,0 +1,102 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { paydayItems, previewPurchase } from '../../tools/budget/payday.mjs';
+const today = '2026-12-15',
+  due = '2026-12-17';
+const bill = { id: 'rent', title: 'Rent', due, cents: 42000 };
+const plan = {
+  id: 'wage',
+  title: 'Wage',
+  start: '2026-12-20',
+  cents: 10000,
+  direction: 'income',
+  interval: 'monthly',
+};
+const sample = () => paydayItems([], { bills: [bill] }, today);
+test('trial changes exactly one line and exposes the first shortfall', () => {
+  const snapshot = sample();
+  const result = previewPurchase(snapshot, 100000, 10000, 8600, due);
+  assert.deepEqual(
+    [result.base, result.trial, result.low, result.first],
+    [48000, 39400, 39400, null],
+  );
+  assert.equal(result.steps.filter((r) => r.kind === 'trial').length, 1);
+  assert.equal(previewPurchase(snapshot, 100000, 10000, 50000, due).first, due);
+  assert.equal(snapshot.items.length, 1);
+});
+test('today is posted, valid links count once, transfers and private fields stay out', () => {
+  const entries = [
+    { id: 1, date: today, price: 420, note: 'secret' },
+    { id: 2, date: due, price: 50, title: 'Dinner', photos: ['secret'] },
+    { id: 3, date: due, price: 100, transferId: 4 },
+    { id: 4, date: due, price: 100, transferId: 3, category: 'Einnahme' },
+    {
+      id: 5,
+      date: plan.start,
+      planOccurrence: 'wage:' + plan.start,
+      entryType: 'einnahme',
+      price: 100,
+    },
+  ];
+  const x = paydayItems(entries, { bills: [{ ...bill, paidBookingId: 1 }], plans: [plan] }, today);
+  assert.deepEqual(
+    x.items.map((i) => i.cents),
+    [-5000, 10000],
+  );
+  assert(!JSON.stringify(x).includes('secret'));
+  entries[0].date = due;
+  assert.equal(
+    paydayItems(entries, { bills: [{ ...bill, paidBookingId: 1 }] }, today).items.filter(
+      (x) => x.cents === -42000,
+    ).length,
+    1,
+  );
+});
+test('overdue bills stay visible and the next payday is excluded, even in February', () => {
+  const x = paydayItems(
+    [],
+    { payday: 31, bills: [bill, { ...bill, id: 'b', due: '2028-02-29' }] },
+    '2028-02-28',
+  );
+  assert.equal(x.end, '2028-02-28');
+  assert.equal(x.items.length, 1);
+  assert.equal(x.items[0].kind, 'overdue');
+  assert.equal(previewPurchase(x, 0, 0, 0, x.end).first, x.today);
+  assert.throws(() => previewPurchase(x, 0, 0, 0, '2028-02-29'));
+});
+test('equal amounts flagged, same-day income does not hide a temporary shortfall', () => {
+  const x = paydayItems(
+    [{ date: due, price: 420 }],
+    { bills: [bill], plans: [{ ...plan, start: due, cents: 90000 }] },
+    today,
+  );
+  assert.equal(x.items.filter((i) => i.review).length, 2);
+  const result = previewPurchase(x, 50000, 0, 0, due);
+  assert.equal(result.low, -34000);
+  assert.equal(result.trial, 56000);
+  assert.equal(result.first, due);
+});
+test('invalid amounts and stale dates do not produce a reassuring result', () => {
+  for (const bad of [-1, 0.5, NaN]) assert.throws(() => previewPurchase(sample(), 0, 0, bad, due));
+  assert.throws(() => paydayItems([{ date: due, price: 'invalid' }], {}, today));
+  assert.throws(() => previewPurchase(sample(), 1, 1, 1, '2026-01-01'));
+});
+test('a same-day booking flags an unlinked bill without silently dropping it', () => {
+  const x = paydayItems([{ date: today, price: 420 }], { bills: [{ ...bill, due: today }] }, today);
+  assert.equal(x.items.length, 1);
+  assert.equal(x.items[0].review, true);
+});
+test('a gap before purchase cannot be solved by lowering the purchase price', () => {
+  const x = paydayItems([], { bills: [bill], plans: [{ ...plan, cents: 90000 }] }, today);
+  const result = previewPurchase(x, 40000, 0, 5000, '2026-12-22');
+  assert.equal(result.baseLow, -2000);
+  assert.equal(result.trial, 83000);
+});
+test('a shifted payday spans a year boundary with a 35-day preview window', async () => {
+  const { shiftDay, paydayWindow } = await import('../../tools/budget/payday.mjs');
+  const window = paydayWindow([], { bills: [{ ...bill, due: '2027-01-03' }] }, today);
+  assert.equal(window.defaultEnd, '2026-12-31');
+  assert.equal(window.end, '2027-01-18');
+  assert.equal(window.items.length, 1);
+  assert.equal(shiftDay('2028-03-01', -1), '2028-02-29');
+});
