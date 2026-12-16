@@ -15,6 +15,8 @@ declare
 begin
  assert not has_table_privilege('authenticated','public.toolya_pass_orders','SELECT,INSERT,UPDATE,DELETE');
  assert not has_function_privilege('authenticated','public.toolya_claim_order(uuid,text,text)','EXECUTE');
+ assert not has_function_privilege('authenticated','public.toolya_pass_delivery_failed(text,text)','EXECUTE');
+ assert not has_function_privilege('anon','public.toolya_pass_delivery_failed(text,text)','EXECUTE');
  assert not has_function_privilege('anon','public.toolya_my_pass()','EXECUTE');
  assert has_function_privilege('authenticated','public.toolya_my_pass()','EXECUTE');
  perform public.toolya_record_order(payment,pass);

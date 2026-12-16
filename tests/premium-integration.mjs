@@ -107,8 +107,24 @@ for (const [codeId, months] of Object.entries(catalog)) {
         code = value;
       },
     };
+    let failedCode, failedKeys;
+    const cancelDelivery = async ({address_key, code_key}) => {
+      failedKeys = [address_key, code_key];
+      await scalar('public.toolya_pass_delivery_failed($1,$2)', failedKeys);
+    };
+    assert.equal(await redeem({ ...opts, body: { action: 'request' }, cancelDelivery,
+      send(_, value) { failedCode = value; throw Error('synthetic timeout'); }
+    }), 503);
+    assert.equal(await pending(), 'delivery_failed');
+    assert.equal(await redeem({ ...opts, body: {action:'confirm',code:failedCode} }),409);
+    assert.equal(await redeem({ ...opts, body: {action:'request'} }),202);
+    assert.equal(mail,0);
+    await db.query("update public.toolya_pass_orders set requested_at=now()-interval '11 minutes' where mailbox=$1",[failedKeys[0]]);
+    assert.equal(await pending(), 'pending');
     for (let i = 0; i < 2; i++)
       assert.equal(await redeem({ ...opts, body: { action: 'request' } }), 202);
+    // A delayed callback from the previous send must leave the new code usable.
+    await scalar('public.toolya_pass_delivery_failed($1,$2)', failedKeys);
     assert.equal(mail, 1);
     assert.equal(await pending(), 'sent');
     const payload = {};

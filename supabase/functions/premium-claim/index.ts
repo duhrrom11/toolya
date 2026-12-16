@@ -30,7 +30,7 @@ Deno.serve(async request => {
       const address_key=accountKey(Deno.env.get('TOOLYA_RECEIPT_KEY'),user.email);
       if(!address_key) return reply(400);
       const pending=await client.rpc('toolya_pending_pass',{address_key});
-      if(pending.error || !['none','pending','sent','review'].includes(pending.data)) return reply(503);
+      if(pending.error || !['none','pending','sent','delivery_failed','review'].includes(pending.data)) return reply(503);
       const sell=pending.data==='none' && sender && apiKey &&
         Deno.env.get('TOOLYA_PASS_MAIL')==='true' && Deno.env.get('TOOLYA_PASS_SALES')==='true';
       return Response.json({state:pending.data,products:sell?shopOptions(Deno.env.get('TOOLYA_PASS_PRODUCTS')):[]},{headers});
@@ -39,6 +39,10 @@ Deno.serve(async request => {
     return reply(await redeem({
       user, body, secret:Deno.env.get('TOOLYA_RECEIPT_KEY'),
       rpc:(args:Record<string,unknown>)=>client.rpc('toolya_pass_code',args),
+      async cancelDelivery(args:Record<string,unknown>){
+        const {error}=await client.rpc('toolya_pass_delivery_failed',args);
+        if(error) throw Error('Delivery status unavailable');
+      },
       async send(email:string,code:string){
         const result=await fetch('https://api.brevo.com/v3/smtp/email',{
           method:'POST',signal:AbortSignal.timeout(8000),

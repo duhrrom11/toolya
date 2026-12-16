@@ -74,6 +74,7 @@ create function public.toolya_pending_pass(address_key text)
 returns text language sql stable security definer set search_path = '' as $$
   select coalesce((select case
       when p.paid_at < now()-interval '7 days' or p.paid_at > now() then 'review'
+      when o.requested_at > now()-interval '10 minutes' and o.challenge is null then 'delivery_failed'
       when o.requested_at > now()-interval '10 minutes' then 'sent'
       else 'pending' end
     from public.toolya_pass_orders o join public.toolya_kofi_payments p using (message_id)
@@ -116,6 +117,16 @@ end $$;
 revoke all on function public.toolya_pass_code(uuid,text,text,boolean) from public,anon,authenticated;
 grant execute on function public.toolya_pass_code(uuid,text,text,boolean) to service_role;
 
+-- Only cancel this specific failed attempt. Keep the resend limit even on timeout.
+create function public.toolya_pass_delivery_failed(address_key text, code_key text)
+returns void language sql security definer set search_path = '' as $$
+  update public.toolya_pass_orders set challenge=null
+    where mailbox=address_key and challenge=code_key
+      and claimed_at is null and reversed_at is null
+$$;
+revoke all on function public.toolya_pass_delivery_failed(text,text) from public,anon,authenticated;
+grant execute on function public.toolya_pass_delivery_failed(text,text) to service_role;
+
 -- Operator reconciliation. Unmatched rows may simply be ordinary shop products.
 create function public.toolya_pass_review()
 returns table(reference text, purchased timestamptz, amount numeric, currency text, state text)
@@ -123,6 +134,7 @@ language sql stable security definer set search_path = '' as $$
  select p.message_id,p.paid_at,p.amount,p.currency,
    case when o.message_id is null then 'unmatched'
         when p.paid_at < now()-interval '7 days' then 'manual'
+        when o.requested_at > now()-interval '10 minutes' and o.challenge is null then 'delivery_failed'
         when o.requested_at > now()-interval '10 minutes' then 'code_requested'
         else 'pending' end
  from public.toolya_kofi_payments p left join public.toolya_pass_orders o using(message_id)

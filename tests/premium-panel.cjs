@@ -110,10 +110,11 @@ const { chromium } = require('playwright');
   assert.equal(await page.getByRole('link').count(),0);
   await page.evaluate(()=>logout());
  }
- for(const state of ['pending','sent','review','error','none']){
+ for(const state of ['pending','sent','delivery_failed','review','error','none']){
   await page.evaluate(state=>start('en','budget',true,state),state);
   await page.click('summary');await page.locator('input').waitFor();
   assert.equal(await page.locator('a').count(),state==='none'?1:0);
+  if(state==='delivery_failed')await page.getByText(/Code delivery failed/).waitFor();
   if(state==='none')assert.equal(await page.locator('a').textContent(),'1 month · 5 €');
   await page.evaluate(()=>logout());
  }

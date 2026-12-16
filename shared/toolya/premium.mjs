@@ -292,8 +292,10 @@ export function mountPass(surface, tool, language, config=pilot) {
      const result=await client.functions.invoke('premium-claim',{body:{action:'status'}});
      if(n!==generation)return;
      const state=result.data?.state;
-     if(result.error || !['none','pending','sent','review'].includes(state)){
+     if(result.error || !['none','pending','sent','delivery_failed','review'].includes(state)){
       target.append(create('p',t('Kaufstatus unklar. Bitte nicht erneut bezahlen.','Purchase status unavailable. Please do not pay again.')));
+     }else if(state==='delivery_failed'){
+      target.append(create('p',t('Der Code konnte nicht zugestellt werden. Fordere 10 Minuten nach der letzten Anfrage einen neuen an. Bitte nicht erneut bezahlen.','Code delivery failed. Request a new code 10 minutes after your last request. Please do not pay again.')));
      }else if(state==='review'){
       target.append(create('p',t('Ein Kauf muss geprüft werden. Bitte kontaktiere den Support und kaufe nicht erneut.','A purchase needs review. Contact support and do not purchase again.')));
      }else if(state!=='none'){
@@ -358,7 +360,7 @@ export function mountPass(surface, tool, language, config=pilot) {
         if(error)throw Error();
         message.textContent=t('Bei passendem Kauf erhältst du einen Code. Prüfe auch den Spamordner. Nach 10 Minuten kannst du erneut anfordern.','If the purchase matches, a code will arrive by email. Check spam too. Retry after 10 minutes.');
         input.focus();
-      }catch{message.textContent=t('Versand nicht möglich. Bitte später erneut versuchen.','Unable to send. Please try again later.')}
+      }catch{if(n===generation)message.textContent=t('Versand unklar. Versuche es in 10 Minuten erneut. Bitte nicht erneut bezahlen.','Delivery uncertain. Retry in 10 minutes. Please do not pay again.')}
       finally{request.disabled=false}
     };
     const label=create('label',t('Einmalcode aus der E-Mail','One-time code from email'));
