@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
  await page.route('**/*',route=>{
    const name=new URL(route.request().url()).pathname;
    if(name==='/')return route.fulfill({contentType:'text/html',body:'<main></main>'});
-   if(['/tools/moving/moving-helper-sheet.mjs','/tools/moving/moving-state.mjs','/tools/pet-health/visit-summary.mjs','/tools/baking/trial-card.mjs','/tools/housemates/swap-preview.mjs','/tools/wishes/budget-preview.mjs','/tools/meters/tariff-preview.mjs','/tools/car/repair-preview.mjs','/tools/plants/sitter-sheet.mjs','/tools/loans/partial-return.mjs','/tools/parking/route-card.mjs'].includes(name))
+   if(['/tools/moving/moving-helper-sheet.mjs','/tools/moving/moving-state.mjs','/tools/pet-health/visit-summary.mjs','/tools/baking/trial-card.mjs','/shared/toolya/measurement-units.mjs','/tools/housemates/swap-preview.mjs','/tools/wishes/budget-preview.mjs','/tools/meters/tariff-preview.mjs','/tools/car/repair-preview.mjs','/tools/plants/sitter-sheet.mjs','/tools/loans/partial-return.mjs','/tools/parking/route-card.mjs'].includes(name))
     return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(name.slice(1))});
    if(!['/premium.mjs','/cloud-auth-gate.mjs'].includes(name))return route.abort();
    return route.fulfill({contentType:'text/javascript',body:fs.readFileSync('shared/toolya'+name)});
@@ -162,6 +162,13 @@ const { chromium } = require('playwright');
   const html=fs.readFileSync(await delivery.path(),'utf8');
   assert.match(html,/Lemon cake/);assert.match(html,/<dd>20 cm<\/dd>/);assert.match(html,/<dd>42<\/dd>/);assert.match(html,/<dd>175<\/dd>/);
   assert.doesNotMatch(html,/PRIVATE|22 cm|<dd>180<\/dd>/);
+  await page.getByRole('combobox',{name:lang==='en'?'Temperature unit for both trials':'Temperatureinheit für beide Versuche',exact:true}).selectOption('°F');
+  await page.getByRole('combobox',{name:lang==='en'?'What will you compare? (optional)':'Worauf willst du achten? (optional)',exact:true}).selectOption('color');
+  assert.equal(await fields.nth(2).inputValue(),'347');
+  const [converted]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:save,exact:true}).click()]);
+  const rendered=fs.readFileSync(await converted.path(),'utf8');
+  assert.match(rendered,/°F\)<\/dt><dd>347<\/dd>/);
+  assert.match(rendered,lang==='en'?/What to observe: Browning/:/Darauf achte ich: Bräunung/);
   await page.evaluate(()=>logout());
   assert.equal(await page.getByRole('button',{name:save,exact:true}).count(),0);
  }

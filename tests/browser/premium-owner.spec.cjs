@@ -135,3 +135,62 @@ test('WG does not hydrate the previous account after a switch during cloud read'
  expect(await page.evaluate(()=>localStorage.getItem('wg_cleaning'))).toBeNull();
  expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
 });
+
+for(const lang of ['de','en'])test('pet sitter file stays offline and contains only selected routine · '+lang,async({page,browser},testInfo)=>{
+ await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
+ const date=new Date(Date.now()-86400000).toISOString().slice(0,10);
+ const pet={pets:[{id:1,name:'Fixture cat',species:'Katze',chip:'PRIVATE CHIP'},{id:2,name:'PRIVATE OTHER'}],
+   meds:[{id:1,petId:1,name:'PRIVATE DRUG',stock:'2 boxes'}],events:[
+    {id:11,petId:1,title:'PRIVATE JOURNAL TITLE',type:'Tagebuch',date,cost:30,photo:'PRIVATE PHOTO'},
+    {id:12,petId:1,title:'PRIVATE TREATMENT',type:'Medikament',date,cost:20}
+   ]};
+ await isolated(page,true,true,pet,{premium:'pet-health'});
+ await page.setViewportSize({width:320,height:900});
+ await page.goto(origin+'/tools/pet-health/index.html?lang='+lang);
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.toolyaPetPremiumSnapshot?.('ui-fixture-user')))).toBe(true);
+ await page.locator('.b3-settings-trigger:visible,.ty-tool-hero-settings:visible').first().click();
+ const pass=page.locator('[data-pass]');
+ await pass.locator(':scope > summary').click();
+ await pass.getByRole('button',{name:lang==='de'?'Betreuung für den Urlaub':'Prepare a pet sitter checklist',exact:true}).click();
+ const scope=pass.locator('[data-premium-preview]');
+ await expect(scope.getByRole('option',{name:/PRIVATE JOURNAL TITLE/})).toHaveCount(1);
+ await expect(scope.getByRole('option',{name:/PRIVATE TREATMENT/})).toHaveCount(0);
+ const share=scope.getByRole('textbox',{name:lang==='de'?'Eigener kurzer Hinweis für die Vertretung':'Your short note for the sitter',exact:true});
+ await expect(share).toHaveCount(0);
+ await scope.getByRole('checkbox',{name:lang==='de'?'Wasser prüfen':'Check water',exact:true}).check();
+ await scope.getByRole('combobox').nth(1).selectOption('11');
+ await share.fill('Blue bowl');
+ const [file]=await Promise.all([page.waitForEvent('download'),scope.getByRole('button').last().click()]);
+ const html=require('node:fs').readFileSync(await file.path(),'utf8');
+ expect(html).toMatch(/Fixture cat/);expect(html).toMatch(/Blue bowl/);expect(html).not.toMatch(/PRIVATE/);
+ const offline=await browser.newPage({offline:true});
+ const output=testInfo.outputPath('care-checklist.html');
+ await file.saveAs(output);
+ await offline.goto(require('node:url').pathToFileURL(output).href);
+ await offline.getByRole('checkbox',{name:lang==='de'?'Wasser prüfen':'Check water',exact:true}).check();
+ await offline.close();
+ expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
+});
+
+for(const lang of ['de','en'])test('Basic pet diary shows only recorded follow-ups · '+lang,async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
+ await isolated(page,true,true,{pets:[{id:1,name:'Fixture cat',species:'Katze'}],meds:[],events:[
+  {id:11,petId:1,type:'Entwurmung',date:'2026-11-18',title:'Fixture without an appointment'},
+  {id:12,petId:1,type:'Entwurmung',date:'2026-11-22',title:'Fixture with an appointment',followUpDate:'2027-01-19'}
+ ]});
+ await page.goto(origin+'/tools/pet-health/index.html?lang='+lang);
+ const list=page.locator('#deadlinesList');
+ await expect(list.getByText(lang==='en'?'No follow-up recorded.':'Kein Folgetermin eingetragen.',{exact:true})).toBeVisible();
+ await expect(list.getByText(lang==='en'?'Agreed follow-up: 19 Jan 2027':'Vereinbarter Folgetermin: 19.01.2027',{exact:true})).toBeVisible();
+ await expect(list).not.toContainText(/Next deworming|Nächste Entwurmung/);
+ await page.locator('#eventType').selectOption('Entwurmung');
+ const input=page.locator('#eventFollowUpDate');
+ await expect(input).toBeVisible();
+ await input.fill('2027-02-01');
+ await page.locator('#eventPetSelect').selectOption('1');
+ await page.locator('#eventDate').fill('2026-12-10');
+ await page.locator('#eventTitle').fill('Fixture saved date');
+ await page.locator('button[onclick="saveEvent()"]').click();
+ await expect.poll(()=>page.evaluate(()=>window.__toolyaMock.writes.at(-1)?.p_data.events.at(-1)?.followUpDate)).toBe('2027-02-01');
+ await expect(input).toHaveValue('');
+});

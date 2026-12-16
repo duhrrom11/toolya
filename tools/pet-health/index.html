@@ -213,6 +213,11 @@
                     <input type="date" id="eventExpiryDate" class="w-full p-3 border rounded-xl text-sm">
                 </div>
 
+                <div id="vetFollowUpBox" class="hidden">
+                    <label for="eventFollowUpDate" class="block text-xs font-semibold text-gray-600 mb-1" data-tool-en="Follow-up agreed with the vet (optional)">Mit der Praxis vereinbarter Folgetermin (optional)</label>
+                    <input type="date" id="eventFollowUpDate" class="w-full p-3 border rounded-xl text-sm">
+                </div>
+
                 <div>
                     <label for="eventReceiptInput" class="block text-xs font-semibold text-gray-600 mb-1">Beleg / Rechnung (Foto optional):</label>
                     <div data-toolya-file-control><input type="file" id="eventReceiptInput" accept="image/*" class="text-xs p-2 border rounded-xl w-full file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700"></div>
@@ -537,6 +542,14 @@
             ]);
         }
 
+        function petFollowUpText(event, locale) {
+            if (event.type !== 'Entwurmung' || typeof event.followUpDate !== 'string' ||
+                !/^\d{4}-\d{2}-\d{2}$/.test(event.followUpDate)) return '';
+            const date=new Date(event.followUpDate+'T00:00:00Z');
+            if(!Number.isFinite(date.getTime()) || date.toISOString().slice(0,10)!==event.followUpDate) return '';
+            return new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeZone:'UTC'}).format(date);
+        }
+
         function updateEventFormFields() {
             const type = document.getElementById('eventType').value;
             const weightInput = document.getElementById('eventWeight');
@@ -544,6 +557,7 @@
 
             weightInput.classList.add('hidden');
             vaccineBox.classList.add('hidden');
+            document.getElementById('vetFollowUpBox').classList.toggle('hidden', type !== 'Entwurmung');
 
             if (type === 'Gewicht') {
                 weightInput.classList.remove('hidden');
@@ -680,6 +694,7 @@
             const cost=parseFloat(document.getElementById('eventCost').value.replace(',','.'))||0;
             const weight=parseFloat(document.getElementById('eventWeight').value.replace(',','.'))||null;
             const expiryDate=document.getElementById('eventExpiryDate').value||null;
+            const followUpDate=type==='Entwurmung'?(document.getElementById('eventFollowUpDate').value||null):null;
             const receiptInput=document.getElementById('eventReceiptInput');
             if(!petId||!date||!title)return alert(window.__toolyaUILocale === 'en' ? 'Please enter a pet, date and description!' : 'Bitte Haustier, Datum und Bezeichnung angeben!');
             const connectRequested=Boolean(window.toolyaPetConnect?.selected);
@@ -688,7 +703,7 @@
             if(button)button.disabled=true;
             try{
                 const receipt=await petImage(receiptInput.files?.[0]);
-                await storeEventData(parseInt(petId),type,date,title,cost,weight,expiryDate,receipt,connectRequested);
+                await storeEventData(parseInt(petId),type,date,title,cost,weight,expiryDate,receipt,connectRequested,followUpDate);
             }catch(error){
                 console.error('Haustier-Eintrag nicht bestätigt',error);
                 alert(window.__toolyaUILocale === 'en' ? 'Record or receipt could not be saved. Check the cloud data status.' : 'Eintrag oder Beleg konnte nicht gespeichert werden. Cloud-Datenstand prüfen.');
@@ -698,17 +713,18 @@
             }
         }
 
-        async function storeEventData(petId,type,date,title,cost,weight,expiryDate,receipt,connectRequested=false) {
+        async function storeEventData(petId,type,date,title,cost,weight,expiryDate,receipt,connectRequested=false,followUpDate=null) {
             const data=getData();
             const newEventId=Math.max(Date.now(),1+data.events.reduce((max,e)=>
                 Number.isSafeInteger(e?.id)?Math.max(max,e.id):max,0));
-            data.events.push({id:newEventId,petId,type,date,title,cost,weight,expiryDate,receipt});
+            data.events.push({id:newEventId,petId,type,date,title,cost,weight,expiryDate,receipt,...(followUpDate?{followUpDate}:{})});
             if(!await saveData(data))return;
             document.getElementById('eventDate').value='';
             document.getElementById('eventTitle').value='';
             document.getElementById('eventCost').value='';
             document.getElementById('eventWeight').value='';
             document.getElementById('eventExpiryDate').value='';
+            document.getElementById('eventFollowUpDate').value='';
             document.getElementById('eventReceiptInput').value='';
             document.getElementById('eventReceiptInput').dispatchEvent(new Event('toolya:file-selection-reset'));
             renderApp();
@@ -860,7 +876,7 @@
                     let diff = Math.ceil((d - today) / (1000 * 60 * 60 * 24));
                     
                     let expiryHint = "";
-                    if (e.expiryDate) {
+                    if (e.type !== 'Entwurmung' && e.expiryDate) {
                         let expD = new Date(e.expiryDate);
                         let expDiff = Math.ceil((expD - today) / (1000 * 60 * 60 * 24));
                         let expColor = expDiff < 0 ? "text-red-700 font-bold" : (expDiff <= 30 ? "text-amber-700 font-bold" : "text-teal-700");
@@ -869,19 +885,19 @@
 
                     let intervalHint = "";
                     if (e.type === 'Entwurmung') {
-                        let nextWormDate = new Date(d);
-                        nextWormDate.setDate(nextWormDate.getDate() + 90);
-                        let wormDiff = Math.ceil((nextWormDate - today) / (1000 * 60 * 60 * 24));
-                        intervalHint = `<p class="text-[10px] text-teal-700 mt-0.5">🪱 ${label('Nächste Entwurmung', 'Next deworming')}: ${label('in', 'in')} ${wormDiff} ${label('Tagen', 'days')} (${nextWormDate.toLocaleDateString(displayLocale)})</p>`;
+                        const next = petFollowUpText(e, displayLocale);
+                        intervalHint = '<p class="text-[10px] text-teal-700 mt-0.5">'+
+                          (next ? label('Vereinbarter Folgetermin: ', 'Agreed follow-up: ')+petHtml(next)
+                            : label('Kein Folgetermin eingetragen.', 'No follow-up recorded.'))+'</p>';
                     }
 
-                    let statusColor = diff < 0 ? "border-red-400 bg-red-50 text-red-800" : (diff <= 14 ? "border-amber-400 bg-amber-50 text-amber-800" : "border-gray-200 bg-gray-50 text-gray-800");
+                    let statusColor = e.type === "Entwurmung" ? "border-gray-200 bg-gray-50 text-gray-800" : diff < 0 ? "border-red-400 bg-red-50 text-red-800" : (diff <= 14 ? "border-amber-400 bg-amber-50 text-amber-800" : "border-gray-200 bg-gray-50 text-gray-800");
 
                     return `
                         <div class="p-3 border rounded-xl ${statusColor}">
                             <p class="text-[11px] font-bold text-gray-500">${petHtml(petName)} (${petHtml(english ? ({Impfung:'Vaccination',Behandlung:'Treatment',Medikament:'Medication',Kontrolle:'Check-up',Operation:'Surgery',Entwurmung:'Deworming',Gewicht:'Weight',Tagebuch:'Journal'})[e.type] || e.type : e.type)})</p>
                             <p class="text-xs font-bold mt-0.5">${petHtml(e.title)}</p>
-                            <p class="text-[11px] mt-1">${diff < 0 ? label('🔴 Überfällig seit', '🔴 Overdue by') + ' ' + Math.abs(diff) + ' ' + label('Tagen', 'days') : (diff === 0 ? label('🟡 Heute fällig!', '🟡 Due today!') : label('🟢 Fällig in', '🟢 Due in') + ' ' + diff + ' ' + label('Tagen', 'days'))} (${d.toLocaleDateString(displayLocale)})</p>
+                            <p class="text-[11px] mt-1">${e.type==='Entwurmung' ? label('Eintrag vom ', 'Recorded on ') + d.toLocaleDateString(displayLocale) : diff < 0 ? label('🔴 Überfällig seit', '🔴 Overdue by') + ' ' + Math.abs(diff) + ' ' + label('Tagen', 'days') : (diff === 0 ? label('🟡 Heute fällig!', '🟡 Due today!') : label('🟢 Fällig in', '🟢 Due in') + ' ' + diff + ' ' + label('Tagen', 'days'))} (${d.toLocaleDateString(displayLocale)})</p>
                             ${expiryHint}
                             ${intervalHint}
                         </div>
@@ -1029,6 +1045,8 @@
                 if (y > 270) { doc.addPage(); y = 20; }
                 let weightText = e.weight ? ` | ${e.weight} kg` : "";
                 let expText = e.expiryDate ? ` (${pdfLabel("Gültig bis: ","Valid until: ")}${new Date(e.expiryDate).toLocaleDateString(pdfDateLocale)})` : "";
+                const followUp = petFollowUpText(e, pdfDateLocale);
+                if(followUp)expText += ' ('+pdfLabel('Vereinbarter Folgetermin: ','Agreed follow-up: ')+followUp+')';
                 const eventType = pdfEn ? ({Impfung:'Vaccination',Behandlung:'Treatment',Medikament:'Medication',Kontrolle:'Check-up',Operation:'Surgery',Entwurmung:'Deworming',Gewicht:'Weight',Tagebuch:'Journal'})[e.type] || e.type : e.type;
                 const lines = doc.splitTextToSize(`- [${eventType}] ${pName}: ${e.title}${pdfLabel(" am "," on ")}${new Date(e.date).toLocaleDateString(pdfDateLocale)} (${Number(e.cost || 0).toFixed(2)} EUR${weightText})${expText}`, 180);
                 lines.forEach(line => { if (y > 270) { doc.addPage(); y = 20; } doc.text(line, 14, y); y += 6; });

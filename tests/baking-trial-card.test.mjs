@@ -27,3 +27,12 @@ test('invalid inputs are rejected and generated print cards escape user text',()
  assert.doesNotMatch(html,/<em>Recipe|https?:|<script/);
  assert.match(html,/Bake time \(min\)<\/dt><dd>42/);
 });
+test('Fahrenheit values stay explicit, and the card prints the chosen comparison criterion',()=>{
+ const first={...a,temperature:350}, second={...b,temperature:375};
+ const plan=trialPlan(first,second,'none','temperature','°F','color');
+ const html=trialCard('Cake',plan,true);
+ assert.match(html,/Oven setting \(°F\)<\/dt><dd>375/);
+ assert.match(html,/Baseline from trial 1: Oven setting \(°F\): 350/);
+ assert.match(html,/What to observe: Browning/);
+ assert.throws(()=>trialPlan({...first,temperature:53},second,'none','temperature','°F','color'));
+});

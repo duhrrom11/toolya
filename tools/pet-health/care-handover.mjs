@@ -1,0 +1,113 @@
+const dayMs=86_400_000;
+const vocabulary={
+ water:['Wasser prüfen','Check water'],food:['Gewohntes Futter geben','Serve the usual food'],
+ outside:['Spaziergang oder Bewegung','Walk or exercise'],clean:['Toilette oder Gehege säubern','Clean the litter tray or enclosure'],
+};
+const escape=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function stamp(day){
+ if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day))return NaN;
+ const value=Date.parse(day+'T00:00:00Z');
+ return Number.isFinite(value)&&new Date(value).toISOString().slice(0,10)===day?value:NaN;
+}
+export function careDiary(snapshot,id,today){
+ const pet=snapshot.pets.find(row=>row.id===id);
+ if(!pet)return null;
+ const latest=stamp(today);
+ const notes=snapshot.events.filter(row=>{
+  const date=stamp(row.date);
+  return row.petId===id&&row.type==='Tagebuch'&&date<=latest&&date>latest-30*dayMs&&
+   Number.isSafeInteger(row.id)&&typeof row.title==='string'&&row.title.trim();
+ }).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).slice(0,12)
+   .map(({id,date,title})=>({id,date,title}));
+ return {name:String(pet.name),notes};
+}
+export function carePlan(profile,from,to,choices,selected,shareNote){
+ const first=stamp(from),last=stamp(to);
+ const days=1+(last-first)/dayMs;
+ if(!profile||!Number.isInteger(days)||days<1||days>14)return null;
+ const tasks=Object.keys(vocabulary).filter(key=>choices.has(key));
+ if(!tasks.length)return null;
+ const note=profile.notes.some(row=>row.id===selected)?shareNote.trim():''; // No copied diary text.
+ if(note.length>240)return null;
+ return {name:profile.name,dates:Array.from({length:days},(_,n)=>new Date(first+n*dayMs).toISOString().slice(0,10)),tasks,note};
+}
+export function careHtml(plan,en){
+ const t=(de,english)=>en?english:de;
+ const label=new Intl.DateTimeFormat(en?'en-GB':'de-DE',{dateStyle:'medium',timeZone:'UTC'});
+ const title=t('Betreuungsliste','Pet care checklist');
+ const how=t('Hier steht nur die vereinbarte Alltagsroutine. Medikamente, Mengen und besondere Bedürfnisse bitte getrennt besprechen. Häkchen werden beim Schließen nicht gespeichert.',
+  'This is only the agreed daily routine. Confirm medications, quantities and special needs separately. Checkmarks are not saved when you close the file.');
+ return '<!doctype html><html lang="'+(en?'en':'de')+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+  '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><title>'+title+'</title>'+
+  '<style>body{font:1rem/1.5 system-ui;max-width:48rem;margin:2rem auto;padding:0 1rem;color:#17233c;overflow-wrap:anywhere}section{break-inside:avoid;border-top:1px solid #72849d}h3{margin:.65rem 0}label{min-height:44px;display:flex;align-items:center;gap:.55rem}input{width:1.15rem;height:1.15rem}@media print{body{margin:0;padding:0}label{min-height:1.45rem}}</style>'+
+  '<strong>Toolya</strong><h1>'+title+'</h1><h2>'+escape(plan.name)+'</h2><p>'+how+'</p>'+
+  (plan.note?'<p><strong>'+t('Hinweis zur Routine: ','Routine note: ')+'</strong>'+escape(plan.note)+'</p>':'')+
+  plan.dates.map(date=>'<section><h3>'+escape(label.format(new Date(date)))+'</h3>'+plan.tasks.map(key=>
+   '<label><input type="checkbox"><span>'+vocabulary[key][Number(en)]+'</span></label>').join('')+'</section>').join('')+'</html>';
+}
+export function mountCareHandover(root,snapshot,en,current){
+ const t=(de,english)=>en?english:de;
+ const el=(tag,copy='')=>{const x=document.createElement(tag);x.textContent=copy;return x;};
+ const pets=snapshot.pets.filter(row=>Number.isSafeInteger(row.id)&&typeof row.name==='string');
+ root.append(el('p',t('Erstelle eine Offline-Checkliste für die Urlaubsvertretung. Sie übernimmt nur den Tiernamen. Tagebuch, Fotos, Kontakte, Kosten und Medikamente bleiben in Toolya.',
+   'Make an offline checklist for a sitter. Only the pet name is copied. Diary entries, photos, contacts, costs and medications stay in Toolya.')));
+ if(!pets.length){root.append(el('p',t('Lege zuerst ein Haustier an.','Add a pet first.')));return;}
+ const form=el('form'),pet=el('select'),start=el('input'),end=el('input'),tasks=el('fieldset'),notes=el('div'),selectNote=el('select'),copy=el('input'),status=el('p');
+ const field=(title,value,host=form)=>{const label=el('label',title);label.append(value);host.append(label);return label;};
+ const today=new Intl.DateTimeFormat('sv-SE').format(new Date());
+ for(const p of pets)pet.append(new Option(p.name,String(p.id)));
+ field(t('Haustier','Pet'),pet);
+ start.type='date';start.required=true;start.value=today;start.min=today;
+ end.type='date';end.required=true;end.value=today;end.min=today;
+ field(t('Erster Tag','First day'),start);field(t('Letzter Tag','Last day'),end);
+ tasks.append(el('legend',t('Tägliche Aufgaben','Daily tasks')));
+ const choices=new Set();
+ for(const [key,words] of Object.entries(vocabulary)){
+  const row=el('div'),check=el('input');check.type='checkbox';
+  field(words[Number(en)],check,row);tasks.append(row);
+  check.onchange=()=>{if(check.checked)choices.add(key);else choices.delete(key);};
+ }
+ form.append(tasks,notes);
+ const sourceLabel=field(t('Notiz als Gedächtnisstütze (bleibt privat)','Diary note as a reminder (stays private)'),selectNote,notes);
+ const manual=field(t('Eigener kurzer Hinweis für die Vertretung','Your short note for the sitter'),copy,notes);
+ manual.hidden=true;copy.maxLength=240;
+ const caution=el('p',t('Nur diesen neu geschriebenen Hinweis ergänzt die Datei. Lass Medikamente, Mengen, Kontaktdaten und private Details weg.',
+  'Only this newly written note is added. Leave out medicines, quantities, contact details and private information.'));
+ caution.hidden=true;
+ notes.append(caution);
+ const download=el('button',t('Betreuungsliste herunterladen','Download care checklist'));
+ status.setAttribute('role','status');
+ form.append(download,status);root.append(form);
+ let picked;
+ function read(){
+  picked=careDiary(snapshot,Number(pet.value),today);
+  copy.value='';manual.hidden=true;caution.hidden=true;
+  selectNote.replaceChildren(new Option(t('Keine Notiz','No note'),''));
+  for(const row of picked?.notes??[])selectNote.append(new Option(row.date+' · '+row.title,String(row.id)));
+  sourceLabel.hidden=selectNote.options.length===1;
+ }
+ read();
+ pet.onchange=read;
+ selectNote.onchange=()=>{copy.value='';manual.hidden=caution.hidden=selectNote.value==='';};
+ function limitDates(){
+  const first=stamp(start.value);
+  end.min=start.value||today;
+  end.max=Number.isFinite(first)?new Date(first+13*dayMs).toISOString().slice(0,10):'';
+  if(end.value&&(end.value<end.min||end.max&&end.value>end.max))end.value=end.min;
+ }
+ limitDates();start.onchange=limitDates;
+ form.oninput=()=>{status.textContent='';};
+ form.onsubmit=event=>{
+  event.preventDefault();
+  const live=current(),fresh=live&&careDiary(live,Number(pet.value),today);
+  if(!fresh||JSON.stringify(fresh)!==JSON.stringify(picked)){
+   form.replaceChildren(status);
+   status.textContent=t('Die Tierdaten haben sich geändert. Öffne die Betreuungsliste erneut.','The pet records changed. Reopen the care checklist.');return;
+  }
+  const plan=carePlan(fresh,start.value,end.value,choices,selectNote.value===''?null:Number(selectNote.value),copy.value);
+  if(!plan){status.textContent=t('Wähle mindestens eine Aufgabe und einen Zeitraum von höchstens 14 Tagen.','Choose at least one task and a period of up to 14 days.');return;}
+  const url=URL.createObjectURL(new Blob([careHtml(plan,en)],{type:'text/html;charset=utf-8'}));
+  const link=el('a');link.href=url;link.download=en?'Toolya-Pet-Care.html':'Toolya-Tierbetreuung.html';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),60_000);
+ };
+}

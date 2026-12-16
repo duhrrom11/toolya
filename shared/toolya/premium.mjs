@@ -171,25 +171,34 @@ export function mountPass(surface, tool, language, config=pilot) {
       unavailable:t('Öffne zuerst deinen Parkplatz-Merker und prüfe deinen Premium-Zugang.','Open your parking tracker and verify your Premium access first.'),
       load:async()=>(await import('../../tools/parking/route-card.mjs')).mountRouteCard}:null;
     if(ownerPreview&&config.downloads.includes(tool)&&typeof ownerPreview.snapshot==='function'){
-     const open=create('button',ownerPreview.title);
-     open.type='button';
+     const previews=[ownerPreview];
+     if(tool==='pet-health')previews.push({...ownerPreview,title:t('Betreuung für den Urlaub','Prepare a pet sitter checklist'),
+      load:async()=>(await import('../../tools/pet-health/care-handover.mjs')).mountCareHandover});
      const local=create('div');
      local.dataset.premiumPreview='';
-     panel.append(open,local);
-     const current=()=>n===generation&&group.open&&local.isConnected&&ownerPreview.snapshot(user.id);
-     open.onclick=async()=>{
-      open.disabled=true;
-      local.replaceChildren();
-      try{
-       const {data:latest,error}=await client.rpc('toolya_my_pass');
-       if(error||latest?.active!==true||!current())throw Error();
-       const mount=await ownerPreview.load();
-       const live=current();
-       if(!live)return;
-       mount(local,live,en,current);
-      }catch{if(n===generation)local.textContent=ownerPreview.unavailable;}
-      finally{open.disabled=false;}
-     };
+     let previewRequest=0;
+     for(const preview of previews){
+      const open=create('button',preview.title);
+      open.type='button';
+      panel.append(open);
+      open.onclick=async()=>{
+       const request=++previewRequest;
+       const pending=()=>n===generation&&request===previewRequest&&group.open&&local.isConnected;
+       const current=()=>pending()&&preview.snapshot(user.id);
+       open.disabled=true;
+       local.replaceChildren();
+       try{
+        const {data:latest,error}=await client.rpc('toolya_my_pass');
+        if(error||latest?.active!==true||!current())throw Error();
+        const mount=await preview.load();
+        const live=current();
+        if(!live)return;
+        mount(local,live,en,current);
+       }catch{if(pending())local.textContent=preview.unavailable;}
+       finally{open.disabled=false;}
+      };
+     }
+     panel.append(local);
     }
     const files=[...new Set([tool,...config.downloads])].filter(x=>config.downloads.includes(x)&&Object.hasOwn(names,x));
     for(const id of files){
