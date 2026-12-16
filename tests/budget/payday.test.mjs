@@ -163,3 +163,17 @@ test('recorded balance omits future income, rejects broken transfers and is neve
  assert.equal(recordedOpening([...rows,...transfer],accounts,today),100000);
  assert.equal(recordedOpening([...rows,transfer[0]],accounts,today),null);
 });
+
+test('irregular income is counted only when selected, and posted income stays in opening balance',()=>{
+ const entries=[{id:1,date:today,price:200,entryType:'einnahme'},
+ {id:2,date:'2026-12-19',price:120,entryType:'einnahme'},
+ {id:3,date:'2026-12-23',price:80,entryType:'einnahme'}];
+ const snapshot=paydayItems(entries,{bills:[bill]},today);
+ assert.deepEqual(snapshot.items.map(x=>x.cents),[-42000,12000,8000]);
+ const expenses={...snapshot,items:snapshot.items.filter(x=>x.cents<0)};
+ assert.equal(previewPurchase(expenses,100000,10000,8600,due).trial,39400);
+ assert.equal(previewPurchase(expenses,100000,10000,50000,due).trial,-2000);
+ assert.equal(previewPurchase(snapshot,100000,10000,8600,due).trial,59400);
+ assert.equal(previewPurchase(snapshot,100000,10000,50000,due).first,due);
+ assert.equal(entries.length,3);
+});
