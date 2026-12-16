@@ -12,6 +12,27 @@ The production finance receiver is independent of the pilot. Keep TOOLYA_PASSES_
 6. Reconcile each refund manually with the provider. Use the service-only reversal RPC only for a verified full reversal. Log partial cases using toolya_adjust_pass with partial_review without changing access. After verified reversal cancellation, restore only an already linked original account with restore and a new opaque case ID. These operations only change Toolya entitlements. No funds are transferred. Unlinked reversals require manual review. A revoked order remains revoked on replay. Durations use UTC calendar months from payment or the previous later expiry. Extensions on an already permanent account need operator review. Do not erase the finance ledger on rollback.
 7. For incidents stop new sales and switch off new claims. Preserve delivery for existing purchases unless security requires suspending the affected file. Review failed or unmatched payments before resuming. Keep all existing basic, emergency and beneficiary flows independent of premium.
 
+## Hosted storage preflight (metadata only)
+
+Check the exact environment against the deployment inventory before using this query. It reads schema metadata and the existence/public flag of the one intended bucket; it never lists objects or customer records.
+
+```sql
+SELECT
+  (SELECT count(*) FROM storage.buckets WHERE id = 'premium-private') AS bucket_count,
+  (SELECT bool_or(public) FROM storage.buckets WHERE id = 'premium-private') AS bucket_public,
+  (SELECT relrowsecurity FROM pg_class WHERE oid = 'storage.objects'::regclass) AS storage_rls,
+  (SELECT coalesce(json_agg(json_build_object(
+    'name', policyname, 'roles', roles, 'operation', cmd,
+    'mode', permissive, 'using', qual, 'check', with_check
+  ) ORDER BY policyname), '[]'::json)
+   FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects') AS policy_metadata;
+```
+
+- Stop release unless the bucket exists once, its public flag is false, and object RLS is enabled.
+- Review every applicable policy, including PUBLIC and inherited roles. No direct client read, signed-link creation, listing, upload, update or delete may be authorized for this bucket. A policy for another bucket is acceptable only if its predicate cannot apply here; ambiguous policies block release until reviewed.
+- A clean metadata result is not a hosted delivery test. In a separately approved isolated environment, use only a synthetic non-secret file and test accounts to verify ordinary client access is denied and the authorized Edge path returns exactly the fixture bytes. Repeat expiry, reversal and no-pass checks on that path. Keep hosted tests and configuration changes out of production.
+- Verify the production metadata again after authorized provisioning, then compare deployed configuration and reviewed file digests before activating the pilot. Do not copy test accounts or fixtures into production. See [Supabase bucket fundamentals](https://supabase.com/docs/guides/storage/buckets/fundamentals) and [storage access control](https://supabase.com/docs/guides/storage/security/access-control).
+
 ## Isolated checks
 
 - node --test --test-concurrency=1 tests/ai/*.test.cjs tests/dashboard-kofi-webhook.test.cjs tests/premium-orders.test.mjs
