@@ -6,19 +6,19 @@ export function helperSheetGroups(snapshot) {
   const project = projects.find(p => p.status === 'active');
   if (!project) return [];
   const privateBoxes = new Set(snapshot.boxes.filter(box => box.keepWithMe === true).map(box => box.id));
-  const names = new Map(rooms.filter(room => room.projectId === project.id && !room.archived)
-    .map(room=>[room.id,room.name]));
+  const destinations = new Map(rooms.filter(room => room.projectId === project.id && !room.archived)
+    .map(room=>[room.id,{room:room.name,floor:typeof room.floor==='string'?room.floor.trim():''}]));
   const groups = new Map();
   for (const assignment of assignments) {
     if (assignment.projectId !== project.id || privateBoxes.has(assignment.boxId) ||
-        !names.has(assignment.targetRoomId) || typeof assignment.trip !== 'string' || !assignment.trip.trim()) continue;
+        !destinations.has(assignment.targetRoomId) || typeof assignment.trip !== 'string' || !assignment.trip.trim()) continue;
     const trip = assignment.trip.trim();
     const key = JSON.stringify([trip, assignment.targetRoomId]);
-    if (!groups.has(key)) groups.set(key,{trip, room:names.get(assignment.targetRoomId),boxIds:[]});
+    if (!groups.has(key)) groups.set(key,{trip,...destinations.get(assignment.targetRoomId),boxIds:[]});
     groups.get(key).boxIds.push(assignment.boxId);
   }
   return [...groups.values()].map(group=>({...group,boxIds:group.boxIds.sort((a,b)=>a-b)}))
-    .sort((a,b)=>a.trip.localeCompare(b.trip)||a.room.localeCompare(b.room));
+    .sort((a,b)=>a.trip.localeCompare(b.trip)||a.room.localeCompare(b.room)||a.floor.localeCompare(b.floor)||a.boxIds[0]-b.boxIds[0]);
 }
 
 export function helperSheetHtml(boxIds, en = false) {
@@ -48,13 +48,25 @@ export function mountMovingHelperSheet(root, snapshot, en, stillCurrent) {
   const label=document.createElement('label');
   label.textContent=t('Fahrt und Zielraum','Trip and destination room');
   const select=document.createElement('select');
-  groups.forEach((g,i)=>select.append(new Option(g.trip+' · '+g.room,String(i))));
+  const labelFor=g=>[g.trip,g.room,g.floor].filter(Boolean).join(' · ');
+  const duplicates=new Map();
+  groups.forEach(g=>duplicates.set(labelFor(g),(duplicates.get(labelFor(g))||0)+1));
+  groups.forEach((g,i)=>{
+    const text=labelFor(g);
+    // Keep details on the authenticated planner screen; the shared file has only box IDs.
+    select.append(new Option(duplicates.get(text)>1?text+t(' · ab Kiste ',' · from box ')+g.boxIds[0]:text,String(i)));
+  });
   label.append(select);
   const button=document.createElement('button');
   button.type='button';
   button.textContent=t('Helferliste herunterladen','Download helper list');
-  const show=()=>{message.textContent=groups[Number(select.value)].boxIds.length+
-    t(' Kisten auf der Liste. Nur Kistennummern werden weitergegeben.',' boxes on the list. Only box numbers are shared.');};
+  const preview=document.createElement('p');
+  const show=()=>{
+    const ids=groups[Number(select.value)].boxIds;
+    message.textContent=ids.length+t(' Kisten auf der Liste. Nur Kistennummern werden weitergegeben.',' boxes on the list. Only box numbers are shared.');
+    preview.textContent=t('Vorschau der Nummern: ','Preview of box numbers: ')+ids.slice(0,10).join(', ')+
+      (ids.length>10?t(' und '+(ids.length-10)+' weitere',' and '+(ids.length-10)+' more'):'');
+  };
   select.onchange=show;
   button.onclick=()=>{
     const live=stillCurrent();
@@ -71,6 +83,6 @@ export function mountMovingHelperSheet(root, snapshot, en, stillCurrent) {
     a.click();
     setTimeout(()=>URL.revokeObjectURL(url),30000);
   };
-  root.append(label,button);
+  root.append(label,preview,button);
   show();
 }

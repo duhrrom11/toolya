@@ -4,9 +4,11 @@ const widths=[320,360,390,430,768,1024,1440];
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const cases=[
  {tool:'moving',key:'toolyaMovingPremiumSnapshot',title:['Helferliste aus meinem Umzug','Helper list from my move'],
-  expected:'Fixture trip · Fixture kitchen',state:{locations:[],boxes:[{id:2,name:'PRIVATE BOX',contents:[]}],moving:{schemaVersion:1,
-  projects:[{id:id(1),name:'Fixture move',status:'active'}],rooms:[{id:id(2),name:'Fixture kitchen',projectId:id(1)}],
-  assignments:[{id:id(3),boxId:2,projectId:id(1),targetRoomId:id(2),trip:'Fixture trip',status:'loaded',priority:'normal'}]}}},
+  expected:'Fixture trip · Fixture kitchen · Level B',state:{locations:[],boxes:[{id:2,name:'PRIVATE BOX',contents:[]},{id:7,name:'OTHER BOX',contents:[]}],moving:{schemaVersion:1,
+  projects:[{id:id(1),name:'Fixture move',status:'active'}],rooms:[{id:id(2),name:'Fixture kitchen',floor:'Level B',projectId:id(1)},
+   {id:id(4),name:'Fixture kitchen',floor:'Level A',projectId:id(1)}],
+  assignments:[{id:id(3),boxId:2,projectId:id(1),targetRoomId:id(2),trip:'Fixture trip',status:'loaded',priority:'normal'},
+   {id:id(5),boxId:7,projectId:id(1),targetRoomId:id(4),trip:'Fixture trip',status:'loaded',priority:'normal'}]}}},
  {tool:'housemates',key:'toolyaHousematesPremiumSnapshot',query:'&id=secure_'+id(109),title:['Aufgabentausch ausprobieren','Preview a task swap'],
   expected:'Fixture bins · Kim',state:{__wg:{id:id(109),updated_at:'2026-11-17T00:00:00Z',payload:{
   flatmates:[{vorname:'Kim',nachname:'Test'},{vorname:'Kai',nachname:'Test'}],notes:[],data:[],budgets:{},goals:[],
@@ -68,10 +70,12 @@ for(const item of cases)for(const lang of ['de','en']){
    if([320,1440].includes(width))await page.screenshot({path:testInfo.outputPath(item.tool+'-'+lang+'-'+width+'.png')});
   }
   if(item.tool==='moving'){
+   await scope.getByRole('combobox').selectOption({label:item.expected});
+   await expect(scope.getByText(lang==='en'?'Preview of box numbers: 2':'Vorschau der Nummern: 2',{exact:true})).toBeVisible();
    const [file]=await Promise.all([page.waitForEvent('download'),scope.getByRole('button').last().click()]);
    const html=require('node:fs').readFileSync(await file.path(),'utf8');
    expect(html).toMatch(lang==='de'?/Kiste 2/:/Box 2/);
-   expect(html).not.toMatch(/PRIVATE BOX|Fixture move|Fixture kitchen/);
+   expect(html).not.toMatch(/PRIVATE BOX|Fixture move|Fixture kitchen|Level B|Kiste 7|Box 7/);
   }
   if(item.tool==='housemates'){
    const before=await page.evaluate(()=>JSON.stringify(window.toolyaHousematesPremiumSnapshot('ui-fixture-user')));

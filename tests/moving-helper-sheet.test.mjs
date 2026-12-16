@@ -38,3 +38,14 @@ test('helper HTML is offline and contains only number identifiers, not project, 
  }
  assert.throws(()=>helperSheetHtml(['<img>']));
 });
+
+test('same-named rooms keep their own stored level and never export it',()=>{
+ const snapshot=example();
+ snapshot.moving.rooms[0].name='Kitchen';
+ snapshot.moving.rooms[1].name='Kitchen';
+ snapshot.moving.rooms[0].floor='Apartment A';
+ snapshot.moving.rooms[1].floor='Apartment B';
+ const kitchens=helperSheetGroups(snapshot).filter(x=>x.trip==='Trip 1'&&x.room==='Kitchen');
+ assert.deepEqual(kitchens.map(x=>[x.floor,x.boxIds]),[['Apartment A',[1,4]],['Apartment B',[2,5]]]);
+ assert.doesNotMatch(helperSheetHtml(kitchens[1].boxIds,true),/Kitchen|Apartment/);
+});
