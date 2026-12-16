@@ -137,7 +137,11 @@ export function mountPass(surface, tool, language, config=pilot) {
      tool==='plants'?
      {snapshot:window.toolyaPlantsPremiumSnapshot,title:t('Gießliste für die Vertretung','Watering checklist for a sitter'),
       unavailable:t('Öffne zuerst deinen Gießplan und prüfe deinen Premium-Zugang.','Open your watering plan and verify your Premium access first.'),
-      load:async()=>(await import('../../tools/plants/sitter-sheet.mjs')).mountSitterSheet}:null;
+      load:async()=>(await import('../../tools/plants/sitter-sheet.mjs')).mountSitterSheet}:
+     tool==='loans'?
+     {snapshot:window.toolyaLoansPremiumSnapshot,title:t('Teilrückgabe prüfen','Check a partial return'),
+      unavailable:t('Öffne zuerst deine Leihliste und prüfe deinen Premium-Zugang.','Open your loan list and verify your Premium access first.'),
+      load:async()=>(await import('../../tools/loans/partial-return.mjs')).mountPartialReturn}:null;
     if(ownerPreview&&config.downloads.includes(tool)&&typeof ownerPreview.snapshot==='function'){
      const open=create('button',ownerPreview.title);
      open.type='button';

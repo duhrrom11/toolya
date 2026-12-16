@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
  await page.route('**/*',route=>{
    const name=new URL(route.request().url()).pathname;
    if(name==='/')return route.fulfill({contentType:'text/html',body:'<main></main>'});
-   if(['/tools/moving/moving-helper-sheet.mjs','/tools/moving/moving-state.mjs','/tools/pet-health/visit-summary.mjs','/tools/baking/trial-card.mjs','/tools/housemates/swap-preview.mjs','/tools/wishes/budget-preview.mjs','/tools/meters/tariff-preview.mjs','/tools/car/repair-preview.mjs','/tools/plants/sitter-sheet.mjs'].includes(name))
+   if(['/tools/moving/moving-helper-sheet.mjs','/tools/moving/moving-state.mjs','/tools/pet-health/visit-summary.mjs','/tools/baking/trial-card.mjs','/tools/housemates/swap-preview.mjs','/tools/wishes/budget-preview.mjs','/tools/meters/tariff-preview.mjs','/tools/car/repair-preview.mjs','/tools/plants/sitter-sheet.mjs','/tools/loans/partial-return.mjs'].includes(name))
     return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(name.slice(1))});
    if(!['/premium.mjs','/cloud-auth-gate.mjs'].includes(name))return route.abort();
    return route.fulfill({contentType:'text/javascript',body:fs.readFileSync('shared/toolya'+name)});
@@ -291,6 +291,34 @@ const { chromium } = require('playwright');
   await page.evaluate(()=>{window.plantCase[0].due='2026-12-23';});
   await page.getByRole('button',{name:trigger,exact:true}).click();
   await page.getByText(lang==='en'?'The watering plan changed.':'Der Gießplan hat sich geändert.',{exact:false}).waitFor();
+  await page.evaluate(()=>logout());
+  assert.equal(await page.getByRole('button',{name:title,exact:true}).count(),0);
+ }
+ for(const lang of ['de','en']){
+  await page.evaluate(async lang=>{
+   const {mountPass}=await import('/premium.mjs');
+   const main=document.querySelector('main');main.replaceChildren();
+   const client=window.toolyaAuth.get();client.rpc=async()=>({data:{active:true,lifetime:true}});
+   window.loanCase=[{id:1,title:'Projector',person:'PRIVATE CONTACT'}];
+   window.toolyaLoansPremiumSnapshot=user=>user==='local'?window.loanCase:null;
+   mountPass(main,'loans',()=>lang,{enabled:true,downloads:['loans'],plans:{}});
+  },lang);
+  const title=lang==='en'?'Check a partial return':'Teilrückgabe prüfen';
+  const trigger=lang==='en'?'Download return checklist':'Rückgabeliste herunterladen';
+  await page.click('summary');
+  await page.getByRole('button',{name:title,exact:true}).click();
+  await page.getByRole('textbox').first().fill('Power supply');
+  await page.getByRole('combobox').nth(1).selectOption('missing');
+  await page.getByRole('button',{name:lang==='en'?'Add a part':'Teil hinzufügen',exact:true}).click();
+  await page.getByRole('textbox').nth(1).fill('Remote');
+  const [delivery]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:trigger,exact:true}).click()]);
+  const html=fs.readFileSync(await delivery.path(),'utf8');
+  assert.match(html,lang==='en'?/Power supply · Still missing/:/Power supply · Fehlt noch/);
+  assert.match(html,lang==='en'?/Remote · Not checked/:/Remote · Nicht geprüft/);
+  assert.doesNotMatch(html,/PRIVATE CONTACT/);
+  await page.evaluate(()=>{window.loanCase=[];});
+  await page.getByRole('button',{name:trigger,exact:true}).click();
+  await page.getByText(lang==='en'?'The loan list changed.':'Die Leihliste hat sich geändert.',{exact:false}).waitFor();
   await page.evaluate(()=>logout());
   assert.equal(await page.getByRole('button',{name:title,exact:true}).count(),0);
  }
