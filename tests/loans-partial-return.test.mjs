@@ -11,3 +11,16 @@ test('printable checklist does not include unrelated data or execute titles',()=
  assert.match(html,/&lt;x&gt;/);assert.match(html,/&lt;script&gt; · Still missing/);
  assert.doesNotMatch(html,/<script>|PRIVATE/);
 });
+test('private drafts only apply to the selected loan and preserve all three states',async()=>{
+ const {readReturnDraft}=await import('../tools/loans/partial-return.mjs');
+ const item={id:1,title:'Projector'};
+ const draft={format:'toolya-return-draft-v1',loan:1,title:'Projector',
+  parts:[{name:'Plug',state:'missing'},{name:'Case',state:'returned'},{name:'Remote',state:'unchecked'}]};
+ const open=(data,item)=>readReturnDraft(JSON.stringify(data),item);
+ assert.deepEqual(open(draft,item).parts,draft.parts);
+ assert.equal(open(draft,{...item,id:2}),null);
+ assert.equal(open(draft,{...item,title:'Other'}),null);
+ assert.equal(open({...draft,parts:[null]},item),null);
+ assert.equal(open({...draft,parts:[{name:'x',state:'lost'}]},item),null);
+ assert.equal(open({...draft,parts:Array(31).fill(draft.parts[0])},item),null);
+});
