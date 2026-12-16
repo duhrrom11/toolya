@@ -80,6 +80,30 @@ jobs:
       - name: Verify actual directory ACL and archived-import RLS with isolated roles
         run: |
           cat tests/security/wishlist-directory-admin-bootstrap.sql supabase/migrations/20261128125233_wishlist_admin_management.sql supabase/migrations/20261128125624_wishlist_admin_import_backfill.sql supabase/migrations/20261128125859_wishlist_admin_publish_withdraw.sql supabase/migrations/20261128125926_wishlist_admin_service_role_fix.sql tests/security/wishlist-directory-acl-bootstrap.sql supabase/migrations/20261206112951_wishlist_directory_read_only.sql tests/security/wishlist-directory-fixture.sql tests/security/wishlist-directory-acl.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1
+      - name: Prepare the pinned PostgREST release without Docker Hub
+        run: |
+          set -euo pipefail
+          fixture_dir="$(mktemp -d)"
+          trap 'rm -rf "$fixture_dir"' EXIT
+          version=v13.0.8
+          asset="postgrest-$version-linux-static-x86-64.tar.xz"
+          # The upstream release workflow builds this exact static x86-64 artifact.
+          metadata="$(curl --fail --silent --show-error --location --retry 2 "https://api.github.com/repos/PostgREST/postgrest/releases/tags/$version")"
+          digest="$(jq -er --arg name "$asset" --arg version "$version" 'select(.tag_name == $version and .draft == false and .prerelease == false) | .assets[] | select(.name == $name) | .digest | select(test("^sha256:[a-f0-9]{64}$"))' <<<"$metadata")"
+          curl --fail --silent --show-error --location --retry 2 -o "$fixture_dir/$asset" "https://github.com/PostgREST/postgrest/releases/download/$version/$asset"
+          printf '%s  %s\n' "${digest#sha256:}" "$fixture_dir/$asset" | sha256sum --check -
+          tar -xJf "$fixture_dir/$asset" -C "$fixture_dir" postgrest
+          rm "$fixture_dir/$asset"
+          chmod 755 "$fixture_dir/postgrest"
+          # Reuse the official PostgreSQL service base already pulled for this job.
+          docker build --network=none --pull=false -t toolya-fixture-postgrest:v13.0.8 -f - "$fixture_dir" <<'DOCKERFILE'
+          FROM public.ecr.aws/docker/library/postgres:17
+          COPY postgrest /usr/local/bin/postgrest
+          USER postgres
+          ENTRYPOINT ["/usr/local/bin/postgrest"]
+          CMD []
+          DOCKERFILE
+          docker run --rm toolya-fixture-postgrest:v13.0.8 --version | grep -F '13.0.8'
       - name: Verify real isolated REST and signed JWT authorization
         env:
           FIXTURE_DB: ${{ job.services.postgres.id }}
@@ -93,7 +117,7 @@ jobs:
           docker run --detach --rm --name toolya-fixture-rest --network "$network" -p 127.0.0.1::3000 \
             -e "PGRST_DB_URI=postgres://toolya_rest_fixture:local-fixture-http-only@$host:5432/wishlist_profiles_test" \
             -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET="$TOOLYA_FIXTURE_JWT_SECRET" \
-            postgrest/postgrest:v13.0.8
+            toolya-fixture-postgrest:v13.0.8
           trap 'docker logs toolya-fixture-rest 2>&1 | tail -30; docker rm -f toolya-fixture-rest >/dev/null 2>&1 || true' EXIT
           export TOOLYA_FIXTURE_REST_URL="http://$(docker port toolya-fixture-rest 3000/tcp)"
           ready=0
