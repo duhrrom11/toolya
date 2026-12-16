@@ -61,7 +61,7 @@ const { chromium } = require('playwright');
      return {data:new Blob(['isolated'])};
     }}};
    window.toolyaAuth={get:()=>client};
-   mountPass(main,tool,()=>lang,{enabled,downloads:[tool],products:[]});
+   mountPass(main,tool,()=>lang,{enabled,downloads:state==='bundle'?[tool,'meters','budget','meters','other']:[tool],products:[]});
   };
  });
  await page.evaluate(()=>start('de','estate',false));
@@ -89,6 +89,26 @@ const { chromium } = require('playwright');
   await practice.getByText(/Beide bestätigen|Both confirm/).waitFor();
   await page.evaluate(()=>logout());
   assert.equal(await practice.count(),0);
+ }
+ for(const lang of ['de','en']){
+  await page.evaluate(lang=>{
+   start(lang,'moving',true,'bundle');
+   window.toolyaAuth.get().rpc=async()=>({data:{active:false,lifetime:false,until:'2020-01-01T00:00:00Z'}});
+  },lang);
+  await page.click('[data-pass]>summary');
+  await page.getByText(/Premium has expired|Premium ist abgelaufen/).waitFor();
+  await page.click('.ty-pass-library>summary');
+  assert.equal(await page.locator('.ty-pass-library details').count(),2);
+  assert.equal(await page.getByRole('button',{name:/ZIP/}).count(),0);
+  await page.locator('.ty-pass-library details summary').first().click();
+  await page.getByText(/2.000 kWh|2,000 kWh/).waitFor();
+  await page.evaluate(()=>{window.toolyaAuth.get().rpc=async()=>({data:{active:true,lifetime:false,until:new Date(Date.now()+259200000).toISOString()}})});
+  await page.click('[data-pass]>summary');await page.click('[data-pass]>summary');
+  await page.getByText(/Noch rund 3 Tage|About 3 days left/).waitFor();
+  await page.click('.ty-pass-library>summary');
+  assert.equal(await page.getByRole('button',{name:/ZIP/}).count(),3);
+  assert.equal(await page.getByRole('link').count(),0);
+  await page.evaluate(()=>logout());
  }
  for(const state of ['pending','sent','review','error','none']){
   await page.evaluate(state=>start('en','budget',true,state),state);
@@ -407,6 +427,13 @@ const { chromium } = require('playwright');
    await offline.getByRole('checkbox',{name:/Blue pot/}).check();
   });
   assert.match(html,lang==='en'?/due before cover starts/:/vor Vertretungsbeginn fällig/);
+  await page.getByRole('combobox',{name:/(Status at handover|Stand bei Übergabe) · PRIVATE PALM NAME/}).selectOption('moist');
+  const [checked]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:trigger,exact:true}).click()]);
+  await openOffline(b,checked,async offline=>{
+   await offline.getByText(/Geprüft, noch feucht|Checked, still moist/).waitFor();
+   assert.equal(await offline.getByRole('checkbox').count(),0);
+   assert.doesNotMatch(await offline.locator('body').innerText(),/PRIVATE|Already watered|Bereits gegossen/);
+  });
   await page.evaluate(()=>{window.plantCase[0].due='2026-12-23';});
   await page.getByRole('button',{name:trigger,exact:true}).click();
   await page.getByText(lang==='en'?'The watering plan changed.':'Der Gießplan hat sich geändert.',{exact:false}).waitFor();
@@ -475,7 +502,9 @@ const { chromium } = require('playwright');
   await page.click('summary');
   await page.getByRole('button',{name:title,exact:true}).click();
   await page.getByRole('textbox').nth(0).fill('Entrance A');
-  await page.getByRole('textbox').nth(1).fill('Lift 3');
+  await page.getByRole('textbox').nth(1).fill('Lift 3\nBlue door\nPillar 2');
+  await page.getByRole('checkbox').check();
+  await page.getByText('Entrance A → Pillar 2 → Blue door → Lift 3 → -2 / C17').waitFor();
   const [delivery]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:trigger,exact:true}).click()]);
   const html=fs.readFileSync(await delivery.path(),'utf8');
   assert.match(html,/Entrance A[\s\S]*Lift 3[\s\S]*-2 \/ C17/);
@@ -483,10 +512,12 @@ const { chromium } = require('playwright');
   await openOffline(b,delivery,async offline=>{
    await offline.getByRole('heading',{name:lang==='en'?'Route back to your parking spot':'Rückweg zum Parkplatz',exact:true}).waitFor();
    const steps=offline.getByRole('listitem');
-   assert.equal(await steps.count(),3);
+   assert.equal(await steps.count(),5);
    assert.match(await steps.nth(0).textContent(),/Entrance A/);
-   assert.match(await steps.nth(1).textContent(),/Lift 3/);
-   assert.match(await steps.nth(2).textContent(),/-2 \/ C17/);
+   assert.match(await steps.nth(1).textContent(),/Pillar 2/);
+   assert.match(await steps.nth(2).textContent(),/Blue door/);
+   assert.match(await steps.nth(3).textContent(),/Lift 3/);
+   assert.match(await steps.nth(4).textContent(),/-2 \/ C17/);
   });
   await page.evaluate(()=>{window.parkCase=[];});
   await page.getByRole('button',{name:trigger,exact:true}).click();

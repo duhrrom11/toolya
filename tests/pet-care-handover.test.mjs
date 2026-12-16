@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {careDiary,carePlan,careHtml} from '../tools/pet-health/care-handover.mjs';
+import {careShifts,careDiary,carePlan,careHtml} from '../tools/pet-health/care-handover.mjs';
 const source={pets:[{id:1,name:'<Cat>',chip:'PRIVATE-CHIP'},{id:2,name:'Other pet'}],events:[
  {petId:1,id:10,date:'2026-12-10',type:'Tagebuch',title:'PRIVATE TITLE',photo:'PRIVATE PHOTO',cost:230},
  {petId:1,id:11,date:'2026-12-10',type:'Medikament',title:'PRIVATE DRUG'},
@@ -22,4 +22,17 @@ test('rejects invalid date ranges and empty routines; removes a note with no sup
  assert.equal(carePlan(diary,'2026-12-18','2027-01-03',new Set(['water']),null,''),null);
  assert.equal(carePlan(diary,'2026-12-18','2026-12-18',new Set(['medication']),11,'private'),null);
  assert.equal(carePlan(diary,'2026-12-18','2026-12-18',new Set(['water']),11,'private').note,'');
+});
+test('two pets and two helpers keep one unresolved task and first-day checks stay on that day',()=>{
+ const plans=[1,2].map(id=>carePlan(careDiary(source,id,'2026-12-17'),'2026-12-18','2026-12-18',new Set(['water','food']),null,''));
+ const first=new Map([['water',{owner:'A',done:true}],['food',{owner:'B'}]]);
+ const second=new Map([['water',{owner:'A'}],['food',{owner:'open'}]]);
+ const items=plans.flatMap((p,i)=>careShifts(p,i?second:first)[0].items);
+ assert.equal(items.filter(x=>!x.done&&x.owner==='open').length,1);
+ const a=careHtml(plans[0],true,first),b=careHtml(plans[1],true,second);
+ assert.match(a,/already done/);assert.match(a,/Sitter B/);assert.match(b,/Sitter A/);
+ assert.equal((a.match(/type="checkbox"/g)||[]).length,1);
+ assert.match(b,/Confirm who/);assert.doesNotMatch(a+b,/PRIVATE/);
+ plans[0].dates.push('2026-12-19');
+ assert.equal(careShifts(plans[0],first)[1].items[0].done,false);
 });

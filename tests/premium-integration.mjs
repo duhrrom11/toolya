@@ -111,12 +111,17 @@ for (const [codeId, months] of Object.entries(catalog)) {
       assert.equal(await redeem({ ...opts, body: { action: 'request' } }), 202);
     assert.equal(mail, 1);
     assert.equal(await pending(), 'sent');
-    const payload = {
-      'budget.html': process.env.TOOLYA_TEST_PLANS
-        ? read(process.env.TOOLYA_TEST_PLANS + '/Toolya-budget.html')
-        : Buffer.from('synthetic plan'),
-    };
-    for (const tool of ['estate', 'budget']) {
+    const payload = {};
+    const tools = ['estate','budget','moving','pet-health','baking','housemates',
+      'wishes','meters','car','plants','loans','parking'];
+    const formats = tools.flatMap(tool => tool === 'estate'
+      ? [[tool,'zip']] : [[tool,'zip'],[tool,'html']]);
+    for (const tool of tools) {
+      if (tool !== 'estate') {
+        payload[tool + '.html'] = process.env.TOOLYA_TEST_PLANS
+          ? read(process.env.TOOLYA_TEST_PLANS + '/Toolya-' + tool + '.html')
+          : Buffer.from('synthetic plan: ' + tool);
+      }
       const fixture = process.env.TOOLYA_TEST_ZIPS
         ? read(process.env.TOOLYA_TEST_ZIPS + '/' + tool + '.zip')
         : Buffer.from('synthetic archive: ' + tool);
@@ -125,7 +130,7 @@ for (const [codeId, months] of Object.entries(catalog)) {
       payload[tool + '.zip'] = fixture;
     }
     const reads = [];
-    const archive = (identity = user, tool = 'estate', format = 'zip', enabled = ['estate', 'budget']) =>
+    const archive = (identity = user, tool = 'estate', format = 'zip', enabled = tools) =>
       authorizedArchive({
         tool, format, enabled,
         identity: () => identity,
@@ -148,15 +153,22 @@ for (const [codeId, months] of Object.entries(catalog)) {
     assert.equal((await archive(null)).status, 401);
     assert.equal((await archive({ ...user, email_confirmed_at: null })).status, 401);
     assert.equal((await archive(other)).status, 403);
-    assert.equal((await archive(user, 'moving')).status, 404);
+    assert.equal((await archive(user, 'moving', 'zip', ['budget'])).status, 404);
     assert.equal((await archive(user, 'estate', 'html')).status, 404);
     assert.deepEqual(reads, []);
-    for (const [tool,format] of [['estate','zip'],['budget','zip'],['budget','html']]) {
+    const deniedEverywhere = async identity => {
+      const before = reads.length;
+      for (const [tool,format] of formats)
+        assert.equal((await archive(identity, tool, format)).status, 403);
+      assert.equal(reads.length, before);
+    };
+    await deniedEverywhere(other);
+    for (const [tool,format] of formats) {
       const result = await archive(user, tool, format);
       assert.equal(result.status, 200);
       assert.deepEqual(Buffer.from(await result.file.arrayBuffer()), payload[tool + '.' + format]);
     }
-    assert.deepEqual(reads, ['estate.zip', 'budget.zip', 'budget.html']);
+    assert.deepEqual(reads, formats.map(([tool,format])=>tool+'.'+format));
     assert.equal(await pending(), 'none');
     const pass = await status();
     assert.equal(pass.lifetime, months === 0);
@@ -173,13 +185,13 @@ for (const [codeId, months] of Object.entries(catalog)) {
       );
       assert.equal(Date.parse(pass.until), +end);
       await db.exec("update public.toolya_kofi_payments set paid_at=now()-interval '25 months' where message_id='abc'");
-      assert.equal((await archive()).status, 403);
+      await deniedEverywhere(user);
       await db.query("update public.toolya_kofi_payments set paid_at=$1 where message_id='abc'", [payment.timestamp]);
     } else assert.equal(pass.until, null);
     assert(await scalar("public.toolya_reverse_order('abc','refund-test')"));
-    assert.equal((await archive()).status, 403);
+    await deniedEverywhere(user);
     assert.equal(await confirm(), 409);
-    assert.deepEqual(reads, ['estate.zip', 'budget.zip', 'budget.html']);
+    assert.deepEqual(reads, formats.map(([tool,format])=>tool+'.'+format));
     console.log(
       months || 'lifetime',
       'PASS isolated integrated purchase, retry, mailbox, confirmation, protected download, refund, denial',

@@ -31,7 +31,16 @@ export function carePlan(profile,from,to,choices,selected,shareNote){
  if(note.length>240)return null;
  return {name:profile.name,dates:Array.from({length:days},(_,n)=>new Date(first+n*dayMs).toISOString().slice(0,10)),tasks,note};
 }
-export function careHtml(plan,en){
+// A first-day completion is tied to one date and one pet, never to the daily series.
+export function careShifts(plan,assignments){
+ return plan.dates.map((date,i)=>({
+  date,items:plan.tasks.map(key=>{
+   const row=assignments.get(key);
+   return {key,done:i===0&&row?.done===true,owner:['A','B','open'].includes(row?.owner)?row.owner:''};
+  })
+ }));
+}
+export function careHtml(plan,en,assignments=new Map()){
  const t=(de,english)=>en?english:de;
  const label=new Intl.DateTimeFormat(en?'en-GB':'de-DE',{dateStyle:'medium',timeZone:'UTC'});
  const title=t('Betreuungsliste','Pet care checklist');
@@ -42,8 +51,13 @@ export function careHtml(plan,en){
   '<style>body{font:1rem/1.5 system-ui;max-width:48rem;margin:2rem auto;padding:0 1rem;color:#17233c;overflow-wrap:anywhere}section{break-inside:avoid;border-top:1px solid #72849d}h3{margin:.65rem 0}label{min-height:44px;display:flex;align-items:center;gap:.55rem}input{width:1.15rem;height:1.15rem}@media print{body{margin:0;padding:0}label{min-height:1.45rem}}</style>'+
   '<strong>Toolya</strong><h1>'+title+'</h1><h2>'+escape(plan.name)+'</h2><p>'+how+'</p>'+
   (plan.note?'<p><strong>'+t('Hinweis zur Routine: ','Routine note: ')+'</strong>'+escape(plan.note)+'</p>':'')+
-  plan.dates.map(date=>'<section><h3>'+escape(label.format(new Date(date)))+'</h3>'+plan.tasks.map(key=>
-   '<label><input type="checkbox"><span>'+vocabulary[key][Number(en)]+'</span></label>').join('')+'</section>').join('')+'</html>';
+  careShifts(plan,assignments).map(({date,items})=>'<section><h3>'+escape(label.format(new Date(date)))+'</h3>'+items.map(({key,owner,done})=>{
+   const words=vocabulary[key][Number(en)];
+   if(done)return '<p>✓ '+words+' · '+t('bereits erledigt','already done')+'</p>';
+   if(owner==='open')return '<p><strong>'+words+' · '+t('Zuständigkeit klären','Confirm who will do this')+'</strong></p>';
+   const suffix=owner?' · '+t('Person ','Sitter ')+owner:'';
+   return '<label><input type="checkbox"><span>'+words+suffix+'</span></label>';
+  }).join('')+'</section>').join('')+'</html>';
 }
 export function mountCareHandover(root,snapshot,en,current){
  const t=(de,english)=>en?english:de;
@@ -75,6 +89,30 @@ export function mountCareHandover(root,snapshot,en,current){
   'Only this newly written note is added. Leave out medicines, quantities, contact details and private information.'));
  caution.hidden=true;
  notes.append(caution);
+ const shifts=el('details'),controls=new Map();
+ shifts.append(el('summary',t('Aufgaben zuordnen und ersten Tag prüfen','Assign tasks and check the first day')),
+  el('p',t('Wähle oben die Aufgaben aus. A und B stehen für eure beiden Helfer. Alle nutzen dieselbe Liste. Getrennte Kopien gleichen sich nicht ab.',
+   'Select tasks above. A and B stand for the two sitters. Use one shared checklist. Separate copies do not sync.')));
+ for(const [key,words] of Object.entries(vocabulary)){
+  const group=el('fieldset'),owner=el('select'),done=el('input');
+  group.hidden=true;
+  group.append(el('legend',words[Number(en)]));
+  owner.append(new Option(t('Keine Einteilung','No assignment'),''),new Option(t('Person A','Sitter A'),'A'),
+   new Option(t('Person B','Sitter B'),'B'),new Option(t('Noch zu klären','Unassigned'),'open'));
+  done.type='checkbox';
+  field(t('Zuständig','Responsible'),owner,group);
+  field(t('Am ersten Tag bereits erledigt','Already done on the first day'),done,group);
+  controls.set(key,{group,owner,done});
+  shifts.append(group);
+ }
+ const refresh=()=>{
+  for(const [key,{group,owner,done}] of controls){
+   group.hidden=!choices.has(key);
+   if(group.hidden){owner.value='';done.checked=false;}
+  }
+ };
+ tasks.addEventListener('change',refresh);
+ form.append(shifts);
  const download=el('button',t('Betreuungsliste herunterladen','Download care checklist'));
  status.setAttribute('role','status');
  form.append(download,status);root.append(form);
@@ -87,7 +125,11 @@ export function mountCareHandover(root,snapshot,en,current){
   sourceLabel.hidden=selectNote.options.length===1;
  }
  read();
- pet.onchange=read;
+ pet.onchange=()=>{
+  choices.clear();
+  tasks.querySelectorAll('input').forEach(check=>{check.checked=false;});
+  refresh();read();
+ };
  selectNote.onchange=()=>{copy.value='';manual.hidden=caution.hidden=selectNote.value==='';};
  function limitDates(){
   const first=stamp(start.value);
@@ -95,7 +137,10 @@ export function mountCareHandover(root,snapshot,en,current){
   end.max=Number.isFinite(first)?new Date(first+13*dayMs).toISOString().slice(0,10):'';
   if(end.value&&(end.value<end.min||end.max&&end.value>end.max))end.value=end.min;
  }
- limitDates();start.onchange=limitDates;
+ limitDates();start.onchange=()=>{
+  for(const {done} of controls.values())done.checked=false;
+  limitDates();
+ };
  form.oninput=()=>{status.textContent='';};
  form.onsubmit=event=>{
   event.preventDefault();
@@ -106,7 +151,8 @@ export function mountCareHandover(root,snapshot,en,current){
   }
   const plan=carePlan(fresh,start.value,end.value,choices,selectNote.value===''?null:Number(selectNote.value),copy.value);
   if(!plan){status.textContent=t('Wähle mindestens eine Aufgabe und einen Zeitraum von höchstens 14 Tagen.','Choose at least one task and a period of up to 14 days.');return;}
-  const url=URL.createObjectURL(new Blob([careHtml(plan,en)],{type:'text/html;charset=utf-8'}));
+  const assignments=new Map([...controls].map(([key,{owner,done}])=>[key,{owner:owner.value,done:done.checked}]));
+  const url=URL.createObjectURL(new Blob([careHtml(plan,en,assignments)],{type:'text/html;charset=utf-8'}));
   const link=el('a');link.href=url;link.download=en?'Toolya-Pet-Care.html':'Toolya-Tierbetreuung.html';link.click();
   setTimeout(()=>URL.revokeObjectURL(url),60_000);
  };

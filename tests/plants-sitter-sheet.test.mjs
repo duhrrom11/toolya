@@ -19,3 +19,13 @@ test('optional shared labels distinguish plants without disclosing their origina
  assert.deepEqual(tasks.map(row=>row.name),['Blue pot','Large pot']);
  assert.doesNotMatch(sitterHtml(tasks,false),/secret/i);
 });
+test('checked and moist never means watered or a second outstanding task',()=>{
+ const rows=[{id:1,name:'Palm',due:'2026-12-17'},{id:2,name:'Fern',due:'2026-12-18'}];
+ const tasks=sitterTasks(rows,new Set([1,2]),'2026-12-17','2026-12-20',new Map(),new Map([[1,'moist'],[2,'invalid']]));
+ const html=sitterHtml(tasks,true);
+ assert.match(html,/still moist/);
+ assert.doesNotMatch(html,/Already watered/);
+ assert.equal(html.match(/type="checkbox"/g).length,1);
+ assert.equal(html.match(/Palm/g).length,1);
+ assert.equal(rows[0].checked,undefined);
+});

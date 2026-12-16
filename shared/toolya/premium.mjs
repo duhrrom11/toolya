@@ -80,6 +80,17 @@ export function mountPass(surface, tool, language, config=pilot) {
    if(error||typeof pass?.active!=='boolean')throw Error();
    status.textContent=pass.active?(pass.lifetime?t('Dauerzugang','Lifetime access'):
      t('Aktiv bis ','Active until ')+new Date(pass.until).toLocaleString(en?'en-GB':'de-DE')):'Basic';
+   if(pass.until&&Number.isFinite(Date.parse(pass.until))){
+    const end=Date.parse(pass.until);
+    if(!pass.active){
+     panel.append(create('p',t('Premium ist abgelaufen. Deine Daten und Basic bleiben verfügbar.','Premium has expired. Your data and Basic remain available.')));
+    }else if(!pass.lifetime&&end>Date.now()){
+     const remaining=Math.ceil((end-Date.now())/86400000);
+     panel.append(create('p',remaining===1?t('Noch höchstens 24 Stunden','Up to 24 hours left'):
+       t('Noch rund '+remaining+' Tage','About '+remaining+' days left')));
+    }
+   }
+   const files=[...new Set([tool,...config.downloads])].filter(x=>config.downloads.includes(x)&&Object.hasOwn(names,x));
    if(!pass.active&&config.downloads.includes(tool)){
     const benefit=create('p',benefitCopy[tool][Number(en)]);
     benefit.className='ty-premium-benefit';
@@ -88,6 +99,23 @@ export function mountPass(surface, tool, language, config=pilot) {
     preview.append(create('strong',names[tool][Number(en)]),benefit,
       create('small',t('Beispiel','Example')),create('p',examples[tool][Number(en)]));
     panel.append(preview);
+   }
+   const library=create('details');
+   library.className='ty-pass-library';
+   const others=files.filter(id=>id!==tool);
+   if(others.length){
+    library.append(create('summary',pass.active?t('Weitere Downloads','More downloads'):
+      t('Was ist noch enthalten?','What else is included?')),
+      create('p',t('Ein Zugang für alle hier aufgeführten Pakete.','One pass covers all the packs listed here.')));
+    if(!pass.active){
+     for(const id of others){
+      const entry=create('details');
+      entry.append(create('summary',names[id][Number(en)]),create('p',benefitCopy[id][Number(en)]),
+       create('p',t('Beispiel · ','Example · ')+examples[id][Number(en)]));
+      library.append(entry);
+     }
+     panel.append(library);
+    }
    }
    const message=create('p');message.setAttribute('role','status');
    if(pass.active){
@@ -223,7 +251,6 @@ export function mountPass(surface, tool, language, config=pilot) {
      }
      panel.append(local);
     }
-    const files=[...new Set([tool,...config.downloads])].filter(x=>config.downloads.includes(x)&&Object.hasOwn(names,x));
     for(const id of files){
      const download=create('button',names[id][Number(en)]+' · ZIP');download.type='button';
      download.onclick=async()=>{
@@ -238,8 +265,14 @@ export function mountPass(surface, tool, language, config=pilot) {
        }catch{message.textContent=t('Download nicht verfügbar.','Download unavailable.')}
        finally{download.disabled=false}
      };
-     panel.append(download);
+     if(id===tool)panel.append(download);
+     else{
+      const entry=create('section');
+      entry.append(download,create('p',benefitCopy[id][Number(en)]));
+      library.append(entry);
+     }
     }
+    if(others.length)panel.append(library);
    }
    if(tool==='estate'&&config.downloads.includes(tool)){
     const practice=create('details'),body=create('div');

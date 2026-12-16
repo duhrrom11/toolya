@@ -213,6 +213,18 @@ for(const lang of ['de','en'])test('pet sitter file stays offline and contains o
  await offline.goto(require('node:url').pathToFileURL(output).href);
  await offline.getByRole('checkbox',{name:lang==='de'?'Wasser prüfen':'Check water',exact:true}).check();
  await offline.close();
+ await scope.getByText(/Aufgaben zuordnen und ersten Tag prüfen|Assign tasks and check the first day/).click();
+ const firstDay=scope.getByRole('checkbox',{name:/Am ersten Tag bereits erledigt|Already done on the first day/});
+ await firstDay.check();
+ await scope.getByRole('combobox',{name:/Zuständig|Responsible/}).selectOption('A');
+ const [handover]=await Promise.all([page.waitForEvent('download'),scope.getByRole('button').last().click()]);
+ const done=require('node:fs').readFileSync(await handover.path(),'utf8');
+ expect(done).toMatch(/bereits erledigt|already done/);
+ expect(done).not.toMatch(/PRIVATE|type="checkbox"/);
+ await scope.getByRole('combobox',{name:lang==='de'?'Haustier':'Pet',exact:true}).selectOption('2');
+ await expect(scope.getByRole('checkbox',{name:lang==='de'?'Wasser prüfen':'Check water',exact:true})).not.toBeChecked();
+ await expect(firstDay).toHaveCount(0);
+ await expect(share).toHaveCount(0);
  expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
 });
 

@@ -49,3 +49,6 @@
 .ty-premium-group .ty-pass-practice>div{display:grid;gap:.6rem;min-inline-size:0}
 .ty-premium-group .ty-pass-practice label{display:flex;align-items:center;min-height:44px;gap:.6rem}
 .ty-premium-group .ty-pass-practice input[type=checkbox]{flex:0 0 1.3rem;width:1.3rem;height:1.3rem}
+.ty-premium-group .ty-pass-library summary{min-height:44px;align-content:center;cursor:pointer;font-weight:600}
+.ty-premium-group .ty-pass-library :is(section,details){padding:.75rem 0;border-top:1px solid #576d92}
+.ty-premium-group .ty-pass-library section button{margin-bottom:.55rem;width:100%}

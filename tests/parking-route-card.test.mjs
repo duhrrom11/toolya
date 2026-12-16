@@ -12,3 +12,11 @@ test('offline directions escape text and omit empty optional landmarks',()=>{
  assert.match(html,/&lt;door&gt;/);assert.match(html,/-2 \/ C17/);
  assert.doesNotMatch(html,/<door>|Look for this|https?:\/\//);
 });
+test('outbound landmarks reverse without changing start or destination',()=>{
+ const spot={sector:'B2'};
+ const route='Lift\r\n\n Door \nShop';
+ assert.deepEqual(publicRouteCard(spot,'West',route,true),{entrance:'West',landmark:'Shop\nDoor\nLift',sector:'B2'});
+ assert.equal(publicRouteCard(spot,'West',route).landmark,'Lift\nDoor\nShop');
+ assert.equal(publicRouteCard(spot,'West','a\n'.repeat(9)),null);
+ assert.equal(publicRouteCard(spot,'West','a'.repeat(181)),null);
+});
