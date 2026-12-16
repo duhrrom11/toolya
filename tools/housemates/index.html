@@ -2748,8 +2748,13 @@
             let y = 43;
             if (!entries.length) doc.text(exportLanguage === 'en' ? "No transactions recorded." : "Keine Buchungen erfasst.", 14, y);
             entries.forEach(r => {
-                const price = Number(r.price);
-                const line = `${r.date || '-'} | ${r.title || '-'} (${formatHouseholdCategoryLabel(r.category || '-', exportLanguage === 'en')}): ${Number.isFinite(price) ? (exportLanguage === 'en' ? price.toFixed(2) : price.toFixed(2).replace('.', ',')) : '-'} EUR [${r.payer || (exportLanguage === 'en' ? 'Private' : 'Privat')}]`;
+                const rawPrice = r.price;
+                const price = (typeof rawPrice === 'number' || typeof rawPrice === 'string' && rawPrice.trim()) ? Number(rawPrice) : NaN;
+                const date = typeof r.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? new Date(r.date+'T00:00:00Z') : null;
+                const dateText = date && Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === r.date
+                    ? date.toLocaleDateString(exportLanguage === 'en' ? 'en-GB' : 'de-DE', { timeZone:'UTC' })
+                    : r.date || '-';
+                const line = `${dateText} | ${r.title || '-'} (${formatHouseholdCategoryLabel(r.category || '-', exportLanguage === 'en')}): ${Number.isFinite(price) ? (exportLanguage === 'en' ? price.toFixed(2) : price.toFixed(2).replace('.', ',')) : '-'} EUR [${r.payer || (exportLanguage === 'en' ? 'Private' : 'Privat')}]`;
                 doc.splitTextToSize(line, 180).forEach(textLine => {
                     if (y > 270) { doc.addPage(); y = 20; }
                     doc.text(textLine, 14, y);

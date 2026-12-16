@@ -271,3 +271,31 @@ for(const tool of ['moving','pet-health'])for(const lang of ['de','en'])test('Ba
  }
  expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
 });
+
+for(const lang of ['de','en'])test('Basic long recipe printing '+lang,async({page})=>{
+ const item=cases.find(x=>x.tool==='baking');
+ await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
+ await isolated(page,true,true,item.state,{premium:item.tool});
+ await page.goto(origin+'/tools/baking/index.html?lang='+lang);
+ await expect.poll(()=>page.evaluate(k=>Boolean(window[k]?.('ui-fixture-user')),item.key)).toBe(true);
+ await page.evaluate(()=>{window.__toolyaMock.paid=false;window.__printClicked=0;window.print=()=>window.__printClicked++});
+ await page.locator('.b3-settings-trigger:visible,.ty-tool-hero-settings:visible').first().click();
+ await page.locator('[data-pass] > summary').click();
+ await expect(page.locator('[data-pass]').getByText('Basic',{exact:true})).toBeVisible();
+ await page.keyboard.press('Escape');
+ await page.locator('#recipe-name').fill('Long recipe example');
+ const ingredients=Array.from({length:45},(_,i)=>'100 g Ingredient '+String(i+1).padStart(2,'0'));
+ await page.locator('#recipe-input').fill(ingredients.join('\n'));
+ await page.locator('#unit-system').dispatchEvent('change');
+ await expect(page.locator('#print-card')).toContainText('Ingredient 45');
+ await page.locator('button[onclick="window.print()"]').click();
+ expect(await page.evaluate(()=>window.__printClicked)).toBe(1);
+ await page.emulateMedia({media:'print'});
+ const card=page.locator('#print-card');
+ await expect(card).toHaveCSS('max-height','none');
+ await expect(card).toHaveCSS('overflow-y','visible');
+ await expect(page.locator('#recipe-input')).toBeHidden();
+ const pdf=await page.pdf({format:'A4'});
+ expect((pdf.toString('latin1').match(/\/Type \/Page\b/g)||[]).length).toBeGreaterThan(1);
+ expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
+});

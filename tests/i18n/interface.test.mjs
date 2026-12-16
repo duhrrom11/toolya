@@ -3624,11 +3624,13 @@ test('household and parking PDFs localize report values without modifying stored
   {
    tool: 'housemates', action: 'exportAbrechnungPDF',
    data: [
-    { title: 'Mein Einkauf', category: 'Lebensmittel', price: 12.5 },
-    { title: 'Mein Eintrag', category: 'Eigene Kategorie', payer: 'Eigener Name', price: 7 }
+    { title: 'Mein Einkauf', category: 'Lebensmittel', price: 12.5, date: '2026-12-18' },
+    { title: 'Mein Eintrag', category: 'Eigene Kategorie', payer: 'Eigener Name', price: 7 },
+    { title: 'Nicht beziffert', category: 'Eigene Kategorie', price: null },
+    { title: 'Kostenfrei', category: 'Eigene Kategorie', price: 0 }
    ],
-   en: ['Mein Einkauf (Groceries): 12.50 EUR [Private]', 'Eigene Kategorie', 'Eigener Name'],
-   de: ['Mein Einkauf (Lebensmittel): 12,50 EUR [Privat]', 'Eigene Kategorie', 'Eigener Name']
+   en: ['18/12/2026 | Mein Einkauf (Groceries): 12.50 EUR [Private]', 'Eigene Kategorie', 'Eigener Name', 'Nicht beziffert (Eigene Kategorie): - EUR', 'Kostenfrei (Eigene Kategorie): 0.00 EUR'],
+   de: ['18.12.2026 | Mein Einkauf (Lebensmittel): 12,50 EUR [Privat]', 'Eigene Kategorie', 'Eigener Name', 'Nicht beziffert (Eigene Kategorie): - EUR', 'Kostenfrei (Eigene Kategorie): 0,00 EUR']
   },
   {
    tool: 'parking', action: 'exportPDF',

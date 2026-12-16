@@ -33,9 +33,23 @@
 <script src="../../shared/toolya/cloud-page-status.js?v=20261202-i18n-v2"></script>
     <style>
         @media print {
-            body * { visibility: hidden; }
-            #print-card, #print-card * { visibility: visible; }
-            #print-card { position: absolute; left: 0; top: 0; width: 100%; border: none !important; box-shadow: none !important; }
+            body :not(#print-card):not(#print-card *):not(:has(#print-card)) { display: none !important; }
+            body :has(#print-card), #print-card {
+                display: block !important;
+                position: static !important;
+                width: auto !important;
+                max-width: none !important;
+                height: auto !important;
+                max-height: none !important;
+                min-height: 0 !important;
+                overflow: visible !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: 0 !important;
+                box-shadow: none !important;
+                background: transparent !important;
+            }
+            #print-card > * { break-inside: avoid; }
         }
     </style>
     <link rel="stylesheet" href="../../assets/helferlein-b3.css">
