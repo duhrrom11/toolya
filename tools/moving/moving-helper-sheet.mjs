@@ -96,7 +96,7 @@ export function mountMovingHelperSheet(root, snapshot, en, stillCurrent) {
 
 // Session-only tally. A helper's observation is not an authenticated delivery receipt.
 export function arrivalTally(groups){
-  const expected=new Map(),seen=new Set(),history=[],misroutes=[];
+  const expected=new Map(),seen=new Set(),history=[],misroutes=[],received=new Set();
   for(const group of groups) for(const id of group.boxIds)expected.set(id,group);
   return {
     check(group,value){
@@ -112,11 +112,18 @@ export function arrivalTally(groups){
       history.push(id);
       return {state:'checked',id};
     },
+    confirmReceipt(group){
+      if(!group.boxIds.every(id=>seen.has(id)))return false;
+      received.add(group);return true;
+    },
+    receiptConfirmed:group=>received.has(group),
+    revokeReceipt:group=>received.delete(group),
     missing:group=>group.boxIds.filter(id=>!seen.has(id)),
     misroutes:()=>misroutes.map(({id,observed,expected})=>({id,observed:groups.indexOf(observed),expected:groups.indexOf(expected),resolved:seen.has(id)})),
     undo(){
       const id=history.pop();
       seen.delete(id);
+      received.delete(expected.get(id));
       return id;
     },
     get last(){return history.at(-1)}
@@ -142,10 +149,19 @@ function mountArrivalCheck(root,groups,select,valid,en){
   const check=make('button',t('Ankunft prüfen','Check arrival'));
   const undo=make('button');
   check.type=undo.type='button';
-  const notice=make('p'),remaining=make('p');
+  const notice=make('p'),remaining=make('p'),receipt=make('button');
+  receipt.type='button';
+  receipt.onclick=()=>{
+    if(!valid())return;
+    if(tally.receiptConfirmed(group()))tally.revokeReceipt(group());
+    else tally.confirmReceipt(group());
+    update();
+  };
   notice.setAttribute('role','status');
   const update=()=>{
     const ids=tally.missing(group());
+    receipt.disabled=ids.length>0;
+    receipt.textContent=tally.receiptConfirmed(group())?t('Empfang bestätigt · zurücknehmen','Receipt confirmed · undo'):t('Empfang ausdrücklich bestätigen','Explicitly confirm receipt');
     remaining.textContent=ids.length?t('Noch offen · ','Still missing · ')+ids.join(', '):
       t('Alle Kisten dieser Liste geprüft.','All boxes on this list checked.');
     warnings.replaceChildren(...Array.from(problems,([box,where])=>
@@ -188,7 +204,7 @@ function mountArrivalCheck(root,groups,select,valid,en){
   area.append(make('legend',t('Am Ziel prüfen','Check at destination')),
     make('p',t('Nur zum Abgleichen. Beim Schließen wird die Prüfliste geleert. Dein Umzugsplan bleibt unverändert.',
       'Temporary checklist. Closing it clears your checks and leaves the move plan unchanged.')),
-    remaining,warnings,label,check,notice,undo,audit);
+    remaining,warnings,label,check,notice,undo,receipt,audit);
   root.append(area);
   update();
 }
