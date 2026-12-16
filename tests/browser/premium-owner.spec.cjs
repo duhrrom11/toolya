@@ -146,6 +146,31 @@ for(const item of cases)for(const lang of ['de','en']){
    await unknown.fill('0');
    await scope.getByRole('button').last().click();
    await expect(scope.getByRole('status')).toContainText(lang==='en'?'Per person: €4.15':'Pro Person: 4,15');
+   await scope.getByRole('spinbutton',{name:lang==='en'?'Quantity for gift 1':'Anzahl für Geschenk 1',exact:true}).fill('2');
+   const savePlan=scope.getByRole('button',{name:lang==='en'?'Download anonymous gift plan':'Anonymen Geschenkplan herunterladen',exact:true});
+   await expect(savePlan).toBeDisabled();
+   await scope.getByRole('button').last().click();
+   await expect(scope.getByRole('status')).toContainText(lang==='en'?'€22.90':'22,90');
+   await page.setViewportSize({width:320,height:900});
+   expect(await scope.evaluate(el=>el.scrollWidth<=el.clientWidth+2)).toBe(true);
+   const [giftFile]=await Promise.all([page.waitForEvent('download'),savePlan.click()]);
+   const html=require('node:fs').readFileSync(await giftFile.path(),'utf8');
+   expect(html).toMatch(/<td>2<\/td>/);expect(html).not.toContain('Fixture birthday list');
+
+  }
+  if(item.tool==='meters'){
+   await scope.getByText(/Check an invoice against payments|Rechnung mit Belegen abgleichen/,{exact:true}).click();
+   await scope.getByLabel(/Billing period from|Rechnung von/).fill('2026-01-01');
+   await scope.getByLabel(/Billing period to|Rechnung bis/).fill('2026-01-31');
+   await scope.getByLabel(/Billed consumption|Abgerechnete Verbrauchsmenge/).fill('100');
+   await scope.getByLabel(/Billed unit rate|Abgerechneter Arbeitspreis/).fill('0,30');
+   await scope.getByLabel(/Standing charge for billing period|Grundpreis im Rechnungszeitraum/).fill('10');
+   await scope.getByLabel(/Receipt label 1|Belegkürzel 1/).fill('A1');
+   await scope.getByLabel(/Paid amount .* 1|Gezahlter Betrag .* 1/).fill('35');
+   await scope.getByRole('button',{name:lang==='en'?'Check invoice':'Rechnung abgleichen',exact:true}).click();
+   await expect(scope.getByText(lang==='en'?/Billing period: 31 days.*Still due €5.00/:/Rechnungszeitraum: 31 Tage.*Noch offen 5,00/)).toBeVisible();
+   await page.setViewportSize({width:320,height:900});
+   expect(await scope.evaluate(el=>el.scrollWidth<=el.clientWidth+2)).toBe(true);
   }
   expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
   await page.evaluate(()=>{

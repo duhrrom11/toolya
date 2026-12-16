@@ -30,6 +30,35 @@ export function estimatedBill(row,standing,paid){
  const total=usage+fixed;
  return Number.isSafeInteger(total)?{usage,total,balance:total-credit}:null;
 }
+const isoDay=value=>{
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(value??''))return null;
+ const n=Date.parse(value+'T00:00:00Z');
+ return Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===value?n:null;
+};
+const scaledDecimal=(value,whole,scale)=>{
+ const match=new RegExp('^(\\d{1,'+whole+'})(?:[.,](\\d{1,'+scale+'}))?$').exec(String(value??'').trim());
+ return match?BigInt(match[1])*10n**BigInt(scale)+BigInt((match[2]||'').padEnd(scale,'0')):null;
+};
+// An invoice check, not a forecast or ledger entry. Every payment must be explicitly confirmed.
+export function reconcileBill({from,to,units,rate,standing,payments,noPayments=false}){
+ const start=isoDay(from),end=isoDay(to),quantity=scaledDecimal(units,7,3),unitPrice=scaledDecimal(rate,5,5);
+ const fixed=fixedCents(standing);
+ if(start===null||end===null||end<start||end-start>731*86400000||quantity===null||unitPrice===null||
+    fixed===null||!Array.isArray(payments)||payments.length>30||(!payments.length&&!noPayments)||(payments.length&&noPayments))return null;
+ // Both fixed charges and confirmed payments are whole cents; round consumption once.
+ const usage=Number((quantity*unitPrice+500000n)/1000000n),total=usage+fixed;
+ if(!Number.isSafeInteger(total))return null;
+ const seen=new Set();let credit=0;
+ for(const receipt of payments){
+  const key=String(receipt?.proof??'').trim().normalize('NFKC').toLowerCase();
+  const amount=fixedCents(receipt?.amount);
+  if(!key||key.length>40||amount===null||amount<=0)return null;
+  if(seen.has(key))return {error:'duplicate-proof'};
+  seen.add(key);credit+=amount;
+ }
+ if(!Number.isSafeInteger(credit))return null;
+ return {days:(end-start)/86400000+1,usage,total,paid:credit,balance:total-credit,count:seen.size};
+}
 export function mountTariffPreview(root,rows,en,current){
  const t=(de,english)=>en?english:de;
  const labelNames={Strom:t('Strom (HT / Einzeltarif)','Electricity (day / single rate)'),Kaltwasser:t('Kaltwasser','Cold water'),Gas:t('Gas','Gas')};
@@ -89,7 +118,67 @@ export function mountTariffPreview(root,rows,en,current){
  bill.onkeydown=event=>{
   if(event.key==='Enter'&&event.target.tagName==='INPUT'){event.preventDefault();calculate.click();}
  };
- assumptions();root.append(form,bill);
+ const invoice=el('details'),from=el('input'),to=el('input'),actual=el('input'),actualRate=el('input'),actualFixed=el('input'),
+  none=el('input'),proofs=el('fieldset'),invoiceStatus=el('p'),unitHint=el('p');
+ invoice.append(el('summary',t('Rechnung mit Belegen abgleichen','Check an invoice against payments')),
+  el('p',t('Trage den Zeitraum und Verbrauch aus deiner Rechnung ein. Zähle nur tatsächlich gezahlte Beträge, die zu genau dieser Rechnung gehören. Es wird nichts ins Haushaltsbuch geschrieben.',
+   'Enter the period and consumption from your bill. Include only payments actually made for that bill. Nothing is written to the budget.')));
+ from.type=to.type='date';
+ field(t('Rechnung von','Billing period from'),from,invoice);field(t('Rechnung bis','Billing period to'),to,invoice);
+ invoice.append(unitHint);
+ for(const input of [actual,actualRate,actualFixed]){input.inputMode='decimal';input.maxLength=12;}
+ field(t('Abgerechnete Verbrauchsmenge','Billed consumption'),actual,invoice);
+ field(t('Abgerechneter Arbeitspreis','Billed unit rate'),actualRate,invoice);
+ field(t('Grundpreis im Rechnungszeitraum (€)','Standing charge for billing period (€)'),actualFixed,invoice);
+ none.type='checkbox';field(t('Für diese Rechnung noch nichts gezahlt','No payments for this bill yet'),none,invoice);
+ proofs.append(el('legend',t('Bestätigte Zahlungen','Confirmed payments')),
+  el('p',t('Nutze pro Beleg ein eigenes kurzes Kürzel, z. B. A1. Keine Kontonummer eingeben. Doppelte Kürzel werden abgelehnt.',
+   'Use a distinct short label for each receipt, e.g. A1. Do not enter bank details. Duplicate labels are rejected.')));
+ const paymentRows=[];
+ const add=el('button',t('Weiteren Beleg hinzufügen','Add another receipt'));add.type='button';
+ const appendPayment=(focus=false)=>{
+  if(paymentRows.length>=30)return;
+  const proof=el('input'),amount=el('input');
+  proof.maxLength=40;amount.inputMode='decimal';amount.maxLength=10;
+  field(t('Belegkürzel ','Receipt label ')+(paymentRows.length+1),proof,proofs);
+  field(t('Gezahlter Betrag (€) ','Paid amount (€) ')+(paymentRows.length+1),amount,proofs);
+  paymentRows.push({proof,amount});add.disabled=paymentRows.length>=30;invoiceStatus.textContent='';
+  if(focus)proof.focus();
+ };
+ appendPayment();add.onclick=()=>appendPayment(true);
+ const verify=el('button',t('Rechnung abgleichen','Check invoice'));verify.type='button';
+ invoiceStatus.setAttribute('role','status');
+ invoice.append(proofs,add,verify,invoiceStatus);
+ const clearPaymentRows=()=>paymentRows.forEach(row=>{row.proof.value=row.amount.value='';});
+ const clearInvoice=()=>{
+  actual.value=actualRate.value=actualFixed.value='';none.checked=false;
+  clearPaymentRows();proofs.hidden=add.hidden=false;invoiceStatus.textContent='';
+ };
+ const updateHint=()=>{unitHint.textContent=t('Verbrauchseinheit: ','Consumption unit: ')+(rows[Number(select.value)].type==='Kaltwasser'?'m³':'kWh');};
+ none.onchange=()=>{proofs.hidden=add.hidden=none.checked;if(none.checked)clearPaymentRows();};
+ invoice.oninput=()=>{invoiceStatus.textContent='';};
+ for(const date of [from,to])date.onchange=()=>{
+  const hadEntries=Boolean(actual.value||actualRate.value||actualFixed.value||none.checked||paymentRows.some(row=>row.proof.value||row.amount.value));
+  clearInvoice();
+  if(hadEntries)invoiceStatus.textContent=t('Zeitraum geändert. Trage Verbrauch, Preise und Zahlungen für den neuen Zeitraum ein.',
+   'Period changed. Enter consumption, rates and payments for the new period.');
+ };
+ verify.onclick=()=>{
+  if(!valid())return;
+  const payments=paymentRows.map(row=>({proof:row.proof.value.trim(),amount:row.amount.value.trim()})).filter(row=>row.proof||row.amount);
+  const result=reconcileBill({from:from.value,to:to.value,units:actual.value,rate:actualRate.value,standing:actualFixed.value,payments,noPayments:none.checked});
+  if(result?.error==='duplicate-proof'){invoiceStatus.textContent=t('Dieses Belegkürzel kommt mehrfach vor. Prüfe, ob dieselbe Zahlung doppelt eingetragen ist.',
+   'A receipt label occurs more than once. Check whether the payment was entered twice.');return;}
+  if(!result){invoiceStatus.textContent=t('Prüfe Zeitraum, Verbrauch, Preis, Grundpreis und bestätigte Zahlungen. Falls nichts gezahlt wurde, setze das Häkchen.',
+   'Check the period, consumption, rate, standing charge and confirmed payments. If none were made, tick the checkbox.');return;}
+  const fmt=c=>money.format(c/100);
+  invoiceStatus.textContent=t('Rechnungszeitraum: ','Billing period: ')+result.days+t(' Tage · Verbrauchskosten ',' days · Usage cost ')+fmt(result.usage)+
+   t(' · Gesamt ',' · Total ')+fmt(result.total)+t(' · Gezahlt ',' · Paid ')+fmt(result.paid)+
+   (result.balance===0?t(' · Ausgeglichen',' · Paid in full'):
+    (result.balance>0?t(' · Noch offen ',' · Still due '):t(' · Guthaben ',' · Credit '))+fmt(Math.abs(result.balance)));
+ };
+ invoice.onkeydown=event=>{if(event.key==='Enter'&&event.target.tagName==='INPUT'){event.preventDefault();verify.click();}};
+ assumptions();updateHint();root.append(form,bill,invoice);
  const resetFixed=()=>{
   if(!oldFixed.value&&!newFixed.value)return;
   oldFixed.value=newFixed.value='';
@@ -98,10 +187,10 @@ export function mountTariffPreview(root,rows,en,current){
  };
  form.oninput=()=>{status.textContent='';fixedMessage.textContent='';};
  days.onchange=resetFixed;
- select.onchange=()=>{standing.value=paid.value=estimate.textContent='';price.value='';resetFixed();assumptions();};
+ select.onchange=()=>{standing.value=paid.value=estimate.textContent='';price.value='';from.value=to.value='';clearInvoice();resetFixed();assumptions();updateHint();};
  const valid=()=>{
   if(JSON.stringify(current())!==source){
-   bill.remove();
+   bill.remove();invoice.remove();
    form.replaceChildren(status);
    status.textContent=t('Die Prognose hat sich geändert. Öffne den Vergleich erneut.','The forecast changed. Reopen the comparison.');
    return false;
