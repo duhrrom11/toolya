@@ -1,0 +1,26 @@
+/* Only loaded when the Premium UI is enabled. Keep the existing app theme and focus rings. */
+[data-pass].ty-premium-group{min-inline-size:0;max-inline-size:100%;margin-block:12px}
+.ty-premium-group > summary{min-block-size:44px;align-content:center;cursor:pointer}
+.ty-premium-group>.ty-settings-content{display:grid;gap:.75rem;min-inline-size:0;overflow-wrap:anywhere}
+.ty-premium-group>.ty-settings-content p{margin-block:0 .35rem}
+.ty-premium-group :is(form,fieldset){display:grid;min-inline-size:0;gap:.6rem;max-inline-size:100%}
+.ty-premium-group fieldset{margin:0;padding:.6rem;border:1px solid currentColor;border-radius:.65rem}
+.ty-premium-group label:has(> :is(input:not([type=checkbox],[type=radio]),select)){
+ display:grid;gap:.3rem;min-inline-size:0;font-weight:600;
+}
+.ty-premium-group :is(input:not([type=checkbox],[type=radio]),select,button){
+ box-sizing:border-box;min-block-size:44px;min-inline-size:0;max-inline-size:100%;
+ font:inherit;padding:.45rem .65rem;border:1px solid #6b7896;border-radius:.65rem;
+}
+.ty-premium-group :is(input:not([type=checkbox],[type=radio]),select){
+ background:light-dark(#fff,#11192b);color:light-dark(#172742,#f0f5ff);inline-size:100%;
+}
+.ty-premium-group button{white-space:normal;line-height:1.35;cursor:pointer;
+ color:light-dark(#10213b,#eaf5ff);background:light-dark(#e2f6fc,#203252)}
+.ty-premium-group button:disabled{opacity:.6;cursor:default}
+.ty-premium-group :is(input,select,button,summary):focus-visible{
+ outline:3px solid light-dark(#2258bc,#71e6ff);outline-offset:2px;
+}
+.ty-premium-group fieldset div:has(> label > input[type=checkbox])>label{
+ min-block-size:44px;display:flex;align-items:center;gap:.55rem;cursor:pointer;
+}

@@ -349,6 +349,33 @@ const { chromium } = require('playwright');
   await page.evaluate(()=>logout());
   assert.equal(await page.getByRole('button',{name:title,exact:true}).count(),0);
  }
+ for(const lang of ['de','en'])for(const state of ['none','pending','empty']){
+  await page.evaluate(async ([lang,state])=>{
+   const {mountPass}=await import('/premium.mjs');
+   const main=document.querySelector('main');main.replaceChildren();
+   const client=window.toolyaAuth.get();
+   window.renewalChecks=0;
+   client.rpc=async()=>({data:{active:true,lifetime:false,until:'2027-01-15T00:00:00Z'}});
+   client.functions.invoke=async(name,{body})=>{
+    if(name!=='premium-claim'||body.action!=='status')throw Error('unexpected fixture operation');
+    window.renewalChecks++;
+    return {data:{state:state==='empty'?'none':state,
+     products:state==='empty'?[]:[{url:'https://ko-fi.com/s/example',price:5,months:1}]}};
+   };
+   mountPass(main,'car',()=>lang,{enabled:true,downloads:[],plans:{}});
+  },[lang,state]);
+  const renewal=page.getByRole('button',{name:lang==='en'?'Extend access':'Laufzeit verlängern',exact:true});
+  await page.click('summary');await renewal.waitFor();
+  assert.equal(await page.evaluate(()=>window.renewalChecks),0);
+  assert.equal(await page.getByRole('link').count(),0);
+  await renewal.click();
+  if(state==='none')await page.getByRole('link',{name:lang==='en'?'1 month · 5 €':'1 Monat · 5 €',exact:true}).waitFor();
+  if(state==='pending')await page.getByText(lang==='en'?'Purchase found. Request your code.':'Kauf gefunden. Fordere deinen Code an.',{exact:true}).waitFor();
+  if(state==='empty')await page.getByText(lang==='en'?'Renewal is not available right now.':'Aktuell ist keine Verlängerung verfügbar.',{exact:true}).waitFor();
+  assert.equal(await page.getByRole('link').count(),state==='none'?1:0);
+  assert.equal(await page.evaluate(()=>window.renewalChecks),1);
+  await page.evaluate(()=>logout());
+ }
  assert.deepEqual(errors,[]);console.log('PASS premium panel, disabled state, 12 tools × 2 languages, claim, download, sign-out');
  } finally {await b.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

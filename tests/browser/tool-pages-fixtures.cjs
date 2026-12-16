@@ -5,7 +5,7 @@ const tools=[
   {path:'/tools/car/index.html',title:'Autokosten-Rechner',tool:'autokosten-reifenwechsel',form:'#carName'},
   {path:'/tools/budget/index.html',title:'Haushaltsbuch mit Kassenbon-Scanner',tool:'haushaltsbuch-kassenbon',form:'#receiptTitle'}
 ];
-async function isolated(page,authenticated,displayCss=false,initialSnapshot=null){
+async function isolated(page,authenticated,displayCss=false,initialSnapshot=null,options={}){
   const outbound=[];
   page.on('pageerror',error=>console.log('[UI pageerror]',error.message));
   page.on('console',msg=>{if(msg.text().includes('[mock rpc]'))console.log('[browser]',msg.text());});
@@ -18,6 +18,13 @@ async function isolated(page,authenticated,displayCss=false,initialSnapshot=null
         body:'window.Chart=class{constructor(ctx,config){this.data=config.data;this.options=config.options}update(){}destroy(){}};'});
     }
     if(url.startsWith('http://127.0.0.1:4173/')){
+      if(options.premium&&new URL(url).pathname==='/shared/toolya/premium.mjs'){
+        const source=require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../../shared/toolya/premium.mjs'),'utf8');
+        const disabled='export const pilot = Object.freeze({enabled:false, downloads:[], plans:{}});';
+        if(!source.includes(disabled))throw Error('Production pilot must remain disabled in this fixture');
+        return route.fulfill({contentType:'text/javascript',body:source.replace(disabled,
+          'export const pilot = Object.freeze({enabled:true, downloads:'+JSON.stringify([options.premium])+', plans:{}});')});
+      }
       // Chart.js is a display-only dependency. Replace the vendored bundle with a
       // deterministic inert chart to keep the real budget UI executable offline.
       if(/^\/assets\/vendor\/chart-[0-9.]+\.umd\.min\.js$/.test(new URL(url).pathname)){
@@ -31,10 +38,10 @@ async function isolated(page,authenticated,displayCss=false,initialSnapshot=null
             const m=window.__toolyaMock;
             return {
               auth:{
-                async getUser(token){if(token!==undefined&&token!=='ui-fixture-token:'+(m.userId||'ui-fixture-user'))throw Error('invalid token');return {data:{user:m.signedIn?{id:m.userId||'ui-fixture-user',email:'mock@example.invalid',is_anonymous:false}:null},error:null}},
+                async getUser(token){if(token!==undefined&&token!=='ui-fixture-token:'+(m.userId||'ui-fixture-user'))throw Error('invalid token');return {data:{user:m.signedIn?{id:m.userId||'ui-fixture-user',email:'mock@example.invalid',email_confirmed_at:'fixture-confirmed',is_anonymous:false}:null},error:null}},
                 async getSession(){return {data:{session:m.signedIn?{access_token:'ui-fixture-token:'+(m.userId||'ui-fixture-user'),user:{id:m.userId||'ui-fixture-user'}}:null},error:null}},
                 onAuthStateChange(listener){
-                  if(m.fixture?.__recovery)(m.authListeners??=[]).push(listener);
+                  if(m.fixture?.__recovery||${Boolean(options.premium)})(m.authListeners??=[]).push(listener);
                    queueMicrotask(()=>listener('INITIAL_SESSION',m.signedIn?{access_token:'ui-fixture-token:'+(m.userId||'ui-fixture-user'),user:{id:m.userId||'ui-fixture-user'}}:null));
                   return {data:{subscription:{unsubscribe(){}}}};
                 },
@@ -63,7 +70,13 @@ async function isolated(page,authenticated,displayCss=false,initialSnapshot=null
                 if(table!=='user_data')throw Error('unexpected table '+table);
                 return {select(){return this},eq(key,value){if(key==='tool')this.tool=value;return this},async maybeSingle(){return {data:m.fixture&&!m.fixture.__dashboard?{id:1,user_id:'ui-fixture-user',tool:this.tool,data:m.fixture,revision:1}:null,error:null}}};
               },
-              rpc(name,args){return {async setHeader(header,value){
+              functions:{async invoke(name){
+                if(name==='premium-claim'&&${Boolean(options.premium)})return {data:{state:'none',products:[]},error:null};
+                throw Error('unexpected fixture function '+name);
+              }},
+              rpc(name,args){
+                if(name==='toolya_my_pass'&&${Boolean(options.premium)})return Promise.resolve({data:{active:m.signedIn&&m.paid!==false,lifetime:true},error:null});
+                return {async setHeader(header,value){
                 if(!m.signedIn||header!=='Authorization'||value!=='Bearer ui-fixture-token:'+(m.userId||'ui-fixture-user'))throw Error('invalid authorization');
                 if(name!=='toolya_save_snapshot')throw Error('unexpected RPC '+name);
                 console.log('[mock rpc]',name,JSON.stringify(args).slice(0,220));

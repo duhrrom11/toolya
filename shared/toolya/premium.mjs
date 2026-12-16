@@ -14,7 +14,11 @@ const names = {
 export function mountPass(surface, tool, language, config=pilot) {
  if(!config.enabled || !Object.hasOwn(names,tool) || surface.querySelector('[data-pass]'))return;
  const create=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el};
- const group=create('details');group.dataset.pass='';group.className='ty-settings-group';
+ if(!document.getElementById('toolya-premium-styles')){
+  const sheet=create('link');sheet.id='toolya-premium-styles';sheet.rel='stylesheet';
+  sheet.href=new URL('./premium.css',import.meta.url).href;document.head.append(sheet);
+ }
+ const group=create('details');group.dataset.pass='';group.className='ty-settings-group ty-premium-group';
  const panel=create('div');panel.className='ty-settings-content';
  const heading=create('summary','Toolya Premium');group.append(heading,panel);
  surface.append(group);
@@ -185,16 +189,16 @@ export function mountPass(surface, tool, language, config=pilot) {
     }
    }
    if(!pass.lifetime){
-    if(!pass.active){
+    const renderOffers=async target=>{
      const result=await client.functions.invoke('premium-claim',{body:{action:'status'}});
      if(n!==generation)return;
      const state=result.data?.state;
      if(result.error || !['none','pending','sent','review'].includes(state)){
-      panel.append(create('p',t('Kaufstatus unklar. Bitte nicht erneut bezahlen.','Purchase status unavailable. Please do not pay again.')));
+      target.append(create('p',t('Kaufstatus unklar. Bitte nicht erneut bezahlen.','Purchase status unavailable. Please do not pay again.')));
      }else if(state==='review'){
-      panel.append(create('p',t('Ein Kauf muss geprüft werden. Bitte kontaktiere den Support und kaufe nicht erneut.','A purchase needs review. Contact support and do not purchase again.')));
+      target.append(create('p',t('Ein Kauf muss geprüft werden. Bitte kontaktiere den Support und kaufe nicht erneut.','A purchase needs review. Contact support and do not purchase again.')));
      }else if(state!=='none'){
-      panel.append(create('p',state==='sent'?
+      target.append(create('p',state==='sent'?
        t('Code angefordert. Prüfe deinen Posteingang.','Code requested. Check your inbox.'):
        t('Kauf gefunden. Fordere deinen Code an.','Purchase found. Request your code.')));
      }else if(Array.isArray(result.data.products)){
@@ -210,9 +214,27 @@ export function mountPass(surface, tool, language, config=pilot) {
        const row=create('p');row.append(a);offers.append(row);
       }
       if(offers.childElementCount){
-       panel.append(create('p',t('Einmalzahlung ohne automatische Verlängerung. Verwende bei Ko-fi dieselbe E-Mail-Adresse wie hier.','One payment, no automatic renewal. Use the same email address at Ko-fi as here.')),offers);
+       target.append(create('p',t('Einmalzahlung ohne automatische Verlängerung. Verwende bei Ko-fi dieselbe E-Mail-Adresse wie hier.','One payment, no automatic renewal. Use the same email address at Ko-fi as here.')),offers);
       }
      }
+     if(!target.childElementCount&&pass.active)
+      target.append(create('p',t('Aktuell ist keine Verlängerung verfügbar.','Renewal is not available right now.')));
+    };
+    if(!pass.active){
+     await renderOffers(panel);
+     if(n!==generation)return;
+    }else{
+     const renew=create('button',t('Laufzeit verlängern','Extend access'));renew.type='button';
+     const renewal=create('div');
+     renewal.setAttribute('aria-live','polite');
+     panel.append(renew,renewal);
+     renew.onclick=async()=>{
+      renew.disabled=true;
+      renewal.replaceChildren();
+      try{await renderOffers(renewal);}
+      catch{if(n===generation)renewal.textContent=t('Kaufstatus unklar. Bitte nicht erneut bezahlen.','Purchase status unavailable. Please do not pay again.');}
+      finally{renew.disabled=false;}
+     };
     }
     const info=create('p',t('Schon gekauft? Verwende das bestätigte Toolya-Konto mit deiner Kaufadresse. Ein Code gilt 10 Minuten.','Already purchased? Use the verified Toolya account matching your purchase email. Codes expire in 10 minutes.'));
     const request=create('button',t('Code per E-Mail anfordern','Email me a code'));request.type='button';
