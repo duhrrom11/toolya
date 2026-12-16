@@ -238,3 +238,36 @@ for(const lang of ['de','en'])test('Basic pet diary shows only recorded follow-u
  await expect.poll(()=>page.evaluate(()=>window.__toolyaMock.writes.at(-1)?.p_data.events.at(-1)?.followUpDate)).toBe('2027-02-01');
  await expect(input).toHaveValue('');
 });
+
+for(const tool of ['moving','pet-health'])for(const lang of ['de','en'])test('Basic backup after Premium ends · '+tool+' '+lang,async({page})=>{
+ const row=cases.find(x=>x.tool===tool);
+ await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
+ await isolated(page,true,true,row.state,{premium:tool});
+ await page.goto(origin+(row.path||'/tools/'+tool+'/index.html')+'?lang='+lang+(row.query||''));
+ await expect.poll(()=>page.evaluate(k=>Boolean(window[k]?.('ui-fixture-user')),row.key)).toBe(true);
+ await page.evaluate(()=>{window.__toolyaMock.paid=false});
+ await page.locator('.b3-settings-trigger:visible,.ty-tool-hero-settings:visible').first().click();
+ const pass=page.locator('[data-pass]');
+ await pass.locator(':scope > summary').click();
+ await expect(pass.getByText('Basic',{exact:true})).toBeVisible();
+ const backup=page.locator('button[onclick="exportBackup()"]').first();
+ const disclosure=backup.locator('xpath=ancestor::details[1]');
+ if(await disclosure.count() && await disclosure.getAttribute('open')===null)await disclosure.locator(':scope > summary').click();
+ await expect(backup).toBeVisible();
+ const [file]=await Promise.all([page.waitForEvent('download'),backup.click()]);
+ const content=JSON.parse(require('node:fs').readFileSync(await file.path(),'utf8'));
+ if(tool==='moving'){
+  expect(content.boxes.map(box=>box.name)).toEqual(expect.arrayContaining(['PRIVATE BOX','OTHER BOX']));
+  expect(content.moving.projects.map(project=>project.name)).toContain('Fixture move');
+ }else{
+  expect(content.pets.map(pet=>pet.name)).toContain('Fixture cat');
+  expect(content.meds).toEqual([]);
+  await page.evaluate(()=>{window.__backupAlerts=[];window.alert=msg=>window.__backupAlerts.push(msg);window.confirm=()=>{throw Error('Invalid backup reached confirmation');};});
+  const restore=page.locator('input[onchange="importBackup(event)"]');
+  for(const meds of [{invalid:true},[null]]){
+   await restore.setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...content,meds}))});
+  }
+  await expect.poll(()=>page.evaluate(()=>window.__backupAlerts)).toEqual(Array(2).fill(lang==='en'?'Invalid backup format.':'Ungültiges Backup-Format.'));
+ }
+ expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
+});

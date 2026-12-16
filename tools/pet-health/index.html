@@ -1087,7 +1087,9 @@
                     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
                         !Array.isArray(parsed.pets) || !Array.isArray(parsed.events) ||
                         !parsed.pets.every(item => item && typeof item === 'object' && !Array.isArray(item)) ||
-                        !parsed.events.every(item => item && typeof item === 'object' && !Array.isArray(item))) {
+                        !parsed.events.every(item => item && typeof item === 'object' && !Array.isArray(item)) ||
+                        (parsed.meds != null && (!Array.isArray(parsed.meds) ||
+                         !parsed.meds.every(item => item && typeof item === 'object' && !Array.isArray(item))))) {
                         return alert(window.__toolyaUILocale === 'en' ? 'Invalid backup format.' : 'Ungültiges Backup-Format.');
                     }
                     if (!confirm(window.__toolyaUILocale === 'en' ? 'Import backup? Existing data will be replaced.' : 'Backup importieren? Vorhandene Daten werden ersetzt.')) return;
