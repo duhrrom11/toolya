@@ -27,3 +27,21 @@
 .ty-premium-group .ty-premium-benefit{border-inline-start:3px solid light-dark(#3562b8,#65dcff);padding-inline-start:.7rem}
 .ty-premium-group [data-premium-preview]:not(:empty){display:grid;min-inline-size:0;gap:.6rem}
 .ty-premium-group [hidden]{display:none!important}
+.ty-premium-group :is(.ty-pass-example,.ty-pass-offers,.ty-pass-help){
+ box-sizing:border-box;min-inline-size:0;padding:1rem;border:1px solid #536795;border-radius:1rem;
+ background:linear-gradient(125deg,#102b40,#191835);color:#f5f8ff;color-scheme:dark;
+}
+.ty-premium-group .ty-pass-example{display:grid;gap:.45rem}
+.ty-premium-group .ty-pass-example small{color:#8ceaff;font-weight:700;font-size:.95em}
+.ty-premium-group .ty-pass-offers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.5rem}
+.ty-premium-group .ty-pass-offers a{
+ display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;
+ background:#81e5ff;color:#08182e;border-radius:.75rem;font-weight:700;padding:.2rem .55rem;
+}
+.ty-premium-group .ty-pass-offers a:focus-visible{outline:3px solid white;outline-offset:3px}
+.ty-premium-group .ty-pass-offers a:hover{background:#aceeff;box-shadow:0 0 16px #59ceff55}
+.ty-premium-group .ty-pass-help summary{min-height:44px;align-content:center;cursor:pointer;color:#a0ecff}
+@media (prefers-reduced-motion:no-preference){
+ .ty-premium-group .ty-pass-offers a{transition:transform .15s,background .15s}
+ .ty-premium-group .ty-pass-offers a:active{transform:scale(.97)}
+}

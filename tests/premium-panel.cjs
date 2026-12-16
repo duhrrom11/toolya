@@ -32,6 +32,7 @@ const { chromium } = require('playwright');
  page.on('pageerror',err=>errors.push(String(err)));
  await page.route('**/*',route=>{
    const name=new URL(route.request().url()).pathname;
+   if(name==='/premium.css')return route.fulfill({contentType:'text/css',body:fs.readFileSync('shared/toolya/premium.css')});
    if(name==='/')return route.fulfill({contentType:'text/html',body:'<main></main>'});
    if(['/tools/moving/moving-helper-sheet.mjs','/tools/moving/moving-state.mjs','/tools/pet-health/visit-summary.mjs','/tools/baking/trial-card.mjs','/shared/toolya/measurement-units.mjs','/tools/housemates/swap-preview.mjs','/tools/wishes/budget-preview.mjs','/tools/meters/tariff-preview.mjs','/tools/car/repair-preview.mjs','/tools/plants/sitter-sheet.mjs','/tools/loans/partial-return.mjs','/tools/parking/route-card.mjs'].includes(name))
     return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(name.slice(1))});
@@ -51,6 +52,8 @@ const { chromium } = require('playwright');
      if(name==='premium-claim' && options.body.action==='status'){
       return state==='error'?{error:true}:{data:{state,products:[
        {url:'https://ko-fi.com/s/example',price:5,months:1},
+       {url:'https://ko-fi.com/s/wrong',price:1,months:6},
+       {url:'https://ko-fi.com/s/repeated',price:5,months:1},
        {url:'https://example.invalid/s/fake',price:1,months:1}
       ]}};
      }
@@ -73,7 +76,15 @@ const { chromium } = require('playwright');
  for(const tool of ['estate','budget','moving','pet-health','baking','housemates','wishes','meters','car','plants','loans','parking']){
   for(const lang of ['en','de']){
    await page.evaluate(([l,t])=>start(l,t,true),[lang,tool]);
-   await page.click('summary');await page.locator('button').first().click();
+   await page.click('summary');
+   await page.locator('.ty-pass-example').waitFor();
+   assert.equal(await page.locator('.ty-pass-example small').innerText(),lang==='en'?'Example':'Beispiel');
+   for(const width of [320,360,390,430,768,1024,1440]){
+    await page.setViewportSize({width,height:720});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),tool+' '+lang+' '+width);
+   }
+   await page.setViewportSize({width:320,height:680});
+   await page.locator('button').first().click();
    await page.getByText(lang==='en'?'If the purchase matches':'Bei passendem Kauf',{exact:false}).waitFor();
    await page.fill('input','123456abcdef');await page.locator('button').last().click();
    await page.getByText(lang==='en'?'Lifetime access':'Dauerzugang').waitFor();

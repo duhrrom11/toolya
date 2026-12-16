@@ -26,6 +26,23 @@ const benefitCopy={
  housemates:['Sieh dir einen Aufgabentausch an, ohne den gemeinsamen Plan zu ändern.','Preview a task swap without changing the shared plan.'],
 };
 
+// Fictional examples only. Never read or send account records for a preview.
+const examples={
+ estate:['Ordner „Versicherung“ im Flur. Private Notizen bleiben in der geschützten Mappe.','Insurance folder in the hall. Private notes stay in the protected folder.'],
+ budget:['480 € frei. Nach einem Kauf für 86 € bleiben 394 €. Bei 500 € fehlen 20 €.','€480 available. Spend €86 and €394 remains. Spend €500 and you’re €20 short.'],
+ moving:['Fahrt 2 ins Lager. Die Helfer sehen die Kistennummern, der Inhalt bleibt privat.','Trip 2 to storage. Helpers see box numbers while contents stay private.'],
+ 'pet-health':['Für die Praxis nur die drei Beobachtungen dieser Woche auswählen.','Select just this week’s three observations for the vet.'],
+ baking:['Die Mitte blieb feucht. Beim nächsten Versuch nur die Backzeit ändern und vergleichen.','The centre stayed wet. Change just the baking time and compare the results.'],
+ housemates:['Küche gegen Bad tauschen und vorab prüfen, wer wann dran wäre.','Swap the kitchen and bathroom shifts and check who would be on duty.'],
+ wishes:['60 € geplant. Zwei Geschenke für 24 € und 29 € lassen noch 7 € übrig.','€60 planned. Two gifts at €24 and €29 leave €7.'],
+ meters:['Bei 2.000 kWh kosten 3 Cent mehr pro kWh im Jahr 60 € extra.','At 2,000 kWh, an extra 3 cents per kWh adds €60 a year.'],
+ car:['Vergleiche die einmalige Reparatur mit den Zahlungen für den Ersatzwagen im ersten Jahr.','Compare a one-off repair with first-year payments for a replacement car.'],
+ plants:['Nur die beiden Balkonpflanzen kommen auf die Urlaubsliste.','Only the two balcony plants go on the holiday list.'],
+ loans:['Kamera zurück, Ladekabel fehlt, Stativ noch ungeprüft.','Camera returned, charger missing, tripod still unchecked.'],
+ parking:['Eingang West → blauer Aufzug → Ebene B2 → Platz 17.','West entrance → blue lift → level B2 → space 17.'],
+};
+const tariffs=new Map([[1,5],[6,25],[12,50],[0,100]]);
+
 export function mountPass(surface, tool, language, config=pilot) {
  if(!config.enabled || !Object.hasOwn(names,tool) || surface.querySelector('[data-pass]'))return;
  const create=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el};
@@ -66,7 +83,11 @@ export function mountPass(surface, tool, language, config=pilot) {
    if(!pass.active&&config.downloads.includes(tool)){
     const benefit=create('p',benefitCopy[tool][Number(en)]);
     benefit.className='ty-premium-benefit';
-    panel.append(benefit);
+    const preview=create('section');
+    preview.className='ty-pass-example';
+    preview.append(create('strong',names[tool][Number(en)]),benefit,
+      create('small',t('Beispiel','Example')),create('p',examples[tool][Number(en)]));
+    panel.append(preview);
    }
    const message=create('p');message.setAttribute('role','status');
    if(pass.active){
@@ -235,18 +256,27 @@ export function mountPass(surface, tool, language, config=pilot) {
        t('Kauf gefunden. Fordere deinen Code an.','Purchase found. Request your code.')));
      }else if(Array.isArray(result.data.products)){
       const offers=create('div');
+      offers.className='ty-pass-offers';
+      const seen=new Set();
+      let leaving=false;
       for(const {url,months,price} of result.data.products){
        if(!/^https:\/\/ko-fi\.com\/s\/[a-zA-Z0-9_-]{1,80}$/.test(url) ||
-          ![0,1,6,12].includes(months)||!Number.isSafeInteger(price)||price<=0)continue;
+          !tariffs.has(months)||tariffs.get(months)!==price||seen.has(months))continue;
+       seen.add(months);
        const duration=months===0?t('Dauerzugang','Lifetime access'):
         months===1?t('1 Monat','1 month'):months+t(' Monate',' months');
        const a=create('a',duration+' · '+price+' €');
        a.href=url;a.target='_blank';a.rel='noopener noreferrer';
-       a.onclick=()=>setTimeout(()=>offers.replaceChildren(create('p',t('Ko-fi geöffnet. Nach dem Kauf hier den Code anfordern.','Ko-fi opened. Return here for your code after purchase.'))),0);
+       a.onclick=event=>{
+        if(leaving){event.preventDefault();return;}
+        leaving=true;
+        setTimeout(()=>offers.replaceChildren(create('p',t('Ko-fi geöffnet. Nach dem Kauf hier den Code anfordern.','Ko-fi opened. Return here for your code after purchase.'))),0);
+       };
        const row=create('p');row.append(a);offers.append(row);
       }
       if(offers.childElementCount){
-       target.append(create('p',t('Einmalzahlung ohne automatische Verlängerung. Verwende bei Ko-fi dieselbe E-Mail-Adresse wie hier.','One payment, no automatic renewal. Use the same email address at Ko-fi as here.')),offers);
+       target.append(create('strong',t('Laufzeit bei Ko-fi wählen','Choose a term on Ko-fi')),
+        create('p',t('Einmalzahlung ohne automatische Verlängerung. Verwende bei Ko-fi dieselbe E-Mail-Adresse wie hier.','One payment, no automatic renewal. Use the same email address at Ko-fi as here.')),offers);
       }
      }
      if(!target.childElementCount&&pass.active)
@@ -268,6 +298,10 @@ export function mountPass(surface, tool, language, config=pilot) {
       finally{renew.disabled=false;}
      };
     }
+    const help=create('details');
+    help.className='ty-pass-help';
+    help.append(create('summary',t('Andere Kaufadresse oder kein Code?','Different email or missing code?')),
+      create('p',t('Prüfe den Spamordner. Nutze das Konto mit deiner Kaufadresse. Bei einer anderen Adresse oder nach sieben Tagen kontaktiere Toolya über Ko-fi. Teile keinen Code und kaufe nicht erneut.','Check spam. Use the account matching your purchase email. For a different address or after seven days, contact Toolya on Ko-fi. Never share a code or pay again.')));
     const info=create('p',t('Schon gekauft? Verwende das bestätigte Toolya-Konto mit deiner Kaufadresse. Ein Code gilt 10 Minuten.','Already purchased? Use the verified Toolya account matching your purchase email. Codes expire in 10 minutes.'));
     const request=create('button',t('Code per E-Mail anfordern','Email me a code'));request.type='button';
     request.onclick=async()=>{
@@ -296,7 +330,7 @@ export function mountPass(surface, tool, language, config=pilot) {
       }catch{message.textContent=t('Noch nicht zugeordnet. Prüfe Code und Kaufadresse. Bei Problemen bitte den Support kontaktieren. Bitte nicht erneut kaufen.','Not linked yet. Check your code and purchase email. Contact support if needed. Do not buy again.')}
       finally{claim.disabled=false}
     };
-    panel.append(info,request,label,claim);
+    panel.append(info,request,label,claim,help);
    }
    panel.append(message);
   }catch{if(n===generation)status.textContent=unavailable}

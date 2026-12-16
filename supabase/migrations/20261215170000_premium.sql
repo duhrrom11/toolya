@@ -175,17 +175,25 @@ $$;
 -- Recompute in purchase order so delayed claims and reversals cannot double-credit time.
 create function public.toolya_my_pass()
 returns jsonb language plpgsql stable security definer set search_path = '' set timezone = 'UTC' as $$
-declare finish timestamptz; entry record;
+declare finish timestamptz; anchor_at timestamptz; term_months integer; entry record;
 begin
   for entry in select p.paid_at, o.months from public.toolya_pass_orders o
     join public.toolya_kofi_payments p using (message_id)
+    join auth.users u on u.id=o.account
     where o.account=auth.uid() and o.reversed_at is null and p.paid_at<=now()
+      and u.deleted_at is null and u.email_confirmed_at is not null and not coalesce(u.is_anonymous,false)
     order by p.paid_at, o.purchase
   loop
     if entry.months=0 then
       return jsonb_build_object('active',true,'lifetime',true,'until',null);
     end if;
-    finish := greatest(finish,entry.paid_at)+make_interval(months=>entry.months);
+    -- A short month clamps that boundary only. A gap starts a new term.
+    if finish is null or entry.paid_at > finish then
+      anchor_at := entry.paid_at;
+      term_months := 0;
+    end if;
+    term_months := term_months + entry.months;
+    finish := anchor_at + make_interval(months=>term_months);
   end loop;
   return jsonb_build_object('active',coalesce(finish>now(),false),'lifetime',false,'until',finish);
 end $$;
