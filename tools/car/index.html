@@ -605,6 +605,15 @@ async function toolyaCloudBoot(tool) {
             syncHelpToggleLocale();
         }
 
+        window.toolyaCarPremiumSnapshot=id=>{
+            if(!id||id!==toolyaCloudUserId||!toolyaCloudReady||!toolyaCloudController?.ready||
+                carSaveBusy||carDetailMutationBusy||carEventSaveInProgress)return null;
+            const data=getData();
+            return {
+                cars:data.cars.map(({id,name})=>({id,name})),
+                events:data.events.map(({carId,date,cost})=>({carId,date,cost}))
+            };
+        };
         function getData(){return toolyaCloudSnapshot();}
 
         async function saveData(data){return toolyaCloudSave(data);}

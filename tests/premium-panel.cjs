@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
  await page.route('**/*',route=>{
    const name=new URL(route.request().url()).pathname;
    if(name==='/')return route.fulfill({contentType:'text/html',body:'<main></main>'});
-   if(['/tools/moving/moving-helper-sheet.mjs','/tools/moving/moving-state.mjs','/tools/pet-health/visit-summary.mjs','/tools/baking/trial-card.mjs','/tools/housemates/swap-preview.mjs','/tools/wishes/budget-preview.mjs','/tools/meters/tariff-preview.mjs'].includes(name))
+   if(['/tools/moving/moving-helper-sheet.mjs','/tools/moving/moving-state.mjs','/tools/pet-health/visit-summary.mjs','/tools/baking/trial-card.mjs','/tools/housemates/swap-preview.mjs','/tools/wishes/budget-preview.mjs','/tools/meters/tariff-preview.mjs','/tools/car/repair-preview.mjs'].includes(name))
     return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(name.slice(1))});
    if(!['/premium.mjs','/cloud-auth-gate.mjs'].includes(name))return route.abort();
    return route.fulfill({contentType:'text/javascript',body:fs.readFileSync('shared/toolya'+name)});
@@ -238,6 +238,33 @@ const { chromium } = require('playwright');
   await page.evaluate(()=>{window.meterCase[0].price=.40});
   await page.getByRole('button',{name:trigger,exact:true}).click();
   await page.getByText(lang==='en'?'The forecast changed.':'Die Prognose hat sich geändert.',{exact:false}).waitFor();
+  await page.evaluate(()=>logout());
+  assert.equal(await page.getByRole('button',{name:title,exact:true}).count(),0);
+ }
+ for(const lang of ['de','en']){
+  await page.evaluate(async lang=>{
+   const {mountPass}=await import('/premium.mjs');
+   const main=document.querySelector('main');main.replaceChildren();
+   const client=window.toolyaAuth.get();client.rpc=async()=>({data:{active:true,lifetime:true}});
+   const today=new Date();
+   const local=[today.getFullYear(),today.getMonth()+1,today.getDate()].map(x=>String(x).padStart(2,'0')).join('-');
+   window.carCase={cars:[{id:1,name:'Test car'}],events:[{carId:1,date:local,cost:1800},{carId:2,date:local,cost:9999}]};
+   window.toolyaCarPremiumSnapshot=user=>user==='local'?window.carCase:null;
+   mountPass(main,'car',()=>lang,{enabled:true,downloads:['car'],plans:{}});
+  },lang);
+  const title=lang==='en'?'Repair or replace?':'Reparieren oder ersetzen?';
+  const trigger=lang==='en'?'Compare costs':'Kosten vergleichen';
+  await page.click('summary');
+  await page.getByRole('button',{name:title,exact:true}).click();
+  await page.getByRole('button',{name:lang==='en'?'Use recorded costs as an editable starting point':'Historische Summe zum Bearbeiten übernehmen'}).click();
+  const inputs=page.getByRole('textbox');
+  assert.equal(await inputs.nth(1).inputValue(),'1800.00');
+  for(const [i,v] of [[0,'1200'],[2,'7000'],[3,'4600'],[4,'1200']])await inputs.nth(i).fill(v);
+  await page.getByRole('button',{name:trigger,exact:true}).click();
+  await page.getByText(lang==='en'?'Difference: €600.00':/Unterschied: 600,00\s+€/,{exact:false}).waitFor();
+  await page.evaluate(()=>{window.carCase.events[0].cost=1;});
+  await page.getByRole('button',{name:trigger,exact:true}).click();
+  await page.getByText(lang==='en'?'The vehicle data changed.':'Die Fahrzeugdaten haben sich geändert.',{exact:false}).waitFor();
   await page.evaluate(()=>logout());
   assert.equal(await page.getByRole('button',{name:title,exact:true}).count(),0);
  }

@@ -129,7 +129,11 @@ export function mountPass(surface, tool, language, config=pilot) {
      tool==='meters'?
      {snapshot:window.toolyaMetersPremiumSnapshot,title:t('Preisänderung durchrechnen','Compare a price change'),
       unavailable:t('Öffne zuerst deine Zählerstände und prüfe deinen Premium-Zugang.','Open your meter readings and verify your Premium access first.'),
-      load:async()=>(await import('../../tools/meters/tariff-preview.mjs')).mountTariffPreview}:null;
+      load:async()=>(await import('../../tools/meters/tariff-preview.mjs')).mountTariffPreview}:
+     tool==='car'?
+     {snapshot:window.toolyaCarPremiumSnapshot,title:t('Reparieren oder ersetzen?','Repair or replace?'),
+      unavailable:t('Öffne zuerst deine Autokosten und prüfe deinen Premium-Zugang.','Open your vehicle costs and verify your Premium access first.'),
+      load:async()=>(await import('../../tools/car/repair-preview.mjs')).mountRepairPreview}:null;
     if(ownerPreview&&config.downloads.includes(tool)&&typeof ownerPreview.snapshot==='function'){
      const open=create('button',ownerPreview.title);
      open.type='button';
