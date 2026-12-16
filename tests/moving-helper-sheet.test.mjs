@@ -133,3 +133,14 @@ test('each missing part is checked and reopened independently, including duplica
  assert.deepEqual(names,['Cable','Cable','Adapter']);
  assert.equal(readMissingParts(JSON.stringify({format:'toolya-missing-parts-v1',names:[' ']})),null);
 });
+
+test('a linked report contains only the reference and unique found positions, and legacy lists cannot report',async()=>{
+ const {readMissingTransfer,foundPartsReport}=await import('../tools/moving/moving-helper-sheet.mjs');
+ const reference='00000000-0000-4000-8000-000000000001';
+ const transfer=readMissingTransfer(JSON.stringify({format:'toolya-missing-parts-v2',reference,names:['Cable','Cable']}));
+ assert.deepEqual(JSON.parse(foundPartsReport(transfer,[1,0])),{format:'toolya-found-parts-v1',reference,found:[0,1]});
+ assert.equal(foundPartsReport(transfer,[1,1]),null);
+ assert.equal(foundPartsReport(transfer,[2]),null);
+ assert.equal(foundPartsReport(readMissingTransfer(JSON.stringify({format:'toolya-missing-parts-v1',names:['Cable']})),[0]),null);
+ assert.equal(readMissingTransfer(JSON.stringify({format:'toolya-missing-parts-v2',reference:'bad',names:['Cable']})),null);
+});

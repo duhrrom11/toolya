@@ -20,3 +20,16 @@ test('outbound landmarks reverse without changing start or destination',()=>{
  assert.equal(publicRouteCard(spot,'West','a\n'.repeat(9)),null);
  assert.equal(publicRouteCard(spot,'West','a'.repeat(181)),null);
 });
+
+test('only explicitly approved JPEGs are attached to the numbered step, never saved GPS or photo',()=>{
+ const card=publicRouteCard({sector:'B2',photo:'SECRET',gps:{lat:1}},'West','Lift\nDoor\nShop',true);
+ // Structural data URL fixture; real decoding and image display are checked in Chromium.
+ const image='data:image/jpeg;base64,/9j/AA==';
+ const html=parkingRouteHtml(card,true,[{step:1,image}]);
+ assert.match(html,/Shop<img alt="Landmark photo" src="data:image\/jpeg;base64,/);
+ assert.doesNotMatch(html,/SECRET|gps|https?:\/\//);
+ assert.equal((html.match(/<img /g)||[]).length,1);
+ assert.doesNotMatch(parkingRouteHtml(card,true),/<img /);
+ for(const photos of [[{step:1,image:'https://invalid.example/photo'}],[{step:1,image:'data:image/svg+xml;base64,YQ=='}],
+  [{step:1,image},{step:1,image}],[{step:9,image}]])assert.throws(()=>parkingRouteHtml(card,true,photos));
+});

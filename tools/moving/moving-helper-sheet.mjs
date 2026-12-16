@@ -216,16 +216,24 @@ function mountArrivalCheck(root,groups,select,valid,en){
   update();
 }
 
-export function readMissingParts(text){
+const linkedRef=reference=>typeof reference==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(reference);
+export function readMissingTransfer(text){
  if(typeof text!=='string'||text.length>22000)return null;
  try{
-  const {format,names}=JSON.parse(text);
-  if(format!=='toolya-missing-parts-v1'||!Array.isArray(names)||!names.length||names.length>30||
-     names.some(x=>typeof x!=='string'||!x.trim()||x.length>100))return null;
-  return names.map(x=>x.trim());
+  const {format,names,reference}=JSON.parse(text);
+  if(!['toolya-missing-parts-v1','toolya-missing-parts-v2'].includes(format)||!Array.isArray(names)||!names.length||names.length>30||
+     names.some(x=>typeof x!=='string'||!x.trim()||x.length>100)||
+     (format==='toolya-missing-parts-v2'&&!linkedRef(reference)))return null;
+  return {names:names.map(x=>x.trim()),reference:format==='toolya-missing-parts-v2'?reference:null};
  }catch{return null;}
 }
-
+export function readMissingParts(text){return readMissingTransfer(text)?.names??null;}
+export function foundPartsReport(transfer,indices){
+ if(!linkedRef(transfer?.reference)||!Array.isArray(transfer?.names)||!Array.isArray(indices)||
+    indices.length>transfer.names.length||new Set(indices).size!==indices.length||
+    indices.some(i=>!Number.isInteger(i)||i<0||i>=transfer.names.length))return null;
+ return JSON.stringify({format:'toolya-found-parts-v1',reference:transfer.reference,found:[...indices].sort((a,b)=>a-b)});
+}
 export function missingPartTally(names){
  const found=new Set();
  return {
@@ -235,7 +243,8 @@ export function missingPartTally(names){
    else found.delete(index);
    return true;
   },
-  get count(){return found.size}
+  get count(){return found.size},
+  indices:()=>[...found].sort((a,b)=>a-b)
  };
 }
 
@@ -245,30 +254,30 @@ function mountMissingParts(root,valid,en){
  const block=make('details'),input=make('input'),status=make('p'),list=make('ul');
  list.className='ty-pass-part-checks';
  const label=make('label',t('Fehlteile-Datei auswählen','Choose a missing parts file'));
- const remove=make('button',t('Liste entfernen','Remove list'));
+ const remove=make('button',t('Liste entfernen','Remove list')),report=make('button',t('Fundmeldung für die Leihe herunterladen','Download found-parts report for the loan'));
  status.setAttribute('role','status');
  input.type='file';input.accept='.json,application/json';
- remove.type='button';remove.hidden=true;
+ remove.type=report.type='button';remove.hidden=report.hidden=true;
  label.append(input);
  let request=0;
  remove.onclick=()=>{
-  request++;list.replaceChildren();status.textContent='';remove.hidden=true;input.focus();
+  request++;list.replaceChildren();status.textContent='';remove.hidden=report.hidden=true;report.onclick=null;input.focus();
  };
  input.onchange=async()=>{
   const file=input.files[0];input.value='';
   if(!file)return;
   const token=++request;
-  list.replaceChildren();remove.hidden=true;
+  list.replaceChildren();remove.hidden=report.hidden=true;report.onclick=null;
   status.textContent=t('Liste wird geöffnet …','Opening list …');
-  let names;
-  try{if(file.size<=22000)names=readMissingParts(await file.text());}catch{}
+  let transfer;
+  try{if(file.size<=22000)transfer=readMissingTransfer(await file.text());}catch{}
   if(token!==request||!block.isConnected||!valid())return;
-  if(!names){
+  if(!transfer){
    status.textContent=t('Wähle die Fehlteile-Datei aus der Teilrückgabe.','Choose the missing parts file from a partial return.');
    return;
   }
   // Each line is a separate item, even if labels are identical. Never change the loan.
-  const tally=missingPartTally(names);
+  const names=transfer.names,tally=missingPartTally(names);
   const update=()=>{
    status.textContent=t('Gefunden: ','Found: ')+tally.count+t(' · Noch offen: ',' · Still missing: ')+(names.length-tally.count);
   };
@@ -284,9 +293,19 @@ function mountMissingParts(root,valid,en){
    return li;
   }));
   update();remove.hidden=false;
+  report.hidden=!transfer.reference;
+  report.onclick=()=>{
+   if(token!==request||!valid())return;
+   const content=foundPartsReport(transfer,tally.indices());
+   if(!content)return;
+   const url=URL.createObjectURL(new Blob([content],{type:'application/json;charset=utf-8'}));
+   const a=make('a');a.href=url;a.download='Toolya-Found-Parts.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  };
  };
  block.append(make('summary',t('Fehlendes Leihzubehör','Missing loan accessories')),
   make('p',t('Öffne eine Liste aus der Teilrückgabe. Hake jedes gefundene Teil einzeln ab. Eine neue Datei oder das Schließen löscht die Prüfung. Die Leihe und die Helferliste bleiben unverändert.',
-   'Open a list from a partial return. Tick each item you find. Opening a new file or closing clears the checks. The loan and helper download remain unchanged.')),label,status,list,remove);
+   'Open a list from a partial return. Tick each item you find. Opening a new file or closing clears the checks. The loan and helper download remain unchanged.')),
+  make('p',t('Bei einer Datei mit Verweis kannst du die Fundmeldung zurückgeben. Sie enthält nur den Verweis und die Nummern der gefundenen Zeilen, keine Leihdaten. Gefunden ist nicht zurückgegeben.',
+   'With a linked file you can return a found-parts report. It contains only the reference and the numbers of found rows, no loan data. Found does not mean returned.')),label,status,list,report,remove);
  root.append(block);
 }

@@ -195,6 +195,39 @@ for(const item of cases)for(const lang of ['de','en']){
    const html=require('node:fs').readFileSync(await file.path(),'utf8');
    expect(html).toContain('Blue pot');expect(html).not.toContain('Fixture fern');expect(html).toContain('value="moist"');
   }
+  if(item.tool==='loans'){
+   await scope.getByRole('textbox').first().fill('Cable');
+   await scope.getByLabel(/Return status|Rückgabestand/).selectOption('missing');
+   await scope.getByText(/Check missing parts during a move|Fehlteile beim Umzug prüfen/).click();
+   await page.setViewportSize({width:320,height:900});
+   expect(await scope.evaluate(el=>el.scrollWidth<=el.clientWidth+2)).toBe(true);
+   const [file]=await Promise.all([page.waitForEvent('download'),scope.getByRole('button',{name:/Save missing parts for the move|Fehlteile für den Umzug speichern/}).click()]);
+   const transfer=JSON.parse(require('node:fs').readFileSync(await file.path(),'utf8'));
+   expect(transfer.names).toEqual(['Cable']);expect(transfer.format).toBe('toolya-missing-parts-v2');
+   await scope.getByLabel(/Open found-parts report from moving|Fundmeldung aus der Umzugshilfe öffnen/).setInputFiles({
+    name:'found.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'toolya-found-parts-v1',reference:transfer.reference,found:[0]}))});
+   await expect(scope.getByLabel(/Return status|Rückgabestand/)).toHaveValue('missing');
+   await scope.getByRole('checkbox',{name:/Cable/}).check();
+   await scope.getByRole('button',{name:/Confirm selected parts actually returned|Ausgewählte Teile als tatsächlich zurückgegeben bestätigen/}).click();
+   await expect(scope.getByLabel(/Return status|Rückgabestand/)).toHaveValue('returned');
+   await scope.getByRole('button',{name:/Undo last return confirmation|Letzte Rückgabebestätigung zurücknehmen/}).click();
+   await expect(scope.getByLabel(/Return status|Rückgabestand/)).toHaveValue('missing');
+  }
+  if(item.tool==='parking'){
+   await scope.getByLabel(/Entrance or starting point|Eingang oder Startpunkt/).fill('West');
+   await scope.getByLabel(/Up to 8 landmarks|Bis zu 8 Wegmarken/).fill('Lift\nDoor\nShop');
+   await scope.getByRole('checkbox').check();
+   await scope.getByText(/Your own landmark photos|Eigene Wegmarkenfotos/).click();
+   await scope.getByRole('combobox',{name:/Photo belongs to|Foto gehört zu/}).selectOption('1');
+   const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=2;c.height=2;c.getContext('2d').fillRect(0,0,2,2);return c.toDataURL('image/png').split(',')[1];});
+   await scope.getByLabel(/Choose your own photo|Eigenes Foto auswählen/).setInputFiles({name:'private.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+   await scope.getByRole('button',{name:/Include this reviewed photo|Dieses geprüfte Foto übernehmen/}).click();
+   await page.setViewportSize({width:320,height:900});
+   expect(await scope.evaluate(el=>el.scrollWidth<=el.clientWidth+2)).toBe(true);
+   const [file]=await Promise.all([page.waitForEvent('download'),scope.getByRole('button',{name:/Download return card|Rückwegkarte herunterladen/}).click()]);
+   const html=require('node:fs').readFileSync(await file.path(),'utf8');
+   expect(html).toMatch(/Shop<img /);expect(html).not.toContain('private.png');expect(html).not.toContain('Fixture garage');
+  }
   expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
   await page.evaluate(()=>{
    const mock=window.__toolyaMock;mock.signedIn=false;
