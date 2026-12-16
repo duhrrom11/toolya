@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {timeChanges,openHouseholdTasks,swapPreview} from '../tools/housemates/swap-preview.mjs';
+import {timeChanges,monthlyTimeChanges,openHouseholdTasks,swapPreview} from '../tools/housemates/swap-preview.mjs';
 test('uses only open named assignments and does not change task records',()=>{
  const snapshot=[
   {id:1,task:'Bins',assignee:'Kim',private:'do not copy'},
@@ -23,4 +23,14 @@ test('time gained and spent cancels out and missing durations stay unknown',()=>
  assert.deepEqual(timeChanges('5','5'),[0,0]);
  assert.deepEqual(timeChanges('',''),[]);
  for(const x of ['','0','-1','1.5','2e1'])assert.equal(timeChanges(x,'60'),null);
+});
+
+test('next-month preview uses separately entered counts, including tasks that will not occur',()=>{
+ assert.deepEqual(monthlyTimeChanges('60','15','4','4'),[-180,180]);
+ assert.deepEqual(monthlyTimeChanges('60','15','2','8'),[0,0]);
+ assert.deepEqual(monthlyTimeChanges('60','15','0','4'),[60,-60]);
+ assert.deepEqual(monthlyTimeChanges('60','15','',''),[]);
+ for(const counts of [['','4'],['-1','4'],['100','4'],['1.5','4']])
+  assert.equal(monthlyTimeChanges('60','15',...counts),null);
+ assert.equal(monthlyTimeChanges('','15','4','4'),null);
 });

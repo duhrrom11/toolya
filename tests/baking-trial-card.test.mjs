@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {trialPlan,trialCard} from '../tools/baking/trial-card.mjs';
+import {trialPlan,trialCard,panGeometry} from '../tools/baking/trial-card.mjs';
 const a={pan:'20 cm round',minutes:37,temperature:170};
 const b={pan:'22 cm square',minutes:42,temperature:180};
 test('several differences require choosing just one variable and keep the first trial baseline',()=>{
@@ -35,4 +35,26 @@ test('Fahrenheit values stay explicit, and the card prints the chosen comparison
  assert.match(html,/Baseline from trial 1: Oven setting \(°F\): 350/);
  assert.match(html,/What to observe: Browning/);
  assert.throws(()=>trialPlan({...first,temperature:53},second,'none','temperature','°F','color'));
+});
+
+const round=(width,height=4,layers=1)=>({shape:'round',width,height,layers});
+test('pan geometry compares diameter, fill height and equal-size layers without changing the trial',()=>{
+ const geometry=panGeometry(round(20),round(24));
+ assert.ok(Math.abs(geometry.ratio-1.44)<1e-12);
+ assert.ok(Math.abs(panGeometry(round(20),round(24,8,2)).ratio-5.76)<1e-12);
+ assert.equal(panGeometry({shape:'rectangle',width:20,length:10,height:4,layers:2},{shape:'rectangle',width:10,length:20,height:4,layers:1}).ratio,.5);
+ assert.ok(Math.abs(panGeometry(round('7.8740'),round('9.4488'),'in').ratio-1.44)<1e-4);
+ const plan=trialPlan(a,b,'none','minutes');
+ const html=trialCard('Cake',plan,true,geometry);
+ assert.match(html,/Geometric quantity factor: × 1.44/);
+ assert.match(html,/No automatic conversion to grams or baking time/);
+ assert.match(html,/<dd>42<\/dd>/);
+ assert.doesNotMatch(trialCard('Cake',plan,true),/Geometric quantity factor/);
+ assert.match(trialCard('Kuchen',plan,false,geometry),/Geometrischer Mengenfaktor: × 1,44/);
+});
+test('invalid geometry is rejected rather than estimated',()=>{
+ for(const bad of [{...round(20),shape:'other'},round(0),round(-1),round(20,0),round(20,4,0),round(20,4,13),round(20,4,1.5),{...round(20),shape:'rectangle',length:''},round('NaN')]){
+  assert.throws(()=>panGeometry(round(20),bad));
+ }
+ assert.throws(()=>panGeometry(round(20),round(24),'kg'));
 });

@@ -78,6 +78,22 @@ for(const item of cases)for(const lang of ['de','en']){
     return document.getElementById('res-factor').textContent;
    });
    expect(factor.replace(',','.')).toContain('1.44');
+   for(const [i,value] of ['20 cm','35','175','24 cm','40','180'].entries())await scope.locator('fieldset input').nth(i).fill(value);
+   await scope.locator('select').last().selectOption('minutes');
+   await scope.getByText(lang==='en'?'Compare pan and fill height':'Form und Teighöhe vergleichen',{exact:true}).click();
+   await scope.getByRole('checkbox',{name:lang==='en'?'Include comparison in trial card':'Vergleich in Versuchskarte aufnehmen',exact:true}).check();
+   await scope.getByRole('combobox',{name:lang==='en'?'Unit for both pans':'Maßeinheit beider Formen',exact:true}).selectOption('cm');
+   const first=scope.locator('[data-pan-geometry="1"] input'),second=scope.locator('[data-pan-geometry="2"] input');
+   await first.nth(0).fill('20');await first.nth(2).fill('4');
+   await second.nth(0).fill('24');await second.nth(2).fill('4');
+   await expect(scope.getByText(lang==='en'?'Geometric quantity factor: × 1.44':'Geometrischer Mengenfaktor: × 1,44',{exact:false})).toBeVisible();
+   await page.setViewportSize({width:320,height:900});
+   expect(await scope.evaluate(el=>el.scrollWidth<=el.clientWidth+2)).toBe(true);
+   const [card]=await Promise.all([page.waitForEvent('download'),scope.getByRole('button',{name:lang==='en'?'Download trial card':'Versuchskarte herunterladen',exact:true}).click()]);
+   const html=require('node:fs').readFileSync(await card.path(),'utf8');
+   expect(html).toMatch(lang==='en'?/Geometric quantity factor: × 1.44/:/Geometrischer Mengenfaktor: × 1,44/);
+   expect(html).not.toContain('PRIVATE-RECIPE');
+
   }
   if(item.tool==='moving'){
    await scope.getByRole('combobox').selectOption({label:item.expected});
@@ -93,6 +109,17 @@ for(const item of cases)for(const lang of ['de','en']){
    await scope.getByRole('combobox').nth(1).selectOption('12');
    await scope.getByRole('button').last().click();
    await expect(scope.getByText('Fixture bins: Kim → Kai',{exact:true})).toBeVisible();
+   await scope.getByText(/Zeitaufwand vergleichen|Compare time commitments/).click();
+   await scope.getByLabel(/Minuten für Aufgabe 1|Minutes for task 1/).fill('60');
+   await scope.getByLabel(/Minuten für Aufgabe 2|Minutes for task 2/).fill('15');
+   await scope.getByLabel(/Anzahl im nächsten Monat · Aufgabe 1|Occurrences next month · task 1/).fill('4');
+   await scope.getByLabel(/Anzahl im nächsten Monat · Aufgabe 2|Occurrences next month · task 2/).fill('4');
+   await scope.getByRole('button').last().click();
+   await expect(scope.locator('[data-month-preview]')).toContainText('Kim · -180 min');
+   await expect(scope.locator('[data-month-preview]')).toContainText('Kai · +180 min');
+   await page.setViewportSize({width:320,height:900});
+   expect(await scope.evaluate(el=>el.scrollWidth<=el.clientWidth+2)).toBe(true);
+
    expect(await page.evaluate(()=>JSON.stringify(window.toolyaHousematesPremiumSnapshot('ui-fixture-user')))).toBe(before);
    await pass.getByRole('button',{name:lang==='en'?'Split a bill when roommates move':'Rechnung nach Ein- und Auszug aufteilen',exact:true}).click();
    await scope.locator('input[type=month]').fill('2026-11');
