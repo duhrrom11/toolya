@@ -72,7 +72,7 @@ for(const item of cases)for(const lang of ['de','en']){
   if(item.tool==='moving'){
    await scope.getByRole('combobox').selectOption({label:item.expected});
    await expect(scope.getByText(lang==='en'?'Preview of box numbers: 2':'Vorschau der Nummern: 2',{exact:true})).toBeVisible();
-   const [file]=await Promise.all([page.waitForEvent('download'),scope.getByRole('button').last().click()]);
+   const [file]=await Promise.all([page.waitForEvent('download'),scope.getByRole('button',{name:lang==='en'?'Download helper list':'Helferliste herunterladen',exact:true}).click()]);
    const html=require('node:fs').readFileSync(await file.path(),'utf8');
    expect(html).toMatch(lang==='de'?/Kiste 2/:/Box 2/);
    expect(html).not.toMatch(/PRIVATE BOX|Fixture move|Fixture kitchen|Level B|Kiste 7|Box 7/);

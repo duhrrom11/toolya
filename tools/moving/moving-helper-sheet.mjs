@@ -63,7 +63,8 @@ export function mountMovingHelperSheet(root, snapshot, en, stillCurrent) {
   const preview=document.createElement('p');
   const show=()=>{
     const ids=groups[Number(select.value)].boxIds;
-    message.textContent=ids.length+t(' Kisten auf der Liste. Nur Kistennummern werden weitergegeben.',' boxes on the list. Only box numbers are shared.');
+    message.textContent=(ids.length===1?t('Eine Kiste','One box'):ids.length+t(' Kisten',' boxes'))+
+      t(' auf der Liste. Nur Kistennummern werden weitergegeben.',' on the list. Only box numbers are shared.');
     preview.textContent=t('Vorschau der Nummern: ','Preview of box numbers: ')+ids.slice(0,10).join(', ')+
       (ids.length>10?t(' und '+(ids.length-10)+' weitere',' and '+(ids.length-10)+' more'):'');
   };
@@ -126,7 +127,7 @@ function mountArrivalCheck(root,groups,select,valid,en){
   };
   const tally=arrivalTally(groups);
   const group=()=>groups[Number(select.value)];
-  const area=make('fieldset');
+  const area=make('fieldset'),problems=new Map(),warnings=make('ul');
   const label=make('label',t('Kistennummer','Box number'));
   const input=make('input');
   input.inputMode='numeric';
@@ -141,6 +142,9 @@ function mountArrivalCheck(root,groups,select,valid,en){
     const ids=tally.missing(group());
     remaining.textContent=ids.length?t('Noch offen · ','Still missing · ')+ids.join(', '):
       t('Alle Kisten dieser Liste geprüft.','All boxes on this list checked.');
+    warnings.replaceChildren(...Array.from(problems,([box,where])=>
+      make('li',t('Prüfen · Kiste ','Check · Box ')+box+' → '+where)));
+    warnings.hidden=!problems.size;
     undo.hidden=tally.last===undefined;
     undo.textContent=t('Letzte Prüfung zurücknehmen · Kiste ','Undo last check · Box ')+(tally.last??'');
   };
@@ -149,10 +153,12 @@ function mountArrivalCheck(root,groups,select,valid,en){
     const {state,target,id}=tally.check(group(),input.value);
     if(target){
       const option=select.options[groups.indexOf(target)];
+      problems.set(Number(input.value),option.text);
       notice.textContent=t('Falsche Fahrt oder falsches Ziel. Vorgesehen für ','Wrong trip or destination. Expected on ')+option.text;
     }else if(state==='unknown')notice.textContent=t('Nummer nicht im Transportplan.','Number not on the transport plan.');
     else if(state==='duplicate')notice.textContent=t('Schon geprüft. Nur einmal gezählt.','Already checked. Counted once.');
     else notice.textContent=t('Geprüft · Kiste ','Checked · Box ')+id;
+    if(state==='checked'||state==='duplicate')problems.delete(Number(input.value));
     update();
     input.focus();
     input.select();
@@ -174,7 +180,7 @@ function mountArrivalCheck(root,groups,select,valid,en){
   area.append(make('legend',t('Am Ziel prüfen','Check at destination')),
     make('p',t('Nur zum Abgleichen. Beim Schließen wird die Prüfliste geleert. Dein Umzugsplan bleibt unverändert.',
       'Temporary checklist. Closing it clears your checks and leaves the move plan unchanged.')),
-    remaining,label,check,notice,undo);
+    remaining,warnings,label,check,notice,undo);
   root.append(area);
   update();
 }
