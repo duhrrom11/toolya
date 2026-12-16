@@ -155,7 +155,9 @@ export function renderPayday(root, snapshot, en, valid) {
       'Open expenses are selected. Check equal amounts and overdue bills. Include expected income only if appropriate.',
     ),
   );
-  review.append(caution);
+  const incomeSummary = el('p');
+  incomeSummary.setAttribute('role', 'status');
+  review.append(caution, incomeSummary);
   const checks = items.map((x) => {
     const label = el('label'),
       check = el('input');
@@ -225,6 +227,9 @@ export function renderPayday(root, snapshot, en, valid) {
       (items.some((x, i) => x.date <= through && x.cents > 0 && !checks[i].checked)
         ? t(' · Einnahmen ausgenommen', ' · Income excluded')
         : '');
+    const expectedIncome = visible.filter(x => x.cents > 0);
+    const selectedIncome = picked.filter(x => x.cents > 0);
+    incomeSummary.textContent = t('Erwartete Einnahmen ausgewählt: ', 'Expected income selected: ') + selectedIncome.length + '/' + expectedIncome.length + ' · ' + money(selectedIncome.reduce((sum,x)=>sum+x.cents,0)) + t(' (noch nicht verfügbar)', ' (not yet available)');
     history.replaceChildren();
     history.hidden = true;
     message.replaceChildren();
