@@ -1091,6 +1091,12 @@
                 return await saveData(data, expectedRevision);
             }
         });
+        window.toolyaPlantsPremiumSnapshot=id=>{
+            if(!id||id!==plantsCloudUserId||!plantsCloudReady||!plantsCloudController?.ready||
+                typeof connectWateringDue!=='function')return null;
+            return getData().plants.filter(p=>p&&Number.isSafeInteger(p.id)&&typeof p.name==='string')
+                .map(p=>({id:p.id,name:p.name,due:connectWateringDue(p)}));
+        };
         function getData(){
             if(!plantsCloudReady||!plantsCloudController?.ready)return {plants:[],monthWaterLiters:0,totalHarvestGrams:0,
                 inventory:[],seeds:[],beetSlots:Array(16).fill(null),cisternMax:500,cisternCurrent:500};

@@ -1,0 +1,56 @@
+const day=x=>/^\d{4}-\d{2}-\d{2}$/.test(x||'')&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
+const escape=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export function sitterTasks(rows,ids,from,to){
+ if(!day(from)||!day(to)||from>to)return [];
+ return rows.filter(x=>ids.has(x.id)&&day(x.due)&&x.due<=to)
+  .sort((a,b)=>a.due.localeCompare(b.due)).map(({name,due})=>({name,due,early:due<from}));
+}
+export function sitterHtml(tasks,en){
+ const t=(de,english)=>en?english:de;
+ const fmt=new Intl.DateTimeFormat(en?'en-GB':'de-DE',{dateStyle:'medium',timeZone:'UTC'});
+ const title=t('Gießliste für die Vertretung','Watering checklist for a sitter');
+ const intro=t('Diese Liste zeigt pro Pflanze nur den nächsten geplanten Termin. Prüfe vor dem Gießen die Erde. Bei früher fälligen Aufgaben zuerst abklären, ob schon gegossen wurde.',
+  'This list shows only the next planned date for each plant. Check the soil before watering. For already-due tasks, first check whether the plant has been watered.');
+ return '<!doctype html><html lang="'+(en?'en':'de')+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+  '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><title>'+title+'</title>'+
+  '<style>body{font:1rem/1.5 system-ui;max-width:48rem;margin:2rem auto;padding:0 1rem;color:#17233c}li{margin:1rem 0}label{cursor:pointer}input{width:1.2rem;height:1.2rem;vertical-align:middle}</style>'+
+  '<strong>Toolya</strong><h1>'+title+'</h1><p>'+intro+'</p><ul>'+
+  tasks.map(row=>'<li><label><input type="checkbox"> '+escape(row.name)+' · '+escape(fmt.format(new Date(row.due)))+
+    (row.early?' · '+t('vor Vertretungsbeginn fällig','due before cover starts'):'')+'</label></li>').join('')+'</ul></html>';
+}
+export function mountSitterSheet(root,rows,en,current){
+ const t=(de,english)=>en?english:de;
+ const el=(tag,copy='')=>{const x=document.createElement(tag);x.textContent=copy;return x;};
+ const selection=new Set(), source=JSON.stringify(rows);
+ root.append(el('p',t('Wähle die Pflanzen und den Zeitraum. Nur Namen und nächste Gießtermine kommen in die Datei. Die Liste funktioniert ohne Toolya-Konto, wird aber nicht automatisch aktualisiert.',
+  'Choose plants and dates. Only names and next watering dates go in the file. The list works without a Toolya account but does not update automatically.')));
+ if(!rows.some(row=>day(row.due))){root.append(el('p',t('Noch keine Pflanzen mit geplantem Gießtermin.','No plants have a scheduled watering date yet.')));return;}
+ const form=el('form'), options=el('fieldset'), result=el('p');
+ result.setAttribute('role','status');
+ const fields=[t('Beginn der Vertretung','Cover starts'),t('Ende der Vertretung','Cover ends')].map(title=>{
+  const label=el('label',title),input=el('input');input.type='date';input.required=true;
+  label.append(input);form.append(label);return input;
+ });
+ const localDay=new Date();
+ fields[0].value=[localDay.getFullYear(),localDay.getMonth()+1,localDay.getDate()].map(x=>String(x).padStart(2,'0')).join('-');
+ options.append(el('legend',t('Pflanzen für die Liste','Plants for the list')));
+ for(const row of rows.filter(x=>day(x.due))){
+  const item=el('div'), label=el('label'),check=el('input');
+  check.type='checkbox';check.onchange=()=>{if(check.checked)selection.add(row.id);else selection.delete(row.id);};
+  label.append(check,document.createTextNode(' '+row.name));item.append(label);options.append(item);
+ }
+ form.append(options,el('button',t('Gießliste herunterladen','Download watering checklist')),result);
+ form.oninput=()=>{result.textContent='';};root.append(form);
+ form.onsubmit=event=>{
+  event.preventDefault();
+  if(JSON.stringify(current())!==source){
+   form.replaceChildren(result);
+   result.textContent=t('Der Gießplan hat sich geändert. Öffne die Vertretungsliste erneut.','The watering plan changed. Reopen the checklist.');return;
+  }
+  const tasks=sitterTasks(rows,selection,...fields.map(input=>input.value));
+  if(!tasks.length){result.textContent=t('Keine ausgewählten Gießtermine bis zum Ende des Zeitraums. Prüfe Pflanzen und Datum.','No selected watering dates by the end of this period. Check your plants and dates.');return;}
+  const url=URL.createObjectURL(new Blob([sitterHtml(tasks,en)],{type:'text/html;charset=utf-8'}));
+  const link=el('a');link.href=url;link.download=en?'Toolya-Watering-Checklist.html':'Toolya-Giessliste.html';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),60_000);
+ };
+}

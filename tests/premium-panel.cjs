@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
  await page.route('**/*',route=>{
    const name=new URL(route.request().url()).pathname;
    if(name==='/')return route.fulfill({contentType:'text/html',body:'<main></main>'});
-   if(['/tools/moving/moving-helper-sheet.mjs','/tools/moving/moving-state.mjs','/tools/pet-health/visit-summary.mjs','/tools/baking/trial-card.mjs','/tools/housemates/swap-preview.mjs','/tools/wishes/budget-preview.mjs','/tools/meters/tariff-preview.mjs','/tools/car/repair-preview.mjs'].includes(name))
+   if(['/tools/moving/moving-helper-sheet.mjs','/tools/moving/moving-state.mjs','/tools/pet-health/visit-summary.mjs','/tools/baking/trial-card.mjs','/tools/housemates/swap-preview.mjs','/tools/wishes/budget-preview.mjs','/tools/meters/tariff-preview.mjs','/tools/car/repair-preview.mjs','/tools/plants/sitter-sheet.mjs'].includes(name))
     return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(name.slice(1))});
    if(!['/premium.mjs','/cloud-auth-gate.mjs'].includes(name))return route.abort();
    return route.fulfill({contentType:'text/javascript',body:fs.readFileSync('shared/toolya'+name)});
@@ -265,6 +265,32 @@ const { chromium } = require('playwright');
   await page.evaluate(()=>{window.carCase.events[0].cost=1;});
   await page.getByRole('button',{name:trigger,exact:true}).click();
   await page.getByText(lang==='en'?'The vehicle data changed.':'Die Fahrzeugdaten haben sich geändert.',{exact:false}).waitFor();
+  await page.evaluate(()=>logout());
+  assert.equal(await page.getByRole('button',{name:title,exact:true}).count(),0);
+ }
+ for(const lang of ['de','en']){
+  await page.evaluate(async lang=>{
+   const {mountPass}=await import('/premium.mjs');
+   const main=document.querySelector('main');main.replaceChildren();
+   const client=window.toolyaAuth.get();client.rpc=async()=>({data:{active:true,lifetime:true}});
+   window.plantCase=[{id:1,name:'Palm',due:'2026-12-17'},{id:2,name:'Fern',due:'2026-12-22'}];
+   window.toolyaPlantsPremiumSnapshot=user=>user==='local'?window.plantCase:null;
+   mountPass(main,'plants',()=>lang,{enabled:true,downloads:['plants'],plans:{}});
+  },lang);
+  const title=lang==='en'?'Watering checklist for a sitter':'Gießliste für die Vertretung';
+  const trigger=lang==='en'?'Download watering checklist':'Gießliste herunterladen';
+  await page.click('summary');
+  await page.getByRole('button',{name:title,exact:true}).click();
+  await page.locator('input[type=date]').nth(0).fill('2026-12-18');
+  await page.locator('input[type=date]').nth(1).fill('2026-12-25');
+  await page.getByRole('checkbox',{name:'Palm'}).check();
+  const [delivery]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:trigger,exact:true}).click()]);
+  const html=fs.readFileSync(await delivery.path(),'utf8');
+  assert.match(html,/Palm/);assert.doesNotMatch(html,/Fern/);
+  assert.match(html,lang==='en'?/due before cover starts/:/vor Vertretungsbeginn fällig/);
+  await page.evaluate(()=>{window.plantCase[0].due='2026-12-23';});
+  await page.getByRole('button',{name:trigger,exact:true}).click();
+  await page.getByText(lang==='en'?'The watering plan changed.':'Der Gießplan hat sich geändert.',{exact:false}).waitFor();
   await page.evaluate(()=>logout());
   assert.equal(await page.getByRole('button',{name:title,exact:true}).count(),0);
  }
