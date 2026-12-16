@@ -141,7 +141,11 @@ export function mountPass(surface, tool, language, config=pilot) {
      tool==='loans'?
      {snapshot:window.toolyaLoansPremiumSnapshot,title:t('Teilrückgabe prüfen','Check a partial return'),
       unavailable:t('Öffne zuerst deine Leihliste und prüfe deinen Premium-Zugang.','Open your loan list and verify your Premium access first.'),
-      load:async()=>(await import('../../tools/loans/partial-return.mjs')).mountPartialReturn}:null;
+      load:async()=>(await import('../../tools/loans/partial-return.mjs')).mountPartialReturn}:
+     tool==='parking'?
+     {snapshot:window.toolyaParkingPremiumSnapshot,title:t('Rückweg ohne GPS festhalten','Save a return route without GPS'),
+      unavailable:t('Öffne zuerst deinen Parkplatz-Merker und prüfe deinen Premium-Zugang.','Open your parking tracker and verify your Premium access first.'),
+      load:async()=>(await import('../../tools/parking/route-card.mjs')).mountRouteCard}:null;
     if(ownerPreview&&config.downloads.includes(tool)&&typeof ownerPreview.snapshot==='function'){
      const open=create('button',ownerPreview.title);
      open.type='button';

@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
  await page.route('**/*',route=>{
    const name=new URL(route.request().url()).pathname;
    if(name==='/')return route.fulfill({contentType:'text/html',body:'<main></main>'});
-   if(['/tools/moving/moving-helper-sheet.mjs','/tools/moving/moving-state.mjs','/tools/pet-health/visit-summary.mjs','/tools/baking/trial-card.mjs','/tools/housemates/swap-preview.mjs','/tools/wishes/budget-preview.mjs','/tools/meters/tariff-preview.mjs','/tools/car/repair-preview.mjs','/tools/plants/sitter-sheet.mjs','/tools/loans/partial-return.mjs'].includes(name))
+   if(['/tools/moving/moving-helper-sheet.mjs','/tools/moving/moving-state.mjs','/tools/pet-health/visit-summary.mjs','/tools/baking/trial-card.mjs','/tools/housemates/swap-preview.mjs','/tools/wishes/budget-preview.mjs','/tools/meters/tariff-preview.mjs','/tools/car/repair-preview.mjs','/tools/plants/sitter-sheet.mjs','/tools/loans/partial-return.mjs','/tools/parking/route-card.mjs'].includes(name))
     return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(name.slice(1))});
    if(!['/premium.mjs','/cloud-auth-gate.mjs'].includes(name))return route.abort();
    return route.fulfill({contentType:'text/javascript',body:fs.readFileSync('shared/toolya'+name)});
@@ -319,6 +319,34 @@ const { chromium } = require('playwright');
   await page.evaluate(()=>{window.loanCase=[];});
   await page.getByRole('button',{name:trigger,exact:true}).click();
   await page.getByText(lang==='en'?'The loan list changed.':'Die Leihliste hat sich geändert.',{exact:false}).waitFor();
+  await page.evaluate(()=>logout());
+  assert.equal(await page.getByRole('button',{name:title,exact:true}).count(),0);
+ }
+ for(const lang of ['de','en']){
+  await page.evaluate(async lang=>{
+   const {mountPass}=await import('/premium.mjs');
+   const main=document.querySelector('main');main.replaceChildren();
+   const client=window.toolyaAuth.get();client.rpc=async()=>({data:{active:true,lifetime:true}});
+   window.parkCase=[{id:1,desc:'PRIVATE GARAGE',sector:'-2 / C17',photo:'SECRET',gps:{lat:1}}];
+   window.toolyaParkingPremiumSnapshot=user=>user==='local'?window.parkCase:null;
+   mountPass(main,'parking',()=>lang,{enabled:true,downloads:['parking'],plans:{}});
+  },lang);
+  const title=lang==='en'?'Save a return route without GPS':'Rückweg ohne GPS festhalten';
+  const trigger=lang==='en'?'Download return card':'Rückwegkarte herunterladen';
+  await page.click('summary');
+  await page.getByRole('button',{name:title,exact:true}).click();
+  await page.getByRole('textbox').nth(0).fill('Entrance A');
+  await page.getByRole('textbox').nth(1).fill('Lift 3');
+  const [delivery]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:trigger,exact:true}).click()]);
+  const html=fs.readFileSync(await delivery.path(),'utf8');
+  assert.match(html,/Entrance A[\s\S]*Lift 3[\s\S]*-2 \/ C17/);
+  assert.doesNotMatch(html,/PRIVATE GARAGE|SECRET/);
+  const offline=await b.newPage({offline:true});
+  await offline.goto('file://'+await delivery.path());
+  await offline.getByText('-2 / C17',{exact:false}).waitFor();await offline.close();
+  await page.evaluate(()=>{window.parkCase=[];});
+  await page.getByRole('button',{name:trigger,exact:true}).click();
+  await page.getByText(lang==='en'?'The parking list changed.':'Die Parkplatzliste hat sich geändert.',{exact:false}).waitFor();
   await page.evaluate(()=>logout());
   assert.equal(await page.getByRole('button',{name:title,exact:true}).count(),0);
  }
