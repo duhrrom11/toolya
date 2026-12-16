@@ -51,10 +51,17 @@ async function isolated(page,authenticated,displayCss=false,initialSnapshot=null
               },
               from(table){
                 if(table==='wg_spaces'&&m.fixture?.__wg){
-                  return {select(){return this},eq(){return this},async single(){m.wgReads=(m.wgReads||0)+1;return {data:m.fixture.__wg,error:null}},
+                  return {select(){return this},eq(){return this},async single(){m.wgReads=(m.wgReads||0)+1;if(${Boolean(options.switchWgOnRead)})m.userId='ui-fixture-user-changed';return {data:m.fixture.__wg,error:null}},
                    update(){m.writes.push({table,operation:'update'});throw Error('Unexpected WG design-fixture write')},
                    insert(){m.writes.push({table,operation:'insert'});throw Error('Unexpected WG design-fixture write')},
                    delete(){m.writes.push({table,operation:'delete'});throw Error('Unexpected WG design-fixture write')}};
+                }
+                if(${options.premium==='wishes'}&&m.fixture?.__wishes&&
+                    ['wishlist_directory_profiles','wishlist_directory_lists','wishlist_card_drafts'].includes(table)){
+                  const pool=m.fixture.__wishes[table]||[];
+                  const tableRows=pool.filter(x=>x.owner_id==='ui-fixture-user');
+                  const query={select(){return query},eq(){return query},async order(){return {data:tableRows,error:null}}};
+                  return query;
                 }
                 if(m.fixture?.__dashboard && ['dashboard_tasks','dashboard_reminders'].includes(table)){
                   const rows=table==='dashboard_tasks'?[{

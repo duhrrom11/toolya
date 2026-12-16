@@ -943,7 +943,10 @@
         const SUPABASE_URL = "https://yheogmeaosuigyaxkwth.supabase.co";
         const SUPABASE_ANON_KEY = "sb_publishable_PK20oOPzG3AB-bd95Ji9Tg_C-MIUgyv";
         const supabaseClient = (window.toolyaAuth ? window.toolyaAuth.get(SUPABASE_URL, SUPABASE_ANON_KEY) : supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY));
-        (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).onAuthStateChange(() => {
+        let premiumWgLoaded = null;
+        (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).onAuthStateChange((event,session) => {
+            if(premiumWgLoaded&&(event==='SIGNED_OUT'||!session?.user?.id||
+                session.user.id!==premiumWgLoaded.userId||session.user.is_anonymous))premiumWgLoaded=null;
             setTimeout(() => { checkUserSession().catch(() => {}); }, 0);
         });
 
@@ -1167,7 +1170,7 @@
             if (error || !data?.user) throw new Error('Bitte zuerst in den Einstellungen anmelden.');
             return data.user;
         }
-        let secureWgRevision = null, premiumWgLoaded = null;
+        let secureWgRevision = null;
         window.toolyaHousematesPremiumSnapshot=expectedUser=>{
             if(!expectedUser||premiumWgLoaded?.userId!==expectedUser||premiumWgLoaded?.wgId!==wgBinId||
                !isSecureWgId(wgBinId)||!secureWgRevision||secureWgDirty||secureWgSaveBlocked||
@@ -1439,6 +1442,9 @@
                     if (error || !data) throw new Error(error?.message || 'Kein Lesezugriff auf diese WG.');
                     const payload = data.payload;
                     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('Ungültige WG-Daten');
+                    const verifiedAfterRead = await getAuthenticatedWgUser();
+                    if(verifiedAfterRead.id!==loadingUser.id||verifiedAfterRead.is_anonymous)
+                        throw new Error('Konto wurde während des WG-Ladens gewechselt.');
                     if (wgBinId !== loadingWgId || secureWgDirty || secureWgChangeVersion !== loadingChangeVersion)
                         throw new Error('WG wurde während des Ladens lokal geändert. Cloud-Daten nicht übernommen.');
                     // Use the same field validation and local-cache hydration as legacy data.

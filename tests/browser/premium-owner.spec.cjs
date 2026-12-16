@@ -1,7 +1,23 @@
 const {test,expect}=require('playwright/test');
 const {origin,isolated}=require('./tool-pages-fixtures.cjs');
 const widths=[320,360,390,430,768,1024,1440];
+const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const cases=[
+ {tool:'moving',key:'toolyaMovingPremiumSnapshot',title:['Helferliste aus meinem Umzug','Helper list from my move'],
+  expected:'Fixture trip · Fixture kitchen',state:{locations:[],boxes:[{id:2,name:'PRIVATE BOX',contents:[]}],moving:{schemaVersion:1,
+  projects:[{id:id(1),name:'Fixture move',status:'active'}],rooms:[{id:id(2),name:'Fixture kitchen',projectId:id(1)}],
+  assignments:[{id:id(3),boxId:2,projectId:id(1),targetRoomId:id(2),trip:'Fixture trip',status:'loaded',priority:'normal'}]}}},
+ {tool:'housemates',key:'toolyaHousematesPremiumSnapshot',query:'&id=secure_'+id(109),title:['Aufgabentausch ausprobieren','Preview a task swap'],
+  expected:'Fixture bins · Kim',state:{__wg:{id:id(109),updated_at:'2026-11-17T00:00:00Z',payload:{
+  flatmates:[{vorname:'Kim',nachname:'Test'},{vorname:'Kai',nachname:'Test'}],notes:[],data:[],budgets:{},goals:[],
+  events:[],inventory:[],diets:{},cleaning:[{id:11,task:'Fixture bins',assignee:'Kim'},{id:12,task:'Fixture dishes',assignee:'Kai'}],
+  shopping:[],contracts:[],cooking:[],infoboard:{wifi:'',landlord:'',caretaker:'',trash:''}}}}},
+ {tool:'wishes',key:'toolyaWishesPremiumSnapshot',path:'/dashboard/index.html',title:['Geschenkbudget prüfen','Check a gift budget'],
+  expected:'Fixture birthday list',state:{__dashboard:true,__wishes:{
+  wishlist_directory_profiles:[{id:id(31),owner_id:'ui-fixture-user',kind:'individual',display_name:'Fixture profile',visibility:'private'}],
+  wishlist_directory_lists:[{id:id(32),owner_id:'ui-fixture-user',profile_id:id(31),name:'Fixture birthday list',visibility:'private',
+   wishlist_directory_profiles:{owner_id:'ui-fixture-user',managed_by_finder:false}}],
+  wishlist_card_drafts:[]}}},
  {tool:'baking',key:'toolyaBakingPremiumSnapshot',title:['Nächsten Backversuch planen','Plan the next baking trial'],
   expected:'Fixture lemon cake',state:{recipes:[{id:1,name:'Fixture lemon cake',text:'PRIVATE-RECIPE',factor:1}]}},
  {tool:'pet-health',key:'toolyaPetPremiumSnapshot',title:['Besuchsübersicht aus meinem Tagebuch','Visit summary from my diary'],
@@ -25,12 +41,12 @@ for(const item of cases)for(const lang of ['de','en']){
   await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
   await isolated(page,true,true,item.state,{premium:item.tool});
   await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
-  await page.goto(origin+'/tools/'+item.tool+'/index.html?lang='+lang);
+  await page.goto(origin+(item.path||'/tools/'+item.tool+'/index.html')+'?lang='+lang+(item.query||''));
   await expect.poll(()=>page.evaluate(key=>Boolean(window[key]?.('ui-fixture-user')),item.key)).toBe(true);
   expect(await page.evaluate(key=>window[key]('other-account'),item.key)).toBeNull();
   const pass=page.locator('[data-pass]');
   const opener=page.locator('.b3-settings-trigger:visible,.ty-tool-hero-settings:visible').first();
-  await opener.click();
+  if(item.tool!=='wishes')await opener.click();
   await expect(pass).toBeVisible();
   const summary=pass.locator(':scope > summary');
   await summary.focus();await summary.press('Enter');
@@ -42,7 +58,7 @@ for(const item of cases)for(const lang of ['de','en']){
    .evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
   if(item.tool==='plants')await expect(scope.getByRole('checkbox',{name:item.expected})).toBeVisible();
   else if(item.tool==='meters')await expect(scope.getByRole('option',{name:item.expected})).toHaveCount(1);
-  else await expect(scope.getByRole('option',{name:item.expected,exact:true})).toHaveCount(1);
+  else await expect(scope.getByRole('option',{name:item.expected,exact:true})).toHaveCount(item.tool==='housemates'?2:1);
   for(const width of widths){
    await page.setViewportSize({width,height:900});
    await expect(scope).toBeVisible();
@@ -50,6 +66,26 @@ for(const item of cases)for(const lang of ['de','en']){
    const bounds=await scope.boundingBox();expect(bounds.x).toBeGreaterThanOrEqual(0);
    expect(bounds.x+bounds.width).toBeLessThanOrEqual(width+1);
    if([320,1440].includes(width))await page.screenshot({path:testInfo.outputPath(item.tool+'-'+lang+'-'+width+'.png')});
+  }
+  if(item.tool==='moving'){
+   const [file]=await Promise.all([page.waitForEvent('download'),scope.getByRole('button').last().click()]);
+   const html=require('node:fs').readFileSync(await file.path(),'utf8');
+   expect(html).toMatch(lang==='de'?/Kiste 2/:/Box 2/);
+   expect(html).not.toMatch(/PRIVATE BOX|Fixture move|Fixture kitchen/);
+  }
+  if(item.tool==='housemates'){
+   const before=await page.evaluate(()=>JSON.stringify(window.toolyaHousematesPremiumSnapshot('ui-fixture-user')));
+   await scope.getByRole('combobox').nth(0).selectOption('11');
+   await scope.getByRole('combobox').nth(1).selectOption('12');
+   await scope.getByRole('button').last().click();
+   await expect(scope.getByText('Fixture bins: Kim → Kai',{exact:true})).toBeVisible();
+   expect(await page.evaluate(()=>JSON.stringify(window.toolyaHousematesPremiumSnapshot('ui-fixture-user')))).toBe(before);
+  }
+  if(item.tool==='wishes'){
+   await scope.getByRole('textbox').nth(0).fill('40');
+   await scope.getByRole('textbox').nth(1).fill('10,45');
+   await scope.getByRole('button').last().click();
+   await expect(scope.getByRole('status')).toContainText(lang==='en'?'€29.55':'29,55');
   }
   expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
   await page.evaluate(()=>{
@@ -81,5 +117,17 @@ test('expired pass keeps the real vehicle records and export available',async({p
  const [file]=await Promise.all([page.waitForEvent('download'),backup.click()]);
  const content=JSON.parse(require('node:fs').readFileSync(await file.path(),'utf8'));
  expect(content.cars[0].name).toBe('Fixture hatchback');
+ expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
+});
+
+test('WG does not hydrate the previous account after a switch during cloud read',async({page})=>{
+ const wg=cases.find(x=>x.tool==='housemates');
+ await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
+ await isolated(page,true,true,wg.state,{premium:wg.tool,switchWgOnRead:true});
+ await page.goto(origin+'/tools/housemates/index.html?lang=de'+wg.query);
+ await expect.poll(()=>page.evaluate(()=>window.__toolyaMock?.wgReads??0)).toBeGreaterThan(0);
+ await expect.poll(()=>page.evaluate(()=>Boolean(document.querySelector('#receiptForm')?.offsetWidth))).toBe(false);
+ expect(await page.evaluate(()=>window.toolyaHousematesPremiumSnapshot('ui-fixture-user'))).toBeNull();
+ expect(await page.evaluate(()=>localStorage.getItem('wg_cleaning'))).toBeNull();
  expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
 });
