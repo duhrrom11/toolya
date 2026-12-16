@@ -49,6 +49,7 @@ const assert = require('node:assert/strict'),
           const api = {
             context: () => ctx,
             sameContext: (c) => c === ctx,
+            accounts: () => [{id:'test-pot',name:'SECRET ACCOUNT',openingCents:102100}],
             entries: () => [
               { date: today, id: 1, title: 'Hidden detail', price: 21, photos: ['SECRET'] },
               { date: next, id: 2, title:'Expected income', entryType:'einnahme', price: 123 },
@@ -98,7 +99,10 @@ const assert = require('node:assert/strict'),
       const open = page.locator('main button').first();
       await open.click();
       const field = (s) => page.locator('[data-field=' + s + ']');
-      await field('opening').fill('1000');
+      assert.equal(await field('opening').inputValue(),'');
+      await page.getByRole('button',{name:/Use account total|Kontensumme übernehmen/}).click();
+      assert.equal(await field('opening').inputValue(),lang==='en'?'1000.00':'1000,00');
+      assert.doesNotMatch(await page.locator('dialog').innerText(),/SECRET ACCOUNT/);
       await field('buffer').fill('100');
       const output = page.locator('dialog [role=status]');
       for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {

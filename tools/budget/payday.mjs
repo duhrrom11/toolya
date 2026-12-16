@@ -1,3 +1,4 @@
+import { accountBalances } from './budget-accounts.mjs';
 import { addCents, parseBankDate } from './budget-domain.mjs';
 import { isIncome, signedBookingCents } from './budget-relations.mjs';
 import { validatePlanning, forecast, payPeriod, billStatus } from './budget-planning.mjs';
@@ -10,7 +11,27 @@ export function shiftDay(day, offset) {
   return d.toISOString().slice(0, 10);
 }
 
-export function paydayWindow(entries, planning, today) {
+// A recorded balance is only a suggestion. The user must confirm that every
+// account is available for spending. Never include a future booking twice.
+export function recordedOpening(entries, accounts, today) {
+  if (!Array.isArray(accounts) || !accounts.length) return null;
+  try {
+    const cutoff = iso(today);
+    const posted = entries.filter(row => iso(row.date) <= cutoff);
+    const transfers = new Map(posted.filter(row=>row.transferId!=null).map(row=>[row.id,row]));
+    for (const row of transfers.values()) {
+      const pair=transfers.get(row.transferId);
+      if (!pair || pair.transferId!==row.id || pair.date!==row.date ||
+          isIncome(pair)===isIncome(row) || signedBookingCents(pair)!==signedBookingCents(row)) return null;
+    }
+    const {totalCents,invalid}=accountBalances(accounts,posted);
+    return invalid || Math.abs(totalCents)>99999999999 ? null : totalCents;
+  } catch {
+    return null;
+  }
+}
+
+export function paydayWindow(entries, planning, today, accounts) {
   const defaultEnd = payPeriod(today, validatePlanning(planning).payday).end;
   const end = shiftDay(today, 34);
   // A suggested payday itself is excluded from spending through the preceding day.
@@ -18,7 +39,7 @@ export function paydayWindow(entries, planning, today) {
   const suggestedPaydays = [...new Set(snapshot.items.filter((item) =>
     item.date > snapshot.today && item.cents > 0
   ).map((item) => item.date))];
-  return { ...snapshot, end, defaultEnd, suggestedPaydays, items: snapshot.items.filter((item) => item.date <= end) };
+  return { ...snapshot, recorded:recordedOpening(entries,accounts,today), end, defaultEnd, suggestedPaydays, items: snapshot.items.filter((item) => item.date <= end) };
 }
 
 // The opening balance already includes posted transactions through today.

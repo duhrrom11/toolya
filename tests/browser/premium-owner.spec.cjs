@@ -69,6 +69,16 @@ for(const item of cases)for(const lang of ['de','en']){
    expect(bounds.x+bounds.width).toBeLessThanOrEqual(width+1);
    if([320,1440].includes(width))await page.screenshot({path:testInfo.outputPath(item.tool+'-'+lang+'-'+width+'.png')});
   }
+  if(item.tool==='baking'){
+   const factor=await page.evaluate(()=>{
+    for(const [id,value] of Object.entries({'orig-shape':'round','orig-d':'20','target-shape':'round','target-d':'24','combinator-mode':'single'}))
+     document.getElementById(id).value=value;
+    document.getElementById('keep-recipe-amount').checked=false;
+    window.calculateAll();
+    return document.getElementById('res-factor').textContent;
+   });
+   expect(factor.replace(',','.')).toContain('1.44');
+  }
   if(item.tool==='moving'){
    await scope.getByRole('combobox').selectOption({label:item.expected});
    await expect(scope.getByText(lang==='en'?'Preview of box numbers: 2':'Vorschau der Nummern: 2',{exact:true})).toBeVisible();

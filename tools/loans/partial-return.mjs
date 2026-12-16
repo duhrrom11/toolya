@@ -46,6 +46,11 @@ export function mountPartialReturn(root,items,en,current){
  file.type='file';file.accept='.json,application/json';fileLabel.append(file);
  const privacy=el('p',t('Der Entwurf ist eine unverschlüsselte Datei auf deinem Gerät. Behalte ihn für dich. Zum Teilen nutze die Rückgabeliste.',
   'The draft is an unencrypted file on your device. Keep it private. To share, use the return checklist.'));
+ const move=el('details'),send=el('button',t('Fehlteile für den Umzug speichern','Save missing parts for the move'));
+ send.type='button';
+ move.append(el('summary',t('Fehlteile beim Umzug prüfen','Check missing parts during a move')),
+  el('p',t('Nur als fehlend markierte Namen werden in einer unverschlüsselten Datei gespeichert. Öffne sie selbst in der Umzugshilfe. Die Datei wird nicht aktualisiert.',
+  'Only names marked as missing go into an unencrypted file. Open it yourself in the moving helper list. The file does not update.')),send);
  const chosen=()=>items[Number(select.value)];
  const download=(content,mime,filename)=>{
   const url=URL.createObjectURL(new Blob([content],{type:mime}));
@@ -63,6 +68,7 @@ export function mountPartialReturn(root,items,en,current){
   const receipt=partialReturn(rows.map(row=>({name:row.name.value,state:row.state.value})));
   status.textContent=receipt?states.map(state=>label(state,en)+': '+receipt.totals[state]).join(' · '):'';
   save.disabled=draft.disabled=!receipt;
+  send.disabled=!receipt?.totals.missing;
   add.disabled=rows.length>=30;
   return receipt;
  }
@@ -101,7 +107,12 @@ export function mountPartialReturn(root,items,en,current){
   }
   clear();receipt.parts.forEach(part=>appendPart(false,part));
  };
- actions.append(add,draft,fileLabel,privacy,save);form.append(itemLabel,group,actions,status);root.append(form);appendPart(false);
+ send.onclick=()=>{
+  if(!unchanged())return;
+  const content=movingParts(sync());
+  if(content)download(content,'application/json;charset=utf-8',en?'Toolya-Missing-Parts.json':'Toolya-Fehlteile.json');
+ };
+ actions.append(add,draft,fileLabel,privacy,move,save);form.append(itemLabel,group,actions,status);root.append(form);appendPart(false);
  form.onsubmit=event=>{
   event.preventDefault();
   if(!unchanged())return;
@@ -109,4 +120,11 @@ export function mountPartialReturn(root,items,en,current){
   download(partialReturnHtml(chosen().title,receipt,en),'text/html;charset=utf-8',
    en?'Toolya-Partial-Return.html':'Toolya-Teilrueckgabe.html');
  };
+}
+
+// Only the selected missing part names cross tools. Never include a loan ID or a contact.
+export function movingParts(receipt){
+ const names=receipt?.parts.filter(row=>row.state==='missing').map(row=>row.name)??[];
+ if(!names.length)return null;
+ return JSON.stringify({format:'toolya-missing-parts-v1',names});
 }

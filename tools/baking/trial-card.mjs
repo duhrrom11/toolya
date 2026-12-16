@@ -100,6 +100,27 @@ export function mountTrialCard(root,recipes,en,current){
   }catch{result=null;output.textContent=l('Trage bei beiden Versuchen Form, Zeit und Ofeneinstellung ein.','Enter the pan, time and oven setting for both trials.');}
   button.disabled=!result||result.mode==='choose';
  };
+ // Keep temporary entries separate by recipe, including their temperature unit.
+ const drafts=new Map();
+ let selected=picker.value;
+ picker.onchange=()=>{
+  drafts.set(selected,{values:trials.map(row=>names.map(key=>row[key].value)),
+   unit,criterion:criterion.value,preferred:preferred.value,variable:variable.value});
+  selected=picker.value;
+  const draft=drafts.get(selected);
+  unit=draft?.unit??unit;
+  units.value=unit;
+  criterion.value=draft?.criterion??'';
+  preferred.value=draft?.preferred??'none';
+  variable.value=draft?.variable??'';
+  converted.textContent='';
+  variable.querySelector('option[value=temperature]').textContent=label('temperature',en,unit);
+  trials.forEach((row,i)=>{
+   names.forEach((key,j)=>{row[key].value=draft?.values[i][j]??'';});
+   temperatureLabels[i].firstChild.nodeValue=label('temperature',en,unit);
+  });
+  update();
+ };
  units.onchange=()=>{
   const values=trials.map(row=>convertTrialTemperature(row.temperature.value,unit,units.value));
   unit=units.value;
@@ -108,7 +129,10 @@ export function mountTrialCard(root,recipes,en,current){
   converted.textContent=values.some(x=>x!==null)?l('Vorhandene Temperaturen umgerechnet und auf eine Nachkommastelle gerundet.','Existing temperatures converted and rounded to one decimal place.'):'';
   update();
  };
- root.addEventListener('input',update);root.addEventListener('change',update);
+ for(const control of [criterion,preferred,variable,...trials.flatMap(row=>Object.values(row))]){
+  control.addEventListener('input',update);
+  control.addEventListener('change',update);
+ }
  button.onclick=()=>{
   const i=Number(picker.value),fresh=current()?.[i],recipe=recipes[i];
   if(!fresh||JSON.stringify(fresh)!==JSON.stringify(recipe)){root.replaceChildren(el('p',l('Das Rezept hat sich geändert. Öffne den Backversuch erneut.','The recipe has changed. Reopen the baking trial.')));return;}

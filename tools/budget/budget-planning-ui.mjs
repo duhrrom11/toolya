@@ -30,7 +30,7 @@ export function mountPlanning(root,api){
   if(error||data?.active!==true||!valid())throw Error('pass');
   const [{paydayWindow},{renderPayday}]=await Promise.all([import('./payday.mjs'),import('./payday-ui.mjs')]);
   if(!valid())throw Error('stale');
-  const snapshot=paydayWindow(api.entries(),api.planning(),today());
+  const snapshot=paydayWindow(api.entries(),api.planning(),today(),api.accounts?.());
   if(!valid())throw Error('stale');
   forgetPreview();
   activePreview=target;

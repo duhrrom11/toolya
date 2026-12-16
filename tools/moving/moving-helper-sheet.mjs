@@ -90,6 +90,7 @@ export function mountMovingHelperSheet(root, snapshot, en, stillCurrent) {
   };
   root.append(label,preview,button);
   mountArrivalCheck(root,groups,select,valid,en);
+  mountMissingParts(root,valid,en);
   show();
 }
 
@@ -183,4 +184,50 @@ function mountArrivalCheck(root,groups,select,valid,en){
     remaining,warnings,label,check,notice,undo);
   root.append(area);
   update();
+}
+
+export function readMissingParts(text){
+ if(typeof text!=='string'||text.length>22000)return null;
+ try{
+  const {format,names}=JSON.parse(text);
+  if(format!=='toolya-missing-parts-v1'||!Array.isArray(names)||!names.length||names.length>30||
+     names.some(x=>typeof x!=='string'||!x.trim()||x.length>100))return null;
+  return names.map(x=>x.trim());
+ }catch{return null;}
+}
+
+function mountMissingParts(root,valid,en){
+ const t=(de,english)=>en?english:de;
+ const make=(tag,label='')=>{const el=document.createElement(tag);el.textContent=label;return el;};
+ const block=make('details'),input=make('input'),status=make('p'),list=make('ul');
+ const label=make('label',t('Fehlteile-Datei auswählen','Choose a missing parts file'));
+ const remove=make('button',t('Liste entfernen','Remove list'));
+ status.setAttribute('role','status');
+ input.type='file';input.accept='.json,application/json';
+ remove.type='button';remove.hidden=true;
+ label.append(input);
+ let request=0;
+ remove.onclick=()=>{
+  request++;list.replaceChildren();status.textContent='';remove.hidden=true;input.focus();
+ };
+ input.onchange=async()=>{
+  const file=input.files[0];input.value='';
+  if(!file)return;
+  const token=++request;
+  let names;
+  try{if(file.size<=22000)names=readMissingParts(await file.text());}catch{}
+  if(token!==request||!block.isConnected||!valid())return;
+  if(!names){
+   status.textContent=t('Wähle die Fehlteile-Datei aus der Teilrückgabe.','Choose the missing parts file from a partial return.');
+   return;
+  }
+  // Replace the previous snapshot, even when the same file is selected again.
+  list.replaceChildren(...names.map(name=>make('li',name)));
+  status.textContent=t('Bei der Rückgabe fehlend · ','Missing at return · ')+names.length;
+  remove.hidden=false;
+ };
+ block.append(make('summary',t('Fehlendes Leihzubehör','Missing loan accessories')),
+  make('p',t('Öffne eine Liste aus der Teilrückgabe. Sie ersetzt die letzte Ansicht und bleibt nur hier sichtbar. Sie kommt nicht auf die Helferliste.',
+   'Open a list from a partial return. It replaces the previous view and stays on this screen only. The helper download excludes it.')),label,status,list,remove);
+ root.append(block);
 }

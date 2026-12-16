@@ -147,3 +147,19 @@ test('suggests the first day after opt-in income only when the reserve stays int
   assert.equal(laterPurchaseDate(selected, 11000, 10000, 5000, today), null);
   assert.equal(laterPurchaseDate(selected, 14000, 10000, 100, today), null);
 });
+
+test('recorded balance omits future income, rejects broken transfers and is never assumed',async()=>{
+ const {recordedOpening}=await import('../../tools/budget/payday.mjs');
+ const today='2026-12-16';
+ const accounts=[{id:'one',name:'One',openingCents:120000}];
+ const rows=[{id:1,date:today,price:200,accountId:'one'},
+  {id:2,date:'2026-12-17',price:50,entryType:'einnahme'}];
+ assert.equal(recordedOpening(rows,accounts,today),100000);
+ assert.equal(recordedOpening(rows,[],today),null);
+ assert.equal(recordedOpening([{...rows[0],accountId:'gone'}],accounts,today),null);
+ assert.equal(recordedOpening([{...rows[0],price:'unknown'}],accounts,today),null);
+ const transfer=[{id:3,transferId:4,date:today,price:70},
+  {id:4,transferId:3,date:today,price:70,accountId:'one',entryType:'einnahme'}];
+ assert.equal(recordedOpening([...rows,...transfer],accounts,today),100000);
+ assert.equal(recordedOpening([...rows,transfer[0]],accounts,today),null);
+});

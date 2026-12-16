@@ -114,6 +114,23 @@ export function renderPayday(root, snapshot, en, valid) {
     out.scrollIntoView({ block: 'start' });
   };
   form.append(jump);
+  if (Number.isSafeInteger(snapshot.recorded)) {
+    const hint = el('div');
+    const use = el('button', t('Kontensumme übernehmen · ', 'Use account total · ') + money(snapshot.recorded));
+    use.type = 'button';
+    use.style.cssText = jump.style.cssText;
+    use.onclick = () => {
+      if (!valid()) { root.replaceChildren(); return; }
+      opening.value = decimalCents(snapshot.recorded).replace('.', en ? '.' : ',');
+      update();
+      opening.focus();
+    };
+    hint.append(use, el('p',t(
+      'Alle Konten einschließlich Standardkonto, mit Buchungen bis heute. Prüfe den Betrag. Ziehe gesperrtes Geld ab und zähle Rücklagen nur einmal.',
+      'All accounts including the default account, with entries through today. Check the amount. Exclude unavailable funds and count reserves only once.'
+    )));
+    form.append(hint);
+  }
   if (reserve) {
     const btn = el(
       'button',

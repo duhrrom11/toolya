@@ -24,3 +24,15 @@ test('private drafts only apply to the selected loan and preserve all three stat
  assert.equal(open({...draft,parts:[{name:'x',state:'lost'}]},item),null);
  assert.equal(open({...draft,parts:Array(31).fill(draft.parts[0])},item),null);
 });
+test('four of five returned, only the missing part crosses into the move',async()=>{
+ const {movingParts}=await import('../tools/loans/partial-return.mjs');
+ const {readMissingParts}=await import('../tools/moving/moving-helper-sheet.mjs');
+ const receipt=partialReturn(['Camera','Case','Lens','Plug','Cable'].map((name,i)=>({name,state:i===4?'missing':'returned'})));
+ assert.equal(receipt.totals.returned,4);
+ const file=movingParts({...receipt,title:'PRIVATE',deposit:250});
+ assert.deepEqual(readMissingParts(file),['Cable']);
+ assert.doesNotMatch(file,/PRIVATE|Camera|deposit|250/);
+ assert.equal(readMissingParts('{"format":"toolya-return-draft-v1","names":["private"]}'),null);
+ assert.equal(readMissingParts('{"format":"toolya-missing-parts-v1","names":[null]}'),null);
+ assert.equal(movingParts(partialReturn([{name:'Camera',state:'unchecked'}])),null);
+});
