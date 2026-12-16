@@ -98,6 +98,17 @@ for(const item of cases)for(const lang of ['de','en']){
    await scope.getByRole('textbox').nth(1).fill('10,45');
    await scope.getByRole('button').last().click();
    await expect(scope.getByRole('status')).toContainText(lang==='en'?'€29.55':'29,55');
+   await scope.locator('summary').click();
+   await scope.getByRole('textbox',{name:lang==='en'?'Total shipping (€)':'Versand insgesamt (€)',exact:true}).fill('2');
+   const unknown=scope.getByRole('spinbutton',{name:lang==='en'?'Gifts without a known price':'Geschenke ohne bekannten Preis',exact:true});
+   const group=scope.getByRole('spinbutton',{name:lang==='en'?'People sharing the cost':'Personen, die sich Kosten teilen',exact:true});
+   await unknown.fill('1');await group.fill('3');
+   await scope.getByRole('button').last().click();
+   await expect(scope.getByRole('status')).toContainText(lang==='en'?'the average remaining cap is €27.55':'im Schnitt höchstens 27,55');
+   await expect(scope.getByRole('status')).not.toContainText(lang==='en'?'Per person:':'Pro Person:');
+   await unknown.fill('0');
+   await scope.getByRole('button').last().click();
+   await expect(scope.getByRole('status')).toContainText(lang==='en'?'Per person: €4.15':'Pro Person: 4,15');
   }
   expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
   await page.evaluate(()=>{

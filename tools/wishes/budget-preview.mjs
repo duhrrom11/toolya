@@ -15,12 +15,31 @@ export function giftBudget(items,chosen,limit){
  if(!seen.size||limit===null)return null;
  return {known,unknown,balance:limit-known};
 }
+export function giftBudgetDetails(prices,limit,shippingText,missing,contributors){
+ const shippingKnown=String(shippingText??'').trim()!=='';
+ const shipping=shippingKnown?euroCents(shippingText):0;
+ if(shipping===null||limit===null||!Number.isInteger(missing)||missing<0||missing>30||
+  !Number.isInteger(contributors)||contributors<1||contributors>20)return null;
+ const items=prices.map((price,id)=>({price,id,quantity:1}));
+ const totals=giftBudget(items,new Set(items.map(x=>x.id)),limit);
+ if(!totals||totals.unknown)return null;
+ const total=totals.known+shipping,balance=limit-total;
+ return {total,balance,shippingKnown,missing,contributors,
+  remainingAverage:missing>0&&balance>=0?Math.floor(balance/missing):null,
+  split:shippingKnown&&!missing&&contributors>1?{lower:Math.floor(total/contributors),extra:total%contributors}:null};
+}
+
 // The active directory stores list titles and links, not individual Amazon prices.
 export function mountDirectoryGiftBudget(root,snapshot,en,current){
  const t=(de,english)=>en?english:de;
  const el=(tag,copy='')=>{const x=document.createElement(tag);x.textContent=copy;return x;};
  if(!snapshot.lists.length){root.append(el('p',t('Lege zuerst eine eigene Wunschliste an.','Create your own wishlist first.')));return;}
  const src=JSON.stringify(snapshot),form=el('form'),list=el('select'),limit=el('input'),status=el('p'),rows=el('fieldset');
+ const extras=el('details'),shipping=el('input'),missing=el('input'),contributors=el('input');
+ extras.append(el('summary',t('Versand, offene Preise und Gruppe','Shipping, unknown prices and group')));
+ shipping.inputMode='decimal';shipping.maxLength=10;
+ missing.type=contributors.type='number';missing.min='0';missing.max='30';missing.value='0';
+ contributors.min='1';contributors.max='20';contributors.value='1';
  const money=new Intl.NumberFormat(en?'en-IE':'de-DE',{style:'currency',currency:'EUR'});
  root.append(el('p',t('Wähle deine Liste und trage nur die Preise ein, die du vergleichen möchtest. Toolya fragt Amazon nicht ab, ordnet keine Käufe zu und speichert die Rechnung nicht.',
  'Choose your list and enter only the prices you want to compare. Toolya does not query Amazon, associate purchases, or save this calculation.')));
@@ -40,9 +59,16 @@ export function mountDirectoryGiftBudget(root,snapshot,en,current){
   add.disabled=prices.length>=30;
   if(focus)price.focus();
  }
- form.append(rows,add,submit,status);root.append(form);addPrice();
+ field(t('Versand insgesamt (€)','Total shipping (€)'),shipping,extras);
+ field(t('Geschenke ohne bekannten Preis','Gifts without a known price'),missing,extras);
+ field(t('Personen, die sich Kosten teilen','People sharing the cost'),contributors,extras);
+ extras.append(el('p',t('Bei kostenlosem Versand 0 eintragen. Diese Aufteilung enthält keine Kauf- oder Reservierungsdaten.','Enter 0 for free shipping. The split contains no purchase or reservation information.')));
+ form.append(rows,add,extras,submit,status);root.append(form);addPrice();
  add.onclick=()=>addPrice(true);
- list.onchange=()=>{limit.value='';prices.forEach(price=>{price.value='';});status.textContent='';};
+ list.onchange=()=>{
+  limit.value=shipping.value='';missing.value='0';contributors.value='1';
+  prices.forEach(price=>{price.value='';});status.textContent='';
+ };
  form.oninput=()=>{status.textContent='';};
  form.onsubmit=event=>{
   event.preventDefault();
@@ -55,12 +81,27 @@ export function mountDirectoryGiftBudget(root,snapshot,en,current){
   if(values.some(x=>euroCents(x)===null)){
    status.textContent=t('Bitte gib alle Preise als Beträge mit höchstens zwei Nachkommastellen ein.','Enter prices as amounts with no more than two decimal places.');return;
   }
-  const items=values.map((price,id)=>({price,id,quantity:1}));
-  const math=giftBudget(items,new Set(items.map(x=>x.id)),euroCents(limit.value));
-  if(!math){status.textContent=t('Gib ein gültiges Budget und mindestens einen Preis ein.','Enter a valid budget and at least one price.');return;}
-  const amount=money.format(Math.abs(math.balance)/100);
-  status.textContent=t('Erfasste Preise: ','Entered prices: ')+money.format(math.known/100)+'. '+(math.balance<0
-    ?t(amount+' über dem Budget.',amount+' over budget.')
-    :t(amount+' im Budget übrig.',amount+' left in the budget.'));
+  const math=giftBudgetDetails(values,euroCents(limit.value),shipping.value,missing.valueAsNumber,contributors.valueAsNumber);
+  if(!math){status.textContent=t('Prüfe Budget, Preise, Versand und Personenanzahl. Mindestens ein Preis ist nötig.',
+    'Check the budget, prices, shipping and group size. Enter at least one price.');return;}
+  const fmt=c=>money.format(c/100),amount=fmt(Math.abs(math.balance));
+  const incomplete=!math.shippingKnown||math.missing>0;
+  let copy=t('Erfasste Kosten: ','Entered costs: ')+fmt(math.total)+'. ';
+  if(math.balance<0)copy+=t((incomplete?'Mindestens ':'')+amount+' über dem Budget.',(incomplete?'At least ':'')+amount+' over budget.');
+  else copy+=t((incomplete?'Höchstens ':'')+amount+' im Budget übrig.',(incomplete?'At most ':'')+amount+' left in the budget.');
+  if(!math.shippingKnown)copy+=t(' Versand ist noch nicht eingerechnet.',' Shipping is not included yet.');
+  if(math.remainingAverage!==null)copy+=t(' Für jedes der noch ungepreisten Geschenke bleiben im Schnitt höchstens ',
+    'For each gift without a price, the average remaining cap is ')+fmt(math.remainingAverage)+'.';
+  if(math.contributors>1){
+   if(!math.split)copy+=t(' Eine Aufteilung pro Person gibt es erst, wenn alle Preise und der Versand feststehen.',
+    'Per-person shares are available once all prices and shipping are known.');
+   else{
+    const {extra,lower}=math.split;
+    copy+=extra?t(' Aufteilung: '+extra+' × '+fmt(lower+1)+' und '+(math.contributors-extra)+' × '+fmt(lower)+'.',
+     ' Split: '+extra+' × '+fmt(lower+1)+' and '+(math.contributors-extra)+' × '+fmt(lower)+'.'):
+     t(' Pro Person: ',' Per person: ')+fmt(lower)+'.';
+   }
+  }
+  status.textContent=copy;
  };
 }
