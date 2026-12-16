@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
  await page.route('**/*',route=>{
    const name=new URL(route.request().url()).pathname;
    if(name==='/')return route.fulfill({contentType:'text/html',body:'<main></main>'});
-   if(['/tools/moving/moving-helper-sheet.mjs','/tools/moving/moving-state.mjs','/tools/pet-health/visit-summary.mjs'].includes(name))
+   if(['/tools/moving/moving-helper-sheet.mjs','/tools/moving/moving-state.mjs','/tools/pet-health/visit-summary.mjs','/tools/baking/trial-card.mjs'].includes(name))
     return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(name.slice(1))});
    if(!['/premium.mjs','/cloud-auth-gate.mjs'].includes(name))return route.abort();
    return route.fulfill({contentType:'text/javascript',body:fs.readFileSync('shared/toolya'+name)});
@@ -138,6 +138,30 @@ const { chromium } = require('playwright');
   assert.match(html,/Poppy/);assert.match(html,/Test encounter/);
   assert.match(html,locale==='en'?/Check-up/:/Kontrolle/);
   assert.doesNotMatch(html,/PRIVATE|2312/);
+  await page.evaluate(()=>logout());
+  assert.equal(await page.getByRole('button',{name:save,exact:true}).count(),0);
+ }
+ for(const lang of ['de','en']){
+  await page.evaluate(async lang=>{
+   const {mountPass}=await import('/premium.mjs');
+   const main=document.querySelector('main');main.replaceChildren();
+   const client=window.toolyaAuth.get();client.rpc=async()=>({data:{active:true,lifetime:true}});
+   window.bakingFixture=[{name:'Lemon cake',text:'PRIVATE-RECIPE',note:'PRIVATE-NOTE'}];
+   window.toolyaBakingPremiumSnapshot=user=>user==='local'?window.bakingFixture:null;
+   mountPass(main,'baking',()=>lang,{enabled:true,downloads:['baking'],plans:{}});
+  },lang);
+  const title=lang==='en'?'Plan the next baking trial':'Nächsten Backversuch planen';
+  const save=lang==='en'?'Download trial card':'Versuchskarte herunterladen';
+  await page.click('summary');
+  await page.getByRole('button',{name:title,exact:true}).click();
+  const fields=page.locator('fieldset input');
+  for(const [i,value] of ['20 cm','35','175','22 cm','42','180'].entries())await fields.nth(i).fill(value);
+  assert.equal(await page.getByRole('button',{name:save,exact:true}).isDisabled(),true);
+  await page.locator('select').last().selectOption('minutes');
+  const [delivery]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:save,exact:true}).click()]);
+  const html=fs.readFileSync(await delivery.path(),'utf8');
+  assert.match(html,/Lemon cake/);assert.match(html,/<dd>20 cm<\/dd>/);assert.match(html,/<dd>42<\/dd>/);assert.match(html,/<dd>175<\/dd>/);
+  assert.doesNotMatch(html,/PRIVATE|22 cm|<dd>180<\/dd>/);
   await page.evaluate(()=>logout());
   assert.equal(await page.getByRole('button',{name:save,exact:true}).count(),0);
  }

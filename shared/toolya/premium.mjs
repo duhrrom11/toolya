@@ -113,7 +113,11 @@ export function mountPass(surface, tool, language, config=pilot) {
      tool==='pet-health'?
      {snapshot:window.toolyaPetPremiumSnapshot,title:t('Besuchsübersicht aus meinem Tagebuch','Visit summary from my diary'),
       unavailable:t('Öffne zuerst dein Tiergesundheitstagebuch und prüfe deinen Premium-Zugang.','Open your pet health diary and verify your Premium access first.'),
-      load:async()=>(await import('../../tools/pet-health/visit-summary.mjs')).mountVisitSummary}:null;
+      load:async()=>(await import('../../tools/pet-health/visit-summary.mjs')).mountVisitSummary}:
+     tool==='baking'?
+     {snapshot:window.toolyaBakingPremiumSnapshot,title:t('Nächsten Backversuch planen','Plan the next baking trial'),
+      unavailable:t('Öffne zuerst Backstudio und prüfe deinen Premium-Zugang.','Open Backstudio and verify your Premium access first.'),
+      load:async()=>(await import('../../tools/baking/trial-card.mjs')).mountTrialCard}:null;
     if(ownerPreview&&config.downloads.includes(tool)&&typeof ownerPreview.snapshot==='function'){
      const open=create('button',ownerPreview.title);
      open.type='button';

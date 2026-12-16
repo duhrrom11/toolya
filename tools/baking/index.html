@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de" class="h-full">
+<html lang="de" class="h-full" data-toolya-pass>
 <head>
 <link rel="manifest" href="/manifest.json">
 <script defer src="/assets/toolya-pwa.js"></script>
@@ -1040,6 +1040,10 @@
             if(!bakingCloudReady||!bakingCloudController?.ready)return [];
             return bakingCloudController.snapshot().recipes;
         }
+        window.toolyaBakingPremiumSnapshot=expectedUser=>{
+            if(!expectedUser||expectedUser!==bakingCloudUserId||!bakingCloudReady||!bakingCloudController?.ready)return null;
+            return getRecipes();
+        };
         async function persistRecipes(recipes){
             if(!bakingCloudReady||!bakingCloudController?.ready){bakingCloudBlock('load-failed');return false;}
             try{
