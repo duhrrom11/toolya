@@ -13,3 +13,9 @@ test('offline checklist escapes the user-entered plant name and omits extra prop
  assert.match(exportText,/due before cover starts/);
  assert.doesNotMatch(exportText,/<script>|SECRET/);
 });
+test('optional shared labels distinguish plants without disclosing their original names or locations',()=>{
+ const rows=[{id:1,name:'Same secret name',location:'SECRET',due:'2027-01-03'},{id:2,name:'Same secret name',due:'2027-01-03'}];
+ const tasks=sitterTasks(rows,new Set([1,2]),'2027-01-02','2027-01-06',new Map([[1,' Blue pot '],[2,'Large pot']]));
+ assert.deepEqual(tasks.map(row=>row.name),['Blue pot','Large pot']);
+ assert.doesNotMatch(sitterHtml(tasks,false),/secret/i);
+});

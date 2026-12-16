@@ -143,6 +143,31 @@ test('expired pass keeps the real vehicle records and export available',async({p
  expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
 });
 
+for(const lang of ['de','en'])test('expired pass keeps the real meter records and backup available · '+lang,async({page})=>{
+ const meters=cases.find(x=>x.tool==='meters');
+ await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
+ await isolated(page,true,true,meters.state,{premium:meters.tool});
+ await page.goto(origin+'/tools/meters/index.html?lang='+lang);
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.toolyaMetersPremiumSnapshot?.('ui-fixture-user')))).toBe(true);
+ await page.evaluate(()=>{window.__toolyaMock.paid=false});
+ await page.locator('.b3-settings-trigger:visible,.ty-tool-hero-settings:visible').first().click();
+ const pass=page.locator('[data-pass]');
+ await pass.locator(':scope > summary').click();
+ await expect(pass.getByText('Basic',{exact:true})).toBeVisible();
+ await expect(pass.getByRole('button',{name:meters.title[lang==='en'?1:0],exact:true})).toHaveCount(0);
+ const backup=page.locator('button[onclick="exportBackup()"]').first();
+ const disclosure=backup.locator('xpath=ancestor::details[1]');
+ if(await disclosure.count() && await disclosure.getAttribute('open')===null)await disclosure.locator(':scope > summary').click();
+ await expect(backup).toBeVisible();
+ const [file]=await Promise.all([page.waitForEvent('download'),backup.click()]);
+ expect(file.suggestedFilename()).toMatch(lang==='en'?/^energy-backup-/:/^energie-backup-/);
+ const content=JSON.parse(require('node:fs').readFileSync(await file.path(),'utf8'));
+ expect(content.readings.map(({name,value})=>({name,value}))).toEqual([
+  {name:'Fixture meter',value:1000},{name:'Fixture meter',value:1500}
+ ]);
+ expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
+});
+
 test('WG does not hydrate the previous account after a switch during cloud read',async({page})=>{
  const wg=cases.find(x=>x.tool==='housemates');
  await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));

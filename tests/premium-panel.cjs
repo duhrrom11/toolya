@@ -1,5 +1,27 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const { tmpdir } = require('node:os');
+const { join } = require('node:path');
+const { pathToFileURL } = require('node:url');
+async function openOffline(browser, delivery, verify){
+ const dir=fs.mkdtempSync(join(tmpdir(),'toolya-offline-'));
+ const offline=await browser.newPage({offline:true});
+ try {
+  const name=delivery.suggestedFilename();
+  assert.match(name,/^[a-zA-Z0-9-]+[.]html$/);
+  const target=join(dir,name);
+  const network=[];
+  offline.on('request',req=>{if(/^https?:/.test(req.url()))network.push(req.url());});
+  await delivery.saveAs(target);
+  await offline.goto(pathToFileURL(target).href);
+  assert.equal(await offline.evaluate(()=>document.contentType),'text/html');
+  await verify(offline);
+  assert.deepEqual(network,[]);
+ } finally {
+  await offline.close();
+  fs.rmSync(dir,{recursive:true,force:true});
+ }
+}
 const { chromium } = require('playwright');
 (async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROME_PATH, args:['--no-sandbox']});
@@ -293,7 +315,7 @@ const { chromium } = require('playwright');
    const {mountPass}=await import('/premium.mjs');
    const main=document.querySelector('main');main.replaceChildren();
    const client=window.toolyaAuth.get();client.rpc=async()=>({data:{active:true,lifetime:true}});
-   window.plantCase=[{id:1,name:'Palm',due:'2026-12-17'},{id:2,name:'Fern',due:'2026-12-22'}];
+   window.plantCase=[{id:1,name:'PRIVATE PALM NAME',due:'2026-12-17',location:'PRIVATE ROOM'},{id:2,name:'Fern',due:'2026-12-22'}];
    window.toolyaPlantsPremiumSnapshot=user=>user==='local'?window.plantCase:null;
    mountPass(main,'plants',()=>lang,{enabled:true,downloads:['plants'],plans:{}});
   },lang);
@@ -303,10 +325,21 @@ const { chromium } = require('playwright');
   await page.getByRole('button',{name:title,exact:true}).click();
   await page.locator('input[type=date]').nth(0).fill('2026-12-18');
   await page.locator('input[type=date]').nth(1).fill('2026-12-25');
-  await page.getByRole('checkbox',{name:'Palm'}).check();
+  const plant=page.getByRole('checkbox',{name:'PRIVATE PALM NAME'});
+  const alias=page.getByRole('textbox',{name:lang==='en'?'Name on checklist (optional)':'Name auf der Liste (optional)',exact:true});
+  assert.equal(await alias.count(),0);
+  await plant.check();
+  await alias.fill('Old draft');
+  await plant.uncheck();await plant.check();
+  assert.equal(await alias.inputValue(),'');
+  await alias.fill('Blue pot');
   const [delivery]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:trigger,exact:true}).click()]);
   const html=fs.readFileSync(await delivery.path(),'utf8');
-  assert.match(html,/Palm/);assert.doesNotMatch(html,/Fern/);
+  assert.match(html,/Blue pot/);assert.doesNotMatch(html,/Fern|PRIVATE/);
+  await openOffline(b,delivery,async offline=>{
+   await offline.getByRole('heading',{name:title,exact:true}).waitFor();
+   await offline.getByRole('checkbox',{name:/Blue pot/}).check();
+  });
   assert.match(html,lang==='en'?/due before cover starts/:/vor Vertretungsbeginn fällig/);
   await page.evaluate(()=>{window.plantCase[0].due='2026-12-23';});
   await page.getByRole('button',{name:trigger,exact:true}).click();
@@ -336,6 +369,11 @@ const { chromium } = require('playwright');
   assert.match(html,lang==='en'?/Power supply · Still missing/:/Power supply · Fehlt noch/);
   assert.match(html,lang==='en'?/Remote · Not checked/:/Remote · Nicht geprüft/);
   assert.doesNotMatch(html,/PRIVATE CONTACT/);
+  await openOffline(b,delivery,async offline=>{
+   await offline.getByRole('heading',{name:lang==='en'?'Return checklist':'Rückgabe-Checkliste',exact:true}).waitFor();
+   assert.equal(await offline.getByRole('listitem').count(),2);
+   await offline.getByText('Power supply',{exact:false}).waitFor();
+  });
   await page.evaluate(()=>{window.loanCase=[];});
   await page.getByRole('button',{name:trigger,exact:true}).click();
   await page.getByText(lang==='en'?'The loan list changed.':'Die Leihliste hat sich geändert.',{exact:false}).waitFor();
@@ -361,9 +399,14 @@ const { chromium } = require('playwright');
   const html=fs.readFileSync(await delivery.path(),'utf8');
   assert.match(html,/Entrance A[\s\S]*Lift 3[\s\S]*-2 \/ C17/);
   assert.doesNotMatch(html,/PRIVATE GARAGE|SECRET/);
-  const offline=await b.newPage({offline:true});
-  await offline.goto('file://'+await delivery.path());
-  await offline.getByText('-2 / C17',{exact:false}).waitFor();await offline.close();
+  await openOffline(b,delivery,async offline=>{
+   await offline.getByRole('heading',{name:lang==='en'?'Route back to your parking spot':'Rückweg zum Parkplatz',exact:true}).waitFor();
+   const steps=offline.getByRole('listitem');
+   assert.equal(await steps.count(),3);
+   assert.match(await steps.nth(0).textContent(),/Entrance A/);
+   assert.match(await steps.nth(1).textContent(),/Lift 3/);
+   assert.match(await steps.nth(2).textContent(),/-2 \/ C17/);
+  });
   await page.evaluate(()=>{window.parkCase=[];});
   await page.getByRole('button',{name:trigger,exact:true}).click();
   await page.getByText(lang==='en'?'The parking list changed.':'Die Parkplatzliste hat sich geändert.',{exact:false}).waitFor();
