@@ -126,6 +126,15 @@ const assert = require('node:assert/strict'),
       await page.locator('dialog section button').first().click();
       assert.match(await output.innerText(), /Höchstbetrag|purchase limit/i);
       await page.locator('dialog details summary').first().click();
+      assert.equal(await field('later-purchase').count(),0);
+      const earlier = await field('when').inputValue();
+      const income = page.locator('dialog label').filter({hasText:'Expected income'}).getByRole('checkbox');
+      await income.check();
+      await field('later-purchase').click();
+      assert(await field('when').inputValue() > await field('payday').getAttribute('min'));
+      assert.match(await output.innerText(), /Rücklage bleibt erhalten|reserve stays intact/);
+      await field('when').fill(earlier);
+      await income.uncheck();
       await page.locator('dialog label').filter({hasText:'Bonus'}).getByRole('checkbox').check();
       const next = await field('payday').getAttribute('min');
       await field('suggested-payday').selectOption(next);

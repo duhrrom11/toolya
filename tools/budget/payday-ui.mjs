@@ -1,5 +1,5 @@
 import { parseCents, decimalCents } from './budget-domain.mjs';
-import { previewPurchase, shiftDay } from './payday.mjs';
+import { laterPurchaseDate, previewPurchase, shiftDay } from './payday.mjs';
 
 export function renderPayday(root, snapshot, en, valid) {
   const t = (de, english) => (en ? english : de);
@@ -167,7 +167,8 @@ export function renderPayday(root, snapshot, en, valid) {
       'Same-day expenses come before income. Include all posted transactions through today in your opening balance.',
     ),
   );
-  out.append(message, help);
+  const laterActions = el('div');
+  out.append(message, laterActions, help);
   function amount(field) {
     const value = field.value.trim();
     if (!/^[+-]?\d{1,9}(?:[.,]\d{1,2})?$/.test(value)) throw Error('amount');
@@ -210,6 +211,7 @@ export function renderPayday(root, snapshot, en, valid) {
     history.replaceChildren();
     history.hidden = true;
     message.replaceChildren();
+    laterActions.replaceChildren();
     if (!ok) {
       message.textContent = period.textContent;
       return;
@@ -222,13 +224,9 @@ export function renderPayday(root, snapshot, en, valid) {
       return;
     }
     try {
-      const result = previewPurchase(
-        { ...snapshot, end: through, items: picked },
-        amount(opening),
-        amount(buffer),
-        amount(cost),
-        when.value,
-      );
+      const scenario = { ...snapshot, end: through, items: picked };
+      const start = amount(opening), reserveAmount = amount(buffer), purchase = amount(cost);
+      const result = previewPurchase(scenario, start, reserveAmount, purchase, when.value);
       const main = el('strong', money(result.trial));
       main.style.cssText =
         'display:block;font-size:1.8em;color:' + (result.low < 0 ? '#ffd3af' : '#95eafa');
@@ -280,6 +278,21 @@ export function renderPayday(root, snapshot, en, valid) {
                 t(' günstiger sein, damit die Rücklage reicht.', ' to keep the reserve.'),
             ),
           );
+        const later = laterPurchaseDate(scenario, start, reserveAmount, purchase, when.value, result);
+        if (later) {
+          const preview = el('button', t('Kauf am ', 'Try buying on ') + date(later) + t(' prüfen', ''));
+          preview.type = 'button';
+          preview.dataset.field = 'later-purchase';
+          preview.style.cssText = 'min-height:44px;max-width:100%;padding:.55rem .85rem;color:#071627;background:#95eafa;border-radius:.65rem;white-space:normal';
+          preview.onclick = () => {
+            if (!valid()) { root.replaceChildren(); return; }
+            when.value = later;
+            update();
+            when.focus();
+          };
+          message.append(el('p', t('Mit den aktuell ausgewählten Zahlungen könnte es später reichen. Das Datum gilt nur für diese Vorschau.', 'With the payments selected here, a later date may fit. This changes only the preview.')));
+          laterActions.append(preview);
+        }
       }
       history.hidden = false;
       history.append(

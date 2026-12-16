@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { paydayItems, paydayWindow, previewPurchase } from '../../tools/budget/payday.mjs';
+import { laterPurchaseDate, paydayItems, paydayWindow, previewPurchase } from '../../tools/budget/payday.mjs';
 const today = '2026-12-15',
   due = '2026-12-17';
 const bill = { id: 'rent', title: 'Rent', due, cents: 42000 };
@@ -133,4 +133,17 @@ test('planned income dates can be chosen without changing the saved default or p
   assert.equal(x.items.some((item) => item.date === '2027-01-19'), false);
   assert.equal(recurring.plans[0].start, '2026-12-20');
   assert.equal(opening.length, 4);
+});
+
+test('suggests the first day after opt-in income only when the reserve stays intact', () => {
+  const selected = { today, end:'2026-12-22', items:[
+    {date:'2026-12-16', cents:-2000, kind:'bill'},
+    {date:'2026-12-17', cents:5000, kind:'plan'},
+    {date:'2026-12-21', cents:-1500, kind:'bill'},
+  ] };
+  assert.equal(laterPurchaseDate(selected, 14000, 10000, 5000, today), '2026-12-18');
+  assert.equal(laterPurchaseDate({...selected,items:selected.items.filter(x=>x.cents<0)}, 14000, 10000, 5000, today), null);
+  assert.equal(laterPurchaseDate({...selected,end:'2026-12-17'}, 14000, 10000, 5000, today), null);
+  assert.equal(laterPurchaseDate(selected, 11000, 10000, 5000, today), null);
+  assert.equal(laterPurchaseDate(selected, 14000, 10000, 100, today), null);
 });

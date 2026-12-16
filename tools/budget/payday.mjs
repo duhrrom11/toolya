@@ -93,3 +93,18 @@ export function previewPurchase({ today, end, items }, opening, buffer, amount, 
   const purchaseLimit = baseLow < 0 ? null : afterPurchaseLow;
   return { base, trial, low, first, steps, baseLow, purchaseLimit };
 }
+
+// This is a local what-if, not advice to buy. Never assume unselected income or
+// suggest a date outside the currently reviewed period.
+export function laterPurchaseDate(snapshot, opening, buffer, amount, when, selectedResult) {
+  const initial = selectedResult ?? previewPurchase(snapshot, opening, buffer, amount, when);
+  if (amount <= 0 || initial.baseLow < 0 || initial.low >= 0) return null;
+  // Because same-day payments precede income, only the day after a selected
+  // inflow can improve the purchase limit. Test those days using the same model.
+  const possible = [...new Set(snapshot.items.filter(item => item.cents > 0 && item.date >= when && item.date < snapshot.end)
+    .map(item => shiftDay(item.date, 1)))].sort();
+  for (const date of possible) {
+    if (previewPurchase(snapshot, opening, buffer, amount, date).low >= 0) return date;
+  }
+  return null;
+}
