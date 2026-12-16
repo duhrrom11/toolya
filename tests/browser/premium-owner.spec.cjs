@@ -2,6 +2,10 @@ const {test,expect}=require('playwright/test');
 const {origin,isolated}=require('./tool-pages-fixtures.cjs');
 const widths=[320,360,390,430,768,1024,1440];
 const cases=[
+ {tool:'baking',key:'toolyaBakingPremiumSnapshot',title:['Nächsten Backversuch planen','Plan the next baking trial'],
+  expected:'Fixture lemon cake',state:{recipes:[{id:1,name:'Fixture lemon cake',text:'PRIVATE-RECIPE',factor:1}]}},
+ {tool:'pet-health',key:'toolyaPetPremiumSnapshot',title:['Besuchsübersicht aus meinem Tagebuch','Visit summary from my diary'],
+  expected:'Fixture cat',state:{pets:[{id:1,name:'Fixture cat',species:'Katze'}],events:[],meds:[]}},
  {tool:'car',key:'toolyaCarPremiumSnapshot',title:['Reparieren oder ersetzen?','Repair or replace?'],
   expected:'Fixture hatchback',state:{cars:[{id:1,name:'Fixture hatchback',km:2000}],events:[],tires:[]}},
  {tool:'meters',key:'toolyaMetersPremiumSnapshot',title:['Preisänderung durchrechnen','Compare a price change'],
@@ -32,9 +36,9 @@ for(const item of cases)for(const lang of ['de','en']){
   await summary.focus();await summary.press('Enter');
   const launch=pass.getByRole('button',{name:item.title[Number(lang==='en')],exact:true});
   await expect(launch).toBeVisible();await launch.focus();await launch.press('Enter');
-  const scope=pass.locator('form');
+  const scope=pass.locator('[data-premium-preview]');
   await expect(scope).toBeVisible();
-  await expect.poll(()=>scope.locator('button[type=submit],button:not([type])').last()
+  await expect.poll(()=>scope.getByRole('button').last()
    .evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
   if(item.tool==='plants')await expect(scope.getByRole('checkbox',{name:item.expected})).toBeVisible();
   else if(item.tool==='meters')await expect(scope.getByRole('option',{name:item.expected})).toHaveCount(1);
@@ -57,7 +61,7 @@ for(const item of cases)for(const lang of ['de','en']){
  });
 }
 test('expired pass keeps the real vehicle records and export available',async({page})=>{
- const car=cases[0];
+ const car=cases.find(x=>x.tool==='car');
  await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
  await isolated(page,true,true,car.state,{premium:car.tool});
  await page.goto(origin+'/tools/car/index.html?lang=de');
@@ -67,6 +71,8 @@ test('expired pass keeps the real vehicle records and export available',async({p
  const pass=page.locator('[data-pass]');
  await pass.locator(':scope > summary').click();
  await expect(pass.getByText('Basic',{exact:true})).toBeVisible();
+ await expect(pass.locator('.ty-premium-benefit')).toContainText('Reparieren oder Ersetzen');
+ await expect(pass.getByRole('link')).toHaveCount(0);
  await expect(pass.getByRole('button',{name:car.title[0],exact:true})).toHaveCount(0);
  const backup=page.locator('button[onclick="exportBackup()"]').first();
  const disclosure=backup.locator('xpath=ancestor::details[1]');

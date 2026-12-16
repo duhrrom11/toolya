@@ -11,6 +11,21 @@ const names = {
  meters:['Rechnungscheck','Bill check'], housemates:['Tauschvorschau','Swap preview'],
 };
 
+const benefitCopy={
+ estate:['Eine separate Familienmappe hilft, die nächsten Schritte zu ordnen. Notfallzugang und deine vorhandenen Daten bleiben kostenlos.','A separate family folder helps organize next steps. Emergency access and the data you already have stay free.'],
+ budget:['Sieh vor einem Kauf, wie viel bis zum nächsten Zahltag übrig bleibt, ohne deine Rücklage anzutasten.','Before buying, see what is left until your next payday without touching your reserve.'],
+ moving:['Erstelle eine Helferliste für eine Fahrt oder ein Ziel, ohne Kisteninhalte oder Adressen weiterzugeben.','Make a helper checklist for a trip or destination without sharing box contents or addresses.'],
+ baking:['Halte zwei Backversuche nebeneinander und plane, was du beim nächsten Mal gezielt ändern willst.','Compare two baking trials and decide what to change in the next one.'],
+ 'pet-health':['Stelle ausgewählte Beobachtungen aus deinem Tagebuch für den nächsten Tierarztbesuch zusammen.','Select diary observations to bring to your next vet visit.'],
+ plants:['Gib der Urlaubsvertretung nur die ausgewählten Pflanzen und ihre nächsten Gießtermine mit.','Give your plant sitter just the plants you select and their next watering dates.'],
+ car:['Vergleiche, wie viel Geld in zwölf Monaten für Reparieren oder Ersetzen abfließt.','Compare how much cash you would spend over twelve months if you repair or replace your car.'],
+ parking:['Halte Eingang, Wegmarke und Parkbereich auf einer Karte fest, die auch ohne Internet aufgeht.','Save the entrance, a landmark and the parking zone on a card you can open without internet.'],
+ loans:['Halte bei der Rückgabe fest, was zurück ist, was fehlt und was du noch nicht geprüft hast.','At return, note what came back, what is missing and what has not been checked.'],
+ wishes:['Prüfe die Preise, die du selbst für deine Geschenke eingibst, gegen dein Budget.','Check the prices you enter for your planned gifts against your budget.'],
+ meters:['Vergleiche, was ein neuer Arbeitspreis bei deinem geschätzten Verbrauch ausmacht.','Compare how a new unit rate would change costs at your estimated usage.'],
+ housemates:['Sieh dir einen Aufgabentausch an, ohne den gemeinsamen Plan zu ändern.','Preview a task swap without changing the shared plan.'],
+};
+
 export function mountPass(surface, tool, language, config=pilot) {
  if(!config.enabled || !Object.hasOwn(names,tool) || surface.querySelector('[data-pass]'))return;
  const create=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el};
@@ -48,6 +63,11 @@ export function mountPass(surface, tool, language, config=pilot) {
    if(error||typeof pass?.active!=='boolean')throw Error();
    status.textContent=pass.active?(pass.lifetime?t('Dauerzugang','Lifetime access'):
      t('Aktiv bis ','Active until ')+new Date(pass.until).toLocaleString(en?'en-GB':'de-DE')):'Basic';
+   if(!pass.active&&config.downloads.includes(tool)){
+    const benefit=create('p',benefitCopy[tool][Number(en)]);
+    benefit.className='ty-premium-benefit';
+    panel.append(benefit);
+   }
    const message=create('p');message.setAttribute('role','status');
    if(pass.active){
     // Only reviewed, pinned offline plans can run. Never grant access to the parent origin.
@@ -154,6 +174,7 @@ export function mountPass(surface, tool, language, config=pilot) {
      const open=create('button',ownerPreview.title);
      open.type='button';
      const local=create('div');
+     local.dataset.premiumPreview='';
      panel.append(open,local);
      const current=()=>n===generation&&group.open&&local.isConnected&&ownerPreview.snapshot(user.id);
      open.onclick=async()=>{

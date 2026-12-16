@@ -22,6 +22,8 @@ const assert = require('node:assert/strict'),
             contentType: 'text/html',
             body: '<meta charset="utf-8"><main></main><div id="planning"></div>',
           });
+        if (path === 'shared/toolya/premium.css')
+          return route.fulfill({ contentType: 'text/css', body: fs.readFileSync(path) });
         if (/^(shared\/toolya|tools\/budget)\/[a-z-]+\.mjs$/.test(path))
           return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path) });
       }
