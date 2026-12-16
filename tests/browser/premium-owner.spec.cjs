@@ -84,6 +84,14 @@ for(const item of cases)for(const lang of ['de','en']){
    await scope.getByRole('button').last().click();
    await expect(scope.getByText('Fixture bins: Kim → Kai',{exact:true})).toBeVisible();
    expect(await page.evaluate(()=>JSON.stringify(window.toolyaHousematesPremiumSnapshot('ui-fixture-user')))).toBe(before);
+   await pass.getByRole('button',{name:lang==='en'?'Split a bill when roommates move':'Rechnung nach Ein- und Auszug aufteilen',exact:true}).click();
+   await scope.locator('input[type=month]').fill('2026-11');
+   await scope.getByRole('textbox',{name:lang==='en'?'Bill amount (€)':'Rechnungsbetrag (€)',exact:true}).fill('300');
+   await scope.getByRole('spinbutton',{name:lang==='en'?'From day Kai Test':'Ab Tag Kai Test',exact:true}).fill('16');
+   await scope.getByRole('button').last().click();
+   await expect(scope.getByRole('listitem').nth(0)).toContainText(lang==='en'?'225.00':'225,00');
+   await expect(scope.getByRole('listitem').nth(1)).toContainText(lang==='en'?'75.00':'75,00');
+   expect(await page.evaluate(()=>JSON.stringify(window.toolyaHousematesPremiumSnapshot('ui-fixture-user')))).toBe(before);
   }
   if(item.tool==='wishes'){
    await scope.getByRole('textbox').nth(0).fill('40');

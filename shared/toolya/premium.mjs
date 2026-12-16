@@ -174,6 +174,8 @@ export function mountPass(surface, tool, language, config=pilot) {
      const previews=[ownerPreview];
      if(tool==='pet-health')previews.push({...ownerPreview,title:t('Betreuung für den Urlaub','Prepare a pet sitter checklist'),
       load:async()=>(await import('../../tools/pet-health/care-handover.mjs')).mountCareHandover});
+     if(tool==='housemates')previews.push({...ownerPreview,title:t('Rechnung nach Ein- und Auszug aufteilen','Split a bill when roommates move'),
+      load:async()=>(await import('../../tools/housemates/month-share.mjs')).mountMonthShare});
      const local=create('div');
      local.dataset.premiumPreview='';
      let previewRequest=0;

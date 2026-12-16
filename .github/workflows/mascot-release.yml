@@ -47,7 +47,7 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
         run: |
-          node --test tests/{wishes-budget-preview,meters-tariff-preview,car-repair-preview,plants-sitter-sheet,loans-partial-return,parking-route-card,pet-care-handover,baking-trial-card}.test.mjs
+          node --test tests/{wishes-budget-preview,meters-tariff-preview,car-repair-preview,plants-sitter-sheet,loans-partial-return,parking-route-card,pet-care-handover,baking-trial-card,wg-month-share}.test.mjs
           node tests/premium-account-routes.cjs
       - name: Check staged Premium panel and anonymous moving helper sheet
         if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}

@@ -1175,7 +1175,13 @@
             if(!expectedUser||premiumWgLoaded?.userId!==expectedUser||premiumWgLoaded?.wgId!==wgBinId||
                !isSecureWgId(wgBinId)||!secureWgRevision||secureWgDirty||secureWgSaveBlocked||
                localStorage.getItem('wg_last_loaded_bin_id')!==wgBinId)return null;
-            return {groupId:wgBinId,tasks:getCleaningPlan()};
+            const names=getFlatmates().map(person=>[person?.vorname,person?.nachname].filter(x=>typeof x==='string'&&x.trim()).join(' ').trim()).filter(Boolean);
+            const used=new Map();
+            const members=names.map(name=>{
+                if(names.filter(x=>x===name).length===1)return name;
+                const n=(used.get(name)||0)+1;used.set(name,n);return name+' ('+n+')';
+            });
+            return {groupId:wgBinId,tasks:getCleaningPlan(),members};
         };
         let secureWgSaving = Promise.resolve();
         let secureWgDirty = false;
