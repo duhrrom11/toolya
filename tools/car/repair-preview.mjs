@@ -15,25 +15,35 @@ export function annualHistory(events,id,today){
  }
  return count&&Number.isSafeInteger(total)?{total,count}:null;
 }
+const parseEuro=value=>{
+ const m=/^(\d{1,7})(?:[,.](\d{1,2}))?$/.exec(String(value??'').trim());
+ return m?Number(m[1])*100+Number((m[2]||'').padEnd(2,'0')):null;
+};
 export function repairScenario(fields){
- const [repair,running,replacement,sale,replacementRunning]=fields.map(value=>{
-  const m=/^(\d{1,7})(?:[,.](\d{1,2}))?$/.exec(String(value??'').trim());
-  return m?Number(m[1])*100+Number((m[2]||'').padEnd(2,'0')):null;
- });
- if([repair,running,replacement,sale,replacementRunning].includes(null))return null;
+ const [repair,running,replacement,sale,replacementRunning]=fields.map(parseEuro);
+ if([repair,running,replacement,sale,replacementRunning].some(x=>x==null))return null;
  const keep=repair+running, change=replacement-sale+replacementRunning;
  return {keep,change,difference:change-keep};
+}
+export function ownershipScenario(fields,keepValue,replaceValue){
+ const cash=repairScenario(fields),ownValue=parseEuro(fields[3]);
+ if(!cash)return null;
+ if(!String(keepValue??'').trim()&&!String(replaceValue??'').trim())return {cash,ownership:null,incomplete:false};
+ const endKeep=parseEuro(keepValue),endReplace=parseEuro(replaceValue);
+ if(endKeep===null||endReplace===null)return {cash,ownership:null,incomplete:true};
+ const keep=cash.keep+ownValue-endKeep,change=cash.change+ownValue-endReplace;
+ return {cash,ownership:{keep,change,difference:change-keep},incomplete:false};
 }
 export function mountRepairPreview(root,snapshot,en,current){
  const t=(de,english)=>en?english:de;
  const el=(tag,copy='')=>{const x=document.createElement(tag);x.textContent=copy;return x;};
  const money=new Intl.NumberFormat(en?'en-IE':'de-DE',{style:'currency',currency:'EUR'});
- root.append(el('p',t('Vergleiche, wie viel Geld in den nächsten 12 Monaten abfließt. Das ist keine Bewertung des Fahrzeugs: Restwerte nach 12 Monaten sind nicht eingerechnet.',
- 'Compare cash out over the next 12 months. This is not a vehicle valuation: the remaining value after 12 months is not included.')));
+ root.append(el('p',t('Vergleiche den Geldabfluss in den nächsten 12 Monaten. Mit eigenen Restwerten kannst du zusätzlich die Kosten inklusive Wertänderung vergleichen. Toolya schätzt keine Fahrzeugwerte.',
+ 'Compare cash out over the next 12 months. Add your own resale estimates to compare costs including changes in value. Toolya does not estimate vehicle values.')));
  if(!snapshot.cars.length){root.append(el('p',t('Lege zuerst ein Fahrzeug an.','Add a vehicle first.')));return;}
  const src=JSON.stringify(snapshot),form=el('form'),select=el('select'),history=el('p'),status=el('p');
  status.setAttribute('role','status');
- const field=(title,input)=>{const label=el('label',title);label.append(input);form.append(label);};
+ const field=(title,input,host=form)=>{const label=el('label',title);label.append(input);host.append(label);};
  snapshot.cars.forEach((car,i)=>select.append(new Option(car.name||t('Fahrzeug','Vehicle'),String(i))));
  field(t('Fahrzeug','Vehicle'),select);form.append(history);
  const copy=el('button',t('Historische Summe zum Bearbeiten übernehmen','Use recorded costs as an editable starting point'));
@@ -45,6 +55,15 @@ export function mountRepairPreview(root,snapshot,en,current){
   t('Verkaufserlös des aktuellen Autos (€)','Sale proceeds for your current car (€)'),
   t('Weitere Kosten für das Ersatzauto (€)','Other costs for the replacement car (€)')
  ].map(title=>{const input=el('input');input.inputMode='decimal';input.required=true;input.maxLength=10;field(title,input);return input;});
+ const advanced=el('details');
+ advanced.append(el('summary',t('Geschätzte Werte nach 12 Monaten ergänzen','Add estimated values after 12 months')));
+ advanced.append(el('p',t('Als heutigen Wert des alten Autos verwendet die Rechnung deinen eingetragenen Verkaufserlös. Finanzierungskosten, falls relevant, gehören in die weiteren Kosten.',
+  'The calculation uses the sale proceeds you entered as your current car’s value today. Include any financing costs under other costs.')));
+ const residual=[
+  t('Wert des behaltenen Autos nach 12 Monaten (€)','Value of the kept car after 12 months (€)'),
+  t('Wert des Ersatzautos nach 12 Monaten (€)','Value of the replacement after 12 months (€)')
+ ].map(title=>{const input=el('input');input.inputMode='decimal';input.maxLength=10;field(title,input,advanced);return input;});
+ form.append(advanced);
  const today=new Date();
  const localDate=[today.getFullYear(),today.getMonth()+1,today.getDate()].map(x=>String(x).padStart(2,'0')).join('-');
  let known;
@@ -63,15 +82,20 @@ export function mountRepairPreview(root,snapshot,en,current){
   return false;
  };
  copy.onclick=()=>{if(stillCurrent()&&known){fields[1].value=(known.total/100).toFixed(2);fields[1].focus();status.textContent='';}};
- select.onchange=()=>{fields.forEach(input=>{input.value='';});renderHistory();};
+ select.onchange=()=>{[...fields,...residual].forEach(input=>{input.value='';});renderHistory();};
  form.oninput=()=>{status.textContent='';};
  form.onsubmit=event=>{
   event.preventDefault();
   if(!stillCurrent())return;
-  const result=repairScenario(fields.map(input=>input.value));
+  const result=ownershipScenario(fields.map(input=>input.value),...residual.map(input=>input.value));
   if(!result){status.textContent=t('Gib für jeden Posten einen Betrag ein, bei Bedarf 0.','Enter an amount for each item, using 0 where appropriate.');return;}
-  status.textContent=t('Reparieren und behalten: ','Repair and keep: ')+money.format(result.keep/100)+
-    t(' · Ersetzen: ',' · Replace: ')+money.format(result.change/100)+
-    t(' · Unterschied: ',' · Difference: ')+money.format(Math.abs(result.difference)/100)+'.';
+  const fmt=c=>money.format(c/100);
+  const summary=(cost,lead)=>lead+t('Reparieren und behalten: ','Repair and keep: ')+fmt(cost.keep)+
+    t(' · Ersetzen: ',' · Replace: ')+fmt(cost.change)+
+    t(' · Unterschied: ',' · Difference: ')+fmt(Math.abs(cost.difference))+'.';
+  status.replaceChildren(el('p',summary(result.cash,t('Geldabfluss. ','Cash out. '))));
+  if(result.ownership)status.append(el('p',summary(result.ownership,t('Mit deinen geschätzten Restwerten. ','Using your estimated resale values. '))));
+  else if(result.incomplete)status.append(el('p',t('Für den Vergleich mit Wertänderung bitte beide Restwerte ergänzen.',
+    'Enter both resale estimates to compare changes in value.')));
  };
 }

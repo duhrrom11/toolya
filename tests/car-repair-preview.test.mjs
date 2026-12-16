@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {annualHistory,repairScenario} from '../tools/car/repair-preview.mjs';
+import {annualHistory,ownershipScenario,repairScenario} from '../tools/car/repair-preview.mjs';
 test('compares cents without silently treating unfilled values as zero',()=>{
  assert.deepEqual(repairScenario(['1200','1800','7000','4600','1200']),{keep:300000,change:360000,difference:60000});
  assert.deepEqual(repairScenario(['0','50,55','800','1000','0']),{keep:5055,change:-20000,difference:-25055});
@@ -12,4 +12,14 @@ test('uses only recorded positive costs in the selected car’s last 365 days',(
   {carId:2,date:'2026-12-15',cost:55},{carId:1,date:'2025-12-16',cost:300},
   {carId:1,date:'2025-12-17',cost:10.20},{carId:1,date:'2026-12-16',cost:15.10}
  ],1,'2026-12-16'),{count:2,total:2530});
+});
+
+test('resale estimates can change the ownership comparison without changing cash out',()=>{
+ const fields=['1200','1800','7000','4600','1200'];
+ assert.deepEqual(ownershipScenario(fields,'4000','5600'),{
+  cash:{keep:300000,change:360000,difference:60000},
+  ownership:{keep:360000,change:260000,difference:-100000},incomplete:false});
+ assert.equal(ownershipScenario(fields,'','').ownership,null);
+ assert.equal(ownershipScenario(fields,'4000','').incomplete,true);
+ assert.equal(ownershipScenario(['0','0','0','0'],'',''),null);
 });
