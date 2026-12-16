@@ -48,7 +48,7 @@ jobs:
     permissions: {contents: read}
     services:
       postgres:
-        image: postgres:17
+        image: public.ecr.aws/docker/library/postgres:17
         env:
           POSTGRES_PASSWORD: local-fixture-only
           POSTGRES_USER: fixture_cluster_admin

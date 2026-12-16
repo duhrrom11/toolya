@@ -71,7 +71,7 @@ jobs:
     timeout-minutes: 10
     services:
       postgres:
-        image: postgres:17
+        image: public.ecr.aws/docker/library/postgres:17
         env: {POSTGRES_USER: estate, POSTGRES_PASSWORD: isolated-only, POSTGRES_DB: estate_synthetic}
         ports: ['5432:5432']
         options: >-
@@ -105,7 +105,7 @@ jobs:
     timeout-minutes: 10
     services:
       postgres:
-        image: postgres:16
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_PASSWORD: isolated_fixture_only
           POSTGRES_DB: estate_fixture
