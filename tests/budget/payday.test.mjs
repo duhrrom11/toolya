@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { laterPurchaseDate, paydayItems, paydayWindow, previewPurchase } from '../../tools/budget/payday.mjs';
+import { laterPurchaseDate, paydayItems, paydayWindow, previewPurchase, spendableOpening } from '../../tools/budget/payday.mjs';
 const today = '2026-12-15',
   due = '2026-12-17';
 const bill = { id: 'rent', title: 'Rent', due, cents: 42000 };
@@ -176,4 +176,18 @@ test('irregular income is counted only when selected, and posted income stays in
  assert.equal(previewPurchase(snapshot,100000,10000,8600,due).trial,59400);
  assert.equal(previewPurchase(snapshot,100000,10000,50000,due).first,due);
  assert.equal(entries.length,3);
+});
+
+test('unavailable funds are kept separate from the reserve and cannot increase spending',()=>{
+ const snapshot=paydayItems([],{bills:[bill]},today);
+ const opening=100000;
+ const available=spendableOpening(opening,12000);
+ assert.equal(available,88000);
+ assert.equal(previewPurchase(snapshot,available,10000,8600,due).trial,27400);
+ assert.equal(previewPurchase(snapshot,available,10000,8600,due).purchaseLimit,36000);
+ assert.equal(opening,100000);
+ assert.equal(spendableOpening(40000,50000),-10000); // Other accounts may already be overdrawn.
+ assert.equal(spendableOpening(-1000,0),-1000);
+ assert.equal(spendableOpening(opening),opening);
+ for(const invalid of [-1,0.5,NaN,Infinity,'10'])assert.throws(()=>spendableOpening(opening,invalid));
 });

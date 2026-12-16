@@ -1,5 +1,5 @@
 import { parseCents, decimalCents } from './budget-domain.mjs';
-import { laterPurchaseDate, previewPurchase, shiftDay } from './payday.mjs';
+import { laterPurchaseDate, previewPurchase, shiftDay, spendableOpening } from './payday.mjs';
 
 export function renderPayday(root, snapshot, en, valid) {
   const t = (de, english) => (en ? english : de);
@@ -71,6 +71,7 @@ export function renderPayday(root, snapshot, en, valid) {
     return node;
   }
   const opening = field('opening', t('Kontostand jetzt (€)', 'Current balance (€)'), '');
+  const unavailable = field('unavailable', t('Davon nicht verfügbar (€)', 'Unavailable portion (€)'), '0');
   const buffer = field('buffer', t('Geld zurücklegen (€)', 'Set aside (€)'), '0');
   const cost = field('cost', t('Testkauf (€)', 'Trial purchase (€)'), '0');
   const when = field('when', t('Kaufdatum', 'Purchase date'), today, 'date');
@@ -126,8 +127,8 @@ export function renderPayday(root, snapshot, en, valid) {
       opening.focus();
     };
     hint.append(use, el('p',t(
-      'Alle Konten einschließlich Standardkonto, mit Buchungen bis heute. Prüfe den Betrag. Ziehe gesperrtes Geld ab und zähle Rücklagen nur einmal.',
-      'All accounts including the default account, with entries through today. Check the amount. Exclude unavailable funds and count reserves only once.'
+      'Alle Konten einschließlich Standardkonto, mit Buchungen bis heute. Prüfe den Betrag. Trage nicht verfügbares Geld in das eigene Feld ein. Zähle Rücklagen nur einmal.',
+      'All accounts including the default account, with entries through today. Check the amount. Enter unavailable funds in the separate field. Count reserves only once.'
     )));
     form.append(hint);
   }
@@ -246,7 +247,8 @@ export function renderPayday(root, snapshot, en, valid) {
     }
     try {
       const scenario = { ...snapshot, end: through, items: picked };
-      const start = amount(opening), reserveAmount = amount(buffer), purchase = amount(cost);
+      const total = amount(opening), excluded = amount(unavailable), reserveAmount = amount(buffer), purchase = amount(cost);
+      const start = spendableOpening(total, excluded);
       const result = previewPurchase(scenario, start, reserveAmount, purchase, when.value);
       const main = el('strong', money(result.trial));
       main.style.cssText =
@@ -255,6 +257,7 @@ export function renderPayday(root, snapshot, en, valid) {
         el('span', t('Nach dem Testkauf am Ende übrig', 'Remaining at the end after purchase')),
         main,
         el('p', t('Ohne Kauf · ', 'Without purchase · ') + money(result.base)),
+        el('p', t('Verfügbar vor der Rücklage · ', 'Available before reserve · ') + money(start)),
         el(
           'p',
           t('Tiefster Stand nach Abzug der Rücklage · ', 'Lowest amount after reserve · ') +
@@ -318,13 +321,10 @@ export function renderPayday(root, snapshot, en, valid) {
       history.hidden = false;
       history.append(
         el('summary', t('Wie entsteht der Betrag?', 'How is this calculated?')),
+        el('p', t('Kontostand − nicht verfügbar − Rücklage', 'Current balance − unavailable − reserve')),
         el(
           'p',
-          money(amount(opening)) +
-            ' − ' +
-            money(amount(buffer)) +
-            ' = ' +
-            money(amount(opening) - amount(buffer)),
+          money(total) + ' − ' + money(excluded) + ' − ' + money(reserveAmount) + ' = ' + money(start - reserveAmount),
         ),
       );
       for (const x of result.steps)

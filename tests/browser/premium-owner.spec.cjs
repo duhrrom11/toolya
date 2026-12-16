@@ -193,7 +193,7 @@ test('WG does not hydrate the previous account after a switch during cloud read'
 for(const lang of ['de','en'])test('pet sitter file stays offline and contains only selected routine · '+lang,async({page,browser},testInfo)=>{
  await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
  const date=new Date(Date.now()-86400000).toISOString().slice(0,10);
- const pet={pets:[{id:1,name:'Fixture cat',species:'Katze',chip:'PRIVATE CHIP'},{id:2,name:'PRIVATE OTHER'}],
+ const pet={pets:[{id:1,name:'Fixture cat',species:'Katze',chip:'PRIVATE CHIP'},{id:2,name:'Fixture dog',chip:'PRIVATE OTHER'}],
    meds:[{id:1,petId:1,name:'PRIVATE DRUG',stock:'2 boxes'}],events:[
     {id:11,petId:1,title:'PRIVATE JOURNAL TITLE',type:'Tagebuch',date,cost:30,photo:'PRIVATE PHOTO'},
     {id:12,petId:1,title:'PRIVATE TREATMENT',type:'Medikament',date,cost:20}
@@ -216,7 +216,7 @@ for(const lang of ['de','en'])test('pet sitter file stays offline and contains o
  await share.fill('Blue bowl');
  const [file]=await Promise.all([page.waitForEvent('download'),scope.getByRole('button').last().click()]);
  const html=require('node:fs').readFileSync(await file.path(),'utf8');
- expect(html).toMatch(/Fixture cat/);expect(html).toMatch(/Blue bowl/);expect(html).not.toMatch(/PRIVATE/);
+ expect(html).toMatch(/Fixture cat/);expect(html).toMatch(/Blue bowl/);expect(html).not.toMatch(/PRIVATE|Fixture dog/);
  const offline=await browser.newPage({offline:true});
  const output=testInfo.outputPath('care-checklist.html');
  await file.saveAs(output);
@@ -231,10 +231,36 @@ for(const lang of ['de','en'])test('pet sitter file stays offline and contains o
  const done=require('node:fs').readFileSync(await handover.path(),'utf8');
  expect(done).toMatch(/bereits erledigt|already done/);
  expect(done).not.toMatch(/PRIVATE|type="checkbox"/);
+ await scope.getByText(/Gemeinsame Liste für mehrere Tiere|Shared checklist for several pets/).click();
+ const remember=scope.getByRole('button',{name:/Tier in gemeinsame Liste übernehmen|Add pet to shared checklist/});
+ const shared=scope.getByRole('button',{name:/Gemeinsame Liste herunterladen|Download shared checklist/});
+ await expect(shared).toBeDisabled();
+ await remember.click();await remember.click(); // same pet replaces instead of duplicating
+ await expect(scope.getByText(/Tiere: 1 · 1\/1 erledigt|Pets: 1 · 1\/1 done/)).toBeVisible();
  await scope.getByRole('combobox',{name:lang==='de'?'Haustier':'Pet',exact:true}).selectOption('2');
  await expect(scope.getByRole('checkbox',{name:lang==='de'?'Wasser prüfen':'Check water',exact:true})).not.toBeChecked();
  await expect(firstDay).toHaveCount(0);
  await expect(share).toHaveCount(0);
+ await scope.getByRole('checkbox',{name:lang==='de'?'Wasser prüfen':'Check water',exact:true}).check();
+ await scope.getByRole('checkbox',{name:lang==='de'?'Gewohntes Futter geben':'Serve the usual food',exact:true}).check();
+ await scope.getByRole('combobox',{name:/Zuständig|Responsible/}).nth(0).selectOption('B');
+ await scope.getByRole('combobox',{name:/Zuständig|Responsible/}).nth(1).selectOption('open');
+ await remember.click();
+ await expect(scope.getByText(/Tiere: 2 · 1\/3 erledigt · Offene Zuständigkeiten: 1|Pets: 2 · 1\/3 done · Open assignments: 1/)).toBeVisible();
+ const [combined]=await Promise.all([page.waitForEvent('download'),shared.click()]);
+ const combinedHtml=require('node:fs').readFileSync(await combined.path(),'utf8');
+ expect(combinedHtml).toMatch(/Fixture cat/);
+ expect(combinedHtml).toMatch(/Fixture dog/);
+ expect(combinedHtml).not.toMatch(/PRIVATE/);
+ const combinedPage=await browser.newPage({offline:true});
+ const combinedPath=testInfo.outputPath('shared-care-checklist.html');
+ await combined.saveAs(combinedPath);
+ await combinedPage.goto(require('node:url').pathToFileURL(combinedPath).href);
+ await expect(combinedPage.getByText(/Zuständigkeit klären|Confirm who will do this/)).toHaveCount(1);
+ await combinedPage.getByRole('checkbox',{name:/Person B|Sitter B/}).check();
+ await combinedPage.close();
+ await scope.getByRole('button',{name:/Entfernen · Fixture dog|Remove · Fixture dog/}).click();
+ await expect(scope.getByText(/Tiere: 1 · 1\/1 erledigt|Pets: 1 · 1\/1 done/)).toBeVisible();
  expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
 });
 

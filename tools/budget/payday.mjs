@@ -88,6 +88,13 @@ export function paydayItems(entries, planning, today, through) {
   return { today, end, reserve, items };
 }
 
+// Exclude only funds already included in the recorded or manually entered balance.
+export function spendableOpening(opening, unavailable = 0) {
+  if (!Number.isSafeInteger(opening) || !Number.isSafeInteger(unavailable) || unavailable < 0)
+    throw Error('invalid-unavailable-funds');
+  return addCents(opening, -unavailable);
+}
+
 export function previewPurchase({ today, end, items }, opening, buffer, amount, when) {
   if (iso(when) < today || when > end || buffer < 0 || amount < 0) throw Error('invalid-scenario');
   let base = addCents(opening, -buffer),

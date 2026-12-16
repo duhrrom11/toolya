@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {careShifts,careDiary,carePlan,careHtml} from '../tools/pet-health/care-handover.mjs';
+import {careShifts,careDiary,carePlan,careHtml,careBundleHtml,careBundleTotals} from '../tools/pet-health/care-handover.mjs';
 const source={pets:[{id:1,name:'<Cat>',chip:'PRIVATE-CHIP'},{id:2,name:'Other pet'}],events:[
  {petId:1,id:10,date:'2026-12-10',type:'Tagebuch',title:'PRIVATE TITLE',photo:'PRIVATE PHOTO',cost:230},
  {petId:1,id:11,date:'2026-12-10',type:'Medikament',title:'PRIVATE DRUG'},
@@ -35,4 +35,24 @@ test('two pets and two helpers keep one unresolved task and first-day checks sta
  assert.match(b,/Confirm who/);assert.doesNotMatch(a+b,/PRIVATE/);
  plans[0].dates.push('2026-12-19');
  assert.equal(careShifts(plans[0],first)[1].items[0].done,false);
+});
+
+test('one offline shared checklist combines two expressly selected pets without exposing source records',()=>{
+ const first=carePlan(careDiary(source,1,'2026-12-17'),'2026-12-18','2026-12-18',new Set(['water']),null,'');
+ const second=carePlan(careDiary(source,2,'2026-12-17'),'2026-12-18','2026-12-18',new Set(['water','food']),null,'');
+ const rows=[{plan:first,assignments:new Map([['water',{owner:'A',done:true}]])},
+  {plan:second,assignments:new Map([['water',{owner:'B'}],['food',{owner:'open'}]])}];
+ assert.deepEqual(careBundleTotals(rows),{pets:2,total:3,done:1,open:1});
+ for(const en of [false,true]){
+  const html=careBundleHtml(rows,en);
+  assert.match(html,/&lt;Cat&gt;/);assert.match(html,/Other pet/);
+  assert.match(html,en?/1\/3 done · Open assignments: 1/:/1\/3 erledigt · Offene Zuständigkeiten: 1/);
+  assert.match(html,en?/Sitter B/:/Person B/);
+  assert.equal((html.match(/type="checkbox"/g)||[]).length,1);
+  assert.equal((html.match(en?/Confirm who will do this/g:/Zuständigkeit klären/g)||[]).length,1);
+  assert.doesNotMatch(html,/PRIVATE|<script|https?:|<Cat>/);
+ }
+ assert.throws(()=>careBundleHtml([],true));
+ rows[1].assignments.delete('food');
+ assert.equal(careBundleTotals(rows).open,1);
 });

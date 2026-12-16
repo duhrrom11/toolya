@@ -40,24 +40,54 @@ export function careShifts(plan,assignments){
   })
  }));
 }
-export function careHtml(plan,en,assignments=new Map()){
+function carePlanBody(plan,en,assignments,combined=false){
  const t=(de,english)=>en?english:de;
  const label=new Intl.DateTimeFormat(en?'en-GB':'de-DE',{dateStyle:'medium',timeZone:'UTC'});
- const title=t('Betreuungsliste','Pet care checklist');
- const how=t('Hier steht nur die vereinbarte Alltagsroutine. Medikamente, Mengen und besondere Bedürfnisse bitte getrennt besprechen. Häkchen werden beim Schließen nicht gespeichert.',
-  'This is only the agreed daily routine. Confirm medications, quantities and special needs separately. Checkmarks are not saved when you close the file.');
- return '<!doctype html><html lang="'+(en?'en':'de')+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
-  '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><title>'+title+'</title>'+
-  '<style>body{font:1rem/1.5 system-ui;max-width:48rem;margin:2rem auto;padding:0 1rem;color:#17233c;overflow-wrap:anywhere}section{break-inside:avoid;border-top:1px solid #72849d}h3{margin:.65rem 0}label{min-height:44px;display:flex;align-items:center;gap:.55rem}input{width:1.15rem;height:1.15rem}@media print{body{margin:0;padding:0}label{min-height:1.45rem}}</style>'+
-  '<strong>Toolya</strong><h1>'+title+'</h1><h2>'+escape(plan.name)+'</h2><p>'+how+'</p>'+
+ return '<h2>'+escape(plan.name)+'</h2>'+
   (plan.note?'<p><strong>'+t('Hinweis zur Routine: ','Routine note: ')+'</strong>'+escape(plan.note)+'</p>':'')+
   careShifts(plan,assignments).map(({date,items})=>'<section><h3>'+escape(label.format(new Date(date)))+'</h3>'+items.map(({key,owner,done})=>{
    const words=vocabulary[key][Number(en)];
    if(done)return '<p>✓ '+words+' · '+t('bereits erledigt','already done')+'</p>';
-   if(owner==='open')return '<p><strong>'+words+' · '+t('Zuständigkeit klären','Confirm who will do this')+'</strong></p>';
+   if(owner==='open'||combined&&!owner)return '<p><strong>'+words+' · '+t('Zuständigkeit klären','Confirm who will do this')+'</strong></p>';
    const suffix=owner?' · '+t('Person ','Sitter ')+owner:'';
    return '<label><input type="checkbox"><span>'+words+suffix+'</span></label>';
-  }).join('')+'</section>').join('')+'</html>';
+  }).join('')+'</section>').join('');
+}
+export function careBundleTotals(rows){
+ let done=0,open=0,total=0;
+ for(const {plan,assignments} of rows)for(const shift of careShifts(plan,assignments))for(const item of shift.items){
+  total++;
+  if(item.done)done++;
+  else if(!item.owner||item.owner==='open')open++;
+ }
+ return {pets:rows.length,total,done,open};
+}
+function careDocument(body,en,title){
+ const t=(de,english)=>en?english:de;
+ const how=t('Hier steht nur die vereinbarte Alltagsroutine. Medikamente, Mengen und besondere Bedürfnisse bitte getrennt besprechen. Häkchen werden beim Schließen nicht gespeichert.',
+  'This is only the agreed daily routine. Confirm medications, quantities and special needs separately. Checkmarks are not saved when you close the file.');
+ return '<!doctype html><html lang="'+(en?'en':'de')+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+  '<meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;; style-src &apos;unsafe-inline&apos;"><title>'+title+'</title>'+
+  '<style>body{font:1rem/1.5 system-ui;max-width:48rem;margin:2rem auto;padding:0 1rem;color:#17233c;overflow-wrap:anywhere}section{break-inside:avoid;border-top:1px solid #72849d}h3{margin:.65rem 0}label{min-height:44px;display:flex;align-items:center;gap:.55rem}input{width:1.15rem;height:1.15rem}@media print{body{margin:0;padding:0}label{min-height:1.45rem}}</style>'+
+  '<strong>Toolya</strong><h1>'+title+'</h1><p>'+how+'</p>'+body+'</html>';
+}
+export function careHtml(plan,en,assignments=new Map()){
+ return careDocument(carePlanBody(plan,en,assignments),en,en?'Pet care checklist':'Betreuungsliste');
+}
+// Only explicitly added pet plans enter this local, offline document; no account or pet IDs.
+function careBundleSummary(counts,en){
+ return (en?'Pets: ':'Tiere: ')+counts.pets+' · '+counts.done+'/'+counts.total+
+  (en?' done · Open assignments: ':' erledigt · Offene Zuständigkeiten: ')+counts.open;
+}
+export function careBundleHtml(rows,en){
+ if(!Array.isArray(rows)||!rows.length)throw Error('empty-care-bundle');
+ const t=(de,english)=>en?english:de;
+ const counts=careBundleTotals(rows);
+ const intro='<p>'+t('Stand beim Erstellen · ','At creation · ')+careBundleSummary(counts,en)+'</p>';
+ const hint='<p>'+t('Verwendet dieselbe Liste vor Ort. Öffnet nicht gleichzeitig getrennte Kopien; sie gleichen sich nicht ab.',
+  'Use the same checklist in person. Separate open copies do not sync.')+'</p>';
+ return careDocument(intro+hint+rows.map(({plan,assignments})=>carePlanBody(plan,en,assignments,true)).join(''),en,
+  t('Gemeinsame Betreuungsliste','Shared pet care checklist'));
 }
 export function mountCareHandover(root,snapshot,en,current){
  const t=(de,english)=>en?english:de;
@@ -113,6 +143,15 @@ export function mountCareHandover(root,snapshot,en,current){
  };
  tasks.addEventListener('change',refresh);
  form.append(shifts);
+ const bundle=el('details'),bundleRows=el('div'),bundleStatus=el('p'),savedPlans=new Map();
+ bundle.append(el('summary',t('Gemeinsame Liste für mehrere Tiere','Shared checklist for several pets')),
+  el('p',t('Übernimm jedes Tier mit seinen eigenen Aufgaben. Die Liste ist nur hier im geöffneten Fenster verfügbar. Getrennte Kopien gleichen sich nicht ab.',
+   'Add each pet with its own tasks. The checklist is available only in this open panel. Separate copies do not sync.')));
+ const remember=el('button',t('Tier in gemeinsame Liste übernehmen','Add pet to shared checklist'));
+ const downloadBundle=el('button',t('Gemeinsame Liste herunterladen','Download shared checklist'));
+ remember.type=downloadBundle.type='button';
+ bundle.append(remember,bundleStatus,bundleRows,downloadBundle);
+ form.append(bundle);
  const download=el('button',t('Betreuungsliste herunterladen','Download care checklist'));
  status.setAttribute('role','status');
  form.append(download,status);root.append(form);
@@ -142,18 +181,52 @@ export function mountCareHandover(root,snapshot,en,current){
   limitDates();
  };
  form.oninput=()=>{status.textContent='';};
+ const saveFile=(html,name)=>{
+  const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
+  const link=el('a');link.href=url;link.download=name;link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),60_000);
+ };
+ function invalidate(){
+  savedPlans.clear();
+  form.replaceChildren(status);
+  status.textContent=t('Die Tierdaten haben sich geändert. Öffne die Betreuungsliste erneut.','The pet records changed. Reopen the care checklist.');
+ }
+ function currentPlan(){
+  const live=current(),fresh=live&&careDiary(live,Number(pet.value),today);
+  if(!fresh||JSON.stringify(fresh)!==JSON.stringify(picked)){invalidate();return null;}
+  const plan=carePlan(fresh,start.value,end.value,choices,selectNote.value===''?null:Number(selectNote.value),copy.value);
+  if(!plan){status.textContent=t('Wähle mindestens eine Aufgabe und einen Zeitraum von höchstens 14 Tagen.','Choose at least one task and a period of up to 14 days.');return null;}
+  const assignments=new Map([...controls].map(([key,{owner,done}])=>[key,{owner:owner.value,done:done.checked}]));
+  return {plan,assignments,signature:JSON.stringify(fresh)};
+ }
+ function renderBundle(){
+  const counts=careBundleTotals([...savedPlans.values()]);
+  bundleStatus.textContent=careBundleSummary(counts,en);
+  bundleRows.replaceChildren(...Array.from(savedPlans,([id,row])=>{
+   const line=el('div'),remove=el('button',t('Entfernen · ','Remove · ')+row.plan.name);
+   remove.type='button';
+   remove.onclick=()=>{savedPlans.delete(id);renderBundle();};
+   line.append(el('p',row.plan.name+' · '+row.plan.dates.length+t(' Tage',' days')),remove);
+   return line;
+  }));
+  downloadBundle.disabled=!counts.pets;
+ }
+ remember.onclick=()=>{
+  const row=currentPlan();
+  if(!row)return;
+  // Re-adding the same pet replaces that pet's plan, not other pets' plans.
+  savedPlans.set(Number(pet.value),row);renderBundle();
+  status.textContent=t('Tier in die gemeinsame Liste übernommen.','Pet added to the shared checklist.');
+ };
+ downloadBundle.onclick=()=>{
+  const live=current();
+  if(!live||[...savedPlans].some(([id,row])=>JSON.stringify(careDiary(live,id,today))!==row.signature)){invalidate();return;}
+  if(savedPlans.size)saveFile(careBundleHtml([...savedPlans.values()],en),en?'Toolya-Pet-Care-Shared.html':'Toolya-Tierbetreuung-Gemeinsam.html');
+ };
+ renderBundle();
  form.onsubmit=event=>{
   event.preventDefault();
-  const live=current(),fresh=live&&careDiary(live,Number(pet.value),today);
-  if(!fresh||JSON.stringify(fresh)!==JSON.stringify(picked)){
-   form.replaceChildren(status);
-   status.textContent=t('Die Tierdaten haben sich geändert. Öffne die Betreuungsliste erneut.','The pet records changed. Reopen the care checklist.');return;
-  }
-  const plan=carePlan(fresh,start.value,end.value,choices,selectNote.value===''?null:Number(selectNote.value),copy.value);
-  if(!plan){status.textContent=t('Wähle mindestens eine Aufgabe und einen Zeitraum von höchstens 14 Tagen.','Choose at least one task and a period of up to 14 days.');return;}
-  const assignments=new Map([...controls].map(([key,{owner,done}])=>[key,{owner:owner.value,done:done.checked}]));
-  const url=URL.createObjectURL(new Blob([careHtml(plan,en,assignments)],{type:'text/html;charset=utf-8'}));
-  const link=el('a');link.href=url;link.download=en?'Toolya-Pet-Care.html':'Toolya-Tierbetreuung.html';link.click();
-  setTimeout(()=>URL.revokeObjectURL(url),60_000);
+  const row=currentPlan();
+  if(row)saveFile(careHtml(row.plan,en,row.assignments),en?'Toolya-Pet-Care.html':'Toolya-Tierbetreuung.html');
  };
 }

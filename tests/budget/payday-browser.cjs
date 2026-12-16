@@ -105,6 +105,13 @@ const assert = require('node:assert/strict'),
       assert.doesNotMatch(await page.locator('dialog').innerText(),/SECRET ACCOUNT/);
       await field('buffer').fill('100');
       const output = page.locator('dialog [role=status]');
+      await field('unavailable').fill('120');
+      assert.match(await output.innerText(), /880[.,]00/);
+      assert.match(await output.innerText(), /360[.,]00/);
+      assert.equal(await field('opening').inputValue(),lang==='en'?'1000.00':'1000,00');
+      await field('unavailable').fill('-1');
+      assert.match(await output.innerText(), /Nur der Kontostand darf negativ sein|Only the opening balance may be negative/);
+      await field('unavailable').fill('0');
       for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
         await page.setViewportSize({ width, height: 740 });
         assert.match(await output.innerText(), /Höchstbetrag am gewählten Kaufdatum|Purchase limit on the selected date/);
