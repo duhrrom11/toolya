@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
  await page.route('**/*',route=>{
    const name=new URL(route.request().url()).pathname;
    if(name==='/')return route.fulfill({contentType:'text/html',body:'<main></main>'});
-   if(['/tools/moving/moving-helper-sheet.mjs','/tools/moving/moving-state.mjs','/tools/pet-health/visit-summary.mjs','/tools/baking/trial-card.mjs'].includes(name))
+   if(['/tools/moving/moving-helper-sheet.mjs','/tools/moving/moving-state.mjs','/tools/pet-health/visit-summary.mjs','/tools/baking/trial-card.mjs','/tools/housemates/swap-preview.mjs'].includes(name))
     return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(name.slice(1))});
    if(!['/premium.mjs','/cloud-auth-gate.mjs'].includes(name))return route.abort();
    return route.fulfill({contentType:'text/javascript',body:fs.readFileSync('shared/toolya'+name)});
@@ -164,6 +164,31 @@ const { chromium } = require('playwright');
   assert.doesNotMatch(html,/PRIVATE|22 cm|<dd>180<\/dd>/);
   await page.evaluate(()=>logout());
   assert.equal(await page.getByRole('button',{name:save,exact:true}).count(),0);
+ }
+ for(const lang of ['de','en']){
+  await page.evaluate(async lang=>{
+   const {mountPass}=await import('/premium.mjs');
+   const main=document.querySelector('main');main.replaceChildren();
+   const client=window.toolyaAuth.get();client.rpc=async()=>({data:{active:true,lifetime:true}});
+   window.wgCase={groupId:'secure-test',tasks:[{id:1,task:'Bins',assignee:'Kim'},{id:2,task:'Kitchen',assignee:'Kai'}]};
+   window.toolyaHousematesPremiumSnapshot=user=>user==='local'?window.wgCase:null;
+   mountPass(main,'housemates',()=>lang,{enabled:true,downloads:['housemates'],plans:{}});
+  },lang);
+  const title=lang==='en'?'Preview a task swap':'Aufgabentausch ausprobieren';
+  const trigger=lang==='en'?'Preview swap':'Tausch ansehen';
+  await page.click('summary');
+  await page.getByRole('button',{name:title,exact:true}).click();
+  await page.locator('select').nth(0).selectOption('1');await page.locator('select').nth(1).selectOption('2');
+  await page.getByRole('button',{name:trigger,exact:true}).click();
+  await page.getByText('Bins: Kim → Kai',{exact:true}).waitFor();
+  await page.getByText('Kitchen: Kai → Kim',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>window.wgCase.tasks[0].assignee),'Kim');
+  await page.evaluate(()=>{window.wgCase.groupId='another-secure-group'});
+  await page.getByRole('button',{name:trigger,exact:true}).click();
+  await page.getByText(lang==='en'?'The household or its tasks changed. Reopen the swap preview.':'Die WG oder ihre Aufgaben haben sich geändert. Öffne den Tausch erneut.',{exact:true}).waitFor();
+  assert.equal(await page.getByText('Bins: Kim → Kai',{exact:true}).count(),0);
+  await page.evaluate(()=>logout());
+  assert.equal(await page.getByRole('button',{name:trigger,exact:true}).count(),0);
  }
  assert.deepEqual(errors,[]);console.log('PASS premium panel, disabled state, 12 tools × 2 languages, claim, download, sign-out');
  } finally {await b.close()}

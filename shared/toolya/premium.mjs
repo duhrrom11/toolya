@@ -117,7 +117,11 @@ export function mountPass(surface, tool, language, config=pilot) {
      tool==='baking'?
      {snapshot:window.toolyaBakingPremiumSnapshot,title:t('Nächsten Backversuch planen','Plan the next baking trial'),
       unavailable:t('Öffne zuerst Backstudio und prüfe deinen Premium-Zugang.','Open Backstudio and verify your Premium access first.'),
-      load:async()=>(await import('../../tools/baking/trial-card.mjs')).mountTrialCard}:null;
+      load:async()=>(await import('../../tools/baking/trial-card.mjs')).mountTrialCard}:
+     tool==='housemates'?
+     {snapshot:window.toolyaHousematesPremiumSnapshot,title:t('Aufgabentausch ausprobieren','Preview a task swap'),
+      unavailable:t('Öffne zuerst eine kontogeschützte WG und prüfe deinen Premium-Zugang.','Open an account-protected household and verify your Premium access first.'),
+      load:async()=>(await import('../../tools/housemates/swap-preview.mjs')).mountSwapPreview}:null;
     if(ownerPreview&&config.downloads.includes(tool)&&typeof ownerPreview.snapshot==='function'){
      const open=create('button',ownerPreview.title);
      open.type='button';
