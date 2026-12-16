@@ -69,3 +69,19 @@ test('box 08 on the wrong trip or at the wrong home stays missing until correctl
  assert.deepEqual(tally.missing(rows[5]),[12]);
  assert.deepEqual(snapshot,before);
 });
+
+test('misroute history survives correction and reopens after undo',()=>{
+ const rows=helperSheetGroups(example()), tally=arrivalTally(rows);
+ tally.check(rows[1],'08');
+ tally.check(rows[3],'08');
+ assert.deepEqual(tally.misroutes(),[
+  {id:8,observed:1,expected:4,resolved:false},
+  {id:8,observed:3,expected:4,resolved:false}
+ ]);
+ tally.check(rows[4],'08');
+ tally.check(rows[4],'08');
+ assert.equal(tally.misroutes().length,2);
+ assert(tally.misroutes().every(row=>row.resolved));
+ tally.undo();
+ assert(tally.misroutes().every(row=>!row.resolved));
+});
