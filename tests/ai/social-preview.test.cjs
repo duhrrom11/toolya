@@ -44,7 +44,10 @@ test('Public social previews use complete English metadata and descriptive image
       assert.equal(m['twitter:image:alt'],m['og:image:alt'],file+' twitter:image:alt');
     }
   }
-  assert.equal(count,82,'all public social-preview pages are covered');
+  assert.equal(count,83,'all public social-preview pages, including Wish List Roulette, are covered');
+  const roulette = metadata(read('en/amazon-wish-list-roulette/index.html'));
+  assert.equal(roulette['og:title'],'Amazon Wish List Roulette | Toolya');
+  assert.equal(roulette['twitter:image:alt'],roulette['og:image:alt']);
 });
 
 test('Public tool social previews use English static metadata', () => {

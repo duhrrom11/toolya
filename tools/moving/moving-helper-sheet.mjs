@@ -102,8 +102,13 @@ export function arrivalTally(groups){
     check(group,value){
       const id=/^\d+$/.test(value.trim())?Number(value):NaN;
       const target=expected.get(id);
-      if(!target)return {state:'unknown'};
+      if(!target||!groups.includes(group))return {state:'unknown'};
       if(target!==group){
+        // A later contradictory observation invalidates the earlier check and receipt.
+        if(seen.delete(id)){
+          received.delete(target);
+          history.splice(history.indexOf(id),1);
+        }
         misroutes.push({id, observed:group, expected:target});
         return {state:'misrouted',target};
       }
@@ -113,7 +118,7 @@ export function arrivalTally(groups){
       return {state:'checked',id};
     },
     confirmReceipt(group){
-      if(!group.boxIds.every(id=>seen.has(id)))return false;
+      if(!groups.includes(group)||!group.boxIds.length||!group.boxIds.every(id=>seen.has(id)))return false;
       received.add(group);return true;
     },
     receiptConfirmed:group=>received.has(group),
@@ -139,7 +144,9 @@ function mountArrivalCheck(root,groups,select,valid,en){
   };
   const tally=arrivalTally(groups);
   const group=()=>groups[Number(select.value)];
-  const area=make('fieldset'),problems=new Map(),warnings=make('ul'),audit=make('details'),auditList=make('ul');
+  const area=make('fieldset'),warnings=make('ul'),audit=make('details'),auditList=make('ul');
+  warnings.dataset.arrivalWarnings='';
+  audit.dataset.arrivalHistory='';
   audit.append(make('summary',t('Fehlleitungen dieser Sitzung','Misroutes in this session')),auditList);
   const label=make('label',t('Kistennummer','Box number'));
   const input=make('input');
@@ -164,6 +171,8 @@ function mountArrivalCheck(root,groups,select,valid,en){
     receipt.textContent=tally.receiptConfirmed(group())?t('Empfang bestätigt · zurücknehmen','Receipt confirmed · undo'):t('Empfang ausdrücklich bestätigen','Explicitly confirm receipt');
     remaining.textContent=ids.length?t('Noch offen · ','Still missing · ')+ids.join(', '):
       t('Alle Kisten dieser Liste geprüft.','All boxes on this list checked.');
+    const problems=new Map(tally.misroutes().filter(row=>!row.resolved)
+      .map(row=>[row.id,select.options[row.expected].text]));
     warnings.replaceChildren(...Array.from(problems,([box,where])=>
       make('li',t('Prüfen · Kiste ','Check · Box ')+box+' → '+where)));
     warnings.hidden=!problems.size;
@@ -177,12 +186,10 @@ function mountArrivalCheck(root,groups,select,valid,en){
     const {state,target,id}=tally.check(group(),input.value);
     if(target){
       const option=select.options[groups.indexOf(target)];
-      problems.set(Number(input.value),option.text);
       notice.textContent=t('Falsche Fahrt oder falsches Ziel. Vorgesehen für ','Wrong trip or destination. Expected on ')+option.text;
     }else if(state==='unknown')notice.textContent=t('Nummer nicht im Transportplan.','Number not on the transport plan.');
     else if(state==='duplicate')notice.textContent=t('Schon geprüft. Nur einmal gezählt.','Already checked. Counted once.');
     else notice.textContent=t('Geprüft · Kiste ','Checked · Box ')+id;
-    if(state==='checked'||state==='duplicate')problems.delete(Number(input.value));
     update();
     input.focus();
     input.select();
@@ -219,10 +226,24 @@ export function readMissingParts(text){
  }catch{return null;}
 }
 
+export function missingPartTally(names){
+ const found=new Set();
+ return {
+  setFound(index,checked){
+   if(!Number.isInteger(index)||index<0||index>=names.length)return false;
+   if(checked===true)found.add(index);
+   else found.delete(index);
+   return true;
+  },
+  get count(){return found.size}
+ };
+}
+
 function mountMissingParts(root,valid,en){
  const t=(de,english)=>en?english:de;
  const make=(tag,label='')=>{const el=document.createElement(tag);el.textContent=label;return el;};
  const block=make('details'),input=make('input'),status=make('p'),list=make('ul');
+ list.className='ty-pass-part-checks';
  const label=make('label',t('Fehlteile-Datei auswählen','Choose a missing parts file'));
  const remove=make('button',t('Liste entfernen','Remove list'));
  status.setAttribute('role','status');
@@ -237,6 +258,8 @@ function mountMissingParts(root,valid,en){
   const file=input.files[0];input.value='';
   if(!file)return;
   const token=++request;
+  list.replaceChildren();remove.hidden=true;
+  status.textContent=t('Liste wird geöffnet …','Opening list …');
   let names;
   try{if(file.size<=22000)names=readMissingParts(await file.text());}catch{}
   if(token!==request||!block.isConnected||!valid())return;
@@ -244,13 +267,26 @@ function mountMissingParts(root,valid,en){
    status.textContent=t('Wähle die Fehlteile-Datei aus der Teilrückgabe.','Choose the missing parts file from a partial return.');
    return;
   }
-  // Replace the previous snapshot, even when the same file is selected again.
-  list.replaceChildren(...names.map(name=>make('li',name)));
-  status.textContent=t('Bei der Rückgabe fehlend · ','Missing at return · ')+names.length;
-  remove.hidden=false;
+  // Each line is a separate item, even if labels are identical. Never change the loan.
+  const tally=missingPartTally(names);
+  const update=()=>{
+   status.textContent=t('Gefunden: ','Found: ')+tally.count+t(' · Noch offen: ',' · Still missing: ')+(names.length-tally.count);
+  };
+  list.replaceChildren(...names.map((name,index)=>{
+   const li=make('li'),label=make('label'),box=make('input'),caption=make('span',name);
+   box.type='checkbox';
+   box.setAttribute('aria-label',t('Gefunden: ','Found: ')+name+' ('+(index+1)+'/'+names.length+')');
+   box.onchange=()=>{
+    if(!valid())return;
+    tally.setFound(index,box.checked);update();
+   };
+   label.append(box,caption);li.append(label);
+   return li;
+  }));
+  update();remove.hidden=false;
  };
  block.append(make('summary',t('Fehlendes Leihzubehör','Missing loan accessories')),
-  make('p',t('Öffne eine Liste aus der Teilrückgabe. Sie ersetzt die letzte Ansicht und bleibt nur hier sichtbar. Sie kommt nicht auf die Helferliste.',
-   'Open a list from a partial return. It replaces the previous view and stays on this screen only. The helper download excludes it.')),label,status,list,remove);
+  make('p',t('Öffne eine Liste aus der Teilrückgabe. Hake jedes gefundene Teil einzeln ab. Eine neue Datei oder das Schließen löscht die Prüfung. Die Leihe und die Helferliste bleiben unverändert.',
+   'Open a list from a partial return. Tick each item you find. Opening a new file or closing clears the checks. The loan and helper download remain unchanged.')),label,status,list,remove);
  root.append(block);
 }

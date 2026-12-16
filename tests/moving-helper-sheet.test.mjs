@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { arrivalTally,helperSheetGroups,helperSheetHtml } from '../tools/moving/moving-helper-sheet.mjs';
+import { arrivalTally,helperSheetGroups,helperSheetHtml,missingPartTally,readMissingParts } from '../tools/moving/moving-helper-sheet.mjs';
 
 const uid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const example=()=>({
@@ -98,4 +98,38 @@ test('receipt requires all arrivals and is separate, reversible and group scoped
  tally.undo();
  assert.equal(tally.receiptConfirmed(group),false);
  assert.equal(tally.confirmReceipt(group),false);
+});
+
+test('a later wrong destination invalidates earlier arrival and receipt, and removes stale undo',()=>{
+ const rows=helperSheetGroups(example()), tally=arrivalTally(rows), group=rows[0];
+ for(const id of group.boxIds)tally.check(group,String(id));
+ assert.equal(tally.confirmReceipt(group),true);
+ assert.equal(tally.check(rows[1],String(group.boxIds[1])).state,'misrouted');
+ assert.deepEqual(tally.missing(group),[group.boxIds[1]]);
+ assert.equal(tally.receiptConfirmed(group),false);
+ assert.equal(tally.confirmReceipt(group),false);
+ assert.equal(tally.confirmReceipt({boxIds:[]}),false);
+ assert.equal(tally.last,group.boxIds[0]);
+ assert.equal(tally.misroutes()[0].resolved,false);
+ assert.equal(tally.check(group,String(group.boxIds[1])).state,'checked');
+ assert.equal(tally.misroutes()[0].resolved,true);
+ assert.equal(tally.receiptConfirmed(group),false);
+});
+
+test('each missing part is checked and reopened independently, including duplicate labels',()=>{
+ const names=readMissingParts(JSON.stringify({format:'toolya-missing-parts-v1',names:['Cable','Cable','Adapter']}));
+ const tally=missingPartTally(names);
+ assert.equal(tally.count,0);
+ assert.equal(tally.setFound(0,true),true);
+ tally.setFound(0,true);
+ assert.equal(tally.count,1);
+ tally.setFound(1,true);
+ assert.equal(tally.count,2);
+ tally.setFound(0,false);
+ assert.equal(tally.count,1);
+ for(const index of [-1,3,1.5,'1'])assert.equal(tally.setFound(index,true),false);
+ assert.equal(tally.count,1);
+ assert.equal(missingPartTally(names).count,0);
+ assert.deepEqual(names,['Cable','Cable','Adapter']);
+ assert.equal(readMissingParts(JSON.stringify({format:'toolya-missing-parts-v1',names:[' ']})),null);
 });

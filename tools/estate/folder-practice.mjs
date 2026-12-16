@@ -19,6 +19,8 @@ export function mountPractice(root,en){
   t('Entfernt persönliche Daten und Zugangscodes.','Remove personal information and access codes.')
  ];
  const all=steps.map((_,i)=>i);
+ const confirmed=new Set();
+ const progress=()=>make('p',t('Gemeinsam bestätigt: ','Confirmed together: ')+confirmed.size+' / '+steps.length);
  function draw(title){
   const heading=make('strong',title);
   heading.tabIndex=-1;
@@ -32,6 +34,7 @@ export function mountPractice(root,en){
   root.append(button);
  }
  function start(){
+  confirmed.clear();
   draw(t('Testbrief vorbereiten','Prepare a test letter'));
   root.append(make('p',t('Person A legt einen leeren Umschlag mit der Aufschrift „Test“ in einen Ordner. Auf eine Karte kommen nur Raum, Ordner und Fundstelle. Keine echten Unterlagen verwenden.','Person A puts an empty envelope marked “Test” in a folder. On a card, write only the room, folder and location. Use no real documents.')),
    make('p',t('Ihr antwortet nacheinander am selben Gerät. Beim Schließen der Premium-Ansicht wird die Probe gelöscht.','Take turns on one device. Closing the Premium panel clears the rehearsal.')));
@@ -39,7 +42,7 @@ export function mountPractice(root,en){
  }
  function round(ids,first){
   draw(first?t('Person B · Testbrief suchen','Person B · Find the test letter'):t('Person A · Was erwartest du?','Person A · What do you expect?'));
-  root.append(make('p',first?t('Nutze nur die Karte. Was ist ohne Hilfe gelungen?','Use only the card. What worked without help?'):t('Was gelingt der anderen Person mit der Karte allein?','What will the other person manage with just the card?')));
+  root.append(progress(),make('p',first?t('Nutze nur die Karte. Was ist ohne Hilfe gelungen?','Use only the card. What worked without help?'):t('Was gelingt der anderen Person mit der Karte allein?','What will the other person manage with just the card?')));
   const answers=ids.map(i=>{
    const label=make('label'),box=make('input');
    box.type='checkbox';
@@ -54,15 +57,18 @@ export function mountPractice(root,en){
     action(t('Ich übernehme jetzt','I’ll take over now'),()=>round(ids,selected));
     return;
    }
+   ids.forEach((id,index)=>{if(first[index]&&selected[index])confirmed.add(id)});
    const retry=ids.filter((_,index)=>!first[index]||!selected[index]);
    draw(retry.length?t('Noch einmal gemeinsam prüfen','Check again together'):t('Beide bestätigen alle Schritte','Both confirm every step'));
+   root.append(progress());
    for(const i of retry){
     const j=ids.indexOf(i);
     const answer=value=>value?t('Ja','Yes'):t('Offen','Open');
     root.append(make('p',steps[i]+' · A: '+answer(first[j])+' · B: '+answer(selected[j])),make('p',hints[i]));
    }
    if(retry.length)action(t('Nur offene Schritte wiederholen','Retry open steps only'),()=>round(retry));
-   else root.append(make('p',t('Das gilt nur für den Testbrief. Echte Zugriffsrechte wurden nicht geprüft.','This covers only the test letter. Actual access permissions were not tested.')));
+   else root.append(make('p',t('Wiederholt die Probe, wenn sich Raum, Ordner oder Fundstelle ändern.','Repeat the rehearsal if the room, folder or location changes.')),
+    make('p',t('Das gilt nur für den Testbrief. Echte Zugriffsrechte wurden nicht geprüft.','This covers only the test letter. Actual access permissions were not tested.')));
    action(t('Neu starten','Restart'),start);
   });
  }
