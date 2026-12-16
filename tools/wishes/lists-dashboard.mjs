@@ -7,6 +7,19 @@ import {eligibleBulkTargets,bulkContextValid,fetchAllPages,executeBulkJob,bulkCo
 export function mountListsDashboard(db, getUser) {
  const $=id=>document.getElementById(id);
  const root=$('listsDashboard');
+ window.toolyaWishesPremiumSnapshot=id=>{
+  if(!id||id!==loadedOwner||getUser()?.id!==id||!membershipReady||listMutationBusy||
+    listCopyBusy||bulkBusy||activeWishMutations.size||root.hidden||!lists.some(l=>l.id===selected&&!l.archived))return null;
+  let local={};
+  try{local=JSON.parse(localStorage.getItem('helferlein-wish-extras:'+id)||'{}')||{};}catch{}
+  const ids=membershipByList.get(selected)||new Set();
+  return {listId:selected,items:wishes.filter(w=>ids.has(w.id)).map(w=>{
+   const stored=Object.hasOwn(local,w.id)?local[w.id]:null;
+   const details=stored&&typeof stored==='object'&&Object.keys(stored).length?stored:cloudWishExtras.get(String(w.id));
+   return {id:w.id,title:w.wishlist_products?.title||'',price:details?.price??null,
+    quantity:Number.isInteger(details?.quantity)&&details.quantity>0?details.quantity:1};
+  })};
+ };
  let cloudWishExtras=new Map();
  let lists=[],wishes=[],selected=null,loadedOwner=null,loadGeneration=0,itemsGeneration=0,assignedIds=new Set(),favoriteIds=new Set(),recentIds=[],listCounts=new Map(),assignedTotal=0,wishCategories={},wishMarkers={},detailWishId=null,bulkIds=new Set(),allAssignedIds=new Set(),bulkBusy=false,pendingBulk=null,visibleLimit=100,bulkStopRequested=false,bulkRunId=0,lastBulkResult=null,bulkHistory=[],membershipByList=new Map(),membershipReady=false;
  let detailCategoryBaseline='';let listEditBaseline=null;let listEditGeneration=null;

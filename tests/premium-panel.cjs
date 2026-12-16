@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
  await page.route('**/*',route=>{
    const name=new URL(route.request().url()).pathname;
    if(name==='/')return route.fulfill({contentType:'text/html',body:'<main></main>'});
-   if(['/tools/moving/moving-helper-sheet.mjs','/tools/moving/moving-state.mjs','/tools/pet-health/visit-summary.mjs','/tools/baking/trial-card.mjs','/tools/housemates/swap-preview.mjs'].includes(name))
+   if(['/tools/moving/moving-helper-sheet.mjs','/tools/moving/moving-state.mjs','/tools/pet-health/visit-summary.mjs','/tools/baking/trial-card.mjs','/tools/housemates/swap-preview.mjs','/tools/wishes/budget-preview.mjs'].includes(name))
     return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(name.slice(1))});
    if(!['/premium.mjs','/cloud-auth-gate.mjs'].includes(name))return route.abort();
    return route.fulfill({contentType:'text/javascript',body:fs.readFileSync('shared/toolya'+name)});
@@ -189,6 +189,34 @@ const { chromium } = require('playwright');
   assert.equal(await page.getByText('Bins: Kim → Kai',{exact:true}).count(),0);
   await page.evaluate(()=>logout());
   assert.equal(await page.getByRole('button',{name:trigger,exact:true}).count(),0);
+ }
+ for(const lang of ['de','en']){
+  await page.evaluate(async lang=>{
+   const {mountPass}=await import('/premium.mjs');
+   const main=document.querySelector('main');main.replaceChildren();
+   const client=window.toolyaAuth.get();client.rpc=async()=>({data:{active:true,lifetime:true}});
+   window.wishCase={listId:'own-1',items:[{id:'one',title:'Tea',price:'12.20',quantity:2},{id:'two',title:'Book',price:null,quantity:1}]};
+   window.toolyaWishesPremiumSnapshot=user=>user==='local'?window.wishCase:null;
+   mountPass(main,'wishes',()=>lang,{enabled:true,downloads:['wishes'],plans:{}});
+  },lang);
+  const title=lang==='en'?'Check a gift budget':'Geschenkbudget prüfen';
+  const trigger=lang==='en'?'Check budget':'Budget prüfen';
+  await page.click('summary');
+  await page.getByRole('button',{name:title,exact:true}).click();
+  await page.getByRole('textbox',{name:'Budget (€)',exact:true}).fill('30');
+  await page.getByRole('checkbox').nth(0).check();
+  await page.getByRole('checkbox').nth(1).check();
+  await page.getByRole('button',{name:trigger,exact:true}).click();
+  await page.getByText(lang==='en'?'Without all prices':'Ohne vollständige Preise',{exact:false}).waitFor();
+  await page.getByRole('checkbox').nth(1).uncheck();
+  await page.getByRole('button',{name:trigger,exact:true}).click();
+  await page.getByText(lang==='en'?'left in the budget.':'im Budget übrig.',{exact:false}).waitFor();
+  await page.evaluate(()=>{window.wishCase.listId='own-2'});
+  await page.getByRole('button',{name:trigger,exact:true}).click();
+  await page.getByText(lang==='en'?'The list changed.':'Die Liste wurde geändert.',{exact:false}).waitFor();
+  assert.equal(await page.getByRole('checkbox').count(),0);
+  await page.evaluate(()=>logout());
+  assert.equal(await page.getByRole('button',{name:title,exact:true}).count(),0);
  }
  assert.deepEqual(errors,[]);console.log('PASS premium panel, disabled state, 12 tools × 2 languages, claim, download, sign-out');
  } finally {await b.close()}

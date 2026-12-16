@@ -121,7 +121,11 @@ export function mountPass(surface, tool, language, config=pilot) {
      tool==='housemates'?
      {snapshot:window.toolyaHousematesPremiumSnapshot,title:t('Aufgabentausch ausprobieren','Preview a task swap'),
       unavailable:t('Öffne zuerst eine kontogeschützte WG und prüfe deinen Premium-Zugang.','Open an account-protected household and verify your Premium access first.'),
-      load:async()=>(await import('../../tools/housemates/swap-preview.mjs')).mountSwapPreview}:null;
+      load:async()=>(await import('../../tools/housemates/swap-preview.mjs')).mountSwapPreview}:
+     tool==='wishes'?
+     {snapshot:window.toolyaWishesPremiumSnapshot,title:t('Geschenkbudget prüfen','Check a gift budget'),
+      unavailable:t('Öffne zuerst eine eigene Wunschliste und prüfe deinen Premium-Zugang.','Open one of your wishlists and verify your Premium access first.'),
+      load:async()=>(await import('../../tools/wishes/budget-preview.mjs')).mountGiftBudget}:null;
     if(ownerPreview&&config.downloads.includes(tool)&&typeof ownerPreview.snapshot==='function'){
      const open=create('button',ownerPreview.title);
      open.type='button';
