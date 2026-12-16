@@ -125,7 +125,11 @@ export function mountPass(surface, tool, language, config=pilot) {
      tool==='wishes'?
      {snapshot:window.toolyaWishesPremiumSnapshot,title:t('Geschenkbudget prüfen','Check a gift budget'),
       unavailable:t('Öffne zuerst eine eigene Wunschliste und prüfe deinen Premium-Zugang.','Open one of your wishlists and verify your Premium access first.'),
-      load:async()=>(await import('../../tools/wishes/budget-preview.mjs')).mountGiftBudget}:null;
+      load:async()=>(await import('../../tools/wishes/budget-preview.mjs')).mountGiftBudget}:
+     tool==='meters'?
+     {snapshot:window.toolyaMetersPremiumSnapshot,title:t('Preisänderung durchrechnen','Compare a price change'),
+      unavailable:t('Öffne zuerst deine Zählerstände und prüfe deinen Premium-Zugang.','Open your meter readings and verify your Premium access first.'),
+      load:async()=>(await import('../../tools/meters/tariff-preview.mjs')).mountTariffPreview}:null;
     if(ownerPreview&&config.downloads.includes(tool)&&typeof ownerPreview.snapshot==='function'){
      const open=create('button',ownerPreview.title);
      open.type='button';

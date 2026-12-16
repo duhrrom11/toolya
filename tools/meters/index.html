@@ -1009,7 +1009,13 @@
             }).join('');
         }
 
+        let meterPremiumForecast = [];
+        window.toolyaMetersPremiumSnapshot = id =>
+            id && metersCloudReady && metersCloudController?.ready && metersCloudUserId === id
+                ? meterPremiumForecast : null;
+
         function renderPrognosis(data) {
+            meterPremiumForecast = [];
             const card = document.getElementById('prognosisCard');
             const content = document.getElementById('prognosisContent');
             // Display only: preserve the existing rounding and German format.
@@ -1068,6 +1074,12 @@
                         const yearlyCost = hasPrice && hasConversionFactor
                             ? Number(yearlyEst) * conversionFactor * Number(rawPrice) : null;
                         const yearlyAbschlag = hasAbschlag ? Number(rawAbschlag) * 12 : null;
+                        if (hasPrice && hasConversionFactor && Number.isFinite(yearlyCost)) {
+                            meterPremiumForecast.push({
+                                type: t, sampleDays: validDays,
+                                annualUnits: Number(yearlyEst) * conversionFactor, price: Number(rawPrice)
+                            });
+                        }
                         const unit = t === 'Strom' ? 'kWh' : 'm³';
 
                         html += `

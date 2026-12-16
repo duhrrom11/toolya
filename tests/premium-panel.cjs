@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
  await page.route('**/*',route=>{
    const name=new URL(route.request().url()).pathname;
    if(name==='/')return route.fulfill({contentType:'text/html',body:'<main></main>'});
-   if(['/tools/moving/moving-helper-sheet.mjs','/tools/moving/moving-state.mjs','/tools/pet-health/visit-summary.mjs','/tools/baking/trial-card.mjs','/tools/housemates/swap-preview.mjs','/tools/wishes/budget-preview.mjs'].includes(name))
+   if(['/tools/moving/moving-helper-sheet.mjs','/tools/moving/moving-state.mjs','/tools/pet-health/visit-summary.mjs','/tools/baking/trial-card.mjs','/tools/housemates/swap-preview.mjs','/tools/wishes/budget-preview.mjs','/tools/meters/tariff-preview.mjs'].includes(name))
     return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(name.slice(1))});
    if(!['/premium.mjs','/cloud-auth-gate.mjs'].includes(name))return route.abort();
    return route.fulfill({contentType:'text/javascript',body:fs.readFileSync('shared/toolya'+name)});
@@ -215,6 +215,29 @@ const { chromium } = require('playwright');
   await page.getByRole('button',{name:trigger,exact:true}).click();
   await page.getByText(lang==='en'?'The list changed.':'Die Liste wurde geändert.',{exact:false}).waitFor();
   assert.equal(await page.getByRole('checkbox').count(),0);
+  await page.evaluate(()=>logout());
+  assert.equal(await page.getByRole('button',{name:title,exact:true}).count(),0);
+ }
+ for(const lang of ['de','en']){
+  await page.evaluate(async lang=>{
+   const {mountPass}=await import('/premium.mjs');
+   const main=document.querySelector('main');main.replaceChildren();
+   const client=window.toolyaAuth.get();client.rpc=async()=>({data:{active:true,lifetime:true}});
+   window.meterCase=[{type:'Strom',annualUnits:3650,price:.30,sampleDays:130}];
+   window.toolyaMetersPremiumSnapshot=user=>user==='local'?window.meterCase:null;
+   mountPass(main,'meters',()=>lang,{enabled:true,downloads:['meters'],plans:{}});
+  },lang);
+  const title=lang==='en'?'Compare a price change':'Preisänderung durchrechnen';
+  const trigger=lang==='en'?'Calculate difference':'Unterschied berechnen';
+  await page.click('summary');
+  await page.getByRole('button',{name:title,exact:true}).click();
+  await page.getByRole('textbox',{name:lang==='en'?'New unit rate':'Neuer Arbeitspreis',exact:true}).fill('0,35');
+  await page.getByRole('spinbutton').fill('90');
+  await page.getByRole('button',{name:trigger,exact:true}).click();
+  await page.getByText(lang==='en'?'Estimated €45.00 more.':/^Geschätzt 45,00\s+€ mehr\.$/).waitFor();
+  await page.evaluate(()=>{window.meterCase[0].price=.40});
+  await page.getByRole('button',{name:trigger,exact:true}).click();
+  await page.getByText(lang==='en'?'The forecast changed.':'Die Prognose hat sich geändert.',{exact:false}).waitFor();
   await page.evaluate(()=>logout());
   assert.equal(await page.getByRole('button',{name:title,exact:true}).count(),0);
  }
