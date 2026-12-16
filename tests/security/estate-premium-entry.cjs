@@ -49,7 +49,7 @@ window.toolyaAuth={get:()=>client,forClient:()=>auth};`;
    assert.deepEqual(await page.evaluate(()=>window.testCalls),[]);
   }else{
    const pass=settings.locator('[data-pass]');
-   await pass.locator('summary').click();
+   await pass.locator(':scope > summary').click();
    await pass.getByText('Dauerzugang',{exact:true}).waitFor();
    assert.equal(await pass.locator('iframe').count(),0);
    assert.equal(await pass.locator('button').count(),1);
@@ -58,7 +58,7 @@ window.toolyaAuth={get:()=>client,forClient:()=>auth};`;
    assert.equal(fs.readFileSync(await file.path(),'utf8'),receipt);
    assert.deepEqual(await page.evaluate(()=>window.testCalls),['toolya_my_pass',{name:'premium-download',body:{tool:'estate'}}]);
    await page.evaluate(()=>{window.testPass='expired';window.testSignout()});
-   await pass.locator('summary').click();
+   await pass.locator(':scope > summary').click();
    await pass.getByText('Basic',{exact:true}).waitFor();
    assert.equal(await pass.getByRole('button',{name:'Familienmappe · ZIP',exact:true}).count(),0);
   }

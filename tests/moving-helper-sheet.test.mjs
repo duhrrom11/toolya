@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { helperSheetGroups,helperSheetHtml } from '../tools/moving/moving-helper-sheet.mjs';
+import { arrivalTally,helperSheetGroups,helperSheetHtml } from '../tools/moving/moving-helper-sheet.mjs';
 
 const uid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const example=()=>({
@@ -48,4 +48,24 @@ test('same-named rooms keep their own stored level and never export it',()=>{
  const kitchens=helperSheetGroups(snapshot).filter(x=>x.trip==='Trip 1'&&x.room==='Kitchen');
  assert.deepEqual(kitchens.map(x=>[x.floor,x.boxIds]),[['Apartment A',[1,4]],['Apartment B',[2,5]]]);
  assert.doesNotMatch(helperSheetHtml(kitchens[1].boxIds,true),/Kitchen|Apartment/);
+});
+
+test('box 08 on the wrong trip or at the wrong home stays missing until correctly checked',()=>{
+ const snapshot=example();
+ snapshot.boxes[11].keepWithMe=false;
+ const before=structuredClone(snapshot);
+ const rows=helperSheetGroups(snapshot),tally=arrivalTally(rows);
+ for(const wrong of [rows[1],rows[3]]){
+  assert.deepEqual(tally.check(wrong,'08'),{state:'misrouted',target:rows[4]});
+ }
+ assert.deepEqual(tally.missing(rows[4]),[8,11]);
+ for(const value of ['','1e1','8.0','13','-8'])assert.equal(tally.check(rows[4],value).state,'unknown');
+ for(const row of rows)for(const id of row.boxIds){
+  assert.equal(tally.check(row,String(id).padStart(2,'0')).state,'checked');
+  assert.equal(tally.check(row,String(id)).state,'duplicate');
+ }
+ assert.deepEqual(rows.flatMap(tally.missing),[]);
+ assert.equal(tally.undo(),12);
+ assert.deepEqual(tally.missing(rows[5]),[12]);
+ assert.deepEqual(snapshot,before);
 });

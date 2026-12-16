@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {annualHistory,ownershipScenario,repairScenario} from '../tools/car/repair-preview.mjs';
+import {mileageThreshold,annualHistory,ownershipScenario,repairScenario} from '../tools/car/repair-preview.mjs';
 test('compares cents without silently treating unfilled values as zero',()=>{
  assert.deepEqual(repairScenario(['1200','1800','7000','4600','1200']),{keep:300000,change:360000,difference:60000});
  assert.deepEqual(repairScenario(['0','50,55','800','1000','0']),{keep:5055,change:-20000,difference:-25055});
@@ -22,4 +22,11 @@ test('resale estimates can change the ownership comparison without changing cash
  assert.equal(ownershipScenario(fields,'','').ownership,null);
  assert.equal(ownershipScenario(fields,'4000','').incomplete,true);
  assert.equal(ownershipScenario(['0','0','0','0'],'',''),null);
+});
+test('monthly distance crossover handles ties, missing inputs and parallel costs',()=>{
+ assert.deepEqual(mileageThreshold(['200','0,20','300','0.10']),{distance:1000,lower:'replace'});
+ assert.equal(mileageThreshold(['','0','300','0']),null);
+ assert.deepEqual(mileageThreshold(['5','1','5','1']),{distance:null,lower:'equal'});
+ assert.deepEqual(mileageThreshold(['9','1','5','1']),{distance:null,lower:'replace'});
+ assert.deepEqual(mileageThreshold(['9','0','10','1']),{distance:null,lower:'keep'});
 });

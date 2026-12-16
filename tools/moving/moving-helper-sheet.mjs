@@ -68,14 +68,18 @@ export function mountMovingHelperSheet(root, snapshot, en, stillCurrent) {
       (ids.length>10?t(' und '+(ids.length-10)+' weitere',' and '+(ids.length-10)+' more'):'');
   };
   select.onchange=show;
-  button.onclick=()=>{
+  const valid=()=>{
     const live=stillCurrent();
     if(!live||JSON.stringify(helperSheetGroups(live))!==JSON.stringify(groups)){
       root.replaceChildren();
       message.textContent=t('Der Umzugsplan hat sich geändert. Öffne die Helferliste erneut.','The move plan has changed. Reopen the helper list.');
       root.append(message);
-      return;
+      return false;
     }
+    return true;
+  };
+  button.onclick=()=>{
+    if(!valid())return;
     const url=URL.createObjectURL(new Blob([helperSheetHtml(groups[Number(select.value)].boxIds,en)],{type:'text/html;charset=utf-8'}));
     const a=document.createElement('a');
     a.href=url;
@@ -84,5 +88,93 @@ export function mountMovingHelperSheet(root, snapshot, en, stillCurrent) {
     setTimeout(()=>URL.revokeObjectURL(url),30000);
   };
   root.append(label,preview,button);
+  mountArrivalCheck(root,groups,select,valid,en);
   show();
+}
+
+// Session-only tally. A helper's observation is not an authenticated delivery receipt.
+export function arrivalTally(groups){
+  const expected=new Map(),seen=new Set(),history=[];
+  for(const group of groups) for(const id of group.boxIds)expected.set(id,group);
+  return {
+    check(group,value){
+      const id=/^\d+$/.test(value.trim())?Number(value):NaN;
+      const target=expected.get(id);
+      if(!target)return {state:'unknown'};
+      if(target!==group)return {state:'misrouted',target};
+      if(seen.has(id))return {state:'duplicate'};
+      seen.add(id);
+      history.push(id);
+      return {state:'checked',id};
+    },
+    missing:group=>group.boxIds.filter(id=>!seen.has(id)),
+    undo(){
+      const id=history.pop();
+      seen.delete(id);
+      return id;
+    },
+    get last(){return history.at(-1)}
+  };
+}
+
+function mountArrivalCheck(root,groups,select,valid,en){
+  const t=(de,english)=>en?english:de;
+  const make=(tag,text='')=>{
+    const node=document.createElement(tag);
+    node.textContent=text;
+    return node;
+  };
+  const tally=arrivalTally(groups);
+  const group=()=>groups[Number(select.value)];
+  const area=make('fieldset');
+  const label=make('label',t('Kistennummer','Box number'));
+  const input=make('input');
+  input.inputMode='numeric';
+  input.autocomplete='off';
+  label.append(input);
+  const check=make('button',t('Ankunft prüfen','Check arrival'));
+  const undo=make('button');
+  check.type=undo.type='button';
+  const notice=make('p'),remaining=make('p');
+  notice.setAttribute('role','status');
+  const update=()=>{
+    const ids=tally.missing(group());
+    remaining.textContent=ids.length?t('Noch offen · ','Still missing · ')+ids.join(', '):
+      t('Alle Kisten dieser Liste geprüft.','All boxes on this list checked.');
+    undo.hidden=tally.last===undefined;
+    undo.textContent=t('Letzte Prüfung zurücknehmen · Kiste ','Undo last check · Box ')+(tally.last??'');
+  };
+  check.onclick=()=>{
+    if(!valid())return;
+    const {state,target,id}=tally.check(group(),input.value);
+    if(target){
+      const option=select.options[groups.indexOf(target)];
+      notice.textContent=t('Falsche Fahrt oder falsches Ziel. Vorgesehen für ','Wrong trip or destination. Expected on ')+option.text;
+    }else if(state==='unknown')notice.textContent=t('Nummer nicht im Transportplan.','Number not on the transport plan.');
+    else if(state==='duplicate')notice.textContent=t('Schon geprüft. Nur einmal gezählt.','Already checked. Counted once.');
+    else notice.textContent=t('Geprüft · Kiste ','Checked · Box ')+id;
+    update();
+    input.focus();
+    input.select();
+  };
+  input.onkeydown=e=>{
+    if(e.key==='Enter'&&!e.isComposing){e.preventDefault();check.click()}
+  };
+  undo.onclick=()=>{
+    if(!valid())return;
+    const id=tally.undo();
+    if(id===undefined)return;
+    const index=groups.findIndex(row=>row.boxIds.includes(id));
+    select.value=String(index);
+    select.dispatchEvent(new Event('change'));
+    notice.textContent=t('Wieder offen · Kiste ','Reopened · Box ')+id;
+    input.focus();
+  };
+  select.addEventListener('change',()=>{input.value='';notice.textContent='';update()});
+  area.append(make('legend',t('Am Ziel prüfen','Check at destination')),
+    make('p',t('Nur zum Abgleichen. Beim Schließen wird die Prüfliste geleert. Dein Umzugsplan bleibt unverändert.',
+      'Temporary checklist. Closing it clears your checks and leaves the move plan unchanged.')),
+    remaining,label,check,notice,undo);
+  root.append(area);
+  update();
 }

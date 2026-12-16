@@ -241,6 +241,19 @@ export function mountPass(surface, tool, language, config=pilot) {
      panel.append(download);
     }
    }
+   if(tool==='estate'&&config.downloads.includes(tool)){
+    const practice=create('details'),body=create('div');
+    practice.className='ty-pass-practice';
+    practice.append(create('summary',t('Kostenlose Übergabeprobe zu zweit','Free two-person handover rehearsal')),body);
+    practice.ontoggle=async()=>{
+     if(!practice.open||body.childElementCount)return;
+     try{
+      const {mountPractice}=await import('../../tools/estate/folder-practice.mjs');
+      if(n===generation&&practice.open&&practice.isConnected)mountPractice(body,en);
+     }catch{body.textContent=t('Probe nicht verfügbar.','Rehearsal unavailable.')}
+    };
+    panel.append(practice);
+   }
    if(!pass.lifetime){
     const renderOffers=async target=>{
      const result=await client.functions.invoke('premium-claim',{body:{action:'status'}});

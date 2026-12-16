@@ -34,6 +34,14 @@ export function ownershipScenario(fields,keepValue,replaceValue){
  const keep=cash.keep+ownValue-endKeep,change=cash.change+ownValue-endReplace;
  return {cash,ownership:{keep,change,difference:change-keep},incomplete:false};
 }
+export function mileageThreshold(values){
+ const [a,x,b,y]=values.map(parseEuro);
+ if([a,x,b,y].some(n=>n==null))return null;
+ if(x===y)return {distance:null,lower:a===b?'equal':a<b?'keep':'replace'};
+ const distance=(b-a)/(x-y);
+ const lower=x<y?'keep':'replace';
+ return {distance:distance>0?distance:null,lower};
+}
 export function mountRepairPreview(root,snapshot,en,current){
  const t=(de,english)=>en?english:de;
  const el=(tag,copy='')=>{const x=document.createElement(tag);x.textContent=copy;return x;};
@@ -77,12 +85,38 @@ export function mountRepairPreview(root,snapshot,en,current){
  form.append(submit,status);root.append(form);renderHistory();
  const stillCurrent=()=>{
   if(JSON.stringify(current())===src)return true;
+  mileage.remove();
   form.replaceChildren(status);
   status.textContent=t('Die Fahrzeugdaten haben sich geändert. Öffne den Vergleich erneut.','The vehicle data changed. Reopen the comparison.');
   return false;
  };
  copy.onclick=()=>{if(stillCurrent()&&known){fields[1].value=(known.total/100).toFixed(2);fields[1].focus();status.textContent='';}};
- select.onchange=()=>{[...fields,...residual].forEach(input=>{input.value='';});renderHistory();};
+ const mileage=el('details'),comparison=el('p'),inputs=[];
+ mileage.append(el('summary',t('Ab welcher Strecke lohnt sich der Wechsel?','When does switching pay off?')),
+  el('p',t('Vergleiche denselben Monat. Trenne feste Kosten von den Kosten je Kilometer. Dieser Vergleich ist unabhängig von der Jahresrechnung.',
+  'Compare the same month. Separate fixed costs from costs per kilometre. This comparison is independent of the annual estimate.')));
+ for(const title of [t('Behalten · Fixkosten im Monat (€)','Keep · Monthly fixed costs (€)'),t('Behalten · €/km','Keep · €/km'),
+   t('Ersetzen · Fixkosten im Monat (€)','Replace · Monthly fixed costs (€)'),t('Ersetzen · €/km','Replace · €/km')]){
+  const input=el('input');input.inputMode='decimal';input.maxLength=10;
+  field(title,input,mileage);inputs.push(input);
+ }
+ const compare=el('button',t('Strecke berechnen','Calculate distance'));
+ compare.type='button';
+ comparison.setAttribute('role','status');
+ mileage.append(compare,comparison);
+ root.append(mileage);
+ mileage.oninput=()=>{comparison.textContent='';};
+ compare.onclick=()=>{
+  if(!stillCurrent())return;
+  const result=mileageThreshold(inputs.map(input=>input.value));
+  if(!result){comparison.textContent=t('Vier Beträge mit höchstens zwei Nachkommastellen eingeben.','Enter four amounts with up to two decimal places.');return;}
+  if(result.lower==='equal'){comparison.textContent=t('Bei jeder Strecke gleich teuer.','Same cost at any distance.');return;}
+  const format=new Intl.NumberFormat(en?'en-GB':'de-DE',{maximumFractionDigits:2});
+  const lead=result.distance===null?t('Bei jeder positiven Strecke','At any positive distance'):
+   t('Gleich teuer bei etwa ','Equal cost at about ')+format.format(result.distance)+t(' km im Monat. Darüber',' km per month. Above that distance');
+  comparison.textContent=lead+(result.lower==='keep'?t(' ist Behalten günstiger.',' keeping costs less.'):t(' ist Ersetzen günstiger.',' replacing costs less.'));
+ };
+ select.onchange=()=>{comparison.textContent='';[...fields,...residual,...inputs].forEach(input=>{input.value='';});renderHistory();};
  form.oninput=()=>{status.textContent='';};
  form.onsubmit=event=>{
   event.preventDefault();

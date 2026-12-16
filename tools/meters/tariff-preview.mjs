@@ -20,6 +20,16 @@ export function tariffDifference(row,enteredPrice,days,currentFixed,newFixed){
  if(before===null||after===null||!Number.isSafeInteger(usage+after-before))return null;
  return {usage,fixed:after-before,total:usage+after-before};
 }
+// Annual projection at the saved rate. Never infer payments from scheduled amounts.
+export function estimatedBill(row,standing,paid){
+ const fixed=fixedCents(standing),credit=fixedCents(paid);
+ if(fixed===null||credit===null||!Number.isFinite(row?.annualUnits)||row.annualUnits<0||
+    !Number.isFinite(row.price)||row.price<0)return null;
+ const raw=row.annualUnits*row.price*100;
+ const usage=Math.round(raw+Number.EPSILON*raw);
+ const total=usage+fixed;
+ return Number.isSafeInteger(total)?{usage,total,balance:total-credit}:null;
+}
 export function mountTariffPreview(root,rows,en,current){
  const t=(de,english)=>en?english:de;
  const labelNames={Strom:t('Strom (HT / Einzeltarif)','Electricity (day / single rate)'),Kaltwasser:t('Kaltwasser','Cold water'),Gas:t('Gas','Gas')};
@@ -54,7 +64,32 @@ export function mountTariffPreview(root,rows,en,current){
   context.textContent=t('Bisher: ','Current: ')+formatted+' € / '+unit+' · '+
    t('Prognose aus '+row.sampleDays+' Messtagen.','Forecast based on '+row.sampleDays+' days of readings.');
  };
- assumptions();root.append(form);
+ const bill=el('details'),standing=el('input'),paid=el('input'),estimate=el('p');
+ bill.append(el('summary',t('Jahresrechnung abschätzen','Estimate annual bill')),
+  el('p',t('Für 12 Monate zum bisherigen Preis. Zähle nur tatsächlich gezahlte Abschläge für diesen Zeitraum. Es wird nichts gebucht.',
+   'For 12 months at the current rate. Include only payments already made for this period. No transactions are created.')));
+ for(const input of [standing,paid]){input.inputMode='decimal';input.maxLength=10;}
+ field(t('Grundpreis im Jahr (€)','Annual standing charge (€)'),standing,bill);
+ field(t('Schon gezahlt (€)','Already paid (€)'),paid,bill);
+ estimate.setAttribute('role','status');
+ const calculate=el('button',t('Restbetrag schätzen','Estimate balance'));
+ calculate.type='button';
+ bill.append(calculate,estimate);
+ bill.oninput=()=>{estimate.textContent='';};
+ calculate.onclick=()=>{
+  if(!valid())return;
+  const result=estimatedBill(rows[Number(select.value)],standing.value,paid.value);
+  if(!result){estimate.textContent=t('Trage beide Beträge ein, bei Bedarf 0.','Enter both amounts, including 0 where applicable.');return;}
+  const fmt=c=>money.format(c/100);
+  estimate.textContent=t('Verbrauchskosten ','Usage cost ')+fmt(result.usage)+
+   t(' · Gesamt ',' · Total ')+fmt(result.total)+
+   (result.balance===0?t(' · Ausgeglichen',' · Paid in full'):
+    (result.balance>0?t(' · Noch offen ',' · Still due '):t(' · Guthaben ',' · Credit '))+fmt(Math.abs(result.balance)));
+ };
+ bill.onkeydown=event=>{
+  if(event.key==='Enter'&&event.target.tagName==='INPUT'){event.preventDefault();calculate.click();}
+ };
+ assumptions();root.append(form,bill);
  const resetFixed=()=>{
   if(!oldFixed.value&&!newFixed.value)return;
   oldFixed.value=newFixed.value='';
@@ -63,14 +98,19 @@ export function mountTariffPreview(root,rows,en,current){
  };
  form.oninput=()=>{status.textContent='';fixedMessage.textContent='';};
  days.onchange=resetFixed;
- select.onchange=()=>{price.value='';resetFixed();assumptions();};
- form.onsubmit=event=>{
-  event.preventDefault();
+ select.onchange=()=>{standing.value=paid.value=estimate.textContent='';price.value='';resetFixed();assumptions();};
+ const valid=()=>{
   if(JSON.stringify(current())!==source){
+   bill.remove();
    form.replaceChildren(status);
    status.textContent=t('Die Prognose hat sich geändert. Öffne den Vergleich erneut.','The forecast changed. Reopen the comparison.');
-   return;
+   return false;
   }
+  return true;
+ };
+ form.onsubmit=event=>{
+  event.preventDefault();
+  if(!valid())return;
   const result=tariffDifference(rows[Number(select.value)],price.value,days.valueAsNumber,oldFixed.value,newFixed.value);
   if(!result){status.textContent=t('Prüfe Arbeitspreis und Tage. Trage beide Grundpreise ein oder lass beide leer.',
    'Check the unit rate and days. Enter both standing charges or leave both blank.');return;}
