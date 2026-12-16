@@ -85,3 +85,17 @@ test('misroute history survives correction and reopens after undo',()=>{
  tally.undo();
  assert(tally.misroutes().every(row=>!row.resolved));
 });
+
+test('receipt requires all arrivals and is separate, reversible and group scoped',()=>{
+ const rows=helperSheetGroups(example()), tally=arrivalTally(rows), group=rows[0];
+ assert.equal(tally.confirmReceipt(group),false);
+ for(const id of group.boxIds)tally.check(group,String(id));
+ assert.equal(tally.receiptConfirmed(group),false);
+ assert.equal(tally.confirmReceipt(group),true);
+ assert.equal(tally.receiptConfirmed(rows[1]),false);
+ assert.equal(tally.revokeReceipt(group),true);
+ assert.equal(tally.confirmReceipt(group),true);
+ tally.undo();
+ assert.equal(tally.receiptConfirmed(group),false);
+ assert.equal(tally.confirmReceipt(group),false);
+});
