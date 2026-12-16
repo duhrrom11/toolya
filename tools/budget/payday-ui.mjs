@@ -156,7 +156,6 @@ export function renderPayday(root, snapshot, en, valid) {
     ),
   );
   const incomeSummary = el('p');
-  incomeSummary.setAttribute('role', 'status');
   review.append(caution, incomeSummary);
   const checks = items.map((x) => {
     const label = el('label'),
