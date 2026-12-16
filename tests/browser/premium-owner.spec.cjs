@@ -172,6 +172,29 @@ for(const item of cases)for(const lang of ['de','en']){
    await page.setViewportSize({width:320,height:900});
    expect(await scope.evaluate(el=>el.scrollWidth<=el.clientWidth+2)).toBe(true);
   }
+  if(item.tool==='car'){
+   await scope.getByText(/When does switching|Ab welcher Strecke/).click();
+   const costs=scope.locator('details:has(>summary:text-matches("When does switching|Ab welcher Strecke")) input');
+   for(const [i,v] of ['200','0,20','300','0.10','1000'].entries())await costs.nth(i).fill(v);
+   await scope.getByRole('button',{name:/Calculate distance|Strecke berechnen/}).click();
+   await expect(scope.getByText(lang==='en'?/At your distance: keep .*400.00.*replace .*400.00.*Same cost/:/Bei deiner Strecke: Behalten .*400,00.*Ersetzen .*400,00.*Gleich teuer/)).toBeVisible();
+   await page.setViewportSize({width:320,height:900});
+   expect(await scope.evaluate(el=>el.scrollWidth<=el.clientWidth+2)).toBe(true);
+  }
+  if(item.tool==='plants'){
+   await scope.locator('input[type=date]').nth(0).fill('2026-12-01');
+   await scope.locator('input[type=date]').nth(1).fill('2026-12-31');
+   await scope.getByRole('checkbox',{name:item.expected,exact:true}).check();
+   await scope.getByRole('textbox',{name:/Name on checklist|Name auf der Liste/}).fill('Blue pot');
+   await scope.getByRole('combobox',{name:/Assigned to|Zuständig für/}).selectOption('B');
+   await scope.getByRole('combobox',{name:/Download checklist for|Liste herunterladen für/}).selectOption('B');
+   await page.setViewportSize({width:320,height:900});
+   expect(await scope.evaluate(el=>el.scrollWidth<=el.clientWidth+2)).toBe(true);
+   const [file]=await Promise.all([page.waitForEvent('download'),scope.getByRole('button',{name:/Download watering checklist|Gießliste herunterladen/}).click()]);
+   expect(file.suggestedFilename()).toMatch(/-B[.]html$/);
+   const html=require('node:fs').readFileSync(await file.path(),'utf8');
+   expect(html).toContain('Blue pot');expect(html).not.toContain('Fixture fern');expect(html).toContain('value="moist"');
+  }
   expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
   await page.evaluate(()=>{
    const mock=window.__toolyaMock;mock.signedIn=false;
