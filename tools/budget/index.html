@@ -589,7 +589,7 @@ async function toolyaSafeCloudImport(snapshot) {
   const controller=toolyaCloudController, user=toolyaCloudUserId, revision=controller?.revision, generation=controller?.sessionGeneration;
   if(!toolyaCloudReady||!controller?.ready)throw Error('Cloud unavailable');
   const {confirmCloudReplacement,exportJsonBackup} = await import('../../shared/toolya/cloud-backup.mjs');
-  const {validateCarSnapshot,validateBudgetSnapshot} = await import('../../shared/toolya/cloud-controller.mjs');
+  const {validateBudgetSnapshot} = await import('../../shared/toolya/cloud-controller.mjs');
   const validator = validateBudgetSnapshot;
   if(!toolyaCloudReady||toolyaCloudController!==controller||toolyaCloudUserId!==user||!controller.ready||controller.revision!==revision||controller.sessionGeneration!==generation)throw Error('Cloud session changed');
   const isCurrent=()=>toolyaCloudReady&&toolyaCloudController===controller&&toolyaCloudUserId===user&&controller.ready&&controller.revision===revision&&controller.sessionGeneration===generation;
@@ -597,7 +597,7 @@ async function toolyaSafeCloudImport(snapshot) {
     controller,incoming:snapshot,validate:validator,isCurrent,
     confirm:async message => window.confirm(message),
     exportBackup:async previous => {
-      exportJsonBackup(previous,(window.__toolyaUILocale === 'en' ? 'toolya-cloud-before-import-household-budget.json' : 'toolya-cloud-vor-import-haushaltsbuch.json'));
+      exportJsonBackup(buildHaushaltsbuchBackup(previous),(window.__toolyaUILocale === 'en' ? 'toolya-cloud-before-import-household-budget.json' : 'toolya-cloud-vor-import-haushaltsbuch.json'));
       return window.confirm('Bitte bestätigen, dass die Cloud-Sicherung tatsächlich heruntergeladen und sicher gespeichert wurde.');
     }
   });
@@ -2097,18 +2097,23 @@ async function toolyaCloudBoot(tool) {
             setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
 
-        function exportBackup() {
-            const backupObj = {
+        function buildHaushaltsbuchBackup(snapshot) {
+            return {
                 format: 'helferlein-haushaltsbuch',
                 version: 1,
-                data: getData(),
-                budgets: getBudgets(),
-                goals: getSavingsGoals(),
-                cleverSparen: toolyaCloudSnapshot().cleverSparen || {},
-                bankPreferences: toolyaCloudSnapshot().bankPreferences || {profiles:[],rules:[]},
-                planning: toolyaCloudSnapshot().planning || {plans:[],bills:[],reserves:[],payday:1,carryover:false},
-                capture: window.toolyaBudgetValidateCapture(toolyaCloudSnapshot().capture || {})
+                data: snapshot.entries,
+                budgets: snapshot.budgets,
+                goals: snapshot.goals,
+                accounts: snapshot.accounts || [],
+                cleverSparen: snapshot.cleverSparen || {},
+                bankPreferences: snapshot.bankPreferences || {profiles:[],rules:[]},
+                planning: snapshot.planning || {plans:[],bills:[],reserves:[],payday:1,carryover:false},
+                capture: window.toolyaBudgetValidateCapture(snapshot.capture || {})
             };
+        }
+
+        function exportBackup() {
+            const backupObj = buildHaushaltsbuchBackup(toolyaCloudSnapshot());
             const blob = new Blob([JSON.stringify(backupObj)], { type: 'application/json' });
             const a = document.createElement('a');
             const backupUrl = URL.createObjectURL(blob);
@@ -2127,12 +2132,16 @@ async function toolyaCloudBoot(tool) {
             if (isObject && Object.prototype.hasOwnProperty.call(parsed, 'version') &&
                 (!Number.isSafeInteger(parsed.version) || parsed.version !== 1))
                 throw new Error(window.__toolyaUILocale==='en'?'This backup version is not supported. Use a compatible version.':'Diese Backup-Version wird nicht unterstützt. Bitte eine kompatible Version verwenden.');
-            const data = Array.isArray(parsed) ? { data: parsed } : parsed;
+            // Older safety downloads used the raw cloud snapshot. Keep them restorable.
+            const legacyCloud = isObject && !Object.hasOwn(parsed,'format') && !Object.hasOwn(parsed,'version') &&
+                !Object.hasOwn(parsed,'data') && ['entries','budgets','goals'].every(key=>Object.hasOwn(parsed,key));
+            const data = Array.isArray(parsed) ? { data: parsed } : legacyCloud ? {...parsed,data:parsed.entries} : parsed;
             if (!isObject && !Array.isArray(parsed)) throw new Error(window.__toolyaUILocale==='en'?'Unknown backup format':'Unbekanntes Backup-Format');
             const sections = {
                 data: ['kassenbon_data', Array.isArray],
                 budgets: ['budgetbuch_budgets', value => value !== null && typeof value === 'object' && !Array.isArray(value)],
                 goals: ['budgetbuch_goals', Array.isArray],
+                accounts: ['budgetbuch_accounts', Array.isArray],
                 cleverSparen: ['budgetbuch_clever_sparen', value => value !== null && typeof value === 'object' && !Array.isArray(value)],
                 bankPreferences: ['budgetbuch_bank_preferences', value => value !== null && typeof value === 'object' && Array.isArray(value.profiles) && Array.isArray(value.rules)],
                 planning: ['budgetbuch_planning', value => {try{window.toolyaBudgetValidatePlanning(value);return true;}catch{return false;}}],
@@ -2163,11 +2172,11 @@ async function toolyaCloudBoot(tool) {
        if(!toolyaCloudReady||toolyaCloudController!==controller||toolyaCloudUserId!==user||!controller.ready||controller.revision!==revision||controller.sessionGeneration!==generation)throw Error('Cloud session changed');
        const changes=validateHaushaltsbuchBackup(JSON.parse(e.target.result));
        const snapshot=toolyaCloudSnapshot();
-       const map={kassenbon_data:'entries',budgetbuch_budgets:'budgets',budgetbuch_goals:'goals',budgetbuch_clever_sparen:'cleverSparen',budgetbuch_bank_preferences:'bankPreferences',budgetbuch_planning:'planning',budgetbuch_capture:'capture'};
+       const map={kassenbon_data:'entries',budgetbuch_budgets:'budgets',budgetbuch_goals:'goals',budgetbuch_accounts:'accounts',budgetbuch_clever_sparen:'cleverSparen',budgetbuch_bank_preferences:'bankPreferences',budgetbuch_planning:'planning',budgetbuch_capture:'capture'};
        const english=window.__toolyaUILocale==='en';
        const labels=english
-         ? {entries:'Transactions',budgets:'Budgets',goals:'Savings goals',cleverSparen:'Smart saving',bankPreferences:'Bank profiles and rules',planning:'Financial planning',capture:'Receipt capture'}
-         : {entries:'Buchungen',budgets:'Budgets',goals:'Sparziele',cleverSparen:'Clever sparen',bankPreferences:'Bankprofile und Regeln',planning:'Finanzplanung',capture:'Belegerfassung'};
+         ? {entries:'Transactions',budgets:'Budgets',goals:'Savings goals',accounts:'Accounts',cleverSparen:'Smart saving',bankPreferences:'Bank profiles and rules',planning:'Financial planning',capture:'Receipt capture'}
+         : {entries:'Buchungen',budgets:'Budgets',goals:'Sparziele',accounts:'Konten',cleverSparen:'Clever sparen',bankPreferences:'Bankprofile und Regeln',planning:'Finanzplanung',capture:'Belegerfassung'};
        const preview=[];
        for(const [key,json] of changes){
          const next=JSON.parse(json),field=map[key];
@@ -2182,7 +2191,7 @@ async function toolyaCloudBoot(tool) {
        if(!await toolyaSafeCloudImport(snapshot))return;
        if(!toolyaCloudReady||toolyaCloudController!==controller||toolyaCloudUserId!==user||controller.sessionGeneration!==generation)throw Error('Cloud session changed');
        renderApp();alert(window.__toolyaUILocale==='en'?'Backup saved in Toolya Cloud.':'Backup in Toolya Cloud gespeichert.');
-     }catch(error){console.error(error);const en=window.__toolyaUILocale==='en';const detail=String(error?.message||'');const known=['This is not a household budget backup.','Dies ist kein Haushaltsbuch-Backup.','Unknown backup format','Unbekanntes Backup-Format','This backup version is not supported. Use a compatible version.','Diese Backup-Version wird nicht unterstützt. Bitte eine kompatible Version verwenden.'].includes(detail)||/^(?:Invalid backup section: |Invalid entries in backup section: |Ungültiger Backup-Bereich: |Ungültige Einträge im Backup-Bereich: )(?:data|budgets|goals|cleverSparen|bankPreferences|planning|capture)$/.test(detail);alert(known?(en?'Cloud import failed: ':'Cloud-Import fehlgeschlagen: ')+detail:(en?'Cloud import failed. Reload and check.':'Cloud-Import fehlgeschlagen. Bitte neu laden und prüfen.'));}
+     }catch(error){console.error(error);const en=window.__toolyaUILocale==='en';const detail=String(error?.message||'');const known=['This is not a household budget backup.','Dies ist kein Haushaltsbuch-Backup.','Unknown backup format','Unbekanntes Backup-Format','This backup version is not supported. Use a compatible version.','Diese Backup-Version wird nicht unterstützt. Bitte eine kompatible Version verwenden.'].includes(detail)||/^(?:Invalid backup section: |Invalid entries in backup section: |Ungültiger Backup-Bereich: |Ungültige Einträge im Backup-Bereich: )(?:data|budgets|goals|accounts|cleverSparen|bankPreferences|planning|capture)$/.test(detail);alert(known?(en?'Cloud import failed: ':'Cloud-Import fehlgeschlagen: ')+detail:(en?'Cloud import failed. Reload and check.':'Cloud-Import fehlgeschlagen. Bitte neu laden und prüfen.'));}
      finally{input.value='';}
    };
    reader.onerror=()=>{input.value='';alert(window.__toolyaUILocale==='en'?'The backup file could not be read.':'Backup-Datei konnte nicht gelesen werden.');};

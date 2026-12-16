@@ -299,3 +299,78 @@ for(const lang of ['de','en'])test('Basic long recipe printing '+lang,async({pag
  expect((pdf.toString('latin1').match(/\/Type \/Page\b/g)||[]).length).toBeGreaterThan(1);
  expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
 });
+
+for(const lang of ['de','en'])test('expired pass keeps household budget backups restorable from Settings · '+lang,async({page})=>{
+ const en=lang==='en';
+ const accounts=[{id:'fixture-account',name:'Fixture account',openingCents:123}];
+ const previous={entries:[{id:58,title:'Fixture receipt',date:'2026-10-04',price:5,entryType:'ausgabe',category:'Sonstiges',accountId:accounts[0].id,photos:[]}],accounts,budgets:{Sonstiges:12},goals:[]};
+ await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
+ await isolated(page,true,true,previous,{premium:'budget'});
+ await page.setViewportSize({width:390,height:844});
+ await page.goto(origin+'/tools/budget/index.html?lang='+lang);
+ await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=="undefined"&&toolyaCloudReady?window.toolyaCleverBudget.snapshot().entries[0]?.id:null)).toBe(58);
+ await page.evaluate(()=>{window.__toolyaMock.paid=false});
+ await page.getByRole('button',{name:en?'Open settings':'Einstellungen öffnen',exact:true}).click();
+ const pass=page.locator('[data-pass]');
+ await pass.locator(':scope > summary').click();
+ await expect(pass.getByText('Basic',{exact:true})).toBeVisible();
+
+ const settings=page.locator('#settingsModal');
+ const backup=settings.locator('button[onclick="exportBackup()"]');
+ const disclosure=backup.locator('xpath=ancestor::details[1]');
+ if(await disclosure.count() && await disclosure.getAttribute('open')===null)await disclosure.locator(':scope > summary').click();
+ await expect(backup).toBeVisible();
+ const restore=settings.getByText(en?'📤 Restore':'📤 Wiederherstellen',{exact:true});
+ const [manual]=await Promise.all([page.waitForEvent('download'),backup.click()]);
+ expect(manual.suggestedFilename()).toMatch(en?/^household-budget-backup-/:/^haushaltsbuch-backup-/);
+ const fs=require('node:fs');
+ const manualBytes=fs.readFileSync(await manual.path());
+ const manualData=JSON.parse(manualBytes);
+ expect(manualData.accounts).toEqual(accounts);
+ expect(manualData.data).toEqual(previous.entries);
+ expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
+
+ const input=settings.locator('input[onchange="importBackup(event)"]');
+ const dialogs=[];
+ let approval=false;
+ page.on('dialog',async dialog=>{
+  dialogs.push(dialog.message());
+  if(dialog.type()!=='confirm'||approval)await dialog.accept(); else await dialog.dismiss();
+ });
+ async function load(name,buffer){
+  const [picker]=await Promise.all([page.waitForEvent('filechooser',{timeout:6000}),restore.click({timeout:6000})]);
+  await picker.setFiles({name,buffer,mimeType:'application/json'});
+ }
+ const incoming={...previous,entries:previous.entries.map(row=>({...row,price:8})),
+  accounts:accounts.map(account=>({...account,openingCents:456}))};
+ const priorBytes=Buffer.from(JSON.stringify(incoming));
+ await load('legacy-safety.json',priorBytes);
+ await expect.poll(()=>dialogs.length).toBe(1);
+ expect(dialogs[0]).toContain(en?'Accounts: 1 → 1':'Konten: 1 → 1');
+ expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
+
+ approval=true;
+ const safetyPending=page.waitForEvent('download');
+ await load('legacy-safety.json',priorBytes);
+ const safety=await safetyPending;
+ expect(safety.suggestedFilename()).toBe(en?'toolya-cloud-before-import-household-budget.json':'toolya-cloud-vor-import-haushaltsbuch.json');
+ const safetyBytes=fs.readFileSync(await safety.path());
+ expect(JSON.parse(safetyBytes)).toEqual(manualData);
+ await expect.poll(()=>page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(1);
+ await expect(input).toHaveValue('');
+ expect(await page.evaluate(()=>window.toolyaCleverBudget.snapshot())).toMatchObject(incoming);
+ expect(dialogs.slice(1,5)[2]).toBe(en?'Confirm that the cloud backup has been downloaded and stored safely.':'Bitte bestätigen, dass die Cloud-Sicherung tatsächlich heruntergeladen und sicher gespeichert wurde.');
+
+ const success=page.getByRole('alertdialog');
+ await expect(success).toContainText(en?'Backup saved in Toolya Cloud.':'Backup in Toolya Cloud gespeichert.');
+ await success.getByRole('button',{name:'OK'}).click();
+ const secondSafety=page.waitForEvent('download');
+ await load('new-safety.json',safetyBytes);
+ await secondSafety;
+ await expect.poll(()=>page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(2);
+ const writes=await page.evaluate(()=>window.__toolyaMock.writes);
+ expect(writes[0].p_data).toMatchObject(incoming);
+ expect(writes[1].p_data).toMatchObject(previous);
+ await expect(input).toHaveValue('');
+ expect(await page.evaluate(()=>window.toolyaCleverBudget.snapshot())).toMatchObject(previous);
+});
