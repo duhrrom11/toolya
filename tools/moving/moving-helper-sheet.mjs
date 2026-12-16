@@ -96,20 +96,24 @@ export function mountMovingHelperSheet(root, snapshot, en, stillCurrent) {
 
 // Session-only tally. A helper's observation is not an authenticated delivery receipt.
 export function arrivalTally(groups){
-  const expected=new Map(),seen=new Set(),history=[];
+  const expected=new Map(),seen=new Set(),history=[],misroutes=[];
   for(const group of groups) for(const id of group.boxIds)expected.set(id,group);
   return {
     check(group,value){
       const id=/^\d+$/.test(value.trim())?Number(value):NaN;
       const target=expected.get(id);
       if(!target)return {state:'unknown'};
-      if(target!==group)return {state:'misrouted',target};
+      if(target!==group){
+        misroutes.push({id, observed:group, expected:target});
+        return {state:'misrouted',target};
+      }
       if(seen.has(id))return {state:'duplicate'};
       seen.add(id);
       history.push(id);
       return {state:'checked',id};
     },
     missing:group=>group.boxIds.filter(id=>!seen.has(id)),
+    misroutes:()=>misroutes.map(({id,observed,expected})=>({id,observed:groups.indexOf(observed),expected:groups.indexOf(expected),resolved:seen.has(id)})),
     undo(){
       const id=history.pop();
       seen.delete(id);
@@ -128,7 +132,8 @@ function mountArrivalCheck(root,groups,select,valid,en){
   };
   const tally=arrivalTally(groups);
   const group=()=>groups[Number(select.value)];
-  const area=make('fieldset'),problems=new Map(),warnings=make('ul');
+  const area=make('fieldset'),problems=new Map(),warnings=make('ul'),audit=make('details'),auditList=make('ul');
+  audit.append(make('summary',t('Fehlleitungen dieser Sitzung','Misroutes in this session')),auditList);
   const label=make('label',t('Kistennummer','Box number'));
   const input=make('input');
   input.inputMode='numeric';
@@ -146,6 +151,8 @@ function mountArrivalCheck(root,groups,select,valid,en){
     warnings.replaceChildren(...Array.from(problems,([box,where])=>
       make('li',t('Prüfen · Kiste ','Check · Box ')+box+' → '+where)));
     warnings.hidden=!problems.size;
+    auditList.replaceChildren(...tally.misroutes().map(row=>make('li',t('Kiste ','Box ')+row.id+' · '+select.options[row.observed].text+' → '+select.options[row.expected].text+' · '+(row.resolved?t('korrigiert','corrected'):t('offen','open')))));
+    audit.hidden=!tally.misroutes().length;
     undo.hidden=tally.last===undefined;
     undo.textContent=t('Letzte Prüfung zurücknehmen · Kiste ','Undo last check · Box ')+(tally.last??'');
   };
@@ -181,7 +188,7 @@ function mountArrivalCheck(root,groups,select,valid,en){
   area.append(make('legend',t('Am Ziel prüfen','Check at destination')),
     make('p',t('Nur zum Abgleichen. Beim Schließen wird die Prüfliste geleert. Dein Umzugsplan bleibt unverändert.',
       'Temporary checklist. Closing it clears your checks and leaves the move plan unchanged.')),
-    remaining,warnings,label,check,notice,undo);
+    remaining,warnings,label,check,notice,undo,audit);
   root.append(area);
   update();
 }
