@@ -1,5 +1,5 @@
 import { shopOptions, accountKey } from '../supabase/functions/kofi-webhook/orders.mjs';
-// Synthetic, offline by construction. Optional private catalog and reviewed plan fixture.
+// Synthetic, offline by construction. Optional private catalog, archive and plan fixtures.
 const catalog = JSON.parse(
   process.env.TOOLYA_TEST_CATALOG || '{"one":1,"half":6,"year":12,"forever":0}',
 );
@@ -33,6 +33,8 @@ for (const [codeId, months] of Object.entries(catalog)) {
       email: 'demo@example.invalid',
       email_confirmed_at: 'confirmed',
     };
+    const other = { ...user, id: '00000000-0000-0000-0000-000000000006' };
+    await db.query('insert into auth.users values ($1,now(),false,null)', [other.id]);
     await db.exec(
       "insert into auth.users values ('" +
         user.id +
@@ -109,25 +111,52 @@ for (const [codeId, months] of Object.entries(catalog)) {
       assert.equal(await redeem({ ...opts, body: { action: 'request' } }), 202);
     assert.equal(mail, 1);
     assert.equal(await pending(), 'sent');
-    const archive = () =>
+    const payload = {
+      'budget.html': process.env.TOOLYA_TEST_PLANS
+        ? read(process.env.TOOLYA_TEST_PLANS + '/Toolya-budget.html')
+        : Buffer.from('synthetic plan'),
+    };
+    for (const tool of ['estate', 'budget']) {
+      const fixture = process.env.TOOLYA_TEST_ZIPS
+        ? read(process.env.TOOLYA_TEST_ZIPS + '/' + tool + '.zip')
+        : Buffer.from('synthetic archive: ' + tool);
+      if (process.env.TOOLYA_TEST_ZIPS)
+        assert.equal(fixture.subarray(0, 4).toString('hex'), '504b0304');
+      payload[tool + '.zip'] = fixture;
+    }
+    const reads = [];
+    const archive = (identity = user, tool = 'estate', format = 'zip', enabled = ['estate', 'budget']) =>
       authorizedArchive({
-        tool: 'budget',
-        format: 'html',
-        enabled: ['budget'],
-        identity: () => user,
-        status,
-        read: (path) =>
-          new Blob([
-            process.env.TOOLYA_TEST_PLANS
-              ? read(process.env.TOOLYA_TEST_PLANS + '/Toolya-' + path)
-              : 'fixture',
-          ]),
+        tool, format, enabled,
+        identity: () => identity,
+        async status(){
+          await db.query("select set_config('request.jwt.claim.sub',$1,false)", [identity.id]);
+          try { return await status(); }
+          finally { await db.query("select set_config('request.jwt.claim.sub',$1,false)", [user.id]); }
+        },
+        read(path){
+          reads.push(path);
+          assert(Object.hasOwn(payload, path), 'unexpected archive path');
+          return new Blob([payload[path]]);
+        },
       });
     assert.equal((await archive()).status, 403);
+    assert.deepEqual(reads, []);
     const confirm = () => redeem({ ...opts, body: { action: 'confirm', code } });
     assert.equal(await confirm(), 200);
     assert.equal(await confirm(), 409);
-    assert.equal((await archive()).status, 200);
+    assert.equal((await archive(null)).status, 401);
+    assert.equal((await archive({ ...user, email_confirmed_at: null })).status, 401);
+    assert.equal((await archive(other)).status, 403);
+    assert.equal((await archive(user, 'moving')).status, 404);
+    assert.equal((await archive(user, 'estate', 'html')).status, 404);
+    assert.deepEqual(reads, []);
+    for (const [tool,format] of [['estate','zip'],['budget','zip'],['budget','html']]) {
+      const result = await archive(user, tool, format);
+      assert.equal(result.status, 200);
+      assert.deepEqual(Buffer.from(await result.file.arrayBuffer()), payload[tool + '.' + format]);
+    }
+    assert.deepEqual(reads, ['estate.zip', 'budget.zip', 'budget.html']);
     assert.equal(await pending(), 'none');
     const pass = await status();
     assert.equal(pass.lifetime, months === 0);
@@ -143,10 +172,14 @@ for (const [codeId, months] of Object.entries(catalog)) {
         ),
       );
       assert.equal(Date.parse(pass.until), +end);
+      await db.exec("update public.toolya_kofi_payments set paid_at=now()-interval '25 months' where message_id='abc'");
+      assert.equal((await archive()).status, 403);
+      await db.query("update public.toolya_kofi_payments set paid_at=$1 where message_id='abc'", [payment.timestamp]);
     } else assert.equal(pass.until, null);
     assert(await scalar("public.toolya_reverse_order('abc','refund-test')"));
     assert.equal((await archive()).status, 403);
     assert.equal(await confirm(), 409);
+    assert.deepEqual(reads, ['estate.zip', 'budget.zip', 'budget.html']);
     console.log(
       months || 'lifetime',
       'PASS isolated integrated purchase, retry, mailbox, confirmation, protected download, refund, denial',
