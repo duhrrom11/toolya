@@ -15,7 +15,8 @@ function jwt(claims,signing=secret) {
  const msg=enc({alg:'HS256',typ:'JWT'})+'.'+enc({exp:Math.floor(Date.now()/1000)+300,...claims});
  return msg+'.'+createHmac('sha256',signing).update(msg).digest('base64url');
 }
-const token=(n,claims={})=>jwt({role:'authenticated',sub:uid(n),...claims});
+const sid=n=>'c9330000-0000-4000-8000-'+String(n).padStart(12,'0');
+const token=(n,claims={})=>jwt({role:'authenticated',sub:uid(n),session_id:sid(n),...claims});
 const organizer=token(9),guestA=token(10),guestB=token(11),outsider=token(12),recipient=token(1);
 const denied=[401,403,404,406];
 const isUuid=v=>typeof v==='string'&&/^[a-f0-9-]{36}$/.test(v);
@@ -49,6 +50,11 @@ for(const id of [6,7,8,99]) assert.equal(await recovery(token(id)),null);
 for(const n of [6,7,8,99]){
  assert.equal(await rpc('eligible_lists',{p_query:'Synthetic list'},token(n)),null);
  assert.equal(await rpc('my_privacy_rooms',{},token(n)),null);
+}
+assert.equal(await rpc('session_valid',{},organizer),true);
+for(const claims of [{session_id:null},{session_id:'not-a-uuid'},{session_id:sid(10)},{session_id:sid(99)}]){
+ assert.equal(await rpc('session_valid',{},token(9,claims)),false);
+ assert.equal(await recovery(token(9,claims)),null);
 }
 const eligible=await rpc('eligible_lists',{p_query:'Synthetic list'},organizer);
 assert.deepEqual(eligible,[{id:list(1),label:'Synthetic list 1'}]);
@@ -103,11 +109,11 @@ for(const auth of [guestA,guestB,outsider,recipient,token(6),token(7),token(8)])
  assert.equal(await rpc('reserve',{p_room:room,p_item:item},auth),'unavailable');
 }
 // Neither a direct table path, the internal schema profile, nor an internal function is an endpoint.
-for(const table of ['rooms','members','items','invites','reservations']){
+for(const table of ['rooms','members','items','invites','reservations','quota']){
  await request('/'+table+'?select=*',{auth:organizer,method:'GET',status:denied});
  await request('/'+table+'?select=*',{auth:organizer,method:'GET',profile:'toolya_reservation_pilot',status:406});
 }
-for(const name of ['actor','source_key','lock_room','find_eligible_lists','purge_expired']) await rpc(name,{},organizer,denied);
+for(const name of ['actor','source_key','lock_room','find_eligible_lists','purge_expired','consume']) await rpc(name,{},organizer,denied);
 await rpc('my_rooms',{},organizer,406,'toolya_reservation_pilot');
 await rpc('status',{p_room:room,p_actor:uid(9)},outsider,[400,404]);
 const first=await rpc('invite',{p_room:room},organizer);

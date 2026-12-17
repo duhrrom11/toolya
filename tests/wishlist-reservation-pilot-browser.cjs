@@ -21,6 +21,7 @@ async function main(){
   async function rpc(actor,name,args){
    calls.push({actor,name,args});
    if(hold && hold.actor===actor && hold.name===name) await hold.barrier;
+   if(name==='session_valid')return reply(true);
    if(name==='eligible_lists')return reply(actor===OWNER?[{id:LIST,label:'Birthday'}]:null);
    if(name==='my_privacy_rooms')return reply(members.has(actor)?[{id:ROOM,organizer:actor===OWNER}]:[]);
    if(name==='leave_room'){

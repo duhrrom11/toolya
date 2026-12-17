@@ -12,12 +12,14 @@ begin
  or pg_has_role('anon','toolya_reservation_executor','MEMBER')
  or pg_has_role('service_role','toolya_reservation_executor','MEMBER')
  or pg_has_role('toolya_rest_fixture','toolya_reservation_executor','MEMBER')
+ or has_table_privilege('toolya_reservation_executor','auth.sessions','SELECT,INSERT,UPDATE,DELETE')
  or has_table_privilege('toolya_reservation_executor','auth.users','SELECT,INSERT,UPDATE,DELETE')
  or has_table_privilege('toolya_reservation_executor','public.toolya_pass_orders','SELECT,INSERT,UPDATE,DELETE')
  or has_table_privilege('toolya_reservation_executor','public.wishlist_directory_lists','SELECT,INSERT,UPDATE,DELETE')
  or has_table_privilege('toolya_reservation_executor','public.wishlist_directory_profiles','SELECT,INSERT,UPDATE,DELETE')
  or has_schema_privilege('toolya_reservation_executor','toolya_reservation_pilot','CREATE')
  or has_function_privilege('authenticated','toolya_reservation_pilot.find_eligible_lists(text)','EXECUTE')
+ or has_function_privilege('authenticated','toolya_reservation_pilot.consume(uuid,text)','EXECUTE')
  or has_function_privilege('authenticated','toolya_reservation_pilot.purge_expired()','EXECUTE')
  or has_function_privilege('anon','toolya_reservation_pilot.purge_expired()','EXECUTE')
  or has_function_privilege('service_role','toolya_reservation_pilot.purge_expired()','EXECUTE')
@@ -25,7 +27,7 @@ begin
  if exists(select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
   where n.nspname='toolya_reservation_api' and c.relkind in ('r','v','m','p','f'))
  or (select count(*) from pg_proc f join pg_namespace n on n.oid=f.pronamespace
-  where n.nspname='toolya_reservation_api')<>12
+  where n.nspname='toolya_reservation_api')<>13
  or exists(select 1 from pg_proc f join pg_namespace n on n.oid=f.pronamespace
   where n.nspname='toolya_reservation_api' and (f.prosecdef
   or has_function_privilege('anon',f.oid,'EXECUTE')

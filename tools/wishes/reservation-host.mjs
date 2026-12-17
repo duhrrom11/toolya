@@ -3,7 +3,7 @@
 import {giftCode,giftLists} from './reservation-pilot.mjs';
 
 const signatures=Object.freeze({
- eligible_lists:['p_query'],create_room:['p_list','p_labels'],join_room:['p_token'],
+ session_valid:[],eligible_lists:['p_query'],create_room:['p_list','p_labels'],join_room:['p_token'],
  status:['p_room'],invite:['p_room'],reserve:['p_room','p_item'],
  release:['p_room','p_item'],my_rooms:[],revoke_invites:['p_room'],
  my_privacy_rooms:[],delete_room:['p_room'],leave_room:['p_room']
@@ -67,6 +67,8 @@ export function bindGiftGroupAccount({auth,view,request}){
    const user=result?.data?.user;
    if(!current()||result?.error||giftCode(user?.id)!==accountId||user?.is_anonymous!==false
      ||!user?.email_confirmed_at||user?.deleted_at)return;
+   const active=await rpc('session_valid',{});
+   if(!current()||active.error||active.data!==true)return;
    const choices=await rpc('eligible_lists',{p_query:''});
    if(!current()||choices.error)return;
    const lists=choices.data===null?[]:giftLists(choices.data);

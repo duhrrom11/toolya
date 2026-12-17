@@ -9,7 +9,7 @@ values ('gift-pilot-owner',repeat('1',64),repeat('2',64),1,'c9300000-0000-4000-8
 do $$
 declare tab text;
 begin
- foreach tab in array array['rooms','members','items','invites','reservations'] loop
+ foreach tab in array array['rooms','members','items','invites','reservations','quota'] loop
   if has_table_privilege('authenticated','toolya_reservation_pilot.'||tab,'SELECT,INSERT,UPDATE,DELETE')
   or has_table_privilege('anon','toolya_reservation_pilot.'||tab,'SELECT,INSERT,UPDATE,DELETE')
   or has_table_privilege('service_role','toolya_reservation_pilot.'||tab,'SELECT,INSERT,UPDATE,DELETE')

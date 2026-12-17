@@ -177,6 +177,7 @@ test('verified account host uses server user, exact token, and clears all pendin
  const hold=deferred();
  const host=bindGiftGroupAccount({auth,view:{setSession(x){current=x;}},request:async x=>{
   calls.push(['request',x.accessToken,x.name]);
+  if(x.name==='session_valid')return reply(true);
   return x.name==='eligible_lists'?reply([{id:LIST,label:'Birthday'}]):hold.promise;
  }});
  emit('INITIAL_SESSION','old');await new Promise(r=>setTimeout(r,5));assert.equal(current,null);
@@ -217,4 +218,20 @@ test('explicit transport allows only private RPCs, binds auth header and rejects
   assert.throws(()=>createGiftGroupTransport({endpoint,publishableKey:'sb_publishable_fake'}));
  assert.throws(()=>createGiftGroupTransport({endpoint:'https://example.test/rest/v1/',publishableKey:'sb_secret_fake'}));
  assert.throws(()=>createGiftGroupTransport({endpoint:'http://127.0.0.1:49123/',publishableKey:'sb_secret_fake'}));
+});
+
+
+test('a verified Auth user without an active server session cannot bind the private view',async()=>{
+ const {bindGiftGroupAccount}=await import('../tools/wishes/reservation-host.mjs');
+ let callback,current,active=false,calls=[];
+ const auth={onAuthStateChange(fn){callback=fn;return {data:{subscription:{unsubscribe(){}}}};},
+  async getUser(){return {data:{user:{id:USER,is_anonymous:false,email_confirmed_at:'confirmed'}}};}};
+ const host=bindGiftGroupAccount({auth,view:{setSession(x){current=x;}},request:async x=>{
+   calls.push(x.name);return reply(x.name==='session_valid'?active:null);
+ }});
+ callback('SIGNED_IN',{access_token:'revoked',user:{id:USER}});await host.settled();
+ assert.equal(current,null);assert.deepEqual(calls,['session_valid']);
+ active=true;callback('SIGNED_IN',{access_token:'active',user:{id:USER}});await host.settled();
+ assert.equal(current.accountId,USER);assert.equal(current.canCreate,false);
+ host.destroy();
 });

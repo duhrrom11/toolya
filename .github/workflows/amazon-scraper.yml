@@ -44,7 +44,7 @@ jobs:
           if-no-files-found: ignore
   privacy:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 10
     permissions: {contents: read}
     services:
       postgres:
@@ -179,3 +179,6 @@ jobs:
           test "$ready" = 1
           node tests/security/wishlist-reservation-rest.mjs
           docker exec -i "$FIXTURE_DB" psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1 < tests/security/wishlist-reservation-recovery.sql
+
+      - name: Verify genuine isolated Auth sessions and gift abuse limits
+        run: bash tests/security/wishlist-reservation-auth.sh

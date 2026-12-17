@@ -49,6 +49,16 @@ create table toolya_reservation_pilot.invites (
  expires_at timestamptz not null default (now()+interval '24 hours')
 );
 create index reservation_invites_room on toolya_reservation_pilot.invites(room_id);
+-- Fixed-window counters: one row per account and operation, no IP addresses,
+-- attempted invite codes, recipient identifiers or per-request history.
+create table toolya_reservation_pilot.quota (
+ account uuid not null references auth.users(id) on delete cascade,
+ operation text not null check(operation in ('create','invite','join','search','reserve')),
+ started timestamptz not null,
+ attempts integer not null check(attempts between 1 and 60),
+ primary key(account,operation)
+);
+alter table toolya_reservation_pilot.quota enable row level security;
 alter table toolya_reservation_pilot.rooms enable row level security;
 alter table toolya_reservation_pilot.members enable row level security;
 alter table toolya_reservation_pilot.items enable row level security;
@@ -60,9 +70,46 @@ revoke all on all tables in schema toolya_reservation_pilot from public,anon,aut
 -- validates the verified account from auth.uid(), never an account supplied by a caller.
 create function toolya_reservation_pilot.actor()
 returns uuid language sql stable security definer set search_path='' as $$
- select id from auth.users where id=auth.uid() and email_confirmed_at is not null
- and deleted_at is null and not coalesce(is_anonymous,false)
+ select u.id from auth.users u join auth.sessions s on s.user_id=u.id
+ where u.id=auth.uid() and u.email_confirmed_at is not null
+ and u.deleted_at is null and not coalesce(u.is_anonymous,false)
+ and s.id=case when (auth.jwt()->>'session_id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+   then (auth.jwt()->>'session_id')::uuid else null end
+ and (s.not_after is null or s.not_after>now())
 $$;
+-- A revoked/missing/foreign session cannot be confused with a valid Basic
+-- account that has no eligible lists. PostgREST validates JWT signature/expiry.
+create function toolya_reservation_pilot.session_valid()
+returns boolean language sql stable security definer set search_path='' as $$
+ select toolya_reservation_pilot.actor() is not null
+$$;
+
+-- Atomic per-account fixed window, including concurrent sessions of one account.
+-- Return false without growing the counter at the limit. No caller-supplied
+-- threshold or time; self-service deletion, leave and release remain unthrottled.
+create function toolya_reservation_pilot.consume(p_actor uuid,p_operation text)
+returns boolean language plpgsql security invoker set search_path='' as $$
+declare stamp timestamptz:=clock_timestamp(); duration interval; cap integer; accepted boolean;
+begin
+ if p_actor is null then return false;end if;
+ case p_operation
+ when 'create' then cap:=12;duration:=interval '10 minutes';
+ when 'invite' then cap:=20;duration:=interval '10 minutes';
+ when 'join' then cap:=12;duration:=interval '5 minutes';
+ when 'search' then cap:=30;duration:=interval '1 minute';
+ when 'reserve' then cap:=60;duration:=interval '1 minute';
+ else return false;
+ end case;
+ insert into toolya_reservation_pilot.quota as q(account,operation,started,attempts)
+ values(p_actor,p_operation,stamp,1)
+ on conflict(account,operation) do update set
+ started=case when q.started+duration<=stamp then stamp else q.started end,
+ attempts=case when q.started+duration<=stamp then 1 else q.attempts+1 end
+ where q.started+duration<=stamp or q.attempts<cap
+ returning true into accepted;
+ return coalesce(accepted,false);
+end $$;
+
 create function toolya_reservation_pilot.source_key(p_list uuid,p_actor uuid)
 returns text language plpgsql security definer set search_path='' as $$
 declare k text;
@@ -99,9 +146,13 @@ begin
 end $$;
 
 create function toolya_reservation_pilot.eligible_lists(p_query text)
-returns jsonb language sql stable security definer set search_path='' as $$
- select toolya_reservation_pilot.find_eligible_lists(p_query)
-$$;
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare a uuid:=toolya_reservation_pilot.actor();
+begin
+ if a is null or not coalesce((public.toolya_my_pass()->>'active')::boolean,false)
+ or not toolya_reservation_pilot.consume(a,'search') then return null;end if;
+ return toolya_reservation_pilot.find_eligible_lists(p_query);
+end $$;
 create function toolya_reservation_pilot.lock_room(p_room uuid,p_actor uuid,p_member boolean,p_open boolean)
 returns boolean language plpgsql security invoker set search_path='' as $$
 declare r toolya_reservation_pilot.rooms%rowtype;
@@ -125,6 +176,7 @@ begin
  or exists(select 1 from unnest(p_labels) v where v is null or length(btrim(v)) not between 1 and 120 or v ~ '[[:cntrl:]]')
  or (select count(distinct lower(regexp_replace(btrim(v),'[[:space:]]+',' ','g'))) from unnest(p_labels) v)<>cardinality(p_labels)
  then return null;end if;
+ if not toolya_reservation_pilot.consume(a,'create') then return null;end if;
  -- Bound recovery size for each account, including existing memberships.
  -- All membership creation takes the same account lock before source/room locks.
  perform pg_advisory_xact_lock(hashtextextended('toolya-reservation-pilot:'||a::text,0));
@@ -144,6 +196,7 @@ create function toolya_reservation_pilot.invite(p_room uuid)
 returns uuid language plpgsql security definer set search_path='' as $$
 declare a uuid:=toolya_reservation_pilot.actor(); token uuid;
 begin
+ if not toolya_reservation_pilot.consume(a,'invite') then return null;end if;
  if not toolya_reservation_pilot.lock_room(p_room,a,true,true)
  or not exists(select 1 from toolya_reservation_pilot.rooms where id=p_room and organizer=a)
  or not coalesce((public.toolya_my_pass()->>'active')::boolean,false)
@@ -161,7 +214,7 @@ create function toolya_reservation_pilot.join_room(p_token uuid)
 returns uuid language plpgsql security definer set search_path='' as $$
 declare a uuid:=toolya_reservation_pilot.actor(); hashed bytea; room uuid;
 begin
- if a is null or p_token is null then return null;end if;
+ if a is null or p_token is null or not toolya_reservation_pilot.consume(a,'join') then return null;end if;
  perform pg_advisory_xact_lock(hashtextextended('toolya-reservation-pilot:'||a::text,0));
  if (select count(*) from toolya_reservation_pilot.members where account=a)>=50 then return null;end if;
  hashed:=sha256(convert_to(p_token::text,'UTF8'));
@@ -228,6 +281,7 @@ create function toolya_reservation_pilot.reserve(p_room uuid,p_item uuid)
 returns text language plpgsql security definer set search_path='' as $$
 declare a uuid:=toolya_reservation_pilot.actor();
 begin
+ if not toolya_reservation_pilot.consume(a,'reserve') then return 'unavailable';end if;
  if not toolya_reservation_pilot.lock_room(p_room,a,true,true)
  or not exists(select 1 from toolya_reservation_pilot.items where room_id=p_room and id=p_item)
  then return 'unavailable';end if;
@@ -301,6 +355,12 @@ begin
  (select token_hash from toolya_reservation_pilot.invites where expires_at<=clock_timestamp()
  order by expires_at,token_hash limit 100 for update skip locked);
  get diagnostics token_count=row_count;
+ -- Counters older than a day cannot still enforce any window. Bounded and
+ -- no new scheduler; account deletion cascades regardless of maintenance.
+ delete from toolya_reservation_pilot.quota where (account,operation) in
+ (select account,operation from toolya_reservation_pilot.quota
+ where started<=clock_timestamp()-interval '1 day' order by started,account,operation
+ limit 100 for update skip locked);
  return jsonb_build_object('rooms',room_count,'expiredInvites',token_count);
 end $$;
 
@@ -310,11 +370,14 @@ end $$;
 -- only the no-login executor may invoke them. Source row locks are acquired by
 -- that helper; the executor has no new directory or auth table privileges.
 grant usage,create on schema toolya_reservation_pilot to toolya_reservation_executor;
+alter table toolya_reservation_pilot.quota owner to toolya_reservation_executor;
 alter table toolya_reservation_pilot.rooms owner to toolya_reservation_executor;
 alter table toolya_reservation_pilot.members owner to toolya_reservation_executor;
 alter table toolya_reservation_pilot.items owner to toolya_reservation_executor;
 alter table toolya_reservation_pilot.reservations owner to toolya_reservation_executor;
 alter table toolya_reservation_pilot.invites owner to toolya_reservation_executor;
+alter function toolya_reservation_pilot.consume(uuid,text) owner to toolya_reservation_executor;
+alter function toolya_reservation_pilot.session_valid() owner to toolya_reservation_executor;
 alter function toolya_reservation_pilot.lock_room(uuid,uuid,boolean,boolean) owner to toolya_reservation_executor;
 alter function toolya_reservation_pilot.create_room(uuid,text[]) owner to toolya_reservation_executor;
 alter function toolya_reservation_pilot.invite(uuid) owner to toolya_reservation_executor;
@@ -342,5 +405,5 @@ grant execute on function toolya_reservation_pilot.create_room(uuid,text[]),
  toolya_reservation_pilot.release(uuid,uuid),toolya_reservation_pilot.my_rooms(),
  toolya_reservation_pilot.revoke_invites(uuid),toolya_reservation_pilot.eligible_lists(text),
  toolya_reservation_pilot.my_privacy_rooms(),toolya_reservation_pilot.delete_room(uuid),
- toolya_reservation_pilot.leave_room(uuid) to authenticated;
+ toolya_reservation_pilot.leave_room(uuid),toolya_reservation_pilot.session_valid() to authenticated;
 commit;
