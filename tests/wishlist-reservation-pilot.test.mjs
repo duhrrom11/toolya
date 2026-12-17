@@ -216,4 +216,5 @@ test('explicit transport allows only private RPCs, binds auth header and rejects
  for(const endpoint of ['http://example.test/','https://example.test/not-rest/','https://example.test/rest/v1/?x=1'])
   assert.throws(()=>createGiftGroupTransport({endpoint,publishableKey:'sb_publishable_fake'}));
  assert.throws(()=>createGiftGroupTransport({endpoint:'https://example.test/rest/v1/',publishableKey:'sb_secret_fake'}));
+ assert.throws(()=>createGiftGroupTransport({endpoint:'http://127.0.0.1:49123/',publishableKey:'sb_secret_fake'}));
 });

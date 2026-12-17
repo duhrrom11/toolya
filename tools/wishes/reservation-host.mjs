@@ -19,8 +19,8 @@ function validCall(name,args){
 export function createGiftGroupTransport({endpoint,publishableKey,fetchImpl=globalThis.fetch}={}){
  const base=new URL(endpoint);
  const loopback=base.protocol==='http:'&&base.hostname==='127.0.0.1'&&!!base.port&&base.pathname==='/';
- if ((!loopback&&(base.protocol!=='https:'||base.pathname!=='/rest/v1/'||
-       typeof publishableKey!=='string'||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(publishableKey)))||
+ const publicKey=typeof publishableKey==='string'&&/^sb_publishable_[A-Za-z0-9_-]+$/.test(publishableKey);
+ if ((publishableKey!=null&&!publicKey)||(!loopback&&(base.protocol!=='https:'||base.pathname!=='/rest/v1/'||!publicKey))||
      base.username||base.password||base.search||base.hash||typeof fetchImpl!=='function')
   throw new Error('Invalid gift group endpoint');
  return async({accessToken,name,args})=>{

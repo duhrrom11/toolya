@@ -29,14 +29,22 @@ begin
  or toolya_reservation_api.eligible_lists('Synthetic list') is not null
  then raise exception 'Privacy access leaked source details or depended on Premium';end if;
  perform set_config('request.jwt.claim.sub','c9300000-0000-4000-8000-000000000010',false);
- if toolya_reservation_api.delete_room(room) is not null or toolya_reservation_api.leave_room(room) is distinct from true
- or exists(select 1 from toolya_reservation_pilot.members where room_id=room and account='c9300000-0000-4000-8000-000000000010')
+ if not exists(select 1 from jsonb_array_elements(toolya_reservation_api.my_privacy_rooms()) x where (x->>'id')::uuid=room and x->>'organizer'='false')
+ then raise exception 'Guest privacy recovery missing after source withdrawal';end if;
+ if toolya_reservation_api.delete_room(room) is not null
+ then raise exception 'Guest got organizer deletion authority';end if;
+ -- Use a separate SQL statement after a volatile write RPC. An outer SELECT
+ -- containing both a function call and EXISTS can retain its pre-write snapshot.
+ if toolya_reservation_api.leave_room(room) is distinct from true
+ then raise exception 'Guest leave RPC rejected after withdrawal';end if;
+ if exists(select 1 from toolya_reservation_pilot.members where room_id=room and account='c9300000-0000-4000-8000-000000000010')
  or exists(select 1 from toolya_reservation_pilot.reservations where room_id=room and account='c9300000-0000-4000-8000-000000000010')
- then raise exception 'Guest privacy erasure failed';end if;
+ then raise exception 'Guest erasure left membership/reservation rows';end if;
  perform set_config('request.jwt.claim.sub',actor::text,false);
  select id into strict other from toolya_reservation_pilot.rooms where organizer=actor and id<>room;
  if toolya_reservation_api.delete_room(room) is distinct from true
- or exists(select 1 from toolya_reservation_pilot.rooms where id=room)
+ then raise exception 'Organizer deletion rejected after withdrawal';end if;
+ if exists(select 1 from toolya_reservation_pilot.rooms where id=room)
  or exists(select 1 from toolya_reservation_pilot.members where room_id=room)
  or exists(select 1 from toolya_reservation_pilot.items where room_id=room)
  or exists(select 1 from toolya_reservation_pilot.reservations where room_id=room)
