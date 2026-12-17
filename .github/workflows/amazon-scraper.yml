@@ -137,3 +137,10 @@ jobs:
       - name: Verify snapshot queue limits and private inserts in disposable PostgreSQL
         run: |
           cat supabase/migrations/20261208010000_wishlist_snapshot_renderer.sql tests/security/wishlist-snapshot-renderer.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1
+      - name: Verify private gift reservation draft and actual concurrent claims
+        env:
+          FIXTURE_DB: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          cat tests/security/wishlist-reservation-pilot-bootstrap.sql supabase/migrations/20261204134914_kofi_payments.sql supabase/migrations/20261215170000_premium.sql supabase/drafts/wishlist-reservation-pilot.sql tests/security/wishlist-reservation-pilot.sql | docker exec -i "$FIXTURE_DB" psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1
+          bash tests/security/wishlist-reservation-concurrency.sh
