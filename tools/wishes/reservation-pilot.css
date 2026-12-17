@@ -1,0 +1,19 @@
+/* Isolated gift-group UI; aligned with existing Premium glass surfaces. */
+.ty-gift-pilot {box-sizing:border-box;display:grid;gap:1rem;min-inline-size:0;
+ color-scheme:dark;color:#f5f8ff;background:linear-gradient(125deg,#102b40,#191835);
+ border:1px solid #536795;border-radius:1rem;padding:clamp(.65rem,3vw,1.25rem);overflow-wrap:anywhere}
+.ty-gift-pilot * {box-sizing:border-box;min-inline-size:0}
+.ty-gift-pilot :is(h2,h3,p,ul) {margin:0}
+.ty-gift-pilot [hidden] {display:none!important}
+.ty-gift-pilot :is(.ty-gift-actions,.ty-gift-room,.ty-gift-access,form,label,li,ul) {display:grid;gap:.55rem}
+.ty-gift-pilot .ty-gift-actions {grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}
+.ty-gift-pilot :is(form,li) {padding:.7rem;border:1px solid #536795;border-radius:.75rem;align-content:start}
+.ty-gift-pilot ul {list-style:none;padding:0}
+.ty-gift-pilot :is(input,textarea,select,button) {font:inherit;line-height:1.35;min-block-size:44px;
+ border:1px solid #7588af;border-radius:.65rem;padding:.5rem .65rem;background:#11192b;color:#f5f8ff;max-inline-size:100%;inline-size:100%}
+.ty-gift-pilot textarea {resize:vertical}
+.ty-gift-pilot button {cursor:pointer;background:#203252;color:#eaf5ff;white-space:normal}
+.ty-gift-pilot button:disabled {opacity:.65;cursor:default}
+.ty-gift-pilot :is(button,input,textarea,select,h2,.ty-gift-notice):focus-visible {outline:3px solid #71e6ff;outline-offset:2px}
+.ty-gift-pilot small,.ty-gift-pilot li span {color:#bdeafa}
+.ty-gift-pilot .ty-gift-notice {min-block-size:1.5em;color:#e4f6ff}
