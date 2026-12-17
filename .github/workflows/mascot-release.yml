@@ -24,6 +24,13 @@ jobs:
       - uses: actions/setup-node@v7
         with: {node-version: '22', cache: npm}
       - run: npm ci
+      - name: Check isolated gift group pilot (no production connection)
+        if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          node --test tests/wishlist-reservation-pilot.test.mjs
+          node tests/wishlist-reservation-pilot-browser.cjs
       - run: node --test tests/mascot/*.test.mjs tests/platform/*.test.mjs
       - if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
         run: node tests/platform/home-auth.cjs
@@ -54,13 +61,6 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
         run: node tests/premium-panel.cjs
-      - name: Check isolated gift group pilot (no production connection)
-        if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
-        env:
-          CHROME_PATH: /usr/bin/google-chrome
-        run: |
-          node --test tests/wishlist-reservation-pilot.test.mjs
-          node tests/wishlist-reservation-pilot-browser.cjs
       - name: Validate B3 release inventory before publishing
         run: node scripts/verify-b3-release.cjs --check-local
       - name: Verify public B3 delivery after Pages release

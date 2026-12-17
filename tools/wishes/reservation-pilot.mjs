@@ -198,7 +198,11 @@ export function mountGiftGroupPilot(root,{locale='de'}={}) {
   const doc=root.ownerDocument, t=locale==='en'?EN:DE;
   const el=(tag,copy,cls)=>{const n=doc.createElement(tag);if(copy)n.textContent=copy;if(cls)n.className=cls;return n;};
   const button=(copy,fn)=>{const n=el('button',copy);n.type='button';n.addEventListener('click',fn);return n;};
-  const field=(copy,tag='input')=>{const l=el('label',copy),n=el(tag);l.append(n);return [l,n];};
+  const field=(copy,tag='input')=>{
+    const l=el('label',copy),n=el(tag);
+    // Explicit accessible name: a wrapped select must not include option text in its label.
+    n.setAttribute('aria-label',copy);l.append(n);return [l,n];
+  };
   const codeField=copy=>{
     const [l,n]=field(copy);n.type='text';n.maxLength=36;n.autocomplete='off';n.spellcheck=false;n.autocapitalize='none';return [l,n];
   };

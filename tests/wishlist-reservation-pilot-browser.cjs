@@ -71,7 +71,7 @@ async function main(){
   }
   try{
    assert.equal(await btn(b,t.create).count(),0);
-   await a.getByLabel(t.list,{exact:true}).selectOption(LIST);await a.getByLabel(t.gifts,{exact:true}).fill(LABEL);
+   await a.getByRole('combobox',{name:t.list,exact:true}).selectOption(LIST);await a.getByLabel(t.gifts,{exact:true}).fill(LABEL);
    await btn(a,t.create).focus();await a.keyboard.press('Enter');await notice(a,t.created);
    assert.equal(await a.getByLabel(t.code,{exact:true}).inputValue(),ROOM);
    assert.equal(await item(a).locator('img').count(),0);assert.equal(await item(a).locator('strong').textContent(),LABEL);
