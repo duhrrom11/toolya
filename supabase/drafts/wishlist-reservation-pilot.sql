@@ -2,7 +2,12 @@
 -- Executed exclusively in disposable CI against the directory and pass migrations.
 -- A room coordinates manually entered gift positions, not Amazon inventory.
 begin;
-create role toolya_reservation_executor nologin noinherit nosuperuser nocreatedb nocreaterole nobypassrls;
+create role toolya_reservation_executor nologin noinherit nosuperuser nocreatedb nocreaterole noreplication nobypassrls;
+-- PG16+ CREATEROLE grants the creator ADMIN, not automatic SET/INHERIT.
+-- Only the existing trusted migration owner may administer the pilot owner role.
+-- Inherit ownership for subsequent migration/fixture ACL and maintenance; never
+-- grant membership to a client, API login or any authenticated user role.
+grant toolya_reservation_executor to current_user with inherit true, set true;
 create schema toolya_reservation_pilot;
 revoke all on schema toolya_reservation_pilot from public,anon,authenticated,service_role;
 

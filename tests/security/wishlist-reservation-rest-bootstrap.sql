@@ -9,6 +9,8 @@ begin
  if exists(select 1 from pg_roles where rolname='toolya_reservation_executor'
   and (rolcanlogin or rolsuper or rolbypassrls or rolcreaterole or rolcreatedb))
  or pg_has_role('authenticated','toolya_reservation_executor','MEMBER')
+ or pg_has_role('anon','toolya_reservation_executor','MEMBER')
+ or pg_has_role('service_role','toolya_reservation_executor','MEMBER')
  or pg_has_role('toolya_rest_fixture','toolya_reservation_executor','MEMBER')
  or has_table_privilege('toolya_reservation_executor','auth.users','SELECT,INSERT,UPDATE,DELETE')
  or has_table_privilege('toolya_reservation_executor','public.toolya_pass_orders','SELECT,INSERT,UPDATE,DELETE')
