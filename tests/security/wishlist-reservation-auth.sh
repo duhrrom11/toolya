@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
 # CI-only disposable Auth + PostgreSQL + PostgREST. No production config.
 set -euo pipefail
-auth_image=public.ecr.aws/supabase/gotrue:v2.199.0
-if ! docker pull "$auth_image"; then
-  auth_image=supabase/gotrue:v2.199.0
-  docker pull "$auth_image"
-fi
+# Pin the official ECR digest verified in the first CI run (v2.199.0).
+auth_image=public.ecr.aws/supabase/gotrue@sha256:85c8323c05854ba911a8b2968c513e7e1b4cf7ebf75a30124ae923e7127cf01f
+docker pull "$auth_image"
 docker image inspect --format '{{join .RepoDigests " "}}' "$auth_image"
 network=toolya-fixture-auth-net
 db=toolya-fixture-auth-db
@@ -29,6 +27,10 @@ create role service_role nologin;
 create schema auth;
 create extension if not exists pgcrypto;
 create extension if not exists "uuid-ossp";
+-- GoTrue migrations qualify the auth schema, but runtime models query
+-- unqualified users/sessions. Match the official Auth role's search path
+-- for this isolated cluster only; the REST login remains separate.
+alter role postgres in database gift_auth_test set search_path=auth,public;
 SQL
 export TOOLYA_FIXTURE_JWT_SECRET="$(openssl rand -hex 32)"
 echo "::add-mask::$TOOLYA_FIXTURE_JWT_SECRET"
@@ -70,4 +72,8 @@ for i in {1..30}; do
   sleep 1
 done
 test "$ready" = 1
-node tests/security/wishlist-reservation-auth.mjs
+if ! node tests/security/wishlist-reservation-auth.mjs; then
+  # Only emit SQLSTATE/relation diagnostics, not raw server logs or payloads.
+  docker logs "$server" 2>&1 | grep -Eo 'SQLSTATE [0-9A-Z]{5}|relation "[a-z_.]+" does not exist' | sort -u || true
+  exit 1
+fi
