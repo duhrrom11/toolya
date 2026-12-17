@@ -115,6 +115,56 @@ const { chromium } = require('playwright');
   assert.equal(await page.getByRole('link').count(),0);
   await page.evaluate(()=>logout());
  }
+ // Regression: an account switch during the initial getUser must not
+ // bind old-owner data to the new account's active pass.
+ for(const lang of ['de','en']){
+  await page.evaluate(lang=>{
+   start(lang,'moving',true);
+   const main=document.querySelector('main'),basic=document.createElement('textarea');
+   basic.dataset.basicFixture='';basic.value='basic draft survives';main.prepend(basic);
+   const client=window.toolyaAuth.get();
+   window.authRace={rpc:0,unsubscribe:0};
+   client.auth.getUser=()=>new Promise(resolve=>{window.finishOldUser=()=>resolve({data:{user:{id:'local',email_confirmed_at:'confirmed'}}});});
+   client.auth.onAuthStateChange=fn=>{
+    window.switchBeforeVerification=()=>fn('SIGNED_IN',{user:{id:'other'}});
+    return {data:{subscription:{unsubscribe(){window.authRace.unsubscribe++;}}}};
+   };
+   client.rpc=async()=>{window.authRace.rpc++;return {data:{active:true,lifetime:true}}};
+  },lang);
+  await page.click('[data-pass]>summary');
+  await page.waitForFunction(()=>typeof window.finishOldUser==='function');
+  assert.equal(await page.evaluate(()=>typeof window.switchBeforeVerification==='function'),true);
+  await page.evaluate(()=>{window.switchBeforeVerification();window.finishOldUser();});
+  await page.waitForFunction(()=>!document.querySelector('[data-pass]').open);
+  assert.deepEqual(await page.evaluate(()=>window.authRace),{rpc:0,unsubscribe:1});
+  assert.equal(await page.locator('[data-pass] button').count(),0);
+  assert.equal(await page.locator('[data-basic-fixture]').inputValue(),'basic draft survives');
+  await page.evaluate(()=>{delete window.finishOldUser;delete window.switchBeforeVerification;});
+ }
+ // A late response after sign-out may not trigger a protected download,
+ // or alter even unsaved Basic form data outside the Premium panel.
+ for(const lang of ['de','en']){
+  await page.evaluate(lang=>{
+   start(lang,'budget',true);
+   const main=document.querySelector('main'),basic=document.createElement('textarea');
+   basic.dataset.basicFixture='';basic.value='basic draft survives';main.prepend(basic);
+   const client=window.toolyaAuth.get();
+   client.rpc=async()=>({data:{active:true,lifetime:true}});
+   client.functions.invoke=()=>new Promise(resolve=>{window.finishDownload=()=>resolve({data:new Blob(['private fixture'])});});
+  },lang);
+  await page.click('[data-pass]>summary');
+  await page.getByRole('button',{name:/ZIP/}).click();
+  await page.waitForFunction(()=>typeof window.finishDownload==='function');
+  let leaked=0;const listener=()=>leaked++;
+  page.on('download',listener);
+  await page.evaluate(()=>{logout();window.finishDownload();});
+  await page.waitForFunction(()=>!document.querySelector('[data-pass]').open);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  assert.equal(leaked,0);page.off('download',listener);
+  assert.equal(await page.locator('[data-pass] button').count(),0);
+  assert.equal(await page.locator('[data-basic-fixture]').inputValue(),'basic draft survives');
+  await page.evaluate(()=>{delete window.finishDownload;});
+ }
  for(const state of ['pending','sent','delivery_failed','review','error','none']){
   await page.evaluate(state=>start('en','budget',true,state),state);
   await page.click('summary');await page.locator('input').waitFor();
@@ -125,9 +175,19 @@ const { chromium } = require('playwright');
  }
  for(const tool of ['estate','budget','moving','pet-health','baking','housemates','wishes','meters','car','plants','loans','parking']){
   for(const lang of ['en','de']){
-   await page.evaluate(([l,t])=>start(l,t,true),[lang,tool]);
-   await page.click('summary');
+   await page.evaluate(([l,t])=>{
+    start(l,t,true);
+    const main=document.querySelector('main'),basic=document.createElement('textarea');
+    basic.dataset.basicFixture='';basic.value='unchanged '+t;main.prepend(basic);
+    const client=window.toolyaAuth.get(),original=client.rpc;
+    client.rpc=async()=>{const result=await original();return result.data.active?result:{data:{active:false,lifetime:false,until:'2020-01-01T00:00:00Z'}};};
+   },[lang,tool]);
+   await page.click('[data-pass]>summary');
+   await page.getByText(/Premium has expired|Premium ist abgelaufen/).waitFor();
    await page.locator('.ty-pass-example').waitFor();
+   assert.equal(await page.getByRole('button',{name:/ZIP/}).count(),0,tool+' expired ZIP');
+   assert.equal(await page.locator('[data-basic-fixture]').inputValue(),'unchanged '+tool);
+   if(tool==='estate')assert.equal(await page.locator('.ty-pass-practice').count(),1,'free rehearsal after expiry');
    assert.equal(await page.locator('.ty-pass-example small').innerText(),lang==='en'?'Example':'Beispiel');
    for(const width of [320,360,390,430,768,1024,1440]){
     await page.setViewportSize({width,height:720});
@@ -140,6 +200,7 @@ const { chromium } = require('playwright');
    await page.getByText(lang==='en'?'Lifetime access':'Dauerzugang').waitFor();
    const d=page.waitForEvent('download');await page.click('button');assert.equal((await d).suggestedFilename(),'Toolya-'+tool+'.zip');
    await page.evaluate(()=>logout());await page.waitForFunction(()=>!document.querySelector('button'));
+   assert.equal(await page.locator('[data-basic-fixture]').inputValue(),'unchanged '+tool);
   }
  }
  // Exercise actual private plans when supplied locally. CI only needs the synthetic fixture.
@@ -758,6 +819,6 @@ const { chromium } = require('playwright');
   assert.equal(await page.evaluate(()=>window.renewalChecks),1);
   await page.evaluate(()=>logout());
  }
- assert.deepEqual(errors,[]);console.log('PASS premium panel, disabled state, 12 tools × 2 languages, claim, download, sign-out');
+ assert.deepEqual(errors,[]);console.log('PASS premium panel, disabled state, 12 tools × 2 languages, expiry, claim, download, sign-out, initial identity race and late download');
  } finally {await b.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

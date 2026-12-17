@@ -63,20 +63,40 @@ export function mountPass(surface, tool, language, config=pilot) {
   reset();
   if(!group.open)return;
   const n=generation;
+  const currentGeneration=()=>n===generation&&group.open&&group.isConnected;
   const en=language()==='en',t=(de,eng)=>en?eng:de;
   const status=create('p',t('Konto wird geprüft …','Checking account…'));
   status.setAttribute('role','status');panel.append(status);
   const unavailable=t('Prüfung nicht möglich. Basic bleibt verfügbar.','Cannot verify access. Basic remains available.');
   try {
    const client=window.toolyaAuth.get();
-   const user=await requireVerifiedUser(client);
-   if(n!==generation)return;
-   if(!user.email_confirmed_at)throw Error();
-   subscription=client.auth.onAuthStateChange((event,session)=>{
-     if(!session || session.user.id!==user.id || event==='SIGNED_OUT'){group.open=false;reset()}
+   // Observe identity changes before the first asynchronous account check.
+   // An account switch can otherwise occur before the subscription exists.
+   let observedId, verifiedId;
+   const nextSubscription=client.auth.onAuthStateChange((event,session)=>{
+     if(n!==generation)return;
+     const id=session?.user?.id;
+     // A guest's initial null session is not an account switch; getUser
+     // below will report the unavailable state without hiding Basic.
+     if(event==='INITIAL_SESSION' && !id && observedId===undefined && !verifiedId){
+      observedId=null;return;
+     }
+     if(!id || event==='SIGNED_OUT' || (observedId!==undefined&&id!==observedId) ||
+        (verifiedId&&id!==verifiedId)){
+      group.open=false;reset();
+      return;
+     }
+     observedId=id;
    }).data.subscription;
+   if(!currentGeneration()){nextSubscription?.unsubscribe();return;}
+   subscription=nextSubscription;
+   const user=await requireVerifiedUser(client);
+   if(!currentGeneration())return;
+   if(!user.email_confirmed_at)throw Error();
+   if(observedId!==undefined&&observedId!==user.id){group.open=false;reset();return;}
+   verifiedId=user.id;
    const {data:pass,error}=await client.rpc('toolya_my_pass');
-   if(n!==generation)return;
+   if(!currentGeneration())return;
    if(error||typeof pass?.active!=='boolean')throw Error();
    status.textContent=pass.active?(pass.lifetime?t('Dauerzugang','Lifetime access'):
      t('Aktiv bis ','Active until ')+new Date(pass.until).toLocaleString(en?'en-GB':'de-DE')):'Basic';
@@ -133,7 +153,7 @@ export function mountPass(surface, tool, language, config=pilot) {
        const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),
          x=>x.toString(16).padStart(2,'0')).join('');
        if(hash!==expected)throw Error();
-       if(n!==generation || !group.isConnected || !group.open || viewer)return;
+       if(!currentGeneration() || viewer)return;
        const dialog=create('dialog'),frame=create('iframe'),bar=create('div');
        dialog.setAttribute('aria-label',names[tool][Number(en)]);
        dialog.style.cssText='box-sizing:border-box;width:100%;height:100%;max-width:100%;max-height:100dvh;padding:0;border:0;background:#0b1021;color:white;display:flex;flex-direction:column';
@@ -166,7 +186,7 @@ export function mountPass(surface, tool, language, config=pilot) {
        frame.srcdoc=en?html.replace('</body>', `<script>if(document.documentElement.lang==='de')document.getElementById('lang')?.click()</script></body>`):html;
        bar.append(close,cancel,note);dialog.append(bar,frame);document.body.append(dialog);
        viewer=dialog;dialog.showModal();
-      }catch{if(n!==generation)return;viewer?.close();viewer?.remove();viewer=null;message.textContent=t('Plan kann nicht geöffnet werden. Bitte versuche den Download.','Unable to open the plan. Try the download.')}
+      }catch{if(!currentGeneration())return;viewer?.close();viewer?.remove();viewer=null;message.textContent=t('Plan kann nicht geöffnet werden. Bitte versuche den Download.','Unable to open the plan. Try the download.')}
       finally{button.disabled=false}
      };
      open.onclick=()=>launch(open);
@@ -234,7 +254,7 @@ export function mountPass(surface, tool, language, config=pilot) {
       panel.append(open);
       open.onclick=async()=>{
        const request=++previewRequest;
-       const pending=()=>n===generation&&request===previewRequest&&group.open&&local.isConnected;
+       const pending=()=>currentGeneration()&&request===previewRequest&&local.isConnected;
        const current=()=>pending()&&preview.snapshot(user.id);
        open.disabled=true;
        local.replaceChildren();
@@ -257,12 +277,12 @@ export function mountPass(surface, tool, language, config=pilot) {
        download.disabled=true;message.textContent=t('Lade Datei …','Fetching file…');
        try{
          const {data,error}=await client.functions.invoke('premium-download',{body:{tool:id}});
-         if(n!==generation)return;
+         if(!currentGeneration())return;
          if(error || !(data instanceof Blob) || !data.size)throw Error();
          const a=create('a');a.download='Toolya-'+id+'.zip';a.href=URL.createObjectURL(data);
          a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
          message.textContent=t('Downloadordner prüfen.','Check your Downloads folder.');
-       }catch{message.textContent=t('Download nicht verfügbar.','Download unavailable.')}
+       }catch{if(currentGeneration())message.textContent=t('Download nicht verfügbar.','Download unavailable.')}
        finally{download.disabled=false}
      };
      if(id===tool)panel.append(download);
@@ -282,7 +302,7 @@ export function mountPass(surface, tool, language, config=pilot) {
      if(!practice.open||body.childElementCount)return;
      try{
       const {mountPractice}=await import('../../tools/estate/folder-practice.mjs');
-      if(n===generation&&practice.open&&practice.isConnected)mountPractice(body,en);
+      if(currentGeneration()&&practice.open&&practice.isConnected)mountPractice(body,en);
      }catch{body.textContent=t('Probe nicht verfügbar.','Rehearsal unavailable.')}
     };
     panel.append(practice);
@@ -290,7 +310,7 @@ export function mountPass(surface, tool, language, config=pilot) {
    if(!pass.lifetime){
     const renderOffers=async target=>{
      const result=await client.functions.invoke('premium-claim',{body:{action:'status'}});
-     if(n!==generation)return;
+     if(!currentGeneration())return;
      const state=result.data?.state;
      if(result.error || !['none','pending','sent','delivery_failed','review'].includes(state)){
       target.append(create('p',t('Kaufstatus unklar. Bitte nicht erneut bezahlen.','Purchase status unavailable. Please do not pay again.')));
@@ -332,7 +352,7 @@ export function mountPass(surface, tool, language, config=pilot) {
     };
     if(!pass.active){
      await renderOffers(panel);
-     if(n!==generation)return;
+     if(!currentGeneration())return;
     }else{
      const renew=create('button',t('Laufzeit verlängern','Extend access'));renew.type='button';
      const renewal=create('div');
@@ -342,7 +362,7 @@ export function mountPass(surface, tool, language, config=pilot) {
       renew.disabled=true;
       renewal.replaceChildren();
       try{await renderOffers(renewal);}
-      catch{if(n===generation)renewal.textContent=t('Kaufstatus unklar. Bitte nicht erneut bezahlen.','Purchase status unavailable. Please do not pay again.');}
+      catch{if(currentGeneration())renewal.textContent=t('Kaufstatus unklar. Bitte nicht erneut bezahlen.','Purchase status unavailable. Please do not pay again.');}
       finally{renew.disabled=false;}
      };
     }
@@ -356,11 +376,11 @@ export function mountPass(surface, tool, language, config=pilot) {
       request.disabled=true;
       try{
         const {error}=await client.functions.invoke('premium-claim',{body:{action:'request'}});
-        if(n!==generation)return;
+        if(!currentGeneration())return;
         if(error)throw Error();
         message.textContent=t('Bei passendem Kauf erhältst du einen Code. Prüfe auch den Spamordner. Nach 10 Minuten kannst du erneut anfordern.','If the purchase matches, a code will arrive by email. Check spam too. Retry after 10 minutes.');
         input.focus();
-      }catch{if(n===generation)message.textContent=t('Versand unklar. Versuche es in 10 Minuten erneut. Bitte nicht erneut bezahlen.','Delivery uncertain. Retry in 10 minutes. Please do not pay again.')}
+      }catch{if(currentGeneration())message.textContent=t('Versand unklar. Versuche es in 10 Minuten erneut. Bitte nicht erneut bezahlen.','Delivery uncertain. Retry in 10 minutes. Please do not pay again.')}
       finally{request.disabled=false}
     };
     const label=create('label',t('Einmalcode aus der E-Mail','One-time code from email'));
@@ -372,15 +392,15 @@ export function mountPass(surface, tool, language, config=pilot) {
         const code=input.value.trim();input.value='';
         if(!/^[a-f0-9]{12}$/i.test(code))throw Error();
         const {data,error}=await client.functions.invoke('premium-claim',{body:{action:'confirm',code}});
-        if(n!==generation)return;
+        if(!currentGeneration())return;
         if(error||data?.claimed!==true)throw Error();
         await group.ontoggle();
-      }catch{message.textContent=t('Noch nicht zugeordnet. Prüfe Code und Kaufadresse. Bei Problemen bitte den Support kontaktieren. Bitte nicht erneut kaufen.','Not linked yet. Check your code and purchase email. Contact support if needed. Do not buy again.')}
+      }catch{if(currentGeneration())message.textContent=t('Noch nicht zugeordnet. Prüfe Code und Kaufadresse. Bei Problemen bitte den Support kontaktieren. Bitte nicht erneut kaufen.','Not linked yet. Check your code and purchase email. Contact support if needed. Do not buy again.')}
       finally{claim.disabled=false}
     };
     panel.append(info,request,label,claim,help);
    }
    panel.append(message);
-  }catch{if(n===generation)status.textContent=unavailable}
+  }catch{if(currentGeneration())status.textContent=unavailable}
  };
 }
