@@ -7,8 +7,8 @@ const SECOND=id(9);
 const LABEL='<img src=x onerror=alert(1)> Geschenk';
 const reply=data=>({data,error:null});
 const names={
- de:{recover:'Meine Geschenkgruppen finden',groupsFound:'Gruppenübersicht aktualisiert.',noGroups:'Keine zugänglichen Geschenkgruppen gefunden.',groupPrefix:'Gruppe mit',revoke:'Alle ungenutzten Einladungen widerrufen',revoked:'Widerruf bestätigt.',list:'Öffentliche Wunschliste auswählen',gifts:'Geschenke (je ein Name pro Zeile)',create:'Gruppe erstellen',invite:'Einladung erstellen',token:'Dein einmaliger Einladungscode',joinInput:'Einmaliger Einladungscode',join:'Einladung einlösen',code:'Dein Gruppencode',openInput:'Gruppencode',open:'Meine Gruppe öffnen',refresh:'Aktualisieren',reserve:'Reservieren',release:'Reservierung aufheben',created:'Gruppe bestätigt.',joined:'Teilnahme bestätigt.',reserved:'Reservierung bestätigt.',released:'Reservierung aufgehoben.',taken:'Bereits reserviert',yours:'Von dir reserviert',unavailable:'Nicht verfügbar.',signIn:'Nur mit einem bestätigten Konto verfügbar.'},
- en:{recover:'Find my gift groups',groupsFound:'Group list updated.',noGroups:'No accessible gift groups found.',groupPrefix:'Group with',revoke:'Revoke all unused invitations',revoked:'Revocation confirmed.',list:'Choose a public wish list',gifts:'Gifts (one name per line)',create:'Create group',invite:'Create invitation',token:'Your one-time invitation code',joinInput:'One-time invitation code',join:'Accept invitation',code:'Your group code',openInput:'Group code',open:'Open my group',refresh:'Refresh',reserve:'Reserve',release:'Cancel reservation',created:'Group confirmed.',joined:'Membership confirmed.',reserved:'Reservation confirmed.',released:'Reservation cancelled.',taken:'Already reserved',yours:'Reserved by you',unavailable:'Not available.',signIn:'Available only with a verified account.'}
+ de:{privacy:'Datenschutz und Gruppen entfernen',privacyFound:'Datenschutzübersicht aktualisiert.',privacyEmpty:'Keine Gruppen zum Entfernen vorhanden.',confirm:'Ich bestätige das Entfernen.',deleteGroup:'Gruppe endgültig löschen',leaveGroup:'Gruppe verlassen',left:'Gruppe verlassen.',deleted:'Gruppe gelöscht.',search:'Wunschlisten suchen',query:'Name der öffentlichen Wunschliste',listsFound:'Zulässige Wunschlisten aktualisiert.',recover:'Meine Geschenkgruppen finden',groupsFound:'Gruppenübersicht aktualisiert.',noGroups:'Keine zugänglichen Geschenkgruppen gefunden.',groupPrefix:'Gruppe mit',revoke:'Alle ungenutzten Einladungen widerrufen',revoked:'Widerruf bestätigt.',list:'Öffentliche Wunschliste auswählen',gifts:'Geschenke (je ein Name pro Zeile)',create:'Gruppe erstellen',invite:'Einladung erstellen',token:'Dein einmaliger Einladungscode',joinInput:'Einmaliger Einladungscode',join:'Einladung einlösen',code:'Dein Gruppencode',openInput:'Gruppencode',open:'Meine Gruppe öffnen',refresh:'Aktualisieren',reserve:'Reservieren',release:'Reservierung aufheben',created:'Gruppe bestätigt.',joined:'Teilnahme bestätigt.',reserved:'Reservierung bestätigt.',released:'Reservierung aufgehoben.',taken:'Bereits reserviert',yours:'Von dir reserviert',unavailable:'Nicht verfügbar.',signIn:'Nur mit einem bestätigten Konto verfügbar.'},
+ en:{privacy:'Privacy and group removal',privacyFound:'Privacy list updated.',privacyEmpty:'No groups to remove.',confirm:'I confirm removal.',deleteGroup:'Permanently delete group',leaveGroup:'Leave group',left:'Group left.',deleted:'Group deleted.',search:'Search wish lists',query:'Public wish list name',listsFound:'Eligible wish lists updated.',recover:'Find my gift groups',groupsFound:'Group list updated.',noGroups:'No accessible gift groups found.',groupPrefix:'Group with',revoke:'Revoke all unused invitations',revoked:'Revocation confirmed.',list:'Choose a public wish list',gifts:'Gifts (one name per line)',create:'Create group',invite:'Create invitation',token:'Your one-time invitation code',joinInput:'One-time invitation code',join:'Accept invitation',code:'Your group code',openInput:'Group code',open:'Open my group',refresh:'Refresh',reserve:'Reserve',release:'Cancel reservation',created:'Group confirmed.',joined:'Membership confirmed.',reserved:'Reservation confirmed.',released:'Reservation cancelled.',taken:'Already reserved',yours:'Reserved by you',unavailable:'Not available.',signIn:'Available only with a verified account.'}
 };
 async function main(){
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--no-sandbox']});
@@ -21,6 +21,16 @@ async function main(){
   async function rpc(actor,name,args){
    calls.push({actor,name,args});
    if(hold && hold.actor===actor && hold.name===name) await hold.barrier;
+   if(name==='eligible_lists')return reply(actor===OWNER?[{id:LIST,label:'Birthday'}]:null);
+   if(name==='my_privacy_rooms')return reply(members.has(actor)?[{id:ROOM,organizer:actor===OWNER}]:[]);
+   if(name==='leave_room'){
+    if(actor===OWNER||!members.has(actor)||args.p_room!==ROOM)return reply(null);
+    members.delete(actor);if(reserved===actor)reserved=null;return reply(true);
+   }
+   if(name==='delete_room'){
+    if(actor!==OWNER||!created||args.p_room!==ROOM)return reply(null);
+    created=false;members.clear();reserved=null;invite=null;return reply(true);
+   }
    if(name==='create_room'){
     if(actor!==OWNER||args.p_list!==LIST||created)return reply(null);
     assert.deepEqual(args.p_labels,[LABEL]);created=true;members.add(actor);return reply(ROOM);
@@ -47,17 +57,30 @@ async function main(){
     const url=new URL(route.request().url()),path=url.pathname;
     if(url.origin!=='https://gift-pilot.invalid'){external.push(url.origin);return route.abort();}
     if(path==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/pilot.css"><style>body{margin:8px;font:16px system-ui}main{max-width:760px;margin:auto}</style><main><input aria-label="Basic" value="keep me"><div id="pilot"></div></main>'});
-    if(path==='/pilot.mjs')return route.fulfill({contentType:'text/javascript',body:fs.readFileSync('tools/wishes/reservation-pilot.mjs')});
+    if(path==='/reservation-pilot.mjs')return route.fulfill({contentType:'text/javascript',body:fs.readFileSync('tools/wishes/reservation-pilot.mjs')});
+    if(path==='/reservation-host.mjs')return route.fulfill({contentType:'text/javascript',body:fs.readFileSync('tools/wishes/reservation-host.mjs')});
     if(path==='/pilot.css')return route.fulfill({contentType:'text/css',body:fs.readFileSync('tools/wishes/reservation-pilot.css')});
     if(path!=='/favicon.ico')external.push(path);return route.abort();
    });
    await page.exposeFunction('fixtureRPC',(name,args)=>rpc(actor,name,args));
    await page.goto('https://gift-pilot.invalid/');
-   await page.evaluate(async({actor,canCreate,lang,LIST})=>{
-    const {mountGiftGroupPilot}=await import('/pilot.mjs');
+   await page.evaluate(async({actor,lang})=>{
+    const {mountGiftGroupPilot}=await import('/reservation-pilot.mjs');
+    const {bindGiftGroupAccount}=await import('/reservation-host.mjs');
     window.pilot=mountGiftGroupPilot(document.querySelector('#pilot'),{locale:lang});
-    window.pilot.setSession({verified:true,accountId:actor,canCreate,lists:[{id:LIST,label:'Birthday'}],rpc:window.fixtureRPC});
-   },{actor,canCreate,lang,LIST});
+    // Auth is a synthetic server-verification fixture; actual JWT enforcement
+    // uses the separate loopback PostgREST test. The browser does not trust a
+    // cached user or caller-provided list.
+    const token='fixture-'+actor;
+    const auth={onAuthStateChange(fn){window.fixtureAuth=fn;return {data:{subscription:{unsubscribe(){}}}};},
+     async getUser(accessToken){return accessToken===token?{data:{user:{id:actor,is_anonymous:false,email_confirmed_at:'confirmed'}}}:{error:true};}};
+    window.host=bindGiftGroupAccount({auth,view:window.pilot,request:({accessToken,name,args})=>{
+     if(accessToken!==token)throw Error('wrong account token');
+     return window.fixtureRPC(name,args);
+    }});
+    window.fixtureLogin=()=>window.fixtureAuth('SIGNED_IN',{access_token:token,user:{id:actor}});
+    window.fixtureLogin();await window.host.settled();
+   },{actor,lang});
    return {page,context};
   }
   const owner=await setup(OWNER,true,320),guest=await setup(GUEST,false,390),recipient=await setup(RECIPIENT,false,320),other=await setup(OTHER,false,320);
@@ -74,6 +97,7 @@ async function main(){
   }
   try{
    assert.equal(await btn(b,t.create).count(),0);
+   await a.getByLabel(t.query,{exact:true}).fill('Birthday');await btn(a,t.search).click();await notice(a,t.listsFound);
    await a.getByRole('combobox',{name:t.list,exact:true}).selectOption(LIST);await a.getByLabel(t.gifts,{exact:true}).fill(LABEL);
    await btn(a,t.create).focus();await a.keyboard.press('Enter');await notice(a,t.created);
    assert.equal(await a.getByLabel(t.code,{exact:true}).inputValue(),ROOM);
@@ -95,7 +119,7 @@ async function main(){
    assert.equal(await b.getByLabel(t.code,{exact:true}).inputValue(),ROOM);
    await d.getByLabel(t.joinInput,{exact:true}).fill(SECOND);await btn(d,t.join).click();await notice(d,t.unavailable);
    for(const p of [c,d]){await btn(p,t.recover).click();await notice(p,t.groupsFound);await p.getByText(t.noGroups,{exact:true}).waitFor();}
-   await b.evaluate(({GUEST,LIST})=>{window.pilot.setSession(null);window.pilot.setSession({verified:true,accountId:GUEST,canCreate:false,lists:[{id:LIST,label:'Birthday'}],rpc:window.fixtureRPC});},{GUEST,LIST});
+   await b.evaluate(async()=>{window.fixtureAuth('SIGNED_OUT',null);window.fixtureLogin();await window.host.settled();});
    await btn(b,t.recover).click();await notice(b,t.groupsFound);
    await btn(b,t.groupPrefix+': '+LABEL).click();await b.getByLabel(t.code,{exact:true}).waitFor();assert.equal(await b.getByLabel(t.code,{exact:true}).inputValue(),ROOM);
    assert.equal(await btn(b,t.revoke).count(),0);
@@ -122,18 +146,30 @@ async function main(){
    // Ensure the adapter is actually waiting, not just a disabled button.
    for(let i=0;i<100&&calls.length===before;i++)await new Promise(r=>setTimeout(r,10));
    assert.equal(calls.length,before+1);
-   await b.getByLabel('Basic').focus();await b.evaluate(()=>window.pilot.setSession(null));resume();hold=null;
+   await b.getByLabel('Basic').focus();await b.evaluate(()=>window.fixtureAuth('SIGNED_OUT',null));resume();hold=null;
    await b.getByText(t.signIn,{exact:true}).waitFor();
    await b.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
    assert.equal(await item(b).count(),0);assert.equal(await b.getByLabel(t.code,{exact:true}).inputValue(),'');
    assert.equal(await b.getByLabel('Basic').inputValue(),'keep me');assert.equal(await b.getByLabel('Basic').evaluate(x=>document.activeElement===x),true);
    // A source visibility change removes previously shown data on explicit refresh.
    source=false;await btn(a,t.refresh).click();await notice(a,t.unavailable);assert.equal(await item(a).count(),0);
+   await b.evaluate(async()=>{window.fixtureLogin();await window.host.settled();});
+   for(const p of [c,d]){await btn(p,t.privacy).click();await notice(p,t.privacyFound);await p.getByText(t.privacyEmpty,{exact:true}).waitFor();}
+   await btn(b,t.privacy).click();await notice(b,t.privacyFound);
+   assert.equal(await btn(b,t.leaveGroup).isEnabled(),false);assert.equal(await btn(b,t.deleteGroup).count(),0);
+   await b.getByRole('checkbox',{name:t.confirm,exact:true}).check();await btn(b,t.leaveGroup).click();await notice(b,t.left);
+   await btn(b,t.privacy).click();await b.getByText(t.privacyEmpty,{exact:true}).waitFor();
+   await btn(a,t.privacy).click();await notice(a,t.privacyFound);
+   assert.equal(await btn(a,t.deleteGroup).isEnabled(),false);
+   for(const width of [320,360,390,430,768,1024,1440])await layout(a,width);
+   await a.getByRole('checkbox',{name:t.confirm,exact:true}).check();await btn(a,t.deleteGroup).click();await notice(a,t.deleted);
+   await btn(a,t.privacy).click();await a.getByText(t.privacyEmpty,{exact:true}).waitFor();
+   assert.equal(created,false);assert.equal(members.size,0);
    for(const p of [a,b,c,d]){
     assert.deepEqual(await p.evaluate(()=>[location.pathname,location.search,location.hash,localStorage.length,sessionStorage.length]),['/','','',0,0]);
    }
    assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
-   console.log('WISHLIST_GIFT_GROUP_BROWSER_PASS '+lang+' 7 widths, separate accounts, invitation, recovery, revocation, competing claims, expiry, logout and no external network/storage');
+   console.log('WISHLIST_GIFT_GROUP_BROWSER_PASS '+lang+' 7 widths, separate accounts, invitation, recovery, revocation, competing claims, expiry, verified account adapter, eligible lists, confirmed privacy erasure, logout and no external network/storage');
   }finally{await Promise.all([owner,guest,recipient,other].map(x=>x.context.close()));}
  }
  }finally{await browser.close();}

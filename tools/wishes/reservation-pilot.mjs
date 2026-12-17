@@ -41,13 +41,23 @@ export function giftRooms(value) {
   }
   return new Set(rooms.map(x=>x.id)).size===rooms.length?rooms:null;
 }
-function verifiedLists(entries) {
-  const result = [];
-  if (!Array.isArray(entries)) return result;
-  for (const row of entries.slice(0,100)) {
-    if (!record(row,['id','label']) || !giftCode(row.id) || !label(row.label)
-      || result.some(x=>x.id===giftCode(row.id))) continue;
+export function giftLists(entries) {
+  if (!Array.isArray(entries) || entries.length>100) return null;
+  const result=[];
+  for(const row of entries){
+    if(!record(row,['id','label'])||!giftCode(row.id)||!label(row.label)
+       ||result.some(x=>x.id===giftCode(row.id)))return null;
     result.push({id:giftCode(row.id),label:row.label});
+  }
+  return result;
+}
+export function giftPrivacyRooms(entries) {
+  if(!Array.isArray(entries)||entries.length>50)return null;
+  const result=[];
+  for(const row of entries){
+    if(!record(row,['id','organizer'])||!giftCode(row.id)||typeof row.organizer!=='boolean'
+       ||result.some(x=>x.id===giftCode(row.id)))return null;
+    result.push({id:giftCode(row.id),organizer:row.organizer});
   }
   return result;
 }
@@ -56,16 +66,16 @@ function verifiedLists(entries) {
 // verified account, never the currently selected account at request completion.
 // No retry of an ambiguous write. Refresh via an explicit open/refresh action.
 export function createGiftGroupPilot(onChange = () => {}) {
-  let session = null, generation = 0, busy = false, room = null, status = null, invitation = null, message = '', groups = null, organizer = null;
+  let session = null, generation = 0, busy = false, room = null, status = null, invitation = null, message = '', groups = null, organizer = null, privacy = null;
   const snapshot = () => ({
     signedIn:!!session,busy,canCreate:!!session?.canCreate,lists:session?.lists.map(x=>({...x})) || [],
-    room,organizer,groups:groups&&groups.map(x=>({...x})),status:status && {open:status.open,items:status.items.map(x=>({...x}))},invitation,message
+    room,organizer,privacy:privacy&&privacy.map(x=>({...x})),groups:groups&&groups.map(x=>({...x})),status:status && {open:status.open,items:status.items.map(x=>({...x}))},invitation,message
   });
   const publish = () => onChange(snapshot());
   function setSession(next) {
-    generation++; busy=false; room=null; status=null; invitation=null; message=''; groups=null; organizer=null;
+    generation++; busy=false; room=null; status=null; invitation=null; message=''; groups=null; organizer=null; privacy=null;
     session = next?.verified === true && giftCode(next.accountId) && typeof next.rpc === 'function'
-      ? {rpc:next.rpc,canCreate:next.canCreate===true,lists:verifiedLists(next.lists)} : null;
+      ? {rpc:next.rpc,canCreate:next.canCreate===true,lists:giftLists(next.lists)||[]} : null;
     publish();
   }
   function invalid(key) {
@@ -76,7 +86,7 @@ export function createGiftGroupPilot(onChange = () => {}) {
     if (!session || busy) return;
     const token = generation, adapter=session.rpc;
     const current = () => token===generation;
-    busy=true; invitation=null; groups=null; message=''; publish();
+    busy=true; invitation=null; groups=null; privacy=null; message=''; publish();
     const rpc = async (name,args) => {
       if (!current()) throw new Error('stale');
       const reply=await adapter(name,args);
@@ -86,7 +96,7 @@ export function createGiftGroupPilot(onChange = () => {}) {
     };
     try { await work(rpc,current); }
     catch {
-      if (current()) {status=null;invitation=null;groups=null;message='unconfirmed';}
+      if (current()) {status=null;invitation=null;groups=null;privacy=null;message='unconfirmed';}
     } finally {
       if (current()) {busy=false;publish();}
     }
@@ -173,6 +183,41 @@ export function createGiftGroupPilot(onChange = () => {}) {
       await readRoom(rpc,current,id,key);
     });
   }
+  function searchLists(value) {
+    if(!session?.canCreate||busy||typeof value!=='string')return;
+    const query=value.trim();
+    if([...query].length>120||controls.test(query))return invalid('invalidLabels');
+    return run(async(rpc,current)=>{
+      session.lists=[];
+      const data=await rpc('eligible_lists',{p_query:query});
+      if(!current())return;
+      if(data===null){session.canCreate=false;message='unavailable';return;}
+      const lists=giftLists(data);
+      if(!lists){message='unconfirmed';return;}
+      session.lists=lists;message=lists.length?'listsFound':'noLists';
+    });
+  }
+  function privacyGroups(){
+    return run(async(rpc,current)=>{
+      // Do not display a previously accessible source while requesting privacy data.
+      room=null;status=null;organizer=null;
+      const data=await rpc('my_privacy_rooms',{});
+      if(!current())return;
+      privacy=giftPrivacyRooms(data);
+      message=privacy?'privacyFound':data===null?'unavailable':'unconfirmed';
+    });
+  }
+  function erase(id,confirmed){
+    const row=privacy?.find(x=>x.id===giftCode(id));
+    if(!row||confirmed!==true||busy)return;
+    return run(async(rpc,current)=>{
+      room=null;status=null;organizer=null;
+      const result=await rpc(row.organizer?'delete_room':'leave_room',{p_room:row.id});
+      if(!current())return;
+      message=result===true?(row.organizer?'deleted':'left'):result===null?'unavailable':'unconfirmed';
+      // Do not retry an uncertain deletion. A new explicit privacy check verifies state.
+    });
+  }
   function change(action,value) {
     const id=giftCode(value), item=status?.items.find(x=>x.id===id), group=room;
     if (!group || !item || busy || (action==='reserve' && (!status.open || item.state!=='free'))
@@ -192,14 +237,17 @@ export function createGiftGroupPilot(onChange = () => {}) {
       }
     });
   }
-  return {setSession,snapshot,create,join,open,invite,recover,revoke,refresh:()=>room&&open(room),
+  return {setSession,snapshot,create,join,open,invite,recover,revoke,searchLists,privacyGroups,erase,refresh:()=>room&&open(room),
     reserve:id=>change('reserve',id),release:id=>change('release',id)};
 }
 
 const DE={
  title:'Geschenkgruppe',intro:'Plant Geschenke gemeinsam, ohne die Überraschung zu verraten. Die Reservierung gilt nur in dieser Toolya-Gruppe, nicht bei Amazon.',
  signIn:'Nur mit einem bestätigten Konto verfügbar.',create:'Gruppe erstellen',list:'Öffentliche Wunschliste auswählen',
- choose:'Bitte auswählen',labels:'Geschenke (je ein Name pro Zeile)',limits:'1–30 unterschiedliche Geschenke, höchstens 120 Zeichen pro Name. Keine privaten Daten eingeben.',
+ choose:'Bitte auswählen',search:'Wunschlisten suchen',query:'Name der öffentlichen Wunschliste',listsFound:'Zulässige Wunschlisten aktualisiert.',noLists:'Keine passende zulässige Wunschliste gefunden.',
+ privacy:'Datenschutz und Gruppen entfernen',privacyFound:'Datenschutzübersicht aktualisiert.',privacyEmpty:'Keine Gruppen zum Entfernen vorhanden.',privacyHelp:'Hier kannst du auch abgelaufene oder nicht mehr öffentliche Gruppen entfernen. Die Amazon-Wunschliste bleibt unverändert.',
+ privacyGroup:'Gruppe',owner:'Du verwaltest diese Gruppe',guest:'Du nimmst an dieser Gruppe teil',deleteGroup:'Gruppe endgültig löschen',leaveGroup:'Gruppe verlassen',deleteConfirm:'Alle Geschenke, Reservierungen und Einladungen dieser Toolya-Gruppe werden entfernt.',leaveConfirm:'Deine Teilnahme und deine Reservierungen werden entfernt.',confirm:'Ich bestätige das Entfernen.',deleted:'Gruppe gelöscht.',left:'Gruppe verlassen.',
+ labels:'Geschenke (je ein Name pro Zeile)',limits:'1–30 unterschiedliche Geschenke, höchstens 120 Zeichen pro Name. Keine privaten Daten eingeben.',
  join:'Einladung einlösen',inviteInput:'Einmaliger Einladungscode',open:'Meine Gruppe öffnen',roomInput:'Gruppencode',
  roomTitle:'Geschenke in dieser Gruppe',roomCode:'Dein Gruppencode',save:'Bewahre den Gruppencode privat auf, um die Gruppe erneut zu öffnen. Nur Mitglieder erhalten Zugriff.',
  recover:'Meine Geschenkgruppen finden',groupsFound:'Gruppenübersicht aktualisiert.',noGroups:'Keine zugänglichen Geschenkgruppen gefunden.',groupPrefix:'Gruppe mit',closed:'Abgelaufen',revoke:'Alle ungenutzten Einladungen widerrufen',revokeHelp:'Bereits beigetretene Personen behalten ihren Zugang. Alle noch nicht eingelösten Codes werden ungültig.',revoked:'Widerruf bestätigt.',
@@ -216,7 +264,10 @@ const DE={
 const EN={
  title:'Gift group',intro:'Plan gifts together without spoiling the surprise. Reservations apply only within this Toolya group, not on Amazon.',
  signIn:'Available only with a verified account.',create:'Create group',list:'Choose a public wish list',
- choose:'Please choose',labels:'Gifts (one name per line)',limits:'1–30 different gifts, up to 120 characters per name. Do not enter private information.',
+ choose:'Please choose',search:'Search wish lists',query:'Public wish list name',listsFound:'Eligible wish lists updated.',noLists:'No matching eligible wish list found.',
+ privacy:'Privacy and group removal',privacyFound:'Privacy list updated.',privacyEmpty:'No groups to remove.',privacyHelp:'You can also remove expired groups or groups whose source is no longer public. The Amazon wish list stays unchanged.',
+ privacyGroup:'Group',owner:'You manage this group',guest:'You participate in this group',deleteGroup:'Permanently delete group',leaveGroup:'Leave group',deleteConfirm:'All gifts, reservations and invitations in this Toolya group will be removed.',leaveConfirm:'Your membership and reservations will be removed.',confirm:'I confirm removal.',deleted:'Group deleted.',left:'Group left.',
+ labels:'Gifts (one name per line)',limits:'1–30 different gifts, up to 120 characters per name. Do not enter private information.',
  join:'Accept invitation',inviteInput:'One-time invitation code',open:'Open my group',roomInput:'Group code',
  roomTitle:'Gifts in this group',roomCode:'Your group code',save:'Keep the group code private so you can reopen the group. Only members can access it.',
  recover:'Find my gift groups',groupsFound:'Group list updated.',noGroups:'No accessible gift groups found.',groupPrefix:'Group with',closed:'Expired',revoke:'Revoke all unused invitations',revokeHelp:'People who have already joined keep their access. All unused codes become invalid.',revoked:'Revocation confirmed.',
@@ -252,6 +303,8 @@ export function mountGiftGroupPilot(root,{locale='de'}={}) {
   root.classList.add('ty-gift-pilot');root.lang=locale==='en'?'en':'de';root.replaceChildren();
   const heading=el('h2',t.title);heading.tabIndex=-1;
   const signIn=el('p',t.signIn), actions=el('div',null,'ty-gift-actions');
+  const [queryLabel,query]=field(t.query);query.maxLength=120;query.autocomplete='off';
+  const searchForm=form([queryLabel],t.search,()=>pilot.searchLists(query.value));
   const [listLabel,list]=field(t.list,'select');
   const [labelLabel,labels]=field(t.labels,'textarea');labels.rows=4;labels.maxLength=8000;labels.autocomplete='off';
   const createForm=form([listLabel,labelLabel,el('small',t.limits)],t.create,()=>pilot.create(list.value,labels.value));
@@ -261,7 +314,9 @@ export function mountGiftGroupPilot(root,{locale='de'}={}) {
   const openForm=form([openLabel],t.open,()=>{const value=openInput.value;openInput.value='';pilot.open(value);});
   const recoveryBox=el('div'),recoveryList=el('ul'),recoveryEmpty=el('p',t.noGroups);
   recoveryBox.append(button(t.recover,()=>pilot.recover()),recoveryList,recoveryEmpty);
-  actions.append(createForm,joinForm,openForm,recoveryBox);
+  const privacyBox=el('section'),privacyList=el('ul'),privacyEmpty=el('p',t.privacyEmpty);
+  privacyBox.append(button(t.privacy,()=>pilot.privacyGroups()),el('p',t.privacyHelp),privacyList,privacyEmpty);
+  actions.append(searchForm,createForm,joinForm,openForm,recoveryBox,privacyBox);
   const result=el('section',null,'ty-gift-room');
   result.append(el('h3',t.roomTitle));
   const [roomLabel,roomCode]=codeField(t.roomCode);roomCode.readOnly=true;
@@ -282,7 +337,7 @@ export function mountGiftGroupPilot(root,{locale='de'}={}) {
       previousLists=listKey; const first=el('option',t.choose);first.value='';list.replaceChildren(first);
       for(const row of state.lists){const option=el('option',row.label);option.value=row.id;list.append(option);}
     }
-    signIn.hidden=state.signedIn;actions.hidden=!state.signedIn;createForm.hidden=!state.canCreate||!state.lists.length;
+    signIn.hidden=state.signedIn;actions.hidden=!state.signedIn;createForm.hidden=!state.canCreate||!state.lists.length;searchForm.hidden=!state.canCreate;
     result.hidden=!state.status;roomAccess.hidden=!state.room;roomCode.value=state.room||'';inviteResult.hidden=!state.invitation;inviteCode.value=state.invitation||'';
     expired.hidden=state.status?.open!==false;inviteButton.hidden=!state.canCreate||!state.status?.open||state.organizer===false;
     revokeBox.hidden=state.organizer!==true||!state.status;
@@ -290,6 +345,16 @@ export function mountGiftGroupPilot(root,{locale='de'}={}) {
     for(const group of state.groups||[]){
       const li=el('li'),b=button(t.groupPrefix+': '+group.label,()=>pilot.open(group.id));
       li.append(b);if(!group.open)li.append(el('small',t.closed));recoveryList.append(li);
+    }
+    privacyList.replaceChildren();privacyEmpty.hidden=state.privacy===null||state.privacy.length!==0;
+    for(const group of state.privacy||[]){
+      const li=el('li'),[groupLabel,groupCode]=codeField(t.privacyGroup);groupCode.value=group.id;groupCode.readOnly=true;
+      const [confirmLabel,confirm]=field(t.confirm);confirm.type='checkbox';
+      const action=button(group.organizer?t.deleteGroup:t.leaveGroup,()=>pilot.erase(group.id,confirm.checked));
+      action.setAttribute('data-confirmed-action','');
+      confirm.addEventListener('change',()=>{action.disabled=!confirm.checked;});
+      li.append(groupLabel,el('p',group.organizer?t.owner:t.guest),el('p',group.organizer?t.deleteConfirm:t.leaveConfirm),confirmLabel,action);
+      privacyList.append(li);
     }
     items.replaceChildren();
     for(const row of state.status?.items||[]){
@@ -300,6 +365,7 @@ export function mountGiftGroupPilot(root,{locale='de'}={}) {
       items.append(li);
     }
     for(const control of root.querySelectorAll('button,input,textarea,select')) control.disabled=state.busy||!state.signedIn;
+    for(const control of privacyList.querySelectorAll('[data-confirmed-action]'))control.disabled=true;
     notice.textContent=state.busy?t.busy:state.message==='taken'?t.takenNotice:t[state.message]||'';
     if (!state.busy && wasBusy && restoreFocus && (doc.activeElement===doc.body||root.contains(doc.activeElement))) notice.focus();
     if (!state.busy && wasBusy) {restoreFocus=false;if(state.message==='created') labels.value='';}
@@ -307,7 +373,7 @@ export function mountGiftGroupPilot(root,{locale='de'}={}) {
   });
   const setSession=next=>{
     const wasInside=root.contains(doc.activeElement);
-    labels.value='';joinInput.value='';openInput.value='';list.value='';
+    labels.value='';joinInput.value='';openInput.value='';list.value='';query.value='';
     pilot.setSession(next);
     if(wasInside) heading.focus();
   };

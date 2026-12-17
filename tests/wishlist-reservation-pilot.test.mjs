@@ -135,3 +135,85 @@ test('malformed summaries, revoked sources and stale recovery or revocation clea
  await p.recover();await p.open(ROOM);const before=calls;const revoke=p.revoke();p.setSession(null);late.resolve(reply(1));await revoke;
  assert.equal(calls,before);assert.equal(p.snapshot().room,null);
 });
+
+test('privacy list is minimal, requires explicit confirmation, never retries an uncertain deletion',async()=>{
+ const p=createGiftGroupPilot(),calls=[],second=id(55);
+ let result=true;
+ p.setSession({...session(async(n,a)=>{
+  calls.push([n,a]);
+  if(n==='my_privacy_rooms')return reply([{id:ROOM,organizer:true},{id:second,organizer:false}]);
+  return reply(result);
+ }),canCreate:false});
+ await p.privacyGroups();assert.deepEqual(p.snapshot().privacy,[{id:ROOM,organizer:true},{id:second,organizer:false}]);
+ await p.erase(ROOM,false);await p.erase(id(99),true);assert.equal(calls.length,1);
+ await p.erase(ROOM,true);assert.equal(p.snapshot().message,'deleted');assert.equal(p.snapshot().privacy,null);
+ assert.deepEqual(calls.at(-1),['delete_room',{p_room:ROOM}]);
+ await p.privacyGroups();result=null;await p.erase(second,true);
+ assert.equal(p.snapshot().message,'unavailable');assert.deepEqual(calls.at(-1),['leave_room',{p_room:second}]);
+ await p.erase(second,true);assert.equal(calls.length,4);
+});
+test('list search rejects malformed projections and revoked access; privacy data disappears on account switch',async()=>{
+ const p=createGiftGroupPilot(),calls=[];
+ let response=[{id:LIST,label:'Birthday'}];
+ p.setSession(session(async(n,a)=>{calls.push([n,a]);return reply(response);}));
+ await p.searchLists(' Birth ');assert.deepEqual(calls.at(-1),['eligible_lists',{p_query:'Birth'}]);
+ assert.deepEqual(p.snapshot().lists,response);
+ response=[{id:LIST,label:'Birthday',owner:USER}];await p.searchLists('Birth');assert.deepEqual(p.snapshot().lists,[]);
+ assert.equal(p.snapshot().message,'unconfirmed');
+ response=null;await p.searchLists('Birth');assert.equal(p.snapshot().canCreate,false);
+ response=[{id:ROOM,organizer:true,label:'Private'}];await p.privacyGroups();assert.equal(p.snapshot().privacy,null);
+ const pending=deferred();p.setSession(session(async()=>pending.promise));
+ const work=p.privacyGroups();p.setSession(null);pending.resolve(reply([{id:ROOM,organizer:true}]));await work;
+ assert.equal(p.snapshot().privacy,null);
+});
+
+test('verified account host uses server user, exact token, and clears all pending requests on auth change',async()=>{
+ const {bindGiftGroupAccount}=await import('../tools/wishes/reservation-host.mjs');
+ let callback,unsubscribed=false,verification=deferred(),calls=[],current=null;
+ const auth={onAuthStateChange(fn){callback=fn;return {data:{subscription:{unsubscribe(){unsubscribed=true;}}}};},
+  getUser(token){calls.push(['verify',token]);return verification.promise;}};
+ const emit=(event,token,accountId=USER)=>callback(event,token?{access_token:token,user:{id:accountId}}:null);
+ const verified=(id=USER,extra={})=>({data:{user:{id,is_anonymous:false,email_confirmed_at:'confirmed',...extra}},error:null});
+ const hold=deferred();
+ const host=bindGiftGroupAccount({auth,view:{setSession(x){current=x;}},request:async x=>{
+  calls.push(['request',x.accessToken,x.name]);
+  return x.name==='eligible_lists'?reply([{id:LIST,label:'Birthday'}]):hold.promise;
+ }});
+ emit('INITIAL_SESSION','old');await new Promise(r=>setTimeout(r,5));assert.equal(current,null);
+ const old=host.settled(),oldVerification=verification;verification=deferred();emit('SIGNED_IN','new',id(6));await new Promise(r=>setTimeout(r,5));
+ verification.resolve(verified(id(6)));await host.settled();
+ assert.equal(current.accountId,id(6));assert.equal(current.canCreate,true);
+ const adapter=current.rpc;const pending=adapter('status',{p_room:ROOM});
+ assert.deepEqual(calls.at(-1),['request','new','status']);
+ emit('SIGNED_OUT');assert.equal(current,null);
+ hold.resolve(reply(good()));assert.equal((await pending).error,true);
+ const count=calls.length;assert.equal((await adapter('status',{p_room:ROOM})).error,true);assert.equal(calls.length,count);
+ // An unverified cached identity or a different server user never mounts the view.
+ for(const user of [verified(USER),verified(id(6),{is_anonymous:true}),verified(id(6),{email_confirmed_at:null}),verified(id(6),{deleted_at:'now'})]){
+  verification=deferred();emit('SIGNED_IN','later',id(6));verification.resolve(user);await host.settled();assert.equal(current,null);
+ }
+ host.destroy();assert.equal(unsubscribed,true);assert.equal(current,null);
+ // Resolve the abandoned initial getUser after destruction.
+ // Its generation is no longer current, so it cannot rebind the UI.
+ oldVerification.resolve(verified(USER));await old;assert.equal(current,null);
+});
+test('explicit transport allows only private RPCs, binds auth header and rejects redirects/secret keys',async()=>{
+ const {createGiftGroupTransport}=await import('../tools/wishes/reservation-host.mjs');
+ const calls=[];
+ const transport=createGiftGroupTransport({endpoint:'http://127.0.0.1:49123/',fetchImpl:async(url,options)=>{
+  calls.push([url.href,options]);return {ok:true,json:async()=>true};
+ }});
+ assert.deepEqual(await transport({accessToken:'fixed',name:'delete_room',args:{p_room:ROOM}}),reply(true));
+ assert.equal(calls[0][0],'http://127.0.0.1:49123/rpc/delete_room');
+ assert.equal(calls[0][1].headers.Authorization,'Bearer fixed');
+ assert.equal(calls[0][1].headers['Content-Profile'],'toolya_reservation_api');
+ assert.equal(calls[0][1].redirect,'error');
+ assert.equal(calls[0][1].credentials,'omit');
+ for(const [name,args] of [['actor',{}],['delete_room',{p_room:ROOM,p_actor:USER}],['../status',{}]]){
+  assert.equal((await transport({accessToken:'fixed',name,args})).error,true);
+ }
+ assert.equal(calls.length,1);
+ for(const endpoint of ['http://example.test/','https://example.test/not-rest/','https://example.test/rest/v1/?x=1'])
+  assert.throws(()=>createGiftGroupTransport({endpoint,publishableKey:'sb_publishable_fake'}));
+ assert.throws(()=>createGiftGroupTransport({endpoint:'https://example.test/rest/v1/',publishableKey:'sb_secret_fake'}));
+});

@@ -36,6 +36,22 @@ create function toolya_reservation_api.revoke_invites(p_room uuid)
 returns integer language sql security invoker set search_path='' as $$
  select toolya_reservation_pilot.revoke_invites(p_room)
 $$;
+create function toolya_reservation_api.eligible_lists(p_query text)
+returns jsonb language sql security invoker set search_path='' as $$
+ select toolya_reservation_pilot.eligible_lists(p_query)
+$$;
+create function toolya_reservation_api.my_privacy_rooms()
+returns jsonb language sql security invoker set search_path='' as $$
+ select toolya_reservation_pilot.my_privacy_rooms()
+$$;
+create function toolya_reservation_api.delete_room(p_room uuid)
+returns boolean language sql security invoker set search_path='' as $$
+ select toolya_reservation_pilot.delete_room(p_room)
+$$;
+create function toolya_reservation_api.leave_room(p_room uuid)
+returns boolean language sql security invoker set search_path='' as $$
+ select toolya_reservation_pilot.leave_room(p_room)
+$$;
 revoke all on all functions in schema toolya_reservation_api from public,anon,authenticated,service_role;
 grant usage on schema toolya_reservation_api to authenticated;
 grant execute on all functions in schema toolya_reservation_api to authenticated;

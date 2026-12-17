@@ -17,3 +17,5 @@
 .ty-gift-pilot :is(button,input,textarea,select,h2,.ty-gift-notice):focus-visible {outline:3px solid #71e6ff;outline-offset:2px}
 .ty-gift-pilot small,.ty-gift-pilot li span {color:#bdeafa}
 .ty-gift-pilot .ty-gift-notice {min-block-size:1.5em;color:#e4f6ff}
+.ty-gift-pilot input[type=checkbox] {inline-size:44px;min-inline-size:44px;block-size:44px;accent-color:#71e6ff}
+.ty-gift-pilot .ty-gift-actions section {display:grid;gap:.55rem;align-content:start}

@@ -78,6 +78,30 @@ begin
  for share of l,p;
  return k;
 end $$;
+-- Bounded discovery of already public, personally owned lists only.
+-- The trusted helper verifies the current actor/pass rather than accepting a user ID.
+-- Actual creation still locks and validates the selected source independently.
+create function toolya_reservation_pilot.find_eligible_lists(p_query text)
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare a uuid:=toolya_reservation_pilot.actor(); q text:=btrim(p_query);
+begin
+ if a is null or not coalesce((public.toolya_my_pass()->>'active')::boolean,false)
+ or q is null or length(q)>120 or q ~ '[[:cntrl:]]' then return null;end if;
+ return (select coalesce(jsonb_agg(jsonb_build_object('id',id,'label',label) order by label,id),'[]'::jsonb)
+ from (select l.id,btrim(l.name) as label
+ from public.wishlist_directory_lists l join public.wishlist_directory_profiles p on p.id=l.profile_id
+ where l.visibility='directory' and p.visibility='directory'
+ and p.kind='person' and not p.managed_by_finder and p.owner_id is not null and p.owner_id<>a
+ and public.wishlist_link_key(l.url) is not null
+ and length(btrim(l.name)) between 1 and 120 and l.name !~ '[[:cntrl:]]'
+ and strpos(lower(l.name),lower(q))>0
+ order by btrim(l.name),l.id limit 100) choices);
+end $$;
+
+create function toolya_reservation_pilot.eligible_lists(p_query text)
+returns jsonb language sql stable security definer set search_path='' as $$
+ select toolya_reservation_pilot.find_eligible_lists(p_query)
+$$;
 create function toolya_reservation_pilot.lock_room(p_room uuid,p_actor uuid,p_member boolean,p_open boolean)
 returns boolean language plpgsql security invoker set search_path='' as $$
 declare r toolya_reservation_pilot.rooms%rowtype;
@@ -86,6 +110,8 @@ begin
  if p_member and not exists(select 1 from toolya_reservation_pilot.members m where m.room_id=p_room and m.account=p_actor) then return false;end if;
  select * into r from toolya_reservation_pilot.rooms where id=p_room for update;
  if not found or (p_open and r.expires_at<=clock_timestamp()) then return false;end if;
+ -- A concurrent leave can remove membership while we wait for the room lock.
+ if p_member and not exists(select 1 from toolya_reservation_pilot.members m where m.room_id=p_room and m.account=p_actor) then return false;end if;
  if toolya_reservation_pilot.source_key(r.list_id,p_actor) is distinct from r.source_key then return false;end if;
  return true;
 end $$;
@@ -222,9 +248,65 @@ begin
  return case when found then 'released' else 'unavailable' end;
 end $$;
 
+-- Independent privacy access: no source labels or recipient/member identities.
+-- A hidden source or expired/reversed pass must not prevent self-service erasure.
+create function toolya_reservation_pilot.my_privacy_rooms()
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare a uuid:=toolya_reservation_pilot.actor();
+begin
+ if a is null then return null;end if;
+ return (select coalesce(jsonb_agg(jsonb_build_object('id',r.id,'organizer',r.organizer=a)
+ order by r.id),'[]'::jsonb)
+ from toolya_reservation_pilot.rooms r join toolya_reservation_pilot.members m on m.room_id=r.id
+ where m.account=a);
+end $$;
+
+create function toolya_reservation_pilot.delete_room(p_room uuid)
+returns boolean language plpgsql security definer set search_path='' as $$
+declare a uuid:=toolya_reservation_pilot.actor();
+begin
+ if a is null or p_room is null then return null;end if;
+ -- Locks and deletes only a room owned by this verified caller. Foreign keys
+ -- cascade only to private children; never delete the public source or account.
+ delete from toolya_reservation_pilot.rooms where id=p_room and organizer=a;
+ return case when found then true else null end;
+end $$;
+
+create function toolya_reservation_pilot.leave_room(p_room uuid)
+returns boolean language plpgsql security definer set search_path='' as $$
+declare a uuid:=toolya_reservation_pilot.actor();
+begin
+ if a is null or p_room is null then return null;end if;
+ -- Serialize with invitation, claim and deletion; never allow organizer to leave
+ -- an orphaned room. No source or Premium check for this privacy action.
+ if not exists(select 1 from toolya_reservation_pilot.members where room_id=p_room and account=a) then return null;end if;
+ perform 1 from toolya_reservation_pilot.rooms where id=p_room and organizer<>a for update;
+ if not found then return null;end if;
+ delete from toolya_reservation_pilot.members where room_id=p_room and account=a;
+ return case when found then true else null end;
+end $$;
+
+-- Candidate retention rule (not scheduled or approved for production):
+-- expired codes can be erased immediately; rooms get a 30-day grace after expiry.
+-- Trusted maintenance only, bounded batches, no caller-supplied cutoff.
+create function toolya_reservation_pilot.purge_expired()
+returns jsonb language plpgsql security invoker set search_path='' as $$
+declare room_count integer; token_count integer;
+begin
+ delete from toolya_reservation_pilot.rooms where id in
+ (select id from toolya_reservation_pilot.rooms where expires_at<=clock_timestamp()-interval '30 days'
+ order by expires_at,id limit 100 for update skip locked);
+ get diagnostics room_count=row_count;
+ delete from toolya_reservation_pilot.invites where token_hash in
+ (select token_hash from toolya_reservation_pilot.invites where expires_at<=clock_timestamp()
+ order by expires_at,token_hash limit 100 for update skip locked);
+ get diagnostics token_count=row_count;
+ return jsonb_build_object('rooms',room_count,'expiredInvites',token_count);
+end $$;
+
 -- Private schema, no public wrappers, no table grants or API configuration.
 -- The main definer role owns only these pilot tables/functions, not the database.
--- The two narrow privileged read helpers remain with the trusted migration owner;
+-- The narrow privileged read helpers remain with the trusted migration owner;
 -- only the no-login executor may invoke them. Source row locks are acquired by
 -- that helper; the executor has no new directory or auth table privileges.
 grant usage,create on schema toolya_reservation_pilot to toolya_reservation_executor;
@@ -242,16 +324,23 @@ alter function toolya_reservation_pilot.revoke_invites(uuid) owner to toolya_res
 alter function toolya_reservation_pilot.status(uuid) owner to toolya_reservation_executor;
 alter function toolya_reservation_pilot.reserve(uuid,uuid) owner to toolya_reservation_executor;
 alter function toolya_reservation_pilot.release(uuid,uuid) owner to toolya_reservation_executor;
+alter function toolya_reservation_pilot.eligible_lists(text) owner to toolya_reservation_executor;
+alter function toolya_reservation_pilot.my_privacy_rooms() owner to toolya_reservation_executor;
+alter function toolya_reservation_pilot.delete_room(uuid) owner to toolya_reservation_executor;
+alter function toolya_reservation_pilot.leave_room(uuid) owner to toolya_reservation_executor;
 revoke create on schema toolya_reservation_pilot from toolya_reservation_executor;
 grant usage on schema public to toolya_reservation_executor;
 grant execute on function public.toolya_my_pass() to toolya_reservation_executor;
 -- Explicit function grants allow role-based tests only in the temporary database.
 revoke all on all functions in schema toolya_reservation_pilot from public,anon,authenticated,service_role;
-grant execute on function toolya_reservation_pilot.actor(),toolya_reservation_pilot.source_key(uuid,uuid) to toolya_reservation_executor;
+grant execute on function toolya_reservation_pilot.actor(),toolya_reservation_pilot.source_key(uuid,uuid),
+ toolya_reservation_pilot.find_eligible_lists(text) to toolya_reservation_executor;
 grant usage on schema toolya_reservation_pilot to authenticated;
 grant execute on function toolya_reservation_pilot.create_room(uuid,text[]),
  toolya_reservation_pilot.invite(uuid),toolya_reservation_pilot.join_room(uuid),
  toolya_reservation_pilot.status(uuid),toolya_reservation_pilot.reserve(uuid,uuid),
  toolya_reservation_pilot.release(uuid,uuid),toolya_reservation_pilot.my_rooms(),
- toolya_reservation_pilot.revoke_invites(uuid) to authenticated;
+ toolya_reservation_pilot.revoke_invites(uuid),toolya_reservation_pilot.eligible_lists(text),
+ toolya_reservation_pilot.my_privacy_rooms(),toolya_reservation_pilot.delete_room(uuid),
+ toolya_reservation_pilot.leave_room(uuid) to authenticated;
 commit;
