@@ -144,3 +144,28 @@ jobs:
           set -euo pipefail
           cat tests/security/wishlist-reservation-pilot-bootstrap.sql supabase/migrations/20261204134914_kofi_payments.sql supabase/migrations/20261215170000_premium.sql supabase/drafts/wishlist-reservation-pilot.sql tests/security/wishlist-reservation-pilot.sql | docker exec -i "$FIXTURE_DB" psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1
           bash tests/security/wishlist-reservation-concurrency.sh
+      - name: Verify private gift API with real isolated signed JWTs
+        env:
+          FIXTURE_DB: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          cat supabase/drafts/wishlist-reservation-api.sql tests/security/wishlist-reservation-rest-bootstrap.sql | docker exec -i "$FIXTURE_DB" psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1
+          network="$(docker inspect --format '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}' "$FIXTURE_DB")"
+          host="$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$FIXTURE_DB")"
+          export TOOLYA_FIXTURE_JWT_SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::$TOOLYA_FIXTURE_JWT_SECRET"
+          docker run --detach --rm --name toolya-fixture-gift-rest --network "$network" -p 127.0.0.1::3000 \
+            -e "PGRST_DB_URI=postgres://toolya_rest_fixture:local-fixture-http-only@$host:5432/wishlist_profiles_test" \
+            -e PGRST_DB_SCHEMAS=toolya_reservation_api -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET="$TOOLYA_FIXTURE_JWT_SECRET" \
+            toolya-fixture-postgrest:v13.0.8
+          trap 'docker logs toolya-fixture-gift-rest 2>&1 | tail -20; docker rm -f toolya-fixture-gift-rest >/dev/null 2>&1 || true' EXIT
+          export TOOLYA_FIXTURE_REST_URL="http://$(docker port toolya-fixture-gift-rest 3000/tcp)"
+          ready=0
+          for i in {1..30}; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' "$TOOLYA_FIXTURE_REST_URL/" || true)"
+            case "$code" in 200|401|403) ready=1; break;; esac
+            sleep 1
+          done
+          test "$ready" = 1
+          node tests/security/wishlist-reservation-rest.mjs
+          docker exec -i "$FIXTURE_DB" psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1 < tests/security/wishlist-reservation-recovery.sql
