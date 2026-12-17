@@ -165,6 +165,24 @@ const { chromium } = require('playwright');
   assert.equal(await page.locator('[data-basic-fixture]').inputValue(),'basic draft survives');
   await page.evaluate(()=>{delete window.finishDownload;});
  }
+ // Keyboard focus must survive account-driven removal of the shared panel,
+ // without moving focus out of an independent Basic input.
+ for(const lang of ['de','en'])for(const focused of ['premium','basic']){
+  await page.evaluate(lang=>{
+   start(lang,'budget',true);
+   const basic=document.createElement('textarea');basic.dataset.basicFixture='';
+   basic.value='basic survives';document.querySelector('main').prepend(basic);
+  },lang);
+  const summary=page.locator('[data-pass]>summary');
+  await summary.focus();await page.keyboard.press('Enter');
+  const code=page.locator('[data-pass] input');
+  await code.waitFor();await (focused==='premium'?code:page.locator('[data-basic-fixture]')).focus();
+  await page.evaluate(()=>logout());
+  await page.waitForFunction(()=>!document.querySelector('[data-pass]').open);
+  assert.equal(await page.evaluate(()=>document.activeElement?.matches('[data-pass]>summary')),focused==='premium');
+  assert.equal(await page.evaluate(()=>document.activeElement?.matches('[data-basic-fixture]')),focused==='basic');
+  assert.equal(await page.locator('[data-basic-fixture]').inputValue(),'basic survives');
+ }
  for(const state of ['pending','sent','delivery_failed','review','error','none']){
   await page.evaluate(state=>start('en','budget',true,state),state);
   await page.click('summary');await page.locator('input').waitFor();
@@ -182,9 +200,11 @@ const { chromium } = require('playwright');
     const client=window.toolyaAuth.get(),original=client.rpc;
     client.rpc=async()=>{const result=await original();return result.data.active?result:{data:{active:false,lifetime:false,until:'2020-01-01T00:00:00Z'}};};
    },[lang,tool]);
-   await page.click('[data-pass]>summary');
+   const summary=page.locator('[data-pass]>summary');
+   await summary.focus();await page.keyboard.press('Enter');
    await page.getByText(/Premium has expired|Premium ist abgelaufen/).waitFor();
    await page.locator('.ty-pass-example').waitFor();
+   assert.equal(await summary.evaluate(el=>document.activeElement===el),true,tool+' keyboard focus');
    assert.equal(await page.getByRole('button',{name:/ZIP/}).count(),0,tool+' expired ZIP');
    assert.equal(await page.locator('[data-basic-fixture]').inputValue(),'unchanged '+tool);
    if(tool==='estate')assert.equal(await page.locator('.ty-pass-practice').count(),1,'free rehearsal after expiry');
@@ -819,6 +839,6 @@ const { chromium } = require('playwright');
   assert.equal(await page.evaluate(()=>window.renewalChecks),1);
   await page.evaluate(()=>logout());
  }
- assert.deepEqual(errors,[]);console.log('PASS premium panel, disabled state, 12 tools × 2 languages, expiry, claim, download, sign-out, initial identity race and late download');
+ assert.deepEqual(errors,[]);console.log('PASS premium panel, disabled state, 12 tools × 2 languages, expiry, claim, download, sign-out, initial identity race, late download and keyboard focus');
  } finally {await b.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

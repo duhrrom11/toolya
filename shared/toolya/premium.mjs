@@ -55,9 +55,17 @@ export function mountPass(surface, tool, language, config=pilot) {
  const heading=create('summary','Toolya Premium');group.append(heading,panel);
  surface.append(group);
  let generation=0,subscription,viewer;
- function reset(){
+ const hasPanelFocus=()=>panel.contains(document.activeElement)||!!viewer?.contains(document.activeElement);
+ function reset(restoreFocus=hasPanelFocus()){
    if(viewer){viewer.close();viewer.remove();viewer=null;}
    generation++;panel.replaceChildren();subscription?.unsubscribe();subscription=null;
+   // Removing a focused field/plan must not strand keyboard users at the
+   // document body. Never take focus from an independent Basic control.
+   if(restoreFocus&&group.isConnected)heading.focus({preventScroll:true});
+ }
+ function closeForAccountChange(){
+   const restoreFocus=hasPanelFocus();
+   group.open=false;reset(restoreFocus);
  }
  group.ontoggle=async()=>{
   reset();
@@ -83,7 +91,7 @@ export function mountPass(surface, tool, language, config=pilot) {
      }
      if(!id || event==='SIGNED_OUT' || (observedId!==undefined&&id!==observedId) ||
         (verifiedId&&id!==verifiedId)){
-      group.open=false;reset();
+      closeForAccountChange();
       return;
      }
      observedId=id;
@@ -93,7 +101,7 @@ export function mountPass(surface, tool, language, config=pilot) {
    const user=await requireVerifiedUser(client);
    if(!currentGeneration())return;
    if(!user.email_confirmed_at)throw Error();
-   if(observedId!==undefined&&observedId!==user.id){group.open=false;reset();return;}
+   if(observedId!==undefined&&observedId!==user.id){closeForAccountChange();return;}
    verifiedId=user.id;
    const {data:pass,error}=await client.rpc('toolya_my_pass');
    if(!currentGeneration())return;
