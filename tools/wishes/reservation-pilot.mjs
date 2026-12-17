@@ -68,14 +68,16 @@ export function giftPrivacyRooms(entries) {
 export function createGiftGroupPilot(onChange = () => {}) {
   let session = null, generation = 0, busy = false, room = null, status = null, invitation = null, message = '', groups = null, organizer = null, privacy = null;
   const snapshot = () => ({
-    signedIn:!!session,busy,canCreate:!!session?.canCreate,lists:session?.lists.map(x=>({...x})) || [],
+    signedIn:!!session,busy,canCreate:!!session?.canCreate,canSearch:!!session?.canSearch,lists:session?.lists.map(x=>({...x})) || [],
     room,organizer,privacy:privacy&&privacy.map(x=>({...x})),groups:groups&&groups.map(x=>({...x})),status:status && {open:status.open,items:status.items.map(x=>({...x}))},invitation,message
   });
   const publish = () => onChange(snapshot());
-  function setSession(next) {
+  function setSession(next,reason) {
     generation++; busy=false; room=null; status=null; invitation=null; message=''; groups=null; organizer=null; privacy=null;
     session = next?.verified === true && giftCode(next.accountId) && typeof next.rpc === 'function'
-      ? {rpc:next.rpc,canCreate:next.canCreate===true,lists:giftLists(next.lists)||[]} : null;
+      ? {rpc:next.rpc,canCreate:next.canCreate===true,canSearch:next.canCreate===true||next.canSearch===true,lists:giftLists(next.lists)||[]} : null;
+    if(session&&reason==='rateLimited')message=reason;
+    if(!session&&['sessionEnded','sessionUnconfirmed'].includes(reason))message=reason;
     publish();
   }
   function invalid(key) {
@@ -91,12 +93,16 @@ export function createGiftGroupPilot(onChange = () => {}) {
       if (!current()) throw new Error('stale');
       const reply=await adapter(name,args);
       if (!current()) throw new Error('stale');
-      if (!reply || !Object.hasOwn(reply,'data') || reply.error) throw new Error('unconfirmed');
+      if (!reply || !Object.hasOwn(reply,'data') || reply.error) throw new Error(reply?.reason==='rateLimited'?'rateLimited':'unconfirmed');
       return reply.data;
     };
     try { await work(rpc,current); }
-    catch {
-      if (current()) {status=null;invitation=null;groups=null;privacy=null;message='unconfirmed';}
+    catch (error) {
+      if (current()) {
+        // A confirmed refusal is not an optimistic mutation or entitlement loss.
+        if(error.message==='rateLimited') message='rateLimited';
+        else {status=null;invitation=null;groups=null;privacy=null;message='unconfirmed';}
+      }
     } finally {
       if (current()) {busy=false;publish();}
     }
@@ -184,17 +190,16 @@ export function createGiftGroupPilot(onChange = () => {}) {
     });
   }
   function searchLists(value) {
-    if(!session?.canCreate||busy||typeof value!=='string')return;
+    if(!session?.canSearch||busy||typeof value!=='string')return;
     const query=value.trim();
     if([...query].length>120||controls.test(query))return invalid('invalidLabels');
     return run(async(rpc,current)=>{
-      session.lists=[];
       const data=await rpc('eligible_lists',{p_query:query});
       if(!current())return;
-      if(data===null){session.canCreate=false;message='unavailable';return;}
+      if(data===null){session.lists=[];session.canCreate=false;session.canSearch=false;message='unavailable';return;}
       const lists=giftLists(data);
-      if(!lists){message='unconfirmed';return;}
-      session.lists=lists;message=lists.length?'listsFound':'noLists';
+      if(!lists){session.lists=[];message='unconfirmed';return;}
+      session.canCreate=true;session.lists=lists;message=lists.length?'listsFound':'noLists';
     });
   }
   function privacyGroups(){
@@ -255,6 +260,7 @@ const DE={
  share:'Nur mit einer vertrauten Person privat teilen. Einmal gültig, 24 Stunden. Nicht an den Beschenkten weitergeben.',
  expired:'Diese Gruppe ist abgelaufen. Eigene Reservierungen können noch aufgehoben werden.',
  free:'Frei',yours:'Von dir reserviert',taken:'Bereits reserviert',reserve:'Reservieren',release:'Reservierung aufheben',
+ sessionEnded:'Deine Anmeldung ist nicht mehr gültig. Bitte melde dich erneut an.',sessionUnconfirmed:'Deine Anmeldung konnte nicht geprüft werden. Prüfe deine Verbindung und melde dich erneut an.',rateLimited:'Zu viele Versuche. Bitte warte etwas und versuche es später erneut. Du kannst weiterhin eigene Gruppen öffnen und entfernen.',
  busy:'Wird geprüft …',invalidLabels:'Wähle eine Liste und gib 1–30 unterschiedliche gültige Namen ein.',
  invalidCode:'Bitte gib einen vollständigen gültigen Code ein.',unavailable:'Nicht verfügbar. Prüfe deine Berechtigung, den Code oder die Gültigkeit.',
  unconfirmed:'Nicht bestätigt. Prüfe die Gruppe erneut, bevor du den Vorgang wiederholst.',
@@ -275,6 +281,7 @@ const EN={
  share:'Share privately with one trusted person. Single use, valid for 24 hours. Do not share with the recipient.',
  expired:'This group has expired. You can still cancel your own reservations.',
  free:'Available',yours:'Reserved by you',taken:'Already reserved',reserve:'Reserve',release:'Cancel reservation',
+ sessionEnded:'Your sign-in is no longer valid. Please sign in again.',sessionUnconfirmed:'Your sign-in could not be verified. Check your connection and sign in again.',rateLimited:'Too many attempts. Please wait and try again later. You can still open and remove your own groups.',
  busy:'Checking …',invalidLabels:'Choose a list and enter 1–30 different valid gift names.',
  invalidCode:'Enter a complete valid code.',unavailable:'Not available. Check your access, the code or its validity.',
  unconfirmed:'Not confirmed. Check the group again before repeating the action.',
@@ -337,7 +344,7 @@ export function mountGiftGroupPilot(root,{locale='de'}={}) {
       previousLists=listKey; const first=el('option',t.choose);first.value='';list.replaceChildren(first);
       for(const row of state.lists){const option=el('option',row.label);option.value=row.id;list.append(option);}
     }
-    signIn.hidden=state.signedIn;actions.hidden=!state.signedIn;createForm.hidden=!state.canCreate||!state.lists.length;searchForm.hidden=!state.canCreate;
+    signIn.hidden=state.signedIn;actions.hidden=!state.signedIn;createForm.hidden=!state.canCreate||!state.lists.length;searchForm.hidden=!state.canSearch;
     result.hidden=!state.status;roomAccess.hidden=!state.room;roomCode.value=state.room||'';inviteResult.hidden=!state.invitation;inviteCode.value=state.invitation||'';
     expired.hidden=state.status?.open!==false;inviteButton.hidden=!state.canCreate||!state.status?.open||state.organizer===false;
     revokeBox.hidden=state.organizer!==true||!state.status;
@@ -371,10 +378,10 @@ export function mountGiftGroupPilot(root,{locale='de'}={}) {
     if (!state.busy && wasBusy) {restoreFocus=false;if(state.message==='created') labels.value='';}
     wasBusy=state.busy;
   });
-  const setSession=next=>{
+  const setSession=(next,reason)=>{
     const wasInside=root.contains(doc.activeElement);
     labels.value='';joinInput.value='';openInput.value='';list.value='';query.value='';
-    pilot.setSession(next);
+    pilot.setSession(next,reason);
     if(wasInside) heading.focus();
   };
   setSession(null);

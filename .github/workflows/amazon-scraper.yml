@@ -180,5 +180,10 @@ jobs:
           node tests/security/wishlist-reservation-rest.mjs
           docker exec -i "$FIXTURE_DB" psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1 < tests/security/wishlist-reservation-recovery.sql
 
-      - name: Verify genuine isolated Auth sessions and gift abuse limits
+      - uses: actions/setup-node@v7
+        with: {node-version: '22', cache: npm}
+      - run: npm ci
+      - name: Verify genuine isolated Auth sessions, gift abuse limits and Chromium
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
         run: bash tests/security/wishlist-reservation-auth.sh

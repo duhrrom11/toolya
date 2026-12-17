@@ -235,3 +235,63 @@ test('a verified Auth user without an active server session cannot bind the priv
  assert.equal(current.accountId,USER);assert.equal(current.canCreate,false);
  host.destroy();
 });
+
+test('temporary quota denial preserves eligible lists and permits explicit search retry and privacy actions',async()=>{
+ const p=createGiftGroupPilot(),calls=[];
+ let limited=true;
+ p.setSession(session(async(n)=>{
+  calls.push(n);
+  if(n==='eligible_lists')return limited?{data:null,error:true,reason:'rateLimited'}:reply([{id:LIST,label:'Birthday'}]);
+  if(n==='my_privacy_rooms')return reply([{id:ROOM,organizer:true}]);
+  return reply(true);
+ }));
+ await p.searchLists('Birthday');assert.equal(p.snapshot().message,'rateLimited');
+ assert.equal(p.snapshot().canCreate,true);assert.equal(p.snapshot().canSearch,true);
+ assert.deepEqual(p.snapshot().lists,[{id:LIST,label:'Birthday'}]);
+ await p.privacyGroups();await p.erase(ROOM,true);assert.equal(p.snapshot().message,'deleted');
+ limited=false;await p.searchLists('Birthday');assert.equal(p.snapshot().message,'listsFound');
+ assert.deepEqual(calls,['eligible_lists','my_privacy_rooms','delete_room','eligible_lists']);
+ p.setSession({...session(async()=>reply([{id:LIST,label:'Birthday'}])),canCreate:false,canSearch:true,lists:[]},'rateLimited');
+ assert.equal(p.snapshot().canCreate,false);assert.equal(p.snapshot().message,'rateLimited');
+ await p.searchLists('Birthday');assert.equal(p.snapshot().canCreate,true);
+});
+
+test('host distinguishes a revoked session from generic target denial and clears data without retrying a write',async()=>{
+ const {bindGiftGroupAccount,createGiftGroupTransport}=await import('../tools/wishes/reservation-host.mjs');
+ let callback,active=true,calls=[],current=null,reason;
+ const auth={onAuthStateChange(fn){callback=fn;return{}},async getUser(){return {data:{user:{id:USER,is_anonymous:false,email_confirmed_at:'confirmed'}}}}};
+ const host=bindGiftGroupAccount({auth,view:{setSession(next,why){current=next;reason=why;}},request:async x=>{
+  calls.push(x.name);
+  return x.name==='session_valid'?reply(active):x.name==='eligible_lists'?reply([{id:LIST,label:'Birthday'}]):reply(null);
+ }});
+ callback('SIGNED_IN',{access_token:'test',user:{id:USER}});await host.settled();
+ const adapter=current.rpc;
+ assert.equal((await adapter('join_room',{p_token:TOKEN})).data,null);assert.ok(current);
+ active=false;assert.equal((await adapter('delete_room',{p_room:ROOM})).error,true);
+ assert.equal(current,null);assert.equal(reason,'sessionEnded');
+ assert.deepEqual(calls,['session_valid','eligible_lists','join_room','session_valid','delete_room','session_valid']);
+ const count=calls.length;await adapter('delete_room',{p_room:ROOM});assert.equal(calls.length,count);host.destroy();
+ for(const [status,reason] of [[429,'rateLimited'],[401,'sessionEnded'],[403,undefined],[500,undefined]]){
+  const transport=createGiftGroupTransport({endpoint:'http://127.0.0.1:49123/',fetchImpl:async()=>({ok:false,status,json(){throw Error('must not inspect backend messages')}})});
+  const result=await transport({accessToken:'fixed',name:'join_room',args:{p_token:TOKEN}});
+  assert.equal(result.error,true);assert.equal(result.reason,reason);assert.equal(result.data,null);
+ }
+});
+
+test('initial rate cap keeps Basic-safe controls and a later old-token check cannot invalidate the next account',async()=>{
+ const {bindGiftGroupAccount}=await import('../tools/wishes/reservation-host.mjs');
+ let callback,current,reason;
+ const deferredCheck=deferred();let delayed=false;
+ const auth={onAuthStateChange(fn){callback=fn;return{}},async getUser(token){return {data:{user:{id:token==='new'?id(6):USER,is_anonymous:false,email_confirmed_at:'confirmed'}}}}};
+ const host=bindGiftGroupAccount({auth,view:{setSession(next,why){current=next;reason=why;}},request:async ({name,accessToken})=>{
+  if(name==='session_valid')return delayed&&accessToken==='old'?deferredCheck.promise:reply(true);
+  if(name==='eligible_lists')return accessToken==='old'?{data:null,error:true,reason:'rateLimited'}:reply([]);
+  return reply(null);
+ }});
+ callback('SIGNED_IN',{access_token:'old',user:{id:USER}});await host.settled();
+ assert.equal(current.canCreate,false);assert.equal(current.canSearch,true);assert.equal(reason,'rateLimited');
+ delayed=true;const oldAdapter=current.rpc,pending=oldAdapter('status',{p_room:ROOM});
+ await new Promise(r=>setTimeout(r,0));
+ callback('SIGNED_IN',{access_token:'new',user:{id:id(6)}});await host.settled();
+ deferredCheck.resolve(reply(false));await pending;assert.equal(current.accountId,id(6));host.destroy();
+});

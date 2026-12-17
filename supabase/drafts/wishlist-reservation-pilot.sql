@@ -107,6 +107,12 @@ begin
  attempts=case when q.started+duration<=stamp then 1 else q.attempts+1 end
  where q.started+duration<=stamp or q.attempts<cap
  returning true into accepted;
+ -- PostgREST only: distinguish an exhausted caller-owned quota without
+ -- disclosing the target, remaining attempts or expiry. Direct SQL still
+ -- returns false. Transaction-local status does not affect the next request.
+ if not coalesce(accepted,false) then
+  perform set_config('response.status','429',true);
+ end if;
  return coalesce(accepted,false);
 end $$;
 

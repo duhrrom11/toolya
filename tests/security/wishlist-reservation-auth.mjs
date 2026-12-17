@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {createHmac,randomUUID} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
+import {exerciseRealGiftBrowser} from './wishlist-reservation-auth-browser.mjs';
 import {createGiftGroupTransport,bindGiftGroupAccount} from '../../tools/wishes/reservation-host.mjs';
 function loopback(value){
  const url=new URL(value);assert.equal(url.protocol,'http:');assert.equal(url.hostname,'127.0.0.1');
@@ -16,7 +17,7 @@ const encode=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
 const msg=encode({alg:'HS256',typ:'JWT'})+'.'+encode({role:'service_role',aud:'authenticated',exp:Math.floor(Date.now()/1000)+900});
 const admin=msg+'.'+createHmac('sha256',secret).update(msg).digest('base64url');
 let requests=0;
-async function http(base,path,{token,body,method='POST',status=[200]}={}){
+async function http(base,path,{token,body,method='POST',status=[200],withStatus=false}={}){
  const url=new URL(path,base);assert.equal(url.origin,base.origin);
  const res=await fetch(url,{method,headers:{...(token?{Authorization:'Bearer '+token}:{}),
   ...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body),
@@ -24,7 +25,7 @@ async function http(base,path,{token,body,method='POST',status=[200]}={}){
  requests++;
  // Never include response body, passwords, bearer or refresh tokens in logs.
  assert.ok(status.includes(res.status),method+' '+url.pathname+' HTTP '+res.status);
- const raw=await res.text();return raw?JSON.parse(raw):null;
+ const raw=await res.text(),data=raw?JSON.parse(raw):null;return withStatus?{status:res.status,data}:data;
 }
 const auth=(path,options)=>http(authUrl,path,options);
 const jwtClaims=token=>JSON.parse(Buffer.from(token.split('.')[1],'base64url').toString('utf8'));
@@ -44,7 +45,7 @@ async function login(account){
 }
 const refresh=(session,status=[200])=>auth('/token?grant_type=refresh_token',{body:{refresh_token:session.refresh_token},status});
 const logout=(session,scope)=>auth('/logout?scope='+scope,{token:session.access_token,status:[204]});
-const rpc=(session,name,body={})=>http(restUrl,'/rpc/'+name,{token:session.access_token,body});
+const rpc=(session,name,body={},status=[200],withStatus=false)=>http(restUrl,'/rpc/'+name,{token:session.access_token,body,status,withStatus});
 const valid=session=>rpc(session,'session_valid');
 const sql=(input,vars={})=>{
  for(const v of Object.values(vars))assert.ok(validUUID(v));
@@ -99,7 +100,7 @@ assert.equal(await rpc(a,'delete_room',{p_room:room}),null);
 assert.equal(await rpc(a,'invite',{p_room:room}),null);
 assert.equal(await rpc(a,'reserve',params),'unavailable');
 assert.equal(await rpc(a,'status',{p_room:room}),null);
-assert.equal((await currentView.rpc('session_valid',{})).data,false);
+assert.equal((await currentView.rpc('session_valid',{})).error,true);assert.equal(currentView,null);
 authEvent('INITIAL_SESSION',a);await host.settled();assert.equal(currentView,null);
 await refresh(a,[400,401,403]);
 assert.equal((await rpc(b,'my_rooms'))[0].id,room);
@@ -116,13 +117,14 @@ assert.equal((await rpc(fresh,'status',{p_room:room})).items[0].state,'taken');
 authEvent('SIGNED_IN',fresh);await host.settled();assert.equal(currentView?.accountId,organizer.id);host.destroy();
 console.log('WISHLIST_REAL_AUTH_REVOCATION_PASS');
 // Two genuine sessions share one counter even when requests are concurrent.
-const join=(s,t)=>rpc(s,'join_room',{p_token:t});
-const invalid=await Promise.all(Array.from({length:18},(_,i)=>join(i%2?x:y,randomUUID())));
-assert.ok(invalid.every(v=>v===null));
+const join=(s,t,status=[200],withStatus=false)=>rpc(s,'join_room',{p_token:t},status,withStatus);
+const invalid=await Promise.all(Array.from({length:18},(_,i)=>join(i%2?x:y,randomUUID(),[200,429],true)));
+assert.ok(invalid.every(v=>v.data===null));
+assert.equal(invalid.filter(v=>v.status===200).length,12);assert.equal(invalid.filter(v=>v.status===429).length,6);
 const counter=op=>sql("select attempts from toolya_reservation_pilot.quota where account=:'account' and operation='"+op+"';",{account:abuser.id});
 assert.equal(counter('join'),'12');
 const invite=await rpc(fresh,'invite',{p_room:room});
-assert.ok(validUUID(invite));assert.equal(await join(x,invite),null);
+assert.ok(validUUID(invite));assert.equal(await join(x,invite,[429]),null);
 const room2=await rpc(fresh,'create_room',{p_list:list,p_labels:['Gift C']});
 const token2=await rpc(fresh,'invite',{p_room:room2});
 assert.equal(await join(g,token2),room2);
@@ -134,20 +136,29 @@ for(let i=0;i<10;i++){
  const temporary=await rpc(fresh,'create_room',{p_list:list,p_labels:['Temporary gift']});
  assert.ok(validUUID(temporary));assert.equal(await rpc(fresh,'delete_room',{p_room:temporary}),true);
 }
-assert.equal(await rpc(fresh,'create_room',{p_list:list,p_labels:['Rate limited']}),null);
+assert.equal(await rpc(fresh,'create_room',{p_list:list,p_labels:['Rate limited']},[429]),null);
 // Search and invitation caps are independent of creation. Existing initial
 // calls count; exhaust remaining attempts and prove cleanup stays available.
 for(let i=0;i<28;i++)assert.ok(Array.isArray(await rpc(fresh,'eligible_lists',{p_query:''})));
-assert.equal(await rpc(fresh,'eligible_lists',{p_query:''}),null);
+assert.equal(await rpc(fresh,'eligible_lists',{p_query:''},[429]),null);
 for(let i=0;i<17;i++){
  const t=await rpc(fresh,'invite',{p_room:room});assert.ok(validUUID(t));
  assert.equal(await rpc(fresh,'revoke_invites',{p_room:room}),1);
 }
-assert.equal(await rpc(fresh,'invite',{p_room:room}),null);
+assert.equal(await rpc(fresh,'invite',{p_room:room},[429]),null);
 for(let i=0;i<59;i++)assert.equal(await rpc(g,'reserve',params),'already-yours');
-assert.equal(await rpc(g,'reserve',params),'unavailable');
+assert.equal(await rpc(g,'reserve',params,[429]),'unavailable');
 assert.equal(await rpc(g,'release',params),'released');
 assert.equal(await rpc(g,'leave_room',{p_room:room}),true);
 assert.equal(await rpc(fresh,'delete_room',{p_room:room}),true);
 assert.deepEqual(await rpc(fresh,'my_privacy_rooms'),[{id:room2,organizer:true}]);
 console.log('WISHLIST_REAL_AUTH_ABUSE_PASS '+requests+' isolated HTTP requests');
+
+// Separate genuine test accounts for each browser language; no reused quota.
+await exerciseRealGiftBrowser({authUrl,restUrl,list,recipient,provision:async()=>{
+ const organizer=await account(),guest=await account();
+ const payment=randomUUID();
+ sql(`insert into public.toolya_kofi_payments(message_id,paid_at,payment_type,amount,currency) values(:'payment',now()-interval '1 day','Shop Order',5,'EUR');
+ insert into public.toolya_pass_orders(message_id,purchase,proof,months,account,claimed_at) values(:'payment',encode(digest(:'payment','sha256'),'hex'),encode(digest(:'payment'||'proof','sha256'),'hex'),1,:'organizer',now());`,{payment,organizer:organizer.id});
+ return {organizer,guest};
+}});
