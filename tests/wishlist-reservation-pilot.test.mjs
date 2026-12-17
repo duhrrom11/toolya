@@ -90,3 +90,48 @@ test('malformed, denied and ambiguous replies hide data; confirmed room code per
  assert.deepEqual(calls,['create_room','status','status','status','status']);
  p.setSession(null);assert.equal(p.snapshot().signedIn,false);assert.equal(p.snapshot().status,null);assert.equal(p.snapshot().invitation,null);
 });
+
+test('recovery lists only strict bounded summaries and securely reopens selected group',async()=>{
+ const p=createGiftGroupPilot(),calls=[];
+ const groups=[{id:ROOM,label:'Book',open:true,organizer:true},{id:id(8),label:'Other',open:false,organizer:false}];
+ p.setSession(session(async(n,a)=>{calls.push([n,a]);return reply(n==='my_rooms'?groups:good());}));
+ await p.recover();assert.deepEqual(p.snapshot().groups,groups);
+ await p.open(ROOM);assert.equal(p.snapshot().organizer,true);assert.equal(p.snapshot().groups,null);
+ assert.deepEqual(calls,[['my_rooms',{}],['status',{p_room:ROOM}]]);
+ p.setSession(null);assert.equal(p.snapshot().groups,null);assert.equal(p.snapshot().organizer,null);
+});
+
+test('revoke is organizer-only, clears the code, confirms response and works after expiry',async()=>{
+ let count=0;const calls=[],p=createGiftGroupPilot();
+ p.setSession({...session(async(n,a)=>{
+  calls.push([n,a]);if(n==='my_rooms')return reply([{id:ROOM,label:'Book',open:false,organizer:true}]);
+  if(n==='revoke_invites'){count++;return reply(2);}
+  return reply(good('yours',false));
+ }),canCreate:false});
+ await p.recover();await p.open(ROOM);await p.revoke();assert.equal(count,1);
+ assert.equal(p.snapshot().message,'revoked');assert.equal(p.snapshot().invitation,null);
+ assert.deepEqual(calls.at(-2),['revoke_invites',{p_room:ROOM}]);
+ p.setSession(session(async(n)=>reply(n==='my_rooms'?[{id:ROOM,label:'Book',open:true,organizer:false}]:good())));
+ await p.recover();await p.open(ROOM);await p.revoke();assert.equal(count,1);assert.equal(p.snapshot().organizer,false);
+});
+
+test('malformed summaries, revoked sources and stale recovery or revocation clear private data',async()=>{
+ const p=createGiftGroupPilot();let mode='malformed',calls=0;
+ const pending=deferred();
+ p.setSession(session(async(n)=>{
+  if(n==='my_rooms')return mode==='malformed'?reply([{id:ROOM,label:'Book',open:true,organizer:true,buyer:USER}]):mode==='late'?pending.promise:reply([]);
+  if(n==='revoke_invites')return pending.promise;
+  if(n==='status'){calls++;return reply(good());}
+ }));
+ await p.open(ROOM);await p.recover();assert.equal(p.snapshot().message,'unconfirmed');assert.equal(p.snapshot().status,null);
+ mode='empty';await p.recover();assert.deepEqual(p.snapshot().groups,[]);
+ mode='late';const work=p.recover();p.setSession(null);pending.resolve(reply([{id:ROOM,label:'Book',open:true,organizer:true}]));
+ await work;assert.equal(p.snapshot().groups,null);assert.equal(p.snapshot().status,null);
+ const late=deferred();p.setSession(session(async(n)=>{
+  if(n==='my_rooms')return reply([{id:ROOM,label:'Book',open:true,organizer:true}]);
+  if(n==='status'){calls++;return reply(good());}
+  return late.promise;
+ }));
+ await p.recover();await p.open(ROOM);const before=calls;const revoke=p.revoke();p.setSession(null);late.resolve(reply(1));await revoke;
+ assert.equal(calls,before);assert.equal(p.snapshot().room,null);
+});

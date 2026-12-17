@@ -3,18 +3,19 @@ const fs=require('node:fs');
 const {chromium}=require('playwright');
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const LIST=id(1),ROOM=id(2),ITEM=id(3),TOKEN=id(4),OWNER=id(5),GUEST=id(6),RECIPIENT=id(7),OTHER=id(8);
+const SECOND=id(9);
 const LABEL='<img src=x onerror=alert(1)> Geschenk';
 const reply=data=>({data,error:null});
 const names={
- de:{list:'Öffentliche Wunschliste auswählen',gifts:'Geschenke (je ein Name pro Zeile)',create:'Gruppe erstellen',invite:'Einladung erstellen',token:'Dein einmaliger Einladungscode',joinInput:'Einmaliger Einladungscode',join:'Einladung einlösen',code:'Dein Gruppencode',openInput:'Gruppencode',open:'Meine Gruppe öffnen',refresh:'Aktualisieren',reserve:'Reservieren',release:'Reservierung aufheben',created:'Gruppe bestätigt.',joined:'Teilnahme bestätigt.',reserved:'Reservierung bestätigt.',released:'Reservierung aufgehoben.',taken:'Bereits reserviert',yours:'Von dir reserviert',unavailable:'Nicht verfügbar.',signIn:'Nur mit einem bestätigten Konto verfügbar.'},
- en:{list:'Choose a public wish list',gifts:'Gifts (one name per line)',create:'Create group',invite:'Create invitation',token:'Your one-time invitation code',joinInput:'One-time invitation code',join:'Accept invitation',code:'Your group code',openInput:'Group code',open:'Open my group',refresh:'Refresh',reserve:'Reserve',release:'Cancel reservation',created:'Group confirmed.',joined:'Membership confirmed.',reserved:'Reservation confirmed.',released:'Reservation cancelled.',taken:'Already reserved',yours:'Reserved by you',unavailable:'Not available.',signIn:'Available only with a verified account.'}
+ de:{recover:'Meine Geschenkgruppen finden',groupsFound:'Gruppenübersicht aktualisiert.',noGroups:'Keine zugänglichen Geschenkgruppen gefunden.',groupPrefix:'Gruppe mit',revoke:'Alle ungenutzten Einladungen widerrufen',revoked:'Widerruf bestätigt.',list:'Öffentliche Wunschliste auswählen',gifts:'Geschenke (je ein Name pro Zeile)',create:'Gruppe erstellen',invite:'Einladung erstellen',token:'Dein einmaliger Einladungscode',joinInput:'Einmaliger Einladungscode',join:'Einladung einlösen',code:'Dein Gruppencode',openInput:'Gruppencode',open:'Meine Gruppe öffnen',refresh:'Aktualisieren',reserve:'Reservieren',release:'Reservierung aufheben',created:'Gruppe bestätigt.',joined:'Teilnahme bestätigt.',reserved:'Reservierung bestätigt.',released:'Reservierung aufgehoben.',taken:'Bereits reserviert',yours:'Von dir reserviert',unavailable:'Nicht verfügbar.',signIn:'Nur mit einem bestätigten Konto verfügbar.'},
+ en:{recover:'Find my gift groups',groupsFound:'Group list updated.',noGroups:'No accessible gift groups found.',groupPrefix:'Group with',revoke:'Revoke all unused invitations',revoked:'Revocation confirmed.',list:'Choose a public wish list',gifts:'Gifts (one name per line)',create:'Create group',invite:'Create invitation',token:'Your one-time invitation code',joinInput:'One-time invitation code',join:'Accept invitation',code:'Your group code',openInput:'Group code',open:'Open my group',refresh:'Refresh',reserve:'Reserve',release:'Cancel reservation',created:'Group confirmed.',joined:'Membership confirmed.',reserved:'Reservation confirmed.',released:'Reservation cancelled.',taken:'Already reserved',yours:'Reserved by you',unavailable:'Not available.',signIn:'Available only with a verified account.'}
 };
 async function main(){
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--no-sandbox']});
  try{
  for(const lang of ['de','en']){
   const t=names[lang],members=new Set(),calls=[],errors=[],external=[];
-  let created=false,invite=null,reserved=null,open=true,source=true,hold=null;
+  let created=false,invite=null,inviteSeq=0,reserved=null,open=true,source=true,hold=null;
   // Shared synthetic authority across distinct contexts; actual atomic PostgreSQL
   // contention and ACLs are independently exercised by the existing DB test.
   async function rpc(actor,name,args){
@@ -28,9 +29,11 @@ async function main(){
     if(!source||!open||actor===RECIPIENT||members.has(actor)||!invite||args.p_token!==invite)return reply(null);
     invite=null;members.add(actor);return reply(ROOM);
    }
+   if(name==='my_rooms')return reply(source&&members.has(actor)?[{id:ROOM,label:LABEL,open,organizer:actor===OWNER}]:[]);
    if(!source||!created||actor===RECIPIENT||!members.has(actor)||args.p_room!==ROOM)return reply(name==='reserve'||name==='release'?'unavailable':null);
    if(name==='status')return reply({open,items:[{id:ITEM,label:LABEL,state:!reserved?'free':reserved===actor?'yours':'taken'}]});
-   if(name==='invite'){if(actor!==OWNER||!open)return reply(null);invite=TOKEN;return reply(TOKEN);}
+   if(name==='invite'){if(actor!==OWNER||!open)return reply(null);invite=inviteSeq++===0?TOKEN:SECOND;return reply(invite);}
+   if(name==='revoke_invites'){if(actor!==OWNER)return reply(null);const count=invite?1:0;invite=null;return reply(count);}
    if(args.p_item!==ITEM)return reply('unavailable');
    if(name==='reserve'){if(!open)return reply('unavailable');if(reserved===actor)return reply('already-yours');if(reserved)return reply('taken');reserved=actor;return reply('reserved');}
    if(name==='release'){if(reserved!==actor)return reply('unavailable');reserved=null;return reply('released');}
@@ -84,10 +87,21 @@ async function main(){
     await p.getByLabel(t.openInput,{exact:true}).fill(ROOM);await btn(p,t.open).click();await notice(p,t.unavailable);assert.equal(await item(p).count(),0);
    }
    await c.getByLabel(t.joinInput,{exact:true}).fill(TOKEN);await btn(c,t.join).click();await notice(c,t.unavailable);
-   await b.getByLabel(t.joinInput,{exact:true}).fill(TOKEN);await btn(b,t.join).click();await notice(b,t.joined);
+   await btn(a,t.revoke).click();await notice(a,t.revoked);assert.equal(await a.getByLabel(t.token,{exact:true}).inputValue(),'');
+   await b.getByLabel(t.joinInput,{exact:true}).fill(TOKEN);await btn(b,t.join).click();await notice(b,t.unavailable);
+   await btn(a,t.invite).click();await a.getByLabel(t.token,{exact:true}).waitFor();assert.equal(await a.getByLabel(t.token,{exact:true}).inputValue(),SECOND);
+   await b.getByLabel(t.joinInput,{exact:true}).fill(SECOND);await btn(b,t.join).click();await notice(b,t.joined);
    assert.equal(await b.getByLabel(t.joinInput,{exact:true}).inputValue(),'');
    assert.equal(await b.getByLabel(t.code,{exact:true}).inputValue(),ROOM);
-   await d.getByLabel(t.joinInput,{exact:true}).fill(TOKEN);await btn(d,t.join).click();await notice(d,t.unavailable);
+   await d.getByLabel(t.joinInput,{exact:true}).fill(SECOND);await btn(d,t.join).click();await notice(d,t.unavailable);
+   for(const p of [c,d]){await btn(p,t.recover).click();await notice(p,t.groupsFound);await p.getByText(t.noGroups,{exact:true}).waitFor();}
+   await b.evaluate(({GUEST,LIST})=>{window.pilot.setSession(null);window.pilot.setSession({verified:true,accountId:GUEST,canCreate:false,lists:[{id:LIST,label:'Birthday'}],rpc:window.fixtureRPC});},{GUEST,LIST});
+   await btn(b,t.recover).click();await notice(b,t.groupsFound);
+   await btn(b,t.groupPrefix+': '+LABEL).click();await b.getByLabel(t.code,{exact:true}).waitFor();assert.equal(await b.getByLabel(t.code,{exact:true}).inputValue(),ROOM);
+   assert.equal(await btn(b,t.revoke).count(),0);
+   await btn(a,t.recover).click();await notice(a,t.groupsFound);
+   await btn(a,t.groupPrefix+': '+LABEL).click();await btn(a,t.revoke).waitFor();
+   await layout(a,320);await layout(b,390);
    assert.equal(await item(d).count(),0);
    // Both contexts see stale "free"; only the shared authority decides the winner.
    await Promise.all([reserve(a).click(),reserve(b).click()]);
@@ -119,7 +133,7 @@ async function main(){
     assert.deepEqual(await p.evaluate(()=>[location.pathname,location.search,location.hash,localStorage.length,sessionStorage.length]),['/','','',0,0]);
    }
    assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
-   console.log('WISHLIST_GIFT_GROUP_BROWSER_PASS '+lang+' 7 widths, separate accounts, invitation, competing claims, expiry, logout and no external network/storage');
+   console.log('WISHLIST_GIFT_GROUP_BROWSER_PASS '+lang+' 7 widths, separate accounts, invitation, recovery, revocation, competing claims, expiry, logout and no external network/storage');
   }finally{await Promise.all([owner,guest,recipient,other].map(x=>x.context.close()));}
  }
  }finally{await browser.close();}

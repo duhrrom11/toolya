@@ -31,6 +31,16 @@ export function giftStatus(value) {
   if (new Set(items.map(x => x.id)).size !== items.length) return null;
   return {open:value.open,items};
 }
+export function giftRooms(value) {
+  if (!Array.isArray(value) || value.length>50) return null;
+  const rooms=[];
+  for(const row of value) {
+    if(!record(row,['id','label','open','organizer']) || !giftCode(row.id) || !label(row.label)
+      || typeof row.open!=='boolean' || typeof row.organizer!=='boolean') return null;
+    rooms.push({id:giftCode(row.id),label:row.label,open:row.open,organizer:row.organizer});
+  }
+  return new Set(rooms.map(x=>x.id)).size===rooms.length?rooms:null;
+}
 function verifiedLists(entries) {
   const result = [];
   if (!Array.isArray(entries)) return result;
@@ -46,14 +56,14 @@ function verifiedLists(entries) {
 // verified account, never the currently selected account at request completion.
 // No retry of an ambiguous write. Refresh via an explicit open/refresh action.
 export function createGiftGroupPilot(onChange = () => {}) {
-  let session = null, generation = 0, busy = false, room = null, status = null, invitation = null, message = '';
+  let session = null, generation = 0, busy = false, room = null, status = null, invitation = null, message = '', groups = null, organizer = null;
   const snapshot = () => ({
     signedIn:!!session,busy,canCreate:!!session?.canCreate,lists:session?.lists.map(x=>({...x})) || [],
-    room,status:status && {open:status.open,items:status.items.map(x=>({...x}))},invitation,message
+    room,organizer,groups:groups&&groups.map(x=>({...x})),status:status && {open:status.open,items:status.items.map(x=>({...x}))},invitation,message
   });
   const publish = () => onChange(snapshot());
   function setSession(next) {
-    generation++; busy=false; room=null; status=null; invitation=null; message='';
+    generation++; busy=false; room=null; status=null; invitation=null; message=''; groups=null; organizer=null;
     session = next?.verified === true && giftCode(next.accountId) && typeof next.rpc === 'function'
       ? {rpc:next.rpc,canCreate:next.canCreate===true,lists:verifiedLists(next.lists)} : null;
     publish();
@@ -66,7 +76,7 @@ export function createGiftGroupPilot(onChange = () => {}) {
     if (!session || busy) return;
     const token = generation, adapter=session.rpc;
     const current = () => token===generation;
-    busy=true; invitation=null; message=''; publish();
+    busy=true; invitation=null; groups=null; message=''; publish();
     const rpc = async (name,args) => {
       if (!current()) throw new Error('stale');
       const reply=await adapter(name,args);
@@ -76,7 +86,7 @@ export function createGiftGroupPilot(onChange = () => {}) {
     };
     try { await work(rpc,current); }
     catch {
-      if (current()) {status=null;invitation=null;message='unconfirmed';}
+      if (current()) {status=null;invitation=null;groups=null;message='unconfirmed';}
     } finally {
       if (current()) {busy=false;publish();}
     }
@@ -86,7 +96,7 @@ export function createGiftGroupPilot(onChange = () => {}) {
     if (!current()) return false;
     const decoded=giftStatus(data);
     if (!decoded) {
-      if (data===null) room=null;
+      if (data===null) {room=null;organizer=null;}
       status=null;message=data===null?'unavailable':'unconfirmed';return false;
     }
     room=id;status=decoded;message=success;return true;
@@ -96,33 +106,38 @@ export function createGiftGroupPilot(onChange = () => {}) {
     if (!session || !session.canCreate || busy) return;
     if (!id || !session.lists.some(x=>x.id===id) || !labels) return invalid('invalidLabels');
     return run(async(rpc,current)=>{
-      room=null;status=null;
+      room=null;status=null;organizer=null;
       const result=await rpc('create_room',{p_list:id,p_labels:labels});
       if (!current()) return;
       const group=giftCode(result);
       if (!group) {message=result===null?'unavailable':'unconfirmed';return;}
-      room=group; await readRoom(rpc,current,group,'created');
+      room=group; organizer=true; await readRoom(rpc,current,group,'created');
     });
   }
   function join(value) {
     const token=giftCode(value);
     if (!token) return invalid('invalidCode');
     return run(async(rpc,current)=>{
-      room=null;status=null;
+      room=null;status=null;organizer=null;
       const result=await rpc('join_room',{p_token:token});
       if (!current()) return;
       const group=giftCode(result);
       if (!group) {message=result===null?'unavailable':'unconfirmed';return;}
-      room=group; await readRoom(rpc,current,group,'joined');
+      room=group; organizer=false; await readRoom(rpc,current,group,'joined');
     });
   }
   function open(value) {
     const id=giftCode(value);
     if (!id) return invalid('invalidCode');
-    return run(async(rpc,current)=>{if (room!==id) room=null;status=null;await readRoom(rpc,current,id,'updated');});
+    const recovered=groups?.find(x=>x.id===id);
+    return run(async(rpc,current)=>{
+      if (room!==id) {room=null;organizer=null;}
+      status=null;
+      if(await readRoom(rpc,current,id,'updated') && current() && recovered) organizer=recovered.organizer;
+    });
   }
   function invite() {
-    if (!session?.canCreate || !room || !status?.open || busy) return;
+    if (!session?.canCreate || !room || !status?.open || organizer===false || busy) return;
     const id=room;
     return run(async(rpc,current)=>{
       const result=await rpc('invite',{p_room:id});
@@ -134,6 +149,28 @@ export function createGiftGroupPilot(onChange = () => {}) {
       if (await readRoom(rpc,current,id,'invited') && current()) {
         if (status?.open) invitation=code; else message='unavailable';
       }
+    });
+  }
+  function recover() {
+    return run(async(rpc,current)=>{
+      const result=await rpc('my_rooms',{});
+      if(!current()) return;
+      const decoded=giftRooms(result);
+      if(!decoded){groups=null;room=null;status=null;organizer=null;message=result===null?'unavailable':'unconfirmed';return;}
+      groups=decoded;const existing=groups.find(x=>x.id===room);
+      if(existing){organizer=existing.organizer; // Re-read before exposing stale gift details.
+        if(!await readRoom(rpc,current,room,'groupsFound') && current()) groups=groups.filter(x=>x.id!==existing.id);
+      }else{room=null;status=null;organizer=null;message='groupsFound';}
+    });
+  }
+  function revoke() {
+    if(organizer!==true || !room || !status || busy) return;
+    const id=room;
+    return run(async(rpc,current)=>{
+      const count=await rpc('revoke_invites',{p_room:id});
+      if(!current()) return;
+      const key=count===null?'unavailable':Number.isInteger(count)&&count>=0&&count<=10?'revoked':'unconfirmed';
+      await readRoom(rpc,current,id,key);
     });
   }
   function change(action,value) {
@@ -155,7 +192,7 @@ export function createGiftGroupPilot(onChange = () => {}) {
       }
     });
   }
-  return {setSession,snapshot,create,join,open,invite,refresh:()=>room&&open(room),
+  return {setSession,snapshot,create,join,open,invite,recover,revoke,refresh:()=>room&&open(room),
     reserve:id=>change('reserve',id),release:id=>change('release',id)};
 }
 
@@ -165,6 +202,7 @@ const DE={
  choose:'Bitte auswählen',labels:'Geschenke (je ein Name pro Zeile)',limits:'1–30 unterschiedliche Geschenke, höchstens 120 Zeichen pro Name. Keine privaten Daten eingeben.',
  join:'Einladung einlösen',inviteInput:'Einmaliger Einladungscode',open:'Meine Gruppe öffnen',roomInput:'Gruppencode',
  roomTitle:'Geschenke in dieser Gruppe',roomCode:'Dein Gruppencode',save:'Bewahre den Gruppencode privat auf, um die Gruppe erneut zu öffnen. Nur Mitglieder erhalten Zugriff.',
+ recover:'Meine Geschenkgruppen finden',groupsFound:'Gruppenübersicht aktualisiert.',noGroups:'Keine zugänglichen Geschenkgruppen gefunden.',groupPrefix:'Gruppe mit',closed:'Abgelaufen',revoke:'Alle ungenutzten Einladungen widerrufen',revokeHelp:'Bereits beigetretene Personen behalten ihren Zugang. Alle noch nicht eingelösten Codes werden ungültig.',revoked:'Widerruf bestätigt.',
  refresh:'Aktualisieren',invite:'Einladung erstellen',inviteCode:'Dein einmaliger Einladungscode',
  share:'Nur mit einer vertrauten Person privat teilen. Einmal gültig, 24 Stunden. Nicht an den Beschenkten weitergeben.',
  expired:'Diese Gruppe ist abgelaufen. Eigene Reservierungen können noch aufgehoben werden.',
@@ -181,6 +219,7 @@ const EN={
  choose:'Please choose',labels:'Gifts (one name per line)',limits:'1–30 different gifts, up to 120 characters per name. Do not enter private information.',
  join:'Accept invitation',inviteInput:'One-time invitation code',open:'Open my group',roomInput:'Group code',
  roomTitle:'Gifts in this group',roomCode:'Your group code',save:'Keep the group code private so you can reopen the group. Only members can access it.',
+ recover:'Find my gift groups',groupsFound:'Group list updated.',noGroups:'No accessible gift groups found.',groupPrefix:'Group with',closed:'Expired',revoke:'Revoke all unused invitations',revokeHelp:'People who have already joined keep their access. All unused codes become invalid.',revoked:'Revocation confirmed.',
  refresh:'Refresh',invite:'Create invitation',inviteCode:'Your one-time invitation code',
  share:'Share privately with one trusted person. Single use, valid for 24 hours. Do not share with the recipient.',
  expired:'This group has expired. You can still cancel your own reservations.',
@@ -220,17 +259,20 @@ export function mountGiftGroupPilot(root,{locale='de'}={}) {
   const joinForm=form([joinLabel],t.join,()=>{const value=joinInput.value;joinInput.value='';pilot.join(value);});
   const [openLabel,openInput]=codeField(t.roomInput);
   const openForm=form([openLabel],t.open,()=>{const value=openInput.value;openInput.value='';pilot.open(value);});
-  actions.append(createForm,joinForm,openForm);
+  const recoveryBox=el('div'),recoveryList=el('ul'),recoveryEmpty=el('p',t.noGroups);
+  recoveryBox.append(button(t.recover,()=>pilot.recover()),recoveryList,recoveryEmpty);
+  actions.append(createForm,joinForm,openForm,recoveryBox);
   const result=el('section',null,'ty-gift-room');
   result.append(el('h3',t.roomTitle));
   const [roomLabel,roomCode]=codeField(t.roomCode);roomCode.readOnly=true;
   const roomAccess=el('div',null,'ty-gift-access');
   const refresh=button(t.refresh,()=>pilot.refresh()), inviteButton=button(t.invite,()=>pilot.invite());
+  const revokeBox=el('div');revokeBox.append(el('p',t.revokeHelp),button(t.revoke,()=>pilot.revoke()));
   const inviteResult=el('div'),[inviteLabel,inviteCode]=codeField(t.inviteCode);inviteCode.readOnly=true;
   inviteResult.append(inviteLabel,el('p',t.share));
   const expired=el('p',t.expired),items=el('ul'),notice=el('p',null,'ty-gift-notice');notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');notice.tabIndex=-1;
   roomAccess.append(roomLabel,el('small',t.save),refresh);
-  result.append(inviteButton,inviteResult,expired,items);
+  result.append(inviteButton,inviteResult,revokeBox,expired,items);
   root.append(heading,el('p',t.intro),signIn,actions,notice,roomAccess,result);
   let previousLists='', wasBusy=false, restoreFocus=false;
   const pilot=createGiftGroupPilot(state=>{
@@ -242,7 +284,13 @@ export function mountGiftGroupPilot(root,{locale='de'}={}) {
     }
     signIn.hidden=state.signedIn;actions.hidden=!state.signedIn;createForm.hidden=!state.canCreate||!state.lists.length;
     result.hidden=!state.status;roomAccess.hidden=!state.room;roomCode.value=state.room||'';inviteResult.hidden=!state.invitation;inviteCode.value=state.invitation||'';
-    expired.hidden=state.status?.open!==false;inviteButton.hidden=!state.canCreate||!state.status?.open;
+    expired.hidden=state.status?.open!==false;inviteButton.hidden=!state.canCreate||!state.status?.open||state.organizer===false;
+    revokeBox.hidden=state.organizer!==true||!state.status;
+    recoveryList.replaceChildren();recoveryEmpty.hidden=state.groups===null||state.groups.length!==0;
+    for(const group of state.groups||[]){
+      const li=el('li'),b=button(t.groupPrefix+': '+group.label,()=>pilot.open(group.id));
+      li.append(b);if(!group.open)li.append(el('small',t.closed));recoveryList.append(li);
+    }
     items.replaceChildren();
     for(const row of state.status?.items||[]){
       const li=el('li'),name=el('strong',row.label),stateText=el('span',t[row.state]);
