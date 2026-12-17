@@ -52,6 +52,11 @@ for(const n of [6,7,8,99]){
 }
 const eligible=await rpc('eligible_lists',{p_query:'Synthetic list'},organizer);
 assert.deepEqual(eligible,[{id:list(1),label:'Synthetic list 1'}]);
+// The initial host query is deliberately unfiltered; earlier directory CI
+// leaves other legitimate public fixture lists in this same database.
+const allEligible=await rpc('eligible_lists',{p_query:''},organizer);
+assert.ok(allEligible.length<=100&&allEligible.some(x=>x.id===list(1)));
+assert.ok(allEligible.every(x=>Object.keys(x).sort().join(',')==='id,label'&&!([list(2),list(3),list(4)].includes(x.id))));
 const transport=createGiftGroupTransport({endpoint:base.href});
 let currentView=null,authEvent;
 const host=bindGiftGroupAccount({
@@ -62,7 +67,7 @@ const host=bindGiftGroupAccount({
  view:{setSession(next){currentView=next;}},request:transport
 });
 authEvent('INITIAL_SESSION',{access_token:organizer,user:{id:uid(9)}});await host.settled();
-assert.equal(currentView?.accountId,uid(9));assert.deepEqual(currentView.lists,eligible);
+assert.equal(currentView?.accountId,uid(9));assert.deepEqual(currentView.lists,allEligible);
 assert.deepEqual((await currentView.rpc('my_privacy_rooms',{})).data,[]);
 const oldRpc=currentView.rpc;authEvent('SIGNED_OUT',null);
 assert.equal(currentView,null);assert.equal((await oldRpc('my_privacy_rooms',{})).error,true);
