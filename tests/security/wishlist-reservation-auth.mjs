@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {createHmac,randomUUID} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
+import {exerciseKofiHttp} from './premium-kofi-http-fixture.mjs';
 import {createDownloadHandler} from '../../supabase/functions/premium-download/access.mjs';
 import {exerciseRealGiftBrowser} from './wishlist-reservation-auth-browser.mjs';
 import {createGiftGroupTransport,bindGiftGroupAccount} from '../../tools/wishes/reservation-host.mjs';
@@ -273,3 +274,5 @@ assert.equal((await premiumRpc(fresh,'download_pass')).active,false);
 await checkDownload(fresh,false);
 console.log('PREMIUM_REAL_AUTH_REVERSED_PASS '+requests+' isolated HTTP requests');
 console.log('PREMIUM_REAL_STORAGE_HANDLER_PASS');
+
+await exerciseKofiHttp({account,login,authUrl,restUrl,admin,premiumRpc,checkDownload,logout});

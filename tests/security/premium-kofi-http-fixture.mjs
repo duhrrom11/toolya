@@ -1,0 +1,124 @@
+// Real loopback HTTP webhook -> PostgREST -> production SQL, real GoTrue
+// identities. Provider and mail are synthesized; no external network calls.
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {Readable} from 'node:stream';
+import {randomBytes,randomUUID} from 'node:crypto';
+import {createKofiHandler} from '../../supabase/functions/kofi-webhook/handler.mjs';
+import {classifyShopOrder,accountKey} from '../../supabase/functions/kofi-webhook/orders.mjs';
+import {redeem} from '../../supabase/functions/premium-claim/code.mjs';
+
+export async function exerciseKofiHttp({account,login,authUrl,restUrl,admin,premiumRpc,checkDownload,logout}){
+ for(const url of [authUrl,restUrl])assert.equal(url.hostname,'127.0.0.1');
+ const secret=randomBytes(32).toString('hex'), verificationToken=randomBytes(32).toString('hex');
+ const catalog={one:1,half:6,year:12,forever:0};
+ const rpc=async(name,args={},token=admin,expected=[200,204])=>{
+  const res=await fetch(new URL('/rpc/'+name,restUrl),{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Profile':'toolya_kofi_fixture','Content-Type':'application/json'},body:JSON.stringify(args),signal:AbortSignal.timeout(10000),redirect:'error'});
+  assert.ok(expected.includes(res.status),name+' HTTP '+res.status);
+  if(!res.ok)return null;
+  const raw=await res.text();return raw?JSON.parse(raw):null;
+ };
+ const handler=createKofiHandler({verificationToken,
+  processOrder:(payment,raw)=>rpc('toolya_record_order',{payment,pass_order:classifyShopOrder(raw,secret,catalog)}),
+  storePayment:payment=>rpc('toolya_record_order',{payment,pass_order:null})});
+ const server=createServer(async(req,res)=>{
+  try{
+   const request=new Request('http://127.0.0.1:'+server.address().port+'/webhook',{method:req.method,headers:req.headers,body:Readable.toWeb(req),duplex:'half'});
+   const reply=await handler(request);res.writeHead(reply.status,Object.fromEntries(reply.headers));res.end(Buffer.from(await reply.arrayBuffer()));
+  }catch{res.writeHead(500);res.end();}
+ });
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+ try{
+  const url='http://127.0.0.1:'+server.address().port+'/webhook';
+  const submit=async(payment,status=200)=>{
+   const res=await fetch(url,{method:'POST',body:new URLSearchParams({data:JSON.stringify(payment)}),signal:AbortSignal.timeout(10000),redirect:'error'});
+   assert.equal(res.status,status,'webhook status');
+  };
+  const makePayment=(email,code='one',amount='5.00')=>({verification_token:verificationToken,
+   message_id:randomUUID(),kofi_transaction_id:randomUUID(),type:'Shop Order',
+   timestamp:new Date(Date.now()-10000).toISOString(),currency:'EUR',amount,email,
+   is_subscription_payment:false,shop_items:[{direct_link_code:code,quantity:1,variation_name:null}]});
+  const owner=await account(),buyer=await login(owner),other=await login(await account());
+  const pending=email=>rpc('toolya_pending_pass',{address_key:accountKey(secret,email)});
+  const pass=session=>premiumRpc(session,'download_pass');
+  const review=()=>rpc('toolya_pass_review');
+  const pay=makePayment(owner.email);
+  await submit({...pay,verification_token:'invalid'},403);
+  assert.equal(await pending(owner.email),'none');
+  await submit({...pay,kofi_transaction_id:'00000000-1111-2222-3333-444444444444'});
+  assert.equal(await pending(owner.email),'none');
+  assert.ok(!(await review()).some(x=>x.reference===pay.message_id));
+  const otherPrice=makePayment(owner.email,'one','5.01');
+  await submit(otherPrice);
+  assert.equal(await pending(owner.email),'none');
+  assert.equal((await review()).find(x=>x.reference===otherPrice.message_id)?.state,'unmatched');
+  // Simultaneous provider retries with both identical and replacement message IDs.
+  const retryId=randomUUID();
+  await Promise.all([submit(pay),submit(pay),submit({...pay,message_id:retryId})]);
+  const stored=(await review()).filter(x=>[pay.message_id,retryId].includes(x.reference));
+  assert.equal(stored.length,1);const paidRef=stored[0].reference;
+  assert.equal(await pending(owner.email),'pending');
+  assert.equal((await pass(buyer)).active,false);
+  assert.equal((await pass(other)).active,false);
+  // Real invoker ACL must reject browser attempts at service-only operations.
+  for(const [operation,args] of [
+   ['toolya_record_order',{payment:{},pass_order:null}],
+   ['toolya_pending_pass',{address_key:accountKey(secret,owner.email)}],
+   ['toolya_pass_code',{buyer:owner.id,address_key:accountKey(secret,owner.email),code_key:'0'.repeat(64),issue:true}],
+   ['toolya_adjust_pass',{p_message:pay.message_id,p_action:'reverse',p_ref:'forbidden'}],
+   ['toolya_pass_review',{}]
+  ])await rpc(operation,args,buyer.access_token,[401,403,404]);
+  const captured=[];let failedCode;
+  const claim=async(session,body,failMail=false)=>{
+   const res=await fetch(new URL('/user',authUrl),{headers:{Authorization:'Bearer '+session.access_token},signal:AbortSignal.timeout(10000),redirect:'error'});
+   if(!res.ok||await premiumRpc(session,'session_valid')!==true)return 401;
+   const user=await res.json();
+   if(!user?.email_confirmed_at||user.is_anonymous)return 401;
+   return redeem({user,body,secret,rpc:async args=>({data:await rpc('toolya_pass_code',args)}),
+    send(email,code){assert.equal(email,user.email);if(failMail){failedCode=code;throw Error('fixture delivery failure');}captured.push({email,code});},
+    cancelDelivery:async args=>{await rpc('toolya_pass_delivery_failed',args);}});
+  };
+  assert.equal(await claim(other,{action:'request',email:owner.email}),202);
+  assert.equal(captured.length,0);
+  assert.equal(await claim(buyer,{action:'request',email:'ignored@example.invalid'}),202);
+  assert.equal(captured.length,1);assert.equal(captured[0].email,owner.email);
+  assert.equal(await claim(buyer,{action:'request'}),202);
+  assert.equal(captured.length,1);
+  const code=captured[0].code;
+  assert.equal(await claim(other,{action:'confirm',code}),409);
+  assert.equal(await claim(buyer,{action:'confirm',code}),200);
+  assert.equal(await claim(buyer,{action:'confirm',code}),409);
+  assert.equal(await pending(owner.email),'none');
+  assert.equal((await pass(buyer)).active,true);
+  assert.equal((await pass(other)).active,false);
+  await checkDownload(buyer,true);await checkDownload(other,false);
+  const adjust=(action,ref)=>rpc('toolya_adjust_pass',{p_message:paidRef,p_action:action,p_ref:ref});
+  assert.equal(await adjust('partial_review','fixture-partial'),true);
+  assert.equal((await pass(buyer)).active,true);
+  assert.equal(await adjust('reverse','fixture-full'),true);
+  await checkDownload(buyer,false);
+  await submit(pay);await submit({...pay,message_id:randomUUID()});
+  assert.equal(await pending(owner.email),'none');
+  assert.equal((await pass(buyer)).active,false);
+  assert.equal(await adjust('restore','fixture-restore'),true);
+  assert.equal((await pass(buyer)).active,true);
+  assert.equal((await pass(other)).active,false);
+  // A second independent purchase extends the existing pass, never the other account.
+  const before=Date.parse((await pass(buyer)).until);
+  const renewal=makePayment(owner.email,'half','25.00');
+  await submit(renewal);
+  assert.equal(await claim(buyer,{action:'request'}),202);
+  assert.equal(await claim(buyer,{action:'confirm',code:captured.at(-1).code}),200);
+  const after=Date.parse((await pass(buyer)).until);assert.ok(after>before);
+  // A failed simulated mail delivery invalidates the real stored challenge.
+  const failedOwner=await account(),failedUser=await login(failedOwner);
+  await submit(makePayment(failedOwner.email,'year','50.00'));
+  assert.equal(await claim(failedUser,{action:'request'},true),503);
+  assert.equal(await pending(failedOwner.email),'delivery_failed');
+  assert.equal(await claim(failedUser,{action:'confirm',code:failedCode}),409);
+  assert.equal((await pass(failedUser)).active,false);
+  await logout(buyer,'local');assert.equal(await claim(buyer,{action:'request'}),401);
+  await checkDownload(buyer,false);
+  console.log('PREMIUM_KOFI_REAL_HTTP_RPC_PASS');
+ }finally{await new Promise(resolve=>server.close(resolve));}
+}
