@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { arrivalTally,helperSheetGroups,helperSheetHtml,missingPartTally,readMissingParts } from '../tools/moving/moving-helper-sheet.mjs';
+import { arrivalTally,arrivalReportHtml,helperSheetGroups,helperSheetHtml,missingPartTally,readMissingParts } from '../tools/moving/moving-helper-sheet.mjs';
 
 const uid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const example=()=>({
@@ -143,4 +143,27 @@ test('a linked report contains only the reference and unique found positions, an
  assert.equal(foundPartsReport(transfer,[2]),null);
  assert.equal(foundPartsReport(readMissingTransfer(JSON.stringify({format:'toolya-missing-parts-v1',names:['Cable']})),[0]),null);
  assert.equal(readMissingTransfer(JSON.stringify({format:'toolya-missing-parts-v2',reference:'bad',names:['Cable']})),null);
+});
+
+test('personal arrival report contains only the active group and keeps verification distinct from receipt',()=>{
+ const snapshot=example(),before=structuredClone(snapshot),rows=helperSheetGroups(snapshot),group=rows[0],tally=arrivalTally(rows);
+ for(const id of group.boxIds)tally.check(group,String(id));
+ assert.deepEqual(tally.report(group),{boxIds:[1,4],checked:[1,4],missing:[],receiptConfirmed:false});
+ for(const en of [false,true]){
+  const h=arrivalReportHtml(tally.report(group),en);
+  assert.match(h,en?/Receipt not yet explicitly confirmed/:/Empfang noch nicht ausdrücklich bestätigt/);
+  assert.match(h,en?/Box 4 · Checked/:/Kiste 4 · Geprüft/);
+  assert.doesNotMatch(h,/PRIVATE|NO-CONTENTS|Trip 1|Apartment A|Kiste 2|Box 2|<script|https?:/);
+ }
+ assert.equal(tally.confirmReceipt(group),true);
+ assert.match(arrivalReportHtml(tally.report(group)),/Empfang in dieser Sitzung ausdrücklich bestätigt/);
+ tally.check(rows[1],'4');
+ const corrected=tally.report(group);
+ assert.deepEqual(corrected,{boxIds:[1,4],checked:[1],missing:[4],receiptConfirmed:false});
+ assert.match(arrivalReportHtml(corrected,true),/Box 4 · Still missing/);
+ assert.equal(tally.report({boxIds:[1]}),null);
+ assert.deepEqual(snapshot,before);
+ for(const x of [{...corrected,receiptConfirmed:true},{...corrected,boxIds:[1,1]},{...corrected,missing:[99]},{...corrected,missing:['<img>']},{...corrected,checked:[4]}]){
+  assert.throws(()=>arrivalReportHtml(x),/invalid-arrival-report/);
+ }
 });

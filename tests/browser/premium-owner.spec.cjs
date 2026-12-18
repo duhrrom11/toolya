@@ -102,6 +102,18 @@ for(const item of cases)for(const lang of ['de','en']){
    const html=require('node:fs').readFileSync(await file.path(),'utf8');
    expect(html).toMatch(lang==='de'?/Kiste 2/:/Box 2/);
    expect(html).not.toMatch(/PRIVATE BOX|Fixture move|Fixture kitchen|Level B|Kiste 7|Box 7/);
+   const before=await page.evaluate(()=>JSON.stringify(window.toolyaMovingPremiumSnapshot('ui-fixture-user')));
+   await page.setViewportSize({width:320,height:900});
+   const number=scope.getByLabel(lang==='en'?'Box number':'Kistennummer',{exact:true});
+   await number.fill('02');await number.press('Enter');
+   await scope.getByRole('button',{name:lang==='en'?'Explicitly confirm receipt':'Empfang ausdrücklich bestätigen',exact:true}).click();
+   const [report]=await Promise.all([page.waitForEvent('download'),scope.getByRole('button',{name:lang==='en'?'Download personal arrival report':'Persönliches Ankunftsprotokoll herunterladen',exact:true}).click()]);
+   const reportHtml=require('node:fs').readFileSync(await report.path(),'utf8');
+   expect(reportHtml).toMatch(lang==='en'?/Receipt explicitly confirmed in this session/:/Empfang in dieser Sitzung ausdrücklich bestätigt/);
+   expect(reportHtml).toMatch(lang==='en'?/Box 2 · Checked/:/Kiste 2 · Geprüft/);
+   expect(reportHtml).not.toMatch(/PRIVATE BOX|Fixture move|Fixture kitchen|Level B|Kiste 7|Box 7/);
+   expect(await page.evaluate(()=>JSON.stringify(window.toolyaMovingPremiumSnapshot('ui-fixture-user')))).toBe(before);
+   expect(await scope.evaluate(el=>el.scrollWidth<=el.clientWidth+2)).toBe(true);
   }
   if(item.tool==='housemates'){
    const before=await page.evaluate(()=>JSON.stringify(window.toolyaHousematesPremiumSnapshot('ui-fixture-user')));

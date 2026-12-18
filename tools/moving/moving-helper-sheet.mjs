@@ -35,6 +35,33 @@ export function helperSheetHtml(boxIds, en = false) {
     '</ul></body></html>';
 }
 
+// Local, printable snapshot only. The recipient cannot infer the plan, address,
+// other groups, item contents or any identity from the exported document.
+// A checked arrival and an explicit receipt are intentionally separate.
+export function arrivalReportHtml(report,en=false){
+  const validIds=ids=>Array.isArray(ids)&&ids.every(Number.isSafeInteger)&&new Set(ids).size===ids.length;
+  if(!report||!validIds(report.boxIds)||!report.boxIds.length||!validIds(report.checked)||!validIds(report.missing)||
+     typeof report.receiptConfirmed!=='boolean'||(report.receiptConfirmed&&report.missing.length)||
+     report.checked.length+report.missing.length!==report.boxIds.length||
+     new Set([...report.checked,...report.missing]).size!==report.boxIds.length||
+     [...report.checked,...report.missing].some(id=>!report.boxIds.includes(id)))throw new Error('invalid-arrival-report');
+  const t=(de,english)=>en?english:de;
+  const checked=new Set(report.checked);
+  const title=t('Persönliches Ankunftsprotokoll','Personal arrival report');
+  return '<!doctype html><html lang="'+(en?'en':'de')+'"><meta charset="utf-8">'+
+    '<meta name="viewport" content="width=device-width,initial-scale=1">'+
+    '<meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;;style-src &apos;unsafe-inline&apos;">'+
+    '<title>'+title+'</title><style>body{margin:1rem auto;padding:0 1rem;max-width:40rem;font:1rem/1.5 system-ui;color:#17233a}ul{padding:0;list-style:none}li{padding:.5rem;border-bottom:1px solid #8a9db7;break-inside:avoid}@media print{body{padding:0}}</style>'+
+    '<body><strong>Toolya</strong><h1>'+title+'</h1><p>'+
+    t('Momentaufnahme einer persönlichen Prüfung. Kein unterschriebener oder automatisch bestätigter Übergabenachweis.','Snapshot of a personal check. Not a signed or automatically verified handover record.')+
+    '</p><p>'+t('Geprüft: ','Checked: ')+report.checked.length+' / '+report.boxIds.length+
+    ' · '+t('Offen: ','Missing: ')+report.missing.length+'</p><p>'+
+    (report.receiptConfirmed?t('Empfang in dieser Sitzung ausdrücklich bestätigt.','Receipt explicitly confirmed in this session.'):
+    t('Empfang noch nicht ausdrücklich bestätigt.','Receipt not yet explicitly confirmed.'))+
+    '</p><ul>'+report.boxIds.map(id=>'<li>'+t('Kiste ','Box ')+String(id)+' · '+
+      (checked.has(id)?t('Geprüft','Checked'):t('Noch offen','Still missing'))+'</li>').join('')+'</ul></body></html>';
+}
+
 export function mountMovingHelperSheet(root, snapshot, en, stillCurrent) {
   const t=(de,english)=>en?english:de;
   const groups=helperSheetGroups(snapshot);
@@ -122,6 +149,11 @@ export function arrivalTally(groups){
       received.add(group);return true;
     },
     receiptConfirmed:group=>received.has(group),
+    report(group){
+      if(!groups.includes(group))return null;
+      const boxIds=[...group.boxIds];
+      return {boxIds,checked:boxIds.filter(id=>seen.has(id)),missing:boxIds.filter(id=>!seen.has(id)),receiptConfirmed:received.has(group)};
+    },
     revokeReceipt:group=>received.delete(group),
     missing:group=>group.boxIds.filter(id=>!seen.has(id)),
     misroutes:()=>misroutes.map(({id,observed,expected})=>({id,observed:groups.indexOf(observed),expected:groups.indexOf(expected),resolved:seen.has(id)})),
@@ -163,6 +195,15 @@ function mountArrivalCheck(root,groups,select,valid,en){
     if(tally.receiptConfirmed(group()))tally.revokeReceipt(group());
     else tally.confirmReceipt(group());
     update();
+  };
+  const exportReport=make('button',t('Persönliches Ankunftsprotokoll herunterladen','Download personal arrival report'));
+  exportReport.type='button';
+  exportReport.onclick=()=>{
+    if(!valid())return;
+    const html=arrivalReportHtml(tally.report(group()),en);
+    const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
+    const a=document.createElement('a');a.href=url;a.download=en?'Toolya-Arrival-Report.html':'Toolya-Ankunftsprotokoll.html';a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
   };
   notice.setAttribute('role','status');
   const update=()=>{
@@ -211,7 +252,8 @@ function mountArrivalCheck(root,groups,select,valid,en){
   area.append(make('legend',t('Am Ziel prüfen','Check at destination')),
     make('p',t('Nur zum Abgleichen. Beim Schließen wird die Prüfliste geleert. Dein Umzugsplan bleibt unverändert.',
       'Temporary checklist. Closing it clears your checks and leaves the move plan unchanged.')),
-    remaining,warnings,label,check,notice,undo,receipt,audit);
+    remaining,warnings,label,check,notice,undo,receipt,
+    make('small',t('Das Protokoll enthält nur die Nummern dieser Liste und deinen aktuellen Prüfstand.','The report contains only the numbers on this list and your current check status.')),exportReport,audit);
   root.append(area);
   update();
 }
