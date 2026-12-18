@@ -8,7 +8,7 @@ import {createKofiHandler} from '../../supabase/functions/kofi-webhook/handler.m
 import {classifyShopOrder,accountKey} from '../../supabase/functions/kofi-webhook/orders.mjs';
 import {createClaimHandler} from '../../supabase/functions/premium-claim/handler.mjs';
 
-export async function exerciseKofiHttp({account,login,authUrl,restUrl,admin,premiumRpc,checkDownload,logout}){
+export async function exerciseKofiHttp({account,login,authUrl,restUrl,admin,premiumRpc,checkDownload,logout,sql,refresh,deleteAccount,rejectLogin}){
  for(const url of [authUrl,restUrl])assert.equal(url.hostname,'127.0.0.1');
  const secret=randomBytes(32).toString('hex'), verificationToken=randomBytes(32).toString('hex');
  const catalog={one:1,half:6,year:12,forever:0};
@@ -138,6 +138,53 @@ export async function exerciseKofiHttp({account,login,authUrl,restUrl,admin,prem
   assert.equal((await pass(failedUser)).active,false);
   await logout(buyer,'local');assert.equal(await claim(buyer,{action:'request'}),401);
   await checkDownload(buyer,false);
+  // Permanently delete a currently paid GoTrue user, not just a revoked session.
+  const active=await login(owner),second=await login(owner);
+  assert.equal((await pass(active)).active,true);
+  await checkDownload(active,true);
+  assert.equal(await premiumRpc(second,'session_valid'),true);
+  // One claimed/reversed order is needed to exercise the restore denial.
+  assert.equal(await adjust('reverse','fixture-delete-reverse'),true);
+  assert.equal((await pass(active)).active,true); // renewal remains active
+  assert.equal(sql("select count(*) from public.toolya_claim_limits where account=:'owner';",{owner:owner.id}),'1');
+  const beforeDeletion=sql(`select jsonb_agg(jsonb_build_array(p.message_id,p.paid_at,p.amount,p.currency,o.purchase,o.claimed_at,o.reversed_at,o.reversal_ref) order by p.message_id)
+   from public.toolya_pass_orders o join public.toolya_kofi_payments p using(message_id)
+   where o.account=:'owner';`,{owner:owner.id});
+  const auditBefore=sql("select count(*) from public.toolya_pass_adjustments where message_id=:'ref';",{ref:paidRef});
+  await deleteAccount(owner);
+  assert.equal(sql("select count(*) from auth.users where id=:'owner';",{owner:owner.id}),'0');
+  assert.equal(sql("select count(*) from auth.sessions where user_id=:'owner';",{owner:owner.id}),'0');
+  assert.equal(sql("select count(*) from public.toolya_claim_limits where account=:'owner';",{owner:owner.id}),'0');
+  assert.equal(sql("select count(*) from public.toolya_pass_orders where account=:'owner';",{owner:owner.id}),'0');
+  assert.equal(sql(`select jsonb_agg(jsonb_build_array(p.message_id,p.paid_at,p.amount,p.currency,o.purchase,o.claimed_at,o.reversed_at,o.reversal_ref) order by p.message_id)
+   from public.toolya_pass_orders o join public.toolya_kofi_payments p using(message_id)
+   where o.message_id in (:'ref',:'renewal') and o.account is null and o.mailbox is null and o.challenge is null;`,
+   {ref:paidRef,renewal:renewal.message_id}),beforeDeletion);
+  assert.equal(sql("select count(*) from public.toolya_pass_adjustments where message_id=:'ref';",{ref:paidRef}),auditBefore);
+  for(const session of [active,second]){
+   assert.equal(await premiumRpc(session,'session_valid'),false);
+   assert.equal((await pass(session)).active,false);
+   await checkDownload(session,false);
+   assert.equal(await claim(session,{action:'request'}),401);
+   assert.equal(await claim(session,{action:'confirm',code}),401);
+   await refresh(session,[400,401,403]);
+  }
+  await rejectLogin(owner);
+  const replacement=await account(owner.email),replacementLogin=await login(replacement);
+  assert.notEqual(replacement.id,owner.id);
+  assert.equal(await premiumRpc(replacementLogin,'session_valid'),true);
+  await checkDownload(replacementLogin,false);
+  assert.equal(await claim(replacementLogin,{action:'confirm',code}),409);
+  assert.equal(await pending(owner.email),'none');
+  await submit(pay);await submit({...pay,message_id:randomUUID()});
+  await submit(renewal);await submit({...renewal,message_id:randomUUID()});
+  assert.equal(await pending(owner.email),'none');
+  assert.equal((await pass(replacementLogin)).active,false);
+  assert.equal(await adjust('restore','fixture-delete-restore'),false);
+  assert.equal(await rpc('toolya_adjust_pass',{p_message:renewal.message_id,p_action:'reverse',p_ref:'fixture-deleted-renewal-refund'}),true);
+  assert.equal(await rpc('toolya_adjust_pass',{p_message:renewal.message_id,p_action:'restore',p_ref:'fixture-deleted-renewal-restore'}),false);
+  await checkDownload(replacementLogin,false);
+  console.log('PREMIUM_REAL_ACCOUNT_HARD_DELETE_PASS');
   console.log('PREMIUM_KOFI_REAL_HTTP_RPC_PASS');
   console.log('PREMIUM_CLAIM_REAL_HTTP_SESSION_RPC_PASS');
  }finally{await new Promise(resolve=>server.close(resolve));}

@@ -114,5 +114,27 @@ begin
  assert (public.toolya_my_pass()->>'until')::timestamptz='2025-03-20T08:00:00Z';
  assert public.toolya_adjust_pass('gap','restore','case-8');
  assert (public.toolya_my_pass()->>'until')::timestamptz='2025-03-30T08:00:00Z';
+ -- Permanent account deletion: entitlement tombstones must outlive the account.
+ perform public.toolya_record_order(payment||jsonb_build_object('message_id','delete-active','paid_at',now()),pass||jsonb_build_object('purchase',repeat('4',64)));
+ assert public.toolya_claim_order(buyer,repeat('4',64),repeat('b',64));
+ assert (public.toolya_my_pass()->>'active')::boolean;
+ assert exists(select 1 from public.toolya_claim_limits where account=buyer);
+ delete from auth.users where id=buyer;
+ assert not exists(select 1 from public.toolya_claim_limits where account=buyer);
+ assert not exists(select 1 from public.toolya_pass_orders where account=buyer);
+ assert exists(select 1 from public.toolya_pass_orders where message_id='c1' and account is null
+   and claimed_at is not null and mailbox is null and challenge is null);
+ assert exists(select 1 from public.toolya_kofi_payments where message_id='c1');
+ assert exists(select 1 from public.toolya_pass_adjustments where message_id='c1' and action='reverse');
+ assert not public.toolya_adjust_pass('c1','restore','deleted-restore');
+ assert exists(select 1 from public.toolya_pass_orders where message_id='delete-active' and account is null and claimed_at is not null);
+ assert public.toolya_reverse_order('delete-active','deleted-active-refund');
+ assert not public.toolya_adjust_pass('delete-active','restore','deleted-active-restore');
+ assert not public.toolya_claim_order(buyer,repeat('1',64),repeat('b',64));
+ assert not public.toolya_claim_order(other_id,repeat('1',64),repeat('b',64));
+ perform public.toolya_record_order(payment||'{"message_id":"deleted-retry"}',pass||jsonb_build_object('purchase',repeat('1',64),'mailbox',repeat('2',64)));
+ assert not exists(select 1 from public.toolya_kofi_payments where message_id='deleted-retry');
+ assert public.toolya_pending_pass(repeat('2',64))='none';
+ assert not (public.toolya_my_pass()->>'active')::boolean;
 end $$;
 rollback;

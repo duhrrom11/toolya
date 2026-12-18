@@ -34,8 +34,8 @@ async function http(base,path,{token,body,method='POST',status=[200],withStatus=
 const auth=(path,options)=>http(authUrl,path,options);
 const jwtClaims=token=>JSON.parse(Buffer.from(token.split('.')[1],'base64url').toString('utf8'));
 const validUUID=id=>typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id);
-async function account(){
- const email=randomUUID()+'@example.com',password='Fixture!'+randomUUID();
+async function account(email=randomUUID()+'@example.com'){
+ const password='Fixture!'+randomUUID();
  const user=await auth('/admin/users',{token:admin,body:{email,password,email_confirm:true},status:[200,201]});
  assert.ok(validUUID(user.id));
  return {email,password,id:user.id};
@@ -314,4 +314,7 @@ await checkDownload(fresh,false);
 console.log('PREMIUM_REAL_AUTH_REVERSED_PASS '+requests+' isolated HTTP requests');
 console.log('PREMIUM_REAL_STORAGE_HANDLER_PASS');
 
-await exerciseKofiHttp({account,login,authUrl,restUrl,admin,premiumRpc,checkDownload,logout});
+await exerciseKofiHttp({account,login,authUrl,restUrl,admin,premiumRpc,checkDownload,logout,sql,refresh,
+ deleteAccount:user=>auth('/admin/users/'+user.id,{token:admin,method:'DELETE',body:{should_soft_delete:false},status:[200,204]}),
+ rejectLogin:user=>auth('/token?grant_type=password',{body:{email:user.email,password:user.password},status:[400,401]})
+});
