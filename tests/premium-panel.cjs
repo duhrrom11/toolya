@@ -429,6 +429,55 @@ const { chromium } = require('playwright');
    await page.evaluate(()=>logout());await page.waitForFunction(()=>!document.querySelector('iframe'));
   }
  }
+ // A shared launch gate prevents two budget plan buttons from opening
+ // competing viewers. An independently released HTML plan has no ZIP fallback.
+ for(const lang of ['de','en']){
+  const html='<html lang="en"><body>isolated plan</body></html>';
+  const hash=require('node:crypto').createHash('sha256').update(html).digest('hex');
+  await page.evaluate(async({lang,hash,html})=>{
+   const {mountPass}=await import('/premium.mjs');
+   start(lang,'budget',true);
+   const main=document.querySelector('main'),client=window.toolyaAuth.get();
+   main.replaceChildren();
+   client.rpc=async()=>({data:{active:true,lifetime:true}});
+   window.planCalls=0;
+   client.functions.invoke=async(name,{body})=>{
+    if(name!=='premium-download')return {data:{state:'none',products:[]}};
+    window.planCalls++;
+    return new Promise(resolve=>{window.finishPlan=valid=>resolve({data:new Blob([valid?html:'wrong'])})});
+   };
+   window.toolyaBudgetPlanning={showPayday:async local=>{local.textContent='ISOLATED PERSONAL PLAN'}};
+   mountPass(main,'budget',()=>lang,{enabled:true,downloads:[],products:[],plans:{budget:hash}});
+  },{lang,hash,html});
+  await page.click('[data-pass]>summary');
+  const personal=page.getByRole('button',{name:lang==='en'?'Use my financial plan':'Mit meiner Finanzplanung rechnen',exact:true});
+  const standalone=page.getByRole('button',{name:lang==='en'?'Open standalone plan with example':'Separaten Plan mit Beispiel öffnen',exact:true});
+  await standalone.click();
+  assert.equal(await standalone.isDisabled(),true);assert.equal(await personal.isDisabled(),true);
+  await personal.evaluate(el=>el.click());assert.equal(await page.evaluate(()=>window.planCalls),1);
+  await page.evaluate(()=>window.finishPlan(false));
+  const error=page.getByText(lang==='en'?'Unable to open the plan. Please try again.':'Plan kann nicht geöffnet werden. Bitte erneut versuchen.',{exact:true});
+  await error.waitFor();
+  assert.equal(await standalone.isDisabled(),false);assert.equal(await personal.isDisabled(),false);
+  assert.equal(await page.getByRole('button',{name:/ZIP/}).count(),0);
+  await personal.click();
+  assert.equal(await standalone.isDisabled(),true);assert.equal(await personal.isDisabled(),true);
+  await standalone.evaluate(el=>el.click());assert.equal(await page.evaluate(()=>window.planCalls),2);
+  await page.evaluate(()=>window.finishPlan(true));
+  await page.getByText('ISOLATED PERSONAL PLAN',{exact:true}).waitFor();
+  assert.equal(await page.locator('dialog[open]').count(),1);
+  assert.equal(await error.count(),0);
+  await page.getByRole('button',{name:lang==='en'?'Back':'Zurück',exact:true}).click();
+  await page.getByRole('button',{name:lang==='en'?'Close plan':'Plan schließen',exact:true}).click();
+  assert.equal(await page.locator('dialog').count(),0);
+  assert.equal(await personal.evaluate(el=>el===document.activeElement),true);
+  await standalone.click();await page.evaluate(()=>window.finishPlan(true));
+  await page.frameLocator('iframe').getByText('isolated plan',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>window.planCalls),3);
+  await page.evaluate(()=>{logout();delete window.toolyaBudgetPlanning;});
+  await page.waitForFunction(()=>!document.querySelector('dialog'));
+  console.log('PREMIUM_PLAN_LAUNCH_GATE_PASS '+lang);
+ }
  for(const locale of ['de','en']){
   await page.evaluate(async locale=>{
    const {mountPass}=await import('/premium.mjs');

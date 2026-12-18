@@ -198,8 +198,13 @@ export function mountPass(surface, tool, language, config=pilot) {
     if(tool!=='estate' && typeof expected==='string' && /^[a-f0-9]{64}$/.test(expected)){
      const open=create('button',names[tool][Number(en)]+t(' öffnen',' · Open'));
      open.type='button';
+     const planButtons=[open];
+     let planPending=false;
      const launch=async(button,usePlanning=false)=>{
-      setPending(button,true);
+      if(planPending||viewer)return;
+      planPending=true;
+      for(const control of planButtons)setPending(control,true);
+      message.textContent='';
       try{
        const {data,error}=await client.functions.invoke('premium-download',{body:{tool,format:'html'}});
        if(error || !(data instanceof Blob) || !data.size || data.size>2000000)throw Error();
@@ -240,15 +245,24 @@ export function mountPass(surface, tool, language, config=pilot) {
        frame.srcdoc=en?html.replace('</body>', `<script>if(document.documentElement.lang==='de')document.getElementById('lang')?.click()</script></body>`):html;
        bar.append(close,cancel,note);dialog.append(bar,frame);document.body.append(dialog);
        viewer=dialog;dialog.showModal();
-      }catch{if(!currentGeneration())return;viewer?.close();viewer?.remove();viewer=null;message.textContent=t('Plan kann nicht geöffnet werden. Bitte versuche den Download.','Unable to open the plan. Try the download.')}
-      finally{setPending(button,false)}
+      }catch{
+       if(!currentGeneration())return;
+       viewer?.close();viewer?.remove();viewer=null;
+       message.textContent=files.includes(tool)?
+        t('Plan kann nicht geöffnet werden. Bitte versuche den Download oder öffne den Plan erneut.','Unable to open the plan. Try the download or open the plan again.'):
+        t('Plan kann nicht geöffnet werden. Bitte erneut versuchen.','Unable to open the plan. Please try again.');
+      }
+      finally{
+       planPending=false;
+       for(const control of planButtons)setPending(control,false);
+      }
      };
      open.onclick=()=>launch(open);
      if(tool==='budget'&&typeof window.toolyaBudgetPlanning?.showPayday==='function'){
       const personal=create('button',t('Mit meiner Finanzplanung rechnen','Use my financial plan'));
       personal.type='button';
       personal.onclick=()=>launch(personal,true);
-      panel.append(personal);
+      planButtons.push(personal);panel.append(personal);
       open.textContent=t('Separaten Plan mit Beispiel öffnen','Open standalone plan with example');
      }
      panel.append(open);
