@@ -1,5 +1,5 @@
 import { parseCents, decimalCents } from './budget-domain.mjs';
-import { laterPurchaseDate, previewPurchase, shiftDay, spendableOpening } from './payday.mjs';
+import { laterPurchaseDate, paydayReportHtml, previewPurchase, shiftDay, spendableOpening } from './payday.mjs';
 
 export function renderPayday(root, snapshot, en, valid) {
   const t = (de, english) => (en ? english : de);
@@ -193,6 +193,21 @@ export function renderPayday(root, snapshot, en, valid) {
     if (!/^[+-]?\d{1,9}(?:[.,]\d{1,2})?$/.test(value)) throw Error('amount');
     return parseCents(value.replace(',', '.'), 'en');
   }
+  function report() {
+    if (!valid()) { root.replaceChildren(); return; }
+    try {
+      if (!payday.value || !payday.validity.valid || !opening.value.trim()) throw Error('invalid-report');
+      const through = shiftDay(payday.value, -1);
+      const scenario = { ...snapshot, end: through, items: items.filter((x,i) => x.date <= through && checks[i].checked) };
+      const html = paydayReportHtml(scenario, amount(opening), amount(unavailable), amount(buffer), amount(cost), when.value, en);
+      const url = URL.createObjectURL(new Blob([html], {type:'text/html;charset=utf-8'}));
+      const link = el('a');
+      link.href = url;
+      link.download = en ? 'Toolya-Purchase-Preview.html' : 'Toolya-Kaufvorschau.html';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch { update(); }
+  }
   function update() {
     if (!valid()) {
       root.replaceChildren();
@@ -336,6 +351,13 @@ export function renderPayday(root, snapshot, en, valid) {
               .join(' · '),
           ),
         );
+      const download = el('button', t('Kaufvorschau herunterladen', 'Download purchase preview'));
+      download.type = 'button';
+      download.dataset.field = 'download-report';
+      download.style.cssText = jump.style.cssText + ';max-width:100%;white-space:normal';
+      download.onclick = report;
+      laterActions.append(el('p',t('Druckbare Datei mit Geldbeträgen, ohne Konto- und Buchungsnamen. Bitte sicher aufbewahren.',
+        'Printable file with financial amounts, without account or transaction names. Please keep it secure.')),download);
     } catch {
       message.textContent = t(
         'Prüfe Datum und Beträge. Nur der Kontostand darf negativ sein.',

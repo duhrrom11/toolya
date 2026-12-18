@@ -136,3 +136,41 @@ export function laterPurchaseDate(snapshot, opening, buffer, amount, when, selec
   }
   return null;
 }
+
+// Explicit local export: only aggregate values and scenario dates, never
+// transaction titles, account identifiers, notes or individual payment rows.
+export function paydayReportHtml(snapshot, total, unavailable, reserve, purchase, when, en = false) {
+  const { today, end, items } = snapshot;
+  if (iso(today) !== today || iso(end) !== end || iso(when) !== when || end < today ||
+      end > shiftDay(today, 34) || !Array.isArray(items) ||
+      items.some(x => iso(x.date) !== x.date || x.date > end || x.kind === 'trial'))
+    throw Error('invalid-report');
+  const available = spendableOpening(total, unavailable);
+  const result = previewPurchase(snapshot, available, reserve, purchase, when);
+  const income = items.reduce((sum, item) => item.cents > 0 ? addCents(sum, item.cents) : sum, 0);
+  const expenses = items.reduce((sum, item) => item.cents < 0 ? addCents(sum, -item.cents) : sum, 0);
+  const t = (de, english) => en ? english : de;
+  const money = c => new Intl.NumberFormat(en ? 'en-GB' : 'de-DE', {style:'currency',currency:'EUR'}).format(c / 100);
+  const date = d => new Intl.DateTimeFormat(en ? 'en-GB' : 'de-DE', {dateStyle:'medium',timeZone:'UTC'}).format(new Date(d+'T00:00:00Z'));
+  const line = (de, english, cents) => '<tr><th scope="row">'+t(de,english)+'</th><td>'+money(cents)+'</td></tr>';
+  const title = t('Meine Kaufvorschau','My purchase preview');
+  return '<!doctype html><html lang="'+(en?'en':'de')+'"><meta charset="utf-8">'+
+    '<meta name="viewport" content="width=device-width,initial-scale=1">'+
+    '<meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;;style-src &apos;unsafe-inline&apos;">'+
+    '<title>'+title+'</title><style>body{margin:1rem auto;padding:0 1rem;max-width:42rem;font:1rem/1.5 system-ui;color:#17233a;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:.35rem;border-bottom:1px solid #8a9db7}td{text-align:right;font-variant-numeric:tabular-nums}tr{break-inside:avoid}@media print{body{margin:0;padding:0;font-size:10pt}h1{font-size:18pt}p{margin:.4em 0}}</style>'+
+    '<body><strong>Toolya</strong><h1>'+title+'</h1><p>'+date(today)+' – '+date(end)+' · '+t('Testkauf am ','Trial purchase on ')+date(when)+'</p><p>'+
+    t('Persönliche Momentaufnahme mit deinen ausgewählten Zahlungen. Erwartete Einnahmen sind noch nicht verfügbar; das Ergebnis ist keine Kaufempfehlung oder Zahlungsgarantie.',
+      'Personal snapshot using your selected payments. Expected income is not yet available; this result is not purchase advice or a payment guarantee.')+'</p><table><tbody>'+
+    line('Kontostand jetzt','Current balance',total)+line('Nicht verfügbar','Unavailable portion',unavailable)+
+    line('Verfügbar vor der Rücklage','Available before reserve',available)+line('Rücklage','Reserve',reserve)+
+    line('Ausgewählte Ausgaben','Selected expenses',expenses)+line('Erwartete Einnahmen (noch nicht verfügbar)','Expected income (not yet available)',income)+
+    line('Testkauf','Trial purchase',purchase)+line('Ohne Kauf am Ende übrig','Remaining without purchase',result.base)+
+    line('Nach Testkauf am Ende übrig','Remaining after purchase',result.trial)+
+    line('Tiefster Stand nach Rücklage','Lowest amount after reserve',result.low)+
+    (result.purchaseLimit === null ? '' : line('Höchstbetrag am gewählten Datum','Purchase limit on selected date',result.purchaseLimit))+
+    '</tbody></table><p><strong>'+
+    (result.first ? t('Erstmals unter der Rücklage am ','First below reserve on ')+date(result.first) :
+      t('In dieser Vorschau bleibt die Rücklage erhalten.','In this preview the reserve stays intact.'))+'</strong></p><p>'+
+    t('Enthält persönliche Geldbeträge. Bewahre die Datei sicher auf. Keine Buchung wurde geändert.',
+      'Contains personal financial amounts. Keep the file secure. No transactions were changed.')+'</p></body></html>';
+}

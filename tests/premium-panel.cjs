@@ -16,6 +16,15 @@ async function openOffline(browser, delivery, verify){
   await offline.goto(pathToFileURL(target).href);
   assert.equal(await offline.evaluate(()=>document.contentType),'text/html');
   await verify(offline);
+  // Verify a real Chromium print document as well as the interactive HTML.
+  // These are synthetic data only; no files are published or kept.
+  for(const format of ['A4','Letter']){
+   const pdf=await offline.pdf({format,margin:{top:'12mm',bottom:'12mm',left:'12mm',right:'12mm'},printBackground:true});
+   assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
+   assert(pdf.length>3000,format+' '+name);
+   assert((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length>0,format+' missing page: '+name);
+   console.log('PASS offline print '+format+' '+name);
+  }
   assert.deepEqual(network,[]);
  } finally {
   await offline.close();
@@ -289,6 +298,10 @@ const { chromium } = require('playwright');
   assert.match(arrivalHtml,locale==='en'?/Receipt explicitly confirmed in this session/:/Empfang in dieser Sitzung ausdrücklich bestätigt/);
   assert.match(arrivalHtml,locale==='en'?/Box 8 · Checked/:/Kiste 8 · Geprüft/);
   assert.doesNotMatch(arrivalHtml,/PRIVATE|SECOND|Box 12|Kiste 12/);
+  await openOffline(b,arrivalReport,async offline=>{
+   await offline.getByRole('heading',{name:locale==='en'?'Personal arrival report':'Persönliches Ankunftsprotokoll',exact:true}).waitFor();
+   assert.match(await offline.locator('body').innerText(),locale==='en'?/Receipt explicitly confirmed/:/Empfang in dieser Sitzung ausdrücklich bestätigt/);
+  });
   await number.press('Enter');
   await page.getByText(locale==='en'?'Already checked. Counted once.':'Schon geprüft. Nur einmal gezählt.').waitFor();
   await page.getByRole('button',{name:/Undo last check|Letzte Prüfung/}).click();
@@ -300,6 +313,9 @@ const { chromium } = require('playwright');
   assert.match(reopenedHtml,locale==='en'?/Receipt not yet explicitly confirmed/:/Empfang noch nicht ausdrücklich bestätigt/);
   assert.match(reopenedHtml,locale==='en'?/Box 8 · Still missing/:/Kiste 8 · Noch offen/);
   assert.doesNotMatch(reopenedHtml,/PRIVATE|SECOND|Box 12|Kiste 12/);
+  await openOffline(b,reopened,async offline=>{
+   assert.match(await offline.locator('body').innerText(),locale==='en'?/Receipt not yet explicitly confirmed/:/Empfang noch nicht ausdrücklich bestätigt/);
+  });
   await page.locator('select').selectOption('0');
   await page.getByText(/Fehlendes Leihzubehör|Missing loan accessories/).click();
   const partFile={name:'parts.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'toolya-missing-parts-v1',names:['PRIVATE CABLE','PRIVATE CABLE','PRIVATE ADAPTER']}))};

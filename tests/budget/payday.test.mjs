@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { laterPurchaseDate, paydayItems, paydayWindow, previewPurchase, spendableOpening } from '../../tools/budget/payday.mjs';
+import { laterPurchaseDate, paydayItems, paydayWindow, previewPurchase, spendableOpening, paydayReportHtml } from '../../tools/budget/payday.mjs';
 const today = '2026-12-15',
   due = '2026-12-17';
 const bill = { id: 'rent', title: 'Rent', due, cents: 42000 };
@@ -190,4 +190,30 @@ test('unavailable funds are kept separate from the reserve and cannot increase s
  assert.equal(spendableOpening(-1000,0),-1000);
  assert.equal(spendableOpening(opening),opening);
  for(const invalid of [-1,0.5,NaN,Infinity,'10'])assert.throws(()=>spendableOpening(opening,invalid));
+});
+
+test('printable purchase preview uses selected amounts, excludes sensitive details and never changes bookings',()=>{
+ const entries=[{id:1,date:today,price:200,entryType:'einnahme',title:'PRIVATE POSTED'},
+  {id:2,date:'2026-12-19',price:120,entryType:'einnahme',title:'PRIVATE INCOME'},
+  {id:3,date:'2026-12-23',price:80,entryType:'einnahme',title:'PRIVATE NOT SELECTED'}];
+ const snapshot=paydayItems(entries,{bills:[{...bill,title:'PRIVATE <img src=x>'}]},today);
+ const selected={...snapshot,items:snapshot.items.filter(x=>x.cents!==8000)};
+ const before=structuredClone(selected);
+ for(const en of [false,true]){
+  const html=paydayReportHtml(selected,100000,12000,10000,8600,due,en);
+  assert.match(html,en?/<html lang="en">/:/<html lang="de">/);
+  assert.match(html,en?/Expected income \(not yet available\)<\/th><td>€120\.00/:/Erwartete Einnahmen \(noch nicht verfügbar\)<\/th><td>120,00/);
+  assert.match(html,en?/Remaining after purchase<\/th><td>€394\.00/:/Nach Testkauf am Ende übrig<\/th><td>394,00/);
+  assert.match(html,en?/Lowest amount after reserve<\/th><td>€274\.00/:/Tiefster Stand nach Rücklage<\/th><td>274,00/);
+  assert.match(html,/Content-Security-Policy/);
+  assert.doesNotMatch(html,/PRIVATE|<script|<img|https?:|<iframe/);
+ }
+ assert.deepEqual(selected,before);
+ const negative=paydayReportHtml({...selected,items:selected.items.filter(x=>x.cents<0)},100000,0,10000,50000,due,true);
+ assert.match(negative,/Remaining after purchase<\/th><td>-€20\.00/);
+ assert.match(negative,/First below reserve on/);
+ for(const args of [[-1,10000,8600,due],[0,-1,8600,due],[0,10000,-1,due],[0,10000,8600,'2026-01-01']]){
+  assert.throws(()=>paydayReportHtml(selected,100000,...args));
+ }
+ assert.throws(()=>paydayReportHtml({...selected,items:[{date:'2027-03-01',cents:10000}]},100000,0,10000,0,due));
 });

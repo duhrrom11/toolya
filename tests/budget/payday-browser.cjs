@@ -1,7 +1,10 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict'),
   fs = require('node:fs'),
-  crypto = require('node:crypto');
+  crypto = require('node:crypto'),
+  {pathToFileURL} = require('node:url'),
+  {tmpdir} = require('node:os'),
+  {join} = require('node:path');
 (async () => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_PATH,
@@ -111,6 +114,7 @@ const assert = require('node:assert/strict'),
       assert.equal(await field('opening').inputValue(),lang==='en'?'1000.00':'1000,00');
       await field('unavailable').fill('-1');
       assert.match(await output.innerText(), /Nur der Kontostand darf negativ sein|Only the opening balance may be negative/);
+      assert.equal(await field('download-report').count(),0);
       await field('unavailable').fill('0');
       for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
         await page.setViewportSize({ width, height: 740 });
@@ -125,6 +129,28 @@ const assert = require('node:assert/strict'),
       assert.equal(await page.locator('dialog img,dialog iframe').count(), 0);
       assert(!/SECRET|Hidden detail|Paid/.test(await page.locator('dialog').textContent()));
       assert(await page.locator('dialog').evaluate((e) => e.scrollWidth <= e.clientWidth));
+      const [report] = await Promise.all([page.waitForEvent('download'),field('download-report').click()]);
+      assert.equal(report.suggestedFilename(),lang==='en'?'Toolya-Purchase-Preview.html':'Toolya-Kaufvorschau.html');
+      const html=fs.readFileSync(await report.path(),'utf8');
+      assert.match(html,lang==='en'?/Remaining after purchase<\/th><td>€394\.00/:/Nach Testkauf am Ende übrig<\/th><td>394,00/);
+      assert.doesNotMatch(html,/SECRET|Hidden detail|Expected income<\/th>|Rent|<img|<script|<iframe/);
+      const dir=fs.mkdtempSync(join(tmpdir(),'toolya-purchase-print-'));
+      const offline=await browser.newPage({offline:true,viewport:{width:320,height:740}});
+      const outbound=[];
+      offline.on('request',req=>{if(/^https?:/.test(req.url()))outbound.push(req.url());});
+      try{
+        const path=join(dir,report.suggestedFilename());await report.saveAs(path);
+        await offline.goto(pathToFileURL(path).href);
+        await offline.getByRole('heading',{name:lang==='en'?'My purchase preview':'Meine Kaufvorschau'}).waitFor();
+        assert(await offline.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+        for(const format of ['A4','Letter']){
+          const pdf=await offline.pdf({format,margin:{top:'12mm',bottom:'12mm',left:'12mm',right:'12mm'},printBackground:true});
+          assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
+          assert(pdf.length>3000);
+          assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,1,format+' one-page preview');
+        }
+        assert.deepEqual(outbound,[]);
+      }finally{await offline.close();fs.rmSync(dir,{recursive:true,force:true});}
       if (process.env.TOOLYA_SCREEN_DIR) {
         await page
           .locator('dialog > div')
@@ -141,6 +167,10 @@ const assert = require('node:assert/strict'),
       const earlier = await field('when').inputValue();
       const income = page.locator('dialog label').filter({hasText:'Expected income'}).getByRole('checkbox');
       await income.check();
+      const [selectedReport]=await Promise.all([page.waitForEvent('download'),field('download-report').click()]);
+      const selectedHtml=fs.readFileSync(await selectedReport.path(),'utf8');
+      assert.match(selectedHtml,lang==='en'?/Expected income \(not yet available\)<\/th><td>€123\.00/:/Erwartete Einnahmen \(noch nicht verfügbar\)<\/th><td>123,00/);
+      assert.doesNotMatch(selectedHtml,/SECRET|Rent|Hidden detail/);
       await field('later-purchase').click();
       assert(await field('when').inputValue() > await field('payday').getAttribute('min'));
       assert.match(await output.innerText(), /Rücklage bleibt erhalten|reserve stays intact/);
@@ -165,10 +195,11 @@ const assert = require('node:assert/strict'),
       await field('opening').waitFor();
       await page.evaluate(() => window.logout());
       await page.waitForFunction(() => !document.querySelector('dialog'));
+      assert.equal(await field('download-report').count(),0);
     }
     assert.deepEqual(errors, []);
     assert.deepEqual(requests, []);
-    console.log('PASS DE/EN 320–1440px, purchase limit, existing plans, cashflow, expiry, logout and no outbound data');
+    console.log('PASS DE/EN 320–1440px, purchase limit, existing plans, cashflow, private purchase report, offline A4/Letter PDF, expiry, logout and no outbound data');
   } finally {
     await browser.close();
   }
