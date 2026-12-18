@@ -57,6 +57,18 @@ async function looksLikeZip(blob){
  return false;
 }
 
+// A release pin binds the delivered bytes to the separately reviewed archive.
+function validArchivePin(pin){
+ return !!pin&&Number.isSafeInteger(pin.size)&&pin.size>=52&&typeof pin.sha256==='string'&&/^[a-f0-9]{64}$/.test(pin.sha256);
+}
+async function matchesArchive(blob,pin){
+ if(!validArchivePin(pin)||!(blob instanceof Blob)||blob.size!==pin.size||!await looksLikeZip(blob))return false;
+ const bytes=await blob.arrayBuffer();
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),
+  x=>x.toString(16).padStart(2,'0')).join('');
+ return digest===pin.sha256;
+}
+
 export function mountPass(surface, tool, language, config=pilot) {
  if(!config.enabled || !Object.hasOwn(names,tool))return;
  const mounted=surface.querySelector('[data-pass]');
@@ -347,9 +359,11 @@ export function mountPass(surface, tool, language, config=pilot) {
        if(download.disabled)return;
        setPending(download,true);report(t('Lade Datei …','Fetching file…'));
        try{
+         const pin=config.zipIntegrity?.[id];
+         if(!validArchivePin(pin))throw Error();
          const {data,error}=await client.functions.invoke('premium-download',{body:{tool:id}});
          if(!currentGeneration())return;
-         if(error || !await looksLikeZip(data))throw Error();
+         if(error || !await matchesArchive(data,pin))throw Error();
          if(!currentGeneration())return;
          const a=create('a');a.download='Toolya-'+id+'.zip';a.href=URL.createObjectURL(data);
          a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);

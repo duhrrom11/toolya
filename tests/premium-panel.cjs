@@ -70,6 +70,8 @@ const { chromium } = require('playwright');
  await page.evaluate(async zip64=>{
   const {mountPass}=await import('/premium.mjs');
   window.fixtureZip=()=>new Blob([Uint8Array.from(atob(zip64),c=>c.charCodeAt(0))],{type:'application/octet-stream'});
+  const zipBytes=await window.fixtureZip().arrayBuffer();
+  const pin={size:zipBytes.byteLength,sha256:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',zipBytes)),x=>x.toString(16).padStart(2,'0')).join('')};
   window.start=(lang,tool,enabled,state="none")=>{
    const main=document.querySelector('main');main.replaceChildren();
    let paid=false,actionCalls=0;
@@ -101,7 +103,7 @@ const { chromium } = require('playwright');
     }}};
    window.toolyaAuth={get:()=>client};
    let locale=lang;
-   const options={enabled,downloads:state==='bundle'?[tool,'meters','budget','meters','other']:[tool],products:[]};
+   const options={enabled,downloads:state==='bundle'?[tool,'meters','budget','meters','other']:[tool],products:[],zipIntegrity:state==='unpinned'?{}:{[tool]:pin,meters:pin,budget:pin}};
    window.switchPremiumLanguage=next=>{locale=next;mountPass(main,tool,()=>locale,options)};
    mountPass(main,tool,()=>locale,options);
   };
@@ -183,6 +185,22 @@ const { chromium } = require('playwright');
   await next();
   await practice.getByText(/A: (Ja|Yes) · B: (Offen|Open)/).waitFor();
   await practice.getByText(/(?:Gemeinsam bestätigt|Confirmed together): 3 \/ 4/).waitFor();
+  const saveResult=practice.getByRole('button',{name:lang==='en'?'Download result':'Ergebnis herunterladen',exact:true});
+  async function checkPracticeReport(count){
+   const [file]=await Promise.all([page.waitForEvent('download'),saveResult.click()]);
+   assert.equal(file.suggestedFilename(),lang==='en'?'Toolya-Rehearsal-Result.html':'Toolya-Probeergebnis.html');
+   const marker=(lang==='en'?'Confirmed together: ':'Gemeinsam bestätigt: ')+count+' / 4';
+   const hint=lang==='en'?'Remove personal information and access codes.':'Entfernt persönliche Daten und Zugangscodes.';
+   const note=lang==='en'?'Actual access permissions were not tested.':'Keine echten Zugriffsrechte geprüft.';
+   await openOffline(b,file,async offline=>{
+    assert.equal(await offline.locator('html').getAttribute('lang'),lang);
+    assert.equal(await offline.locator('li').count(),4);
+    assert.equal(await offline.getByText(marker,{exact:true}).count(),1);
+    assert.equal(await offline.getByText(hint,{exact:true}).count(),count===3?1:0);
+    assert.equal(await offline.locator('input,textarea,script').count(),0);
+   },{markers:[marker,note,...(count===3?[hint]:[])],excluded:[...(count===4?[hint]:[]),'synthetic@example.invalid'],exactPages:1});
+  }
+  await checkPracticeReport(3);
   await next();
   assert.equal(await practice.locator('input').count(),1);
   await practice.locator('input').check();
@@ -191,6 +209,8 @@ const { chromium } = require('playwright');
   await practice.locator('input').check();await next();
   await practice.getByText(/Beide bestätigen|Both confirm/).waitFor();
   await practice.getByText(/(?:Gemeinsam bestätigt|Confirmed together): 4 \/ 4/).waitFor();
+  await checkPracticeReport(4);
+  console.log('PREMIUM_ESTATE_REHEARSAL_REPORT_PASS '+lang);
   await practice.getByRole('button',{name:/Neu starten|Restart/}).click();
   await next();
   await practice.getByText(/(?:Gemeinsam bestätigt|Confirmed together): 0 \/ 4/).waitFor();
@@ -254,11 +274,11 @@ const { chromium } = require('playwright');
   assert.equal(fs.readFileSync(await file.path()).toString('base64'),'UEsDBBQAAAAAAAAAIQDuQOUFBwAAAAcAAAAIAAAAdGVzdC50eHRmaXh0dXJlUEsBAhQDFAAAAAAAAAAhAO5A5QUHAAAABwAAAAgAAAAAAAAAAAAAAIABAAAAAHRlc3QudHh0UEsFBgAAAAABAAEANgAAAC0AAAAAAA==');
   await meterStatus.filter({hasText:/Downloadordner|Downloads folder/}).waitFor();
   await mainStatus.filter({hasText:/erneut versuchen|try again/}).waitFor();
-  for(const kind of ['empty','truncated','error','object']){
+  for(const kind of ['empty','truncated','error','object','tampered']){
    await mainZip.click();
    await page.evaluate(kind=>{
     const reply=kind==='empty'?{data:new Blob([])}:kind==='truncated'?{data:window.fixtureZip().slice(0,-22)}:
-     kind==='error'?{error:true}:{data:{size:100}};
+     kind==='error'?{error:true}:kind==='tampered'?{data:new Blob([window.fixtureZip().slice(0,40),new Uint8Array([0x41]),window.fixtureZip().slice(41)])}:{data:{size:100}};
     window.zipReplies.moving(reply);
    },kind);
    await mainStatus.filter({hasText:/erneut versuchen|try again/}).waitFor();
@@ -272,18 +292,12 @@ const { chromium } = require('playwright');
   assert.equal(fs.readFileSync(await good.path()).toString('base64'),'UEsDBBQAAAAAAAAAIQDuQOUFBwAAAAcAAAAIAAAAdGVzdC50eHRmaXh0dXJlUEsBAhQDFAAAAAAAAAAhAO5A5QUHAAAABwAAAAgAAAAAAAAAAAAAAIABAAAAAHRlc3QudHh0UEsFBgAAAAABAAEANgAAAC0AAAAAAA==');
   await mainStatus.filter({hasText:/Downloadordner|Downloads folder/}).waitFor();
   assert.equal(extra,2);page.off('download',listener);
-  assert.deepEqual(await page.evaluate(()=>window.zipCalls),['moving','meters','moving','moving','moving','moving','moving']);
-  // Logout can also occur during the new asynchronous format inspection.
+  assert.deepEqual(await page.evaluate(()=>window.zipCalls),['moving','meters','moving','moving','moving','moving','moving','moving']);
+  // Logout during the new full-archive digest must not save the file.
   await mainZip.click();
   await page.evaluate(()=>{
-   const blob=window.fixtureZip(),slice=blob.slice.bind(blob);
-   let first=true;blob.slice=(...args)=>{
-    const part=slice(...args);
-    if(!first)return part;first=false;
-    const read=part.arrayBuffer.bind(part);
-    part.arrayBuffer=()=>new Promise(resolve=>{window.finishZipInspection=()=>read().then(resolve)});
-    return part;
-   };
+   const blob=window.fixtureZip(),read=blob.arrayBuffer.bind(blob);
+   blob.arrayBuffer=()=>new Promise(resolve=>{window.finishZipInspection=()=>read().then(resolve)});
    window.zipReplies.moving({data:blob});
   });
   await page.waitForFunction(()=>typeof window.finishZipInspection==='function');
@@ -293,6 +307,21 @@ const { chromium } = require('playwright');
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   assert.equal(extra,2,'download escaped during format inspection');
   page.off('download',listener);
+  // Missing release pin fails before asking the backend for a protected file.
+  await page.evaluate(lang=>{
+   start(lang,'moving',true,'unpinned');
+   const client=window.toolyaAuth.get();
+   client.rpc=async()=>({data:{active:true,lifetime:true}});
+   window.unpinnedCalls=0;
+   client.functions.invoke=async(name)=>{if(name==='premium-download')window.unpinnedCalls++;return {data:window.fixtureZip()}};
+  },lang);
+  await page.click('[data-pass]>summary');
+  await mainZip.click();
+  await mainStatus.filter({hasText:/erneut versuchen|try again/}).waitFor();
+  assert.equal(await page.evaluate(()=>window.unpinnedCalls),0);
+  assert.equal(await mainZip.isDisabled(),false);
+  await page.evaluate(()=>logout());
+  console.log('PREMIUM_ZIP_INTEGRITY_PASS '+lang);
   console.log('PREMIUM_ZIP_RETRY_PASS '+lang);
  }
  // Regression: an account switch during the initial getUser must not
