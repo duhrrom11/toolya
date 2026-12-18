@@ -52,6 +52,8 @@ jobs:
         run: node --test tests/premium-download-http.test.mjs tests/premium-claim-http.test.mjs
       - name: Verify claim SDK credentials through isolated loopback gateway
         run: deno test --config supabase/functions/moving-helper/deno.json --allow-net=127.0.0.1 supabase/functions/premium-claim/adapter.test.ts
+      - name: Verify download SDK credentials through isolated loopback gateway
+        run: deno test --config supabase/functions/moving-helper/deno.json --allow-net=127.0.0.1 supabase/functions/premium-download/adapter.test.ts
       - run: node --check tools/moving/moving-transport.mjs
       - run: node --check tools/moving/helper/helper-client.mjs
   browser-compatibility:
