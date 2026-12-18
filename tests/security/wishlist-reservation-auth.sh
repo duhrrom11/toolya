@@ -104,7 +104,7 @@ docker run --detach --name "$storage" --network "$network" -p 127.0.0.1::5000 \
 export TOOLYA_FIXTURE_STORAGE_URL="http://$(docker port "$storage" 5000/tcp)"
 ready=0
 for i in {1..90}; do
-  if curl -fsS "$TOOLYA_FIXTURE_STORAGE_URL/status" 2>/dev/null | grep -Eq '"healthy"[[:space:]]*:[[:space:]]*true'; then ready=1; break; fi
+  if curl -fsS "$TOOLYA_FIXTURE_STORAGE_URL/health" 2>/dev/null | grep -Eq '"healthy"[[:space:]]*:[[:space:]]*true'; then ready=1; break; fi
   if test "$(docker inspect --format '{{.State.Running}}' "$storage")" != true; then
     # Startup only: no user accounts or fixture objects yet.
     docker logs "$storage" 2>&1 | grep -Eo 'SQLSTATE [0-9A-Z]{5}|relation "[a-z_.]+" does not exist|[A-Z_]+ is undefined|permission denied|ECONNREFUSED' | sort -u || true; break
