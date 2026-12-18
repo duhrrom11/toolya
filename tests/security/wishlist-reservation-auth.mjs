@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {createHmac,randomUUID} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
 import {createDownloadHandler} from '../../supabase/functions/premium-download/access.mjs';
 import {exerciseRealGiftBrowser} from './wishlist-reservation-auth-browser.mjs';
 import {createGiftGroupTransport,bindGiftGroupAccount} from '../../tools/wishes/reservation-host.mjs';
@@ -12,6 +13,7 @@ function loopback(value){
 }
 const authUrl=loopback(process.env.TOOLYA_FIXTURE_AUTH_URL);
 const restUrl=loopback(process.env.TOOLYA_FIXTURE_REST_URL);
+const storageUrl=loopback(process.env.TOOLYA_FIXTURE_STORAGE_URL);
 const secret=process.env.TOOLYA_FIXTURE_JWT_SECRET;
 assert.ok(secret?.length>=32);
 const encode=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
@@ -51,6 +53,67 @@ const valid=session=>rpc(session,'session_valid');
 const premiumRpc=(session,name)=>http(restUrl,'/rpc/'+name,{token:session.access_token,body:{},profile:'toolya_premium_api'});
 const fixtureBytes=new Uint8Array([0,5,127,255]);
 let premiumReads=0;
+const privatePath='/object/authenticated/premium-private/budget.zip';
+async function storageRequest(path,{token=admin,method='GET',body,binary=false,upsert=false}={}){
+ const url=new URL(path,storageUrl);assert.equal(url.origin,storageUrl.origin);
+ const res=await fetch(url,{method,headers:{...(token?{Authorization:'Bearer '+token}:{}),
+  ...(body===undefined?{}:{'Content-Type':binary?'application/octet-stream':'application/json'}),
+  ...(upsert?{'x-upsert':'true'}:{})},body:body===undefined?undefined:binary?body:JSON.stringify(body),
+  redirect:'error',signal:AbortSignal.timeout(10000)});
+ requests++;return res;
+}
+async function storageOk(path,options){
+ const res=await storageRequest(path,options);
+ assert.ok(res.ok,'Storage '+(options?.method??'GET')+' '+path+' HTTP '+res.status);
+ return res;
+}
+async function storageDenied(path,options){
+ const res=await storageRequest(path,options);
+ assert.ok([400,401,403,404].includes(res.status),'Storage denial '+(options?.method??'GET')+' '+path+' HTTP '+res.status);
+ assert.notDeepEqual(new Uint8Array(await res.arrayBuffer()),fixtureBytes);
+}
+function storageSql(input){
+ return execFileSync('docker',['exec','-i','toolya-fixture-storage-db','psql','-X','-qAt','-U','postgres','-d','premium_storage_test','-v','ON_ERROR_STOP=1'],{input,encoding:'utf8'}).trim();
+}
+async function verifyStorage(paid,unpaid){
+ // Real bucket and object API; schema comes exclusively from Storage migrations.
+ for(const id of ['premium-private','other-fixture']){
+  await storageOk('/bucket',{method:'POST',body:{id,name:id,public:false}});
+  await storageOk('/object/'+id+'/budget.zip',{method:'POST',body:fixtureBytes,binary:true});
+ }
+ // Deliberately broad permissive test rule: verify it works BEFORE the guard.
+ storageSql('create policy fixture_broad on storage.objects for all to anon, authenticated using (true) with check (true);');
+ const a=paid.access_token,b=unpaid.access_token;
+ assert.deepEqual(new Uint8Array(await (await storageOk(privatePath,{token:a})).arrayBuffer()),fixtureBytes);
+ storageSql(readFileSync(new URL('../../supabase/drafts/premium-storage-guard.sql',import.meta.url),'utf8'));
+ const anonMsg=encode({alg:'HS256',typ:'JWT'})+'.'+encode({role:'anon',exp:Math.floor(Date.now()/1000)+900});
+ const anon=anonMsg+'.'+createHmac('sha256',secret).update(anonMsg).digest('base64url');
+ for(const token of [a,b,anon]){
+  const opts={token};
+  await storageDenied(privatePath,opts);
+  await storageDenied('/object/premium-private/budget.zip',opts);
+  await storageDenied('/object/sign/premium-private/budget.zip',{...opts,method:'POST',body:{expiresIn:60}});
+  await storageDenied('/object/upload/sign/premium-private/new.zip',{...opts,method:'POST',body:{}});
+  await storageDenied('/object/premium-private/new.zip',{...opts,method:'POST',body:fixtureBytes,binary:true});
+  await storageDenied('/object/premium-private/budget.zip',{...opts,method:'POST',body:fixtureBytes,binary:true,upsert:true});
+  await storageDenied('/object/premium-private/budget.zip',{...opts,method:'PUT',body:fixtureBytes,binary:true});
+  const list=await storageOk('/object/list/premium-private',{...opts,method:'POST',body:{prefix:'',limit:100,offset:0}});
+  assert.deepEqual(await list.json(),[]);
+  const del=await storageRequest('/object/premium-private',{...opts,method:'DELETE',body:{prefixes:['budget.zip']}});
+  if(del.ok)assert.deepEqual(await del.json(),[]);
+  else assert.ok([400,401,403,404].includes(del.status),'Storage delete HTTP '+del.status);
+ }
+ await storageDenied('/object/public/premium-private/budget.zip',{token:null});
+ await storageDenied('/object/premium-private/budget.zip',{token:null});
+ // Control: access to the other bucket is not broken by the restrictive guard.
+ assert.deepEqual(new Uint8Array(await (await storageOk('/object/authenticated/other-fixture/budget.zip',{token:b})).arrayBuffer()),fixtureBytes);
+ await storageOk('/object/other-fixture/control.zip',{token:b,method:'POST',body:fixtureBytes,binary:true});
+ // Both the original data and the protected object set must remain intact.
+ assert.deepEqual(new Uint8Array(await (await storageOk(privatePath)).arrayBuffer()),fixtureBytes);
+ const list=await storageOk('/object/list/premium-private',{method:'POST',body:{prefix:'',limit:100,offset:0}});
+ assert.deepEqual((await list.json()).map(o=>o.name),['budget.zip']);
+ console.log('PREMIUM_REAL_STORAGE_DIRECT_GUARD_PASS');
+}
 const download=createDownloadHandler({
  released:()=>['budget'],
  connect(token){return {
@@ -60,7 +123,7 @@ const download=createDownloadHandler({
   },
   status:()=>premiumRpc({access_token:token},'download_pass')
  };},
- read(path){assert.equal(path,'budget.zip');premiumReads++;return new Blob([fixtureBytes]);}
+ async read(path){assert.equal(path,'budget.zip');premiumReads++;return (await storageOk(privatePath)).blob();}
 });
 async function checkDownload(session,allowed){
  const before=premiumReads;
@@ -94,6 +157,7 @@ assert.equal(await premiumRpc(a,'session_valid'),true);assert.equal(await premiu
 assert.equal(await premiumRpc(g,'session_valid'),true);
 assert.equal((await premiumRpc(a,'download_pass')).active,true);
 assert.equal((await premiumRpc(g,'download_pass')).active,false);
+await verifyStorage(a,g);
 await checkDownload(a,true);await checkDownload(g,false);
 const transport=createGiftGroupTransport({endpoint:restUrl.href});
 let currentView=null,authEvent;
@@ -208,3 +272,4 @@ assert.equal(await premiumRpc(fresh,'session_valid'),true);
 assert.equal((await premiumRpc(fresh,'download_pass')).active,false);
 await checkDownload(fresh,false);
 console.log('PREMIUM_REAL_AUTH_REVERSED_PASS '+requests+' isolated HTTP requests');
+console.log('PREMIUM_REAL_STORAGE_HANDLER_PASS');
