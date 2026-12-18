@@ -735,3 +735,26 @@ for(const lang of ['de','en'])for(const tool of ['housemates','meters','car'])te
  expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
  expect(outbound.some(url=>url.includes('jspdf'))).toBe(false);
 });
+
+// Activate the actual tool language control while the settings panel is open.
+// This exercises the real tool-entry -> platform -> mountPass event chain;
+// programmatic click avoids closing the legacy settings overlay first.
+test('open premium panel follows real parking tool locale changes',async({page})=>{
+ const item=cases.find(x=>x.tool==='parking');
+ await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
+ await isolated(page,true,true,item.state,{premium:item.tool});
+ await page.goto(origin+'/tools/parking/index.html?lang=de');
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.toolyaParkingPremiumSnapshot?.('ui-fixture-user')))).toBe(true);
+ await page.locator('.b3-settings-trigger:visible,.ty-tool-hero-settings:visible').first().click();
+ const pass=page.locator('[data-pass]');
+ await pass.locator(':scope > summary').click();
+ await expect(pass.getByRole('button',{name:item.title[0],exact:true})).toBeVisible();
+ for(const lang of ['en','de']){
+  const button=page.locator('.ty-tool-language [data-tool-locale="'+lang+'"]').first();
+  await button.evaluate(el=>el.click());
+  await expect(page.locator('html')).toHaveAttribute('lang',lang);
+  await expect(pass.getByRole('button',{name:item.title[Number(lang==='en')],exact:true})).toBeVisible();
+  await expect(pass.getByRole('button',{name:item.title[Number(lang!=='en')],exact:true})).toHaveCount(0);
+ }
+ console.log('PREMIUM_REAL_TOOL_LOCALE_SWITCH_PASS');
+});

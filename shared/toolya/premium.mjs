@@ -44,7 +44,9 @@ const examples={
 const tariffs=new Map([[1,5],[6,25],[12,50],[0,100]]);
 
 export function mountPass(surface, tool, language, config=pilot) {
- if(!config.enabled || !Object.hasOwn(names,tool) || surface.querySelector('[data-pass]'))return;
+ if(!config.enabled || !Object.hasOwn(names,tool))return;
+ const mounted=surface.querySelector('[data-pass]');
+ if(mounted){mounted.dispatchEvent(new Event('toolya:premium-locale-change'));return;}
  const create=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el};
  if(!document.getElementById('toolya-premium-styles')){
   const sheet=create('link');sheet.id='toolya-premium-styles';sheet.rel='stylesheet';
@@ -54,11 +56,11 @@ export function mountPass(surface, tool, language, config=pilot) {
  const panel=create('div');panel.className='ty-settings-content';
  const heading=create('summary','Toolya Premium');group.append(heading,panel);
  surface.append(group);
- let generation=0,subscription,viewer;
+ let generation=0,subscription,viewer,renderedLocale,localeNotice;
  const hasPanelFocus=()=>panel.contains(document.activeElement)||!!viewer?.contains(document.activeElement);
  function reset(restoreFocus=hasPanelFocus()){
    if(viewer){viewer.close();viewer.remove();viewer=null;}
-   generation++;panel.replaceChildren();subscription?.unsubscribe();subscription=null;
+   generation++;panel.replaceChildren();subscription?.unsubscribe();subscription=null;localeNotice=null;
    // Removing a focused field/plan must not strand keyboard users at the
    // document body. Never take focus from an independent Basic control.
    if(restoreFocus&&group.isConnected)heading.focus({preventScroll:true});
@@ -67,12 +69,30 @@ export function mountPass(surface, tool, language, config=pilot) {
    const restoreFocus=hasPanelFocus();
    group.open=false;reset(restoreFocus);
  }
+ // A locale refresh from the existing platform must not silently erase a
+ // running rehearsal, a personal preview, a typed code or an in-flight action.
+ group.addEventListener('toolya:premium-locale-change',()=>{
+  const next=language()==='en'?'en':'de';
+  if(!group.open||!renderedLocale||next===renderedLocale){localeNotice?.remove();localeNotice=null;return;}
+  if(localeNotice)return;
+  const hasDraft=viewer||panel.querySelector('[data-premium-preview]:not(:empty),.ty-pass-practice[open],button:disabled')||
+   [...panel.querySelectorAll('input,textarea')].some(input=>input.value.trim());
+  if(!hasDraft){void group.ontoggle();return;}
+  const en=next==='en';
+  localeNotice=create('div');localeNotice.className='ty-pass-locale-notice';
+  const explain=create('p',en?'Your current Premium inputs are still in the previous language. Save or finish them before switching.':'Deine aktuellen Premium-Eingaben sind noch in der bisherigen Sprache. Sichere oder beende sie vor dem Sprachwechsel.');
+  explain.setAttribute('role','status');
+  const apply=create('button',en?'Switch language and reset Premium inputs':'Sprache wechseln und Premium-Eingaben zurücksetzen');apply.type='button';
+  apply.onclick=()=>{void group.ontoggle()};
+  localeNotice.append(explain,apply);panel.prepend(localeNotice);
+ });
  group.ontoggle=async()=>{
   reset();
   if(!group.open)return;
   const n=generation;
   const currentGeneration=()=>n===generation&&group.open&&group.isConnected;
   const en=language()==='en',t=(de,eng)=>en?eng:de;
+  renderedLocale=en?'en':'de';
   const status=create('p',t('Konto wird geprüft …','Checking account…'));
   status.setAttribute('role','status');panel.append(status);
   const unavailable=t('Prüfung nicht möglich. Basic bleibt verfügbar.','Cannot verify access. Basic remains available.');
