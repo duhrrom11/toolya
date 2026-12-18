@@ -7,7 +7,7 @@ returns void language sql as $$ select public.toolya_record_order(payment,pass_o
 create function toolya_kofi_fixture.toolya_pass_code(buyer uuid,address_key text,code_key text,issue boolean)
 returns boolean language sql as $$ select public.toolya_pass_code(buyer,address_key,code_key,issue) $$;
 create function toolya_kofi_fixture.toolya_pass_delivery_failed(address_key text,code_key text)
-returns void language sql as $ select public.toolya_pass_delivery_failed(address_key,code_key) $;
+returns void language sql as $$ select public.toolya_pass_delivery_failed(address_key,code_key) $$;
 create function toolya_kofi_fixture.toolya_pending_pass(address_key text)
 returns text language sql as $$ select public.toolya_pending_pass(address_key) $$;
 create function toolya_kofi_fixture.toolya_adjust_pass(p_message text,p_action text,p_ref text)
