@@ -76,12 +76,9 @@ for i in {1..30}; do
 done
 test "$ready" = 1
 # Real Storage API and its own migrations, in a second disposable database.
-# Use the official fixed release; record the resolved image digest for audit.
-storage_image=public.ecr.aws/supabase/storage-api:v1.98.7
-if ! docker pull "$storage_image"; then
-  storage_image=docker.io/supabase/storage-api:v1.98.7
-  docker pull "$storage_image"
-fi
+# Official v1.98.7 ECR digest verified in the first CI run.
+storage_image=public.ecr.aws/supabase/storage-api@sha256:4d72e2a446855a8c5e9c91b5772b39a28e9f492ef032bb30f2bb9e9749efca6f
+docker pull "$storage_image"
 docker image inspect --format '{{join .RepoDigests " "}}' "$storage_image"
 docker run --detach --rm --name "$storage_db" --network "$network" \
   -e POSTGRES_PASSWORD=local-fixture-storage-only -e POSTGRES_USER=postgres -e POSTGRES_DB=premium_storage_test \
@@ -104,14 +101,23 @@ docker run --detach --name "$storage" --network "$network" -p 127.0.0.1::5000 \
 export TOOLYA_FIXTURE_STORAGE_URL="http://$(docker port "$storage" 5000/tcp)"
 ready=0
 for i in {1..90}; do
-  if curl -fsS "$TOOLYA_FIXTURE_STORAGE_URL/health" 2>/dev/null | grep -Eq '"healthy"[[:space:]]*:[[:space:]]*true'; then ready=1; break; fi
+  # The /health endpoint is JWT-scoped; /status is unauthenticated.
+  # Require actual migrated objects and service role as well, not merely an HTTP listener.
+  if curl -fsS "$TOOLYA_FIXTURE_STORAGE_URL/status" >/dev/null 2>&1 &&
+    test "$(docker exec "$storage_db" psql -X -qAt -U postgres -d premium_storage_test -c "select to_regclass('storage.objects') is not null and exists(select 1 from pg_roles where rolname='service_role' and rolbypassrls)")" = t; then ready=1; break; fi
   if test "$(docker inspect --format '{{.State.Running}}' "$storage")" != true; then
     # Startup only: no user accounts or fixture objects yet.
     docker logs "$storage" 2>&1 | grep -Eo 'SQLSTATE [0-9A-Z]{5}|relation "[a-z_.]+" does not exist|[A-Z_]+ is undefined|permission denied|ECONNREFUSED' | sort -u || true; break
   fi
   sleep 1
 done
-test "$ready" = 1
+if test "$ready" != 1; then
+  echo "Storage fixture readiness failed (no fixture objects or user tokens yet)"
+  docker inspect --format 'running={{.State.Running}} exit={{.State.ExitCode}}' "$storage"
+  curl -s -o /dev/null -w 'Storage /status HTTP %{http_code}\n' "$TOOLYA_FIXTURE_STORAGE_URL/status" || true
+  docker logs "$storage" 2>&1 | grep -Eo 'SQLSTATE [0-9A-Z]{5}|relation "[a-z_.]+" does not exist|[A-Z_]+ is undefined|permission denied|ECONNREFUSED|migration [a-z0-9_-]+ failed' | sort -u || true
+  exit 1
+fi
 if ! node tests/security/wishlist-reservation-auth.mjs; then
   # Only emit SQLSTATE/relation diagnostics, not raw server logs or payloads.
   docker logs "$server" 2>&1 | grep -Eo 'SQLSTATE [0-9A-Z]{5}|relation "[a-z_.]+" does not exist' | sort -u || true
