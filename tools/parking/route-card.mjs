@@ -18,7 +18,7 @@ export function parkingRouteHtml(card,en,photos=[]){
  const byStep=new Map(photos.map(row=>[row.step,row.image]));
  return '<!doctype html><html lang="'+(en?'en':'de')+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
   '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:"><title>'+title+'</title>'+
-  '<style>body{font:1rem/1.5 system-ui;max-width:48rem;margin:2rem auto;padding:0 1rem;color:#17233c}li{margin:1rem 0;overflow-wrap:anywhere;break-inside:avoid}strong{display:block}img{display:block;max-width:100%;height:auto;margin:.5rem 0;border-radius:.5rem}</style>'+
+  '<style>body{font:1rem/1.5 system-ui;max-width:48rem;margin:2rem auto;padding:0 1rem;color:#17233c}li{margin:1rem 0;overflow-wrap:anywhere;break-inside:avoid}strong{display:block}img{display:block;max-width:100%;height:auto;margin:.5rem 0;border-radius:.5rem}@page{margin:12mm}@media print{body{margin:0;padding:0;max-width:none}img{max-height:85mm;width:auto;max-width:100%;object-fit:contain}}</style>'+
   '<strong>Toolya</strong><h1>'+title+'</h1><p>'+t('Deine eigenen Hinweise; keine automatisch berechnete Route.','Your own directions; this is not an automatically generated route.')+'</p><ol>'+
   rows.map(([heading,value],i)=>'<li><strong>'+heading+'</strong>'+escape(value)+(byStep.has(i)?'<img alt="'+t('Foto zur Wegmarke','Landmark photo')+'" src="'+byStep.get(i)+'">':'')+'</li>').join('')+'</ol></html>';
 }

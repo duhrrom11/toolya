@@ -5,7 +5,7 @@ const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const {assertPdfText,assertPdfImages}=require('./pdf-text-check.cjs');
 const {recordPdfVisual}=require('./pdf-visual-check.cjs');
-async function openOffline(browser, delivery, verify, {markers,excluded,ordered=false,imageCount,interactivePrint=false}){
+async function openOffline(browser, delivery, verify, {markers,excluded,ordered=false,imageCount,exactPages,interactivePrint=false}){
  const dir=fs.mkdtempSync(join(tmpdir(),'toolya-offline-'));
  const offline=await browser.newPage({offline:true});
  try {
@@ -26,6 +26,7 @@ async function openOffline(browser, delivery, verify, {markers,excluded,ordered=
    assert(pdf.length>3000,format+' '+name);
    assert((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length>0,format+' missing page: '+name);
    const pages=assertPdfText(pdf,markers,excluded);
+   if(exactPages!==undefined)assert.equal(pages.length,exactPages,format+' unexpected page count: '+name);
    if(imageCount!==undefined)assertPdfImages(pdf,imageCount);
    if(ordered){
     let last=-1;
@@ -850,7 +851,7 @@ const { chromium } = require('playwright');
    await image.waitFor();
    assert.equal(await image.evaluate(el=>el.complete&&el.naturalWidth===640&&el.naturalHeight===480),true);
 
-  },{markers:[lang==='en'?'Route back to your parking spot':'Rückweg zum Parkplatz','Entrance A','Pillar 2','Blue door','Lift 3','-2 / C17'],excluded:/PRIVATE GARAGE|SECRET|private-name/,ordered:true,imageCount:1});
+  },{markers:[lang==='en'?'Route back to your parking spot':'Rückweg zum Parkplatz','Entrance A','Pillar 2','Blue door','Lift 3','-2 / C17'],excluded:/PRIVATE GARAGE|SECRET|private-name/,ordered:true,imageCount:1,exactPages:1});
   await page.getByRole('checkbox').uncheck();
   await page.getByText(/Route changed. Select photos again|Weg geändert. Wähle die Fotos/).waitFor();
   const [changed]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:trigger,exact:true}).click()]);
