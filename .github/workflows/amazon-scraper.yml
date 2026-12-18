@@ -63,6 +63,14 @@ jobs:
         with: {persist-credentials: false}
       - name: Create a separate disposable migration owner
         run: docker exec ${{ job.services.postgres.id }} psql -U fixture_cluster_admin -d postgres -v ON_ERROR_STOP=1 -c "create role postgres login superuser"
+      - name: Verify staged Premium Storage guard in disposable PostgreSQL
+        env:
+          FIXTURE_DB: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          docker cp supabase/drafts/premium-storage-guard.sql "$FIXTURE_DB:/tmp/premium-storage-guard.sql"
+          docker cp tests/security/premium-storage-guard.test.sql "$FIXTURE_DB:/tmp/premium-storage-guard.test.sql"
+          docker exec "$FIXTURE_DB" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/premium-storage-guard.test.sql
       - name: Verify captured Toolya visibility policies in disposable PostgreSQL
         run: |
           docker exec -i ${{ job.services.postgres.id }} psql -U postgres -v ON_ERROR_STOP=1 < tests/amazon/live-policy-schema.sql
