@@ -52,9 +52,24 @@ const root=path.resolve(__dirname,'../..');
   };message(errorText(e),true);`);
   await route.fulfill({status:200,contentType:'text/javascript',body:instrumented});
  });
+ // Enable the otherwise disabled pilot only for this isolated browser.
+ let passActive=true,passChecks=0;
+ const premiumSource=fs.readFileSync(path.join(root,'shared/toolya/premium.mjs'),'utf8');
+ const disabledPilot='export const pilot = Object.freeze({enabled:false, downloads:[], plans:{}});';
+ assert(premiumSource.includes(disabledPilot),'Production pilot must remain disabled');
+ await context.route(url=>url.origin===origin&&url.pathname==='/shared/toolya/premium.mjs',route=>route.fulfill({
+  contentType:'text/javascript',body:premiumSource.replace(disabledPilot, "export const pilot = Object.freeze({enabled:true, downloads:['estate'], plans:{}});")
+ }));
  await context.route('https://yheogmeaosuigyaxkwth.supabase.co/**',async route=>{
   const req=route.request(),u=new URL(req.url()),method=req.method(),body=req.postDataJSON();
   const fulfill=async(status,obj)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(obj)});
+  if(u.pathname==='/rest/v1/rpc/toolya_my_pass'){
+   assert.equal(method,'POST');passChecks++;
+   return fulfill(200,{active:passActive,lifetime:passActive,until:passActive?null:'2020-01-01T00:00:00Z'});
+  }
+  if(u.pathname==='/functions/v1/premium-claim'){
+   assert.equal(body.action,'status');return fulfill(200,{state:'none',products:[]});
+  }
   if(u.pathname.startsWith('/auth/v1/')){
    if(u.pathname.endsWith('/token')){if(body.password!==password)return fulfill(400,{error:'wrong'});return fulfill(200,{access_token:jwt(),refresh_token:'synthetic-refresh',expires_in:3600,token_type:'bearer',user});}
    if(u.pathname.endsWith('/user'))return fulfill(200,user);
@@ -122,6 +137,41 @@ const root=path.resolve(__dirname,'../..');
    await popup.close();
    assert.equal(await page.evaluate(()=>localStorage.getItem('digital_estate_vault')),before);
   }
+  // Keep the entire encrypted vault and existing owner controls across a pass status change.
+  const beforePremium=(await pg.query('select * from vault_cloud_snapshots where owner_user_id=$1',[owner])).rows;
+  const beforeLocal=await page.evaluate(()=>localStorage.getItem('digital_estate_vault'));
+  const beforeMail=mails.length;
+  for(const lang of ['de','en']){
+   await page.locator('[data-estate-locale="'+lang+'"]').click();
+   await page.waitForFunction(lang=>window.__toolyaEstateLocale===lang,lang);
+   passActive=true;
+   await page.locator('[aria-controls="toolya-display-settings"]').click();
+   const panel=page.locator('#toolya-display-settings [data-pass]'),summary=panel.locator(':scope > summary');
+   if(await panel.evaluate(el=>el.open)){await summary.click();await page.waitForFunction(()=>!document.querySelector('#toolya-display-settings [data-pass]').open);}
+   await summary.click();
+   const activeText=lang==='en'?'Lifetime access':'Dauerzugang';
+   await panel.getByText(activeText,{exact:true}).waitFor();
+   const zip=panel.getByRole('button',{name:lang==='en'?'Family folder · ZIP':'Familienmappe · ZIP',exact:true});
+   await zip.waitFor();
+   await summary.click();await page.waitForFunction(()=>!document.querySelector('#toolya-display-settings [data-pass]').open);
+   passActive=false;
+   await summary.click();await panel.getByText('Basic',{exact:true}).waitFor();
+   assert.equal(await zip.count(),0);
+   await summary.click();await page.waitForFunction(()=>!document.querySelector('#toolya-display-settings [data-pass]').open);
+   await page.keyboard.press('Escape');
+   assert.equal(await page.locator('#toolya-display-settings').evaluate(el=>el.open),false);
+   await page.locator('[data-tab=documents]').click();await page.locator('#entries h3').waitFor();
+   assert.equal(await page.locator('#entries h3').textContent(),'Existing document');
+   await page.locator('[data-tab=people]').click();
+   assert.equal(await page.locator('.person').count(),2);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('digital_estate_vault')),beforeLocal);
+   assert.deepEqual((await pg.query('select * from vault_cloud_snapshots where owner_user_id=$1',[owner])).rows,beforePremium);
+   assert.equal(mails.length,beforeMail);
+   console.log('PASS: ESTATE_BASIC_PREMIUM_LOSS '+lang);
+  }
+  assert.equal(passChecks,4);
+  await page.locator('[data-estate-locale="de"]').click();
+  await page.waitForFunction(()=>window.__toolyaEstateLocale==='de');
   // Real browser -> actual Edge handler -> PostgreSQL gate -> browser AES-GCM.
   const trustee=await context.newPage();
   await trustee.goto(origin+'/tools/estate/heirs.html');

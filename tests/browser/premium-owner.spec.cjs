@@ -468,6 +468,83 @@ for(const [tool,marker] of [['plants','Fixture fern'],['loans','Fixture drill'],
  expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
 });
 
+// Real Basic owner screens: verify their records, not just the Premium summaries.
+for(const lang of ['de','en'])test('WG full Basic cache survives Premium loss · '+lang,async({page})=>{
+ const item=cases.find(x=>x.tool==='housemates');
+ const state=structuredClone(item.state);
+ const payload=state.__wg.payload;
+ payload.data=[{id:21,title:'Fixture groceries',store:'Fixture market',date:'2026-12-10',price:24,category:'Haushalt',payer:'Kim Test',entryType:'ausgabe',splitWith:['Kim Test','Kai Test'],isFixkosten:false,isTax:false}];
+ payload.notes=[{id:22,title:'Fixture note',content:'Fixture private note',author:'Kim Test',color:'yellow',pinned:false,date:'2026-12-10'}];
+ payload.shopping=[{id:23,title:'Fixture milk'}];
+ payload.infoboard={wifi:'Fixture network',landlord:'Fixture owner',caretaker:'Fixture caretaker',trash:'Friday'};
+ const fields={flatmates:'wg_flatmates',notes:'wg_notes',data:'wg_kassenbon_data',budgets:'wg_budgetbuch_budgets',goals:'wg_budgetbuch_goals',events:'wg_events',inventory:'wg_inventory',diets:'wg_diets',cleaning:'wg_cleaning',shopping:'wg_shopping',cooking:'wg_cooking',contracts:'wg_contracts',infoboard:'wg_infoboard'};
+ await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
+ await isolated(page,true,true,state,{premium:item.tool});
+ await page.goto(origin+'/tools/housemates/index.html?lang='+lang+item.query);
+ await expect.poll(()=>page.evaluate(k=>Boolean(window[k]?.('ui-fixture-user')),item.key)).toBe(true);
+ const snapshot=()=>page.evaluate(fields=>Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,JSON.parse(localStorage.getItem(v))])),fields);
+ const before=await snapshot();
+ expect(before).toEqual(payload);
+ await page.locator('.b3-settings-trigger:visible,.ty-tool-hero-settings:visible').first().click();
+ const pass=page.locator('[data-pass]'),summary=pass.locator(':scope > summary');
+ await summary.click();
+ await expect(pass.getByText(lang==='en'?'Lifetime access':'Dauerzugang',{exact:true})).toBeVisible();
+ const launch=pass.getByRole('button',{name:item.title[Number(lang==='en')],exact:true});
+ await expect(launch).toBeVisible();
+ await summary.click();await expect(pass).toHaveJSProperty('open',false);
+ await page.evaluate(()=>{window.__toolyaMock.paid=false});
+ await summary.click();
+ await expect(pass.getByText('Basic',{exact:true})).toBeVisible();
+ await expect(launch).toHaveCount(0);
+ await expect(pass.getByRole('button',{name:/ · ZIP$/})).toHaveCount(0);
+ expect(await snapshot()).toEqual(before);
+ expect(await page.evaluate(k=>window[k]('ui-fixture-user'),item.key)).not.toBeNull();
+ expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
+});
+
+for(const lang of ['de','en'])test('wishlist profiles lists and card links survive Premium loss · '+lang,async({page})=>{
+ const item=cases.find(x=>x.tool==='wishes');
+ const state=structuredClone(item.state),data=state.__wishes;
+ Object.assign(data.wishlist_directory_profiles[0],{kind:'person',first_name:'Fixture',last_name:'Profile',country:'DE',managed_by_finder:false});
+ Object.assign(data.wishlist_directory_lists[0],{url:'https://www.amazon.de/hz/wishlist/ls/FIXTURE123',occasion:'Fixture birthday'});
+ data.wishlist_card_drafts.push({id:id(33),owner_id:'ui-fixture-user',title:'Fixture private card'});
+ await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
+ await isolated(page,true,true,state,{premium:item.tool});
+ await page.goto(origin+item.path+'?lang='+lang);
+ await expect.poll(()=>page.evaluate(k=>Boolean(window[k]?.('ui-fixture-user')),item.key)).toBe(true);
+ const profiles=page.locator('#wish-profiles'),cards=page.locator('#wish-cards');
+ await expect(profiles).toContainText('Fixture profile');
+ await expect(profiles).toContainText('Fixture birthday list');
+ const card=cards.getByRole('link',{name:'Fixture private card',exact:true});
+ await expect(card).toBeVisible();
+ const href=await card.getAttribute('href');
+ expect(href).toContain(id(33));
+ const formValues=()=>profiles.locator('form').evaluate(f=>Object.fromEntries(new FormData(f)));
+ const readList=async()=>{
+  await profiles.locator('.wish-managed-list button').first().click();
+  const values=await formValues();
+  expect(values).toMatchObject({name:'Fixture birthday list',url:data.wishlist_directory_lists[0].url,occasion:'Fixture birthday',visibility:'private',profile:id(31)});
+  await profiles.locator('form .wish-edit-actions button').last().click();
+  return values;
+ };
+ const before=await readList();
+ const pass=page.locator('[data-pass]'),summary=pass.locator(':scope > summary');
+ await summary.click();
+ await expect(pass.getByText(lang==='en'?'Lifetime access':'Dauerzugang',{exact:true})).toBeVisible();
+ const launch=pass.getByRole('button',{name:item.title[Number(lang==='en')],exact:true});
+ await expect(launch).toBeVisible();
+ await summary.click();await expect(pass).toHaveJSProperty('open',false);
+ await page.evaluate(()=>{window.__toolyaMock.paid=false});
+ await summary.click();
+ await expect(pass.getByText('Basic',{exact:true})).toBeVisible();
+ await expect(launch).toHaveCount(0);
+ await expect(pass.getByRole('button',{name:/ · ZIP$/})).toHaveCount(0);
+ await expect(profiles).toContainText('Fixture profile');
+ await expect(card).toHaveAttribute('href',href);
+ expect(await readList()).toEqual(before);
+ expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
+});
+
 for(const lang of ['de','en'])test('Basic long recipe printing '+lang,async({page})=>{
  const item=cases.find(x=>x.tool==='baking');
  await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
