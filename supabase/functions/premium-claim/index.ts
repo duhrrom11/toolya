@@ -23,6 +23,14 @@ Deno.serve(async request => {
   try {
     const { data: { user }, error } = await client.auth.getUser(token);
     if (error || !user?.email_confirmed_at || !user.email || user.is_anonymous) return reply(401);
+    // The verified token may still be unexpired after sign-out. Verify the
+    // caller's own current Auth session independently, never with service_role.
+    const caller=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_ANON_KEY')!,{
+      auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:'Bearer '+token}},
+    });
+    const session=await caller.schema('toolya_premium_api').rpc('session_valid');
+    if(session.error) return reply(503);
+    if(session.data!==true) return reply(401);
     const body = await request.json().catch(() => null);
     const sender=Deno.env.get('TOOLYA_PASS_FROM');
     const apiKey=Deno.env.get('BREVO_API_KEY');
