@@ -37,6 +37,29 @@ const cases=[
  {tool:'parking',key:'toolyaParkingPremiumSnapshot',title:['Rückweg ohne GPS festhalten','Save a return route without GPS'],
   expected:'Fixture garage · -2 / C17',state:{sessions:[{id:1764520180000,timestamp:1764520180000,desc:'Fixture garage',sector:'-2 / C17',cost:2}],activeEndTime:null}}
 ];
+// Poppler reads the generated PDF itself, not the pre-print DOM.
+function assertPdfText(pdf,markers,excluded,minPages=1){
+ const extract=(...args)=>require('node:child_process').execFileSync('pdftotext',[...args,'-','-'],{input:pdf,encoding:'utf8',maxBuffer:8*1024*1024});
+ const pages=extract('-layout','-enc','UTF-8').split('\f').filter(p=>p.trim());
+ expect(pages.length).toBeGreaterThanOrEqual(minPages);
+ const normalize=value=>value.replace(/\s+/g,' ').trim();
+ const content=normalize(pages.join(' '));
+ for(const marker of markers)expect(content).toContain(normalize(marker));
+ if(excluded)expect(content).not.toMatch(excluded);
+ // Bounding boxes must stay inside the paper, including both signature columns.
+ const xml=extract('-bbox','-enc','UTF-8');
+ const boxes=[...xml.matchAll(/<page width="([\d.]+)" height="([\d.]+)">([\s\S]*?)<\/page>/g)];
+ expect(boxes.length).toBe(pages.length);
+ for(const [,width,height,body] of boxes){
+  const words=[...body.matchAll(/<word xMin="([\d.-]+)" yMin="([\d.-]+)" xMax="([\d.-]+)" yMax="([\d.-]+)">/g)];
+  expect(words.length).toBeGreaterThan(0);
+  for(const [,x1,y1,x2,y2] of words){
+   expect(+x1).toBeGreaterThanOrEqual(0);expect(+y1).toBeGreaterThanOrEqual(0);
+   expect(+x2).toBeLessThanOrEqual(+width);expect(+y2).toBeLessThanOrEqual(+height);
+  }
+ }
+ return pages.map(normalize);
+}
 // Validate the real downloaded HTML as an offline document and print it in both paper sizes.
 async function assertOfflinePrint(browser,delivery,testInfo,filename,markers,excluded){
  const context=await browser.newContext({offline:true,serviceWorkers:'block'});
@@ -61,7 +84,8 @@ async function assertOfflinePrint(browser,delivery,testInfo,filename,markers,exc
    expect(box).not.toBeNull();
    expect(Math.abs(Number(box[1])-width)).toBeLessThan(3);
    expect(Math.abs(Number(box[2])-height)).toBeLessThan(3);
-   console.log('PREMIUM_OFFLINE_PRINT_PASS '+filename+' '+format);
+   assertPdfText(pdf,markers,excluded);
+   console.log('PREMIUM_PDF_TEXT_PASS '+filename+' '+format);
   }
   expect(outbound).toEqual([]);
  }finally{await context.close()}
@@ -602,8 +626,11 @@ for(const lang of ['de','en'])test('Basic long recipe printing '+lang,async({pag
  await expect(card).toHaveCSS('max-height','none');
  await expect(card).toHaveCSS('overflow-y','visible');
  await expect(page.locator('#recipe-input')).toBeHidden();
- const pdf=await page.pdf({format:'A4'});
- expect((pdf.toString('latin1').match(/\/Type \/Page\b/g)||[]).length).toBeGreaterThan(1);
+ for(const format of ['A4','Letter']){
+  const pdf=await page.pdf({format});
+  assertPdfText(pdf,ingredients.map((_,i)=>'Ingredient '+String(i+1).padStart(2,'0')),null,2);
+  console.log('BASIC_LONG_RECIPE_PDF_TEXT_PASS '+lang+' '+format);
+ }
  expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
 });
 
@@ -680,4 +707,49 @@ for(const lang of ['de','en'])test('expired pass keeps household budget backups 
  expect(writes[1].p_data).toMatchObject(previous);
  await expect(input).toHaveValue('');
  expect(await page.evaluate(()=>window.toolyaCleverBudget.snapshot())).toMatchObject(previous);
+});
+
+for(const lang of ['de','en'])for(const tool of ['housemates','meters','car'])test('Basic multipage PDF downloads '+tool+' '+lang,async({page})=>{
+ const en=lang==='en',item=cases.find(x=>x.tool===tool),fs=require('node:fs');
+ const asset=process.env.TOOLYA_TEST_JSPDF;
+ expect(asset,'Prepare the real pinned jsPDF bundle via Browser and Cloud CI').toBeTruthy();
+ const names=Array.from({length:64},(_,i)=>'Record-'+String(i+1).padStart(3,'0'));
+ const note=Array.from({length:95},(_,i)=>'Note-'+String(i+1).padStart(3,'0')).join(' ');
+ const state=structuredClone(item.state);
+ if(tool==='housemates')state.__wg.payload.data=names.map((title,i)=>({id:i+21,title:i===0?title+' '+note:title,date:'2026-12-10',price:12.5,category:'Lebensmittel',payer:'Kim Test',entryType:'ausgabe',splitWith:['Kim Test','Kai Test'],isFixkosten:false,isTax:false}));
+ if(tool==='meters')state.readings=names.map((name,i)=>({id:i+1,type:i%2?'Kaltwasser':'Strom',name,location:'Haupt',date:'2026-12-10',value:i,note:i===0?note:''}));
+ if(tool==='car'){
+  state.cars=[{id:1,name:'Fixture vehicle',km:0,plate:'TEST-01',insurance:'Fixture policy'}];
+  state.events=names.map((title,i)=>({id:i+1,carId:1,type:'Inspektion',title:i===0?title+' '+note:title,date:'2026-12-10',cost:12.5}));
+ }
+ await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
+ const outbound=await isolated(page,true,true,state,{premium:tool});
+ let libraryLoads=0;
+ await page.route('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',route=>{
+  libraryLoads++;return route.fulfill({contentType:'text/javascript',path:asset});
+ });
+ await page.goto(origin+'/tools/'+tool+'/index.html?lang='+lang+(item.query||''));
+ await expect.poll(()=>page.evaluate(k=>Boolean(window[k]?.('ui-fixture-user')),item.key)).toBe(true);
+ await page.evaluate(()=>{window.__toolyaMock.paid=false});
+ await page.locator('.b3-settings-trigger:visible,.ty-tool-hero-settings:visible').first().click();
+ await page.locator('[data-pass] > summary').click();
+ await expect(page.locator('[data-pass]').getByText('Basic',{exact:true})).toBeVisible();
+ await page.keyboard.press('Escape');
+ const exports=tool==='housemates'?[['exportAbrechnungPDF',en?'household-finance-report':'haushaltsbericht',[en?'Household Finance Report':'WG- & Haushaltsbuch Abrechnung',en?'Transactions: 64':'Buchungen: 64',en?'Groceries':'Lebensmittel',en?'12.50 EUR':'12,50 EUR','Kim Test']]]
+  :tool==='meters'?[['exportPDF',en?'meter-readings':'zaehlerstaende',[en?'Meter readings report':'Zählerstands-Bericht',en?'Recorded readings: 64':'Erfasste Ablesungen: 64',en?'Electricity':'Strom','0 kWh',en?'Cold water':'Kaltwasser','1 m³']],['exportHandoverPDF',en?'meter-handover-report':'zaehler-uebergabeprotokoll',[en?'Property and meter handover report':'Wohnungs- & Zählerübergabe-Protokoll',en?'Signature of outgoing occupant / tenant':'Unterschrift Übergeber / Mieter',en?'Signature of incoming occupant / landlord':'Unterschrift Übernehmer / Vermieter']]]
+  :[['exportPDF',en?'vehicle-maintenance-report':'kfz-wartungs-report',[en?'Vehicle and maintenance report':'KFZ- & Wartungs-Report','Fixture vehicle','TEST-01',en?'Mileage: 0':'KM: 0',en?'Inspection & service':'Inspektion',en?'Total costs: 800.00 EUR':'Gesamtkosten: 800.00 EUR']]];
+ for(const [handler,filename,markers] of exports){
+  // Call the existing Basic exporter as the settings action does; do not mock jsPDF or the download.
+  const [delivery]=await Promise.all([page.waitForEvent('download'),page.evaluate(name=>window[name](),handler)]);
+  expect(delivery.suggestedFilename()).toMatch(new RegExp('^'+filename+'(?:-\\d{4}-\\d{2}-\\d{2})?\\.pdf$'));
+  const pdf=fs.readFileSync(await delivery.path());
+  expect(pdf.subarray(0,5).toString()).toBe('%PDF-');
+  const pages=assertPdfText(pdf,[...markers,...names,...note.split(' ')],null,2);
+  // Every unique record label must appear once (no lost/duplicated rows).
+  for(const name of names)expect(pages.join(' ').split(name).length-1).toBe(1);
+  console.log('BASIC_PDF_CONTENT_PASS '+tool+' '+lang+' '+handler+' '+pages.length+' pages');
+ }
+ expect(libraryLoads).toBe(1);
+ expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
+ expect(outbound.some(url=>url.includes('jspdf'))).toBe(false);
 });

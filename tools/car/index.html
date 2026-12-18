@@ -1257,11 +1257,13 @@ async function toolyaCloudBoot(tool) {
             doc.setFont("helvetica", "normal");
             data.cars.forEach(c => {
                 if (y > 270) { doc.addPage(); y = 20; }
-                const lines = doc.splitTextToSize(`- ${c.name} (${c.plate || pdfLabel("k.A.","n/a")}), ${pdfLabel("KM: ","Mileage: ")}${c.km || pdfLabel("k.A.","n/a")} | ${pdfLabel("Vers.: ","Insurance: ")}${c.insurance || '-'}`, 180);
+                const lines = doc.splitTextToSize(`- ${c.name} (${c.plate || pdfLabel("k.A.","n/a")}), ${pdfLabel("KM: ","Mileage: ")}${c.km === 0 || c.km ? c.km : pdfLabel("k.A.","n/a")} | ${pdfLabel("Vers.: ","Insurance: ")}${c.insurance || '-'}`, 180);
                 lines.forEach(line => { if (y > 270) { doc.addPage(); y = 20; } doc.text(line, 14, y); y += 6; });
             });
 
             y += 4;
+            // Keep the section heading with at least the first line of its contents.
+            if (y + 7 > 270) { doc.addPage(); y = 20; }
             doc.setFont("helvetica", "bold");
             doc.text(pdfLabel("Wartungen, Fixkosten & Tanken:","Maintenance, fixed costs and fuel:"), 14, y);
             y += 7;

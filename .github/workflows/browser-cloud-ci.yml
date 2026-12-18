@@ -70,6 +70,12 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: bash scripts/ci-install-chromium.sh
+      - name: Prepare offline PDF verification tools
+        run: |
+          command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils)
+          npm pack jspdf@2.5.1 --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          tar -xOf "$RUNNER_TEMP/jspdf-2.5.1.tgz" package/dist/jspdf.umd.min.js > "$RUNNER_TEMP/jspdf-2.5.1.umd.min.js"
+          echo "TOOLYA_TEST_JSPDF=$RUNNER_TEMP/jspdf-2.5.1.umd.min.js" >> "$GITHUB_ENV"
       - name: Run complete mock-only browser suite
         run: npx playwright test --config=playwright.config.cjs --shard=${{ matrix.shard }}/3 --reporter=line
 
@@ -85,6 +91,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: bash scripts/ci-install-chromium.sh
+      - name: Prepare offline PDF verification tools
+        run: |
+          command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils)
+          npm pack jspdf@2.5.1 --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          tar -xOf "$RUNNER_TEMP/jspdf-2.5.1.tgz" package/dist/jspdf.umd.min.js > "$RUNNER_TEMP/jspdf-2.5.1.umd.min.js"
+          echo "TOOLYA_TEST_JSPDF=$RUNNER_TEMP/jspdf-2.5.1.umd.min.js" >> "$GITHUB_ENV"
       - name: Run remaining browser specs without duplicate coverage
         shell: bash
         run: |
