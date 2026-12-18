@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {calculateOffer,scaleRecipe} from './core.mjs';
+test("Original 85 EUR",()=>assert.ok((()=>{const r=calculateOffer({budget:8500,materials:3100,overhead:600,minutes:240,wage:2000});return r.minimum===11700&&r.actualWage===1200&&!r.feasible&&r.maxMinutes===144})()));
+test("Alternative",()=>assert.ok((()=>calculateOffer({budget:8500,materials:3100,overhead:600,minutes:144,wage:2000}).feasible)()));
+test("Reserve",()=>assert.ok((()=>calculateOffer({budget:8500,materials:3100,overhead:600,minutes:144,wage:2000,reserve:100}).remainder===-100)()));
+test("Under material cost",()=>assert.ok((()=>{const r=calculateOffer({budget:100,materials:3100,overhead:600,minutes:240,wage:2000});return r.maxMinutes===0&&r.actualWage<0&&!r.feasible})()));
+test("Round labor up",()=>assert.ok((()=>calculateOffer({budget:1000,materials:0,overhead:0,minutes:1,wage:100}).minimum===2)()));
+test("Scale",()=>assert.ok((()=>Math.abs(scaleRecipe(200,26,20)-118.3431952662722)<1e-8)()));
+test("Invalid time",()=>assert.ok((()=>{try{calculateOffer({budget:8500,materials:3100,overhead:600,minutes:0,wage:2000});return false}catch(e){return e instanceof RangeError}})()));
+test("Invalid negative",()=>assert.ok((()=>{try{calculateOffer({budget:-1,materials:0,overhead:0,minutes:1,wage:2000});return false}catch(e){return e instanceof RangeError}})()));
+test("Invalid fractional cents",()=>assert.ok((()=>{try{calculateOffer({budget:1.5,materials:0,overhead:0,minutes:1,wage:2000});return false}catch(e){return e instanceof RangeError}})()));
