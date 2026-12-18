@@ -83,14 +83,42 @@ async function verifyStorage(paid,unpaid){
   await storageOk('/object/'+id+'/budget.zip',{method:'POST',body:fixtureBytes,binary:true});
  }
  // Deliberately broad permissive test rule: verify it works BEFORE the guard.
- storageSql('create policy fixture_broad on storage.objects for all to anon, authenticated using (true) with check (true);');
+ storageSql('create policy fixture_broad on storage.objects for all to anon, authenticated using (true) with check (true); create policy fixture_bucket_broad on storage.buckets for all to anon, authenticated using (true) with check (true);');
  const a=paid.access_token,b=unpaid.access_token;
  assert.deepEqual(new Uint8Array(await (await storageOk(privatePath,{token:a})).arrayBuffer()),fixtureBytes);
+ // Positive control: an ordinary token really can change bucket visibility
+ // under the deliberately broad fixture policy, before the guard.
+ const otherVisibility=async token=>{
+  await storageOk('/bucket/other-fixture',{token,method:'PUT',body:{public:true}});
+  assert.equal(storageSql("select public from storage.buckets where id='other-fixture';"),'t');
+  assert.deepEqual(new Uint8Array(await (await storageOk('/object/public/other-fixture/budget.zip',{token:null})).arrayBuffer()),fixtureBytes);
+  await storageOk('/bucket/other-fixture',{token,method:'PUT',body:{public:false}});
+  assert.equal(storageSql("select public from storage.buckets where id='other-fixture';"),'f');
+ };
+ await otherVisibility(a);
+ assert.equal((await (await storageOk('/bucket/premium-private',{token:a})).json()).public,false);
  storageSql(readFileSync(new URL('../../supabase/drafts/premium-storage-guard.sql',import.meta.url),'utf8'));
  const anonMsg=encode({alg:'HS256',typ:'JWT'})+'.'+encode({role:'anon',exp:Math.floor(Date.now()/1000)+900});
  const anon=anonMsg+'.'+createHmac('sha256',secret).update(anonMsg).digest('base64url');
  for(const token of [a,b,anon]){
   const opts={token};
+  const publish=await storageRequest('/bucket/premium-private',{...opts,method:'PUT',body:{public:true}});
+  // Some API versions return success for a zero-row RLS update. State and
+  // an actual anonymous fetch, not the status code alone, are decisive.
+  assert.ok(publish.ok||[400,401,403,404].includes(publish.status),'Bucket update HTTP '+publish.status);
+  assert.equal(storageSql("select public from storage.buckets where id='premium-private';"),'f');
+  await storageDenied('/object/public/premium-private/budget.zip',{token:null});
+  const buckets=await storageOk('/bucket',opts);
+  const names=(await buckets.json()).map(o=>o.id);
+  assert.ok(names.includes('other-fixture'));
+  assert.ok(!names.includes('premium-private'));
+  await storageDenied('/bucket/premium-private',opts);
+  // Cross-bucket operations must not export or overwrite protected objects.
+  for(const operation of ['copy','move']){
+   for(const [bucketId,destinationBucket] of [['premium-private','other-fixture'],['other-fixture','premium-private']]){
+    await storageDenied('/object/'+operation,{...opts,method:'POST',body:{bucketId,sourceKey:'budget.zip',destinationBucket,destinationKey:'escape.zip'}});
+   }
+  }
   await storageDenied(privatePath,opts);
   await storageDenied('/object/premium-private/budget.zip',opts);
   await storageDenied('/object/sign/premium-private/budget.zip',{...opts,method:'POST',body:{expiresIn:60}});
@@ -98,8 +126,9 @@ async function verifyStorage(paid,unpaid){
   await storageDenied('/object/premium-private/new.zip',{...opts,method:'POST',body:fixtureBytes,binary:true});
   await storageDenied('/object/premium-private/budget.zip',{...opts,method:'POST',body:fixtureBytes,binary:true,upsert:true});
   await storageDenied('/object/premium-private/budget.zip',{...opts,method:'PUT',body:fixtureBytes,binary:true});
-  const list=await storageOk('/object/list/premium-private',{...opts,method:'POST',body:{prefix:'',limit:100,offset:0}});
-  assert.deepEqual(await list.json(),[]);
+  const list=await storageRequest('/object/list/premium-private',{...opts,method:'POST',body:{prefix:'',limit:100,offset:0}});
+  if(list.ok)assert.deepEqual(await list.json(),[]);
+  else assert.ok([400,401,403,404].includes(list.status),'Storage list HTTP '+list.status);
   const del=await storageRequest('/object/premium-private',{...opts,method:'DELETE',body:{prefixes:['budget.zip']}});
   if(del.ok)assert.deepEqual(await del.json(),[]);
   else assert.ok([400,401,403,404].includes(del.status),'Storage delete HTTP '+del.status);
@@ -109,10 +138,20 @@ async function verifyStorage(paid,unpaid){
  // Control: access to the other bucket is not broken by the restrictive guard.
  assert.deepEqual(new Uint8Array(await (await storageOk('/object/authenticated/other-fixture/budget.zip',{token:b})).arrayBuffer()),fixtureBytes);
  await storageOk('/object/other-fixture/control.zip',{token:b,method:'POST',body:fixtureBytes,binary:true});
+ await otherVisibility(b);
+ // Positive control for the same copy/move API and unchanged source bytes.
+ await storageOk('/object/copy',{token:b,method:'POST',body:{bucketId:'other-fixture',sourceKey:'budget.zip',destinationKey:'copied.zip'}});
+ await storageOk('/object/move',{token:b,method:'POST',body:{bucketId:'other-fixture',sourceKey:'copied.zip',destinationKey:'moved.zip'}});
+ assert.deepEqual(new Uint8Array(await (await storageOk('/object/authenticated/other-fixture/moved.zip',{token:b})).arrayBuffer()),fixtureBytes);
+ assert.deepEqual(new Uint8Array(await (await storageOk('/object/authenticated/other-fixture/budget.zip',{token:b})).arrayBuffer()),fixtureBytes);
+ assert.equal(storageSql("select count(*) from storage.objects where name='escape.zip';"),'0');
+ assert.equal((await (await storageOk('/bucket/premium-private')).json()).public,false);
  // Both the original data and the protected object set must remain intact.
  assert.deepEqual(new Uint8Array(await (await storageOk(privatePath)).arrayBuffer()),fixtureBytes);
  const list=await storageOk('/object/list/premium-private',{method:'POST',body:{prefix:'',limit:100,offset:0}});
  assert.deepEqual((await list.json()).map(o=>o.name),['budget.zip']);
+ console.log('PREMIUM_REAL_STORAGE_BUCKET_GUARD_PASS');
+ console.log('PREMIUM_REAL_STORAGE_CROSS_BUCKET_GUARD_PASS');
  console.log('PREMIUM_REAL_STORAGE_DIRECT_GUARD_PASS');
 }
 const download=createDownloadHandler({

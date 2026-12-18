@@ -10,6 +10,9 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_class WHERE oid='storage.objects'::regclass AND relrowsecurity) THEN
     RAISE EXCEPTION 'storage.objects RLS must already be enabled';
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_class WHERE oid='storage.buckets'::regclass AND relrowsecurity) THEN
+    RAISE EXCEPTION 'storage.buckets RLS must already be enabled';
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='service_role' AND rolbypassrls) THEN
     RAISE EXCEPTION 'expected server-only service role must bypass RLS';
   END IF;
@@ -25,3 +28,11 @@ CREATE POLICY toolya_premium_private_deny_direct
 ON storage.objects AS RESTRICTIVE FOR ALL TO PUBLIC
 USING (bucket_id <> 'premium-private')
 WITH CHECK (bucket_id <> 'premium-private');
+
+-- A public bucket would bypass object-read RLS. Protect its metadata as
+-- well as its objects, including both sides of any attempted ID update.
+-- This does not constrain trusted database owners or BYPASSRLS operators.
+CREATE POLICY toolya_premium_private_deny_bucket_admin
+ON storage.buckets AS RESTRICTIVE FOR ALL TO PUBLIC
+USING (id <> 'premium-private')
+WITH CHECK (id <> 'premium-private');
