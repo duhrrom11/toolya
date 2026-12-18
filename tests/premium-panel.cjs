@@ -67,8 +67,9 @@ const { chromium } = require('playwright');
    return route.fulfill({contentType:'text/javascript',body:fs.readFileSync('shared/toolya'+name)});
  });
  await page.goto('https://isolated.invalid/');
- await page.evaluate(async()=>{
+ await page.evaluate(async zip64=>{
   const {mountPass}=await import('/premium.mjs');
+  window.fixtureZip=()=>new Blob([Uint8Array.from(atob(zip64),c=>c.charCodeAt(0))],{type:'application/octet-stream'});
   window.start=(lang,tool,enabled,state="none")=>{
    const main=document.querySelector('main');main.replaceChildren();
    let paid=false,actionCalls=0;
@@ -96,7 +97,7 @@ const { chromium } = require('playwright');
       });
       paid=action==='confirm' && code==='123456abcdef';return {data:{claimed:paid}};
      }
-     return {data:new Blob(['isolated'])};
+     return {data:window.fixtureZip()};
     }}};
    window.toolyaAuth={get:()=>client};
    let locale=lang;
@@ -104,7 +105,7 @@ const { chromium } = require('playwright');
    window.switchPremiumLanguage=next=>{locale=next;mountPass(main,tool,()=>locale,options)};
    mountPass(main,tool,()=>locale,options);
   };
- });
+ },'UEsDBBQAAAAAAAAAIQDuQOUFBwAAAAcAAAAIAAAAdGVzdC50eHRmaXh0dXJlUEsBAhQDFAAAAAAAAAAhAO5A5QUHAAAABwAAAAgAAAAAAAAAAAAAAIABAAAAAHRlc3QudHh0UEsFBgAAAAABAAEANgAAAC0AAAAAAA==');
  // Reuse the exact mountPass call that the platform performs on locale changes.
  await page.evaluate(()=>start('de','parking',true));
  await page.click('[data-pass]>summary');
@@ -216,6 +217,84 @@ const { chromium } = require('playwright');
   assert.equal(await page.getByRole('link').count(),0);
   await page.evaluate(()=>logout());
  }
+ // Each package has independent feedback. Reject malformed replies without
+ // saving them under a ZIP name, then permit a successful retry.
+ for(const lang of ['de','en']){
+  await page.evaluate(lang=>{
+   start(lang,'moving',true,'bundle');
+   const client=window.toolyaAuth.get();
+   client.rpc=async()=>({data:{active:true,lifetime:true}});
+   const calls=[];
+   window.zipCalls=calls;window.zipReplies={};
+   client.functions.invoke=async(name,{body})=>{
+    if(name!=='premium-download')return {data:{state:'none',products:[]}};
+    calls.push(body.tool);
+    return new Promise(resolve=>{window.zipReplies[body.tool]=resolve});
+   };
+  },lang);
+  await page.click('[data-pass]>summary');
+  const mainZip=page.getByRole('button',{name:lang==='en'?'Box handover · ZIP':'Kistenübergabe · ZIP',exact:true});
+  await mainZip.waitFor();
+  await page.click('.ty-pass-library>summary');
+  const meterZip=page.getByRole('button',{name:lang==='en'?'Bill check · ZIP':'Rechnungscheck · ZIP',exact:true});
+  const mainStatus=page.getByRole('status').filter({hasText:lang==='en'?'Box handover:':'Kistenübergabe:'});
+  const meterStatus=page.getByRole('status').filter({hasText:lang==='en'?'Bill check:':'Rechnungscheck:'});
+  let extra=0;const listener=()=>extra++;
+  page.on('download',listener);
+  await mainZip.click();await meterZip.click();
+  assert.equal(await mainZip.isDisabled(),true);assert.equal(await meterZip.isDisabled(),true);
+  await page.evaluate(()=>window.zipReplies.moving({data:new Blob(['<html>not a ZIP</html>'])}));
+  await mainStatus.filter({hasText:/erneut versuchen|try again/}).waitFor();
+  assert.equal(await mainZip.isDisabled(),false);assert.equal(await meterZip.isDisabled(),true);
+  await meterStatus.filter({hasText:/Lade Datei|Fetching file/}).waitFor();
+  const received=page.waitForEvent('download');
+  await page.evaluate(()=>window.zipReplies.meters({data:window.fixtureZip()}));
+  const file=await received;
+  assert.equal(file.suggestedFilename(),'Toolya-meters.zip');
+  assert.equal(fs.readFileSync(await file.path()).toString('base64'),'UEsDBBQAAAAAAAAAIQDuQOUFBwAAAAcAAAAIAAAAdGVzdC50eHRmaXh0dXJlUEsBAhQDFAAAAAAAAAAhAO5A5QUHAAAABwAAAAgAAAAAAAAAAAAAAIABAAAAAHRlc3QudHh0UEsFBgAAAAABAAEANgAAAC0AAAAAAA==');
+  await meterStatus.filter({hasText:/Downloadordner|Downloads folder/}).waitFor();
+  await mainStatus.filter({hasText:/erneut versuchen|try again/}).waitFor();
+  for(const kind of ['empty','truncated','error','object']){
+   await mainZip.click();
+   await page.evaluate(kind=>{
+    const reply=kind==='empty'?{data:new Blob([])}:kind==='truncated'?{data:window.fixtureZip().slice(0,-22)}:
+     kind==='error'?{error:true}:{data:{size:100}};
+    window.zipReplies.moving(reply);
+   },kind);
+   await mainStatus.filter({hasText:/erneut versuchen|try again/}).waitFor();
+   assert.equal(await mainZip.isDisabled(),false);
+  }
+  assert.equal(extra,1,'malformed response triggered a download');
+  const retry=page.waitForEvent('download');
+  await mainZip.click();await page.evaluate(()=>window.zipReplies.moving({data:window.fixtureZip()}));
+  const good=await retry;
+  assert.equal(good.suggestedFilename(),'Toolya-moving.zip');
+  assert.equal(fs.readFileSync(await good.path()).toString('base64'),'UEsDBBQAAAAAAAAAIQDuQOUFBwAAAAcAAAAIAAAAdGVzdC50eHRmaXh0dXJlUEsBAhQDFAAAAAAAAAAhAO5A5QUHAAAABwAAAAgAAAAAAAAAAAAAAIABAAAAAHRlc3QudHh0UEsFBgAAAAABAAEANgAAAC0AAAAAAA==');
+  await mainStatus.filter({hasText:/Downloadordner|Downloads folder/}).waitFor();
+  assert.equal(extra,2);page.off('download',listener);
+  assert.deepEqual(await page.evaluate(()=>window.zipCalls),['moving','meters','moving','moving','moving','moving','moving']);
+  // Logout can also occur during the new asynchronous format inspection.
+  await mainZip.click();
+  await page.evaluate(()=>{
+   const blob=window.fixtureZip(),slice=blob.slice.bind(blob);
+   let first=true;blob.slice=(...args)=>{
+    const part=slice(...args);
+    if(!first)return part;first=false;
+    const read=part.arrayBuffer.bind(part);
+    part.arrayBuffer=()=>new Promise(resolve=>{window.finishZipInspection=()=>read().then(resolve)});
+    return part;
+   };
+   window.zipReplies.moving({data:blob});
+  });
+  await page.waitForFunction(()=>typeof window.finishZipInspection==='function');
+  page.on('download',listener);
+  await page.evaluate(()=>{logout();window.finishZipInspection();delete window.finishZipInspection});
+  await page.waitForFunction(()=>!document.querySelector('[data-pass]').open);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  assert.equal(extra,2,'download escaped during format inspection');
+  page.off('download',listener);
+  console.log('PREMIUM_ZIP_RETRY_PASS '+lang);
+ }
  // Regression: an account switch during the initial getUser must not
  // bind old-owner data to the new account's active pass.
  for(const lang of ['de','en']){
@@ -251,7 +330,7 @@ const { chromium } = require('playwright');
    basic.dataset.basicFixture='';basic.value='basic draft survives';main.prepend(basic);
    const client=window.toolyaAuth.get();
    client.rpc=async()=>({data:{active:true,lifetime:true}});
-   client.functions.invoke=()=>new Promise(resolve=>{window.finishDownload=()=>resolve({data:new Blob(['private fixture'])});});
+   client.functions.invoke=()=>new Promise(resolve=>{window.finishDownload=()=>resolve({data:window.fixtureZip()});});
   },lang);
   await page.click('[data-pass]>summary');
   await page.getByRole('button',{name:/ZIP/}).click();

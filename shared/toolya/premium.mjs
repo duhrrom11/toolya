@@ -43,6 +43,20 @@ const examples={
 };
 const tariffs=new Map([[1,5],[6,25],[12,50],[0,100]]);
 
+// Reject obvious wrong or truncated responses before offering a ZIP to the user.
+// This is a format sanity check, not a checksum or full archive validation.
+async function looksLikeZip(blob){
+ if(!(blob instanceof Blob)||blob.size<52)return false;
+ const prefix=new Uint8Array(await blob.slice(0,4).arrayBuffer());
+ if(prefix[0]!==0x50||prefix[1]!==0x4b||prefix[2]!==3||prefix[3]!==4)return false;
+ // The ZIP end record is at least 22 bytes, with up to 65535 comment bytes.
+ const tail=new DataView(await blob.slice(-65557).arrayBuffer());
+ for(let i=tail.byteLength-22;i>=0;i--){
+  if(tail.getUint32(i,true)===0x06054b50&&i+22+tail.getUint16(i+20,true)===tail.byteLength)return true;
+ }
+ return false;
+}
+
 export function mountPass(surface, tool, language, config=pilot) {
  if(!config.enabled || !Object.hasOwn(names,tool))return;
  const mounted=surface.querySelector('[data-pass]');
@@ -313,22 +327,26 @@ export function mountPass(surface, tool, language, config=pilot) {
     }
     for(const id of files){
      const download=create('button',names[id][Number(en)]+' · ZIP');download.type='button';
+     const feedback=create('p');feedback.setAttribute('role','status');
+     const report=text=>{feedback.textContent=names[id][Number(en)]+': '+text;};
      download.onclick=async()=>{
-       setPending(download,true);message.textContent=t('Lade Datei …','Fetching file…');
+       if(download.disabled)return;
+       setPending(download,true);report(t('Lade Datei …','Fetching file…'));
        try{
          const {data,error}=await client.functions.invoke('premium-download',{body:{tool:id}});
          if(!currentGeneration())return;
-         if(error || !(data instanceof Blob) || !data.size)throw Error();
+         if(error || !await looksLikeZip(data))throw Error();
+         if(!currentGeneration())return;
          const a=create('a');a.download='Toolya-'+id+'.zip';a.href=URL.createObjectURL(data);
          a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
-         message.textContent=t('Downloadordner prüfen.','Check your Downloads folder.');
-       }catch{if(currentGeneration())message.textContent=t('Download nicht verfügbar.','Download unavailable.')}
+         report(t('Downloadordner prüfen.','Check your Downloads folder.'));
+       }catch{if(currentGeneration())report(t('Download nicht verfügbar. Bitte erneut versuchen.','Download unavailable. Please try again.'))}
        finally{setPending(download,false)}
      };
-     if(id===tool)panel.append(download);
+     if(id===tool)panel.append(download,feedback);
      else{
       const entry=create('section');
-      entry.append(download,create('p',benefitCopy[id][Number(en)]));
+      entry.append(download,feedback,create('p',benefitCopy[id][Number(en)]));
       library.append(entry);
      }
     }

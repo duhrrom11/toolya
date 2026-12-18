@@ -12,11 +12,11 @@ const off = 'export const pilot = Object.freeze({enabled:false, downloads:[], pl
 assert.equal(pilot.includes(off), true, 'Production candidate remains disabled');
 const fixture = pilot.replace(off, "export const pilot = Object.freeze({enabled:true, downloads:['estate'], plans:{estate:'" + '9'.repeat(64) + "'}});");
 const type = {'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml'};
-const receipt = 'synthetic-archive—not-an-actual-vault';
+const receipt = 'UEsDBBQAAAAAAAAAIQDuQOUFBwAAAAcAAAAIAAAAdGVzdC50eHRmaXh0dXJlUEsBAhQDFAAAAAAAAAAhAO5A5QUHAAAABwAAAAgAAAAAAAAAAAAAAIABAAAAAHRlc3QudHh0UEsFBgAAAAABAAEANgAAAC0AAAAAAA=='; // ZIP containing only test.txt, no vault records.
 const mock = `const user={id:'isolated-estate-owner',email:'synthetic@example.invalid',email_confirmed_at:'confirmed'};
 const auth={getUser:async()=>({data:{user}}),getSession:async()=>({data:{session:null}}),onAuthStateChange:fn=>{window.testSignout=()=>fn('SIGNED_OUT',null);return {data:{subscription:{unsubscribe(){}}}}}};
 window.testCalls=[];window.testPass='active';
-const client={auth,rpc:async(name)=>{window.testCalls.push(name);return {data:{active:window.testPass==='active',lifetime:window.testPass==='active'}}},functions:{invoke:async(name,{body})=>{window.testCalls.push({name,body});return name==='premium-download'?{data:new Blob([${JSON.stringify(receipt)}])}:{data:{state:'none',products:[]}}}}};
+const client={auth,rpc:async(name)=>{window.testCalls.push(name);return {data:{active:window.testPass==='active',lifetime:window.testPass==='active'}}},functions:{invoke:async(name,{body})=>{window.testCalls.push({name,body});return name==='premium-download'?{data:new Blob([Uint8Array.from(atob(${JSON.stringify(receipt)}),c=>c.charCodeAt(0))])}:{data:{state:'none',products:[]}}}}};
 window.toolyaAuth={get:()=>client,forClient:()=>auth};`;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--no-sandbox']});
@@ -55,7 +55,7 @@ window.toolyaAuth={get:()=>client,forClient:()=>auth};`;
    assert.equal(await pass.locator('button').count(),1);
    const [file]=await Promise.all([page.waitForEvent('download'),pass.getByRole('button',{name:'Familienmappe · ZIP',exact:true}).click()]);
    assert.equal(file.suggestedFilename(),'Toolya-estate.zip');
-   assert.equal(fs.readFileSync(await file.path(),'utf8'),receipt);
+   assert.equal(fs.readFileSync(await file.path()).toString('base64'),receipt);
    assert.deepEqual(await page.evaluate(()=>window.testCalls),['toolya_my_pass',{name:'premium-download',body:{tool:'estate'}}]);
    await page.evaluate(()=>{window.testPass='expired';window.testSignout()});
    await pass.locator(':scope > summary').click();
