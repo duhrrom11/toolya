@@ -19,7 +19,7 @@ Deno.serve(createDownloadHandler({
         return error ? null : data.user;
       },
       async status(){
-        const {data,error}=await client.rpc('toolya_my_pass');
+        const {data,error}=await client.schema('toolya_premium_api').rpc('download_pass');
         if (error) throw error;
         return data;
       },
