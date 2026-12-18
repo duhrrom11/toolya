@@ -173,10 +173,13 @@ const assert = require('node:assert/strict'),
       const earlier = await field('when').inputValue();
       const income = page.locator('dialog label').filter({hasText:'Expected income'}).getByRole('checkbox');
       await income.check();
+      assert.match(await output.innerText(),lang==='en'?/If expected income does not arrive:.*-€20\.00/:/Wenn erwartete Einnahmen nicht kommen:.*-20,00/);
       const [selectedReport]=await Promise.all([page.waitForEvent('download'),field('download-report').click()]);
       const selectedHtml=fs.readFileSync(await selectedReport.path(),'utf8');
       assert.match(selectedHtml,lang==='en'?/Expected income \(not yet available\)<\/th><td>€123\.00/:/Erwartete Einnahmen \(noch nicht verfügbar\)<\/th><td>123,00/);
       assert.doesNotMatch(selectedHtml,/SECRET|Rent|Hidden detail/);
+      assert.match(selectedHtml,lang==='en'?/Without expected income at end<\/th><td>-€20\.00/:/Ohne erwartete Einnahmen am Ende<\/th><td>-20,00/);
+      console.log('PREMIUM_PAYDAY_NO_INCOME_PASS '+lang);
       await field('later-purchase').click();
       assert(await field('when').inputValue() > await field('payday').getAttribute('min'));
       assert.match(await output.innerText(), /Rücklage bleibt erhalten|reserve stays intact/);

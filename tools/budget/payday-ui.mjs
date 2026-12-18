@@ -1,5 +1,5 @@
 import { parseCents, decimalCents } from './budget-domain.mjs';
-import { laterPurchaseDate, paydayReportHtml, previewPurchase, shiftDay, spendableOpening } from './payday.mjs';
+import { laterPurchaseDate, paydayReportHtml, previewPurchase, purchaseWithoutExpectedIncome, shiftDay, spendableOpening } from './payday.mjs';
 
 export function renderPayday(root, snapshot, en, valid) {
   const t = (de, english) => (en ? english : de);
@@ -285,6 +285,10 @@ export function renderPayday(root, snapshot, en, valid) {
             : t('Deine Rücklage bleibt erhalten.', 'Your reserve stays intact.'),
         ),
       );
+      const noIncome=purchaseWithoutExpectedIncome(scenario,start,reserveAmount,purchase,when.value);
+      if(noIncome)message.append(el('p',t('Wenn erwartete Einnahmen nicht kommen: ','If expected income does not arrive: ')+
+        t('am Ende ','at end ')+money(noIncome.trial)+' · '+t('tiefster Stand ','lowest amount ')+money(noIncome.low)+
+        (noIncome.low<0?t(' · Rücklage würde unterschritten.',' · Reserve would be breached.') : '')));
       if (result.baseLow < 0)
         message.append(
           el(

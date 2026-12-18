@@ -167,3 +167,22 @@ test('personal arrival report contains only the active group and keeps verificat
   assert.throws(()=>arrivalReportHtml(x),/invalid-arrival-report/);
  }
 });
+
+test('overview stays distinct from receipt across two trips and three destinations',()=>{
+ const snapshot=example();snapshot.boxes[11].keepWithMe=false;
+ const before=structuredClone(snapshot),rows=helperSheetGroups(snapshot),tally=arrivalTally(rows);
+ assert.deepEqual(tally.overview(),{boxes:12,checked:0,groups:6,complete:0,received:0});
+ for(const g of rows)for(const id of g.boxIds)tally.check(g,String(id));
+ assert.deepEqual(tally.overview(),{boxes:12,checked:12,groups:6,complete:6,received:0});
+ for(const g of rows)assert.equal(tally.confirmReceipt(g),true);
+ assert.equal(tally.check(rows[4],'08').state,'duplicate');
+ assert.deepEqual(tally.overview(),{boxes:12,checked:12,groups:6,complete:6,received:6});
+ assert.equal(tally.check(rows[0],'08').state,'misrouted');
+ assert.deepEqual(tally.overview(),{boxes:12,checked:11,groups:6,complete:5,received:5});
+ tally.check(rows[4],'08');
+ assert.deepEqual(tally.overview(),{boxes:12,checked:12,groups:6,complete:6,received:5});
+ assert.equal(tally.undo(),8);
+ assert.deepEqual(tally.overview(),{boxes:12,checked:11,groups:6,complete:5,received:5});
+ assert.deepEqual(snapshot,before);
+ assert.equal(arrivalTally(helperSheetGroups(example())).overview().boxes,11);
+});

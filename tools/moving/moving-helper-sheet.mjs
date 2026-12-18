@@ -148,6 +148,10 @@ export function arrivalTally(groups){
       if(!groups.includes(group)||!group.boxIds.length||!group.boxIds.every(id=>seen.has(id)))return false;
       received.add(group);return true;
     },
+    // Aggregate across the current transport groups only (no private or unassigned boxes).
+    overview:()=>({boxes:expected.size,checked:seen.size,groups:groups.length,
+      complete:groups.filter(g=>g.boxIds.length&&g.boxIds.every(id=>seen.has(id))).length,
+      received:received.size}),
     receiptConfirmed:group=>received.has(group),
     report(group){
       if(!groups.includes(group))return null;
@@ -188,7 +192,8 @@ function mountArrivalCheck(root,groups,select,valid,en){
   const check=make('button',t('Ankunft prüfen','Check arrival'));
   const undo=make('button');
   check.type=undo.type='button';
-  const notice=make('p'),remaining=make('p'),receipt=make('button');
+  const notice=make('p'),remaining=make('p'),receipt=make('button'),overview=make('p');
+  overview.dataset.arrivalOverview='';
   receipt.type='button';
   receipt.onclick=()=>{
     if(!valid())return;
@@ -207,7 +212,9 @@ function mountArrivalCheck(root,groups,select,valid,en){
   };
   notice.setAttribute('role','status');
   const update=()=>{
-    const ids=tally.missing(group());
+    const ids=tally.missing(group()),all=tally.overview();
+    overview.textContent=t('Alle Transportlisten · ','All transport lists · ')+t('Geprüft: ','Checked: ')+all.checked+' / '+all.boxes+' · '+
+      t('Listen vollständig: ','Lists complete: ')+all.complete+' / '+all.groups+' · '+t('Empfang bestätigt: ','Receipt confirmed: ')+all.received+' / '+all.groups;
     receipt.disabled=ids.length>0;
     receipt.textContent=tally.receiptConfirmed(group())?t('Empfang bestätigt · zurücknehmen','Receipt confirmed · undo'):t('Empfang ausdrücklich bestätigen','Explicitly confirm receipt');
     remaining.textContent=ids.length?t('Noch offen · ','Still missing · ')+ids.join(', '):
@@ -252,7 +259,7 @@ function mountArrivalCheck(root,groups,select,valid,en){
   area.append(make('legend',t('Am Ziel prüfen','Check at destination')),
     make('p',t('Nur zum Abgleichen. Beim Schließen wird die Prüfliste geleert. Dein Umzugsplan bleibt unverändert.',
       'Temporary checklist. Closing it clears your checks and leaves the move plan unchanged.')),
-    remaining,warnings,label,check,notice,undo,receipt,
+    overview,remaining,warnings,label,check,notice,undo,receipt,
     make('small',t('Das Protokoll enthält nur die Nummern dieser Liste und deinen aktuellen Prüfstand.','The report contains only the numbers on this list and your current check status.')),exportReport,audit);
   root.append(area);
   update();

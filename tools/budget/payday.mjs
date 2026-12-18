@@ -122,6 +122,13 @@ export function previewPurchase({ today, end, items }, opening, buffer, amount, 
   return { base, trial, low, first, steps, baseLow, purchaseLimit };
 }
 
+// Show the downside when selected future receipts do not arrive. The same
+// dates, outflows and purchase are retained; no saved plan is changed.
+export function purchaseWithoutExpectedIncome(snapshot,opening,buffer,amount,when){
+  if(!snapshot.items.some(item=>item.cents>0))return null;
+  return previewPurchase({...snapshot,items:snapshot.items.filter(item=>item.cents<=0)},opening,buffer,amount,when);
+}
+
 // This is a local what-if, not advice to buy. Never assume unselected income or
 // suggest a date outside the currently reviewed period.
 export function laterPurchaseDate(snapshot, opening, buffer, amount, when, selectedResult) {
@@ -147,6 +154,7 @@ export function paydayReportHtml(snapshot, total, unavailable, reserve, purchase
     throw Error('invalid-report');
   const available = spendableOpening(total, unavailable);
   const result = previewPurchase(snapshot, available, reserve, purchase, when);
+  const noIncome = purchaseWithoutExpectedIncome(snapshot,available,reserve,purchase,when);
   const income = items.reduce((sum, item) => item.cents > 0 ? addCents(sum, item.cents) : sum, 0);
   const expenses = items.reduce((sum, item) => item.cents < 0 ? addCents(sum, -item.cents) : sum, 0);
   const t = (de, english) => en ? english : de;
@@ -168,6 +176,8 @@ export function paydayReportHtml(snapshot, total, unavailable, reserve, purchase
     line('Nach Testkauf am Ende übrig','Remaining after purchase',result.trial)+
     line('Tiefster Stand nach Rücklage','Lowest amount after reserve',result.low)+
     (result.purchaseLimit === null ? '' : line('Höchstbetrag am gewählten Datum','Purchase limit on selected date',result.purchaseLimit))+
+    (noIncome ? line('Ohne erwartete Einnahmen am Ende','Without expected income at end',noIncome.trial)+
+      line('Ohne erwartete Einnahmen: tiefster Stand','Without expected income: lowest amount',noIncome.low) : '')+
     '</tbody></table><p><strong>'+
     (result.first ? t('Erstmals unter der Rücklage am ','First below reserve on ')+date(result.first) :
       t('In dieser Vorschau bleibt die Rücklage erhalten.','In this preview the reserve stays intact.'))+'</strong></p><p>'+

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { laterPurchaseDate, paydayItems, paydayWindow, previewPurchase, spendableOpening, paydayReportHtml } from '../../tools/budget/payday.mjs';
+import { laterPurchaseDate, paydayItems, paydayWindow, previewPurchase, purchaseWithoutExpectedIncome, spendableOpening, paydayReportHtml } from '../../tools/budget/payday.mjs';
 const today = '2026-12-15',
   due = '2026-12-17';
 const bill = { id: 'rent', title: 'Rent', due, cents: 42000 };
@@ -216,4 +216,22 @@ test('printable purchase preview uses selected amounts, excludes sensitive detai
   assert.throws(()=>paydayReportHtml(selected,100000,...args));
  }
  assert.throws(()=>paydayReportHtml({...selected,items:[{date:'2027-03-01',cents:10000}]},100000,0,10000,0,due));
+});
+
+test('expected-income downside retains the exact same expenses and purchase, no writes',()=>{
+ const snapshot={today,end:'2026-12-24',items:[{date:due,cents:-42000,kind:'bill',title:'PRIVATE'},
+ {date:'2026-12-19',cents:12300,kind:'booking',title:'PRIVATE INCOME'}]};
+ const before=structuredClone(snapshot),when='2026-12-20';
+ const withIncome=previewPurchase(snapshot,100000,10000,50000,when);
+ const without=purchaseWithoutExpectedIncome(snapshot,100000,10000,50000,when);
+ assert.equal(withIncome.trial,10300);assert.equal(withIncome.low,10300);
+ assert.equal(without.trial,-2000);assert.equal(without.low,-2000);
+ assert.equal(purchaseWithoutExpectedIncome({...snapshot,items:snapshot.items.slice(0,1)},100000,10000,50000,when),null);
+ for(const en of [false,true]){
+  const h=paydayReportHtml(snapshot,100000,0,10000,50000,when,en);
+  assert.match(h,en?/Without expected income at end<\/th><td>-€20\.00/:/Ohne erwartete Einnahmen am Ende<\/th><td>-20,00/);
+  assert.match(h,en?/Without expected income: lowest amount/:/Ohne erwartete Einnahmen: tiefster Stand/);
+  assert.doesNotMatch(h,/PRIVATE/);
+ }
+ assert.deepEqual(snapshot,before);
 });
