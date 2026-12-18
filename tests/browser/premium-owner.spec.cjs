@@ -757,4 +757,27 @@ test('open premium panel follows real parking tool locale changes',async({page})
   await expect(pass.getByRole('button',{name:item.title[Number(lang!=='en')],exact:true})).toHaveCount(0);
  }
  console.log('PREMIUM_REAL_TOOL_LOCALE_SWITCH_PASS');
+ // Keep the actual local route draft intact across language changes.
+ const snapshotBefore=await page.evaluate(()=>JSON.stringify(window.toolyaParkingPremiumSnapshot('ui-fixture-user')));
+ await pass.getByRole('button',{name:item.title[0],exact:true}).click();
+ const scope=pass.locator('[data-premium-preview]');
+ const entrance=scope.getByLabel(/Entrance or starting point|Eingang oder Startpunkt/);
+ const landmarks=scope.getByLabel(/Up to 8 landmarks|Bis zu 8 Wegmarken/);
+ await entrance.fill('Fixture Entrance');await landmarks.fill('Fixture Lift\nFixture Door');
+ await entrance.evaluate(el=>{window.__localeOriginalInput=el});
+ await page.locator('.ty-tool-language [data-tool-locale="en"]').first().evaluate(el=>el.click());
+ const reset=pass.getByRole('button',{name:'Switch language and reset Premium inputs',exact:true});
+ await expect(reset).toBeVisible();
+ await expect(entrance).toHaveValue('Fixture Entrance');
+ await expect(landmarks).toHaveValue('Fixture Lift\nFixture Door');
+ expect(await entrance.evaluate(el=>el===window.__localeOriginalInput)).toBe(true);
+ await page.locator('.ty-tool-language [data-tool-locale="de"]').first().evaluate(el=>el.click());
+ await expect(reset).toHaveCount(0);await expect(entrance).toHaveValue('Fixture Entrance');
+ await page.locator('.ty-tool-language [data-tool-locale="en"]').first().evaluate(el=>el.click());
+ await reset.click();
+ await expect(pass.getByRole('button',{name:item.title[1],exact:true})).toBeVisible();
+ await expect(entrance).toHaveCount(0);
+ expect(await page.evaluate(()=>JSON.stringify(window.toolyaParkingPremiumSnapshot('ui-fixture-user')))).toBe(snapshotBefore);
+ expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
+ console.log('PREMIUM_REAL_TOOL_LOCALE_DRAFT_PASS');
 });

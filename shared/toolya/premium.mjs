@@ -57,6 +57,12 @@ export function mountPass(surface, tool, language, config=pilot) {
  const heading=create('summary','Toolya Premium');group.append(heading,panel);
  surface.append(group);
  let generation=0,subscription,viewer,renderedLocale,localeNotice;
+ const setPending=(button,pending)=>{
+  button.disabled=pending;
+  if(pending)button.dataset.premiumActionPending='';
+  else delete button.dataset.premiumActionPending;
+ };
+ const pendingAction=()=>Boolean(panel.querySelector('[data-premium-action-pending]'));
  const hasPanelFocus=()=>panel.contains(document.activeElement)||!!viewer?.contains(document.activeElement);
  function reset(restoreFocus=hasPanelFocus()){
    if(viewer){viewer.close();viewer.remove();viewer=null;}
@@ -75,7 +81,7 @@ export function mountPass(surface, tool, language, config=pilot) {
   const next=language()==='en'?'en':'de';
   if(!group.open||!renderedLocale||next===renderedLocale){localeNotice?.remove();localeNotice=null;return;}
   if(localeNotice)return;
-  const hasDraft=viewer||panel.querySelector('[data-premium-preview]:not(:empty),.ty-pass-practice[open],button:disabled')||
+  const hasDraft=viewer||panel.querySelector('[data-premium-preview]:not(:empty),.ty-pass-practice[open]')||pendingAction()||
    [...panel.querySelectorAll('input,textarea')].some(input=>input.value.trim());
   if(!hasDraft){void group.ontoggle();return;}
   const en=next==='en';
@@ -83,7 +89,13 @@ export function mountPass(surface, tool, language, config=pilot) {
   const explain=create('p',en?'Your current Premium inputs are still in the previous language. Save or finish them before switching.':'Deine aktuellen Premium-Eingaben sind noch in der bisherigen Sprache. Sichere oder beende sie vor dem Sprachwechsel.');
   explain.setAttribute('role','status');
   const apply=create('button',en?'Switch language and reset Premium inputs':'Sprache wechseln und Premium-Eingaben zurücksetzen');apply.type='button';
-  apply.onclick=()=>{void group.ontoggle()};
+  apply.onclick=()=>{
+   if(pendingAction()){
+    explain.textContent=en?'Wait for the current Premium action to finish before switching languages.':'Warte, bis die laufende Premium-Aktion beendet ist, bevor du die Sprache wechselst.';
+    return;
+   }
+   void group.ontoggle();
+  };
   localeNotice.append(explain,apply);panel.prepend(localeNotice);
  });
  group.ontoggle=async()=>{
@@ -173,7 +185,7 @@ export function mountPass(surface, tool, language, config=pilot) {
      const open=create('button',names[tool][Number(en)]+t(' öffnen',' · Open'));
      open.type='button';
      const launch=async(button,usePlanning=false)=>{
-      button.disabled=true;
+      setPending(button,true);
       try{
        const {data,error}=await client.functions.invoke('premium-download',{body:{tool,format:'html'}});
        if(error || !(data instanceof Blob) || !data.size || data.size>2000000)throw Error();
@@ -215,7 +227,7 @@ export function mountPass(surface, tool, language, config=pilot) {
        bar.append(close,cancel,note);dialog.append(bar,frame);document.body.append(dialog);
        viewer=dialog;dialog.showModal();
       }catch{if(!currentGeneration())return;viewer?.close();viewer?.remove();viewer=null;message.textContent=t('Plan kann nicht geöffnet werden. Bitte versuche den Download.','Unable to open the plan. Try the download.')}
-      finally{button.disabled=false}
+      finally{setPending(button,false)}
      };
      open.onclick=()=>launch(open);
      if(tool==='budget'&&typeof window.toolyaBudgetPlanning?.showPayday==='function'){
@@ -284,7 +296,7 @@ export function mountPass(surface, tool, language, config=pilot) {
        const request=++previewRequest;
        const pending=()=>currentGeneration()&&request===previewRequest&&local.isConnected;
        const current=()=>pending()&&preview.snapshot(user.id);
-       open.disabled=true;
+       setPending(open,true);
        local.replaceChildren();
        try{
         const {data:latest,error}=await client.rpc('toolya_my_pass');
@@ -294,7 +306,7 @@ export function mountPass(surface, tool, language, config=pilot) {
         if(!live)return;
         mount(local,live,en,current);
        }catch{if(pending())local.textContent=preview.unavailable;}
-       finally{open.disabled=false;}
+       finally{setPending(open,false);}
       };
      }
      panel.append(local);
@@ -302,7 +314,7 @@ export function mountPass(surface, tool, language, config=pilot) {
     for(const id of files){
      const download=create('button',names[id][Number(en)]+' · ZIP');download.type='button';
      download.onclick=async()=>{
-       download.disabled=true;message.textContent=t('Lade Datei …','Fetching file…');
+       setPending(download,true);message.textContent=t('Lade Datei …','Fetching file…');
        try{
          const {data,error}=await client.functions.invoke('premium-download',{body:{tool:id}});
          if(!currentGeneration())return;
@@ -311,7 +323,7 @@ export function mountPass(surface, tool, language, config=pilot) {
          a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
          message.textContent=t('Downloadordner prüfen.','Check your Downloads folder.');
        }catch{if(currentGeneration())message.textContent=t('Download nicht verfügbar.','Download unavailable.')}
-       finally{download.disabled=false}
+       finally{setPending(download,false)}
      };
      if(id===tool)panel.append(download);
      else{
@@ -387,11 +399,11 @@ export function mountPass(surface, tool, language, config=pilot) {
      renewal.setAttribute('aria-live','polite');
      panel.append(renew,renewal);
      renew.onclick=async()=>{
-      renew.disabled=true;
+      setPending(renew,true);
       renewal.replaceChildren();
       try{await renderOffers(renewal);}
       catch{if(currentGeneration())renewal.textContent=t('Kaufstatus unklar. Bitte nicht erneut bezahlen.','Purchase status unavailable. Please do not pay again.');}
-      finally{renew.disabled=false;}
+      finally{setPending(renew,false);}
      };
     }
     const help=create('details');
@@ -401,7 +413,7 @@ export function mountPass(surface, tool, language, config=pilot) {
     const info=create('p',t('Schon gekauft? Verwende das bestätigte Toolya-Konto mit deiner Kaufadresse. Ein Code gilt 10 Minuten.','Already purchased? Use the verified Toolya account matching your purchase email. Codes expire in 10 minutes.'));
     const request=create('button',t('Code per E-Mail anfordern','Email me a code'));request.type='button';
     request.onclick=async()=>{
-      request.disabled=true;
+      setPending(request,true);
       try{
         const {error}=await client.functions.invoke('premium-claim',{body:{action:'request'}});
         if(!currentGeneration())return;
@@ -409,13 +421,13 @@ export function mountPass(surface, tool, language, config=pilot) {
         message.textContent=t('Bei passendem Kauf erhältst du einen Code. Prüfe auch den Spamordner. Nach 10 Minuten kannst du erneut anfordern.','If the purchase matches, a code will arrive by email. Check spam too. Retry after 10 minutes.');
         input.focus();
       }catch{if(currentGeneration())message.textContent=t('Versand unklar. Versuche es in 10 Minuten erneut. Bitte nicht erneut bezahlen.','Delivery uncertain. Retry in 10 minutes. Please do not pay again.')}
-      finally{request.disabled=false}
+      finally{setPending(request,false)}
     };
     const label=create('label',t('Einmalcode aus der E-Mail','One-time code from email'));
     const input=create('input');input.type='text';input.maxLength=12;input.autocomplete='one-time-code';input.spellcheck=false;input.autocapitalize='none';label.append(input);
     const claim=create('button',t('Kauf diesem Konto zuordnen','Link purchase to this account'));claim.type='button';
     claim.onclick=async()=>{
-      claim.disabled=true;
+      setPending(claim,true);
       try{
         const code=input.value.trim();input.value='';
         if(!/^[a-f0-9]{12}$/i.test(code))throw Error();
@@ -424,7 +436,7 @@ export function mountPass(surface, tool, language, config=pilot) {
         if(error||data?.claimed!==true)throw Error();
         await group.ontoggle();
       }catch{if(currentGeneration())message.textContent=t('Noch nicht zugeordnet. Prüfe Code und Kaufadresse. Bei Problemen bitte den Support kontaktieren. Bitte nicht erneut kaufen.','Not linked yet. Check your code and purchase email. Contact support if needed. Do not buy again.')}
-      finally{claim.disabled=false}
+      finally{setPending(claim,false)}
     };
     panel.append(info,request,label,claim,help);
    }

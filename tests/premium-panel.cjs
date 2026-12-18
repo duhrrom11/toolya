@@ -71,20 +71,31 @@ const { chromium } = require('playwright');
   const {mountPass}=await import('/premium.mjs');
   window.start=(lang,tool,enabled,state="none")=>{
    const main=document.querySelector('main');main.replaceChildren();
-   let paid=false;
+   let paid=false,actionCalls=0;
+   window.premiumActionCalls=()=>actionCalls;
    const client={auth:{getUser:async()=>({data:{user:{id:'local',email_confirmed_at:'confirmed'}}}),
     onAuthStateChange:fn=>{window.logout=()=>fn('SIGNED_OUT',null);return {data:{subscription:{unsubscribe(){}}}}}},
     rpc:async()=>({data:{active:paid,lifetime:paid}}),
     functions:{invoke:async(name,options)=>{
      if(name==='premium-claim' && options.body.action==='status'){
-      return state==='error'?{error:true}:{data:{state,products:[
+      return state==='error'?{error:true}:{data:{state:state.startsWith('delayed-')?'none':state,products:[
        {url:'https://ko-fi.com/s/example',price:5,months:1},
        {url:'https://ko-fi.com/s/wrong',price:1,months:6},
        {url:'https://ko-fi.com/s/repeated',price:5,months:1},
        {url:'https://example.invalid/s/fake',price:1,months:1}
       ]}};
      }
-     if(name==='premium-claim'){paid=options.body.action==='confirm' && options.body.code==='123456abcdef';return {data:{claimed:paid}}}
+     if(name==='premium-claim'){
+      const {action,code}=options.body;
+      actionCalls++;
+      if(state==='delayed-'+action)return new Promise(resolve=>{
+       window.finishPremiumAction=()=>{
+        if(action==='confirm')paid=code==='123456abcdef';
+        resolve({data:{claimed:paid}});
+       };
+      });
+      paid=action==='confirm' && code==='123456abcdef';return {data:{claimed:paid}};
+     }
      return {data:new Blob(['isolated'])};
     }}};
    window.toolyaAuth={get:()=>client};
@@ -115,6 +126,45 @@ const { chromium } = require('playwright');
  await germanCode.waitFor();
  assert.equal(await germanCode.inputValue(),'');
  console.log('PREMIUM_LOCALE_SWITCH_PASS idle and explicit draft reset');
+ // A language change cannot reset the panel while an external action is pending.
+ for(const lang of ['de','en']){
+  const en=lang==='en',next=en?'de':'en';
+  await page.evaluate(lang=>start(lang,'parking',true,'delayed-request'),lang);
+  await page.click('[data-pass]>summary');
+  const request=page.getByRole('button',{name:en?'Email me a code':'Code per E-Mail anfordern',exact:true});
+  await request.click();assert.equal(await request.isDisabled(),true);
+  await page.evaluate(next=>switchPremiumLanguage(next),next);
+  const reset=page.getByRole('button',{name:en?'Sprache wechseln und Premium-Eingaben zurücksetzen':'Switch language and reset Premium inputs',exact:true});
+  await reset.click();
+  await page.getByText(en?'Warte, bis die laufende Premium-Aktion beendet ist, bevor du die Sprache wechselst.':'Wait for the current Premium action to finish before switching languages.',{exact:true}).waitFor();
+  assert.equal(await request.isDisabled(),true);
+  assert.equal(await page.evaluate(()=>premiumActionCalls()),1);
+  await page.evaluate(()=>finishPremiumAction());
+  await page.waitForFunction(()=>!document.querySelector('[data-premium-action-pending]'));
+  await reset.click();
+  await page.getByLabel(en?'Einmalcode aus der E-Mail':'One-time code from email').waitFor();
+  assert.equal(await page.evaluate(()=>premiumActionCalls()),1);
+  console.log('PREMIUM_LOCALE_PENDING_REQUEST_PASS '+lang);
+ }
+ // Pending successful claim may finish and redraw in the new language;
+ // the old code must not survive the completed claim.
+ await page.evaluate(()=>start('de','parking',true,'delayed-confirm'));
+ await page.click('[data-pass]>summary');
+ await page.getByLabel('Einmalcode aus der E-Mail').fill('123456abcdef');
+ const pendingClaim=page.getByRole('button',{name:'Kauf diesem Konto zuordnen',exact:true});
+ await pendingClaim.click();assert.equal(await pendingClaim.isDisabled(),true);
+ await page.evaluate(()=>switchPremiumLanguage('en'));
+ await page.getByRole('button',{name:'Switch language and reset Premium inputs',exact:true}).click();
+ await page.getByText('Wait for the current Premium action to finish before switching languages.',{exact:true}).waitFor();
+ assert.equal(await pendingClaim.isDisabled(),true);
+ assert.equal(await page.evaluate(()=>premiumActionCalls()),1);
+ await page.evaluate(()=>finishPremiumAction());
+ await page.getByText('Lifetime access',{exact:true}).waitFor();
+ assert.equal(await page.getByLabel('One-time code from email').count(),0);
+ assert.equal(await page.locator('.ty-pass-locale-notice').count(),0);
+ assert.equal(await page.evaluate(()=>premiumActionCalls()),1);
+ console.log('PREMIUM_LOCALE_PENDING_CLAIM_PASS');
+
  await page.evaluate(()=>start('de','estate',false));
  assert.equal(await page.locator('details').count(),0);
  for(const lang of ['de','en']){
