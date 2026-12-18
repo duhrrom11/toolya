@@ -4,7 +4,8 @@ const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const {assertPdfText,assertPdfImages}=require('./pdf-text-check.cjs');
-async function openOffline(browser, delivery, verify, {markers,excluded,ordered=false,imageCount}){
+const {recordPdfVisual}=require('./pdf-visual-check.cjs');
+async function openOffline(browser, delivery, verify, {markers,excluded,ordered=false,imageCount,interactivePrint=false}){
  const dir=fs.mkdtempSync(join(tmpdir(),'toolya-offline-'));
  const offline=await browser.newPage({offline:true});
  try {
@@ -31,10 +32,16 @@ async function openOffline(browser, delivery, verify, {markers,excluded,ordered=
     const text=pages.join(' ');
     for(const marker of markers){const at=text.indexOf(marker,last+1);assert(at>last,'PDF route order mismatch: '+marker);last=at;}
    }
+   recordPdfVisual(pdf,name,format);
    console.log('PASS offline print '+format+' '+name);
    console.log('PREMIUM_REMAINING_PDF_TEXT_PASS '+format+' '+name);
   }
   await verify(offline);
+  if(interactivePrint)for(const format of ['A4','Letter']){
+   const pdf=await offline.pdf({format,margin:{top:'12mm',bottom:'12mm',left:'12mm',right:'12mm'},printBackground:true});
+   assertPdfText(pdf,markers,excluded);
+   recordPdfVisual(pdf,name+'-checked',format);
+  }
   assert.deepEqual(network,[]);
  } finally {
   await offline.close();
@@ -684,7 +691,7 @@ const { chromium } = require('playwright');
    await moist.check();assert.equal(await watered.isChecked(),false);
    await watered.check();assert.equal(await moist.isChecked(),false);
    assert.equal(await group.count(),1);
-  },{markers:[title,'Blue pot',lang==='en'?'Not checked yet':'Noch nicht geprüft',lang==='en'?'Checked, still moist – not watered':'Geprüft, noch feucht – nicht gegossen',lang==='en'?'due before cover starts':'vor Vertretungsbeginn fällig'],excluded:/Fern|PRIVATE|Tall pot/});
+  },{markers:[title,'Blue pot',lang==='en'?'Not checked yet':'Noch nicht geprüft',lang==='en'?'Checked, still moist – not watered':'Geprüft, noch feucht – nicht gegossen',lang==='en'?'due before cover starts':'vor Vertretungsbeginn fällig'],excluded:/Fern|PRIVATE|Tall pot/,interactivePrint:true});
   assert.match(html,lang==='en'?/due before cover starts/:/vor Vertretungsbeginn fällig/);
   await page.getByRole('combobox',{name:/(Status at handover|Stand bei Übergabe) · PRIVATE PALM NAME/}).selectOption('moist');
   const [checked]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:trigger,exact:true}).click()]);
@@ -809,7 +816,12 @@ const { chromium } = require('playwright');
   await page.getByText(/Your own landmark photos|Eigene Wegmarkenfotos/).click();
   const step=page.getByRole('combobox',{name:/Photo belongs to|Foto gehört zu/});
   await step.selectOption('1');
-  const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=2;c.height=2;const x=c.getContext('2d');x.fillStyle='#267b93';x.fillRect(0,0,2,2);return c.toDataURL('image/png').split(',')[1];});
+  const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=640;c.height=480;const x=c.getContext('2d');
+   // Synthetic landmark image with visible contrasting geometry, not a real user's photo.
+   x.fillStyle='#e3e7ec';x.fillRect(0,0,640,480);x.fillStyle='#6b7280';x.fillRect(0,350,640,130);
+   x.fillStyle='#267b93';x.fillRect(220,35,200,395);x.fillStyle='#fff';x.fillRect(245,105,150,95);
+   x.fillStyle='#17233a';x.font='bold 34px sans-serif';x.fillText('PILLAR 2',251,162);
+   return c.toDataURL('image/png').split(',')[1];});
   const photo=page.getByLabel(/Choose your own photo|Eigenes Foto auswählen/);
   const photoFile={name:'private-name.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')};
   await photo.setInputFiles(photoFile);
@@ -836,7 +848,7 @@ const { chromium } = require('playwright');
    assert.match(await steps.nth(4).textContent(),/-2 \/ C17/);
    const image=steps.nth(1).locator('img');
    await image.waitFor();
-   assert.equal(await image.evaluate(el=>el.complete&&el.naturalWidth===2),true);
+   assert.equal(await image.evaluate(el=>el.complete&&el.naturalWidth===640&&el.naturalHeight===480),true);
 
   },{markers:[lang==='en'?'Route back to your parking spot':'Rückweg zum Parkplatz','Entrance A','Pillar 2','Blue door','Lift 3','-2 / C17'],excluded:/PRIVATE GARAGE|SECRET|private-name/,ordered:true,imageCount:1});
   await page.getByRole('checkbox').uncheck();

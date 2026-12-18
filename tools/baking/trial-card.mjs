@@ -84,7 +84,7 @@ export function trialCard(name,result,en,geometry=null){
  return '<!doctype html><html lang="'+(en?'en':'de')+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
   '<meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;;style-src &apos;unsafe-inline&apos;">'+
   '<title>Toolya · '+t(en,'Nächster Backversuch','Next baking trial')+'</title>'+
-  '<style>body{margin:1rem auto;padding:0 1rem;max-width:40rem;font:1rem/1.5 system-ui;color:#17233a;overflow-wrap:anywhere}dl{padding:1rem;border:1px solid #7d94ad;border-radius:12px}dt{font-weight:bold}dd{margin:0 0 .7rem}li{margin-bottom:.5rem}@media print{body{padding:0}}</style>'+
+  '<style>body{margin:1rem auto;padding:0 1rem;max-width:40rem;font:1rem/1.5 system-ui;color:#17233a;overflow-wrap:anywhere}dl{padding:1rem;border:1px solid #7d94ad;border-radius:12px}dt{font-weight:bold}dd{margin:0 0 .7rem}li{margin-bottom:.5rem}@page{margin:12mm}@media print{body{padding:0}}</style>'+
   '<body><strong>Toolya</strong><h1>'+t(en,'Nächster Backversuch','Next baking trial')+'</h1><h2>'+esc(name)+'</h2><p>'+esc(planCopy(result,en))+'</p>'+
   '<dl>'+names.map(key=>'<dt>'+esc(label(key,en,result.unit))+'</dt><dd>'+esc(display(result.next[key],en))+'</dd>').join('')+'</dl><ul>'+
   (result.mode==='isolate'?'<li>'+t(en,'Vergleichswert aus Versuch 1: ','Baseline from trial 1: ')+esc(label(result.variable,en,result.unit))+': '+esc(display(result.baseline[result.variable],en))+'</li>':'')+

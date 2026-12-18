@@ -68,7 +68,7 @@ function careDocument(body,en,title){
   'This is only the agreed daily routine. Confirm medications, quantities and special needs separately. Checkmarks are not saved when you close the file.');
  return '<!doctype html><html lang="'+(en?'en':'de')+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
   '<meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;; style-src &apos;unsafe-inline&apos;"><title>'+title+'</title>'+
-  '<style>body{font:1rem/1.5 system-ui;max-width:48rem;margin:2rem auto;padding:0 1rem;color:#17233c;overflow-wrap:anywhere}section{break-inside:avoid;border-top:1px solid #72849d}h3{margin:.65rem 0}label{min-height:44px;display:flex;align-items:center;gap:.55rem}input{width:1.15rem;height:1.15rem}@media print{body{margin:0;padding:0}label{min-height:1.45rem}}</style>'+
+  '<style>body{font:1rem/1.5 system-ui;max-width:48rem;margin:2rem auto;padding:0 1rem;color:#17233c;overflow-wrap:anywhere}section{break-inside:avoid;border-top:1px solid #72849d}h3{margin:.65rem 0}label{min-height:44px;display:flex;align-items:center;gap:.55rem}input{width:1.15rem;height:1.15rem}@page{margin:12mm}@media print{body{margin:0;padding:0}label{min-height:1.45rem}}</style>'+
   '<strong>Toolya</strong><h1>'+title+'</h1><p>'+how+'</p>'+body+'</html>';
 }
 export function careHtml(plan,en,assignments=new Map()){

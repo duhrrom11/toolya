@@ -63,6 +63,14 @@ jobs:
         run: |
           command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils)
           node tests/premium-panel.cjs
+      - name: Upload synthetic PDF visual evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: premium-pdf-visual-platform
+          path: tmp/toolya-pdf-visual/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Validate B3 release inventory before publishing
         run: node scripts/verify-b3-release.cjs --check-local
       - name: Verify public B3 delivery after Pages release

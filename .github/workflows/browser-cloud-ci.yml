@@ -97,11 +97,21 @@ jobs:
           npm pack jspdf@2.5.1 --ignore-scripts --pack-destination "$RUNNER_TEMP"
           tar -xOf "$RUNNER_TEMP/jspdf-2.5.1.tgz" package/dist/jspdf.umd.min.js > "$RUNNER_TEMP/jspdf-2.5.1.umd.min.js"
           echo "TOOLYA_TEST_JSPDF=$RUNNER_TEMP/jspdf-2.5.1.umd.min.js" >> "$GITHUB_ENV"
+      - run: node --test tests/pdf-visual-check.test.cjs
       - name: Run remaining browser specs without duplicate coverage
         shell: bash
         run: |
           mapfile -t specs < <(find tests/browser -type f \( -name '*.spec.cjs' -o -name '*.spec.js' -o -name '*.spec.mjs' -o -name '*.spec.ts' -o -name '*.test.cjs' -o -name '*.test.js' -o -name '*.test.mjs' -o -name '*.test.ts' \) ! -name 'tool-pages-*.spec.cjs' ! -name cloud-isolated.spec.cjs)
           if (( ${#specs[@]} )); then npx playwright test "${specs[@]}" --reporter=line; fi
+
+      - name: Upload synthetic PDF visual evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: premium-pdf-visual-browser
+          path: tmp/toolya-pdf-visual/
+          if-no-files-found: ignore
+          retention-days: 7
 
   cloud-node-tests:
     runs-on: ubuntu-latest

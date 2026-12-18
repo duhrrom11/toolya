@@ -1,4 +1,5 @@
 const {assertPdfText}=require('../pdf-text-check.cjs');
+const {recordPdfVisual}=require('../pdf-visual-check.cjs');
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict'),
   fs = require('node:fs'),
@@ -151,6 +152,7 @@ const assert = require('node:assert/strict'),
           assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,1,format+' one-page preview');
           const markers=lang==='en'?['My purchase preview','Expected income is not yet available','Remaining after purchase','394.00','Purchase limit on selected date','480.00','No transactions were changed.']:['Meine Kaufvorschau','Erwartete Einnahmen sind noch nicht verfügbar','Nach Testkauf am Ende übrig','394,00','Höchstbetrag am gewählten Datum','480,00','Keine Buchung wurde geändert.'];
           assertPdfText(pdf,markers,/SECRET|Hidden detail|Rent/);
+          recordPdfVisual(pdf,'purchase-preview-'+lang,format);
           console.log('PREMIUM_PURCHASE_PDF_TEXT_PASS '+lang+' '+format);
         }
         assert.deepEqual(outbound,[]);

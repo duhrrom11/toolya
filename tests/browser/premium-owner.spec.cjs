@@ -38,6 +38,7 @@ const cases=[
   expected:'Fixture garage · -2 / C17',state:{sessions:[{id:1764520180000,timestamp:1764520180000,desc:'Fixture garage',sector:'-2 / C17',cost:2}],activeEndTime:null}}
 ];
 const {assertPdfText}=require('../pdf-text-check.cjs');
+const {recordPdfVisual}=require('../pdf-visual-check.cjs');
 // Validate the real downloaded HTML as an offline document and print it in both paper sizes.
 async function assertOfflinePrint(browser,delivery,testInfo,filename,markers,excluded){
  const context=await browser.newContext({offline:true,serviceWorkers:'block'});
@@ -63,6 +64,7 @@ async function assertOfflinePrint(browser,delivery,testInfo,filename,markers,exc
    expect(Math.abs(Number(box[1])-width)).toBeLessThan(3);
    expect(Math.abs(Number(box[2])-height)).toBeLessThan(3);
    assertPdfText(pdf,markers,excluded);
+   recordPdfVisual(pdf,filename,format);
    console.log('PREMIUM_PDF_TEXT_PASS '+filename+' '+format);
   }
   expect(outbound).toEqual([]);
@@ -607,6 +609,7 @@ for(const lang of ['de','en'])test('Basic long recipe printing '+lang,async({pag
  for(const format of ['A4','Letter']){
   const pdf=await page.pdf({format});
   assertPdfText(pdf,ingredients.map((_,i)=>'Ingredient '+String(i+1).padStart(2,'0')),null,2);
+  recordPdfVisual(pdf,'basic-recipe-'+lang,format);
   console.log('BASIC_LONG_RECIPE_PDF_TEXT_PASS '+lang+' '+format);
  }
  expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
@@ -725,6 +728,7 @@ for(const lang of ['de','en'])for(const tool of ['housemates','meters','car'])te
   const pages=assertPdfText(pdf,[...markers,...names,...note.split(' ')],null,2);
   // Every unique record label must appear once (no lost/duplicated rows).
   for(const name of names)expect(pages.join(' ').split(name).length-1).toBe(1);
+  recordPdfVisual(pdf,'basic-'+tool+'-'+lang+'-'+handler,'A4');
   console.log('BASIC_PDF_CONTENT_PASS '+tool+' '+lang+' '+handler+' '+pages.length+' pages');
  }
  expect(libraryLoads).toBe(1);
