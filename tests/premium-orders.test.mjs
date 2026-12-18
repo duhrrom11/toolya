@@ -100,3 +100,12 @@ test('the same catalog drives both checkout and pass credit',()=>{
  for(const config of [null,[],{x:1,y:1},{'not/a/code':1},{x:2},{x:'1'}])
    assert.throws(()=>shopOptions(JSON.stringify(config)));
 });
+
+test('ambiguous and malformed catalog cannot credit even a seemingly valid product',()=>{
+ for(const bad of [{month:1,duplicate:1},{month:1,'invalid/code':6},{month:1,other:99},
+   {month:1,other:'6'},null,[],{month:'1'}]){
+   assert.throws(()=>shopOptions(JSON.stringify(bad)));
+   assert.equal(classifyShopOrder(fixture,key,bad),null);
+ }
+ assert.equal(classifyShopOrder(fixture,key,{month:1}).months,1);
+});

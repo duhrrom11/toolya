@@ -22,23 +22,29 @@ export function receiptKeys(secret, transaction, email) {
 const passPrices = new Map([[1, 5], [6, 25], [12, 50], [0, 100]]);
 
 // The authenticated shop picker and webhook share one server-side mapping.
-export function shopOptions(raw) {
-  const catalog=JSON.parse(raw || '{}');
+function catalogEntries(catalog) {
   if (!catalog || Array.isArray(catalog) || typeof catalog!=='object') throw Error('Invalid catalog');
-  const seen=new Set(), products=[];
-  for(const [code,months] of Object.entries(catalog)){
+  const entries=Object.entries(catalog),seen=new Set();
+  for(const [code,months] of entries){
     if(!/^[a-zA-Z0-9_-]{1,80}$/.test(code) || !passPrices.has(months) || seen.has(months))
       throw Error('Invalid catalog');
     seen.add(months);
-    products.push({url:'https://ko-fi.com/s/'+code,months,price:passPrices.get(months)});
   }
-  return products.sort((a,b)=>a.price-b.price);
+  return entries;
+}
+export function shopOptions(raw) {
+  return catalogEntries(JSON.parse(raw || '{}')).map(([code,months])=>({
+    url:'https://ko-fi.com/s/'+code,months,price:passPrices.get(months)
+  })).sort((a,b)=>a.price-b.price);
 }
 
 export function classifyShopOrder(data, secret, catalog) {
   if (data.kofi_transaction_id === '00000000-1111-2222-3333-444444444444' ||
       data.type !== 'Shop Order' || data.currency !== 'EUR' || data.is_subscription_payment !== false ||
       !Array.isArray(data.shop_items) || data.shop_items.length !== 1) return null;
+  // A malformed or ambiguous catalog cannot authorize a pass. Preserve the
+  // validated financial event as unmatched for operator reconciliation.
+  try { catalogEntries(catalog); } catch { return null; }
   const item = data.shop_items[0];
   if (!item || ![1, '1'].includes(item.quantity) || item.variation_name ||
       typeof item.direct_link_code !== 'string' || !Object.hasOwn(catalog, item.direct_link_code)) return null;

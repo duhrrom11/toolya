@@ -1,6 +1,6 @@
 # Premium pilot · staged only
 
-The production finance receiver is independent of the pilot. Keep TOOLYA_PASSES_ENABLED unset and pilot.enabled false until the real provider contract is checked. The public application contains no paid files. Do not put personal exports or Ko-fi secrets in this repository.
+The production finance receiver is independent of the pilot. The common catalog validator rejects invalid product identifiers, unsupported durations and duplicate durations for both the shop picker and incoming payment classification. An ambiguous catalog, even if a single product looks valid, records the validated financial event as unmatched for operator review; it cannot grant a pass. The actual Ko-fi SDK adapter is covered by loopback-only tests for finance-only and premium RPC routing, duplicate-ignore upsert, synthetic sample exclusion, scrubbed payment records, generic write failures and denial of a non-owner finance read. This does not certify the hosted receiver or provider field contract. Keep TOOLYA_PASSES_ENABLED unset and pilot.enabled false until the real provider contract is checked. The public application contains no paid files. Do not put personal exports or Ko-fi secrets in this repository.
 
 ## Verification before rollout
 
