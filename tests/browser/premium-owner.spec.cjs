@@ -37,9 +37,39 @@ const cases=[
  {tool:'parking',key:'toolyaParkingPremiumSnapshot',title:['Rückweg ohne GPS festhalten','Save a return route without GPS'],
   expected:'Fixture garage · -2 / C17',state:{sessions:[{id:1764520180000,timestamp:1764520180000,desc:'Fixture garage',sector:'-2 / C17',cost:2}],activeEndTime:null}}
 ];
+// Validate the real downloaded HTML as an offline document and print it in both paper sizes.
+async function assertOfflinePrint(browser,delivery,testInfo,filename,markers,excluded){
+ const context=await browser.newContext({offline:true,serviceWorkers:'block'});
+ try{
+  const sheet=await context.newPage(),outbound=[];
+  sheet.on('request',req=>{if(/^https?:/.test(req.url()))outbound.push(req.url())});
+  const target=testInfo.outputPath(filename);
+  expect(delivery.suggestedFilename()).toMatch(/\.html$/);
+  await delivery.saveAs(target);
+  await sheet.goto(require('node:url').pathToFileURL(target).href);
+  expect(await sheet.evaluate(()=>document.contentType)).toBe('text/html');
+  for(const marker of markers)await expect(sheet.locator('body')).toContainText(marker);
+  await expect(sheet.locator('body')).not.toContainText(excluded);
+  await sheet.emulateMedia({media:'print'});
+  for(const [format,width,height] of [['A4',595,842],['Letter',612,792]]){
+   const pdf=await sheet.pdf({format,printBackground:true});
+   const bytes=pdf.toString('latin1');
+   expect(bytes.startsWith('%PDF-')).toBe(true);
+   expect(pdf.length).toBeGreaterThan(3000);
+   expect((bytes.match(/\/Type\s*\/Page\b/g)||[]).length).toBeGreaterThan(0);
+   const box=bytes.match(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/);
+   expect(box).not.toBeNull();
+   expect(Math.abs(Number(box[1])-width)).toBeLessThan(3);
+   expect(Math.abs(Number(box[2])-height)).toBeLessThan(3);
+   console.log('PREMIUM_OFFLINE_PRINT_PASS '+filename+' '+format);
+  }
+  expect(outbound).toEqual([]);
+ }finally{await context.close()}
+}
+
 test.describe.configure({timeout:60_000});
 for(const item of cases)for(const lang of ['de','en']){
- test(item.tool+' real owner page · '+lang,async({page},testInfo)=>{
+ test(item.tool+' real owner page · '+lang,async({page,browser},testInfo)=>{
   await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
   await isolated(page,true,true,item.state,{premium:item.tool});
   await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
@@ -93,6 +123,7 @@ for(const item of cases)for(const lang of ['de','en']){
    const html=require('node:fs').readFileSync(await card.path(),'utf8');
    expect(html).toMatch(lang==='en'?/Geometric quantity factor: × 1.44/:/Geometrischer Mengenfaktor: × 1,44/);
    expect(html).not.toContain('PRIVATE-RECIPE');
+   await assertOfflinePrint(browser,card,testInfo,'baking-trial-'+lang+'.html',[lang==='en'?'Geometric quantity factor: × 1.44':'Geometrischer Mengenfaktor: × 1,44'],/PRIVATE-RECIPE/);
 
   }
   if(item.tool==='moving'){
@@ -343,6 +374,7 @@ for(const lang of ['de','en'])test('pet sitter file stays offline and contains o
  await offline.goto(require('node:url').pathToFileURL(output).href);
  await offline.getByRole('checkbox',{name:lang==='de'?'Wasser prüfen':'Check water',exact:true}).check();
  await offline.close();
+ await assertOfflinePrint(browser,file,testInfo,'pet-care-'+lang+'.html',['Fixture cat','Blue bowl'],/PRIVATE|Fixture dog/);
  await scope.getByText(/Aufgaben zuordnen und ersten Tag prüfen|Assign tasks and check the first day/).click();
  const firstDay=scope.getByRole('checkbox',{name:/Am ersten Tag bereits erledigt|Already done on the first day/});
  await firstDay.check();
@@ -351,6 +383,7 @@ for(const lang of ['de','en'])test('pet sitter file stays offline and contains o
  const done=require('node:fs').readFileSync(await handover.path(),'utf8');
  expect(done).toMatch(/bereits erledigt|already done/);
  expect(done).not.toMatch(/PRIVATE|type="checkbox"/);
+ await assertOfflinePrint(browser,handover,testInfo,'pet-first-day-'+lang+'.html',[lang==='de'?'bereits erledigt':'already done'],/PRIVATE/);
  await scope.getByText(/Gemeinsame Liste für mehrere Tiere|Shared checklist for several pets/).click();
  const remember=scope.getByRole('button',{name:/Tier in gemeinsame Liste übernehmen|Add pet to shared checklist/});
  const shared=scope.getByRole('button',{name:/Gemeinsame Liste herunterladen|Download shared checklist/});
@@ -379,6 +412,7 @@ for(const lang of ['de','en'])test('pet sitter file stays offline and contains o
  await expect(combinedPage.getByText(/Zuständigkeit klären|Confirm who will do this/)).toHaveCount(1);
  await combinedPage.getByRole('checkbox',{name:/Person B|Sitter B/}).check();
  await combinedPage.close();
+ await assertOfflinePrint(browser,combined,testInfo,'pet-shared-'+lang+'.html',['Fixture cat','Fixture dog'],/PRIVATE/);
  await scope.getByRole('button',{name:/Entfernen · Fixture dog|Remove · Fixture dog/}).click();
  await expect(scope.getByText(/Tiere: 1 · 1\/1 erledigt|Pets: 1 · 1\/1 done/)).toBeVisible();
  expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
