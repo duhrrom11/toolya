@@ -440,6 +440,34 @@ for(const tool of ['moving','pet-health'])for(const lang of ['de','en'])test('Ba
  expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
 });
 
+// Keep the full existing Basic records when the same authenticated account loses access.
+for(const [tool,marker] of [['plants','Fixture fern'],['loans','Fixture drill'],['parking','Fixture garage'],['baking','Fixture lemon cake']])for(const lang of ['de','en'])test('existing Basic records survive Premium loss · '+tool+' '+lang,async({page})=>{
+ const item=cases.find(x=>x.tool===tool);
+ await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
+ await isolated(page,true,true,item.state,{premium:tool});
+ await page.goto(origin+'/tools/'+tool+'/index.html?lang='+lang);
+ await expect.poll(()=>page.evaluate(k=>Boolean(window[k]?.('ui-fixture-user')),item.key)).toBe(true);
+ const snapshot=()=>page.evaluate(t=>t==='baking'?window.getRecipes():window.getData(),tool);
+ const before=await snapshot();
+ expect(JSON.stringify(before)).toContain(marker);
+ await page.locator('.b3-settings-trigger:visible,.ty-tool-hero-settings:visible').first().click();
+ const pass=page.locator('[data-pass]');
+ const summary=pass.locator(':scope > summary');
+ const launch=pass.getByRole('button',{name:item.title[Number(lang==='en')],exact:true});
+ await summary.click();
+ await expect(pass.getByText(lang==='en'?'Lifetime access':'Dauerzugang',{exact:true})).toBeVisible();
+ await expect(launch).toBeVisible();
+ await summary.click();
+ await expect(pass).toHaveJSProperty('open',false);
+ await page.evaluate(()=>{window.__toolyaMock.paid=false});
+ await summary.click();
+ await expect(pass.getByText('Basic',{exact:true})).toBeVisible();
+ await expect(launch).toHaveCount(0);
+ await expect(pass.getByRole('button',{name:/ · ZIP$/})).toHaveCount(0);
+ expect(await snapshot()).toEqual(before);
+ expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
+});
+
 for(const lang of ['de','en'])test('Basic long recipe printing '+lang,async({page})=>{
  const item=cases.find(x=>x.tool==='baking');
  await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));

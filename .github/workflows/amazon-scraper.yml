@@ -164,9 +164,9 @@ jobs:
           docker exec -i "$FIXTURE_DB" psql -U postgres -d premium_orders_test -v ON_ERROR_STOP=1 <<'SQL'
           create schema auth;
           create table auth.users(id uuid primary key,email_confirmed_at timestamptz,is_anonymous boolean,deleted_at timestamptz);
-          create function auth.uid() returns uuid language sql stable as $
+          create function auth.uid() returns uuid language sql stable as $fixture$
             select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
-          $;
+          $fixture$;
           SQL
           cat supabase/migrations/20261204134914_kofi_payments.sql supabase/migrations/20261215170000_premium.sql tests/premium-orders.sql | docker exec -i "$FIXTURE_DB" psql -U postgres -d premium_orders_test -v ON_ERROR_STOP=1
           echo PREMIUM_SQL_ORDERS_HARD_DELETE_PASS
