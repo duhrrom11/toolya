@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {createHmac,randomUUID} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
+import {createDownloadHandler} from '../../supabase/functions/premium-download/access.mjs';
 import {exerciseRealGiftBrowser} from './wishlist-reservation-auth-browser.mjs';
 import {createGiftGroupTransport,bindGiftGroupAccount} from '../../tools/wishes/reservation-host.mjs';
 function loopback(value){
@@ -17,10 +18,10 @@ const encode=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
 const msg=encode({alg:'HS256',typ:'JWT'})+'.'+encode({role:'service_role',aud:'authenticated',exp:Math.floor(Date.now()/1000)+900});
 const admin=msg+'.'+createHmac('sha256',secret).update(msg).digest('base64url');
 let requests=0;
-async function http(base,path,{token,body,method='POST',status=[200],withStatus=false}={}){
+async function http(base,path,{token,body,method='POST',status=[200],withStatus=false,profile}={}){
  const url=new URL(path,base);assert.equal(url.origin,base.origin);
  const res=await fetch(url,{method,headers:{...(token?{Authorization:'Bearer '+token}:{}),
-  ...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body),
+  ...(body===undefined?{}:{'Content-Type':'application/json'}),...(profile?{'Content-Profile':profile}:{})},body:body===undefined?undefined:JSON.stringify(body),
   redirect:'error',signal:AbortSignal.timeout(10000)});
  requests++;
  // Never include response body, passwords, bearer or refresh tokens in logs.
@@ -47,6 +48,28 @@ const refresh=(session,status=[200])=>auth('/token?grant_type=refresh_token',{bo
 const logout=(session,scope)=>auth('/logout?scope='+scope,{token:session.access_token,status:[204]});
 const rpc=(session,name,body={},status=[200],withStatus=false)=>http(restUrl,'/rpc/'+name,{token:session.access_token,body,status,withStatus});
 const valid=session=>rpc(session,'session_valid');
+const premiumRpc=(session,name)=>http(restUrl,'/rpc/'+name,{token:session.access_token,body:{},profile:'toolya_premium_api'});
+const fixtureBytes=new Uint8Array([0,5,127,255]);
+let premiumReads=0;
+const download=createDownloadHandler({
+ released:()=>['budget'],
+ connect(token){return {
+  async identity(){
+   const result=await fetch(new URL('/user',authUrl),{headers:{Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(10000)});
+   requests++;return result.ok?await result.json():null;
+  },
+  status:()=>premiumRpc({access_token:token},'download_pass')
+ };},
+ read(path){assert.equal(path,'budget.zip');premiumReads++;return new Blob([fixtureBytes]);}
+});
+async function checkDownload(session,allowed){
+ const before=premiumReads;
+ const response=await download(new Request('https://fixture.invalid/premium-download',{method:'POST',
+  headers:{origin:'https://toolya.app',authorization:'Bearer '+session.access_token},body:JSON.stringify({tool:'budget'})}));
+ if(allowed){assert.equal(response.status,200);assert.deepEqual(new Uint8Array(await response.arrayBuffer()),fixtureBytes);assert.equal(premiumReads,before+1);}
+ else{assert.ok([401,403].includes(response.status),'unexpected denied status '+response.status);assert.equal(await response.text(),'');assert.equal(premiumReads,before);}
+}
+
 const sql=(input,vars={})=>{
  for(const v of Object.values(vars))assert.ok(validUUID(v));
  return execFileSync('docker',['exec','-i','toolya-fixture-auth-db','psql','-X','-qAt','-U','postgres','-d','gift_auth_test','-v','ON_ERROR_STOP=1',
@@ -67,6 +90,11 @@ const a=await login(organizer),b=await login(organizer),g=await login(guest),x=a
 assert.notEqual(jwtClaims(a.access_token).session_id,jwtClaims(b.access_token).session_id);
 assert.equal(await valid(a),true);assert.equal(await valid(b),true);
 assert.equal(await valid(owner),true);
+assert.equal(await premiumRpc(a,'session_valid'),true);assert.equal(await premiumRpc(b,'session_valid'),true);
+assert.equal(await premiumRpc(g,'session_valid'),true);
+assert.equal((await premiumRpc(a,'download_pass')).active,true);
+assert.equal((await premiumRpc(g,'download_pass')).active,false);
+await checkDownload(a,true);await checkDownload(g,false);
 const transport=createGiftGroupTransport({endpoint:restUrl.href});
 let currentView=null,authEvent;
 const host=bindGiftGroupAccount({
@@ -95,6 +123,9 @@ const idA=jwtClaims(a.access_token).session_id,idB=jwtClaims(b.access_token).ses
 assert.equal(sql("select count(*) from auth.sessions where id in (:'a',:'b');",{a:idA,b:idB}),'2');
 await logout(a,'local');
 assert.equal(await valid(a),false);assert.equal(await valid(b),true);
+assert.equal(await premiumRpc(a,'session_valid'),false);assert.equal((await premiumRpc(a,'download_pass')).active,false);
+assert.equal(await premiumRpc(b,'session_valid'),true);
+await checkDownload(a,false);await checkDownload(b,true);
 assert.equal(await rpc(a,'my_rooms'),null);assert.equal(await rpc(a,'my_privacy_rooms'),null);
 assert.equal(await rpc(a,'delete_room',{p_room:room}),null);
 assert.equal(await rpc(a,'invite',{p_room:room}),null);
@@ -109,6 +140,7 @@ assert.equal(jwtClaims(refreshed.access_token).session_id,idB);assert.equal(awai
 const c=await login(organizer);
 await logout(refreshed,'global');
 assert.equal(await valid(refreshed),false);assert.equal(await valid(c),false);assert.equal(await valid(g),true);
+for(const sess of [refreshed,c]){assert.equal(await premiumRpc(sess,'session_valid'),false);assert.equal((await premiumRpc(sess,'download_pass')).active,false);await checkDownload(sess,false);}
 await refresh(refreshed,[400,401,403]);await refresh(c,[400,401,403]);
 assert.equal(await rpc(c,'my_rooms'),null);
 const fresh=await login(organizer);
@@ -116,6 +148,13 @@ assert.equal(await valid(fresh),true);assert.equal((await rpc(fresh,'my_rooms'))
 assert.equal((await rpc(fresh,'status',{p_room:room})).items[0].state,'taken');
 authEvent('SIGNED_IN',fresh);await host.settled();assert.equal(currentView?.accountId,organizer.id);host.destroy();
 console.log('WISHLIST_REAL_AUTH_REVOCATION_PASS');
+await checkDownload(fresh,true);
+const expired=await login(organizer);
+sql("update auth.sessions set not_after=now()-interval '1 second' where id=:'id';",{id:jwtClaims(expired.access_token).session_id});
+assert.equal(await premiumRpc(expired,'session_valid'),false);
+assert.equal((await premiumRpc(expired,'download_pass')).active,false);
+await checkDownload(expired,false);await checkDownload(fresh,true);
+console.log('PREMIUM_REAL_AUTH_REVOCATION_PASS');
 // Two genuine sessions share one counter even when requests are concurrent.
 const join=(s,t,status=[200],withStatus=false)=>rpc(s,'join_room',{p_token:t},status,withStatus);
 const invalid=await Promise.all(Array.from({length:18},(_,i)=>join(i%2?x:y,randomUUID(),[200,429],true)));
@@ -162,3 +201,10 @@ await exerciseRealGiftBrowser({authUrl,restUrl,list,recipient,provision:async()=
  insert into public.toolya_pass_orders(message_id,purchase,proof,months,account,claimed_at) values(:'payment',encode(digest(:'payment','sha256'),'hex'),encode(digest(:'payment'||'proof','sha256'),'hex'),1,:'organizer',now());`,{payment,organizer:organizer.id});
  return {organizer,guest};
 }});
+
+// After all gift/browser assertions, reverse only the synthetic organizer pass.
+sql("update public.toolya_pass_orders set reversed_at=now(),reversal_ref='fixture-reversed' where message_id='gift-real-auth';");
+assert.equal(await premiumRpc(fresh,'session_valid'),true);
+assert.equal((await premiumRpc(fresh,'download_pass')).active,false);
+await checkDownload(fresh,false);
+console.log('PREMIUM_REAL_AUTH_REVERSED_PASS '+requests+' isolated HTTP requests');
