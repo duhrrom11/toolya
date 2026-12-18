@@ -93,7 +93,7 @@ SET ROLE inherited_client;
 SELECT public.assert_premium_client_denial();
 RESET ROLE;
 SET ROLE service_role;
-DO $ BEGIN
+DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM storage.buckets WHERE id='premium-private' AND public IS FALSE) THEN
     RAISE EXCEPTION 'protected bucket metadata changed or server cannot read it';
   END IF;
