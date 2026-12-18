@@ -49,7 +49,7 @@ jobs:
       - name: Check staged Premium download and claim Edge entry points
         run: deno check --config supabase/functions/moving-helper/deno.json supabase/functions/premium-download/index.ts supabase/functions/premium-claim/index.ts
       - name: Verify isolated Premium HTTP download boundary
-        run: node --test tests/premium-download-http.test.mjs
+        run: node --test tests/premium-download-http.test.mjs tests/premium-claim-http.test.mjs
       - run: node --check tools/moving/moving-transport.mjs
       - run: node --check tools/moving/helper/helper-client.mjs
   browser-compatibility:

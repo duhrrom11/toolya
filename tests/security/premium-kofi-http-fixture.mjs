@@ -6,7 +6,7 @@ import {Readable} from 'node:stream';
 import {randomBytes,randomUUID} from 'node:crypto';
 import {createKofiHandler} from '../../supabase/functions/kofi-webhook/handler.mjs';
 import {classifyShopOrder,accountKey} from '../../supabase/functions/kofi-webhook/orders.mjs';
-import {redeem} from '../../supabase/functions/premium-claim/code.mjs';
+import {createClaimHandler} from '../../supabase/functions/premium-claim/handler.mjs';
 
 export async function exerciseKofiHttp({account,login,authUrl,restUrl,admin,premiumRpc,checkDownload,logout}){
  for(const url of [authUrl,restUrl])assert.equal(url.hostname,'127.0.0.1');
@@ -21,10 +21,25 @@ export async function exerciseKofiHttp({account,login,authUrl,restUrl,admin,prem
  const handler=createKofiHandler({verificationToken,
   processOrder:(payment,raw)=>rpc('toolya_record_order',{payment,pass_order:classifyShopOrder(raw,secret,catalog)}),
   storePayment:payment=>rpc('toolya_record_order',{payment,pass_order:null})});
+ const captured=[];let failedCode,failMail=false;
+ const claimHandler=createClaimHandler({
+  enabled:()=>true,receiptKey:()=>secret,mailReady:()=>true,salesEnabled:()=>false,catalog:()=>JSON.stringify(catalog),
+  connect:token=>({
+   async identity(){
+    const res=await fetch(new URL('/user',authUrl),{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(10000),redirect:'error'});
+    return res.ok?res.json():null;
+   },
+   sessionValid:()=>premiumRpc({access_token:token},'session_valid'),
+  }),
+  pending:async args=>({data:await rpc('toolya_pending_pass',args)}),
+  rpc:async args=>({data:await rpc('toolya_pass_code',args)}),
+  send(email,code){if(failMail){failedCode=code;throw Error('fixture delivery failure');}captured.push({email,code});},
+  cancelDelivery:async args=>{await rpc('toolya_pass_delivery_failed',args);},
+ });
  const server=createServer(async(req,res)=>{
   try{
-   const request=new Request('http://127.0.0.1:'+server.address().port+'/webhook',{method:req.method,headers:req.headers,body:Readable.toWeb(req),duplex:'half'});
-   const reply=await handler(request);res.writeHead(reply.status,Object.fromEntries(reply.headers));res.end(Buffer.from(await reply.arrayBuffer()));
+   const request=new Request('http://127.0.0.1:'+server.address().port+(req.url==='/claim'?'/claim':'/webhook'),{method:req.method,headers:req.headers,body:Readable.toWeb(req),duplex:'half'});
+   const reply=await (req.url==='/claim'?claimHandler:handler)(request);res.writeHead(reply.status,Object.fromEntries(reply.headers));res.end(Buffer.from(await reply.arrayBuffer()));
   }catch{res.writeHead(500);res.end();}
  });
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
@@ -68,19 +83,23 @@ export async function exerciseKofiHttp({account,login,authUrl,restUrl,admin,prem
    ['toolya_adjust_pass',{p_message:pay.message_id,p_action:'reverse',p_ref:'forbidden'}],
    ['toolya_pass_review',{}]
   ])await rpc(operation,args,buyer.access_token,[401,403,404]);
-  const captured=[];let failedCode;
-  const claim=async(session,body,failMail=false)=>{
-   const res=await fetch(new URL('/user',authUrl),{headers:{Authorization:'Bearer '+session.access_token},signal:AbortSignal.timeout(10000),redirect:'error'});
-   if(!res.ok||await premiumRpc(session,'session_valid')!==true)return 401;
-   const user=await res.json();
-   if(!user?.email_confirmed_at||user.is_anonymous)return 401;
-   return redeem({user,body,secret,rpc:async args=>({data:await rpc('toolya_pass_code',args)}),
-    send(email,code){assert.equal(email,user.email);if(failMail){failedCode=code;throw Error('fixture delivery failure');}captured.push({email,code});},
-    cancelDelivery:async args=>{await rpc('toolya_pass_delivery_failed',args);}});
+  const claimResponse=(session,body)=>fetch(url.replace('/webhook','/claim'),{
+   method:'POST',headers:{origin:'https://toolya.app',Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
+   body:JSON.stringify(body),signal:AbortSignal.timeout(10000),redirect:'error',
+  });
+  const claim=async(session,body,simulateFailure=false)=>{
+   failMail=simulateFailure;
+   try{return (await claimResponse(session,body)).status;}
+   finally{failMail=false;}
   };
-  assert.equal(await claim(other,{action:'request',email:owner.email}),202);
+  const statusResponse=await claimResponse(buyer,{action:'status'});
+  assert.equal(statusResponse.status,200);assert.deepEqual(await statusResponse.json(),{state:'pending',products:[]});
+  assert.equal(await claim(other,{action:'request',email:owner.email}),400);
+  assert.equal(await claim(other,{action:'request'}),202);
   assert.equal(captured.length,0);
-  assert.equal(await claim(buyer,{action:'request',email:'ignored@example.invalid'}),202);
+  assert.equal(await claim(buyer,{action:'request',email:'ignored@example.invalid'}),400);
+  assert.equal(captured.length,0);
+  assert.equal(await claim(buyer,{action:'request'}),202);
   assert.equal(captured.length,1);assert.equal(captured[0].email,owner.email);
   assert.equal(await claim(buyer,{action:'request'}),202);
   assert.equal(captured.length,1);
@@ -120,5 +139,6 @@ export async function exerciseKofiHttp({account,login,authUrl,restUrl,admin,prem
   await logout(buyer,'local');assert.equal(await claim(buyer,{action:'request'}),401);
   await checkDownload(buyer,false);
   console.log('PREMIUM_KOFI_REAL_HTTP_RPC_PASS');
+  console.log('PREMIUM_CLAIM_REAL_HTTP_SESSION_RPC_PASS');
  }finally{await new Promise(resolve=>server.close(resolve));}
 }
