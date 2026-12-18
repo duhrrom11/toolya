@@ -3,7 +3,8 @@ const fs = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
-async function openOffline(browser, delivery, verify){
+const {assertPdfText,assertPdfImages}=require('./pdf-text-check.cjs');
+async function openOffline(browser, delivery, verify, {markers,excluded,ordered=false,imageCount}){
  const dir=fs.mkdtempSync(join(tmpdir(),'toolya-offline-'));
  const offline=await browser.newPage({offline:true});
  try {
@@ -15,7 +16,7 @@ async function openOffline(browser, delivery, verify){
   await delivery.saveAs(target);
   await offline.goto(pathToFileURL(target).href);
   assert.equal(await offline.evaluate(()=>document.contentType),'text/html');
-  await verify(offline);
+  // Print the original downloaded state before interactive checklist changes.
   // Verify a real Chromium print document as well as the interactive HTML.
   // These are synthetic data only; no files are published or kept.
   for(const format of ['A4','Letter']){
@@ -23,8 +24,17 @@ async function openOffline(browser, delivery, verify){
    assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
    assert(pdf.length>3000,format+' '+name);
    assert((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length>0,format+' missing page: '+name);
+   const pages=assertPdfText(pdf,markers,excluded);
+   if(imageCount!==undefined)assertPdfImages(pdf,imageCount);
+   if(ordered){
+    let last=-1;
+    const text=pages.join(' ');
+    for(const marker of markers){const at=text.indexOf(marker,last+1);assert(at>last,'PDF route order mismatch: '+marker);last=at;}
+   }
    console.log('PASS offline print '+format+' '+name);
+   console.log('PREMIUM_REMAINING_PDF_TEXT_PASS '+format+' '+name);
   }
+  await verify(offline);
   assert.deepEqual(network,[]);
  } finally {
   await offline.close();
@@ -301,7 +311,7 @@ const { chromium } = require('playwright');
   await openOffline(b,arrivalReport,async offline=>{
    await offline.getByRole('heading',{name:locale==='en'?'Personal arrival report':'Persönliches Ankunftsprotokoll',exact:true}).waitFor();
    assert.match(await offline.locator('body').innerText(),locale==='en'?/Receipt explicitly confirmed/:/Empfang in dieser Sitzung ausdrücklich bestätigt/);
-  });
+  },{markers:locale==='en'?['Personal arrival report','Receipt explicitly confirmed in this session','Box 8 · Checked']:['Persönliches Ankunftsprotokoll','Empfang in dieser Sitzung ausdrücklich bestätigt','Kiste 8 · Geprüft'],excluded:/PRIVATE|SECOND|Box 12|Kiste 12/});
   await number.press('Enter');
   await page.getByText(locale==='en'?'Already checked. Counted once.':'Schon geprüft. Nur einmal gezählt.').waitFor();
   await page.getByRole('button',{name:/Undo last check|Letzte Prüfung/}).click();
@@ -315,7 +325,7 @@ const { chromium } = require('playwright');
   assert.doesNotMatch(reopenedHtml,/PRIVATE|SECOND|Box 12|Kiste 12/);
   await openOffline(b,reopened,async offline=>{
    assert.match(await offline.locator('body').innerText(),locale==='en'?/Receipt not yet explicitly confirmed/:/Empfang noch nicht ausdrücklich bestätigt/);
-  });
+  },{markers:locale==='en'?['Personal arrival report','Receipt not yet explicitly confirmed','Box 8 · Still missing']:['Persönliches Ankunftsprotokoll','Empfang noch nicht ausdrücklich bestätigt','Kiste 8 · Noch offen'],excluded:/PRIVATE|SECOND|Box 12|Kiste 12/});
   await page.locator('select').selectOption('0');
   await page.getByText(/Fehlendes Leihzubehör|Missing loan accessories/).click();
   const partFile={name:'parts.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'toolya-missing-parts-v1',names:['PRIVATE CABLE','PRIVATE CABLE','PRIVATE ADAPTER']}))};
@@ -515,7 +525,7 @@ const { chromium } = require('playwright');
   await openOffline(b,giftFile,async offline=>{
    assert.equal(await offline.getByRole('heading',{name:lang==='en'?'Gift plan':'Geschenkplan',exact:true}).count(),1);
    assert.equal(await offline.getByText('Birthday',{exact:true}).count(),0);
-  });
+  },{markers:lang==='en'?['Gift plan','Qty','48.80','Over budget','No confirmation of purchases or reservations']:['Geschenkplan','Anzahl','48,80','Über dem Budget','Keine Bestätigung von Käufen oder Reservierungen'],excluded:/Birthday|account_id|https?:/});
   await qty.fill('1');assert.equal(await giftDownload.isDisabled(),true);
 
   await page.getByRole('textbox',{name:lang==='en'?'Gift price 1':'Geschenkpreis 1',exact:true}).fill('31');
@@ -674,7 +684,7 @@ const { chromium } = require('playwright');
    await moist.check();assert.equal(await watered.isChecked(),false);
    await watered.check();assert.equal(await moist.isChecked(),false);
    assert.equal(await group.count(),1);
-  });
+  },{markers:[title,'Blue pot',lang==='en'?'Not checked yet':'Noch nicht geprüft',lang==='en'?'Checked, still moist – not watered':'Geprüft, noch feucht – nicht gegossen',lang==='en'?'due before cover starts':'vor Vertretungsbeginn fällig'],excluded:/Fern|PRIVATE|Tall pot/});
   assert.match(html,lang==='en'?/due before cover starts/:/vor Vertretungsbeginn fällig/);
   await page.getByRole('combobox',{name:/(Status at handover|Stand bei Übergabe) · PRIVATE PALM NAME/}).selectOption('moist');
   const [checked]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:trigger,exact:true}).click()]);
@@ -682,7 +692,7 @@ const { chromium } = require('playwright');
    await offline.getByText(/Geprüft, noch feucht|Checked, still moist/).waitFor();
    assert.equal(await offline.getByRole('radio').count(),0);
    assert.doesNotMatch(await offline.locator('body').innerText(),/PRIVATE|Already watered|Bereits gegossen/);
-  });
+  },{markers:[title,'Blue pot',lang==='en'?'Checked before handover':'Bei Übergabe schon geprüft',lang==='en'?'Checked, still moist. Check again before watering.':'Geprüft, noch feucht. Vor dem nächsten Gießen erneut prüfen.'],excluded:/PRIVATE|Already watered|Bereits gegossen|Fern|Tall pot/});
   await page.getByRole('checkbox',{name:'Fern',exact:true}).check();
   await alias.nth(1).fill('Tall pot');
   await page.getByRole('combobox',{name:/(Assigned to|Zuständig für) · PRIVATE PALM NAME/}).selectOption('A');
@@ -702,7 +712,7 @@ const { chromium } = require('playwright');
    const grp=offline.getByRole('group',{name:/Tall pot/});
    await grp.getByRole('radio',{name:/Checked, still moist|Geprüft, noch feucht/}).check();
    assert.equal(await grp.getByRole('radio',{name:lang==='en'?'Watered':'Gegossen',exact:true}).isChecked(),false);
-  });
+  },{markers:[title,'Tall pot',lang==='en'?'For helper B':'Nur für Hilfe B',lang==='en'?'Not checked yet':'Noch nicht geprüft'],excluded:/Blue pot|PRIVATE|Fern/});
   await page.evaluate(()=>{window.plantCase[0].due='2026-12-23';});
   await page.getByRole('button',{name:trigger,exact:true}).click();
   await page.getByText(lang==='en'?'The watering plan changed.':'Der Gießplan hat sich geändert.',{exact:false}).waitFor();
@@ -742,7 +752,7 @@ const { chromium } = require('playwright');
    await offline.getByRole('heading',{name:lang==='en'?'Return checklist':'Rückgabe-Checkliste',exact:true}).waitFor();
    assert.equal(await offline.getByRole('listitem').count(),2);
    await offline.getByText('Power supply',{exact:false}).waitFor();
-  });
+  },{markers:lang==='en'?['Return checklist','Power supply · Still missing','Remote · Not checked']:['Rückgabe-Checkliste','Power supply · Fehlt noch','Remote · Nicht geprüft'],excluded:/PRIVATE CONTACT/});
   const draftButton=page.getByRole('button',{name:lang==='en'?'Save private draft':'Privaten Entwurf speichern',exact:true});
   const [draft]=await Promise.all([page.waitForEvent('download'),draftButton.click()]);
   const contents=fs.readFileSync(await draft.path());
@@ -828,7 +838,7 @@ const { chromium } = require('playwright');
    await image.waitFor();
    assert.equal(await image.evaluate(el=>el.complete&&el.naturalWidth===2),true);
 
-  });
+  },{markers:[lang==='en'?'Route back to your parking spot':'Rückweg zum Parkplatz','Entrance A','Pillar 2','Blue door','Lift 3','-2 / C17'],excluded:/PRIVATE GARAGE|SECRET|private-name/,ordered:true,imageCount:1});
   await page.getByRole('checkbox').uncheck();
   await page.getByText(/Route changed. Select photos again|Weg geändert. Wähle die Fotos/).waitFor();
   const [changed]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:trigger,exact:true}).click()]);

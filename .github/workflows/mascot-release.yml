@@ -60,7 +60,9 @@ jobs:
         if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
         env:
           CHROME_PATH: /usr/bin/google-chrome
-        run: node tests/premium-panel.cjs
+        run: |
+          command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils)
+          node tests/premium-panel.cjs
       - name: Validate B3 release inventory before publishing
         run: node scripts/verify-b3-release.cjs --check-local
       - name: Verify public B3 delivery after Pages release

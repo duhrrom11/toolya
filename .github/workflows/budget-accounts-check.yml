@@ -9,6 +9,7 @@ on:
       - 'tests/budget-full-page.cjs'
       - 'tests/budget-locale-drafts-browser.cjs'
       - 'tests/budget/payday*'
+      - 'tests/pdf-text-check.cjs'
       - '.github/workflows/budget-accounts-check.yml'
 permissions:
   contents: read
@@ -31,6 +32,7 @@ jobs:
       - run: node tests/budget-full-page.cjs
       - run: node tests/budget-locale-drafts-browser.cjs
       - run: node --test tests/budget/payday.test.mjs
+      - run: command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils)
       - run: node tests/budget/payday-browser.cjs
       - uses: actions/upload-artifact@v7
         if: always()

@@ -37,29 +37,7 @@ const cases=[
  {tool:'parking',key:'toolyaParkingPremiumSnapshot',title:['Rückweg ohne GPS festhalten','Save a return route without GPS'],
   expected:'Fixture garage · -2 / C17',state:{sessions:[{id:1764520180000,timestamp:1764520180000,desc:'Fixture garage',sector:'-2 / C17',cost:2}],activeEndTime:null}}
 ];
-// Poppler reads the generated PDF itself, not the pre-print DOM.
-function assertPdfText(pdf,markers,excluded,minPages=1){
- const extract=(...args)=>require('node:child_process').execFileSync('pdftotext',[...args,'-','-'],{input:pdf,encoding:'utf8',maxBuffer:8*1024*1024});
- const pages=extract('-layout','-enc','UTF-8').split('\f').filter(p=>p.trim());
- expect(pages.length).toBeGreaterThanOrEqual(minPages);
- const normalize=value=>value.replace(/\s+/g,' ').trim();
- const content=normalize(pages.join(' '));
- for(const marker of markers)expect(content).toContain(normalize(marker));
- if(excluded)expect(content).not.toMatch(excluded);
- // Bounding boxes must stay inside the paper, including both signature columns.
- const xml=extract('-bbox','-enc','UTF-8');
- const boxes=[...xml.matchAll(/<page width="([\d.]+)" height="([\d.]+)">([\s\S]*?)<\/page>/g)];
- expect(boxes.length).toBe(pages.length);
- for(const [,width,height,body] of boxes){
-  const words=[...body.matchAll(/<word xMin="([\d.-]+)" yMin="([\d.-]+)" xMax="([\d.-]+)" yMax="([\d.-]+)">/g)];
-  expect(words.length).toBeGreaterThan(0);
-  for(const [,x1,y1,x2,y2] of words){
-   expect(+x1).toBeGreaterThanOrEqual(0);expect(+y1).toBeGreaterThanOrEqual(0);
-   expect(+x2).toBeLessThanOrEqual(+width);expect(+y2).toBeLessThanOrEqual(+height);
-  }
- }
- return pages.map(normalize);
-}
+const {assertPdfText}=require('../pdf-text-check.cjs');
 // Validate the real downloaded HTML as an offline document and print it in both paper sizes.
 async function assertOfflinePrint(browser,delivery,testInfo,filename,markers,excluded){
  const context=await browser.newContext({offline:true,serviceWorkers:'block'});
