@@ -55,14 +55,15 @@ for i in {1..60}; do
 done
 test "$ready" = 1
 # Only fixture DB admin can install the schema. PostgREST has a separate,
-# unprivileged login and exposes only the narrow, table-free pilot facade.
+# unprivileged login and exposes only the narrow, table-free gift and Premium facades.
 cat tests/security/wishlist-reservation-auth-bootstrap.sql \
   supabase/migrations/20261204134914_kofi_payments.sql supabase/migrations/20261215170000_premium.sql \
   supabase/drafts/wishlist-reservation-pilot.sql supabase/drafts/wishlist-reservation-api.sql \
+  supabase/drafts/premium-session-guard.sql \
   | docker exec -i "$db" psql -U postgres -d gift_auth_test -v ON_ERROR_STOP=1
 docker run --detach --rm --name "$rest" --network "$network" -p 127.0.0.1::3000 \
   -e "PGRST_DB_URI=postgres://toolya_rest_fixture:local-fixture-http-only@$db:5432/gift_auth_test" \
-  -e PGRST_DB_SCHEMAS=toolya_reservation_api -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET="$TOOLYA_FIXTURE_JWT_SECRET" \
+  -e PGRST_DB_SCHEMAS=toolya_reservation_api,toolya_premium_api -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET="$TOOLYA_FIXTURE_JWT_SECRET" \
   toolya-fixture-postgrest:v13.0.8 >/dev/null
 export TOOLYA_FIXTURE_REST_URL="http://$(docker port "$rest" 3000/tcp)"
 ready=0
