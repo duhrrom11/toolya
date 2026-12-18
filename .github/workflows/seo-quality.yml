@@ -3,7 +3,7 @@ on:
   workflow_call:
   push:
     branches: [main]
-    paths: ["**/*.html","**/*.xml","**/*.json","robots.txt","CNAME","scripts/seo-check.cjs","shared/toolya/**","assets/**",".github/workflows/seo-quality.yml"]
+    paths: ["**/*.html","**/*.xml","**/*.json","robots.txt","CNAME","scripts/seo-check.cjs","tests/ai/social-preview.test.cjs","shared/toolya/**","assets/**",".github/workflows/seo-quality.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,3 +22,5 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: node scripts/seo-check.cjs
+      - name: Validate English social preview metadata
+        run: node --test tests/ai/social-preview.test.cjs
