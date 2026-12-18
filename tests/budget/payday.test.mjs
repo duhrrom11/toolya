@@ -235,3 +235,20 @@ test('expected-income downside retains the exact same expenses and purchase, no 
  }
  assert.deepEqual(snapshot,before);
 });
+
+test('fallback limit distinguishes zero spare cash from an unavoidable shortfall',()=>{
+  const snapshot={today,end:due,items:[
+    {date:today,cents:25000,title:'PRIVATE'},
+    {date:due,cents:-42000,title:'PRIVATE'}
+  ]};
+  const before=structuredClone(snapshot);
+  for(const en of [false,true]){
+    const label=en?'Limit without expected income':'Kaufgrenze ohne erwartete Einnahmen';
+    const report=total=>paydayReportHtml(snapshot,total,1000,10000,1,due,en);
+    assert(report(53000).includes(label+'</th><td>'+(en?'€0.00':'0,00')));
+    assert(!report(52999).includes(label));
+    assert(report(52999).includes(en?'Shortfall even without purchase':'Lücke schon ohne Kauf'));
+    assert(!report(52999).includes('PRIVATE'));
+  }
+  assert.deepEqual(snapshot,before);
+});

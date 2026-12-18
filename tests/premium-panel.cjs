@@ -561,6 +561,15 @@ const { chromium } = require('playwright');
   assert.match(await overview.innerText(),locale==='en'?/Checked: 0 \/ 2/:/Geprüft: 0 \/ 2/);
   assert.match(await overview.innerText(),locale==='en'?/Receipt confirmed: 0 \/ 2/:/Empfang bestätigt: 0 \/ 2/);
   console.log('PREMIUM_MOVING_OVERVIEW_PASS '+locale);
+  const nextList=page.getByRole('button',{name:locale==='en'?'Go to next pending list':'Zur nächsten offenen Liste',exact:true});
+  for(const index of ['0','1']){
+   await nextList.click();
+   assert.equal(await page.locator('select').inputValue(),index);
+   assert(await number.evaluate(el=>document.activeElement===el));
+   assert.equal(await number.inputValue(),'');
+  }
+  assert.match(await overview.innerText(),/0 \/ 2/);
+  console.log('PREMIUM_MOVING_PENDING_PASS '+locale);
   assert.equal(await receipt.isDisabled(),true);
   await page.locator('[data-arrival-warnings] li').filter({hasText:/8 → SECOND/}).waitFor();
   const [reopened]=await Promise.all([page.waitForEvent('download'),reportButton.click()]);

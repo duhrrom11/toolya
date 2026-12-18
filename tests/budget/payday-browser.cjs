@@ -180,6 +180,22 @@ const assert = require('node:assert/strict'),
       assert.doesNotMatch(selectedHtml,/SECRET|Rent|Hidden detail/);
       assert.match(selectedHtml,lang==='en'?/Without expected income at end<\/th><td>-€20\.00/:/Ohne erwartete Einnahmen am Ende<\/th><td>-20,00/);
       console.log('PREMIUM_PAYDAY_NO_INCOME_PASS '+lang);
+      const limitLabel=lang==='en'?'Limit without expected income':'Kaufgrenze ohne erwartete Einnahmen';
+      assert((await output.innerText()).includes(limitLabel));
+      const comparison=await browser.newPage({offline:true,viewport:{width:320,height:740}});
+      const external=[];
+      comparison.on('request',req=>{if(/^https?:/.test(req.url()))external.push(req.url());});
+      try{
+        await comparison.setContent(selectedHtml);
+        assert(await comparison.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+        for(const format of ['A4','Letter']){
+          const pdf=await comparison.pdf({format,margin:{top:'12mm',bottom:'12mm',left:'12mm',right:'12mm'}});
+          const markers=lang==='en'?['103.00','20.00',limitLabel,'480.00']:['103,00','20,00',limitLabel,'480,00'];
+          assert.equal(assertPdfText(pdf,markers,/SECRET|Hidden detail|Rent|<img/).length,1);
+          console.log('PREMIUM_PAYDAY_COMPARISON_PDF_PASS '+lang+' '+format);
+        }
+        assert.deepEqual(external,[]);
+      }finally{await comparison.close();}
       await field('later-purchase').click();
       assert(await field('when').inputValue() > await field('payday').getAttribute('min'));
       assert.match(await output.innerText(), /Rücklage bleibt erhalten|reserve stays intact/);

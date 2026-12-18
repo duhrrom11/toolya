@@ -177,7 +177,10 @@ export function paydayReportHtml(snapshot, total, unavailable, reserve, purchase
     line('Tiefster Stand nach Rücklage','Lowest amount after reserve',result.low)+
     (result.purchaseLimit === null ? '' : line('Höchstbetrag am gewählten Datum','Purchase limit on selected date',result.purchaseLimit))+
     (noIncome ? line('Ohne erwartete Einnahmen am Ende','Without expected income at end',noIncome.trial)+
-      line('Ohne erwartete Einnahmen: tiefster Stand','Without expected income: lowest amount',noIncome.low) : '')+
+      line('Ohne erwartete Einnahmen: tiefster Stand','Without expected income: lowest amount',noIncome.low)+
+      (noIncome.purchaseLimit === null ? '<tr><th scope="row">'+t('Ohne Einnahmen','Without expected income')+'</th><td>'+
+        t('Lücke schon ohne Kauf','Shortfall even without purchase')+'</td></tr>' :
+        line('Kaufgrenze ohne erwartete Einnahmen','Limit without expected income',noIncome.purchaseLimit)) : '')+
     '</tbody></table><p><strong>'+
     (result.first ? t('Erstmals unter der Rücklage am ','First below reserve on ')+date(result.first) :
       t('In dieser Vorschau bleibt die Rücklage erhalten.','In this preview the reserve stays intact.'))+'</strong></p><p>'+

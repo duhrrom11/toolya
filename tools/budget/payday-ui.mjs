@@ -288,7 +288,10 @@ export function renderPayday(root, snapshot, en, valid) {
       const noIncome=purchaseWithoutExpectedIncome(scenario,start,reserveAmount,purchase,when.value);
       if(noIncome)message.append(el('p',t('Wenn erwartete Einnahmen nicht kommen: ','If expected income does not arrive: ')+
         t('am Ende ','at end ')+money(noIncome.trial)+' · '+t('tiefster Stand ','lowest amount ')+money(noIncome.low)+
-        (noIncome.low<0?t(' · Rücklage würde unterschritten.',' · Reserve would be breached.') : '')));
+        (noIncome.first ? t(' · Erstmals unter der Rücklage am ', ' · First below reserve on ')+date(noIncome.first) : '')+
+        (noIncome.purchaseLimit === null
+          ? t(' · Schon ohne Kauf fehlt Geld.', ' · There is a shortfall even without the purchase.')
+          : t(' · Kaufgrenze ohne erwartete Einnahmen: ', ' · Limit without expected income: ')+money(noIncome.purchaseLimit))));
       if (result.baseLow < 0)
         message.append(
           el(

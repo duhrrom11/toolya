@@ -186,3 +186,21 @@ test('overview stays distinct from receipt across two trips and three destinatio
  assert.deepEqual(snapshot,before);
  assert.equal(arrivalTally(helperSheetGroups(example())).overview().boxes,11);
 });
+
+test('pending lists wrap, skip confirmations and reopen after contradictory observations',()=>{
+ const groups=[1,2,3].map(id=>({boxIds:[id]}));
+ const [a,b,c]=groups,t=arrivalTally(groups);
+ assert.equal(t.nextPending(c),a);
+ t.check(a,'1');t.check(b,'2');
+ assert.equal(t.nextPending(c),a);
+ t.confirmReceipt(a);
+ assert.equal(t.nextPending(c),b);
+ t.confirmReceipt(b);
+ assert.equal(t.nextPending(c),null);
+ assert.equal(t.nextPending(b),c);
+ t.check(c,'1');
+ assert.equal(t.nextPending(c),a);
+ assert.deepEqual(t.missing(a),[1]);
+ assert.equal(t.nextPending({}),null);
+ assert.equal(arrivalTally([a]).nextPending(a),null);
+});
