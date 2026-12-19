@@ -1,8 +1,7 @@
 import { shopOptions, accountKey } from '../supabase/functions/kofi-webhook/orders.mjs';
+import { syntheticCatalogJson, testReceiptKey, downloadSlugs } from './premium-test-catalog.mjs';
 // Synthetic, offline by construction. Optional private catalog, archive and plan fixtures.
-const catalog = JSON.parse(
-  process.env.TOOLYA_TEST_CATALOG || '{"one":1,"half":6,"year":12,"forever":0}',
-);
+const catalog = JSON.parse(process.env.TOOLYA_TEST_CATALOG || syntheticCatalogJson);
 assert.deepEqual(
   shopOptions(JSON.stringify(catalog)).map((item) => item.months),
   [1, 6, 12, 0],
@@ -17,7 +16,7 @@ import { redeem } from '../supabase/functions/premium-claim/code.mjs';
 import { authorizedArchive } from '../supabase/functions/premium-download/access.mjs';
 for (const [codeId, months] of Object.entries(catalog)) {
   const db = new PGlite(),
-    secret = 'fixture-no-real-provider-credential-0000000000';
+    secret = testReceiptKey;
   try {
     await db.exec(
       "create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key,email_confirmed_at timestamptz,is_anonymous boolean,deleted_at timestamptz);create function auth.uid() returns uuid language sql as $$select current_setting('request.jwt.claim.sub')::uuid$$;set timezone='UTC';",
@@ -128,8 +127,7 @@ for (const [codeId, months] of Object.entries(catalog)) {
     assert.equal(mail, 1);
     assert.equal(await pending(), 'sent');
     const payload = {};
-    const tools = ['estate','budget','moving','pet-health','baking','housemates',
-      'wishes','meters','car','plants','loans','parking'];
+    const tools = downloadSlugs;
     const formats = tools.flatMap(tool => tool === 'estate'
       ? [[tool,'zip']] : [[tool,'zip'],[tool,'html']]);
     for (const tool of tools) {
