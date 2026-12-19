@@ -455,7 +455,7 @@ export function mountPass(surface, tool, language, config=pilot) {
     const help=create('details');
     help.className='ty-pass-help';
     help.append(create('summary',t('Andere Kaufadresse oder kein Code?','Different email or missing code?')),
-      create('p',t('Prüfe den Spamordner. Nutze das Konto mit deiner Kaufadresse. Bei einer anderen Adresse oder nach sieben Tagen kontaktiere Toolya über Ko-fi. Teile keinen Code und kaufe nicht erneut.','Check spam. Use the account matching your purchase email. For a different address or after seven days, contact Toolya on Ko-fi. Never share a code or pay again.')));
+      create('p',t('Prüfe den Spamordner. Nutze das Konto mit deiner Kaufadresse. Bei einer anderen Adresse oder nach sieben Tagen kontaktiere Toolya über info@toolya.app. Teile keinen Code und kaufe nicht erneut.','Check spam. Use the account matching your purchase email. For a different address or after seven days, contact Toolya at info@toolya.app. Never share a code or pay again.')));
     const info=create('p',t('Schon gekauft? Verwende das bestätigte Toolya-Konto mit deiner Kaufadresse. Ein Code gilt 10 Minuten.','Already purchased? Use the verified Toolya account matching your purchase email. Codes expire in 10 minutes.'));
     const request=create('button',t('Code per E-Mail anfordern','Email me a code'));request.type='button';
     request.onclick=async()=>{
