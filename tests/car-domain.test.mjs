@@ -65,7 +65,9 @@ test('car projection trims names and titles, falls back for unnamed cars and cap
   {id:2,carId:5,type:'Inspektion',date:'2026-11-26'},
   {id:3,carId:3,type:'TÜV / HU',date:'2026-11-27',title:'X'.repeat(200)}],tires:[]};
  const tasks=projectDueTasks('car',data,today);
- assert.equal(tasks[0].text,'Golf · TÜV / HU · HU');
+ // The composed text uses the raw event title (same pattern as loans/pets);
+ // only the display fields and the outer text ends are trimmed (label()).
+ assert.equal(tasks[0].text,'Golf · TÜV / HU ·   HU');
  assert.equal(tasks[0].display.vehicle,'Golf');
  assert.equal(tasks[1].text,'Fahrzeug · Inspektion');
  assert.equal(tasks[1].display.vehicle,'');
