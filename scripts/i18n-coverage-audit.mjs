@@ -61,11 +61,18 @@ for(let i=0;i<deMagazine.length;i++){
  if(de===magazine.editions.de.reading&&en===magazine.editions.en.reading&&[left,right].every(d=>d.querySelector('meta[name="robots"]')?.getAttribute('content')==='noindex,follow'&&d.querySelectorAll('main article').length===9))intentionalNoindex.add(b);
 }
 // Labs pages are independent static editions, not a tool runtime language switch.
-for(const [de,en] of [['labs/index.html','en/labs/index.html'],['labs/erste-nacht/index.html','en/labs/first-night/index.html']]){
+// The Everywhere hub and the two Backstudio AI legal pages are likewise static
+// public pairs outside the 16 marketing pages; they count only when the pair
+// verifies (reciprocal hreflang, self-canonical, correct document language).
+for(const [de,en] of [['labs/index.html','en/labs/index.html'],['labs/erste-nacht/index.html','en/labs/first-night/index.html'],['everywhere/index.html','en/everywhere/index.html'],['privacy-backstudio-ai.html','en/privacy-backstudio-ai.html'],['terms-backstudio-ai.html','en/terms-backstudio-ai.html']]){
  if(verifiedPublicPair(de,en,{has:file=>fileSet.has(file),read}))pairs.set(de,en);
 }
 const bilingualPages=new Set(['404.html','offline.html']);
 const bilingualApps=new Map([['tools/moving/helper/index.html','helper-client.mjs']]);
+// The browser-extension popup renders every string in both languages at runtime
+// and switches the document language in place (popup.js, #language toggle); its
+// DE/EN behaviour is covered by ops/browser-extension/browser-test.cjs.
+const runtimeBilingual=new Map([['ops/browser-extension/popup.html','ops/browser-extension/popup.js']]);
 const redirectPages=new Set(['tools/wishes/index.html']);
 const supportedTools=new Set(['dashboard/index.html','admin-stats-dashboard/index.html','admin-stats-dashboard/wishlist-finder.html',
  ...['index','heirs','handover','print-key'].map(x=>'tools/estate/'+x+'.html'),
@@ -97,7 +104,8 @@ for(const f of html){
   :'tool-entry.mjs';
  const appSwitch=supportedTools.has(f)&&source.includes(entrypoint);
  const bilingualApp=bilingualApps.has(f)&&source.includes(bilingualApps.get(f))&&Boolean(document.querySelector('[data-helper-locale="en"]'));
- const hasEnglishRoute=isEnglish||appSwitch||bilingualApp||bilingualPages.has(f)||redirectPages.has(f)||Boolean(counterpart&&fileSet.has(counterpart));
+ const runtimeBilingualApp=runtimeBilingual.has(f)&&source.includes('popup.js')&&fileSet.has(runtimeBilingual.get(f))&&(()=>{const js=read(runtimeBilingual.get(f));return js.includes('document.documentElement.lang')&&js.includes("'Your tools'")&&js.includes("'Deine Tools'");})();
+ const hasEnglishRoute=isEnglish||appSwitch||bilingualApp||runtimeBilingualApp||bilingualPages.has(f)||redirectPages.has(f)||Boolean(counterpart&&fileSet.has(counterpart));
  const noindex=Boolean(document.querySelector('meta[name="robots"]')?.getAttribute('content')?.includes('noindex'));
  const hasENLink=Boolean(document.querySelector('[data-set-locale="en"]'));
  const hasDELink=Boolean(document.querySelector('[data-set-locale="de"]'));
@@ -117,7 +125,7 @@ for(const f of html){
   }
  }
  if(suspects.length)germanUi.push({file:f,samples:[...new Set(suspects)].slice(0,12)});
- const status=isEnglish?'EN page':appSwitch?'EN opt-in tool':bilingualApp?'DE/EN application':bilingualPages.has(f)?'Bilingual fallback':redirectPages.has(f)?'Language-preserving redirect':hasEnglishRoute?'DE page with EN pair':'NO EN COVERAGE';
+ const status=isEnglish?'EN page':appSwitch?'EN opt-in tool':bilingualApp||runtimeBilingualApp?'DE/EN application':bilingualPages.has(f)?'Bilingual fallback':redirectPages.has(f)?'Language-preserving redirect':hasEnglishRoute?'DE page with EN pair':'NO EN COVERAGE';
  reports.push({file:f,lang,status,noindex,langLinks:hasENLink&&hasDELink,englishCopy:counterpart||null,suspects:suspects.length});
 }
 const localeEntrypoints=['tool-entry.mjs','wishes-entry.mjs','estate-entry.mjs','dashboard-entry.mjs','admin-entry.mjs'];
