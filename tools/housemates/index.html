@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de" class="h-full">
+<html lang="de" class="h-full" data-toolya-pass>
 <head>
 <link rel="manifest" href="/manifest.json">
 <script defer src="/assets/toolya-pwa.js"></script>
@@ -943,7 +943,10 @@
         const SUPABASE_URL = "https://yheogmeaosuigyaxkwth.supabase.co";
         const SUPABASE_ANON_KEY = "sb_publishable_PK20oOPzG3AB-bd95Ji9Tg_C-MIUgyv";
         const supabaseClient = (window.toolyaAuth ? window.toolyaAuth.get(SUPABASE_URL, SUPABASE_ANON_KEY) : supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY));
-        (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).onAuthStateChange(() => {
+        let premiumWgLoaded = null;
+        (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).onAuthStateChange((event,session) => {
+            if(premiumWgLoaded&&(event==='SIGNED_OUT'||!session?.user?.id||
+                session.user.id!==premiumWgLoaded.userId||session.user.is_anonymous))premiumWgLoaded=null;
             setTimeout(() => { checkUserSession().catch(() => {}); }, 0);
         });
 
@@ -1168,6 +1171,18 @@
             return data.user;
         }
         let secureWgRevision = null;
+        window.toolyaHousematesPremiumSnapshot=expectedUser=>{
+            if(!expectedUser||premiumWgLoaded?.userId!==expectedUser||premiumWgLoaded?.wgId!==wgBinId||
+               !isSecureWgId(wgBinId)||!secureWgRevision||secureWgDirty||secureWgSaveBlocked||
+               localStorage.getItem('wg_last_loaded_bin_id')!==wgBinId)return null;
+            const names=getFlatmates().map(person=>[person?.vorname,person?.nachname].filter(x=>typeof x==='string'&&x.trim()).join(' ').trim()).filter(Boolean);
+            const used=new Map();
+            const members=names.map(name=>{
+                if(names.filter(x=>x===name).length===1)return name;
+                const n=(used.get(name)||0)+1;used.set(name,n);return name+' ('+n+')';
+            });
+            return {groupId:wgBinId,tasks:getCleaningPlan(),members};
+        };
         let secureWgSaving = Promise.resolve();
         let secureWgDirty = false;
         let secureWgChangeVersion = 0;
@@ -1425,19 +1440,24 @@
                     // authentication or the network request was in flight.
                     const loadingWgId = wgBinId;
                     const loadingChangeVersion = secureWgChangeVersion;
+                    premiumWgLoaded = null;
                     if (secureWgDirty) throw new Error('Ungespeicherte WG-Änderungen: Cloud-Laden abgebrochen.');
-                    await getAuthenticatedWgUser();
+                    const loadingUser = await getAuthenticatedWgUser();
                     const { data, error } = await supabaseClient.from('wg_spaces')
                         .select('payload, updated_at').eq('id', loadingWgId.slice(SECURE_WG_PREFIX.length)).single();
                     if (error || !data) throw new Error(error?.message || 'Kein Lesezugriff auf diese WG.');
                     const payload = data.payload;
                     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('Ungültige WG-Daten');
+                    const verifiedAfterRead = await getAuthenticatedWgUser();
+                    if(verifiedAfterRead.id!==loadingUser.id||verifiedAfterRead.is_anonymous)
+                        throw new Error('Konto wurde während des WG-Ladens gewechselt.');
                     if (wgBinId !== loadingWgId || secureWgDirty || secureWgChangeVersion !== loadingChangeVersion)
                         throw new Error('WG wurde während des Ladens lokal geändert. Cloud-Daten nicht übernommen.');
                     // Use the same field validation and local-cache hydration as legacy data.
                     const loaded = await ladeWGObjekt(payload);
                     if (loaded) {
                         secureWgRevision = data.updated_at;
+                        premiumWgLoaded = {userId:loadingUser.id,wgId:loadingWgId};
                         secureWgDirty = false;
                         secureWgSavedVersion = secureWgChangeVersion;
                         secureWgSaveBlocked = false;
@@ -2728,8 +2748,13 @@
             let y = 43;
             if (!entries.length) doc.text(exportLanguage === 'en' ? "No transactions recorded." : "Keine Buchungen erfasst.", 14, y);
             entries.forEach(r => {
-                const price = Number(r.price);
-                const line = `${r.date || '-'} | ${r.title || '-'} (${formatHouseholdCategoryLabel(r.category || '-', exportLanguage === 'en')}): ${Number.isFinite(price) ? (exportLanguage === 'en' ? price.toFixed(2) : price.toFixed(2).replace('.', ',')) : '-'} EUR [${r.payer || (exportLanguage === 'en' ? 'Private' : 'Privat')}]`;
+                const rawPrice = r.price;
+                const price = (typeof rawPrice === 'number' || typeof rawPrice === 'string' && rawPrice.trim()) ? Number(rawPrice) : NaN;
+                const date = typeof r.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? new Date(r.date+'T00:00:00Z') : null;
+                const dateText = date && Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === r.date
+                    ? date.toLocaleDateString(exportLanguage === 'en' ? 'en-GB' : 'de-DE', { timeZone:'UTC' })
+                    : r.date || '-';
+                const line = `${dateText} | ${r.title || '-'} (${formatHouseholdCategoryLabel(r.category || '-', exportLanguage === 'en')}): ${Number.isFinite(price) ? (exportLanguage === 'en' ? price.toFixed(2) : price.toFixed(2).replace('.', ',')) : '-'} EUR [${r.payer || (exportLanguage === 'en' ? 'Private' : 'Privat')}]`;
                 doc.splitTextToSize(line, 180).forEach(textLine => {
                     if (y > 270) { doc.addPage(); y = 20; }
                     doc.text(textLine, 14, y);

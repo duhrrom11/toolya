@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de" class="h-full">
+<html lang="de" data-toolya-pass class="h-full">
 <head>
 <link rel="manifest" href="/manifest.json">
 <script defer src="/assets/toolya-pwa.js"></script>
@@ -1009,7 +1009,13 @@
             }).join('');
         }
 
+        let meterPremiumForecast = [];
+        window.toolyaMetersPremiumSnapshot = id =>
+            id && metersCloudReady && metersCloudController?.ready && metersCloudUserId === id
+                ? meterPremiumForecast : null;
+
         function renderPrognosis(data) {
+            meterPremiumForecast = [];
             const card = document.getElementById('prognosisCard');
             const content = document.getElementById('prognosisContent');
             // Display only: preserve the existing rounding and German format.
@@ -1068,6 +1074,12 @@
                         const yearlyCost = hasPrice && hasConversionFactor
                             ? Number(yearlyEst) * conversionFactor * Number(rawPrice) : null;
                         const yearlyAbschlag = hasAbschlag ? Number(rawAbschlag) * 12 : null;
+                        if (hasPrice && hasConversionFactor && Number.isFinite(yearlyCost)) {
+                            meterPremiumForecast.push({
+                                type: t, sampleDays: validDays,
+                                annualUnits: Number(yearlyEst) * conversionFactor, price: Number(rawPrice)
+                            });
+                        }
                         const unit = t === 'Strom' ? 'kWh' : 'm³';
 
                         html += `
@@ -1112,7 +1124,7 @@
             doc.text(pdfLabel("Wohnungs- & Zählerübergabe-Protokoll","Property and meter handover report"), 14, 20);
             doc.setFontSize(10);
             doc.text(`${pdfLabel("Erstellt am: ","Created on: ")}${new Date().toLocaleDateString(pdfDateLocale)}`, 14, 28);
-            doc.text(pdfLabel("Dieses Dokument dient als formeller Nachweis der aktuellen Zählerstände.","This document records the current meter readings for handover."), 14, 34);
+            doc.text(pdfLabel("Dieses Dokument enthält die erfassten Zählerstände für die Übergabe.","This document contains the recorded meter readings for handover."), 14, 34);
 
             let y = 48;
             data.readings.filter(r => r && typeof r === 'object' && typeof r.type === 'string').forEach((r, idx) => {
@@ -1133,10 +1145,10 @@
             if (y + 24 > 280) { doc.addPage(); y = 20; }
             y += 10;
             doc.text("___________________________", 14, y);
-            doc.text(pdfLabel("Unterschrift Übergeber / Mieter","Signature of outgoing occupant / tenant"), 14, y + 6);
+            doc.text(doc.splitTextToSize(pdfLabel("Unterschrift Übergeber / Mieter","Signature of outgoing occupant / tenant"), 76), 14, y + 6);
 
             doc.text("___________________________", 120, y);
-            doc.text(pdfLabel("Unterschrift Übernehmer / Vermieter","Signature of incoming occupant / landlord"), 120, y + 6);
+            doc.text(doc.splitTextToSize(pdfLabel("Unterschrift Übernehmer / Vermieter","Signature of incoming occupant / landlord"), 76), 120, y + 6);
 
             doc.save(`${pdfLabel("zaehler-uebergabeprotokoll-","meter-handover-report-")}${new Date().toISOString().split('T')[0]}.pdf`);
         }
@@ -1202,7 +1214,7 @@
             const data = getData();
 
             doc.setFontSize(16);
-            doc.text(pdfLabel("Zählerstands-Bericht & Prognose","Meter readings and forecast"), 14, 20);
+            doc.text(pdfLabel("Zählerstands-Bericht","Meter readings report"), 14, 20);
             doc.setFontSize(10);
             doc.text(`${pdfLabel("Erstellt am: ","Created on: ")}${new Date().toLocaleDateString(pdfDateLocale)}`, 14, 28);
 

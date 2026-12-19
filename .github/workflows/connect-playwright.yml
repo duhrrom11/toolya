@@ -47,7 +47,7 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:17
+        image: public.ecr.aws/docker/library/postgres:17
         env:
           POSTGRES_PASSWORD: postgres
         ports:
@@ -65,17 +65,19 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
-      - name: Install isolated Chromium
+      - name: Select runner Chromium
         if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
-        run: npx playwright install --with-deps chromium
+        run: |
+          chrome="$(command -v google-chrome)"
+          "$chrome" --version
+          printf 'CHROME_PATH=%s\n' "$chrome" >> "$GITHUB_ENV"
       - name: CloudOnly tool integration contract
         run: node tests/platform/connect-tool-integration.cjs
       - name: Isolated PostgreSQL migration and security regression
         env:
           PGPASSWORD: postgres
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y postgresql-client
+          psql --version
           psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f tests/fixtures/connect-postgres-isolated.sql
       - name: Car to budget isolated contract
         run: node tests/platform/connect-car-budget.cjs

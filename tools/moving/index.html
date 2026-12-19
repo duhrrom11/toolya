@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-toolya-pass>
 <head>
 <link rel="manifest" href="/manifest.json">
 <script defer src="/assets/toolya-pwa.js"></script>
@@ -804,6 +804,13 @@
                 return {locations:[],boxes:[]};
             return movingCloudController.snapshot();
         }
+
+        // The Premium planner gets only the current authenticated owner's snapshot.
+        window.toolyaMovingPremiumSnapshot = expectedUser => {
+            if (!expectedUser || expectedUser !== movingCloudUserId ||
+                !movingCloudReady || !movingCloudController?.ready) return null;
+            return getData();
+        };
 
         let movingSaveInProgress = false;
         async function saveData(data) {

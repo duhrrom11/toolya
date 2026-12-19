@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de" class="h-full">
+<html lang="de" class="h-full" data-toolya-pass>
 <head>
 <link rel="manifest" href="/manifest.json">
 <script defer src="/assets/toolya-pwa.js"></script>
@@ -32,10 +32,27 @@
 <script src="../../shared/toolya/auth-page-gate.js?v=20261208-all-tools-auth"></script>
 <script src="../../shared/toolya/cloud-page-status.js?v=20261202-i18n-v2"></script>
     <style>
+        @page { margin: 12mm; }
         @media print {
-            body * { visibility: hidden; }
-            #print-card, #print-card * { visibility: visible; }
-            #print-card { position: absolute; left: 0; top: 0; width: 100%; border: none !important; box-shadow: none !important; }
+            html, body { background: white !important; color: #17233a !important; }
+            #print-card, #print-card * { color: #17233a !important; }
+            body :not(#print-card):not(#print-card *):not(:has(#print-card)) { display: none !important; }
+            body :has(#print-card), #print-card {
+                display: block !important;
+                position: static !important;
+                width: auto !important;
+                max-width: none !important;
+                height: auto !important;
+                max-height: none !important;
+                min-height: 0 !important;
+                overflow: visible !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: 0 !important;
+                box-shadow: none !important;
+                background: transparent !important;
+            }
+            #print-card > * { break-inside: avoid; }
         }
     </style>
     <link rel="stylesheet" href="../../assets/helferlein-b3.css">
@@ -1040,6 +1057,10 @@
             if(!bakingCloudReady||!bakingCloudController?.ready)return [];
             return bakingCloudController.snapshot().recipes;
         }
+        window.toolyaBakingPremiumSnapshot=expectedUser=>{
+            if(!expectedUser||expectedUser!==bakingCloudUserId||!bakingCloudReady||!bakingCloudController?.ready)return null;
+            return getRecipes();
+        };
         async function persistRecipes(recipes){
             if(!bakingCloudReady||!bakingCloudController?.ready){bakingCloudBlock('load-failed');return false;}
             try{

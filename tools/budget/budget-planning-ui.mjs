@@ -13,8 +13,35 @@ export function mountPlanning(root,api){
  const body=el('div'),status=el('p');body.className='space-y-4';status.setAttribute('role','status');details.append(body,status);root.append(details);
  let busy=false,generation=0,context=null;
  const setStatus=(de,en)=>bindings.text(status,()=>t(de,en));
- function clear(){generation++;context=null;body.replaceChildren();setStatus('','');bindings.refresh();}
+ let activePreview;
+ function forgetPreview(){
+  if(!activePreview)return;
+  activePreview.replaceChildren();
+  activePreview.closest('dialog')?.close();
+  activePreview=null;
+ }
+ async function showPayday(target,userId,english){
+  const ctx=api.context();
+  const version=ctx.controller?.revision;
+  const valid=()=>target.isConnected&&api.sameContext(ctx)&&ctx.user===userId&&
+    ctx.controller?.revision===version;
+  if(!userId||!valid())throw Error('session');
+  const {data,error}=await window.toolyaAuth.get().rpc('toolya_my_pass');
+  if(error||data?.active!==true||!valid())throw Error('pass');
+  const [{paydayWindow},{renderPayday}]=await Promise.all([import('./payday.mjs'),import('./payday-ui.mjs')]);
+  if(!valid())throw Error('stale');
+  const snapshot=paydayWindow(api.entries(),api.planning(),today(),api.accounts?.());
+  if(!valid())throw Error('stale');
+  forgetPreview();
+  activePreview=target;
+  renderPayday(target,snapshot,english,valid);
+  target.closest('dialog')?.addEventListener('close',()=>{
+    if(activePreview===target){target.replaceChildren();activePreview=null;}
+  },{once:true});
+ }
+ function clear(){forgetPreview();generation++;context=null;body.replaceChildren();setStatus('','');bindings.refresh();}
  function render(){
+  forgetPreview();
   const view=++generation;
   context=null;body.replaceChildren();setStatus('','');bindings.refresh();if(!details.open)return;
   try{
@@ -78,5 +105,5 @@ export function mountPlanning(root,api){
   }catch{setStatus('Cloud nicht bereit.','Cloud not ready.');}
  }
  details.addEventListener('toggle',render);document.addEventListener('toolya:locale-change',()=>{if(!root.isConnected)return;if(context&&!api.sameContext(context)){clear();return;}bindings.refresh();});
- return {render,clear};
+ return {render,clear,showPayday};
 }

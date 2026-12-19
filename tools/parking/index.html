@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-toolya-pass>
 <head>
 <link rel="manifest" href="/manifest.json">
 <script defer src="/assets/toolya-pwa.js"></script>
@@ -431,6 +431,12 @@
                 });
             }catch(error){console.error(error);parkingCloudBlock(error?.code === 'toolya_migration_paused' ? 'migration-paused' : 'load-failed');}
         }
+        window.toolyaParkingPremiumSnapshot=id=>{
+            if(!id||id!==parkingCloudUserId||!parkingCloudReady||!parkingCloudController?.ready||
+                parkingSaveInProgress)return null;
+            return getData().sessions.filter(item=>item&&Number.isSafeInteger(item.id))
+                .map(({id,desc,sector})=>({id,desc,sector})).sort((a,b)=>b.id-a.id);
+        };
         function getData(){
             if(!parkingCloudReady||!parkingCloudController?.ready)return {sessions:[],activeEndTime:null};
             return parkingCloudController.snapshot();

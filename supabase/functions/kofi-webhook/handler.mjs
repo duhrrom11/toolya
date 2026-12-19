@@ -54,13 +54,13 @@ function paymentFields(data) {
   return {
     message_id: data.message_id,
     paid_at: new Date(data.timestamp).toISOString(),
-    payment_type: types.has(data.type) ? data.type : 'Other',
+    payment_type: data.type === 'Tip' ? 'Donation' : types.has(data.type) ? data.type : 'Other',
     amount: data.amount,
     currency: data.currency,
   };
 }
 
-export function createKofiHandler({ verificationToken, getUser, storePayment, readPayments }) {
+export function createKofiHandler({ verificationToken, getUser, storePayment, readPayments, processOrder }) {
   const encoder = new TextEncoder();
   const secret = encoder.encode(verificationToken || '');
   const webhookReply = (status, body) => reply(status, body, {});
@@ -88,7 +88,12 @@ export function createKofiHandler({ verificationToken, getUser, storePayment, re
         }
         const payment = paymentFields(data);
         if (!payment) return webhookReply(400, { error: 'Invalid payment' });
-        await storePayment(payment);
+        // The published sample is synthetic. Never include it in financial reports.
+        if (data.type === 'Shop Order' && data.kofi_transaction_id === '00000000-1111-2222-3333-444444444444') {
+          return webhookReply(200, { ok: true });
+        }
+        if (processOrder && data.type === 'Shop Order') await processOrder(payment, data);
+        else await storePayment(payment);
         return webhookReply(200, { ok: true });
       }
 

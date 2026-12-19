@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-toolya-pass>
 <head>
 <link rel="manifest" href="/manifest.json">
 <script defer src="/assets/toolya-pwa.js"></script>
@@ -476,6 +476,11 @@
                 await checkUserSession();
             }catch(error){console.error(error);loansCloudBlock(error?.code === 'toolya_migration_paused' ? 'migration-paused' : 'load-failed');}
         }
+        window.toolyaLoansPremiumSnapshot=id=>{
+            if(!id||id!==loansCloudUserId||!loansCloudReady||!loansCloudController?.ready)return null;
+            return getData().items.filter(item=>item&&item.status==='active'&&Number.isSafeInteger(item.id))
+                .map(({id,title})=>({id,title}));
+        };
         function getData() {
             if(!loansCloudReady||!loansCloudController?.ready)return {items:[],contacts:[],inventory:[]};
             return loansCloudController.snapshot();
