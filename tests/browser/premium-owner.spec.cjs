@@ -284,20 +284,20 @@ for(const item of cases)for(const lang of ['de','en']){
   await expect.poll(()=>page.evaluate(key=>window[key]?.('ui-fixture-user')??null,item.key)).toBeNull();
  });
 }
-test('expired pass keeps the real vehicle records and export available',async({page})=>{
+for(const lang of ['de','en'])test('expired pass keeps the real vehicle records and export available · '+lang,async({page})=>{
  const car=cases.find(x=>x.tool==='car');
  await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
  await isolated(page,true,true,car.state,{premium:car.tool});
- await page.goto(origin+'/tools/car/index.html?lang=de');
+ await page.goto(origin+'/tools/car/index.html?lang='+lang);
  await expect(page.getByText('Fixture hatchback',{exact:true}).first()).toBeVisible();
  await page.evaluate(()=>{window.__toolyaMock.paid=false});
  await page.locator('.b3-settings-trigger:visible,.ty-tool-hero-settings:visible').first().click();
  const pass=page.locator('[data-pass]');
  await pass.locator(':scope > summary').click();
  await expect(pass.getByText('Basic',{exact:true})).toBeVisible();
- await expect(pass.locator('.ty-premium-benefit')).toContainText('Reparieren oder Ersetzen');
+ await expect(pass.locator('.ty-premium-benefit')).toContainText(lang==='en'?'repair or replace':'Reparieren oder Ersetzen');
  await expect(pass.getByRole('link')).toHaveCount(0);
- await expect(pass.getByRole('button',{name:car.title[0],exact:true})).toHaveCount(0);
+ await expect(pass.getByRole('button',{name:car.title[lang==='en'?1:0],exact:true})).toHaveCount(0);
  const backup=page.locator('button[onclick="exportBackup()"]').first();
  const disclosure=backup.locator('xpath=ancestor::details[1]');
  if(await disclosure.count() && await disclosure.getAttribute('open')===null)await disclosure.locator(':scope > summary').click();
