@@ -1,0 +1,17 @@
+# Dedicated pilot only. Never deploy to another Worker or attach a production domain.
+name = "toolya-ai-backstudio"
+main = "cloudflare-entry.mjs"
+compatibility_date = "2026-12-07"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+preview_urls = false
+[vars]
+TOOLYA_MCP_HOST = "toolya-ai-backstudio.toolya.workers.dev"
+[observability]
+enabled = false
+[[ratelimits]]
+name = "PILOT_LIMIT"
+namespace_id = "26121001"
+[ratelimits.simple]
+limit = 60
+period = 60
