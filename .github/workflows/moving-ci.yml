@@ -50,6 +50,8 @@ jobs:
         run: deno check --config supabase/functions/moving-helper/deno.json supabase/functions/premium-download/index.ts supabase/functions/premium-claim/index.ts supabase/functions/kofi-webhook/index.ts
       - name: Verify isolated Premium HTTP download boundary
         run: node --test tests/premium-download-http.test.mjs tests/premium-claim-http.test.mjs tests/premium-mail.test.mjs
+      - name: Verify disabled Premium pilot, shop rules and retention fixtures
+        run: node --test tests/premium-orders.test.mjs tests/premium-pilot-prep.test.mjs tests/premium-retention.test.mjs
       - name: Verify claim SDK credentials through isolated loopback gateway
         run: deno test --config supabase/functions/moving-helper/deno.json --allow-net=127.0.0.1 supabase/functions/premium-claim/adapter.test.ts
       - name: Verify download SDK credentials through isolated loopback gateway
