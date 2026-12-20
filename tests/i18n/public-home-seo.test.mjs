@@ -50,9 +50,9 @@ test('homepage preloads match responsive image, existing application scripts sta
 test('sitemap has reciprocal alternates, self references and an existing fallback for all 34 bilingual pairs',()=>{
  const sitemap=read('sitemap.xml');
  const entries=[...sitemap.matchAll(/<url><loc>([^<]+)<\/loc>([\s\S]*?)<\/url>/g)];
- assert.equal(entries.length,79);
+ assert.equal(entries.length,80);
  const standalone = entries.filter(([,url,body])=>!body.includes('hreflang=')).map(([,url])=>url).sort();
- assert.deepEqual(standalone, ['baking','budget','car','housemates','loans','meters','moving','parking','pet-health','plants'].map(slug=>'https://toolya.app/tools/'+slug+'/index.html').concat('https://toolya.app/tools/wishes/public.html').sort());
+ assert.deepEqual(standalone, ['baking','budget','car','housemates','loans','meters','moving','parking','pet-health','plants'].map(slug=>'https://toolya.app/tools/'+slug+'/index.html').concat('https://toolya.app/tools/wishes/public.html','https://toolya.app/en/amazon-wish-list-roulette/').sort());
  const grouped=new Map(entries.map(([,url,body])=>[url,Object.fromEntries([...body.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)].map(([,lang,href])=>[lang,href]))]));
  let count=0;
  for(const [url,links] of grouped){
