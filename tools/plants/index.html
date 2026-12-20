@@ -1196,7 +1196,7 @@
             const note = document.getElementById('plantNote').value.trim();
             const photoInput = document.getElementById('plantPhotoInput');
 
-            if (!name || (lastWatered && (!isValidCalendarDate(lastWatered) || lastWatered > careToday())) || (!plan && !lastWatered)) return alert("Bitte Name und gültiges Gießdatum angeben!");
+            if (!name || (lastWatered && (!isValidCalendarDate(lastWatered) || lastWatered > careToday()))) return alert("Bitte Name und gültiges Gießdatum angeben!");
 
             if (interval === null) return alert('Bitte ein Gießintervall zwischen 1 und 3650 Tagen eingeben.');
             if (!plan) return alert(careText('Gib beim eigenen Pflegeplan die Wassermenge an. Für Düngetermine brauchst du zusätzlich Düngeabstand und Düngerart.',
