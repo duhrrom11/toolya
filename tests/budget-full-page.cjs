@@ -117,7 +117,10 @@ const auth=`const user={id:'00000000-0000-4000-8000-000000000001',email:'preview
  for(const lang of ['de','en']){
    await switchLanguage(lang);
    await page.locator('#settingsBtn').click();
-   const [file]=await Promise.all([page.waitForEvent('download'),settings.locator('button[onclick="exportBackup()"]').click()]);
+   const section=settings.locator('details[data-settings-section="backup"]');
+   if(!(await section.evaluate(el=>el.open)))await section.locator('summary').click();
+   assert.ok(await section.evaluate(el=>el.open),'backup settings must be expanded');
+   const [file]=await Promise.all([page.waitForEvent('download'),section.locator('button[onclick="exportBackup()"]').click()]);
    const backup=await readDownload(file);
    assert.equal(backup.format,'helferlein-haushaltsbuch');
    assert.equal(backup.version,1);
