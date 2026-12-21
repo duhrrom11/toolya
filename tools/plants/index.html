@@ -989,6 +989,8 @@
                 data.totalHarvestGrams = previousTotal + grams;
                 if (!await saveData(data)) return;
                 closeHarvestModal(); renderApp();
+            } else {
+                alert('Pflanze nicht gefunden. Die Änderungen wurden nicht gespeichert.');
             }
         }
 
@@ -1317,7 +1319,7 @@
             if(!text) return;
             let data = getData();
             let p = data.plants.find(item => item && typeof item === 'object' && item.id === id);
-            if (!p) return;
+            if (!p) return alert('Pflanze nicht gefunden. Die Änderungen wurden nicht gespeichert.');
             if (!Array.isArray(p.diary)) p.diary = [];
             p.diary.unshift({ date: new Date().toLocaleDateString('de-DE'), text: text });
             if (!await saveData(data)) return;
