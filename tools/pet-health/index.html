@@ -572,7 +572,24 @@
             }
         }
 
+        function capturePetSaveSession() {
+            const controller=petCloudController,user=petCloudUserId;
+            const revision=controller?.revision,generation=controller?.sessionGeneration;
+            return (checkRevision=true)=>{
+                const sameSession=Boolean(petCloudReady&&user&&controller&&petCloudController===controller&&
+                    petCloudUserId===user&&controller.sessionGeneration===generation);
+                if(!sameSession)return false;
+                if(controller.ready&&(!checkRevision||controller.revision===revision))return true;
+                if(checkRevision)window.toolyaNotice?.('error',window.__toolyaUILocale==='en'?'Cloud data changed. Please check and save again.':'Cloud-Datenstand geändert. Bitte prüfen und erneut speichern.');
+                return false;
+            };
+        }
+
+        let petSaveInProgress=false;
         async function savePet() {
+            if(petSaveInProgress)return;
+            const current=capturePetSaveSession();
+            if(!current())return;
             const name = document.getElementById('petName').value.trim();
             const species = document.getElementById('petSpecies').value.trim();
             const chip = document.getElementById('petChip').value.trim();
@@ -585,8 +602,8 @@
             const vetAddress = document.getElementById('petVetAddress').value.trim();
 
             const tasso = document.getElementById('petTasso').checked;
-            const photoInput = document.getElementById('petPhotoInput');
-            const passportInput = document.getElementById('petPassportInput');
+            const photoFile = document.getElementById('petPhotoInput').files?.[0];
+            const passportFile = document.getElementById('petPassportInput').files?.[0];
 
             if (!name) return alert(window.__toolyaUILocale === 'en' ? 'Please enter a pet name!' : 'Bitte einen Namen für das Haustier eingeben!');
 
@@ -594,6 +611,7 @@
             let passportData = "";
 
             const processFiles = async () => {
+                if(!current())return;
                 let data = getData();
                 data.pets.push({ 
                     id: Date.now(), 
@@ -601,7 +619,7 @@
                     vet: { name: vetName, tel: vetTel, email: vetEmail, address: vetAddress },
                     tasso, photo: photoData, passport: passportData 
                 });
-                if (!await saveData(data)) return;
+                if (!await saveData(data)||!current(false)) return;
 
                 document.getElementById('petName').value = "";
                 document.getElementById('petSpecies').value = "";
@@ -622,11 +640,21 @@
                 renderApp();
             };
 
+            const button=document.querySelector('[onclick="savePet()"]');
+            petSaveInProgress=true;
+            if(button)button.disabled=true;
             try{
-                photoData=await petImage(photoInput.files?.[0]);
-                passportData=await petImage(passportInput.files?.[0]);
-            }catch(error){alert('Bild konnte nicht verarbeitet werden. Nichts gespeichert.');return;}
-            await processFiles();
+                photoData=await petImage(photoFile);
+                if(!current())return;
+                passportData=await petImage(passportFile);
+                if(!current())return;
+                await processFiles();
+            }catch(error){
+                if(current(false))alert(window.__toolyaUILocale==='en'?'Image or pet could not be saved. Check the cloud data status.':'Bild oder Haustier konnte nicht gespeichert werden. Cloud-Datenstand prüfen.');
+            }finally{
+                petSaveInProgress=false;
+                if(button)button.disabled=false;
+            }
         }
 
         function compressImage(file, callback) {
@@ -692,6 +720,8 @@
         let petEventSaveInProgress=false;
         async function saveEvent() {
             if(petEventSaveInProgress)return;
+            const current=capturePetSaveSession();
+            if(!current())return;
             const petId=document.getElementById('eventPetSelect').value;
             const type=document.getElementById('eventType').value;
             const date=document.getElementById('eventDate').value;
@@ -700,16 +730,19 @@
             const weight=parseFloat(document.getElementById('eventWeight').value.replace(',','.'))||null;
             const expiryDate=document.getElementById('eventExpiryDate').value||null;
             const followUpDate=type==='Entwurmung'?(document.getElementById('eventFollowUpDate').value||null):null;
-            const receiptInput=document.getElementById('eventReceiptInput');
+            const receiptFile=document.getElementById('eventReceiptInput').files?.[0];
             if(!petId||!date||!title)return alert(window.__toolyaUILocale === 'en' ? 'Please enter a pet, date and description!' : 'Bitte Haustier, Datum und Bezeichnung angeben!');
-            const connectRequested=Boolean(window.toolyaPetConnect?.selected);
+            const panel=window.toolyaPetConnect;
+            const connectRequested=Boolean(panel?.selected);
             const button=document.querySelector('[onclick="saveEvent()"]');
             petEventSaveInProgress=true;
             if(button)button.disabled=true;
             try{
-                const receipt=await petImage(receiptInput.files?.[0]);
-                await storeEventData(parseInt(petId),type,date,title,cost,weight,expiryDate,receipt,connectRequested,followUpDate);
+                const receipt=await petImage(receiptFile);
+                if(!current())return;
+                await storeEventData(parseInt(petId),type,date,title,cost,weight,expiryDate,receipt,connectRequested,current,panel,followUpDate);
             }catch(error){
+                if(!current(false))return;
                 console.error('Haustier-Eintrag nicht bestätigt',error);
                 alert(window.__toolyaUILocale === 'en' ? 'Record or receipt could not be saved. Check the cloud data status.' : 'Eintrag oder Beleg konnte nicht gespeichert werden. Cloud-Datenstand prüfen.');
             }finally{
@@ -718,12 +751,13 @@
             }
         }
 
-        async function storeEventData(petId,type,date,title,cost,weight,expiryDate,receipt,connectRequested=false,followUpDate=null) {
+        async function storeEventData(petId,type,date,title,cost,weight,expiryDate,receipt,connectRequested,current,panel,followUpDate=null) {
+            if(!current())return;
             const data=getData();
             const newEventId=Math.max(Date.now(),1+data.events.reduce((max,e)=>
                 Number.isSafeInteger(e?.id)?Math.max(max,e.id):max,0));
             data.events.push({id:newEventId,petId,type,date,title,cost,weight,expiryDate,receipt,...(followUpDate?{followUpDate}:{})});
-            if(!await saveData(data))return;
+            if(!await saveData(data)||!current(false))return;
             document.getElementById('eventDate').value='';
             document.getElementById('eventTitle').value='';
             document.getElementById('eventCost').value='';
@@ -733,8 +767,10 @@
             document.getElementById('eventReceiptInput').value='';
             document.getElementById('eventReceiptInput').dispatchEvent(new Event('toolya:file-selection-reset'));
             renderApp();
-            window.toolyaPetConnect?.refresh();
-            if(connectRequested)await window.toolyaPetConnect?.transfer(newEventId);
+            if(window.toolyaPetConnect===panel){
+                panel?.refresh();
+                if(connectRequested&&current(false))await panel?.transfer(newEventId);
+            }
         }
 
         async function deleteEvent(id) {
