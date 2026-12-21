@@ -382,7 +382,6 @@
 
         let activeEndTime = null; // timer state is cloud-backed, not localStorage
         let timerInterval = null;
-        let currentGps = null;
 
         document.addEventListener('DOMContentLoaded', () => {
             void parkingCloudBoot();
@@ -569,30 +568,50 @@
             const desc=document.getElementById('parkDesc').value.trim()||'Unbenannter Parkplatz';
             const sector=document.getElementById('parkSector').value.trim();
             const cost=parseFloat(document.getElementById('parkCost').value.replace(',','.'))||0;
-            const photoInput=document.getElementById('parkPhotoInput');
-            const connectRequested=Boolean(window.toolyaParkingConnect?.selected);
+            const file=document.getElementById('parkPhotoInput').files?.[0];
+            const panel=window.toolyaParkingConnect;
+            const connectRequested=Boolean(panel?.selected);
+            const controller=parkingCloudController,user=parkingCloudUserId;
+            const revision=controller?.revision,generation=controller?.sessionGeneration;
+            const feedback=document.getElementById('parkingGpsFeedback');
+            const current=(checkRevision=true)=>{
+                const sameSession=Boolean(parkingCloudReady&&user&&controller&&parkingCloudController===controller&&
+                    parkingCloudUserId===user&&controller.sessionGeneration===generation);
+                if(!sameSession)return false;
+                if(controller.ready&&(!checkRevision||controller.revision===revision))return true;
+                if(checkRevision){
+                    feedback.textContent='';
+                    window.toolyaNotice?.('error',window.__toolyaUILocale==='en'?'Cloud data changed. Please check and save again.':'Cloud-Datenstand geändert. Bitte prüfen und erneut speichern.');
+                }
+                return false;
+            };
+            if(!current())return;
             const button=document.querySelector('[onclick="saveParkingSession()"]');
             const gpsButton=document.getElementById('saveParkingGpsBtn');
-            const feedback=document.getElementById('parkingGpsFeedback');
             const message=(de,en)=>{feedback.textContent=window.__toolyaUILocale==='en'?en:de;};
             parkingSaveInProgress=true;
             if(button)button.disabled=true;
             if(gpsButton)gpsButton.disabled=true;
             const release=()=>{parkingSaveInProgress=false;if(button)button.disabled=false;if(gpsButton)gpsButton.disabled=false;};
             feedback.textContent='';
-            const unavailable=()=>{if(requireGps){message('GPS-Standort nicht verfügbar. Bitte Standortzugriff erlauben und erneut versuchen.','GPS location unavailable. Allow location access and try again.');release();}else void finish(null);};
+            const unavailable=()=>{
+                if(!current()){release();return;}
+                if(requireGps){message('GPS-Standort nicht verfügbar. Bitte Standortzugriff erlauben und erneut versuchen.','GPS location unavailable. Allow location access and try again.');release();}
+                else void finish(null);
+            };
             const finish=async gps=>{
-                try{await processPhotoAndSave(desc,sector,cost,gps,photoInput,connectRequested);}
-                catch(error){console.error('Parkvorgang nicht bestätigt',error);alert('Speichern nicht bestätigt. Cloud-Datenstand prüfen.');}
+                try{if(current())await processPhotoAndSave(desc,sector,cost,gps,file,connectRequested,current,panel);}
+                catch(error){if(current(false)){console.error('Parkvorgang nicht bestätigt',error);alert(window.__toolyaUILocale==='en'?'Save not confirmed. Check the cloud data status.':'Speichern nicht bestätigt. Cloud-Datenstand prüfen.');}}
                 finally{release();}
             };
             if(requireGps&&navigator.geolocation){
                 if(requireGps)message('GPS-Standort wird ermittelt …','Getting GPS location …');
                 navigator.geolocation.getCurrentPosition(
                     position=>{
-                        currentGps={lat:position.coords.latitude,lng:position.coords.longitude};
+                        if(!current()){release();return;}
+                        const gps={lat:position.coords.latitude,lng:position.coords.longitude};
                         feedback.textContent='';
-                        void finish(currentGps);
+                        void finish(gps);
                     },
                     unavailable,
                     {timeout:12000,maximumAge:requireGps?0:30000,enableHighAccuracy:requireGps}
@@ -601,20 +620,22 @@
             else void finish(null);
         }
 
-        async function processPhotoAndSave(desc,sector,cost,gps,photoInput,connectRequested=false) {
+        async function processPhotoAndSave(desc,sector,cost,gps,file,connectRequested,current,panel) {
             let photo='';
-            if(photoInput.files?.[0]){
+            if(file){
                 photo=await new Promise((resolve,reject)=>{
                     const reader=new FileReader();
                     reader.onload=()=>resolve(reader.result);
                     reader.onerror=()=>reject(reader.error||Error('Foto nicht lesbar'));
-                    reader.readAsDataURL(photoInput.files[0]);
+                    reader.onabort=()=>reject(Error('Fotoverarbeitung abgebrochen'));
+                    reader.readAsDataURL(file);
                 });
             }
-            await storeSessionData(desc,sector,cost,gps,photo,connectRequested);
+            if(current())await storeSessionData(desc,sector,cost,gps,photo,connectRequested,current,panel);
         }
 
-        async function storeSessionData(desc,sector,cost,gps,photo,connectRequested=false) {
+        async function storeSessionData(desc,sector,cost,gps,photo,connectRequested,current,panel) {
+            if(!current())return;
             const data=getData();
             const now=new Date();
             const id=Math.max(now.getTime(),1+data.sessions.reduce((max,item)=>
@@ -623,15 +644,17 @@
                 id,timestamp:now.getTime(),desc,sector,cost,gps,photo,
                 date:now.toLocaleDateString('de-DE')+' '+now.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})
             });
-            if(!await saveData(data))return;
+            if(!await saveData(data)||!current(false))return;
             document.getElementById('parkDesc').value='';
             document.getElementById('parkSector').value='';
             document.getElementById('parkCost').value='';
             document.getElementById('parkPhotoInput').value='';
             document.getElementById('parkPhotoInput').dispatchEvent(new Event('toolya:file-selection-reset'));
             renderParkingList();
-            window.toolyaParkingConnect?.refresh();
-            if(connectRequested)await window.toolyaParkingConnect?.transfer(id);
+            if(window.toolyaParkingConnect===panel){
+                panel?.refresh();
+                if(connectRequested&&current(false))await panel?.transfer(id);
+            }
         }
 
         async function deleteSession(id) {
