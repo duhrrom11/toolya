@@ -155,3 +155,9 @@ begin
 end $$;
 reset role;
 \echo 'PASS: parking and pet expense import, mapping, retry, ownership and grants'
+
+-- Missing dates and malformed snapshots reject without mutation; valid leap
+-- dates and receipt IDs up to the exact JavaScript-safe boundary are supported.
+\i supabase/migrations/20261221123000_connect_expense_input_integrity.sql
+\i tests/fixtures/connect-input-integrity.sql
+\echo 'PASS: Connect input integrity, atomic rejection and receipt ID range'
