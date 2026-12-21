@@ -1172,9 +1172,12 @@ async function toolyaCloudBoot(tool) {
 
                     let calendarButtons = "";
                     if (!['Reifentiefe', 'Tanken', 'Reparatur'].includes(e.type)) {
-                        let googleCalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title + ' (' + carName + ')')}&dates=${d.toISOString().replace(/-|:|\.\d+/g, '').substring(0,8)}/${d.toISOString().replace(/-|:|\.\d+/g, '').substring(0,8)}&details=${encodeURIComponent(label('KFZ-Termin für ', 'Vehicle appointment for ') + carName)}`;
+                        // The all-day end is exclusive; use UTC to preserve the exported day across DST.
+                        const firstDay = Number.isFinite(d.getTime()) ? d.toISOString().slice(0, 10).replaceAll('-', '') : '';
+                        const nextDay = firstDay ? new Date(d.getTime() + 86400000).toISOString().slice(0, 10).replaceAll('-', '') : '';
+                        const googleCalUrl = nextDay ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title + ' (' + carName + ')')}&dates=${firstDay}/${nextDay}&details=${encodeURIComponent(label('KFZ-Termin für ', 'Vehicle appointment for ') + carName)}` : '';
                         calendarButtons = `
-                            <a href="${googleCalUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl text-xs font-semibold" title="${label('Google Kalender','Google Calendar')}">📅 Google</a>
+                            ${googleCalUrl ? `<a href="${googleCalUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl text-xs font-semibold" title="${label('Google Kalender','Google Calendar')}">📅 Google</a>` : ''}
                             <button onclick="downloadEventICS(${Number(e.id)})" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold b3-action b3-outline" title="${label('Apple / ICS Kalender','Download calendar file')}">📥 ICS</button>
                         `;
                     }

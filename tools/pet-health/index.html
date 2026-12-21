@@ -939,7 +939,10 @@
                     const expiryDate = e.expiryDate ? new Date(e.expiryDate) : null;
                     let receiptBtn = e.receipt ? `<button onclick="zoomImage(${petJsArg(e.receipt)})" class="b3-action b3-outline px-2 py-1 bg-teal-50 text-teal-700 rounded-lg text-xs font-semibold hover:bg-teal-100" title="${label('Beleg anzeigen', 'View receipt')}">🧾 ${label('Beleg', 'Receipt')}</button>` : '';
 
-                    let googleCalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title + ' (' + petName + ')')}&dates=${d.toISOString().replace(/-|:|\.\d+/g, '').substring(0,8)}/${d.toISOString().replace(/-|:|\.\d+/g, '').substring(0,8)}&details=${encodeURIComponent(label('Haustier-Termin für ', 'Pet appointment for ') + petName)}`;
+                    // The all-day end is exclusive; use UTC to preserve the exported day across DST.
+                    const firstDay = Number.isFinite(d.getTime()) ? d.toISOString().slice(0, 10).replaceAll('-', '') : '';
+                    const nextDay = firstDay ? new Date(d.getTime() + 86400000).toISOString().slice(0, 10).replaceAll('-', '') : '';
+                    const googleCalUrl = nextDay ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title + ' (' + petName + ')')}&dates=${firstDay}/${nextDay}&details=${encodeURIComponent(label('Haustier-Termin für ', 'Pet appointment for ') + petName)}` : '';
                     
                     return `
                         <div class="b3-pet-event-card p-4 bg-gray-50 border rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
@@ -956,7 +959,7 @@
                             </div>
                             <div class="b3-pet-event-actions flex items-center gap-2 self-end sm:self-center flex-wrap">
                                 ${receiptBtn}
-                                ${e.type !== 'Tagebuch' ? `<a href="${googleCalUrl}" target="_blank" rel="noopener noreferrer" class="b3-action b3-outline px-2.5 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl text-xs font-semibold" title="${label('Google Kalender','Google Calendar')}">📅 Google</a><button onclick="downloadEventICS(${Number(e.id)})" class="b3-action b3-outline px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold" title="${label('ICS Kalender','Download calendar file')}">📥 ICS</button>` : ''}
+                                ${e.type !== 'Tagebuch' ? `${googleCalUrl ? `<a href="${googleCalUrl}" target="_blank" rel="noopener noreferrer" class="b3-action b3-outline px-2.5 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl text-xs font-semibold" title="${label('Google Kalender','Google Calendar')}">📅 Google</a>` : ''}<button onclick="downloadEventICS(${Number(e.id)})" class="b3-action b3-outline px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold" title="${label('ICS Kalender','Download calendar file')}">📥 ICS</button>` : ''}
                                 <button aria-label="${window.__toolyaUILocale === 'en' ? 'Delete health entry' : 'Gesundheitseintrag löschen'}" onclick="deleteEvent(${petJsArg(e.id)})" class="px-2.5 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-xl text-xs font-semibold">✕</button>
                             </div>
                         </div>
