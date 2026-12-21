@@ -49,13 +49,29 @@
   }
   const reject = () => {
     guest=true;
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', placeGuestDescription, { once: true });
-    } else {
-      placeGuestDescription();
-    }
+    // Mark guests immediately so private content remains display:none and
+    // cannot trigger lazy media merely because the pending page is laid out.
     root.classList.add('toolya-auth-guest');
-    root.classList.remove('toolya-auth-pending','toolya-auth-unavailable');
+    const revealGuest = () => {
+      if (reloading) return;
+      placeGuestDescription();
+      root.classList.remove('toolya-auth-pending','toolya-auth-unavailable');
+    };
+    // A fast signed-out result can arrive while the tool is still being parsed.
+    // Keep an already-pending private page gated until the guest description
+    // and initial shared header are in place, rather than flashing the legacy
+    // header and moving the description on a later frame. Preserve the existing
+    // immediate public behavior for pages without the pending class.
+    if (document.readyState === 'loading') {
+      if (root.classList.contains('toolya-auth-pending')) {
+        document.addEventListener('DOMContentLoaded', revealGuest, { once: true });
+      } else {
+        document.addEventListener('DOMContentLoaded', placeGuestDescription, { once: true });
+        root.classList.remove('toolya-auth-unavailable');
+      }
+    } else {
+      revealGuest();
+    }
     document.getElementById('toolya-cloud-gate')?.remove();
     finish('guest');
   };
