@@ -39,3 +39,6 @@ test('loans cloud controller refuses writes before loading',async()=>{
   const controller=createLoansCloudController({read:async()=>({exists:false,data:null,revision:null}),save:async()=>{throw Error('unexpected')}});
   await assert.rejects(controller.replace(filled),/Cloud-Daten noch nicht geladen/);
 });
+
+import {registerSaveSessionTests} from './fixtures/cloud-save-session.mjs';
+registerSaveSessionTests({tool:'loans',prefix:'loans',start:'async function saveData(data) {',end:'async function saveContact()',createController:createLoansCloudController,incoming:filled,empty});
