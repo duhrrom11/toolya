@@ -3213,23 +3213,24 @@ test('budget QR sticker labels round-trip without changing private QR payload', 
  assert.ok(start>0 && end>start,'source backed QR sticker helper exists');
  const {document}=parseHTML('<div id="qrModal"><span id="stickerTitle"></span><span id="stickerStoreDate"></span><span id="stickerSN"></span><span id="stickerWarranty"></span></div>');
  const context={
-  document,window:{__toolyaUILocale:'en'},
-  parseReceiptDate:(date)=>new Date(date+'T00:00:00Z'),
-  addWarrantyMonths:()=>new Date('2027-01-15T00:00:00Z')
+  document,window:{__toolyaUILocale:'en'}
  };
  createContext(context);
- runInContext(source.slice(source.indexOf('function displayReceiptDate('),source.indexOf('function addWarrantyMonths('))+source.slice(start,end),context);
+ const dateStart=source.indexOf('function parseReceiptDate(');
+ const dateEnd=source.indexOf('function renderApp(',dateStart);
+ assert.ok(dateStart>=0 && dateEnd>dateStart,'use the real receipt date and warranty helpers');
+ runInContext(source.slice(dateStart,dateEnd)+source.slice(start,end),context);
  runInContext("budgetStickerDisplaySnapshot={title:'Private <project>',date:'2026-11-22',store:'',serial:'',warrantyMonths:12}; refreshBudgetStickerLabels();",context);
  assert.equal(document.getElementById('stickerTitle').textContent,'Private <project>');
  assert.equal(document.getElementById('stickerStoreDate').textContent,'Purchased: 22/11/2026 (Warranty receipt)');
  assert.equal(document.getElementById('stickerSN').textContent,'S/N: none');
- assert.match(document.getElementById('stickerWarranty').textContent,/Warranty until: 15\/01\/2027/);
+ assert.match(document.getElementById('stickerWarranty').textContent,/Warranty until: 22\/11\/2027/);
  assert.equal(document.querySelector('project'),null,'title is assigned as text, not HTML');
  context.window.__toolyaUILocale='de';
  runInContext('refreshBudgetStickerLabels()',context);
  assert.equal(document.getElementById('stickerStoreDate').textContent,'Kauf: 22.11.2026 (Garantie-Beleg)');
  assert.equal(document.getElementById('stickerSN').textContent,'S/N: keine');
- assert.match(document.getElementById('stickerWarranty').textContent,/Garantie bis: 15\.1\.2027/);
+ assert.match(document.getElementById('stickerWarranty').textContent,/Garantie bis: 22\.11\.2027/);
  document.getElementById('qrModal').classList.add('hidden');
  context.window.__toolyaUILocale='en';
  runInContext('refreshBudgetStickerLabels()',context);
