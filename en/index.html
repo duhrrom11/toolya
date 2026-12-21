@@ -1321,15 +1321,29 @@ body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 
             } catch (err) { alert('Could not create backup'); }
         }
 
+        let globalBackupImportInProgress = false;
         async function importGlobalBackup(event) {
-            const file = event.target.files[0];
+            const input = event.target;
+            const file = input.files[0];
             // Reset immediately so the same file can be selected again after any error.
-            event.target.value = "";
+            input.value = "";
+            if (globalBackupImportInProgress) return;
             if (!file) return;
             if (!/\.json$/i.test(file.name)) { alert("Select a JSON backup file."); return; }
             if (file.size > 20 * 1024 * 1024) { alert("Backup exceeds 20 MB."); return; }
+            globalBackupImportInProgress = true;
+            const wasDisabled = Boolean(input.disabled);
+            input.disabled = true;
+            let active = true;
+            const release = () => {
+                if (!active) return;
+                active = false;
+                globalBackupImportInProgress = false;
+                input.disabled = wasDisabled;
+            };
             const reader = new FileReader();
             reader.onload = async function(e) {
+                if (!active) return;
                 try {
                     let backup = JSON.parse(e.target.result);
                     const encryptedImport = backup?.app === "Toolya" && backup?.format === "encrypted-backup-v1";
@@ -1436,10 +1450,15 @@ body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 
                         return;
                     }
                     alert(`${count} entries restored successfully.${rejected.length ? " " + rejected.length + " unsupported entries were skipped." : ""}`);
-                } catch (err) { alert("Error importing backup"); }
+                } catch (err) { alert("Error importing backup"); } finally { release(); }
             };
-            reader.onerror = () => alert("Could not read backup file.");
-            reader.readAsText(file);
+            const readError = () => {
+                if (!active) return;
+                try { alert("Could not read backup file."); } finally { release(); }
+            };
+            reader.onerror = readError;
+            reader.onabort = readError;
+            try { reader.readAsText(file); } catch (error) { readError(); }
         }
 
         // JS Funktionen Global machen
