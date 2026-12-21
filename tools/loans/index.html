@@ -979,6 +979,18 @@
                         `;
                     }
 
+                    // Form dates are calendar days, not instants in the browser's timezone.
+                    const dateLocale = english ? 'en-GB' : 'de-DE';
+                    const prettyDate = (date, original) =>
+                        /^\d{4}-\d{2}-\d{2}$/.test(original || '')
+                            ? date.toLocaleDateString(dateLocale, {timeZone:'UTC'})
+                            : date.toLocaleDateString(dateLocale);
+                    const rd = typeof i.returnDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(i.returnDate)
+                        ? new Date(i.returnDate + 'T00:00:00Z') : null;
+                    const validReturn = rd && Number.isFinite(rd.getTime()) && rd.toISOString().slice(0,10) === i.returnDate;
+                    const returnText = validReturn ? label('Rückgabe','Return') + ': ' + prettyDate(rd,i.returnDate)
+                        : i.returnDate ? label('Rückgabedatum prüfen','Check the return date') : '';
+
                     let extendButtons = "";
                     let calButtons = "";
                     let gpsButton = "";
@@ -993,9 +1005,7 @@
                             <button data-loan-action="extend14" data-loan-index="${itemIndex}" class="px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded-lg text-[10px] font-semibold b3-action b3-outline" title="${label('+14 Tage','+14 days')}">${label('+14T','+14d')}</button>
                         `;
 
-                        if (typeof i.returnDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(i.returnDate)) {
-                            const rd = new Date(i.returnDate + 'T00:00:00Z');
-                            if (Number.isFinite(rd.getTime()) && rd.toISOString().slice(0,10) === i.returnDate) {
+                        if (validReturn) {
                             const firstDay = i.returnDate.replace(/-/g,'');
                             const nextDay = new Date(rd.getTime() + 86400000).toISOString().slice(0,10).replace(/-/g,'');
                             const summary = (english ? 'Return: ' : 'Rückgabe: ') + i.title + ' (' + i.person + ')';
@@ -1005,7 +1015,6 @@
                                 <a href="${googleCalUrl}" target="_blank" rel="noopener noreferrer" class="px-2 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl text-xs font-semibold" title="${label('Google Kalender','Google Calendar')}">📅 Google</a>
                                 <button data-loan-action="ics" data-loan-index="${itemIndex}" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold b3-action b3-outline" title="${label('ICS Kalender','Download calendar file')}">📥 ICS</button>
                             `;
-                            }
                         }
                     }
 
@@ -1030,7 +1039,7 @@
                                         ${i.serial ? `<span class="text-[10px] font-mono bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded border">SN: ${escapeHtml(i.serial)}</span>` : ''}
                                         ${i.deposit > 0 ? `<span class="text-[10px] bg-amber-100 text-amber-800 font-semibold px-2 py-0.5 rounded-full">${label('Kaution','Deposit')}: ${english ? Number(i.deposit).toFixed(2) : Number(i.deposit).toFixed(2).replace('.', ',')} €</span>` : ''}
                                     </div>
-                                    <p class="text-xs text-gray-500 mt-1">${label('Ausleihe','Loaned')}: ${d.toLocaleDateString(english ? 'en-GB' : 'de-DE')} ${i.returnDate ? '| ' + label('Rückgabe','Return') + ': ' + new Date(i.returnDate).toLocaleDateString(english ? 'en-GB' : 'de-DE') : ''} ${i.note ? '| ' + label('Notiz','Note') + ': ' + escapeHtml(i.note) : ''}</p>
+                                    <p class="text-xs text-gray-500 mt-1">${label('Ausleihe','Loaned')}: ${prettyDate(d,i.date)} ${returnText ? '| ' + returnText : ''} ${i.note ? '| ' + label('Notiz','Note') + ': ' + escapeHtml(i.note) : ''}</p>
                                     ${i.status === 'active' ? `<div class="flex gap-1 mt-1.5 items-center b3-loan-extend"><span class="text-[10px] text-gray-400">${label('Verlängern:','Extend:')}</span> ${extendButtons}</div>` : ''}
                                 </div>
                             </div>
