@@ -1,7 +1,9 @@
 name: Toolya CI
 on:
   pull_request:
-    branches: [main]
+    # The Premium review is intentionally based on its isolated feature branch.
+    # Exercise the same existing read-only/fixture gate before any release decision.
+    branches: [main, feature/premium-access-20261215]
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
 permissions:
   contents: read
