@@ -3551,7 +3551,7 @@ test('moving planner dynamic dialogs translate DE/EN while backup and deletion g
  assert.match(source,/if\(!confirm\(window\.__toolyaUILocale === 'en' \? 'Before importing, download and check a current backup\.'/,'backup-before-import guard retained');
  assert.match(source,/if\(!confirm\(window\.__toolyaUILocale === 'en' \? 'Did you successfully download the current backup\?'/,'download confirmation retained');
  assert.match(source,/if \(!confirm\(window\.__toolyaUILocale === 'en' \? 'Import backup\? Existing data will be replaced\.'/,'overwrite approval retained');
- assert.match(source,/if \(!await saveData\(parsed\)\) return;/,'import write remains behind guards');
+ assert.match(source,/if\(!isCurrent\(\)\)return stale\(\);\s+if \(!await saveData\(parsed\)\) \{if\(!isCurrent\(\)\)stale\(\);return;\}/,'import write remains behind session and overwrite guards');
  assert.match(source,/confirmMigration:async\(\)=>confirm\(/,'cloud migration still opt in');
  assert.match(source,/reviewExistingCloud:async\(\)=>confirm\(/,'cloud conflict selection still opt in');
  assert.match(source,/p\.status==='active'/,'active move restriction uses original stored status');

@@ -518,12 +518,17 @@
         }
         async function saveData(data){
             if(!petCloudReady||!petCloudController?.ready){petCloudBlock('load-failed');return false;}
+            const controller=petCloudController, owner=petCloudUserId, revision=controller.revision, generation=controller.sessionGeneration;
+            const sameSession=()=>petCloudReady && petCloudController===controller &&
+                petCloudUserId===owner && controller.sessionGeneration===generation;
             try{
                 const {data:auth,error}=await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).getUser();
-                if(error||auth?.user?.id!==petCloudUserId||auth.user.is_anonymous)throw Error('Anmeldung nicht gültig.');
-                await petCloudController.replace(data);
+                if(!sameSession() || !controller.ready || controller.revision!==revision)return false;
+                if(error||!owner||auth?.user?.id!==owner||auth.user.is_anonymous)throw Error('Anmeldung nicht gültig.');
+                await controller.replace(data,{expectedRevision:revision});
+                if(!sameSession() || !controller.ready)return false;
                 window.toolyaNotice?.('success',window.__toolyaUILocale === 'en' ? 'Saved to Toolya Cloud.' : 'In Toolya Cloud gespeichert.');return true;
-            }catch(error){console.error(error);petCloudBlock('save-unconfirmed');return false;}
+            }catch(error){console.error(error);if(sameSession())petCloudBlock('save-unconfirmed');return false;}
         }
         async function petImage(file){
             if(!file)return '';
@@ -1057,9 +1062,16 @@
                 input.value = '';
                 return alert(window.__toolyaUILocale === 'en' ? 'Backup is too large (maximum 20 MB).' : 'Backup zu groß (maximal 20 MB).');
             }
+            const controller=petCloudController, owner=petCloudUserId, revision=controller?.revision, generation=controller?.sessionGeneration;
+            const sameSession=()=>petCloudReady && !!owner && controller?.ready && petCloudController===controller &&
+                petCloudUserId===owner && controller.sessionGeneration===generation;
+            const isCurrent=()=>sameSession() && controller.revision===revision;
+            const stale=()=>alert(window.__toolyaUILocale === 'en' ? 'Account or data changed. Please select the backup again.' : 'Konto oder Datenstand geändert. Bitte wähle die Sicherung erneut aus.');
+            if(!isCurrent()){event.target.value='';return stale();}
             const reader = new FileReader();
             reader.onload = async function(e) {
                 input.value = '';
+                if(!isCurrent())return stale();
                 try {
                     const parsed = JSON.parse(e.target.result);
                     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
@@ -1069,7 +1081,9 @@
                         return alert(window.__toolyaUILocale === 'en' ? 'Invalid backup format.' : 'Ungültiges Backup-Format.');
                     }
                     if (!confirm(window.__toolyaUILocale === 'en' ? 'Import backup? Existing data will be replaced.' : 'Backup importieren? Vorhandene Daten werden ersetzt.')) return;
-                    if(!await saveData({...parsed,meds:parsed.meds??[]}))return;
+                    if(!isCurrent())return stale();
+                    if(!await saveData({...parsed,meds:parsed.meds??[]})){if(!isCurrent())stale();return;}
+                    if(!sameSession())return stale();
                     loadPetDropdowns();
                         renderApp();
                     alert(window.__toolyaUILocale === 'en' ? 'Backup imported successfully!' : 'Backup erfolgreich importiert!');
