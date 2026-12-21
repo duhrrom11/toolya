@@ -943,7 +943,23 @@
             document.getElementById('editBoxLocSelect').innerHTML = html;
         }
 
+        function movingBoxFormDraft() {
+            return {fields:JSON.stringify([...draftFields.map(id=>document.getElementById(id).value),movingField('movingNewUnboxed').checked]),
+                file:document.getElementById('boxPhotoInput').files?.[0]};
+        }
+        function movingBoxSessionCurrent(context,checkRevision=true) {
+            const sameSession=movingCloudReady&&context.controller===movingCloudController&&context.owner===movingCloudUserId&&
+                context.controller?.sessionGeneration===context.generation;
+            if(!sameSession)return false;
+            if(context.controller.ready&&(!checkRevision||context.controller.revision===context.revision))return true;
+            if(checkRevision)window.toolyaNotice?.('error',window.__toolyaUILocale==='en'?'Cloud data changed. Please check and save again.':'Cloud-Datenstand geändert. Bitte prüfen und erneut speichern.');
+            return false;
+        }
+
         async function saveBox() {
+            if(addingBox||!movingCloudReady||!movingCloudUserId||!movingCloudController?.ready)return;
+            const context={owner:movingCloudUserId,controller:movingCloudController,generation:movingCloudController.sessionGeneration,
+                revision:movingCloudController.revision,draft:movingBoxFormDraft()};
             const locId = document.getElementById('boxLocationSelect').value;
             const name = document.getElementById('boxName').value.trim();
             const desc = document.getElementById('boxDesc').value.trim();
@@ -951,38 +967,39 @@
             const tag = document.getElementById('boxTag').value;
             const barcode = document.getElementById('boxBarcode').value.trim();
             const expiry = document.getElementById('boxExpiry').value;
-            const photoInput = document.getElementById('boxPhotoInput');
+            const file = context.draft.file;
             const unboxed = movingField('movingNewUnboxed').checked;
 
             if (!locId || !name) return alert(window.__toolyaUILocale === 'en' ? 'Please enter a location and box name!' : 'Bitte Standort und Kisten-Name angeben!');
 
-            if (addingBox) return;
             addingBox = true;
-            const accountId = movingCloudUserId;
-            const request = movingCloudReady ? stageBoxDraft(accountId) : null;
+            const request = stageBoxDraft(context.owner);
             try {
                 if (navigator.onLine === false) return;
                 let photo = '';
-                if (photoInput.files?.[0]) {
+                if (file) {
                     try {
-                        photo = await (await movingInventoryTools).resizeMovingPhoto(photoInput.files[0]);
+                        const tools=await movingInventoryTools;
+                        if(!movingBoxSessionCurrent(context))return;
+                        photo = await tools.resizeMovingPhoto(file);
                     } catch {
-                        alert(boxFormText('Das Foto konnte nicht geladen werden. Wähle ein anderes Bild bis 30 MB.',
+                        if(movingBoxSessionCurrent(context,false))alert(boxFormText('Das Foto konnte nicht geladen werden. Wähle ein anderes Bild bis 30 MB.',
                             'Could not load the photo. Choose another image up to 30 MB.'));
                         return;
                     }
                 }
-                if (!movingCloudReady || accountId !== movingCloudUserId) return;
-                await storeBoxData(locId, name, desc, value, tag, barcode, expiry, '', [], photo, unboxed, request?.requestId);
+                if (!movingBoxSessionCurrent(context)) return;
+                await storeBoxData(locId, name, desc, value, tag, barcode, expiry, '', [], photo, unboxed, request?.requestId, context);
             } finally {
                 addingBox = false;
             }
         }
 
-        async function storeBoxData(locId, name, desc, value, tag, barcode, expiry, lentTo, subItems, photo, unboxed = false, addRequestId) {
+        async function storeBoxData(locId, name, desc, value, tag, barcode, expiry, lentTo, subItems, photo, unboxed = false, addRequestId, context) {
+            if(!movingBoxSessionCurrent(context))return;
             let data = getData();
             if (addRequestId && data.boxes.some(box => box.addRequestId === addRequestId)) {
-                draftTools.clearBoxDraft(sessionStorage, movingCloudUserId);
+                draftTools.clearBoxDraft(sessionStorage, context.owner);
                 boxDraft = null;
                 updateBoxDraftNotice();
                 return;
@@ -1002,9 +1019,17 @@
                 ...(unboxed ? { unboxed: true } : {}),
                 ...(addRequestId ? { addRequestId } : {})
             });
-            if (!await saveData(data)) return;
-            draftTools?.clearBoxDraft(sessionStorage, movingCloudUserId);
+            if (!await saveData(data)||!movingBoxSessionCurrent(context,false)) return;
+            draftTools?.clearBoxDraft(sessionStorage, context.owner);
             boxDraft = null;
+            const latest=movingBoxFormDraft();
+            if(latest.fields!==context.draft.fields||latest.file!==context.draft.file){
+                // The old request was confirmed. Retain the newer draft under a new request ID.
+                stageBoxDraft(context.owner);
+                updateBoxDraftNotice();
+                renderInventory();
+                return;
+            }
             updateBoxDraftNotice();
             document.getElementById('boxName').value = "";
             document.getElementById('boxDesc').value = "";
