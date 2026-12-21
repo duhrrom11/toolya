@@ -51,6 +51,9 @@ for(const slug of tools){
        assert.equal(panel.nextElementSibling,main);
      }
      assert.equal(panel.dataset.toolyaGuestDescriptionPlaced,'true');
+     assert.equal(panel.id,'toolya-guest-description');
+     assert.equal(panel.getAttribute('tabindex'),'-1');
+     assert.ok(document.querySelector('a.sr-only[href="#toolya-guest-description"]'));
      assert.equal(document.documentElement.classList.contains('toolya-auth-pending'),false);
      assert.equal(document.documentElement.classList.contains('toolya-auth-guest'),true);
      for(const lang of ['de','en'])assert.ok(panel.querySelector('.toolya-public-description [lang="'+lang+'"]').textContent.trim());
@@ -74,6 +77,7 @@ test('verified users and unavailable authentication never relocate the account g
    ready();
    assert.equal(document.body.firstElementChild,panel);
    assert.equal(panel.dataset.toolyaGuestDescriptionPlaced,undefined);
+   assert.ok(document.querySelector('a.sr-only[href="#main-content"]'));
    assert.equal(window.toolyaGuestAccess.isGuest(),false);
    assert.equal(document.documentElement.classList.contains('toolya-auth-unavailable'),!!args.error);
    assert.equal(document.documentElement.classList.contains('toolya-auth-pending'),!!args.error);
