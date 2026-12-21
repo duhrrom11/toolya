@@ -658,11 +658,18 @@
             const fields=['meterType','meterName','meterLocation','meterDate','meterValue','meterNote'].map(id=>document.getElementById(id).value);
             return {fields:JSON.stringify([...fields,document.getElementById('meterExchangeCheck').checked]),file:document.getElementById('meterPhotoInput').files?.[0]};
         }
-        function meterReadingSessionCurrent(context){return metersCloudReady&&context.controller===metersCloudController&&context.owner===metersCloudUserId&&context.controller?.ready;}
+        function meterReadingSessionCurrent(context,checkRevision=true){
+            const sameSession=metersCloudReady&&context.controller===metersCloudController&&context.owner===metersCloudUserId&&
+                context.controller?.sessionGeneration===context.generation;
+            if(!sameSession)return false;
+            if(context.controller.ready&&(!checkRevision||context.controller.revision===context.revision))return true;
+            if(checkRevision)window.toolyaNotice?.('error',window.__toolyaUILocale==='en'?'Cloud data changed. Please check and save again.':'Cloud-Datenstand geändert. Bitte prüfen und erneut speichern.');
+            return false;
+        }
         async function saveReading() {
             if(meterReadingBusy||!metersCloudReady||!metersCloudController?.ready||!metersCloudUserId)return;
             const button=document.getElementById('meterSaveReading');
-            const context={owner:metersCloudUserId,controller:metersCloudController,draft:meterReadingDraft()};
+            const context={owner:metersCloudUserId,controller:metersCloudController,generation:metersCloudController.sessionGeneration,revision:metersCloudController.revision,draft:meterReadingDraft()};
             meterReadingBusy=true;button.disabled=true;
             try {
             const type = document.getElementById('meterType').value;
@@ -673,7 +680,7 @@
             const value = rawValue === '' ? NaN : Number(rawValue);
             const note = document.getElementById('meterNote').value.trim();
             const isExchange = document.getElementById('meterExchangeCheck').checked;
-            const photoInput = document.getElementById('meterPhotoInput');
+            const file = context.draft.file;
 
             const parsedDate = new Date(date);
             const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date) &&
@@ -710,13 +717,14 @@
             }
 
             let photo='';
-            if(photoInput.files && photoInput.files[0]){
+            if(file){
                 try {
                     photo=await new Promise((resolve,reject)=>{
                         const timeout=setTimeout(()=>reject(Error('Bildverarbeitung fehlgeschlagen')),15000);
-                        compressImage(photoInput.files[0],result=>{clearTimeout(timeout);resolve(result);});
+                        try{compressImage(file,result=>{clearTimeout(timeout);resolve(result);});}
+                        catch(error){clearTimeout(timeout);reject(error);}
                     });
-                }catch(error){alert('Zählerfoto konnte nicht verarbeitet werden. Nichts gespeichert.');return;}
+                }catch(error){if(meterReadingSessionCurrent(context,false))alert('Zählerfoto konnte nicht verarbeitet werden. Nichts gespeichert.');return;}
             }
             if(!meterReadingSessionCurrent(context))return;
             await storeReadingRecord(type,name,location,date,value,note,isExchange,photo,context);
@@ -781,7 +789,7 @@
                 return (Number.isFinite(bTime) ? bTime : -Infinity) -
                     (Number.isFinite(aTime) ? aTime : -Infinity);
             });
-            if (!await saveData(data)||!meterReadingSessionCurrent(context)) return;
+            if (!await saveData(data)||!meterReadingSessionCurrent(context,false)) return;
             const currentDraft=meterReadingDraft();
             if(currentDraft.fields===context.draft.fields&&currentDraft.file===context.draft.file){
             document.getElementById('meterValue').value = "";
