@@ -145,13 +145,13 @@ for (const name of ['car','pet-health','budget','meters']) {
   assert.equal(calls[0][1].password,'synthetic-password');
   signupError={message:'unrecognized backend error'};
   await invoke('registerUser');
-  assert.equal(alerts.at(-1),name==='budget'?'Registration failed. Check your entries and try again.':'unrecognized backend error');
+  assert.equal(alerts.at(-1),'Registration failed. Check your entries and try again.');
   assert.equal(calls.filter(([type])=>type==='refresh').length,1);
   loginError={message:'another backend error'};
   await invoke('loginUser');
-  assert.equal(alerts.at(-1),name==='budget'?'Sign-in failed. Check your entries and try again.':'another backend error');
+  assert.equal(alerts.at(-1),'Sign-in failed. Check your entries and try again.');
   assert.equal(calls.filter(([type])=>type==='close').length,1);
-  if(name==='budget'){
+  {
    window.__toolyaUILocale='de';
    await invoke('registerUser');
    assert.equal(alerts.at(-1),'Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
