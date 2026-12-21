@@ -9,10 +9,11 @@ const gate = read('shared/toolya/auth-page-gate.js');
 const css = read('shared/toolya/auth-page-gate.css');
 const tools = ['baking','budget','car','housemates','loans','meters','moving','parking','pet-health','plants'];
 
-async function start(html, {loading=false, user=null, error=null}={}) {
+async function start(html, {loading=false, user=null, error=null, scope='all'}={}) {
  const {document,window:dom} = parseHTML(html);
  document.documentElement.classList.add('toolya-auth-pending');
  Object.defineProperty(document,'readyState',{configurable:true,value:loading?'loading':'complete'});
+ Object.defineProperty(document,'currentScript',{configurable:true,value:{dataset:{scope}}});
  const auth = {
    async getUser(){return {data:{user},error};},
    onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}};}
@@ -85,5 +86,23 @@ test('public wishlist and digital estate do not contain the duplicated account i
  for(const path of ['tools/wishes/index.html','tools/wishes/public.html','tools/estate/index.html']){
    const {document}=parseHTML(read(path));
    assert.equal(document.querySelector('.toolya-auth-status .toolya-public-description'),null,path);
+ }
+});
+
+// Verification is immediate; only the initial private UI reveal waits for parsing.
+test('fast verified private identity retains its loading status until DOMContentLoaded',async()=>{
+ const {document,window,ready}=await start(read('tools/budget/index.html'),{loading:true,user:{id:'fixture',is_anonymous:false}});
+ assert.equal(window.toolyaGuestAccess.isVerified(),true);
+ assert.equal(await window.toolyaGuestAccess.ready,'verified');
+ assert.equal(document.documentElement.classList.contains('toolya-auth-pending'),true);
+ ready();
+ assert.equal(document.documentElement.classList.contains('toolya-auth-pending'),false);
+});
+
+test('selected-scope and late verified identities reveal without additional waiting',async()=>{
+ for(const args of [{scope:'selected',loading:true},{scope:'all',loading:false}]){
+   const {document,window}=await start(read('tools/budget/index.html'),{...args,user:{id:'fixture',is_anonymous:false}});
+   assert.equal(await window.toolyaGuestAccess.ready,'verified');
+   assert.equal(document.documentElement.classList.contains('toolya-auth-pending'),false);
  }
 });
