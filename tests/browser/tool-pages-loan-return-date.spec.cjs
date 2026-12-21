@@ -34,3 +34,35 @@ test('loan return dates match calendar downloads on a mobile browser west of UTC
  expect(state.records).toEqual(fixture.items);
  expect(state.writes).toEqual([]);
 });
+
+test('loan report uses the same civil dates while keeping legacy timestamps local',async({page})=>{
+ const common={person:'Fixture recipient',status:'active',deposit:0};
+ const fixture={contacts:[],inventory:[],items:[
+  {...common,id:93,title:'Leap day item',date:'2028-02-29'},
+  {...common,id:94,title:'Legacy timestamp item',date:'2028-02-29T02:00:00Z'}
+ ]};
+ await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
+ await isolated(page,true,true,fixture);
+ await page.goto(origin+'/tools/loans/index.html?lang=de');
+ await expect.poll(()=>page.evaluate(()=>typeof loansCloudReady!=='undefined'&&loansCloudReady)).toBe(true);
+ await page.evaluate(()=>{
+  window.reportLines=[];
+  window.jspdf={jsPDF:class{
+   setFont(){} setFontSize(){} text(){} addPage(){}
+   splitTextToSize(line){window.reportLines.push(line);return [line];}
+   save(file){window.reportName=file;}
+  }};
+ });
+ for(const lang of ['de','en']){
+  await page.locator('[data-tool-locale="'+lang+'"]').click();
+  await page.evaluate(()=>{window.reportLines=[];window.reportName=null;});
+  await page.locator('.b3-more > summary').click();
+  await page.locator('.b3-more-item').filter({hasText:/PDF/i}).click();
+  await expect.poll(()=>page.evaluate(()=>window.reportName)).toBe(lang==='en'?'lending-report.pdf':'verleih-report-pro.pdf');
+  const rows=await page.evaluate(()=>window.reportLines);
+  expect(rows.find(row=>row.includes('Leap day item'))).toContain(lang==='en'?'29/02/2028':'29.2.2028');
+  expect(rows.find(row=>row.includes('Legacy timestamp item'))).toContain(lang==='en'?'28/02/2028':'28.2.2028');
+ }
+ expect(await page.evaluate(()=>loansCloudController.snapshot().items)).toEqual(fixture.items);
+ expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
+});

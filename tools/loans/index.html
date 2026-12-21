@@ -981,14 +981,10 @@
 
                     // Form dates are calendar days, not instants in the browser's timezone.
                     const dateLocale = english ? 'en-GB' : 'de-DE';
-                    const prettyDate = (date, original) =>
-                        /^\d{4}-\d{2}-\d{2}$/.test(original || '')
-                            ? date.toLocaleDateString(dateLocale, {timeZone:'UTC'})
-                            : date.toLocaleDateString(dateLocale);
                     const rd = typeof i.returnDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(i.returnDate)
                         ? new Date(i.returnDate + 'T00:00:00Z') : null;
                     const validReturn = rd && Number.isFinite(rd.getTime()) && rd.toISOString().slice(0,10) === i.returnDate;
-                    const returnText = validReturn ? label('Rückgabe','Return') + ': ' + prettyDate(rd,i.returnDate)
+                    const returnText = validReturn ? label('Rückgabe','Return') + ': ' + formatLoanDate(i.returnDate,dateLocale)
                         : i.returnDate ? label('Rückgabedatum prüfen','Check the return date') : '';
 
                     let extendButtons = "";
@@ -1039,7 +1035,7 @@
                                         ${i.serial ? `<span class="text-[10px] font-mono bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded border">SN: ${escapeHtml(i.serial)}</span>` : ''}
                                         ${i.deposit > 0 ? `<span class="text-[10px] bg-amber-100 text-amber-800 font-semibold px-2 py-0.5 rounded-full">${label('Kaution','Deposit')}: ${english ? Number(i.deposit).toFixed(2) : Number(i.deposit).toFixed(2).replace('.', ',')} €</span>` : ''}
                                     </div>
-                                    <p class="text-xs text-gray-500 mt-1">${label('Ausleihe','Loaned')}: ${prettyDate(d,i.date)} ${returnText ? '| ' + returnText : ''} ${i.note ? '| ' + label('Notiz','Note') + ': ' + escapeHtml(i.note) : ''}</p>
+                                    <p class="text-xs text-gray-500 mt-1">${label('Ausleihe','Loaned')}: ${formatLoanDate(i.date,dateLocale)} ${returnText ? '| ' + returnText : ''} ${i.note ? '| ' + label('Notiz','Note') + ': ' + escapeHtml(i.note) : ''}</p>
                                     ${i.status === 'active' ? `<div class="flex gap-1 mt-1.5 items-center b3-loan-extend"><span class="text-[10px] text-gray-400">${label('Verlängern:','Extend:')}</span> ${extendButtons}</div>` : ''}
                                 </div>
                             </div>
@@ -1061,6 +1057,13 @@
             document.getElementById('statLost').innerText = lostCount;
             document.getElementById('statReturned').innerText = returnedCount;
             document.getElementById('statDeposit').innerText = (english ? totalDeposit.toFixed(2) : totalDeposit.toFixed(2).replace('.', ',')) + ' €';
+        }
+
+        function formatLoanDate(value, locale) {
+            const day = new Date(value);
+            return /^\d{4}-\d{2}-\d{2}$/.test(value || '')
+                ? day.toLocaleDateString(locale, {timeZone:'UTC'})
+                : day.toLocaleDateString(locale);
         }
 
         async function exportPDF() {
@@ -1098,7 +1101,7 @@
                 let statusLabel = i.status === 'returned' ? pdfLabel("[ZURÜCK]","[RETURNED]") : (i.status === 'lost' ? pdfLabel("[VERLOREN/DEFEKT]","[LOST/DAMAGED]") : pdfLabel("[AKTIV]","[ACTIVE]"));
                 let serialText = i.serial ? ` (SN: ${i.serial})` : "";
                 let depText = Number(i.deposit || 0) > 0 ? ` [${pdfLabel("Kaution: ","Deposit: ")}${Number(i.deposit).toFixed(2)} EUR]` : "";
-                const lines = doc.splitTextToSize(`- ${statusLabel} ${i.title}${serialText}${pdfLabel(" an "," to ")}${i.person} (${pdfLabel("seit ","since ")}${new Date(i.date).toLocaleDateString(pdfDateLocale)})${depText}`, 180);
+                const lines = doc.splitTextToSize(`- ${statusLabel} ${i.title}${serialText}${pdfLabel(" an "," to ")}${i.person} (${pdfLabel("seit ","since ")}${formatLoanDate(i.date,pdfDateLocale)})${depText}`, 180);
                 lines.forEach(line => { if (y > 270) { doc.addPage(); y = 20; } doc.text(line, 14, y); y += 6; });
             });
 
