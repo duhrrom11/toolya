@@ -1,1 +1,108 @@
-{}
+{
+  "meters": [
+    {
+      "asin": "B007459MH6",
+      "title": "Brennenstuhl Primera-Line Energiemessgerät PM 231 E",
+      "imageUrl": "https://m.media-amazon.com/images/I/71FXOmRnj8L._AC_SL1500_.jpg",
+      "productUrl": "https://www.amazon.de/dp/B007459MH6?tag=duhrrom-21",
+      "source": "amazon-scrape",
+      "scrapedAt": "2026-12-21T11:59:11.171Z"
+    },
+    {
+      "asin": "B0BYZ9SBM9",
+      "title": "Brennenstuhl Primera-Line Energiemessgerät PM 231 E & REV Stromzähler – 1,7 - messen Sie Ihren Stromverbrauch, Stromzähler für Steckdose, Stromzählgerät, Weiss",
+      "imageUrl": "https://m.media-amazon.com/images/I/51LLmxTMp8L._AC_SL1001_.jpg",
+      "productUrl": "https://www.amazon.de/dp/B0BYZ9SBM9?tag=duhrrom-21",
+      "source": "amazon-scrape",
+      "scrapedAt": "2026-12-21T11:59:12.896Z"
+    }
+  ],
+  "car": [
+    {
+      "asin": "B07N5K2BQF",
+      "title": "GOODS+GADGETS® Kofferraum Organizer faltbar – 600D Oxford, universell",
+      "imageUrl": "https://m.media-amazon.com/images/I/81LaXOMtvEL._AC_SL1500_.jpg",
+      "productUrl": "https://www.amazon.de/dp/B07N5K2BQF?tag=duhrrom-21",
+      "source": "amazon-scrape",
+      "scrapedAt": "2026-12-21T11:59:14.697Z"
+    }
+  ],
+  "baking": [
+    {
+      "asin": "B00QNP4B5Q",
+      "title": "Dr. Oetker Springform Ø 26 cm, auslaufsichere Kuchenform, runde Backform aus Stahl mit keramisch verstärkter Antihaft-Beschichtung (Farbe: grau), Menge: 1 Stück",
+      "imageUrl": "https://m.media-amazon.com/images/I/71MGNsx-CrL._AC_SL1500_.jpg",
+      "productUrl": "https://www.amazon.de/dp/B00QNP4B5Q?tag=duhrrom-21",
+      "source": "amazon-scrape",
+      "scrapedAt": "2026-12-21T11:59:18.426Z"
+    }
+  ],
+  "budget": [
+    {
+      "asin": "B015ZIYN0O",
+      "title": "Leitz Qualitäts-Ordner 180° Solid, 5er Pack, A4, Schwarz, 8,2 cm Rückenbreite, Gummibandverschluss, Robustes Polyfoam, extra breites, austauschbares Rückenschild, 11120095",
+      "imageUrl": "https://m.media-amazon.com/images/I/81jXBwOQGpL._AC_SL1500_.jpg",
+      "productUrl": "https://www.amazon.de/dp/B015ZIYN0O?tag=duhrrom-21",
+      "source": "amazon-scrape",
+      "scrapedAt": "2026-12-21T11:59:20.141Z"
+    }
+  ],
+  "estate": [
+    {
+      "asin": "B015ZIYN0O",
+      "title": "Leitz Qualitäts-Ordner 180° Solid, 5er Pack, A4, Schwarz, 8,2 cm Rückenbreite, Gummibandverschluss, Robustes Polyfoam, extra breites, austauschbares Rückenschild, 11120095",
+      "imageUrl": "https://m.media-amazon.com/images/I/81jXBwOQGpL._AC_SL1500_.jpg",
+      "productUrl": "https://www.amazon.de/dp/B015ZIYN0O?tag=duhrrom-21",
+      "source": "amazon-scrape",
+      "scrapedAt": "2026-12-21T11:59:21.745Z"
+    }
+  ],
+  "housemates": [
+    {
+      "asin": "B075QK53PP",
+      "title": "Vileda Turbo Wischmopp Komplett Set, Teleskopstiel & Eimer mit Schleuder",
+      "imageUrl": "https://m.media-amazon.com/images/I/619PFOx1ZDL._AC_SL1500_.jpg",
+      "productUrl": "https://www.amazon.de/dp/B075QK53PP?tag=duhrrom-21",
+      "source": "amazon-scrape",
+      "scrapedAt": "2026-12-21T11:59:23.681Z"
+    },
+    {
+      "asin": "B0D3FB1W8P",
+      "title": "Vileda Ultramax Care Sensitive Set, Bodenwischer & Eimer",
+      "imageUrl": "https://m.media-amazon.com/images/I/81Wjn519yjL._AC_SL1500_.jpg",
+      "productUrl": "https://www.amazon.de/dp/B0D3FB1W8P?tag=duhrrom-21",
+      "source": "amazon-scrape",
+      "scrapedAt": "2026-12-21T11:59:25.590Z"
+    }
+  ],
+  "loans": [
+    {
+      "asin": "B0935DN1BN",
+      "title": "Apple AirTag (1. Generation) - Finde und behalte Deine Sachen im Blick: Schlüssel, Geldbörsen, Gepäck, Rucksäcke und mehr. Einfaches Einrichten mit iPhone oder iPad. Austauschbare Batterie",
+      "imageUrl": "https://m.media-amazon.com/images/I/61+XtilHw7L._AC_SL1500_.jpg",
+      "productUrl": "https://www.amazon.de/dp/B0935DN1BN?tag=duhrrom-21",
+      "source": "amazon-scrape",
+      "scrapedAt": "2026-12-21T11:59:27.303Z"
+    }
+  ],
+  "parking": [
+    {
+      "asin": "B00PKJUI5S",
+      "title": "Needit Park Lite elektronische Parkscheibe I Bis 3 Jahre Batterielaufzeit",
+      "imageUrl": "https://m.media-amazon.com/images/I/61JF-FKZQyL._AC_SL1200_.jpg",
+      "productUrl": "https://www.amazon.de/dp/B00PKJUI5S?tag=duhrrom-21",
+      "source": "amazon-scrape",
+      "scrapedAt": "2026-12-21T11:59:29.187Z"
+    }
+  ],
+  "plants": [
+    {
+      "asin": "B07NDF6987",
+      "title": "Display Tijera de JardÝn B/S-M para cortar Flores y j¾venes brotes, ramas Verdes Cuchilla Inferior e",
+      "imageUrl": "https://m.media-amazon.com/images/I/41FhZwfmq4L._AC_SL1200_.jpg",
+      "productUrl": "https://www.amazon.de/dp/B07NDF6987?tag=duhrrom-21",
+      "source": "amazon-scrape",
+      "scrapedAt": "2026-12-21T11:59:31.038Z"
+    }
+  ]
+}
