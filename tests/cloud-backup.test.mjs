@@ -121,3 +121,40 @@ test('invalid backup export never creates a download', () => {
   assert.throws(()=>exportJsonBackup([],'backup.json',doc),/gültigen Daten/);
   assert.equal(created,0);
 });
+
+// The actual page handlers must bind a file-picker operation to the original
+// verified account, including async file reads and module loading.
+import fs from 'node:fs';
+const carPage=fs.readFileSync(new URL('../tools/car/index.html',import.meta.url),'utf8');
+const carImport=carPage.slice(carPage.indexOf('function importBackup(event) {'),carPage.indexOf('</script>',carPage.indexOf('function importBackup(event) {')));
+const carSafeImport=carPage.slice(carPage.indexOf('async function toolyaSafeCloudImport(snapshot) {'),carPage.indexOf('function toolyaCloudBlock(',carPage.indexOf('async function toolyaSafeCloudImport(snapshot) {'))).replaceAll('await import(','await loadModule(');
+async function carImportFixture({switchAt,lang='en'}={}){
+ const initial={cars:[{id:1,name:'synthetic initial'}],events:[],tires:[]},incoming={cars:[{id:2,name:'synthetic imported'}],events:[],tires:[]};
+ const repoA=repository(initial),repoB=repository({cars:[{id:3,name:'synthetic other account'}],events:[],tires:[]});
+ const a=createCarCloudController(repoA),b=createCarCloudController(repoB);await a.load();await b.load();
+ let callback,confirmations=0,backups=0,alerts=[],renders=0,fixture;
+ const FileReader=class{readAsText(){callback=()=>this.onload({target:{result:JSON.stringify(incoming)}});}};
+ const loadModule=async path=>{if(switchAt==='module'&&path.endsWith('cloud-backup.mjs'))fixture.switchAccount();return path.endsWith('cloud-backup.mjs')?{confirmCloudReplacement,exportJsonBackup(){backups++;}}:{validateCarSnapshot:x=>x};};
+ const window={__toolyaUILocale:lang,confirm(){confirmations++;if(switchAt==='confirm'&&confirmations===1)fixture.switchAccount();return true;}};
+ const input={value:'synthetic.json',files:[{size:100}]};
+ fixture=Function('a','b','loadModule','FileReader','window','alert','loadCarDropdowns','renderApp',`
+ let toolyaCloudController=a,toolyaCloudReady=true,toolyaCloudUserId='A';
+ ${carSafeImport}\n${carImport}\nreturn {start(input){importBackup({target:input})},switchAccount(){a.invalidate();toolyaCloudController=b;toolyaCloudUserId='B'}};`)(a,b,loadModule,FileReader,window,m=>alerts.push(m),()=>{},()=>renders++);
+ fixture.start(input);
+ if(switchAt==='file')fixture.switchAccount();
+ if(switchAt==='revision')await a.replace({...initial,cars:[{id:4,name:'newer same-account data'}]});
+ await callback();
+ return {writesA:repoA.writes,writesB:repoB.writes,dataA:repoA.data,dataB:repoB.data,initial,incoming,confirmations,backups,alerts,renders,input};
+}
+for(const lang of ['de','en']){
+ for(const switchAt of ['file','module','confirm','revision'])test(`${lang}: vehicle backup rejects stale ${switchAt} context`,async()=>{
+  const r=await carImportFixture({switchAt,lang});
+  assert.equal(r.writesA,switchAt==='revision'?1:0);assert.equal(r.writesB,0);assert.equal(r.renders,0);assert.equal(r.input.value,'');
+  assert.deepEqual(r.dataB.cars,[{id:3,name:'synthetic other account'}]);
+  if(switchAt!=='confirm'){assert.equal(r.confirmations,0);assert.equal(r.backups,0);}
+  assert.equal(r.alerts.length,1);
+ });
+ test(`${lang}: current vehicle backup still restores after confirmed safety download`,async()=>{
+  const r=await carImportFixture({lang});assert.equal(r.writesA,1);assert.equal(r.writesB,0);assert.deepEqual(r.dataA,r.incoming);assert.equal(r.backups,1);assert.equal(r.confirmations,3);assert.equal(r.renders,1);assert.equal(r.alerts.length,1);
+ });
+}

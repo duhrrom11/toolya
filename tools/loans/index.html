@@ -489,14 +489,23 @@
             if(!loansCloudReady||!loansCloudController?.ready){
                 loansCloudBlock('load-failed');return false;
             }
+            const controller=loansCloudController, uid=loansCloudUserId, revision=controller.revision, generation=controller.sessionGeneration;
+            const sameSession=()=>loansCloudReady && loansCloudController===controller &&
+                loansCloudUserId===uid && controller.sessionGeneration===generation;
             try {
                 const {data:auth,error}=await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).getUser();
-                if(error||auth?.user?.id!==loansCloudUserId||auth.user.is_anonymous)
+                if(!sameSession())return false;
+                if(!controller.ready || controller.revision!==revision){
+                    window.toolyaNotice?.('error',window.__toolyaUILocale === 'en' ? 'Data changed. Please check and try again.' : 'Datenstand geändert. Bitte prüfe deine Eingaben und versuche es erneut.');
+                    return false;
+                }
+                if(error||!uid||auth?.user?.id!==uid||auth.user.is_anonymous)
                     throw Error('Anmeldung nicht mehr gültig.');
-                await loansCloudController.replace(data);
+                await controller.replace(data, {expectedRevision:revision});
+                if(!sameSession() || !controller.ready)return false;
                 window.toolyaNotice?.('success',window.__toolyaUILocale === 'en' ? 'Saved to Toolya Cloud.' : 'In Toolya Cloud gespeichert.');
                 return true;
-            }catch(error){console.error(error);loansCloudBlock('save-unconfirmed');return false;}
+            }catch(error){console.error(error);if(sameSession())loansCloudBlock('save-unconfirmed');return false;}
         }
 
         async function saveContact() {
@@ -984,6 +993,14 @@
                         `;
                     }
 
+                    // Form dates are calendar days, not instants in the browser's timezone.
+                    const dateLocale = english ? 'en-GB' : 'de-DE';
+                    const rd = typeof i.returnDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(i.returnDate)
+                        ? new Date(i.returnDate + 'T00:00:00Z') : null;
+                    const validReturn = rd && Number.isFinite(rd.getTime()) && rd.toISOString().slice(0,10) === i.returnDate;
+                    const returnText = validReturn ? label('Rückgabe','Return') + ': ' + formatLoanDate(i.returnDate,dateLocale)
+                        : i.returnDate ? label('Rückgabedatum prüfen','Check the return date') : '';
+
                     let extendButtons = "";
                     let calButtons = "";
                     let gpsButton = "";
@@ -998,9 +1015,7 @@
                             <button data-loan-action="extend14" data-loan-index="${itemIndex}" class="px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded-lg text-[10px] font-semibold b3-action b3-outline" title="${label('+14 Tage','+14 days')}">${label('+14T','+14d')}</button>
                         `;
 
-                        if (typeof i.returnDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(i.returnDate)) {
-                            const rd = new Date(i.returnDate + 'T00:00:00Z');
-                            if (Number.isFinite(rd.getTime()) && rd.toISOString().slice(0,10) === i.returnDate) {
+                        if (validReturn) {
                             const firstDay = i.returnDate.replace(/-/g,'');
                             const nextDay = new Date(rd.getTime() + 86400000).toISOString().slice(0,10).replace(/-/g,'');
                             const summary = (english ? 'Return: ' : 'Rückgabe: ') + i.title + ' (' + i.person + ')';
@@ -1010,7 +1025,6 @@
                                 <a href="${googleCalUrl}" target="_blank" rel="noopener noreferrer" class="px-2 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl text-xs font-semibold" title="${label('Google Kalender','Google Calendar')}">📅 Google</a>
                                 <button data-loan-action="ics" data-loan-index="${itemIndex}" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold b3-action b3-outline" title="${label('ICS Kalender','Download calendar file')}">📥 ICS</button>
                             `;
-                            }
                         }
                     }
 
@@ -1035,7 +1049,7 @@
                                         ${i.serial ? `<span class="text-[10px] font-mono bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded border">SN: ${escapeHtml(i.serial)}</span>` : ''}
                                         ${i.deposit > 0 ? `<span class="text-[10px] bg-amber-100 text-amber-800 font-semibold px-2 py-0.5 rounded-full">${label('Kaution','Deposit')}: ${english ? Number(i.deposit).toFixed(2) : Number(i.deposit).toFixed(2).replace('.', ',')} €</span>` : ''}
                                     </div>
-                                    <p class="text-xs text-gray-500 mt-1">${label('Ausleihe','Loaned')}: ${d.toLocaleDateString(english ? 'en-GB' : 'de-DE')} ${i.returnDate ? '| ' + label('Rückgabe','Return') + ': ' + new Date(i.returnDate).toLocaleDateString(english ? 'en-GB' : 'de-DE') : ''} ${i.note ? '| ' + label('Notiz','Note') + ': ' + escapeHtml(i.note) : ''}</p>
+                                    <p class="text-xs text-gray-500 mt-1">${label('Ausleihe','Loaned')}: ${formatLoanDate(i.date,dateLocale)} ${returnText ? '| ' + returnText : ''} ${i.note ? '| ' + label('Notiz','Note') + ': ' + escapeHtml(i.note) : ''}</p>
                                     ${i.status === 'active' ? `<div class="flex gap-1 mt-1.5 items-center b3-loan-extend"><span class="text-[10px] text-gray-400">${label('Verlängern:','Extend:')}</span> ${extendButtons}</div>` : ''}
                                 </div>
                             </div>
@@ -1057,6 +1071,13 @@
             document.getElementById('statLost').innerText = lostCount;
             document.getElementById('statReturned').innerText = returnedCount;
             document.getElementById('statDeposit').innerText = (english ? totalDeposit.toFixed(2) : totalDeposit.toFixed(2).replace('.', ',')) + ' €';
+        }
+
+        function formatLoanDate(value, locale) {
+            const day = new Date(value);
+            return /^\d{4}-\d{2}-\d{2}$/.test(value || '')
+                ? day.toLocaleDateString(locale, {timeZone:'UTC'})
+                : day.toLocaleDateString(locale);
         }
 
         async function exportPDF() {
@@ -1094,7 +1115,7 @@
                 let statusLabel = i.status === 'returned' ? pdfLabel("[ZURÜCK]","[RETURNED]") : (i.status === 'lost' ? pdfLabel("[VERLOREN/DEFEKT]","[LOST/DAMAGED]") : pdfLabel("[AKTIV]","[ACTIVE]"));
                 let serialText = i.serial ? ` (SN: ${i.serial})` : "";
                 let depText = Number(i.deposit || 0) > 0 ? ` [${pdfLabel("Kaution: ","Deposit: ")}${Number(i.deposit).toFixed(2)} EUR]` : "";
-                const lines = doc.splitTextToSize(`- ${statusLabel} ${i.title}${serialText}${pdfLabel(" an "," to ")}${i.person} (${pdfLabel("seit ","since ")}${new Date(i.date).toLocaleDateString(pdfDateLocale)})${depText}`, 180);
+                const lines = doc.splitTextToSize(`- ${statusLabel} ${i.title}${serialText}${pdfLabel(" an "," to ")}${i.person} (${pdfLabel("seit ","since ")}${formatLoanDate(i.date,pdfDateLocale)})${depText}`, 180);
                 lines.forEach(line => { if (y > 270) { doc.addPage(); y = 20; } doc.text(line, 14, y); y += 6; });
             });
 

@@ -2690,7 +2690,9 @@ test('seven PDF export paths render EN and DE without mutating records (isolated
    if(tool==='budget')context.window.toolyaBudgetMoney={...await import('../../tools/budget/budget-domain.mjs'),...await import('../../tools/budget/budget-relations.mjs')};
    const parkingDates=tool==='parking'?html.slice(html.indexOf('function displayLegacyDate('),html.indexOf('// PDF Report Export via jsPDF')):'';
    const petDates=tool==='pet-health'?petFollowUpSource(html):'';
-   await runInNewContext(meterLabels+vehicleLabels+budgetLabels+parkingDates+petDates+code+';'+func+'()',context);
+   const loanDates=tool==='loans'?html.slice(html.indexOf('function formatLoanDate('),start):'';
+   if(tool==='loans')assert.ok(loanDates.includes('function formatLoanDate('),'loan report uses the actual date formatter');
+   await runInNewContext(meterLabels+vehicleLabels+budgetLabels+parkingDates+petDates+loanDates+code+';'+func+'()',context);
    if(tool==='pet-health'){
     const label=lang==='en'?'Agreed follow-up: 19 Jan 2027':'Vereinbarter Folgetermin: 19.01.2027';
     assert.ok(texts.some(x=>x.includes('Private entry')&&x.includes(label)));
@@ -3229,23 +3231,24 @@ test('budget QR sticker labels round-trip without changing private QR payload', 
  assert.ok(start>0 && end>start,'source backed QR sticker helper exists');
  const {document}=parseHTML('<div id="qrModal"><span id="stickerTitle"></span><span id="stickerStoreDate"></span><span id="stickerSN"></span><span id="stickerWarranty"></span></div>');
  const context={
-  document,window:{__toolyaUILocale:'en'},
-  parseReceiptDate:(date)=>new Date(date+'T00:00:00Z'),
-  addWarrantyMonths:()=>new Date('2027-01-15T00:00:00Z')
+  document,window:{__toolyaUILocale:'en'}
  };
  createContext(context);
- runInContext(source.slice(source.indexOf('function displayReceiptDate('),source.indexOf('function addWarrantyMonths('))+source.slice(start,end),context);
+ const dateStart=source.indexOf('function parseReceiptDate(');
+ const dateEnd=source.indexOf('function renderApp(',dateStart);
+ assert.ok(dateStart>=0 && dateEnd>dateStart,'use the real receipt date and warranty helpers');
+ runInContext(source.slice(dateStart,dateEnd)+source.slice(start,end),context);
  runInContext("budgetStickerDisplaySnapshot={title:'Private <project>',date:'2026-11-22',store:'',serial:'',warrantyMonths:12}; refreshBudgetStickerLabels();",context);
  assert.equal(document.getElementById('stickerTitle').textContent,'Private <project>');
  assert.equal(document.getElementById('stickerStoreDate').textContent,'Purchased: 22/11/2026 (Warranty receipt)');
  assert.equal(document.getElementById('stickerSN').textContent,'S/N: none');
- assert.match(document.getElementById('stickerWarranty').textContent,/Warranty until: 15\/01\/2027/);
+ assert.match(document.getElementById('stickerWarranty').textContent,/Warranty until: 22\/11\/2027/);
  assert.equal(document.querySelector('project'),null,'title is assigned as text, not HTML');
  context.window.__toolyaUILocale='de';
  runInContext('refreshBudgetStickerLabels()',context);
  assert.equal(document.getElementById('stickerStoreDate').textContent,'Kauf: 22.11.2026 (Garantie-Beleg)');
  assert.equal(document.getElementById('stickerSN').textContent,'S/N: keine');
- assert.match(document.getElementById('stickerWarranty').textContent,/Garantie bis: 15\.1\.2027/);
+ assert.match(document.getElementById('stickerWarranty').textContent,/Garantie bis: 22\.11\.2027/);
  document.getElementById('qrModal').classList.add('hidden');
  context.window.__toolyaUILocale='en';
  runInContext('refreshBudgetStickerLabels()',context);
@@ -3567,7 +3570,7 @@ test('moving planner dynamic dialogs translate DE/EN while backup and deletion g
  assert.match(source,/if\(!confirm\(window\.__toolyaUILocale === 'en' \? 'Before importing, download and check a current backup\.'/,'backup-before-import guard retained');
  assert.match(source,/if\(!confirm\(window\.__toolyaUILocale === 'en' \? 'Did you successfully download the current backup\?'/,'download confirmation retained');
  assert.match(source,/if \(!confirm\(window\.__toolyaUILocale === 'en' \? 'Import backup\? Existing data will be replaced\.'/,'overwrite approval retained');
- assert.match(source,/if \(!await saveData\(parsed\)\) return;/,'import write remains behind guards');
+ assert.match(source,/if\(!isCurrent\(\)\)return stale\(\);\s+if \(!await saveData\(parsed\)\) \{if\(!isCurrent\(\)\)stale\(\);return;\}/,'import write remains behind session and overwrite guards');
  assert.match(source,/confirmMigration:async\(\)=>confirm\(/,'cloud migration still opt in');
  assert.match(source,/reviewExistingCloud:async\(\)=>confirm\(/,'cloud conflict selection still opt in');
  assert.match(source,/p\.status==='active'/,'active move restriction uses original stored status');

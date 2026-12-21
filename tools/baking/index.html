@@ -1063,12 +1063,21 @@
         };
         async function persistRecipes(recipes){
             if(!bakingCloudReady||!bakingCloudController?.ready){bakingCloudBlock('load-failed');return false;}
+            const controller=bakingCloudController, uid=bakingCloudUserId, revision=controller.revision, generation=controller.sessionGeneration;
+            const sameSession=()=>bakingCloudReady && bakingCloudController===controller &&
+                bakingCloudUserId===uid && controller.sessionGeneration===generation;
             try{
                 const {data:auth,error}=await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).getUser();
-                if(error||auth?.user?.id!==bakingCloudUserId||auth.user.is_anonymous)throw Error('Anmeldung nicht gültig.');
-                await bakingCloudController.replace({recipes});
+                if(!sameSession())return false;
+                if(!controller.ready || controller.revision!==revision){
+                    window.toolyaNotice?.('error',window.__toolyaUILocale === 'en' ? 'Data changed. Please check and try again.' : 'Datenstand geändert. Bitte prüfe deine Eingaben und versuche es erneut.');
+                    return false;
+                }
+                if(error||!uid||auth?.user?.id!==uid||auth.user.is_anonymous)throw Error('Anmeldung nicht gültig.');
+                await controller.replace({recipes}, {expectedRevision:revision});
+                if(!sameSession() || !controller.ready)return false;
                 window.toolyaNotice?.('success',window.__toolyaUILocale === 'en' ? 'Saved to Toolya Cloud.' : 'In Toolya Cloud gespeichert.');return true;
-            }catch(error){console.error(error);bakingCloudBlock('save-unconfirmed');return false;}
+            }catch(error){console.error(error);if(sameSession())bakingCloudBlock('save-unconfirmed');return false;}
         }
         async function saveRecipeToStorage(name,text,factor){
             const recipes=getRecipes();

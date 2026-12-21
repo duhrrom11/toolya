@@ -81,19 +81,29 @@ test('vehicle PDF export tolerates stored numeric-string fuel consumption withou
  const html=await readTool('car');
  const src=functionBody(html,'async function exportPDF() {','function exportBackup()')
   .replace("const { createExportPdf } = await import('../../shared/toolya/pdf-export.mjs');",'const createExportPdf = window.__fakePdf;');
- const events=[{carId:'a',type:'Tanken',title:'Private receipt',date:'2026-11-21',cost:'12.50',consumption:'6.4'}];
+ const legacyTimestamp='2028-02-29T01:00:00Z';
+ const events=[{carId:'a',type:'Tanken',title:'Private receipt',date:'2026-11-21',cost:'12.50',consumption:'6.4'},
+  {carId:'a',type:'Tanken',title:'Leap day',date:'2028-02-29'},
+  {carId:'a',type:'Tanken',title:'Legacy timestamp',date:legacyTimestamp}];
  const data={cars:[{id:'a',name:'My vehicle',plate:'MY-123',km:210}],events};
  const original=JSON.stringify(data),records=[],files=[];
  const pdf={setFont(){},setFontSize(){},text:text=>records.push(String(text)),splitTextToSize:text=>[text],addPage(){},save:name=>files.push(name)};
  const window={__toolyaUILocale:'en',__fakePdf:async()=>pdf};
- const context={window,getData:()=>data,Date,Number};
+ class LosAngelesDate extends Date {
+  toLocaleDateString(locale,options) {
+   return super.toLocaleDateString(locale,{timeZone:'America/Los_Angeles',...options});
+  }
+ }
+ const context={window,getData:()=>data,Date:LosAngelesDate,Number};
  const vehicleLabels=html.slice(html.indexOf('const vehicleTypeEn = Object.freeze('),html.indexOf('function vehicleTypeDisplay('));
  assert.ok(vehicleLabels.includes('Object.freeze('),'PDF fixture uses the production vehicle enum catalogue');
  runInNewContext(vehicleLabels+src,context);
  const promise=runInNewContext('exportPDF()',context);
  window.__toolyaUILocale='de';await promise;
- assert.ok(records.some(row=>row.includes('6.4 l/100km')&&row.includes('Private receipt')));
+ assert.ok(records.some(row=>row.includes('6.4 l/100km')&&row.includes('Private receipt on 21/11/2026')));
  assert.ok(records.some(row=>row.includes('Vehicle and maintenance report')));
+ assert.ok(records.some(row=>row.includes('Leap day on 29/02/2028')));
+ assert.ok(records.some(row=>row.includes('Legacy timestamp on 28/02/2028')));
  assert.deepEqual(files,['vehicle-maintenance-report.pdf']);
  assert.equal(JSON.stringify(data),original,'export does not mutate stored numeric strings');
 });
@@ -171,3 +181,33 @@ for (const name of ['car','pet-health','budget','meters']) {
   assert.ok(calls.every(([type])=>type!=='logout'),'no unexpected sign-out');
  });
 }
+
+test('pet-health PDF keeps date-only days across time zones and legacy timestamps local',async()=>{
+ const html=await readTool('pet-health');
+ const followUp=functionBody(html,'function petFollowUpText(event, locale) {','function updateEventFormFields()');
+ const src=followUp+'\n'+functionBody(html,'async function exportPDF() {','function exportBackup()')
+  .replace("const { createExportPdf } = await import('../../shared/toolya/pdf-export.mjs');",'const createExportPdf = window.__fakePdf;');
+ const data={pets:[{id:1,name:'Test cat'}],events:[
+  {petId:1,type:'Impfung',title:'Leap dose',date:'2028-02-29',expiryDate:'2028-03-26'},
+  {petId:1,type:'Kontrolle',title:'Legacy',date:'2028-02-29T02:30:00Z'}
+ ]};
+ const original=JSON.stringify(data);
+ class LosAngelesDate extends Date {
+  toLocaleDateString(locale,options) {
+   return super.toLocaleDateString(locale,{timeZone:'America/Los_Angeles',...options});
+  }
+ }
+ for(const [lang,event,expiry,legacy,filename] of [
+  ['de','29.2.2028','26.3.2028','28.2.2028','haustier-gesundheits-report.pdf'],
+  ['en','29/02/2028','26/03/2028','28/02/2028','pet-health-report.pdf']
+ ]){
+  const records=[],files=[];
+  const pdf={setFont(){},setFontSize(){},text:text=>records.push(String(text)),splitTextToSize:text=>[text],addPage(){},save:name=>files.push(name)};
+  const window={__toolyaUILocale:lang,__fakePdf:async()=>pdf};
+  await runInNewContext(src+'\nexportPDF()', {window,getData:()=>data,Date:LosAngelesDate,Number});
+  assert.ok(records.some(row=>row.includes('Leap dose')&&row.includes(event)&&row.includes(expiry)));
+  assert.ok(records.some(row=>row.includes('Legacy')&&row.includes(legacy)));
+  assert.deepEqual(files,[filename]);
+ }
+ assert.equal(JSON.stringify(data),original);
+});

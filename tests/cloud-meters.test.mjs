@@ -35,3 +35,6 @@ test('meters cannot write before cloud load',async()=>{
   const controller=createMetersCloudController({read:async()=>({exists:false,data:null,revision:null}),save:async()=>{throw Error('unexpected')}});
   await assert.rejects(controller.replace(filled),/Cloud-Daten noch nicht geladen/);
 });
+
+import {registerImportSessionTests} from './fixtures/cloud-import-session.mjs';
+registerImportSessionTests({tool:'meters',prefix:'meters',createController:createMetersCloudController,incoming:filled,empty});
