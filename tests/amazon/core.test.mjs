@@ -64,3 +64,10 @@ test('structured data with different ASIN is not imported',async()=>{
  const product=parseWishlistProduct(html('<span id="productTitle">Richtiges Produkt</span><script type="application/ld+json">'+JSON.stringify(json)+'</script>'),asin);
  assert.equal(product.price,null);assert.equal(product.description,'');
 });
+
+test('bulk source identity is derived from the validated requested Amazon list, not returned HTML',async()=>{
+ const result=await scrape('https://amazon.de/gp/registry/wishlist/'+list+'?sourceId=OTHERLIST',async url=>{
+  assert.equal(url,source.url);return respond('<h1>Different display title</h1>'+row());
+ });
+ assert.equal(result.kind,'list');assert.equal(result.sourceId,list);assert.equal(result.complete,true);
+});
