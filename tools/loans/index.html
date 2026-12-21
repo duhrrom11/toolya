@@ -625,7 +625,22 @@
             }
         }
 
+        function captureLoanSaveSession() {
+            const controller=loansCloudController,user=loansCloudUserId;
+            const revision=controller?.revision,generation=controller?.sessionGeneration;
+            return (checkRevision=true)=>{
+                const sameSession=Boolean(loansCloudReady&&user&&controller&&loansCloudController===controller&&
+                    loansCloudUserId===user&&controller.sessionGeneration===generation);
+                if(!sameSession)return false;
+                if(controller.ready&&(!checkRevision||controller.revision===revision))return true;
+                if(checkRevision)window.toolyaNotice?.('error',window.__toolyaUILocale==='en'?'Cloud data changed. Please check and save again.':'Cloud-Datenstand geändert. Bitte prüfen und erneut speichern.');
+                return false;
+            };
+        }
+
         async function saveItem() {
+            const current=captureLoanSaveSession();
+            if(!current())return;
             const invSelect = document.getElementById('itemInventorySelect');
             let title = invSelect.value;
             let category = "Sonstiges";
@@ -651,20 +666,21 @@
             const returnDate = document.getElementById('itemReturnDate').value;
             const deposit = parseFloat(document.getElementById('itemDeposit').value.replace(',', '.')) || 0;
             const note = document.getElementById('itemNote').value.trim();
-            const photoInput = document.getElementById('itemPhotoInput');
+            const file = document.getElementById('itemPhotoInput').files?.[0];
 
             if (!person || !date) return alert(window.__toolyaUILocale === 'en' ? 'Please enter a person and loan date!' : 'Bitte Person und Ausleihdatum angeben!');
 
             let photo="";
-            if(photoInput.files && photoInput.files[0]){
+            if(file){
                 try {
                     photo=await new Promise((resolve,reject)=>{
                         const timeout=setTimeout(()=>reject(Error('Bildverarbeitung fehlgeschlagen.')),15000);
-                        compressImage(photoInput.files[0],result=>{clearTimeout(timeout);resolve(result);});
+                        try{compressImage(file,result=>{clearTimeout(timeout);resolve(result);});}
+                        catch(error){clearTimeout(timeout);reject(error);}
                     });
-                }catch(error){alert('Bild konnte nicht verarbeitet werden. Nichts gespeichert.');return;}
+                }catch(error){if(current(false))alert('Bild konnte nicht verarbeitet werden. Nichts gespeichert.');return;}
             }
-            await storeData(title,category,serial,gpsLink,person,date,returnDate,deposit,note,photo);
+            if(current())await storeData(title,category,serial,gpsLink,person,date,returnDate,deposit,note,photo,current);
         }
 
         function compressImage(file, callback) {
@@ -695,10 +711,11 @@
             reader.readAsDataURL(file);
         }
 
-        async function storeData(title, category, serial, gpsLink, person, date, returnDate, deposit, note, photo) {
+        async function storeData(title, category, serial, gpsLink, person, date, returnDate, deposit, note, photo, current) {
+            if(!current())return;
             let data = getData();
             data.items.push({ id: Date.now(), title, category, serial, gpsLink, person, date, returnDate, deposit, note, photo, status: 'active' });
-            if (!await saveData(data)) return;
+            if (!await saveData(data)||!current(false)) return;
 
             document.getElementById('itemInventorySelect').value = "";
             document.getElementById('itemPersonSelect').value = "";
