@@ -981,6 +981,15 @@
             const pdfEn = window.__toolyaUILocale === 'en';
             const pdfLabel = (de,en) => pdfEn ? en : de;
             const pdfDateLocale = pdfEn ? 'en-GB' : 'de-DE';
+            const formatStoredPdfDate = value => {
+                const date = new Date(value);
+                if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+                    Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value) {
+                    // Date-only fields are calendar dates, not instants in the viewer's time zone.
+                    return date.toLocaleDateString(pdfDateLocale, {timeZone: 'UTC'});
+                }
+                return date.toLocaleDateString(pdfDateLocale);
+            };
 
             const { createExportPdf } = await import('../../shared/toolya/pdf-export.mjs');
             const doc = await createExportPdf();
@@ -1024,9 +1033,9 @@
 
                 if (y > 270) { doc.addPage(); y = 20; }
                 let weightText = e.weight ? ` | ${e.weight} kg` : "";
-                let expText = e.expiryDate ? ` (${pdfLabel("Gültig bis: ","Valid until: ")}${new Date(e.expiryDate).toLocaleDateString(pdfDateLocale)})` : "";
+                let expText = e.expiryDate ? ` (${pdfLabel("Gültig bis: ","Valid until: ")}${formatStoredPdfDate(e.expiryDate)})` : "";
                 const eventType = pdfEn ? ({Impfung:'Vaccination',Behandlung:'Treatment',Medikament:'Medication',Kontrolle:'Check-up',Operation:'Surgery',Entwurmung:'Deworming',Gewicht:'Weight',Tagebuch:'Journal'})[e.type] || e.type : e.type;
-                const lines = doc.splitTextToSize(`- [${eventType}] ${pName}: ${e.title}${pdfLabel(" am "," on ")}${new Date(e.date).toLocaleDateString(pdfDateLocale)} (${Number(e.cost || 0).toFixed(2)} EUR${weightText})${expText}`, 180);
+                const lines = doc.splitTextToSize(`- [${eventType}] ${pName}: ${e.title}${pdfLabel(" am "," on ")}${formatStoredPdfDate(e.date)} (${Number(e.cost || 0).toFixed(2)} EUR${weightText})${expText}`, 180);
                 lines.forEach(line => { if (y > 270) { doc.addPage(); y = 20; } doc.text(line, 14, y); y += 6; });
             });
 
