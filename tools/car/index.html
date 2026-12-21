@@ -1355,7 +1355,9 @@ async function toolyaCloudBoot(tool) {
                 input.value = '';
                 try {
                     if(!isCurrent())throw Error('Cloud-Sitzung oder Datenstand hat sich geändert.');
-                    const parsed = JSON.parse(e.target.result);
+                    let parsed;
+                    try { parsed = JSON.parse(e.target.result); }
+                    catch (_) { return alert("Backup-Datei konnte nicht gelesen werden."); }
                     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
                         !Array.isArray(parsed.cars) || !Array.isArray(parsed.events) ||
                         !parsed.cars.every(item => item && typeof item === 'object' && !Array.isArray(item)) ||
