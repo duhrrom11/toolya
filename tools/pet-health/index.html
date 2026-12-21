@@ -761,6 +761,12 @@
         function renderApp() {
             const english = window.__toolyaUILocale === 'en';
             const displayLocale = english ? 'en-GB' : 'de-DE';
+            // Date inputs store calendar days, unlike legacy timestamps which store instants.
+            const isCalendarDay = (value, date) => typeof value === 'string'
+                && /^\d{4}-\d{2}-\d{2}$/.test(value)
+                && Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+            const formatEventDate = (date, calendarDay) => date.toLocaleDateString(displayLocale,
+                calendarDay ? {timeZone: 'UTC'} : undefined);
             const label = (de, en) => english ? en : de;
             let data = getData();
             const petsContainer = document.getElementById('petsList');
@@ -846,6 +852,11 @@
             const deadlinesList = document.getElementById('deadlinesList');
             const timelyEvents = data.events.filter(e => ['Impfung', 'Entwurmung', 'Medikament'].includes(e.type));
             const today = new Date();
+            const dayMs = 86400000;
+            const localToday = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+            const daysUntil = (date, calendarDay) => calendarDay
+                ? (date.getTime() - localToday) / dayMs
+                : Math.ceil((date - today) / dayMs);
 
             if (timelyEvents.length > 0) {
                 deadlinesCard.classList.remove('hidden');
@@ -853,22 +864,25 @@
                     let pet = data.pets.find(p => p.id === e.petId);
                     let petName = pet ? pet.name : label('Unbekannt', 'Unknown');
                     let d = new Date(e.date);
-                    let diff = Math.ceil((d - today) / (1000 * 60 * 60 * 24));
+                    const calendarDay = isCalendarDay(e.date, d);
+                    let diff = daysUntil(d, calendarDay);
                     
                     let expiryHint = "";
                     if (e.expiryDate) {
                         let expD = new Date(e.expiryDate);
-                        let expDiff = Math.ceil((expD - today) / (1000 * 60 * 60 * 24));
+                        const expiryDay = isCalendarDay(e.expiryDate, expD);
+                        let expDiff = daysUntil(expD, expiryDay);
                         let expColor = expDiff < 0 ? "text-red-700 font-bold" : (expDiff <= 30 ? "text-amber-700 font-bold" : "text-teal-700");
-                        expiryHint = `<p class="text-[10px] ${expColor} mt-0.5">📅 ${label('Impf-Gültigkeit bis', 'Vaccination valid until')}: ${expD.toLocaleDateString(displayLocale)} (${expDiff < 0 ? label('Abgelaufen!', 'Expired!') : label('in', 'in') + ' ' + expDiff + ' ' + label('Tagen', 'days')})</p>`;
+                        expiryHint = `<p class="text-[10px] ${expColor} mt-0.5">📅 ${label('Impf-Gültigkeit bis', 'Vaccination valid until')}: ${formatEventDate(expD, expiryDay)} (${expDiff < 0 ? label('Abgelaufen!', 'Expired!') : label('in', 'in') + ' ' + expDiff + ' ' + label('Tagen', 'days')})</p>`;
                     }
 
                     let intervalHint = "";
                     if (e.type === 'Entwurmung') {
                         let nextWormDate = new Date(d);
-                        nextWormDate.setDate(nextWormDate.getDate() + 90);
-                        let wormDiff = Math.ceil((nextWormDate - today) / (1000 * 60 * 60 * 24));
-                        intervalHint = `<p class="text-[10px] text-teal-700 mt-0.5">🪱 ${label('Nächste Entwurmung', 'Next deworming')}: ${label('in', 'in')} ${wormDiff} ${label('Tagen', 'days')} (${nextWormDate.toLocaleDateString(displayLocale)})</p>`;
+                        if (calendarDay) nextWormDate.setUTCDate(nextWormDate.getUTCDate() + 90);
+                        else nextWormDate.setDate(nextWormDate.getDate() + 90);
+                        let wormDiff = daysUntil(nextWormDate, calendarDay);
+                        intervalHint = `<p class="text-[10px] text-teal-700 mt-0.5">🪱 ${label('Nächste Entwurmung', 'Next deworming')}: ${label('in', 'in')} ${wormDiff} ${label('Tagen', 'days')} (${formatEventDate(nextWormDate, calendarDay)})</p>`;
                     }
 
                     let statusColor = diff < 0 ? "border-red-400 bg-red-50 text-red-800" : (diff <= 14 ? "border-amber-400 bg-amber-50 text-amber-800" : "border-gray-200 bg-gray-50 text-gray-800");
@@ -877,7 +891,7 @@
                         <div class="p-3 border rounded-xl ${statusColor}">
                             <p class="text-[11px] font-bold text-gray-500">${petHtml(petName)} (${petHtml(english ? ({Impfung:'Vaccination',Behandlung:'Treatment',Medikament:'Medication',Kontrolle:'Check-up',Operation:'Surgery',Entwurmung:'Deworming',Gewicht:'Weight',Tagebuch:'Journal'})[e.type] || e.type : e.type)})</p>
                             <p class="text-xs font-bold mt-0.5">${petHtml(e.title)}</p>
-                            <p class="text-[11px] mt-1">${diff < 0 ? label('🔴 Überfällig seit', '🔴 Overdue by') + ' ' + Math.abs(diff) + ' ' + label('Tagen', 'days') : (diff === 0 ? label('🟡 Heute fällig!', '🟡 Due today!') : label('🟢 Fällig in', '🟢 Due in') + ' ' + diff + ' ' + label('Tagen', 'days'))} (${d.toLocaleDateString(displayLocale)})</p>
+                            <p class="text-[11px] mt-1">${diff < 0 ? label('🔴 Überfällig seit', '🔴 Overdue by') + ' ' + Math.abs(diff) + ' ' + label('Tagen', 'days') : (diff === 0 ? label('🟡 Heute fällig!', '🟡 Due today!') : label('🟢 Fällig in', '🟢 Due in') + ' ' + diff + ' ' + label('Tagen', 'days'))} (${formatEventDate(d, calendarDay)})</p>
                             ${expiryHint}
                             ${intervalHint}
                         </div>
@@ -899,7 +913,8 @@
                     let pet = data.pets.find(p => p.id === e.petId);
                     let petName = pet ? pet.name : label('Unbekannt', 'Unknown');
                     let d = new Date(e.date);
-                    let diff = Math.ceil((d - today) / (1000 * 60 * 60 * 24));
+                    const calendarDay = isCalendarDay(e.date, d);
+                    let diff = daysUntil(d, calendarDay);
                     const days = label(diff === 1 ? 'Tag' : 'Tagen', diff === 1 ? 'day' : 'days');
                     const badge = diff < 0 ? label('🔴 Überfällig', '🔴 Overdue')
                         : diff === 0 ? label('🟡 Heute fällig', '🟡 Due today')
@@ -921,6 +936,7 @@
                         weightBadge = `<span class="text-[10px] bg-blue-100 text-blue-800 font-semibold px-2 py-0.5 rounded-full">${trendIcon} <span data-toolya-measure-base="kg" data-toolya-measure-value="${petHtml(e.weight)}">${petHtml(e.weight)} kg</span></span>`;
                     }
 
+                    const expiryDate = e.expiryDate ? new Date(e.expiryDate) : null;
                     let receiptBtn = e.receipt ? `<button onclick="zoomImage(${petJsArg(e.receipt)})" class="b3-action b3-outline px-2 py-1 bg-teal-50 text-teal-700 rounded-lg text-xs font-semibold hover:bg-teal-100" title="${label('Beleg anzeigen', 'View receipt')}">🧾 ${label('Beleg', 'Receipt')}</button>` : '';
 
                     let googleCalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title + ' (' + petName + ')')}&dates=${d.toISOString().replace(/-|:|\.\d+/g, '').substring(0,8)}/${d.toISOString().replace(/-|:|\.\d+/g, '').substring(0,8)}&details=${encodeURIComponent(label('Haustier-Termin für ', 'Pet appointment for ') + petName)}`;
@@ -935,8 +951,8 @@
                                     ${weightBadge}
                                 </div>
                                 <h4 class="font-bold text-sm mt-1">${petHtml(e.title)} <span class="text-xs font-normal text-gray-500">${e.type === 'Tagebuch' ? '' : '(' + badge + ')'}</span></h4>
-                                <p class="text-xs text-gray-500">${label('Datum','Date')}: ${d.toLocaleDateString(displayLocale)}</p>
-                                ${e.expiryDate ? `<p class="text-[11px] text-teal-700 mt-0.5">📅 ${label('Gültig bis','Valid until')}: ${new Date(e.expiryDate).toLocaleDateString(displayLocale)}</p>` : ''}
+                                <p class="text-xs text-gray-500">${label('Datum','Date')}: ${formatEventDate(d, calendarDay)}</p>
+                                ${e.expiryDate ? `<p class="text-[11px] text-teal-700 mt-0.5">📅 ${label('Gültig bis','Valid until')}: ${formatEventDate(expiryDate, isCalendarDay(e.expiryDate, expiryDate))}</p>` : ''}
                             </div>
                             <div class="b3-pet-event-actions flex items-center gap-2 self-end sm:self-center flex-wrap">
                                 ${receiptBtn}
