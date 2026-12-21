@@ -111,6 +111,7 @@ async function register(){
  try{
   const {data,error}=await (globalThis.toolyaAuth?.forClient(client) || client.auth).signUp(values);
   if(error)throw error;
+  document.dispatchEvent(new CustomEvent('toolya:sign-up-completed'));
   message(data?.session?'Registrierung erfolgreich.':'Registrierung eingereicht. Bitte prüfe deine E-Mails zur Bestätigung.');
   await refresh(data?.session?.access_token);
  }catch(error){message(accountErrorMessage(error,'Registrierung momentan nicht erreichbar.'))}
