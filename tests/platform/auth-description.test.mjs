@@ -9,9 +9,9 @@ const gate = read('shared/toolya/auth-page-gate.js');
 const css = read('shared/toolya/auth-page-gate.css');
 const tools = ['baking','budget','car','housemates','loans','meters','moving','parking','pet-health','plants'];
 
-async function start(html, {loading=false, user=null, error=null}={}) {
+async function start(html, {loading=false, user=null, error=null, pending=true}={}) {
  const {document,window:dom} = parseHTML(html);
- document.documentElement.classList.add('toolya-auth-pending');
+ if(pending)document.documentElement.classList.add('toolya-auth-pending');
  Object.defineProperty(document,'readyState',{configurable:true,value:loading?'loading':'complete'});
  const auth = {
    async getUser(){return {data:{user},error};},
@@ -39,6 +39,8 @@ for(const slug of tools){
      assert.equal(await window.toolyaGuestAccess.ready,'guest');
      if(loading){
        assert.equal(panel.dataset.toolyaGuestDescriptionPlaced,undefined);
+       assert.equal(document.documentElement.classList.contains('toolya-auth-pending'),true);
+       assert.equal(document.documentElement.classList.contains('toolya-auth-guest'),true);
        // Reproduce the actual B3 renderer wrapping main before the guest callback.
        const shell=document.createElement('div');shell.className='b3-shell';
        main.before(shell);shell.append(main);
@@ -49,6 +51,8 @@ for(const slug of tools){
        assert.equal(panel.nextElementSibling,main);
      }
      assert.equal(panel.dataset.toolyaGuestDescriptionPlaced,'true');
+     assert.equal(document.documentElement.classList.contains('toolya-auth-pending'),false);
+     assert.equal(document.documentElement.classList.contains('toolya-auth-guest'),true);
      for(const lang of ['de','en'])assert.ok(panel.querySelector('.toolya-public-description [lang="'+lang+'"]').textContent.trim());
      assert.ok(panel.querySelector('a[href]'));
      const action=panel.querySelector('[data-toolya-guest-open-auth]');
@@ -86,4 +90,15 @@ test('public wishlist and digital estate do not contain the duplicated account i
    const {document}=parseHTML(read(path));
    assert.equal(document.querySelector('.toolya-auth-status .toolya-public-description'),null,path);
  }
+});
+
+test('public selected-scope guest navigation never gains a pending private-page gate',async()=>{
+ const {document,window,ready}=await start(read('tools/wishes/public.html'),{loading:true,pending:false});
+ assert.equal(window.toolyaGuestAccess.isGuest(),true);
+ assert.equal(await window.toolyaGuestAccess.ready,'guest');
+ assert.equal(document.documentElement.classList.contains('toolya-auth-pending'),false);
+ assert.equal(document.documentElement.classList.contains('toolya-auth-guest'),true);
+ ready();
+ assert.equal(document.documentElement.classList.contains('toolya-auth-pending'),false);
+ assert.equal(document.querySelector('[data-toolya-guest-description-placed]'),null);
 });
