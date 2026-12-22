@@ -66,3 +66,39 @@ test('loan report uses the same civil dates while keeping legacy timestamps loca
  expect(await page.evaluate(()=>loansCloudController.snapshot().items)).toEqual(fixture.items);
  expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
 });
+
+for(const lang of ['de','en']){
+ test('loan extension keeps local dates across daylight saving and rejects invalid stored dates ('+lang+')',async({page})=>{
+  const en=lang==='en';
+  const common={person:'Fixture recipient',date:'2028-03-09',category:'Werkzeug',status:'active',deposit:0};
+  const fixture={contacts:[],inventory:[],items:[
+   {...common,id:93,title:'DST fixture',returnDate:'2028-03-10'},
+   {...common,id:94,title:'No deadline fixture',returnDate:''},
+   {...common,id:95,title:'Invalid fixture',date:'2027-02-29',returnDate:'2028-02-31'}
+  ]};
+  await page.clock.setFixedTime(new Date('2028-03-10T01:00:00Z'));
+  await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
+  await isolated(page,true,true,fixture);
+  await page.goto(origin+'/tools/loans/index.html?lang='+lang);
+  await expect.poll(()=>page.evaluate(()=>typeof loansCloudReady!=='undefined'&&loansCloudReady)).toBe(true);
+  await expect(page.locator('#itemDate')).toHaveValue('2028-03-09');
+  await page.evaluate(()=>{window.extensionNotices=[];window.alert=message=>window.extensionNotices.push(message);});
+  const byTitle=title=>page.locator('#itemsList .b3-loan-card').filter({hasText:title});
+  const dst=byTitle('DST fixture'),missing=byTitle('No deadline fixture'),invalid=byTitle('Invalid fixture');
+  await expect(dst).toContainText(en?'active (0d)':'aktiv (0T)');
+  await expect(invalid).toContainText(en?'Check date':'Datum prüfen');
+  await dst.locator('[data-loan-action="extend7"]').click();
+  await expect(dst).toContainText(en?'Return: 17/03/2028':'Rückgabe: 17.3.2028');
+  await missing.locator('[data-loan-action="extend7"]').click();
+  await expect(missing).toContainText(en?'Return: 16/03/2028':'Rückgabe: 16.3.2028');
+  await invalid.locator('[data-loan-action="extend7"]').click();
+  await expect.poll(()=>page.evaluate(()=>window.extensionNotices.at(-1))).toContain(en?'Check the return date':'Rückgabedatum prüfen');
+  const state=await page.evaluate(()=>({records:loansCloudController.snapshot().items,writes:window.__toolyaMock.writes}));
+  expect(state.records).toEqual([
+   {...fixture.items[0],returnDate:'2028-03-17'},
+   {...fixture.items[1],returnDate:'2028-03-16'},
+   fixture.items[2]
+  ]);
+  expect(state.writes).toHaveLength(2);
+ });
+}

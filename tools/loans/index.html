@@ -438,7 +438,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            document.getElementById('itemDate').valueAsDate = new Date();
+            document.getElementById('itemDate').value = loanLocalToday();
             void loansCloudBoot();
         });
 
@@ -471,7 +471,7 @@
                 if(againError||again?.user?.id!==uid||again.user.is_anonymous)throw Error('Konto während des Ladens gewechselt.');
                 loansCloudController=prepared.controller;loansCloudUserId=uid;loansCloudReady=true;
                 document.getElementById('toolya-cloud-gate')?.remove();
-                document.getElementById('itemDate').valueAsDate=new Date();
+                document.getElementById('itemDate').value = loanLocalToday();
                 loadDropdowns();renderInventory();renderApp();
                 await checkUserSession();
             }catch(error){console.error(error);loansCloudBlock(error?.code === 'toolya_migration_paused' ? 'migration-paused' : 'load-failed');}
@@ -709,7 +709,7 @@
             document.getElementById('itemReturnDate').value = "";
             document.getElementById('itemPhotoInput').value = "";
             document.getElementById('itemPhotoInput').dispatchEvent(new Event('toolya:file-selection-reset'));
-            document.getElementById('itemDate').valueAsDate = new Date();
+            document.getElementById('itemDate').value = loanLocalToday();
             
             loadDropdowns();
             renderApp();
@@ -729,9 +729,13 @@
             let data = getData();
             let item = data.items.find(i => i.id === id);
             if (item) {
-                let baseDate = item.returnDate ? new Date(item.returnDate) : new Date();
-                baseDate.setDate(baseDate.getDate() + days);
-                item.returnDate = baseDate.toISOString().split('T')[0];
+                const baseDate = parseLoanCalendarDay(item.returnDate || loanLocalToday());
+                const invalidDate = window.__toolyaUILocale === 'en' ? 'Check the return date before extending it.' : 'Bitte vor der Verlängerung das Rückgabedatum prüfen.';
+                if (!baseDate) return alert(invalidDate);
+                baseDate.setUTCDate(baseDate.getUTCDate() + days);
+                const extended = baseDate.toISOString().split('T')[0];
+                if (!parseLoanCalendarDay(extended)) return alert(invalidDate);
+                item.returnDate = extended;
                 if (!await saveData(data)) return;
                 renderApp();
                 alert(window.__toolyaUILocale === 'en' ? `Return date extended by ${days} days!` : `Rückgabedatum um ${days} Tage verlängert!`);
@@ -818,11 +822,7 @@
             // A presentation-only calendar: preserve the stored title and date.
             const english = window.__toolyaUILocale === 'en';
             const invalidDate=english ? 'Invalid return date.' : 'Ungültiges Rückgabedatum.';
-            const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr));
-            if (!match) return alert(invalidDate);
-            const day = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
-            if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0,10) !== dateStr)
-                return alert(invalidDate);
+            if (!parseLoanCalendarDay(dateStr)) return alert(invalidDate);
             const event = {
                 title: `${english ? 'Return' : 'Rückgabe'}: ${title} (${person})`,
                 date: dateStr,
@@ -935,6 +935,7 @@
             let totalDeposit = data.items.filter(i => i.status === 'active').reduce((sum, i) => sum + Number(i.deposit || 0), 0);
 
             const today = new Date();
+            const localToday = parseLoanCalendarDay(loanLocalToday(today)).getTime();
             let filteredItems = data.items;
             if (categoryFilter !== "") {
                 filteredItems = filteredItems.filter(i => i.category === categoryFilter);
@@ -947,14 +948,18 @@
                 container.innerHTML = `<p class="text-sm text-gray-400 text-center py-4">${label('Keine Gegenstände für diesen Filter gefunden.','No items match this filter.')}</p>`;
             } else {
                 container.innerHTML = filteredItems.map((i, itemIndex) => {
-                    let d = new Date(i.date);
-                    let diff = Math.ceil((today - d) / (1000 * 60 * 60 * 24));
+                    const d = new Date(i.date);
+                    const calendarDay = parseLoanCalendarDay(i.date);
+                    const usableDate = i.date != null && Number.isFinite(d.getTime()) && (!/^\d{4}-\d{2}-\d{2}$/.test(i.date) || calendarDay);
+                    const diff = usableDate ? (calendarDay ? (localToday-calendarDay.getTime())/86400000 : Math.ceil((today-d)/86400000)) : null;
                     
                     let badge = "";
                     if (i.status === 'returned') {
                         badge = `<span class="text-[10px] bg-green-100 text-green-800 font-semibold px-2 py-0.5 rounded-full">${label('✅ Zurückgegeben','✅ Returned')}</span>`;
                     } else if (i.status === 'lost') {
                         badge = `<span class="text-[10px] bg-amber-100 text-amber-800 font-semibold px-2 py-0.5 rounded-full">${label('⚠️ Verloren / Defekt','⚠️ Lost / damaged')}</span>`;
+                    } else if (diff === null) {
+                        badge = `<span class="text-[10px] bg-amber-100 text-amber-800 font-semibold px-2 py-0.5 rounded-full">${label('Datum prüfen','Check date')}</span>`;
                     } else if (diff > 30) {
                         overdueCount++;
                         badge = `<span class="text-[10px] bg-red-100 text-red-800 font-semibold px-2 py-0.5 rounded-full">${english ? '🔴 Lent for ' + diff + ' days' : '🔴 Seit ' + diff + ' Tagen verliehen'}</span>`;
@@ -981,9 +986,8 @@
 
                     // Form dates are calendar days, not instants in the browser's timezone.
                     const dateLocale = english ? 'en-GB' : 'de-DE';
-                    const rd = typeof i.returnDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(i.returnDate)
-                        ? new Date(i.returnDate + 'T00:00:00Z') : null;
-                    const validReturn = rd && Number.isFinite(rd.getTime()) && rd.toISOString().slice(0,10) === i.returnDate;
+                    const rd = parseLoanCalendarDay(i.returnDate);
+                    const validReturn = rd !== null;
                     const returnText = validReturn ? label('Rückgabe','Return') + ': ' + formatLoanDate(i.returnDate,dateLocale)
                         : i.returnDate ? label('Rückgabedatum prüfen','Check the return date') : '';
 
@@ -1003,12 +1007,12 @@
 
                         if (validReturn) {
                             const firstDay = i.returnDate.replace(/-/g,'');
-                            const nextDay = new Date(rd.getTime() + 86400000).toISOString().slice(0,10).replace(/-/g,'');
+                            const nextDay = new Date(rd.getTime() + 86400000).toISOString().split('T')[0];
                             const summary = (english ? 'Return: ' : 'Rückgabe: ') + i.title + ' (' + i.person + ')';
                             const details = english ? 'Item due for return' : 'Verleih-Rückgabe fällig';
-                            let googleCalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(summary)}&dates=${firstDay}/${nextDay}&details=${encodeURIComponent(details)}`;
+                            let googleCalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(summary)}&dates=${firstDay}/${nextDay.replace(/-/g,'')}&details=${encodeURIComponent(details)}`;
                             calButtons = `
-                                <a href="${googleCalUrl}" target="_blank" rel="noopener noreferrer" class="px-2 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl text-xs font-semibold" title="${label('Google Kalender','Google Calendar')}">📅 Google</a>
+                                ${parseLoanCalendarDay(nextDay) ? `<a href="${googleCalUrl}" target="_blank" rel="noopener noreferrer" class="px-2 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl text-xs font-semibold" title="${label('Google Kalender','Google Calendar')}">📅 Google</a>` : ''}
                                 <button data-loan-action="ics" data-loan-index="${itemIndex}" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold b3-action b3-outline" title="${label('ICS Kalender','Download calendar file')}">📥 ICS</button>
                             `;
                         }
@@ -1061,9 +1065,20 @@
 
         function formatLoanDate(value, locale) {
             const day = new Date(value);
-            return /^\d{4}-\d{2}-\d{2}$/.test(value || '')
-                ? day.toLocaleDateString(locale, {timeZone:'UTC'})
-                : day.toLocaleDateString(locale);
+            const calendarDay = parseLoanCalendarDay(value);
+            if (value == null || !Number.isFinite(day.getTime()) || (/^\d{4}-\d{2}-\d{2}$/.test(value) && !calendarDay))
+                return locale === 'en-GB' ? 'Check date' : 'Datum prüfen';
+            return calendarDay ? calendarDay.toLocaleDateString(locale,{timeZone:'UTC'}) : day.toLocaleDateString(locale);
+        }
+
+        function loanLocalToday(now = new Date()) {
+            return [String(now.getFullYear()).padStart(4,'0'),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+        }
+
+        function parseLoanCalendarDay(value) {
+            if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000-')) return null;
+            const day = new Date(value + 'T00:00:00Z');
+            return Number.isFinite(day.getTime()) && day.toISOString().slice(0,10) === value ? day : null;
         }
 
         async function exportPDF() {

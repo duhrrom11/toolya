@@ -992,6 +992,15 @@ async function toolyaCloudBoot(tool) {
         function renderApp() {
             const english = window.__toolyaUILocale === 'en';
             const displayLocale = english ? 'en-GB' : 'de-DE';
+            const isCalendarDay = (value, date) => typeof value === 'string'
+                && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(date.getTime())
+                && date.toISOString().slice(0, 10) === value;
+            // Reject normalized impossible dates in old backups, but retain real legacy timestamps.
+            const usableDate = (value, date) => value != null && Number.isFinite(date.getTime()) &&
+                (!/^\d{4}-\d{2}-\d{2}$/.test(value) || isCalendarDay(value, date));
+            const displayEventDate = (value, date) => isCalendarDay(value, date)
+                ? date.toLocaleDateString(displayLocale, {timeZone: 'UTC'})
+                : date.toLocaleDateString(displayLocale);
             const label = (de, en) => english ? en : de;
             const decimal = (value, digits = 2) => Number(value).toFixed(digits).replace('.', english ? '.' : ',');
             let data = getData();
@@ -1078,8 +1087,11 @@ async function toolyaCloudBoot(tool) {
 
             const deadlinesCard = document.getElementById('deadlinesCard');
             const deadlinesList = document.getElementById('deadlinesList');
-            const timelyEvents = data.events.filter(e => ['TÜV / HU', 'Inspektion', 'Versicherung', 'Kfz-Steuer'].includes(e.type));
+            const timelyEvents = data.events.filter(e => usableDate(e.date, new Date(e.date)) && ['TÜV / HU', 'Inspektion', 'Versicherung', 'Kfz-Steuer'].includes(e.type));
             const today = new Date();
+            const dayMs = 24 * 60 * 60 * 1000;
+            // Compare dates on the calendar instead of elapsed hours across midnight or DST.
+            const localToday = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
 
             if (timelyEvents.length > 0) {
                 deadlinesCard.classList.remove('hidden');
@@ -1087,14 +1099,14 @@ async function toolyaCloudBoot(tool) {
                     let car = data.cars.find(c => c.id === e.carId);
                     let carName = car ? car.name : label("Unbekannt","Unknown");
                     let d = new Date(e.date);
-                    let diff = Math.ceil((d - today) / (1000 * 60 * 60 * 24));
+                    let diff = isCalendarDay(e.date, d) ? (d - localToday) / dayMs : Math.ceil((d - today) / dayMs);
                     let statusColor = diff < 0 ? "border-red-400 bg-red-50 text-red-800" : (diff <= 14 ? "border-amber-400 bg-amber-50 text-amber-800" : "border-gray-200 bg-gray-50 text-gray-800");
 
                     return `
                         <div class="p-3 border rounded-xl ${statusColor}">
                             <p class="text-[11px] font-bold text-gray-500">${carHtml(carName)} (${escapeVehicleType(vehicleTypeDisplay(e.type))})</p>
                             <p class="text-xs font-bold mt-0.5">${carHtml(e.title)}</p>
-                            <p class="text-[11px] mt-1">${diff < 0 ? label('🔴 Überfällig seit ','🔴 Overdue by ') + Math.abs(diff) + label(' Tagen',' days') : (diff === 0 ? label('🟡 Heute fällig!','🟡 Due today!') : label('🟢 Fällig in ','🟢 Due in ') + diff + label(' Tagen',' days'))} (${d.toLocaleDateString(displayLocale)})</p>
+                            <p class="text-[11px] mt-1">${diff < 0 ? label('🔴 Überfällig seit ','🔴 Overdue by ') + Math.abs(diff) + label(' Tagen',' days') : (diff === 0 ? label('🟡 Heute fällig!','🟡 Due today!') : label('🟢 Fällig in ','🟢 Due in ') + diff + label(' Tagen',' days'))} (${displayEventDate(e.date, d)})</p>
                         </div>
                     `;
                 }).join('');
@@ -1113,7 +1125,10 @@ async function toolyaCloudBoot(tool) {
             const currentYear = today.getFullYear();
             let monthTankEvents = filteredEvents.filter(e => {
                 let ed = new Date(e.date);
-                return e.type === 'Tanken' && ed.getMonth() === currentMonth && ed.getFullYear() === currentYear;
+                if (!usableDate(e.date, ed)) return false;
+                const calendarDay = isCalendarDay(e.date, ed);
+                return e.type === 'Tanken' && (calendarDay ? ed.getUTCMonth() : ed.getMonth()) === currentMonth
+                    && (calendarDay ? ed.getUTCFullYear() : ed.getFullYear()) === currentYear;
             });
 
             if (monthTankEvents.length > 0) {
@@ -1138,9 +1153,10 @@ async function toolyaCloudBoot(tool) {
                     let car = data.cars.find(c => c.id === e.carId);
                     let carName = car ? car.name : label("Unbekannt","Unknown");
                     let d = new Date(e.date);
-                    let diff = Math.ceil((d - today) / (1000 * 60 * 60 * 24));
+                    let diff = isCalendarDay(e.date, d) ? (d - localToday) / dayMs : Math.ceil((d - today) / dayMs);
                     const days = label(diff === 1 ? 'Tag' : 'Tagen', diff === 1 ? 'day' : 'days');
-                    const badge = diff < 0 ? label('🔴 Überfällig', '🔴 Overdue')
+                    const validDate = usableDate(e.date, d);
+                    const badge = !validDate ? '' : diff < 0 ? label('🔴 Überfällig', '🔴 Overdue')
                         : diff === 0 ? label('🟡 Heute fällig', '🟡 Due today')
                         : diff <= 30 ? `🟡 in ${diff} ${days}` : label('🟢 Planmäßig', '🟢 On schedule');
 
@@ -1161,9 +1177,12 @@ async function toolyaCloudBoot(tool) {
 
                     let calendarButtons = "";
                     if (!['Reifentiefe', 'Tanken', 'Reparatur'].includes(e.type)) {
-                        let googleCalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title + ' (' + carName + ')')}&dates=${d.toISOString().replace(/-|:|\.\d+/g, '').substring(0,8)}/${d.toISOString().replace(/-|:|\.\d+/g, '').substring(0,8)}&details=${encodeURIComponent(label('KFZ-Termin für ', 'Vehicle appointment for ') + carName)}`;
+                        // The all-day end is exclusive; use UTC to preserve the exported day across DST.
+                        const firstDay = validDate ? d.toISOString().slice(0, 10).replaceAll('-', '') : '';
+                        const nextDay = firstDay ? new Date(d.getTime() + 86400000).toISOString().slice(0, 10).replaceAll('-', '') : '';
+                        const googleCalUrl = nextDay ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title + ' (' + carName + ')')}&dates=${firstDay}/${nextDay}&details=${encodeURIComponent(label('KFZ-Termin für ', 'Vehicle appointment for ') + carName)}` : '';
                         calendarButtons = `
-                            <a href="${googleCalUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl text-xs font-semibold" title="${label('Google Kalender','Google Calendar')}">📅 Google</a>
+                            ${googleCalUrl ? `<a href="${googleCalUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl text-xs font-semibold" title="${label('Google Kalender','Google Calendar')}">📅 Google</a>` : ''}
                             <button onclick="downloadEventICS(${Number(e.id)})" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold b3-action b3-outline" title="${label('Apple / ICS Kalender','Download calendar file')}">📥 ICS</button>
                         `;
                     }
@@ -1178,8 +1197,8 @@ async function toolyaCloudBoot(tool) {
                                     ${treadBadge}
                                     ${tankBadge}
                                 </div>
-                                <h4 class="font-bold text-sm mt-1">${carHtml(e.title)} <span class="text-xs font-normal text-gray-500">(${badge})</span></h4>
-                                <p class="text-xs text-gray-500">${label('Datum','Date')}: ${d.toLocaleDateString(displayLocale)}</p>
+                                <h4 class="font-bold text-sm mt-1">${carHtml(e.title)} <span class="text-xs font-normal text-gray-500">${badge ? '(' + badge + ')' : ''}</span></h4>
+                                <p class="text-xs text-gray-500">${validDate ? label('Datum: ','Date: ') + displayEventDate(e.date, d) : label('Datum prüfen','Check date')}</p>
                             </div>
                             <div class="flex items-center gap-2 self-end sm:self-center flex-wrap">
                                 ${receiptBtn}
@@ -1226,6 +1245,19 @@ async function toolyaCloudBoot(tool) {
             const pdfEn = window.__toolyaUILocale === 'en';
             const pdfLabel = (de,en) => pdfEn ? en : de;
             const pdfDateLocale = pdfEn ? 'en-GB' : 'de-DE';
+            const pdfEventDate = value => {
+                const date = new Date(value);
+                if (value == null || !Number.isFinite(date.getTime()) ||
+                    (/^\d{4}-\d{2}-\d{2}$/.test(value) && date.toISOString().slice(0,10) !== value))
+                    return pdfLabel('Datum prüfen','Check date');
+                // Date-only entries are calendar days, not local instants.
+                const calendarDay = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+                    && Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+                return calendarDay
+                    ? date.toLocaleDateString(pdfDateLocale, {timeZone:'UTC'})
+                    : date.toLocaleDateString(pdfDateLocale);
+            };
+
 
             const { createExportPdf } = await import('../../shared/toolya/pdf-export.mjs');
             const doc = await createExportPdf();
@@ -1270,7 +1302,7 @@ async function toolyaCloudBoot(tool) {
                 let consText = e.consumption ? ` | ${Number(e.consumption).toFixed(1)} l/100km` : "";
                 const eventType = pdfEn && Object.hasOwn(vehicleTypeEn, String(e.type))
                     ? vehicleTypeEn[String(e.type)] : e.type;
-                const lines = doc.splitTextToSize(`- [${eventType}] ${cName}: ${e.title}${pdfLabel(" am "," on ")}${new Date(e.date).toLocaleDateString(pdfDateLocale)} (${Number(e.cost || 0).toFixed(2)} EUR${treadText}${tankText}${consText})`, 180);
+                const lines = doc.splitTextToSize(`- [${eventType}] ${cName}: ${e.title}${pdfLabel(" am "," on ")}${pdfEventDate(e.date)} (${Number(e.cost || 0).toFixed(2)} EUR${treadText}${tankText}${consText})`, 180);
                 lines.forEach(line => { if (y > 270) { doc.addPage(); y = 20; } doc.text(line, 14, y); y += 6; });
             });
 
