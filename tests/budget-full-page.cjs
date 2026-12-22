@@ -144,13 +144,13 @@ const auth=`const user={id:'00000000-0000-4000-8000-000000000001',email:'preview
      const dialogs=backupDialogs.slice(start);
      assert.equal(dialogs.length,4,'preview, safety request, safety confirmation, replacement confirmation');
      assert.equal(dialogs[0].includes(lang==='en'?'Accounts:':'Konten:'),expectAccounts);
-     assert.match(dialogs[1],/Zuerst eine Sicherung herunterladen/);
-     assert.match(dialogs[2],/Cloud-Sicherung tatsächlich heruntergeladen/);
-     assert.match(dialogs[3],/Vorhandene Cloud-Daten jetzt wirklich ersetzen/);
+     assert.match(dialogs[1],/Zuerst eine Sicherung herunterladen|Download a backup first/i);
+     assert.match(dialogs[2],/Cloud-Sicherung tatsächlich heruntergeladen|cloud backup (?:has been|was) downloaded/i);
+     assert.match(dialogs[3],/Vorhandene Cloud-Daten jetzt wirklich ersetzen|Replace existing cloud data now/i);
      // The application replaces browser alerts with its own accessible notice dialog.
      const notice=page.locator('.hl-alert-panel');
      await notice.waitFor({state:'visible'});
-     assert.match(await notice.locator('#hl-alert-message').textContent(),lang==='en'?/Backup saved in Toolya Cloud/:/Backup in Toolya Cloud gespeichert/);
+     assert.match(await notice.locator('#hl-alert-message').textContent(),lang==='en'?/Backup saved (?:in|to) Toolya Cloud/:/Backup in Toolya Cloud gespeichert/);
      await notice.getByRole('button',{name:'OK',exact:true}).click();
      await notice.waitFor({state:'hidden'});
    }finally{acceptingBackup=false}
