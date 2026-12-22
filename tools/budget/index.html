@@ -1686,7 +1686,9 @@ async function toolyaCloudBoot(tool) {
                 const photos = Array.isArray(r.photos) ? r.photos.map(safeReceiptPhoto).filter(Boolean) : [];
                 const price = Number(r.price);
                 const english = window.__toolyaUILocale === 'en';
-                const displayPrice = Number.isFinite(price) ? (english ? price.toFixed(2) : price.toFixed(2).replace('.', ',')) : (english ? 'n/a' : 'k.A.');
+                const signedPrice = isIncome ? price : -price;
+                const negative = signedPrice < 0 || Object.is(signedPrice, -0);
+                const displayPrice = Number.isFinite(price) ? (english ? Math.abs(price).toFixed(2) : Math.abs(price).toFixed(2).replace('.', ',')) : (english ? 'n/a' : 'k.A.');
 
                 let isWarrantyActive = false;
                 let diffDaysWarranty = 0;
@@ -1734,7 +1736,7 @@ async function toolyaCloudBoot(tool) {
                                     ${isReturnActive ? `<span class="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">${window.__toolyaUILocale === 'en' ? '⏱️ Return: ' + diffDaysReturn + ' d' : '⏱️ Rückgabe: ' + diffDaysReturn + ' T'}</span>` : ''}
                                 </div>
                                 <p class="text-xs text-gray-600">
-                                    ${window.__toolyaUILocale === 'en' ? 'Amount:' : 'Betrag:'} <strong class="${isIncome ? 'text-emerald-600' : 'text-red-600'}">${Number.isFinite(price) ? (isIncome ? '+' : '-') + displayPrice + ' €' : displayPrice}</strong> | ${window.__toolyaUILocale === 'en' ? 'Date:' : 'Datum:'} ${escapeHaushaltsHtml(displayReceiptDate(r.date))} | ${window.__toolyaUILocale === 'en' ? 'Payment method:' : 'Zahlungsart:'} ${escapeHaushaltsHtml(budgetPaymentLabel(r.paymentMethod || (window.__toolyaUILocale === 'en' ? 'n/a' : 'k.A.')))}
+                                    ${window.__toolyaUILocale === 'en' ? 'Amount:' : 'Betrag:'} <strong class="${negative ? 'text-red-600' : 'text-emerald-600'}">${Number.isFinite(price) ? (negative ? '-' : '+') + displayPrice + ' €' : displayPrice}</strong> | ${window.__toolyaUILocale === 'en' ? 'Date:' : 'Datum:'} ${escapeHaushaltsHtml(displayReceiptDate(r.date))} | ${window.__toolyaUILocale === 'en' ? 'Payment method:' : 'Zahlungsart:'} ${escapeHaushaltsHtml(budgetPaymentLabel(r.paymentMethod || (window.__toolyaUILocale === 'en' ? 'n/a' : 'k.A.')))}
                                 </p>
                                 <p class="text-[11px] text-gray-500">
                                     ${r.store ? 'Partner: ' + escapeHaushaltsHtml(r.store) + ' | ' : ''} ${r.sn ? 'S/N: ' + escapeHaushaltsHtml(r.sn) + ' | ' : ''} ${r.location ? (window.__toolyaUILocale === 'en' ? 'Box: ' : 'Karton: ') + escapeHaushaltsHtml(r.location) + ' | ' : ''} ${r.note ? (window.__toolyaUILocale === 'en' ? 'Note: ' : 'Notiz: ') + escapeHaushaltsHtml(r.note) : ''}
@@ -2060,7 +2062,8 @@ async function toolyaCloudBoot(tool) {
                     r.paymentMethod, r.isFixkosten === true ? (english ? 'Yes' : 'Ja') : (english ? 'No' : 'Nein'),
                     r.isTax === true ? (english ? 'Yes' : 'Ja') : (english ? 'No' : 'Nein'), r.warrantyMonths, r.returnDays,
                     r.lifespan, r.sn, r.location, r.note,r.id,r.transferId??'',r.refundOf??'',JSON.stringify(r.splits||[]),r.accountLabel||'',(()=>{try{const cents=window.toolyaBudgetMoney.signedBookingCents(r);return window.toolyaBudgetMoney.decimalCents(r.transferId!=null?0:(r.entryType==='einnahme'||r.category==='Einnahme'?cents:-cents));}catch{return '';}})()];
-                rows.push(fields.map((value,index) => index === 5 && value !== '' ? '"' + value + '"' : steuerCsvFeld(value)).join(';'));
+                // Both the stored price and computed cashflow are trusted numeric strings; keep negatives numeric.
+                rows.push(fields.map((value,index) => (index === 5 || index === 20) && value !== '' ? '"' + value + '"' : steuerCsvFeld(value)).join(';'));
             }
             const csv = '\uFEFF' + rows.join('\r\n') + '\r\n';
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
