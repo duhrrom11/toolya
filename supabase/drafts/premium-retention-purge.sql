@@ -3,10 +3,9 @@
 -- (Knowledge Hub, Toolya-Marketing commit 2594b68) as an isolated draft:
 --   * Claim-code challenges: cleared 24 hours after the code expires.
 --     Code validity on this branch is 10 minutes (toolya_pass_code and the
---     mail text both enforce/say 10 minutes). NOTE: the decision text says
---     "Gueltigkeit 15 Min." -- the purge counts 24 h from the ACTUAL expiry
---     enforced by the code (10 minutes). Reconcile the wording separately;
---     this draft does not change code validity.
+--     mail text both enforce/say 10 minutes; Romi confirmed the corrected
+--     10-minute duration in DECISIONS.md on 2026-12-19). The purge counts
+--     24 h from the actual expiry; this draft does not change code validity.
 --   * Mailbox digests (toolya_pass_orders.mailbox): cleared 30 days after
 --     payment for orders that were never claimed and never reversed.
 --   * Error/support protocols (90 days): NO such table exists in the
@@ -34,7 +33,8 @@ $guard$;
 -- requested_at is kept on purpose: it carries no personal data and the
 -- pending/review state logic derives its answers from it.
 create function public.toolya_premium_retention_purge(p_now timestamptz default now())
-returns jsonb language plpgsql security definer set search_path = '' as $$
+-- Pin UTC: calendar-day arithmetic must not drift by one hour over DST.
+returns jsonb language plpgsql security definer set search_path = '' set timezone = 'UTC' as $$
 declare cleared_challenges integer; cleared_mailboxes integer;
 begin
   -- Challenges: expiry = requested_at + 10 minutes (see toolya_pass_code);

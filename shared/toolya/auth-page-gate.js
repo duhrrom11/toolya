@@ -29,6 +29,13 @@
     // Keep the shared guest state before private tools so it is the first
     // useful screen and zero-valued account metrics cannot look like loaded data.
     main.before(panel);
+    // The private main is intentionally hidden for guests. Keep the existing
+    // skip link useful to keyboard users without exposing any private controls.
+    if (!panel.id) panel.id = 'toolya-guest-description';
+    panel.tabIndex = -1;
+    document.querySelectorAll('a.sr-only[href="#main-content"],a.skip[href="#main-content"]').forEach(link => {
+      link.setAttribute('href', '#' + panel.id);
+    });
     let action=panel.querySelector('[data-toolya-guest-open-auth]');
     if(!action){
       action=document.createElement('button');
@@ -49,13 +56,29 @@
   }
   const reject = () => {
     guest=true;
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', placeGuestDescription, { once: true });
-    } else {
-      placeGuestDescription();
-    }
+    // Mark guests immediately so private content remains display:none and
+    // cannot trigger lazy media merely because the pending page is laid out.
     root.classList.add('toolya-auth-guest');
-    root.classList.remove('toolya-auth-pending','toolya-auth-unavailable');
+    const revealGuest = () => {
+      if (reloading) return;
+      placeGuestDescription();
+      root.classList.remove('toolya-auth-pending','toolya-auth-unavailable');
+    };
+    // A fast signed-out result can arrive while the tool is still being parsed.
+    // Keep an already-pending private page gated until the guest description
+    // and initial shared header are in place, rather than flashing the legacy
+    // header and moving the description on a later frame. Preserve the existing
+    // immediate public behavior for pages without the pending class.
+    if (document.readyState === 'loading') {
+      if (root.classList.contains('toolya-auth-pending')) {
+        document.addEventListener('DOMContentLoaded', revealGuest, { once: true });
+      } else {
+        document.addEventListener('DOMContentLoaded', placeGuestDescription, { once: true });
+        root.classList.remove('toolya-auth-unavailable');
+      }
+    } else {
+      revealGuest();
+    }
     document.getElementById('toolya-cloud-gate')?.remove();
     finish('guest');
   };
@@ -121,6 +144,9 @@
     // Limit this exception to the two existing consent buttons; do not exempt
     // surrounding forms or any tool controls.
     if(target.matches('#toolya-consent-panel > .actions > button.reject, #toolya-consent-panel > .actions > button.accept'))return;
+    // The existing notice has one dismiss-only control. Acknowledging a message
+    // must not open another sign-in dialog or expose private tool controls.
+    if(target.matches('body > .hl-alert-overlay > .hl-alert-panel[role="alertdialog"][aria-modal="true"] > button[type="button"]'))return;
     // Language selection is presentation-only, also before account verification.
     if(target.matches('.ty-tool-language button[data-tool-locale="de"],.ty-tool-language button[data-tool-locale="en"],.ty-wishes-language button[data-wishes-locale="de"],.ty-wishes-language button[data-wishes-locale="en"]'))return;
     if(scope==='selected'&&!target.closest('[data-toolya-auth-required]'))return;
@@ -167,7 +193,15 @@
     }
 
     verified=true;
-    root.classList.remove('toolya-auth-pending');
+    // Private tool pages already show a loading status. Keep it until parsing
+    // and initial deferred rendering are complete, even on a fast verified
+    // session. Do not delay identity readiness or selected/public scopes.
+    const revealVerified = () => { if (verified && !reloading) root.classList.remove('toolya-auth-pending'); };
+    if (scope === 'all' && root.classList.contains('toolya-auth-pending') && document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', revealVerified, { once: true });
+    } else {
+      revealVerified();
+    }
     window.dispatchEvent(new Event('toolya-auth-verified'));
     finish('verified');
   }).catch(() => {

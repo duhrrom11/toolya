@@ -20,7 +20,7 @@ for(const tool of tools){
    const payload=tool.name==='baking'?[{name:'Privates Rezept',factor:2}]:{boxes:[{name:'Private box'}],plants:[{name:'Private plant'}]};
    const original=JSON.stringify(payload);
    const auth={getUser:async()=>({data:{user:{id:'fixture-user',is_anonymous:false}},error:null})};
-   const controller={ready:true,replace:async (data,options)=>{if(tool.name==='plants')assert.equal(options?.expectedRevision,7);saved.push(data);}};
+   const controller={ready:true,revision:7,sessionGeneration:1,replace:async (data,options)=>{if(tool.name==='plants')assert.equal(options?.expectedRevision,7);saved.push(data);}};
    const context={
     payload,console:{error(){}},Event,document:{dispatchEvent:event=>events.push(event.type)},
     window:{__toolyaUILocale:lang,toolyaNotice:(type,text)=>notices.push([type,text]),supabaseClient:{auth}},

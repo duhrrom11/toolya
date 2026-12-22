@@ -203,7 +203,7 @@
             <div class="b3-meter-identity-grid grid grid-cols-1 md:grid-cols-4 gap-3">
                 <div>
                     <label for="meterType" class="block text-xs font-semibold text-gray-600 mb-1" data-tool-en="Meter type:">Zähler-Typ:</label>
-                    <select id="meterType" class="w-full p-3 border rounded-xl text-sm bg-white" onchange="toggleTarifSelect()">
+                    <select id="meterType" class="w-full p-3 border rounded-xl text-sm bg-white">
                         <option value="Strom">⚡ Strom (HT / Einzeltarif)</option>
                         <option value="Strom-NT">🌙 Strom (NT / Nachttarif)</option>
                         <option value="Kaltwasser">💧 Kaltwasser (m³)</option>
@@ -441,9 +441,12 @@
                 return;
             }
 
-            const { error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signUp({ email, password });
+            let error;
+            try {
+                ({ error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signUp({ email, password }));
+            } catch { error = true; }
             if (error) {
-                alert(error.message);
+                alert(window.__toolyaUILocale === 'en' ? 'Registration failed. Check your entries and try again.' : 'Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
                 return;
             }
 
@@ -461,9 +464,12 @@
                 return;
             }
 
-            const { error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signInWithPassword({ email, password });
+            let error;
+            try {
+                ({ error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signInWithPassword({ email, password }));
+            } catch { error = true; }
             if (error) {
-                alert(error.message);
+                alert(window.__toolyaUILocale === 'en' ? 'Sign-in failed. Check your entries and try again.' : 'Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
                 return;
             }
 
@@ -598,14 +604,19 @@
             if(!metersCloudReady||!metersCloudController?.ready){
                 metersCloudBlock('load-failed');return false;
             }
+            const controller=metersCloudController, owner=metersCloudUserId, revision=controller.revision, generation=controller.sessionGeneration;
+            const sameSession=()=>metersCloudReady && metersCloudController===controller &&
+                metersCloudUserId===owner && controller.sessionGeneration===generation;
             try {
                 const {data:auth,error}=await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).getUser();
-                if(error||auth?.user?.id!==metersCloudUserId||auth.user.is_anonymous)
+                if(!sameSession() || !controller.ready || controller.revision!==revision)return false;
+                if(error||!owner||auth?.user?.id!==owner||auth.user.is_anonymous)
                     throw Error('Anmeldung nicht mehr gültig.');
-                await metersCloudController.replace(data);
+                await controller.replace(data,{expectedRevision:revision});
+                if(!sameSession() || !controller.ready)return false;
                 window.toolyaNotice?.('success',window.__toolyaUILocale === 'en' ? 'Saved to Toolya Cloud.' : 'In Toolya Cloud gespeichert.');
                 return true;
-            }catch(error){console.error(error);metersCloudBlock('save-unconfirmed');return false;}
+            }catch(error){console.error(error);if(sameSession())metersCloudBlock('save-unconfirmed');return false;}
         }
 
         function loadTarifs() {
@@ -658,11 +669,18 @@
             const fields=['meterType','meterName','meterLocation','meterDate','meterValue','meterNote'].map(id=>document.getElementById(id).value);
             return {fields:JSON.stringify([...fields,document.getElementById('meterExchangeCheck').checked]),file:document.getElementById('meterPhotoInput').files?.[0]};
         }
-        function meterReadingSessionCurrent(context){return metersCloudReady&&context.controller===metersCloudController&&context.owner===metersCloudUserId&&context.controller?.ready;}
+        function meterReadingSessionCurrent(context,checkRevision=true){
+            const sameSession=metersCloudReady&&context.controller===metersCloudController&&context.owner===metersCloudUserId&&
+                context.controller?.sessionGeneration===context.generation;
+            if(!sameSession)return false;
+            if(context.controller.ready&&(!checkRevision||context.controller.revision===context.revision))return true;
+            if(checkRevision)window.toolyaNotice?.('error',window.__toolyaUILocale==='en'?'Cloud data changed. Please check and save again.':'Cloud-Datenstand geändert. Bitte prüfen und erneut speichern.');
+            return false;
+        }
         async function saveReading() {
             if(meterReadingBusy||!metersCloudReady||!metersCloudController?.ready||!metersCloudUserId)return;
             const button=document.getElementById('meterSaveReading');
-            const context={owner:metersCloudUserId,controller:metersCloudController,draft:meterReadingDraft()};
+            const context={owner:metersCloudUserId,controller:metersCloudController,generation:metersCloudController.sessionGeneration,revision:metersCloudController.revision,draft:meterReadingDraft()};
             meterReadingBusy=true;button.disabled=true;
             try {
             const type = document.getElementById('meterType').value;
@@ -673,7 +691,7 @@
             const value = rawValue === '' ? NaN : Number(rawValue);
             const note = document.getElementById('meterNote').value.trim();
             const isExchange = document.getElementById('meterExchangeCheck').checked;
-            const photoInput = document.getElementById('meterPhotoInput');
+            const file = context.draft.file;
 
             const parsedDate = new Date(date);
             const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date) &&
@@ -710,13 +728,14 @@
             }
 
             let photo='';
-            if(photoInput.files && photoInput.files[0]){
+            if(file){
                 try {
                     photo=await new Promise((resolve,reject)=>{
                         const timeout=setTimeout(()=>reject(Error('Bildverarbeitung fehlgeschlagen')),15000);
-                        compressImage(photoInput.files[0],result=>{clearTimeout(timeout);resolve(result);});
+                        try{compressImage(file,result=>{clearTimeout(timeout);resolve(result);});}
+                        catch(error){clearTimeout(timeout);reject(error);}
                     });
-                }catch(error){alert('Zählerfoto konnte nicht verarbeitet werden. Nichts gespeichert.');return;}
+                }catch(error){if(meterReadingSessionCurrent(context,false))alert('Zählerfoto konnte nicht verarbeitet werden. Nichts gespeichert.');return;}
             }
             if(!meterReadingSessionCurrent(context))return;
             await storeReadingRecord(type,name,location,date,value,note,isExchange,photo,context);
@@ -781,7 +800,7 @@
                 return (Number.isFinite(bTime) ? bTime : -Infinity) -
                     (Number.isFinite(aTime) ? aTime : -Infinity);
             });
-            if (!await saveData(data)||!meterReadingSessionCurrent(context)) return;
+            if (!await saveData(data)||!meterReadingSessionCurrent(context,false)) return;
             const currentDraft=meterReadingDraft();
             if(currentDraft.fields===context.draft.fields&&currentDraft.file===context.draft.file){
             document.getElementById('meterValue').value = "";
@@ -1169,9 +1188,16 @@
         async function importBackup(event) {
             const file = event.target.files[0];
             if (!file) return;
+            const controller=metersCloudController, owner=metersCloudUserId, revision=controller?.revision, generation=controller?.sessionGeneration;
+            const sameSession=()=>metersCloudReady && !!owner && controller?.ready && metersCloudController===controller &&
+                metersCloudUserId===owner && controller.sessionGeneration===generation;
+            const isCurrent=()=>sameSession() && controller.revision===revision;
+            const stale=()=>alert(window.__toolyaUILocale === 'en' ? 'Account or data changed. Please select the backup again.' : 'Konto oder Datenstand geändert. Bitte wähle die Sicherung erneut aus.');
+            if(!isCurrent()){event.target.value='';return stale();}
             const reader = new FileReader();
             reader.onload = async function(e) {
                 event.target.value = '';
+                if(!isCurrent())return stale();
                 try {
                     const parsed = JSON.parse(e.target.result);
                     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !Array.isArray(parsed.readings) ||
@@ -1188,7 +1214,9 @@
                         throw new Error('Ungültiges Zählerstände-Backup');
                     }
                     if (!confirm('Backup importieren? Vorhandene Zählerstände und Tarife werden ersetzt.')) return;
-                    if (!await saveData({ ...parsed, tarifs: parsed.tarifs || {} })) return;
+                    if(!isCurrent())return stale();
+                    if (!await saveData({ ...parsed, tarifs: parsed.tarifs || {} })) {if(!isCurrent())stale();return;}
+                    if(!sameSession())return stale();
                     loadTarifs();
                     renderApp();
                     alert("Backup erfolgreich importiert!");

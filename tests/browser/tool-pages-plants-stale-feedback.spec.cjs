@@ -1,0 +1,31 @@
+const {test,expect}=require('playwright/test');
+const {origin,isolated}=require('./tool-pages-fixtures.cjs');
+test.use({serviceWorkers:'block'});
+const snapshot={plants:[], monthWaterLiters:0,totalHarvestGrams:0,inventory:[],seeds:[],beetSlots:Array(16).fill(null),cisternMax:500,cisternCurrent:500};
+for(const lang of ['de','en'])for(const kind of ['harvest','diary'])test('plants stale '+kind+' form retains draft with explicit '+lang+' feedback',async({page})=>{
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
+ await page.setViewportSize({width:320,height:900});
+ await isolated(page,true,true,snapshot);
+ await page.goto(origin+'/tools/plants/index.html?lang='+lang);
+ await expect.poll(()=>page.evaluate(()=>plantsCloudReady&&!!plantsCloudController?.ready)).toBe(true);
+ const state=()=>page.evaluate(()=>({data:plantsCloudController.snapshot(),writes:window.__toolyaMock.writes}));
+ const before=await state();
+ // Reproduce a still-open editor whose plant was removed from the current snapshot.
+ await page.evaluate(kind=>{if(kind==='harvest')openHarvestModal(999);else openDiaryModal(999,'');},kind);
+ const form=page.locator(kind==='harvest'?'#harvestModal':'#diaryModal');
+ await expect(form).toBeVisible();
+ const draft=form.locator(kind==='harvest'?'#harvestWeightGrams':'#diaryText');
+ const value=kind==='harvest'?'125':'Synthetische private Notiz';
+ await draft.fill(value);
+ await form.locator(kind==='harvest'?'button[onclick="saveHarvest()"]':'button[onclick="saveDiaryEntry()"]').click();
+ const alert=page.getByRole('alertdialog',{name:'Toolya'});
+ await expect(alert.locator('#hl-alert-message')).toHaveText(lang==='en'?'Plant not found. Changes were not saved.':'Pflanze nicht gefunden. Die Änderungen wurden nicht gespeichert.');
+ await alert.getByRole('button',{name:'OK'}).click();
+ await expect(alert).toBeHidden();
+ await expect(form).toBeVisible();
+ await expect(draft).toHaveValue(value);
+ expect(await state()).toEqual(before);
+ expect(errors).toEqual([]);
+});

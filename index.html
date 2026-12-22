@@ -1351,15 +1351,29 @@ body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 
             } catch (err) { alert('Backup konnte nicht erstellt werden'); }
         }
 
+        let globalBackupImportInProgress = false;
         async function importGlobalBackup(event) {
-            const file = event.target.files[0];
+            const input = event.target;
+            const file = input.files[0];
             // Reset immediately so the same file can be selected again after any error.
-            event.target.value = "";
+            input.value = "";
+            if (globalBackupImportInProgress) return;
             if (!file) return;
             if (!/\.json$/i.test(file.name)) { alert("Bitte eine JSON-Backupdatei auswählen."); return; }
             if (file.size > 20 * 1024 * 1024) { alert("Backup ist größer als 20 MB."); return; }
+            globalBackupImportInProgress = true;
+            const wasDisabled = Boolean(input.disabled);
+            input.disabled = true;
+            let active = true;
+            const release = () => {
+                if (!active) return;
+                active = false;
+                globalBackupImportInProgress = false;
+                input.disabled = wasDisabled;
+            };
             const reader = new FileReader();
             reader.onload = async function(e) {
+                if (!active) return;
                 try {
                     let backup = JSON.parse(e.target.result);
                     const encryptedImport = backup?.app === "Toolya" && backup?.format === "encrypted-backup-v1";
@@ -1466,10 +1480,15 @@ body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 
                         return;
                     }
                     alert(`${count} Einträge erfolgreich wiederhergestellt.${rejected.length ? " " + rejected.length + " nicht unterstützte Einträge wurden übersprungen." : ""}`);
-                } catch (err) { alert("Fehler beim Import des Backups"); }
+                } catch (err) { alert("Fehler beim Import des Backups"); } finally { release(); }
             };
-            reader.onerror = () => alert("Backupdatei konnte nicht gelesen werden.");
-            reader.readAsText(file);
+            const readError = () => {
+                if (!active) return;
+                try { alert("Backupdatei konnte nicht gelesen werden."); } finally { release(); }
+            };
+            reader.onerror = readError;
+            reader.onabort = readError;
+            try { reader.readAsText(file); } catch (error) { readError(); }
         }
 
         // JS Funktionen Global machen

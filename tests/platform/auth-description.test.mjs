@@ -9,10 +9,11 @@ const gate = read('shared/toolya/auth-page-gate.js');
 const css = read('shared/toolya/auth-page-gate.css');
 const tools = ['baking','budget','car','housemates','loans','meters','moving','parking','pet-health','plants'];
 
-async function start(html, {loading=false, user=null, error=null}={}) {
+async function start(html, {loading=false, user=null, error=null, pending=true, scope='all'}={}) {
  const {document,window:dom} = parseHTML(html);
- document.documentElement.classList.add('toolya-auth-pending');
+ if(pending)document.documentElement.classList.add('toolya-auth-pending');
  Object.defineProperty(document,'readyState',{configurable:true,value:loading?'loading':'complete'});
+ Object.defineProperty(document,'currentScript',{configurable:true,value:{dataset:{scope}}});
  const auth = {
    async getUser(){return {data:{user},error};},
    onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}};}
@@ -39,6 +40,8 @@ for(const slug of tools){
      assert.equal(await window.toolyaGuestAccess.ready,'guest');
      if(loading){
        assert.equal(panel.dataset.toolyaGuestDescriptionPlaced,undefined);
+       assert.equal(document.documentElement.classList.contains('toolya-auth-pending'),true);
+       assert.equal(document.documentElement.classList.contains('toolya-auth-guest'),true);
        // Reproduce the actual B3 renderer wrapping main before the guest callback.
        const shell=document.createElement('div');shell.className='b3-shell';
        main.before(shell);shell.append(main);
@@ -49,6 +52,11 @@ for(const slug of tools){
        assert.equal(panel.nextElementSibling,main);
      }
      assert.equal(panel.dataset.toolyaGuestDescriptionPlaced,'true');
+     assert.equal(panel.id,'toolya-guest-description');
+     assert.equal(panel.getAttribute('tabindex'),'-1');
+     assert.ok(document.querySelector('a.sr-only[href="#toolya-guest-description"]'));
+     assert.equal(document.documentElement.classList.contains('toolya-auth-pending'),false);
+     assert.equal(document.documentElement.classList.contains('toolya-auth-guest'),true);
      for(const lang of ['de','en'])assert.ok(panel.querySelector('.toolya-public-description [lang="'+lang+'"]').textContent.trim());
      assert.ok(panel.querySelector('a[href]'));
      const action=panel.querySelector('[data-toolya-guest-open-auth]');
@@ -70,6 +78,7 @@ test('verified users and unavailable authentication never relocate the account g
    ready();
    assert.equal(document.body.firstElementChild,panel);
    assert.equal(panel.dataset.toolyaGuestDescriptionPlaced,undefined);
+   assert.ok(document.querySelector('a.sr-only[href="#main-content"]'));
    assert.equal(window.toolyaGuestAccess.isGuest(),false);
    assert.equal(document.documentElement.classList.contains('toolya-auth-unavailable'),!!args.error);
    assert.equal(document.documentElement.classList.contains('toolya-auth-pending'),!!args.error);
@@ -85,5 +94,34 @@ test('public wishlist and digital estate do not contain the duplicated account i
  for(const path of ['tools/wishes/index.html','tools/wishes/public.html','tools/estate/index.html']){
    const {document}=parseHTML(read(path));
    assert.equal(document.querySelector('.toolya-auth-status .toolya-public-description'),null,path);
+ }
+});
+
+test('public selected-scope guest navigation never gains a pending private-page gate',async()=>{
+ const {document,window,ready}=await start(read('tools/wishes/public.html'),{loading:true,pending:false,scope:'selected'});
+ assert.equal(window.toolyaGuestAccess.isGuest(),true);
+ assert.equal(await window.toolyaGuestAccess.ready,'guest');
+ assert.equal(document.documentElement.classList.contains('toolya-auth-pending'),false);
+ assert.equal(document.documentElement.classList.contains('toolya-auth-guest'),true);
+ ready();
+ assert.equal(document.documentElement.classList.contains('toolya-auth-pending'),false);
+ assert.equal(document.querySelector('[data-toolya-guest-description-placed]'),null);
+});
+
+// Verification is immediate; only the initial private UI reveal waits for parsing.
+test('fast verified private identity retains its loading status until DOMContentLoaded',async()=>{
+ const {document,window,ready}=await start(read('tools/budget/index.html'),{loading:true,user:{id:'fixture',is_anonymous:false}});
+ assert.equal(window.toolyaGuestAccess.isVerified(),true);
+ assert.equal(await window.toolyaGuestAccess.ready,'verified');
+ assert.equal(document.documentElement.classList.contains('toolya-auth-pending'),true);
+ ready();
+ assert.equal(document.documentElement.classList.contains('toolya-auth-pending'),false);
+});
+
+test('selected-scope and late verified identities reveal without additional waiting',async()=>{
+ for(const args of [{scope:'selected',loading:true},{scope:'all',loading:false}]){
+   const {document,window}=await start(read('tools/budget/index.html'),{...args,user:{id:'fixture',is_anonymous:false}});
+   assert.equal(await window.toolyaGuestAccess.ready,'verified');
+   assert.equal(document.documentElement.classList.contains('toolya-auth-pending'),false);
  }
 });

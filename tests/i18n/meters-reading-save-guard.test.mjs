@@ -12,13 +12,13 @@ function fixture({photo=false,readings=[]}={}){
  if(photo)fields.meterPhotoInput.files=[{name:'fixture.jpg'}];
  const writes=[],alerts=[];let finishSave,finishPhoto,rendered=0,confirmations=0,accept=true;
  const pending=new Promise(resolve=>{finishSave=resolve});
- const controller={ready:true};
- const api=new Function('document','getData','saveData','compressImage','alert','confirm','renderApp','controller','setTimeout','clearTimeout','Event',
+ const controller={ready:true,revision:7,sessionGeneration:1};
+ const api=new Function('document','getData','saveData','compressImage','alert','confirm','renderApp','controller','setTimeout','clearTimeout','Event','window',
  "let metersCloudReady=true,metersCloudUserId='fixture',metersCloudController=controller;"+
  section('        let meterReadingBusy=false;','        function compressImage(')+
  section('        async function storeReadingRecord(','        async function deleteReading(')+
- "return {saveReading,changeOwner:()=>{metersCloudUserId='other';metersCloudController={ready:true}},invalidate:()=>{metersCloudReady=false;controller.ready=false},busy:()=>meterReadingBusy};"
- )({getElementById:id=>fields[id]},()=>({readings:structuredClone(readings),tarifs:{}}),async data=>{writes.push(structuredClone(data));return pending},(_,cb)=>{finishPhoto=cb},m=>alerts.push(m),()=>{confirmations++;return accept},()=>rendered++,controller,()=>1,()=>{},class {});
+ "return {saveReading,changeOwner:()=>{metersCloudUserId='other';metersCloudController={ready:true}},invalidate:()=>{metersCloudReady=false;controller.ready=false},reauth:()=>controller.sessionGeneration++,revise:()=>controller.revision++,busy:()=>meterReadingBusy};"
+ )({getElementById:id=>fields[id]},()=>({readings:structuredClone(readings),tarifs:{}}),async data=>{writes.push(structuredClone(data));return pending},(_,cb)=>{finishPhoto=cb},m=>alerts.push(m),()=>{confirmations++;return accept},()=>rendered++,controller,()=>1,()=>{},class {},{});
  return {...api,fields,writes,alerts,finishSave,finishPhoto:()=>finishPhoto('data:image/jpeg;base64,fixture'),rendered:()=>rendered,confirmations:()=>confirmations,deny:()=>{accept=false}};
 }
 test('meter save blocks duplicate clicks during photo and cloud processing',async()=>{
@@ -41,4 +41,17 @@ test('meter unconfirmed write preserves draft and releases action',async()=>{
 });
 test('meter invalid input releases action without saving',async()=>{
  const f=fixture();f.fields.meterValue.value='-1';await f.saveReading();assert.equal(f.writes.length,0);assert.equal(f.alerts.length,1);assert.equal(f.busy(),false);
+});
+
+for(const change of ['reauth','revise']){
+ test('meter photo must not save after '+change,async()=>{
+  const f=fixture({photo:true}),work=f.saveReading();f[change]();f.finishPhoto();await new Promise(r=>setImmediate(r));
+  assert.equal(f.writes.length,0);await work;assert.equal(f.busy(),false);assert.equal(f.fields.meterValue.value,'123');
+ });
+}
+test('meter late confirmation after same-account reauth preserves draft and does not render',async()=>{
+ const f=fixture(),work=f.saveReading();f.reauth();f.finishSave(true);await work;assert.equal(f.rendered(),0);assert.equal(f.fields.meterValue.value,'123');
+});
+test('meter confirmed revision advance is allowed after successful write',async()=>{
+ const f=fixture(),work=f.saveReading();f.revise();f.finishSave(true);await work;assert.equal(f.rendered(),1);assert.equal(f.fields.meterValue.value,'');
 });
