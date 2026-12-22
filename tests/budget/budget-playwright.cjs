@@ -478,7 +478,7 @@ const server=http.createServer((req,res)=>{
   return {rejected,writes,confirmations};
  },safeImportCode);
  assert.deepEqual(sessionRace,{rejected:true,writes:0,confirmations:0});
- const backupCode=section('function exportBackup() {','async function exportPDF()');
+ const backupCode=section('function buildHaushaltsbuchBackup(snapshot) {','async function exportPDF()');
  const delayedBackup=await page.evaluate(async code=>{
   let callback,writes=0,confirmations=0,alerts=0;
   const reader=class {readAsText(){callback=()=>this.onload({target:{result:'{}'}});}};
@@ -492,8 +492,8 @@ const server=http.createServer((req,res)=>{
   const {validateBudgetSnapshot}=await import('/shared/toolya/cloud-controller.mjs');
   window.toolyaBudgetValidateCapture=validateCapture;window.toolyaBudgetValidatePlanning=validatePlanning;
   const fixture=window.fixture.state(),row=fixture.state.inbox[0];
-  const booking={id:999,title:'Receipt',date:'2026-02-02',price:12.5,category:'Food',photos:[row.photo]};
-  const initial={entries:fixture.entries,budgets:{Food:50},goals:[{id:1,title:'Goal'}],capture:fixture.state,planning:validatePlanning({}),bankPreferences:{profiles:[],rules:[]},cleverSparen:{}};
+  const booking={id:999,accountId:'trip',title:'Receipt',date:'2026-02-02',price:12.5,category:'Food',photos:[row.photo]};
+  const initial={accounts:[{id:'trip',name:'Trip',openingCents:13500}],entries:fixture.entries,budgets:{Food:50},goals:[{id:1,title:'Goal'}],capture:fixture.state,planning:validatePlanning({}),bankPreferences:{profiles:[],rules:[]},cleverSparen:{}};
   const patch=bookingCapturePatch([...initial.entries,booking],initial.capture,row.id,999);
   let snapshot=validateBudgetSnapshot({...initial,...patch}),writes=0,allow=true;
   const getData=()=>snapshot.entries,getBudgets=()=>snapshot.budgets,getSavingsGoals=()=>snapshot.goals,toolyaCloudSnapshot=()=>structuredClone(snapshot);
@@ -507,9 +507,9 @@ const server=http.createServer((req,res)=>{
   if(initial.capture.inbox.length!==2)throw Error('mutated input');
  },backupCode);
  const original=await page.evaluate(()=>window.backupFixture.state());
- const downloadPromise=page.waitForEvent('download');await page.evaluate(()=>window.backupFixture.export());const download=await downloadPromise;
+ const [download]=await Promise.all([page.waitForEvent('download'),page.evaluate(()=>window.backupFixture.export())]);
  const backupFile=await download.path();assert(backupFile);
- const backup=JSON.parse(fs.readFileSync(backupFile,'utf8'));assert.equal(backup.format,'helferlein-haushaltsbuch');assert.equal(backup.data.find(r=>r.id===999).inboxReceiptId,original.entries.find(r=>r.id===999).inboxReceiptId);
+ const backup=JSON.parse(fs.readFileSync(backupFile,'utf8'));assert.deepEqual(backup.accounts,original.accounts);assert.equal(backup.format,'helferlein-haushaltsbuch');assert.equal(backup.data.find(r=>r.id===999).inboxReceiptId,original.entries.find(r=>r.id===999).inboxReceiptId);
  await page.evaluate(()=>window.backupFixture.replace());
  await page.locator('#testBackupInput').setInputFiles(backupFile);
  await page.waitForFunction(()=>window.backupFixture.writes()===1);
