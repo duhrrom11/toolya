@@ -25,6 +25,10 @@ for(const lang of ['de','en'])test('car: malformed backup is rejected with clear
   {buffer:Buffer.alloc(20*1024*1024+1),de:'Backup zu groß (maximal 20 MB).',en:'Backup too large (maximum 20 MB).'},
   {buffer:Buffer.from('{"cars":[],"events":false}'),de:'Ungültiges Backup-Format.',en:'Invalid backup format.'},
   {buffer:Buffer.from('{"cars":[],"events":[],"tires":false}'),de:'Ungültige Reifendaten im Backup.',en:'Invalid tyre data in the backup.'},
+  ...[null,[],false,42,'SYNTHETIC_PRIVATE_TYRE'].map(invalid=>({
+   buffer:Buffer.from(JSON.stringify({cars:fixture.cars,events:[],tires:[{id:1,carId:1},invalid]})),
+   de:'Ungültige Reifendaten im Backup.',en:'Invalid tyre data in the backup.'
+  })),
   {buffer:Buffer.from('SYNTHETIC_PRIVATE_INPUT_INVALID_JSON'),de:'Backup-Datei konnte nicht gelesen werden.',en:'The backup file could not be read.'}
  ];
  for(const item of cases){
@@ -37,5 +41,16 @@ for(const lang of ['de','en'])test('car: malformed backup is rejected with clear
   expect(await page.evaluate(()=>({data:getData(),writes:window.__toolyaMock.writes}))).toEqual({data:original,writes:[]});
  }
  expect(confirms).toEqual([]);
+ // Older backups omit tyres. Both formats must still reach the first
+ // confirmation, which the dialog listener dismisses without writing.
+ for(const backup of [{cars:fixture.cars,events:[]},{...fixture,tires:[{id:1,carId:1,type:'Winter'}]}]){
+  const count=confirms.length;
+  await input.setInputFiles({name:'valid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+  await expect.poll(()=>confirms.length).toBe(count+1);
+  expect(confirms[count]).toBe(lang==='en'?'Import replaces existing cloud data. Download a backup first?':'Import ersetzt vorhandene Cloud-Daten. Zuerst eine Sicherung herunterladen?');
+  await expect(input).toHaveValue('');
+  await expect(alert).toBeHidden();
+  expect(await page.evaluate(()=>({data:getData(),writes:window.__toolyaMock.writes}))).toEqual({data:original,writes:[]});
+ }
  expect(errors).toEqual([]);
 });
