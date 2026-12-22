@@ -408,7 +408,7 @@ const server=http.createServer((req,res)=>{
  const source=fs.readFileSync(path.join(root,'tools/budget/index.html'),'utf8');
  const section=(start,end)=>{const a=source.indexOf(start),b=source.indexOf(end,a+start.length);assert(a>=0&&b>a);return source.slice(a,b);};
  // Exercise the original CSV export functions in Chromium with an empty isolated dataset.
- const csvCode=section('function exportAllBookingsCSV() {','function exportBackup() {');
+ const csvCode=section('function steuerCsvFeld(value) {','function buildHaushaltsbuchBackup(snapshot) {');
  const csvDialogs=await page.evaluate(async code=>{
   const {translateToolDialog}=await import('/shared/toolya/i18n/interface.mjs');
   const messages=[];
@@ -424,14 +424,15 @@ const server=http.createServer((req,res)=>{
   const {signedBookingCents}=await import('/tools/budget/budget-relations.mjs');
   const {decimalCents,parseCSV}=await import('/tools/budget/budget-domain.mjs');
   window.toolyaBudgetMoney={signedBookingCents,decimalCents};
-  const rows=[{id:1,price:-12.5,entryType:'ausgabe'},{id:2,price:12.5,entryType:'ausgabe'},{id:3,price:-2,entryType:'einnahme'},{id:4,price:'invalid',entryType:'ausgabe'},{id:5,price:5,transferId:6}];
+  const rows=[{id:1,title:'=1+1',price:-12.5,entryType:'ausgabe'},{id:2,price:12.5,entryType:'ausgabe'},{id:3,price:-2,entryType:'einnahme'},{id:4,price:'invalid',entryType:'ausgabe'},{id:5,price:5,transferId:6}];
   let blob;
   const fakeDocument={createElement:()=>({click(){}})};
   const fakeURL={createObjectURL:value=>{blob=value;return 'blob:fixture';},revokeObjectURL(){}};
-  Function('getData','sortCsvBookings','steuerCsvFeld','document','URL','setTimeout',code+';exportAllBookingsCSV();')(()=>rows,()=>{},value=>'"'+String(value??'').replaceAll('"','""')+'"',fakeDocument,fakeURL,()=>{});
-  return parseCSV(await blob.text(),';').slice(1).map(row=>row[20]);
+  Function('getData','document','URL','setTimeout',code+';exportAllBookingsCSV();')(()=>rows,fakeDocument,fakeURL,()=>{});
+  const parsed=parseCSV(await blob.text(),';').slice(1);
+  return {safeTitle:parsed[0][2],cashflows:parsed.map(row=>row[20])};
  },csvCode);
- assert.deepEqual(cashflowCsv,['12.50','-12.50','-2.00','','0.00']);
+ assert.deepEqual(cashflowCsv,{safeTitle:"'=1+1",cashflows:['12.50','-12.50','-2.00','','0.00']});
  const warrantyCode=section('function openGoogleCalendar(id) {','/* --- Export & Import --- */');
  const warrantyDialogs=await page.evaluate(async code=>{
   const {translateToolDialog}=await import('/shared/toolya/i18n/interface.mjs');
