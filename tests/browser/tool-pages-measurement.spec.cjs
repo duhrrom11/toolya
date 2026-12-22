@@ -104,3 +104,122 @@ for(const locale of ['de','en']){
     await assertNoWrites(page);
   });
 }
+
+for(const locale of ['de','en'])for(const [system,unit,litres] of [['us','gal (US)',3.785411784],['uk','gal (UK)',4.54609]]){
+  test('fuel backup retains canonical units after save and fresh load ('+locale+', '+system+')',async({page,context})=>{
+    const fixture={cars:[{id:1,name:'Fixture vehicle',km:100}],events:[],tires:[]};
+    await open(page,'car',locale,fixture);
+    await expect.poll(()=>page.evaluate(()=>toolyaCloudController?.ready)).toBe(true);
+    await setSystem(page,system);
+    await page.locator('#eventCarSelect').selectOption('1');
+    await page.locator('#eventType').selectOption('Tanken');
+    await page.locator('#eventDate').fill('2026-12-01');
+    await page.locator('#eventTitle').fill('Fixture fuel');
+    await page.locator('#eventCost').fill('12.50');
+    await convert(page,'eventKm',100,'mi',160.9344);
+    await convert(page,'eventLitres',1,unit,litres);
+    await page.locator('[onclick="saveEvent()"]').click();
+    const saved=await savedOnce(page);
+    expect(saved.events).toHaveLength(1);
+    expect(saved.events[0]).toMatchObject({km:160.9344,litres,cost:12.5,date:'2026-12-01'});
+    await verifyBackup(context,page,'car',locale,saved,system==='us'?'uk':'us',locale==='en'?'vehicle-costs':'kfz');
+  });
+}
+
+async function savedOnce(page){
+  await expect.poll(()=>page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(1);
+  const saved=await page.evaluate(()=>window.__toolyaMock.writes[0].p_data);
+  await expect.poll(()=>page.evaluate(()=>getData())).toEqual(saved);
+  return saved;
+}
+async function verifyBackup(context,page,tool,locale,saved,system,prefix){
+  // Rehydrate from the captured RPC payload in a new document.
+  const fresh=await context.newPage();
+  try{
+    await open(fresh,tool,locale,saved);
+    await expect.poll(()=>fresh.evaluate(slug=>slug==='car'?toolyaCloudReady:slug==='meters'?metersCloudReady:petCloudReady,tool)).toBe(true);
+    await expect.poll(()=>fresh.evaluate(()=>getData())).toEqual(saved);
+    await setSystem(fresh,system);
+    const pending=fresh.waitForEvent('download');
+    await fresh.evaluate(()=>exportBackup());
+    const download=await pending;
+    expect(download.suggestedFilename()).toMatch(new RegExp('^'+prefix+'-backup-[0-9]{4}-[0-9]{2}-[0-9]{2}[.]json$'));
+    const contents=await require('node:fs/promises').readFile(await download.path(),'utf8');
+    expect(JSON.parse(contents)).toEqual(saved);
+    await assertNoWrites(fresh);
+    expect(await page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(1);
+  }finally{await fresh.close()}
+}
+for(const locale of ['de','en']){
+  test('meter backup retains cubic metres after save and fresh load ('+locale+')',async({page,context})=>{
+    await open(page,'meters',locale,{readings:[],tarifs:{}});
+    await expect.poll(()=>page.evaluate(()=>metersCloudReady)).toBe(true);
+    await page.locator('#meterType').selectOption('Kaltwasser');
+    await page.locator('#meterName').fill('Fixture water');
+    await page.locator('#meterDate').fill('2026-12-01');
+    await convert(page,'meterValue',100,'ft³',2.8316846592);
+    await page.locator('#meterSaveReading').click();
+    const saved=await savedOnce(page);
+    expect(saved.readings).toHaveLength(1);
+    expect(saved.readings[0]).toMatchObject({value:2.8316846592,type:'Kaltwasser',date:'2026-12-01'});
+    await verifyBackup(context,page,'meters',locale,saved,'metric',locale==='en'?'energy':'energie');
+  });
+  test('pet backup retains kilograms after save and fresh load ('+locale+')',async({page,context})=>{
+    await open(page,'pet-health',locale,{pets:[{id:1,name:'Fixture animal',species:'Hund'}],events:[],meds:[]});
+    await expect.poll(()=>page.evaluate(()=>petCloudReady)).toBe(true);
+    await page.locator('#eventPetSelect').selectOption('1');
+    await page.locator('#eventType').selectOption('Gewicht');
+    await page.locator('#eventDate').fill('2026-12-01');
+    await page.locator('#eventTitle').fill('Fixture weight');
+    await convert(page,'eventWeight',10,'lb',4.5359237);
+    await page.locator('[onclick="saveEvent()"]').click();
+    const saved=await savedOnce(page);
+    expect(saved.events).toHaveLength(1);
+    expect(saved.events[0]).toMatchObject({weight:4.5359237,type:'Gewicht',date:'2026-12-01'});
+    await verifyBackup(context,page,'pet-health',locale,saved,'metric',locale==='en'?'pet-health':'haustier');
+  });
+}
+
+for(const locale of ['de','en']){
+  test('plant pot retains centimetres after save and fresh load ('+locale+')',async({page,context})=>{
+    await open(page,'plants',locale,{plants:[],inventory:[],seeds:[],beetSlots:[]});
+    await expect.poll(()=>page.evaluate(()=>plantsCloudReady)).toBe(true);
+    await page.locator('#plantName').fill('Fixture plant');
+    await page.locator('#plantSpecies').fill('Phalaenopsis');
+    await convert(page,'plantPotSize',3,'in',7.62);
+    await page.locator('[onclick="savePlant()"]').click();
+    const saved=await savedOnce(page);
+    expect(saved.plants).toHaveLength(1);
+    expect(Number(saved.plants[0].potSize)).toBe(7.62);
+    const fresh=await context.newPage();
+    try{
+      await open(fresh,'plants',locale,saved);
+      await expect.poll(()=>fresh.evaluate(()=>plantsCloudReady)).toBe(true);
+      await setSystem(fresh,'metric');
+      expect(await fresh.evaluate(()=>getData())).toEqual(saved);
+      await assertNoWrites(fresh);
+    }finally{await fresh.close()}
+  });
+  test('round pan conversion retains recipe and area ratio after save and fresh load ('+locale+')',async({page,context})=>{
+    await open(page,'baking',locale,{recipes:[]});
+    await expect.poll(()=>page.evaluate(()=>bakingCloudReady)).toBe(true);
+    await convert(page,'orig-d',10,'in',25.4);
+    await convert(page,'target-d',8,'in',20.32);
+    await page.locator('#recipe-name').fill('Fixture recipe');
+    await page.locator('#recipe-input').fill('100 g Flour');
+    await page.locator('[onclick="calculateRecipe()"]').click();
+    await expect.poll(()=>page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(1);
+    const saved=await page.evaluate(()=>window.__toolyaMock.writes[0].p_data);
+    expect(saved.recipes).toHaveLength(1);
+    expect(saved.recipes[0]).toMatchObject({name:'Fixture recipe',text:'100 g Flour',factor:0.64});
+    await expect.poll(()=>page.evaluate(()=>getRecipes())).toEqual(saved.recipes);
+    const fresh=await context.newPage();
+    try{
+      await open(fresh,'baking',locale,saved);
+      await expect.poll(()=>fresh.evaluate(()=>bakingCloudReady)).toBe(true);
+      await setSystem(fresh,'metric');
+      expect(await fresh.evaluate(()=>getRecipes())).toEqual(saved.recipes);
+      await assertNoWrites(fresh);
+    }finally{await fresh.close()}
+  });
+}

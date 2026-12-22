@@ -1305,15 +1305,16 @@ async function toolyaCloudBoot(tool) {
             reader.onload = async function(e) {
                 input.value = '';
                 try {
-                    const parsed = JSON.parse(e.target.result);
-                    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
-                        !Array.isArray(parsed.cars) || !Array.isArray(parsed.events) ||
-                        !parsed.cars.every(item => item && typeof item === 'object' && !Array.isArray(item)) ||
-                        !parsed.events.every(item => item && typeof item === 'object' && !Array.isArray(item))) {
+                    let parsed;
+                    try { parsed = JSON.parse(e.target.result); }
+                    catch (_) { return alert("Backup-Datei konnte nicht gelesen werden."); }
+                    const isRecordList = list => Array.isArray(list) &&
+                        list.every(item => item && typeof item === 'object' && !Array.isArray(item));
+                    if (!parsed || !isRecordList(parsed.cars) || !isRecordList(parsed.events)) {
                         return alert("Ungültiges Backup-Format.");
                     }
                     if (parsed.tires === undefined) parsed.tires = []; // ältere Sicherungen ohne Reifendaten
-                    if (!Array.isArray(parsed.tires)) return alert('Ungültige Reifendaten im Backup.');
+                    if (!isRecordList(parsed.tires)) return alert('Ungültige Reifendaten im Backup.');
                     if (!await toolyaSafeCloudImport(parsed)) return;
                     loadCarDropdowns();
                     renderApp();
