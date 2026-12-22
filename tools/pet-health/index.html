@@ -765,6 +765,9 @@
             const isCalendarDay = (value, date) => typeof value === 'string'
                 && /^\d{4}-\d{2}-\d{2}$/.test(value)
                 && Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+            // Reject normalized impossible dates in old backups, but retain real legacy timestamps.
+            const usableDate = (value, date) => value != null && Number.isFinite(date.getTime()) &&
+                (!/^\d{4}-\d{2}-\d{2}$/.test(value) || isCalendarDay(value, date));
             const formatEventDate = (date, calendarDay) => date.toLocaleDateString(displayLocale,
                 calendarDay ? {timeZone: 'UTC'} : undefined);
             const label = (de, en) => english ? en : de;
@@ -850,7 +853,7 @@
 
             const deadlinesCard = document.getElementById('deadlinesCard');
             const deadlinesList = document.getElementById('deadlinesList');
-            const timelyEvents = data.events.filter(e => ['Impfung', 'Entwurmung', 'Medikament'].includes(e.type));
+            const timelyEvents = data.events.filter(e => usableDate(e.date, new Date(e.date)) && ['Impfung', 'Entwurmung', 'Medikament'].includes(e.type));
             const today = new Date();
             const dayMs = 86400000;
             const localToday = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
@@ -868,7 +871,7 @@
                     let diff = daysUntil(d, calendarDay);
                     
                     let expiryHint = "";
-                    if (e.expiryDate) {
+                    if (e.expiryDate && usableDate(e.expiryDate, new Date(e.expiryDate))) {
                         let expD = new Date(e.expiryDate);
                         const expiryDay = isCalendarDay(e.expiryDate, expD);
                         let expDiff = daysUntil(expD, expiryDay);
@@ -916,7 +919,8 @@
                     const calendarDay = isCalendarDay(e.date, d);
                     let diff = daysUntil(d, calendarDay);
                     const days = label(diff === 1 ? 'Tag' : 'Tagen', diff === 1 ? 'day' : 'days');
-                    const badge = diff < 0 ? label('🔴 Überfällig', '🔴 Overdue')
+                    const validDate = usableDate(e.date, d);
+                    const badge = !validDate ? '' : diff < 0 ? label('🔴 Überfällig', '🔴 Overdue')
                         : diff === 0 ? label('🟡 Heute fällig', '🟡 Due today')
                         : diff <= 30 ? `🟡 in ${diff} ${days}` : label('🟢 Planmäßig', '🟢 On schedule');
 
@@ -940,7 +944,7 @@
                     let receiptBtn = e.receipt ? `<button onclick="zoomImage(${petJsArg(e.receipt)})" class="b3-action b3-outline px-2 py-1 bg-teal-50 text-teal-700 rounded-lg text-xs font-semibold hover:bg-teal-100" title="${label('Beleg anzeigen', 'View receipt')}">🧾 ${label('Beleg', 'Receipt')}</button>` : '';
 
                     // The all-day end is exclusive; use UTC to preserve the exported day across DST.
-                    const firstDay = Number.isFinite(d.getTime()) ? d.toISOString().slice(0, 10).replaceAll('-', '') : '';
+                    const firstDay = validDate ? d.toISOString().slice(0, 10).replaceAll('-', '') : '';
                     const nextDay = firstDay ? new Date(d.getTime() + 86400000).toISOString().slice(0, 10).replaceAll('-', '') : '';
                     const googleCalUrl = nextDay ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title + ' (' + petName + ')')}&dates=${firstDay}/${nextDay}&details=${encodeURIComponent(label('Haustier-Termin für ', 'Pet appointment for ') + petName)}` : '';
                     
@@ -953,9 +957,9 @@
                                     ${e.cost > 0 ? `<span class="text-[10px] bg-green-100 text-green-800 font-semibold px-2 py-0.5 rounded-full">${Number(e.cost).toLocaleString(displayLocale, {minimumFractionDigits: 2, maximumFractionDigits: 2})} €</span>` : ''}
                                     ${weightBadge}
                                 </div>
-                                <h4 class="font-bold text-sm mt-1">${petHtml(e.title)} <span class="text-xs font-normal text-gray-500">${e.type === 'Tagebuch' ? '' : '(' + badge + ')'}</span></h4>
-                                <p class="text-xs text-gray-500">${label('Datum','Date')}: ${formatEventDate(d, calendarDay)}</p>
-                                ${e.expiryDate ? `<p class="text-[11px] text-teal-700 mt-0.5">📅 ${label('Gültig bis','Valid until')}: ${formatEventDate(expiryDate, isCalendarDay(e.expiryDate, expiryDate))}</p>` : ''}
+                                <h4 class="font-bold text-sm mt-1">${petHtml(e.title)} <span class="text-xs font-normal text-gray-500">${e.type === 'Tagebuch' || !badge ? '' : '(' + badge + ')'}</span></h4>
+                                <p class="text-xs text-gray-500">${validDate ? label('Datum: ','Date: ') + formatEventDate(d, calendarDay) : label('Datum prüfen','Check date')}</p>
+                                ${e.expiryDate ? `<p class="text-[11px] text-teal-700 mt-0.5">📅 ${label('Gültig bis','Valid until')}: ${usableDate(e.expiryDate, expiryDate) ? formatEventDate(expiryDate, isCalendarDay(e.expiryDate, expiryDate)) : label('Datum prüfen','Check date')}</p>` : ''}
                             </div>
                             <div class="b3-pet-event-actions flex items-center gap-2 self-end sm:self-center flex-wrap">
                                 ${receiptBtn}
@@ -1002,6 +1006,9 @@
             const pdfDateLocale = pdfEn ? 'en-GB' : 'de-DE';
             const formatStoredPdfDate = value => {
                 const date = new Date(value);
+                if (value == null || !Number.isFinite(date.getTime()) ||
+                    (/^\d{4}-\d{2}-\d{2}$/.test(value) && date.toISOString().slice(0,10) !== value))
+                    return pdfLabel('Datum prüfen','Check date');
                 if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
                     Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value) {
                     // Date-only fields are calendar dates, not instants in the viewer's time zone.

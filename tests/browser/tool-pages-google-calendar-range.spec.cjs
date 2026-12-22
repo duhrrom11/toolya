@@ -20,12 +20,16 @@ for (const [locale, timezoneId] of [['de', 'Europe/Berlin'], ['en', 'America/Los
           id: i + 1, [isCar ? 'carId' : 'petId']: 9,
           type: isCar ? 'Inspektion' : 'Impfung', date, title: title + (i + 1)
         }));
+        // A date-only field can be malformed in an old JSON backup.
+        // Never offer a calendar link for a different, normalized day.
+        events.push({...events[0],id:99,title:'Impossible date',date:'2027-02-29'});
         await isolated(page, true, true, isCar
           ? { cars: [{ id: 9, name: person, km: 100 }], events, tires: [] }
           : { pets: [{ id: 9, name: person, species: 'Katze' }], events, meds: [] });
         await page.goto(`${origin}/tools/${tool}/index.html?lang=${locale}`);
         const links = page.locator('a[href^="https://calendar.google.com/calendar/render?"]');
         await expect(links).toHaveCount(cases.length);
+        await expect(page.getByText(locale==='de'?'Datum prüfen':'Check date',{exact:true})).toBeVisible();
         const byTitle = new Map((await links.evaluateAll(nodes => nodes.map(node => node.href)))
           .map(href => new URL(href))
           .map(url => [url.searchParams.get('text'), url]));

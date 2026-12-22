@@ -83,6 +83,7 @@ test('vehicle PDF export tolerates stored numeric-string fuel consumption withou
   .replace("const { createExportPdf } = await import('../../shared/toolya/pdf-export.mjs');",'const createExportPdf = window.__fakePdf;');
  const legacyTimestamp='2028-02-29T01:00:00Z';
  const events=[{carId:'a',type:'Tanken',title:'Private receipt',date:'2026-11-21',cost:'12.50',consumption:'6.4'},
+  {carId:'a',type:'Tanken',title:'Impossible',date:'2027-02-29'},
   {carId:'a',type:'Tanken',title:'Leap day',date:'2028-02-29'},
   {carId:'a',type:'Tanken',title:'Legacy timestamp',date:legacyTimestamp}];
  const data={cars:[{id:'a',name:'My vehicle',plate:'MY-123',km:210}],events};
@@ -102,6 +103,7 @@ test('vehicle PDF export tolerates stored numeric-string fuel consumption withou
  window.__toolyaUILocale='de';await promise;
  assert.ok(records.some(row=>row.includes('6.4 l/100km')&&row.includes('Private receipt on 21/11/2026')));
  assert.ok(records.some(row=>row.includes('Vehicle and maintenance report')));
+ assert.ok(records.some(row=>row.includes('Impossible on Check date')));
  assert.ok(records.some(row=>row.includes('Leap day on 29/02/2028')));
  assert.ok(records.some(row=>row.includes('Legacy timestamp on 28/02/2028')));
  assert.deepEqual(files,['vehicle-maintenance-report.pdf']);
@@ -187,6 +189,7 @@ test('pet-health PDF keeps date-only days across time zones and legacy timestamp
  const src=functionBody(html,'async function exportPDF() {','function exportBackup()')
   .replace("const { createExportPdf } = await import('../../shared/toolya/pdf-export.mjs');",'const createExportPdf = window.__fakePdf;');
  const data={pets:[{id:1,name:'Test cat'}],events:[
+  {petId:1,type:'Impfung',title:'Impossible',date:'2027-02-29',expiryDate:'2027-04-31'},
   {petId:1,type:'Impfung',title:'Leap dose',date:'2028-02-29',expiryDate:'2028-03-26'},
   {petId:1,type:'Kontrolle',title:'Legacy',date:'2028-02-29T02:30:00Z'}
  ]};
@@ -204,6 +207,7 @@ test('pet-health PDF keeps date-only days across time zones and legacy timestamp
   const pdf={setFont(){},setFontSize(){},text:text=>records.push(String(text)),splitTextToSize:text=>[text],addPage(){},save:name=>files.push(name)};
   const window={__toolyaUILocale:lang,__fakePdf:async()=>pdf};
   await runInNewContext(src+'\nexportPDF()', {window,getData:()=>data,Date:LosAngelesDate,Number});
+  assert.equal(records.find(row=>row.includes('Impossible')).split(lang==='en'?'Check date':'Datum prüfen').length,3);
   assert.ok(records.some(row=>row.includes('Leap dose')&&row.includes(event)&&row.includes(expiry)));
   assert.ok(records.some(row=>row.includes('Legacy')&&row.includes(legacy)));
   assert.deepEqual(files,[filename]);
