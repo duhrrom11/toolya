@@ -97,6 +97,7 @@
         destination.searchParams.set('lang',en()?'en':'de');
         const result=register?await auth.signUp({...credentials,options:{emailRedirectTo:destination.href}}):await auth.signInWithPassword(credentials);
         if(result.error)throw result.error;
+        if(register)document.dispatchEvent(new CustomEvent('toolya:sign-up-completed'));
         if(register&&!result.data?.session){status.textContent=t('Bitte bestätige deine E-Mail-Adresse über den Link in deinem Postfach.','Please confirm your email address using the link in your inbox.');return;}
         const check=await auth.getUser();
         if(check.error||!check.data?.user?.id||check.data.user.is_anonymous)throw Error('unverified');
