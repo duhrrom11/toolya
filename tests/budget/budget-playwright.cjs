@@ -514,10 +514,20 @@ const server=http.createServer((req,res)=>{
  await page.locator('#testBackupInput').setInputFiles(backupFile);
  await page.waitForFunction(()=>window.backupFixture.writes()===1);
  assert.deepEqual(await page.evaluate(()=>window.backupFixture.state()),original);
+ // Legacy version-1 backups without accounts must preserve existing accounts.
+ const legacy={...backup};delete legacy.accounts;
+ await page.locator('#testBackupInput').setInputFiles({name:'legacy.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(legacy))});
+ await page.waitForFunction(()=>window.backupFixture.writes()===2);
+ assert.deepEqual(await page.evaluate(()=>window.backupFixture.state()),original);
+ // Older pre-import safety downloads used the raw cloud snapshot.
+ await page.evaluate(()=>window.backupFixture.replace());
+ await page.locator('#testBackupInput').setInputFiles({name:'legacy-cloud.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(original))});
+ await page.waitForFunction(()=>window.backupFixture.writes()===3);
+ assert.deepEqual(await page.evaluate(()=>window.backupFixture.state()),original);
  await page.evaluate(()=>window.backupFixture.allow(false));
  await page.locator('#testBackupInput').setInputFiles(backupFile);
  await page.waitForFunction(()=>document.querySelector('#testBackupInput').value==='');
- assert.equal(await page.evaluate(()=>window.backupFixture.writes()),1);
+ assert.equal(await page.evaluate(()=>window.backupFixture.writes()),3);
  await page.evaluate(()=>window.fixture.lock());assert.equal(await page.getByRole('heading',{name:'Test household'}).count(),0);
  assert.deepEqual(errors,[]);
  console.log('PASS: isolated budget module UI regression C/D');
