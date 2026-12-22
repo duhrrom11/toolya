@@ -1081,7 +1081,10 @@
         }
         async function saveRecipeToStorage(name,text,factor){
             const recipes=getRecipes();
-            recipes.push({name,text,factor,note:'',date:new Date().toLocaleDateString()});
+            // Preserve the local calendar day independently of browser locale and UTC.
+            const now=new Date();
+            const date=[now.getFullYear(),now.getMonth()+1,now.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+            recipes.push({name,text,factor,note:'',date});
             if(!await persistRecipes(recipes))return;
             renderSavedRecipes();
         }
