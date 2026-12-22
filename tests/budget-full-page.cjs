@@ -44,6 +44,9 @@ const auth=`const user={id:'00000000-0000-4000-8000-000000000001',email:'preview
  page.on('dialog',async d=>{if(acceptingBackup){backupDialogs.push(d.message());await d.accept()}else await d.dismiss()});
  try{
  await page.goto(origin+'/tools/budget/',{waitUntil:'load'});
+ // Choose the privacy-preserving option through the actual consent UI before testing menus.
+ await page.locator('#toolya-consent-panel button.reject').click();
+ await page.locator('#toolya-consent-panel').waitFor({state:'hidden'});
  await page.waitForFunction(()=>{try{return Array.isArray(window.toolyaCleverBudget.snapshot().entries)}catch{return false}});
  await page.locator('#receiptTitle').waitFor();
  await page.locator('#budgetAccounts').getByText('Konto hinzufügen',{exact:true}).click();
