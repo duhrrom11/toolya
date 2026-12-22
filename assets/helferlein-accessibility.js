@@ -73,10 +73,17 @@
       for (const [node, original] of managedInert) node.inert = original;
       managedInert.clear();
     }
+    // The shared notice is appended above an already open settings dialog.
+    // Its own keyboard handler owns Tab, Escape and Enter until dismissal.
+    function noticeButton() {
+      const button = document.querySelector('body > .hl-alert-overlay > .hl-alert-panel[role="alertdialog"][aria-modal="true"] > button[type="button"]');
+      return visible(button) && !button.disabled && !button.closest('[inert]') ? button : null;
+    }
     function blockBackground(dialog) {
+      const notice = noticeButton()?.parentElement.parentElement;
       for (let branch = dialog; branch && branch !== document.body; branch = branch.parentElement) {
         for (const sibling of branch.parentElement.children) {
-          if (sibling === branch || /^(SCRIPT|STYLE|LINK|META)$/.test(sibling.tagName)) continue;
+          if (sibling === branch || sibling === notice || /^(SCRIPT|STYLE|LINK|META)$/.test(sibling.tagName)) continue;
           managedInert.set(sibling, sibling.inert);
           sibling.inert = true;
         }
@@ -108,7 +115,7 @@
       for (const record of records) record.dialog.setAttribute('aria-modal', String(record === current));
       if (current) {
         blockBackground(current.dialog);
-        if (current !== before || !current.dialog.contains(document.activeElement)) {
+        if (!noticeButton() && (current !== before || !current.dialog.contains(document.activeElement))) {
           const previous = closed.flatMap(record => record.returns).map(returnTarget)
             .find(node => node && current.dialog.contains(node));
           if (previous) previous.focus();
@@ -123,12 +130,16 @@
     const observer = new MutationObserver(sync);
     for (const {dialog} of records) observer.observe(dialog, {attributes:true, attributeFilter:['class','hidden','style']});
     document.addEventListener('focusin', event => {
-      if (!syncing && top() && visible(top().dialog) && !top().dialog.contains(event.target)) focusInside(top());
+      if (!syncing && top() && visible(top().dialog)) {
+        const button = noticeButton();
+        if (button && event.target !== button) button.focus();
+        else if (!button && !top().dialog.contains(event.target)) focusInside(top());
+      }
       lastFocus = document.activeElement;
     });
     document.addEventListener('keydown', event => {
       const current = top();
-      if (!current || !visible(current.dialog)) return;
+      if (!current || !visible(current.dialog) || noticeButton()) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopImmediatePropagation();
