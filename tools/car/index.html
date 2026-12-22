@@ -1079,7 +1079,8 @@ async function toolyaCloudBoot(tool) {
             const deadlinesCard = document.getElementById('deadlinesCard');
             const deadlinesList = document.getElementById('deadlinesList');
             const timelyEvents = data.events.filter(e => ['TÜV / HU', 'Inspektion', 'Versicherung', 'Kfz-Steuer'].includes(e.type));
-            const today = new Date();
+            const localToday = new Date();
+            const today = new Date(Date.UTC(localToday.getFullYear(), localToday.getMonth(), localToday.getDate()));
 
             if (timelyEvents.length > 0) {
                 deadlinesCard.classList.remove('hidden');
@@ -1094,7 +1095,7 @@ async function toolyaCloudBoot(tool) {
                         <div class="p-3 border rounded-xl ${statusColor}">
                             <p class="text-[11px] font-bold text-gray-500">${carHtml(carName)} (${escapeVehicleType(vehicleTypeDisplay(e.type))})</p>
                             <p class="text-xs font-bold mt-0.5">${carHtml(e.title)}</p>
-                            <p class="text-[11px] mt-1">${diff < 0 ? label('🔴 Überfällig seit ','🔴 Overdue by ') + Math.abs(diff) + label(' Tagen',' days') : (diff === 0 ? label('🟡 Heute fällig!','🟡 Due today!') : label('🟢 Fällig in ','🟢 Due in ') + diff + label(' Tagen',' days'))} (${d.toLocaleDateString(displayLocale)})</p>
+                            <p class="text-[11px] mt-1">${diff < 0 ? label('🔴 Überfällig seit ','🔴 Overdue by ') + Math.abs(diff) + label(' Tagen',' days') : (diff === 0 ? label('🟡 Heute fällig!','🟡 Due today!') : label('🟢 Fällig in ','🟢 Due in ') + diff + label(' Tagen',' days'))} (${d.toLocaleDateString(displayLocale, {timeZone:'UTC'})})</p>
                         </div>
                     `;
                 }).join('');
@@ -1109,11 +1110,11 @@ async function toolyaCloudBoot(tool) {
 
             const fuelStatsBox = document.getElementById('fuelStatsBox');
             const fuelStatsContent = document.getElementById('fuelStatsContent');
-            const currentMonth = today.getMonth();
-            const currentYear = today.getFullYear();
+            const currentMonth = today.getUTCMonth();
+            const currentYear = today.getUTCFullYear();
             let monthTankEvents = filteredEvents.filter(e => {
                 let ed = new Date(e.date);
-                return e.type === 'Tanken' && ed.getMonth() === currentMonth && ed.getFullYear() === currentYear;
+                return e.type === 'Tanken' && ed.getUTCMonth() === currentMonth && ed.getUTCFullYear() === currentYear;
             });
 
             if (monthTankEvents.length > 0) {
@@ -1179,7 +1180,7 @@ async function toolyaCloudBoot(tool) {
                                     ${tankBadge}
                                 </div>
                                 <h4 class="font-bold text-sm mt-1">${carHtml(e.title)} <span class="text-xs font-normal text-gray-500">(${badge})</span></h4>
-                                <p class="text-xs text-gray-500">${label('Datum','Date')}: ${d.toLocaleDateString(displayLocale)}</p>
+                                <p class="text-xs text-gray-500">${label('Datum','Date')}: ${d.toLocaleDateString(displayLocale, {timeZone:'UTC'})}</p>
                             </div>
                             <div class="flex items-center gap-2 self-end sm:self-center flex-wrap">
                                 ${receiptBtn}
