@@ -40,7 +40,8 @@ const auth=`const user={id:'00000000-0000-4000-8000-000000000001',email:'preview
  page.on('pageerror',e=>errors.push(String(e)));
  // Only static CDN assets may leave the loopback origin. No API calls or external writes.
  await page.route('**/*',route=>{const req=route.request(),u=new URL(req.url());return u.origin===origin|| (req.method()==='GET'&&['script','stylesheet','font'].includes(req.resourceType())&&['cdn.tailwindcss.com','cdn.jsdelivr.net','fonts.googleapis.com','fonts.gstatic.com'].includes(u.hostname))?route.continue():route.abort()});
- page.on('dialog',d=>d.dismiss());
+ let acceptingBackup=false;const backupDialogs=[];
+ page.on('dialog',async d=>{if(acceptingBackup){backupDialogs.push(d.message());await d.accept()}else await d.dismiss()});
  try{
  await page.goto(origin+'/tools/budget/',{waitUntil:'load'});
  await page.waitForFunction(()=>{try{return Array.isArray(window.toolyaCleverBudget.snapshot().entries)}catch{return false}});
@@ -103,6 +104,60 @@ const auth=`const user={id:'00000000-0000-4000-8000-000000000001',email:'preview
  await page.locator('#saveBtn').click();
  await page.waitForFunction(()=>window.toolyaCleverBudget.snapshot().entries.length===3);
  assert.equal(await page.evaluate(()=>window.toolyaCleverBudget.snapshot().entries.find(r=>r.title==='Vorschau Gehalt').entryType),'einnahme');
+ // Full-page backup/restore through the real menu, file picker and confirmation protocol.
+ if(width===360||width===390){
+ const lang=width===360?'de':'en';
+ await switchLanguage(lang);
+ const original=await page.evaluate(()=>window.toolyaCleverBudget.snapshot());
+ const menu=page.locator('.b3-more');
+ await menu.locator('summary').click();
+ const [download]=await Promise.all([
+   page.waitForEvent('download'),
+   menu.locator('.b3-more-item').nth(3).click()
+ ]);
+ assert.match(download.suggestedFilename(),lang==='en'?/^household-budget-backup-.*\.json$/:/^haushaltsbuch-backup-.*\.json$/);
+ const file=await download.path();assert.ok(file);
+ const saved=JSON.parse(await fs.readFile(file,'utf8'));
+ assert.equal(saved.format,'helferlein-haushaltsbuch');
+ assert.equal(saved.version,1);
+ assert.deepEqual(saved.accounts,original.accounts);
+ assert.deepEqual(saved.data,original.entries);
+ const restore=async(source,expectedName,expectedTitle,previousAccounts,expectAccounts)=>{
+   await menu.locator('summary').click();
+   await menu.locator('.b3-more-item').nth(4).click();
+   await page.locator('#settingsModal').waitFor({state:'visible'});
+   const input=page.locator('#settingsModal input[type=file][accept=".json"]');
+   const start=backupDialogs.length;
+   acceptingBackup=true;
+   try{
+     const [safety]=await Promise.all([page.waitForEvent('download'),input.setInputFiles(source)]);
+     const safe=JSON.parse(await fs.readFile(await safety.path(),'utf8'));
+     assert.deepEqual(safe.accounts,previousAccounts);
+     await page.waitForFunction(({expectedName,expectedTitle})=>{
+       const snapshot=window.toolyaCleverBudget.snapshot();
+       return snapshot.accounts[0]?.name===expectedName&&snapshot.entries.some(e=>e.title===expectedTitle)&&
+         document.querySelector('#settingsModal input[type=file][accept=".json"]').value==='';
+     },{expectedName,expectedTitle});
+     const dialogs=backupDialogs.slice(start);
+     assert.equal(dialogs.length,5,'preview, safety request, safety confirmation, replacement confirmation, success');
+     assert.equal(dialogs[0].includes(lang==='en'?'Accounts:':'Konten:'),expectAccounts);
+     assert.match(dialogs[4],lang==='en'?/Backup saved in Toolya Cloud/:/Backup in Toolya Cloud gespeichert/);
+   }finally{acceptingBackup=false}
+   await page.locator('#cancelSettingsBtn').click();
+ };
+ const modified=structuredClone(saved);
+ modified.accounts[0].name='Vorschau Ersatz';
+ modified.data.find(r=>r.title==='Vorschau Gehalt').title='Vorschau Ersatzbuchung';
+ const payload=(name,value)=>({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(value))});
+ await restore(payload('modified.json',modified),'Vorschau Ersatz','Vorschau Ersatzbuchung',original.accounts,true);
+ const legacy=structuredClone(saved);delete legacy.accounts;
+ await restore(payload('legacy.json',legacy),'Vorschau Ersatz','Vorschau Gehalt',modified.accounts,false);
+ await restore(file,'Vorschau Giro','Vorschau Gehalt',modified.accounts,true);
+ const restored=await page.evaluate(()=>window.toolyaCleverBudget.snapshot());
+ assert.deepEqual(restored.accounts,original.accounts);
+ assert.deepEqual(restored.entries,original.entries);
+ console.log('PASS: full-page budget backup menu, legacy and actual downloaded file restore ('+lang+', '+width+'px)');
+ }
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow '+width);
  if(width<768){
  const nav=page.locator('.b3-nav-links');
