@@ -9,7 +9,14 @@ const tools=[
  ['meters',false,true],['moving',false,false],['parking',true,true],
  ['pet-health',false,true],['plants',true,false]
 ];
-for(const [tool,legacy,needsFailureGuard] of tools)test('i18n runtime: '+tool+' legacy account validation and rejected requests',async({page})=>{
+for(const [tool,legacy,needsFailureGuard] of tools){
+ const actions=legacy?['supabaseRegister','supabaseLogin']:['registerUser','loginUser'];
+ for(const [index,handler] of actions.entries())test('i18n runtime catalogue: '+tool+' '+handler+' legacy account validation and rejected requests',async({page},testInfo)=>{
+ const file='tools/'+tool+'/index.html';
+ const de='Bitte E-Mail und Passwort eingeben.',en='Please enter your email and password.';
+ const {resolveStaticAlertLine}=await import('./runtime-alert-source.mjs');
+ const source=require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../..',file),'utf8');
+ const line=resolveStaticAlertLine(source,{file,handler,de,en});
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await isolated(page,false);
@@ -26,19 +33,17 @@ for(const [tool,legacy,needsFailureGuard] of tools)test('i18n runtime: '+tool+' 
   };
  });
  const emailId=legacy?'auth-email':'loginEmail',passwordId=legacy?'auth-password':'loginPassword';
- const actions=legacy?['supabaseRegister','supabaseLogin']:['registerUser','loginUser'];
  const notice=page.getByRole('alertdialog',{name:'Toolya'});
  for(const lang of ['de','en','de']){
   await page.locator('.ty-tool-language [data-tool-locale="'+lang+'"]').first().click();
   await expect(page.locator('html')).toHaveAttribute('lang',lang);
-  for(const [index,handler] of actions.entries()){
    const count=await page.evaluate(()=>window.__authFixtureAttempts.length);
    await page.evaluate(({emailId,passwordId,handler})=>{
     document.getElementById(emailId).value='';
     document.getElementById(passwordId).value='';
     return window[handler]();
    },{emailId,passwordId,handler});
-   await expect(notice.locator('#hl-alert-message')).toHaveText(lang==='en'?'Please enter your email and password.':'Bitte E-Mail und Passwort eingeben.');
+   await expect(notice.locator('#hl-alert-message')).toHaveText(lang==='en'?en:de);
    await notice.getByRole('button',{name:'OK'}).press('Enter');
    await expect(notice).toBeHidden();
    expect(await page.evaluate(()=>window.__authFixtureAttempts.length)).toBe(count);
@@ -61,10 +66,11 @@ for(const [tool,legacy,needsFailureGuard] of tools)test('i18n runtime: '+tool+' 
    }
    await expect(page.locator('#main-content')).toBeHidden();
    expect(await page.evaluate(()=>({writes:window.__toolyaMock.writes,verified:window.toolyaGuestAccess.isVerified()}))).toEqual({writes:[],verified:false});
-  }
  }
  expect(errors).toEqual([]);
+ testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file,handler,kind:'alert',line,de,en})});
 });
+}
 
 test('guest car: acknowledging the original legacy account notice does not open sign-in',async({page})=>{
  await isolated(page,false);
