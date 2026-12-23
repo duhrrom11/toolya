@@ -1097,15 +1097,31 @@
             return plantsCloudController.snapshot();
         }
         async function saveData(data, expectedRevision, notify = true){
+            if(plantsCloudReady && plantsCloudController?.busy){
+                window.toolyaNotice?.('error',window.__toolyaUILocale === 'en' ? 'A save is already in progress. Please wait.' : 'Ein Speichervorgang läuft bereits. Bitte warte.');
+                return false;
+            }
             if(!plantsCloudReady||!plantsCloudController?.ready){plantsCloudBlock('load-failed');return false;}
             const controller=plantsCloudController, uid=plantsCloudUserId;
-            const revision=expectedRevision===undefined?controller.revision:expectedRevision;
+            const revision=expectedRevision===undefined?controller.revision:expectedRevision, generation=controller.sessionGeneration;
+            const sameSession=()=>plantsCloudReady && plantsCloudController===controller &&
+                plantsCloudUserId===uid && controller.sessionGeneration===generation;
             try{
                 const {data:auth,error}=await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).getUser();
-                if(error||auth?.user?.id!==uid||auth.user.is_anonymous||!plantsCloudReady||plantsCloudController!==controller||plantsCloudUserId!==uid)throw Error('Anmeldung nicht gültig.');
+                if(!sameSession())return false;
+                if(error||!uid||auth?.user?.id!==uid||auth.user.is_anonymous)throw Error('Anmeldung nicht gültig.');
+                if(controller.busy){
+                    window.toolyaNotice?.('error',window.__toolyaUILocale === 'en' ? 'A save is already in progress. Please wait.' : 'Ein Speichervorgang läuft bereits. Bitte warte.');
+                    return false;
+                }
+                if(!controller.ready || controller.revision!==revision){
+                    window.toolyaNotice?.('error',window.__toolyaUILocale === 'en' ? 'Data changed. Please check and try again.' : 'Datenstand geändert. Bitte prüfe deine Eingaben und versuche es erneut.');
+                    return false;
+                }
                 await controller.replace(data, {expectedRevision:revision});
+                if(!sameSession() || !controller.ready)return false;
                 if (notify) window.toolyaNotice?.('success',window.__toolyaUILocale === 'en' ? 'Saved to Toolya Cloud.' : 'In Toolya Cloud gespeichert.');return true;
-            }catch(error){console.error(error);plantsCloudBlock('save-unconfirmed');return false;}
+            }catch(error){console.error(error);if(sameSession())plantsCloudBlock('save-unconfirmed');return false;}
         }
 
         function loadLocationDropdown() {

@@ -31,3 +31,6 @@ test('baking refuses writes before loading',async()=>{
   const controller=createBakingCloudController({read:async()=>({exists:false,data:null,revision:null}),save:async()=>{throw Error('unexpected')}});
   await assert.rejects(controller.replace(snapshot),/Cloud-Daten noch nicht geladen/);
 });
+
+import {registerSaveSessionTests} from './fixtures/cloud-save-session.mjs';
+registerSaveSessionTests({tool:'baking',prefix:'baking',start:'async function persistRecipes(recipes){',end:'async function saveRecipeToStorage(',createController:createBakingCloudController,incoming:snapshot,empty:{recipes:[]}});
