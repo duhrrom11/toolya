@@ -408,7 +408,7 @@ const server=http.createServer((req,res)=>{
  const source=fs.readFileSync(path.join(root,'tools/budget/index.html'),'utf8');
  const section=(start,end)=>{const a=source.indexOf(start),b=source.indexOf(end,a+start.length);assert(a>=0&&b>a);return source.slice(a,b);};
  // Exercise the original CSV export functions in Chromium with an empty isolated dataset.
- const csvCode=section('function exportAllBookingsCSV() {','function exportBackup() {');
+ const csvCode=section('function steuerCsvFeld(value) {','function buildHaushaltsbuchBackup(snapshot) {');
  const csvDialogs=await page.evaluate(async code=>{
   const {translateToolDialog}=await import('/shared/toolya/i18n/interface.mjs');
   const messages=[];
@@ -424,14 +424,15 @@ const server=http.createServer((req,res)=>{
   const {signedBookingCents}=await import('/tools/budget/budget-relations.mjs');
   const {decimalCents,parseCSV}=await import('/tools/budget/budget-domain.mjs');
   window.toolyaBudgetMoney={signedBookingCents,decimalCents};
-  const rows=[{id:1,price:-12.5,entryType:'ausgabe'},{id:2,price:12.5,entryType:'ausgabe'},{id:3,price:-2,entryType:'einnahme'},{id:4,price:'invalid',entryType:'ausgabe'},{id:5,price:5,transferId:6}];
+  const rows=[{id:1,title:'=1+1',price:-12.5,entryType:'ausgabe'},{id:2,price:12.5,entryType:'ausgabe'},{id:3,price:-2,entryType:'einnahme'},{id:4,price:'invalid',entryType:'ausgabe'},{id:5,price:5,transferId:6}];
   let blob;
   const fakeDocument={createElement:()=>({click(){}})};
   const fakeURL={createObjectURL:value=>{blob=value;return 'blob:fixture';},revokeObjectURL(){}};
-  Function('getData','sortCsvBookings','steuerCsvFeld','document','URL','setTimeout',code+';exportAllBookingsCSV();')(()=>rows,()=>{},value=>'"'+String(value??'').replaceAll('"','""')+'"',fakeDocument,fakeURL,()=>{});
-  return parseCSV(await blob.text(),';').slice(1).map(row=>row[20]);
+  Function('getData','document','URL','setTimeout',code+';exportAllBookingsCSV();')(()=>rows,fakeDocument,fakeURL,()=>{});
+  const parsed=parseCSV(await blob.text(),';').slice(1);
+  return {safeTitle:parsed[0][2],cashflows:parsed.map(row=>row[20])};
  },csvCode);
- assert.deepEqual(cashflowCsv,['12.50','-12.50','-2.00','','0.00']);
+ assert.deepEqual(cashflowCsv,{safeTitle:"'=1+1",cashflows:['12.50','-12.50','-2.00','','0.00']});
  const warrantyCode=section('function openGoogleCalendar(id) {','/* --- Export & Import --- */');
  const warrantyDialogs=await page.evaluate(async code=>{
   const {translateToolDialog}=await import('/shared/toolya/i18n/interface.mjs');
@@ -478,7 +479,7 @@ const server=http.createServer((req,res)=>{
   return {rejected,writes,confirmations};
  },safeImportCode);
  assert.deepEqual(sessionRace,{rejected:true,writes:0,confirmations:0});
- const backupCode=section('function exportBackup() {','async function exportPDF()');
+ const backupCode=section('function buildHaushaltsbuchBackup(snapshot) {','async function exportPDF()');
  const delayedBackup=await page.evaluate(async code=>{
   let callback,writes=0,confirmations=0,alerts=0;
   const reader=class {readAsText(){callback=()=>this.onload({target:{result:'{}'}});}};
@@ -492,8 +493,8 @@ const server=http.createServer((req,res)=>{
   const {validateBudgetSnapshot}=await import('/shared/toolya/cloud-controller.mjs');
   window.toolyaBudgetValidateCapture=validateCapture;window.toolyaBudgetValidatePlanning=validatePlanning;
   const fixture=window.fixture.state(),row=fixture.state.inbox[0];
-  const booking={id:999,title:'Receipt',date:'2026-02-02',price:12.5,category:'Food',photos:[row.photo]};
-  const initial={entries:fixture.entries,budgets:{Food:50},goals:[{id:1,title:'Goal'}],capture:fixture.state,planning:validatePlanning({}),bankPreferences:{profiles:[],rules:[]},cleverSparen:{}};
+  const booking={id:999,accountId:'trip',title:'Receipt',date:'2026-02-02',price:12.5,category:'Food',photos:[row.photo]};
+  const initial={accounts:[{id:'trip',name:'Trip',openingCents:13500}],entries:fixture.entries,budgets:{Food:50},goals:[{id:1,title:'Goal'}],capture:fixture.state,planning:validatePlanning({}),bankPreferences:{profiles:[],rules:[]},cleverSparen:{}};
   const patch=bookingCapturePatch([...initial.entries,booking],initial.capture,row.id,999);
   let snapshot=validateBudgetSnapshot({...initial,...patch}),writes=0,allow=true;
   const getData=()=>snapshot.entries,getBudgets=()=>snapshot.budgets,getSavingsGoals=()=>snapshot.goals,toolyaCloudSnapshot=()=>structuredClone(snapshot);
@@ -507,17 +508,27 @@ const server=http.createServer((req,res)=>{
   if(initial.capture.inbox.length!==2)throw Error('mutated input');
  },backupCode);
  const original=await page.evaluate(()=>window.backupFixture.state());
- const downloadPromise=page.waitForEvent('download');await page.evaluate(()=>window.backupFixture.export());const download=await downloadPromise;
+ const [download]=await Promise.all([page.waitForEvent('download'),page.evaluate(()=>window.backupFixture.export())]);
  const backupFile=await download.path();assert(backupFile);
- const backup=JSON.parse(fs.readFileSync(backupFile,'utf8'));assert.equal(backup.format,'helferlein-haushaltsbuch');assert.equal(backup.data.find(r=>r.id===999).inboxReceiptId,original.entries.find(r=>r.id===999).inboxReceiptId);
+ const backup=JSON.parse(fs.readFileSync(backupFile,'utf8'));assert.deepEqual(backup.accounts,original.accounts);assert.equal(backup.format,'helferlein-haushaltsbuch');assert.equal(backup.data.find(r=>r.id===999).inboxReceiptId,original.entries.find(r=>r.id===999).inboxReceiptId);
  await page.evaluate(()=>window.backupFixture.replace());
  await page.locator('#testBackupInput').setInputFiles(backupFile);
  await page.waitForFunction(()=>window.backupFixture.writes()===1);
  assert.deepEqual(await page.evaluate(()=>window.backupFixture.state()),original);
+ // Legacy version-1 backups without accounts must preserve existing accounts.
+ const legacy={...backup};delete legacy.accounts;
+ await page.locator('#testBackupInput').setInputFiles({name:'legacy.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(legacy))});
+ await page.waitForFunction(()=>window.backupFixture.writes()===2);
+ assert.deepEqual(await page.evaluate(()=>window.backupFixture.state()),original);
+ // Older pre-import safety downloads used the raw cloud snapshot.
+ await page.evaluate(()=>window.backupFixture.replace());
+ await page.locator('#testBackupInput').setInputFiles({name:'legacy-cloud.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(original))});
+ await page.waitForFunction(()=>window.backupFixture.writes()===3);
+ assert.deepEqual(await page.evaluate(()=>window.backupFixture.state()),original);
  await page.evaluate(()=>window.backupFixture.allow(false));
  await page.locator('#testBackupInput').setInputFiles(backupFile);
  await page.waitForFunction(()=>document.querySelector('#testBackupInput').value==='');
- assert.equal(await page.evaluate(()=>window.backupFixture.writes()),1);
+ assert.equal(await page.evaluate(()=>window.backupFixture.writes()),3);
  await page.evaluate(()=>window.fixture.lock());assert.equal(await page.getByRole('heading',{name:'Test household'}).count(),0);
  assert.deepEqual(errors,[]);
  console.log('PASS: isolated budget module UI regression C/D');

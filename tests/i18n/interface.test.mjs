@@ -2680,7 +2680,9 @@ test('seven PDF export paths render EN and DE without mutating records (isolated
    const context={window:{__toolyaUILocale:lang},getData:()=>rows,pdfStub,parseReceiptDate:date=>new Date(date)};
    if(tool==='budget')context.window.toolyaBudgetMoney={...await import('../../tools/budget/budget-domain.mjs'),...await import('../../tools/budget/budget-relations.mjs')};
    const parkingDates=tool==='parking'?html.slice(html.indexOf('function displayLegacyDate('),html.indexOf('// PDF Report Export via jsPDF')):'';
-   await runInNewContext(meterLabels+vehicleLabels+budgetLabels+parkingDates+code+';'+func+'()',context);
+   const loanDates=tool==='loans'?html.slice(html.indexOf('function formatLoanDate('),start):'';
+   if(tool==='loans')assert.ok(loanDates.includes('function formatLoanDate('),'loan report uses the actual date formatter');
+   await runInNewContext(meterLabels+vehicleLabels+budgetLabels+parkingDates+loanDates+code+';'+func+'()',context);
    assert.equal(JSON.stringify(rows),before,'source data mutated: '+tool);
    assert.equal(filenames.length,1,'PDF not created: '+tool);
    assert.ok(texts.length>=3,'missing PDF text: '+tool);
@@ -3551,7 +3553,7 @@ test('moving planner dynamic dialogs translate DE/EN while backup and deletion g
  assert.match(source,/if\(!confirm\(window\.__toolyaUILocale === 'en' \? 'Before importing, download and check a current backup\.'/,'backup-before-import guard retained');
  assert.match(source,/if\(!confirm\(window\.__toolyaUILocale === 'en' \? 'Did you successfully download the current backup\?'/,'download confirmation retained');
  assert.match(source,/if \(!confirm\(window\.__toolyaUILocale === 'en' \? 'Import backup\? Existing data will be replaced\.'/,'overwrite approval retained');
- assert.match(source,/if\(!isCurrent\(\)\)return stale\(\);\s+if \(!await saveData\(parsed\)\) \{if\(!isCurrent\(\)\)stale\(\);return;\}/,'import write remains behind session and overwrite guards');
+ assert.match(source,/if\(!isCurrent\(\)\)return stale\(\);\s+if \(!await saveData\(parsed\)\) \{if\(sameSession\(\)&&!isCurrent\(\)\)stale\(\);return;\}/,'import write remains behind session and overwrite guards');
  assert.match(source,/confirmMigration:async\(\)=>confirm\(/,'cloud migration still opt in');
  assert.match(source,/reviewExistingCloud:async\(\)=>confirm\(/,'cloud conflict selection still opt in');
  assert.match(source,/p\.status==='active'/,'active move restriction uses original stored status');

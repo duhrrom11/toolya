@@ -170,6 +170,15 @@ if (BACKFORM_GUIDE) {
     });
   });
 }
+// Account flows announce a completed registration as a DOM event, following
+// the backform pattern above. Only the sign-up method is reported; no email,
+// user identifier or form content is attached, and without opt-in the event
+// is dropped, exactly like every other event in this module.
+document.addEventListener('toolya:sign-up-completed', () => {
+  if (choice !== 'yes' || !analyticsAllowed) return;
+  enableAnalytics();
+  window.gtag('event', 'sign_up', { method: 'email' });
+});
 function init() {
   if (document.getElementById('toolya-consent-panel')) return;
   const stylesheet = document.createElement('link');

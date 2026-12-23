@@ -16,7 +16,8 @@ const chunks={
  list:section('function renderTransactionList() {','function openAddGoalModal() {'),
  goal:section('async function saveSavingsGoal() {','function openGalleryModal('),
  warranty:section('function openGoogleCalendar(id) {','/* --- Export & Import --- */'),
- csv:section('function exportAllBookingsCSV() {','function exportBackup() {'),
+ csv:section('function exportAllBookingsCSV() {','function buildHaushaltsbuchBackup(snapshot) {'),
+ backupFormat:section('function buildHaushaltsbuchBackup(snapshot) {','function exportBackup() {'),
  qr:section('async function openQRModal(id) {','function closeQRModal('),
  boot:section('async function toolyaCloudBoot(tool) {','// Supabase Konfiguration'),
  backup:section('async function toolyaSafeCloudImport(snapshot) {','function toolyaCloudBlock(')
@@ -60,9 +61,10 @@ const server=http.createServer((req,res)=>{
       const loadModule=async()=>({prepareCloudTool:async options=>{
        if(id===2)await options.confirmMigration();if(id===3)await options.reviewExistingCloud();if(id===4)await options.exportBackup({});
        throw Error('fixture stop');
-      },confirmCloudReplacement:async options=>{await options.exportBackup({});return {status:'cancelled'};},exportJsonBackup:noop,validateBudgetSnapshot:x=>x});
+      },confirmCloudReplacement:async options=>{await options.exportBackup({entries:[],budgets:{},goals:[]});return {status:'cancelled'};},exportJsonBackup:noop,validateBudgetSnapshot:x=>x});
       const globals='let toolyaCloudReady=true,toolyaCloudController=controller,toolyaCloudUserId="fixture";';
-      const code=(id===1?chunks.backup:chunks.boot).replaceAll('await import(','await loadModule(');
+      window.toolyaBudgetValidateCapture=value=>value;
+      const code=(id===1?chunks.backupFormat+chunks.backup:chunks.boot).replaceAll('await import(','await loadModule(');
       await make(code,globals,{controller,loadModule,toolyaCloudBlock:noop},id===1?'return toolyaSafeCloudImport({});':'return toolyaCloudBoot("haushaltsbuch-kassenbon");');
      }else if(id<=8){
       input('loginEmail',id%2===0?'fixture@example.invalid':'');input('loginPassword',id%2===0?'fixture-password':'');

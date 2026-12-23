@@ -2026,8 +2026,8 @@
                     if(!confirm(window.__toolyaUILocale === 'en' ? 'Did you successfully download the current backup?' : 'Hast du die aktuelle Sicherung erfolgreich heruntergeladen?')) return;
                     if (!confirm(window.__toolyaUILocale === 'en' ? 'Import backup? Existing data will be replaced.' : 'Backup importieren? Vorhandene Daten werden ersetzt.')) return;
                     if(!isCurrent())return stale();
-                    if (!await saveData(parsed)) {if(!isCurrent())stale();return;}
-                    if(!sameSession())return stale();
+                    if (!await saveData(parsed)) {if(sameSession()&&!isCurrent())stale();return;}
+                    if(!sameSession())return;
                     loadLocationsDropdown();
                     renderInventory();
                     alert(window.__toolyaUILocale === 'en' ? 'Backup imported successfully!' : 'Backup erfolgreich importiert!');
