@@ -598,14 +598,19 @@
             if(!metersCloudReady||!metersCloudController?.ready){
                 metersCloudBlock('load-failed');return false;
             }
+            const controller=metersCloudController, owner=metersCloudUserId, revision=controller.revision, generation=controller.sessionGeneration;
+            const sameSession=()=>metersCloudReady && metersCloudController===controller &&
+                metersCloudUserId===owner && controller.sessionGeneration===generation;
             try {
                 const {data:auth,error}=await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).getUser();
-                if(error||auth?.user?.id!==metersCloudUserId||auth.user.is_anonymous)
+                if(!sameSession() || !controller.ready || controller.revision!==revision)return false;
+                if(error||!owner||auth?.user?.id!==owner||auth.user.is_anonymous)
                     throw Error('Anmeldung nicht mehr gültig.');
-                await metersCloudController.replace(data);
+                await controller.replace(data,{expectedRevision:revision});
+                if(!sameSession() || !controller.ready)return false;
                 window.toolyaNotice?.('success',window.__toolyaUILocale === 'en' ? 'Saved to Toolya Cloud.' : 'In Toolya Cloud gespeichert.');
                 return true;
-            }catch(error){console.error(error);metersCloudBlock('save-unconfirmed');return false;}
+            }catch(error){console.error(error);if(sameSession())metersCloudBlock('save-unconfirmed');return false;}
         }
 
         function loadTarifs() {
@@ -1157,9 +1162,16 @@
         async function importBackup(event) {
             const file = event.target.files[0];
             if (!file) return;
+            const controller=metersCloudController, owner=metersCloudUserId, revision=controller?.revision, generation=controller?.sessionGeneration;
+            const sameSession=()=>metersCloudReady && !!owner && controller?.ready && metersCloudController===controller &&
+                metersCloudUserId===owner && controller.sessionGeneration===generation;
+            const isCurrent=()=>sameSession() && controller.revision===revision;
+            const stale=()=>alert(window.__toolyaUILocale === 'en' ? 'Account or data changed. Please select the backup again.' : 'Konto oder Datenstand geändert. Bitte wähle die Sicherung erneut aus.');
+            if(!isCurrent()){event.target.value='';return stale();}
             const reader = new FileReader();
             reader.onload = async function(e) {
                 event.target.value = '';
+                if(!isCurrent())return stale();
                 try {
                     const parsed = JSON.parse(e.target.result);
                     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !Array.isArray(parsed.readings) ||
@@ -1176,7 +1188,9 @@
                         throw new Error('Ungültiges Zählerstände-Backup');
                     }
                     if (!confirm('Backup importieren? Vorhandene Zählerstände und Tarife werden ersetzt.')) return;
-                    if (!await saveData({ ...parsed, tarifs: parsed.tarifs || {} })) return;
+                    if(!isCurrent())return stale();
+                    if (!await saveData({ ...parsed, tarifs: parsed.tarifs || {} })) {if(sameSession()&&!isCurrent())stale();return;}
+                    if(!sameSession())return;
                     loadTarifs();
                     renderApp();
                     alert("Backup erfolgreich importiert!");

@@ -31,3 +31,6 @@ test('pet health rejects writes before cloud load',async()=>{
   const controller=createPetHealthCloudController({read:async()=>({exists:false,data:null,revision:null}),save:async()=>{throw Error('unexpected')}});
   await assert.rejects(controller.replace(snapshot),/Cloud-Daten noch nicht geladen/);
 });
+
+import {registerImportSessionTests} from './fixtures/cloud-import-session.mjs';
+registerImportSessionTests({tool:'pet-health',prefix:'pet',createController:createPetHealthCloudController,incoming:snapshot,empty:{pets:[],events:[],meds:[]}});
