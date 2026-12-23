@@ -436,13 +436,30 @@
             return parkingCloudController.snapshot();
         }
         async function saveData(data){
+            if(parkingCloudReady && parkingCloudController?.busy){
+                window.toolyaNotice?.('error',window.__toolyaUILocale === 'en' ? 'A save is already in progress. Please wait.' : 'Ein Speichervorgang läuft bereits. Bitte warte.');
+                return false;
+            }
             if(!parkingCloudReady||!parkingCloudController?.ready){parkingCloudBlock('load-failed');return false;}
+            const controller=parkingCloudController, uid=parkingCloudUserId, revision=controller.revision, generation=controller.sessionGeneration;
+            const sameSession=()=>parkingCloudReady && parkingCloudController===controller &&
+                parkingCloudUserId===uid && controller.sessionGeneration===generation;
             try{
                 const {data:auth,error}=await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).getUser();
-                if(error||auth?.user?.id!==parkingCloudUserId||auth.user.is_anonymous)throw Error('Anmeldung nicht gültig.');
-                await parkingCloudController.replace(data);
+                if(!sameSession())return false;
+                if(error||!uid||auth?.user?.id!==uid||auth.user.is_anonymous)throw Error('Anmeldung nicht gültig.');
+                if(controller.busy){
+                    window.toolyaNotice?.('error',window.__toolyaUILocale === 'en' ? 'A save is already in progress. Please wait.' : 'Ein Speichervorgang läuft bereits. Bitte warte.');
+                    return false;
+                }
+                if(!controller.ready || controller.revision!==revision){
+                    window.toolyaNotice?.('error',window.__toolyaUILocale === 'en' ? 'Data changed. Please check and try again.' : 'Datenstand geändert. Bitte prüfe deine Eingaben und versuche es erneut.');
+                    return false;
+                }
+                await controller.replace(data, {expectedRevision:revision});
+                if(!sameSession() || !controller.ready)return false;
                 window.toolyaNotice?.('success',window.__toolyaUILocale === 'en' ? 'Saved to Toolya Cloud.' : 'In Toolya Cloud gespeichert.');return true;
-            }catch(error){console.error(error);parkingCloudBlock('save-unconfirmed');return false;}
+            }catch(error){console.error(error);if(sameSession())parkingCloudBlock('save-unconfirmed');return false;}
         }
 
         function requestNotificationPermission() {
@@ -457,8 +474,8 @@
 
         async function startTimer(minutes) {
             let endTime = new Date().getTime() + minutes * 60000;
-            activeEndTime = endTime;
             if(!await saveData({...getData(),activeEndTime:endTime}))return;
+            activeEndTime = endTime;
             runTimerLoop();
         }
 
@@ -475,8 +492,9 @@
             }
             
             let diffMs = (target.getTime() - now.getTime()) + (120 * 60000);
-            activeEndTime = new Date().getTime() + diffMs;
-            if(!await saveData({...getData(),activeEndTime}))return;
+            const endTime = new Date().getTime() + diffMs;
+            if(!await saveData({...getData(),activeEndTime:endTime}))return;
+            activeEndTime = endTime;
             runTimerLoop();
             alert("Parkscheibe gestellt auf nächste halbe Stunde + 2 Stunden Parkzeit!");
         }
@@ -506,9 +524,10 @@
         }
 
         async function stopTimer() {
-            clearInterval(timerInterval);
-            activeEndTime = null;
             if(!await saveData({...getData(),activeEndTime:null}))return;
+            clearInterval(timerInterval);
+            timerInterval = null;
+            activeEndTime = null;
             document.getElementById("timerDisplay").innerText = "00:00:00";
             document.getElementById("timerStatus").innerText = window.__toolyaUILocale === 'en' ? 'No active parking ticket timer' : 'Kein aktiver Parkschein-Timer';
         }
