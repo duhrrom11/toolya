@@ -2680,7 +2680,9 @@ test('seven PDF export paths render EN and DE without mutating records (isolated
    const context={window:{__toolyaUILocale:lang},getData:()=>rows,pdfStub,parseReceiptDate:date=>new Date(date)};
    if(tool==='budget')context.window.toolyaBudgetMoney={...await import('../../tools/budget/budget-domain.mjs'),...await import('../../tools/budget/budget-relations.mjs')};
    const parkingDates=tool==='parking'?html.slice(html.indexOf('function displayLegacyDate('),html.indexOf('// PDF Report Export via jsPDF')):'';
-   await runInNewContext(meterLabels+vehicleLabels+budgetLabels+parkingDates+code+';'+func+'()',context);
+   const loanDates=tool==='loans'?html.slice(html.indexOf('function formatLoanDate('),start):'';
+   if(tool==='loans')assert.ok(loanDates.includes('function formatLoanDate('),'loan report uses the actual date formatter');
+   await runInNewContext(meterLabels+vehicleLabels+budgetLabels+parkingDates+loanDates+code+';'+func+'()',context);
    assert.equal(JSON.stringify(rows),before,'source data mutated: '+tool);
    assert.equal(filenames.length,1,'PDF not created: '+tool);
    assert.ok(texts.length>=3,'missing PDF text: '+tool);
