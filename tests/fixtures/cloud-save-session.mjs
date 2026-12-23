@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {runInNewContext} from 'node:vm';
 
-export function registerSaveSessionTests({tool,prefix,start,end,createController,incoming,empty}) {
+export function registerSaveSessionTests({tool,prefix,start,end,createController,incoming,empty,reportsStale=true}) {
   async function fixture(locale) {
     const html=await readFile(new URL('../../tools/'+tool+'/index.html',import.meta.url),'utf8');
     const begin=html.indexOf(start),finish=html.indexOf(end,begin);
@@ -44,7 +44,7 @@ export function registerSaveSessionTests({tool,prefix,start,end,createController
     test(tool+' '+locale+' save does not overwrite newer confirmed revision during auth',async()=>{
       const f=await fixture(locale);f.setAuthHook(()=>f.first.replace(empty));
       assert.equal(await f.save(),false);assert.equal(f.a.writes,1);assert.deepEqual(f.a.data,empty);
-      assert.equal(f.notices.length,1);assert.equal(f.notices[0][0],'error');assert.equal(f.blocked.length,0);
+      assert.equal(f.notices.length,reportsStale?1:0);if(reportsStale)assert.equal(f.notices[0][0],'error');assert.equal(f.blocked.length,0);
     });
     test(tool+' '+locale+' completed old-account save cannot update the new account UI',async()=>{
       const f=await fixture(locale);f.a.setHook(()=>f.switchAccount());

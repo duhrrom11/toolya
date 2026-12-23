@@ -34,3 +34,6 @@ test('pet health rejects writes before cloud load',async()=>{
 
 import {registerImportSessionTests} from './fixtures/cloud-import-session.mjs';
 registerImportSessionTests({tool:'pet-health',prefix:'pet',createController:createPetHealthCloudController,incoming:snapshot,empty:{pets:[],events:[],meds:[]}});
+
+import {registerSaveSessionTests} from './fixtures/cloud-save-session.mjs';
+registerSaveSessionTests({tool:'pet-health',prefix:'pet',start:'async function saveData(data){',end:'async function petImage(',createController:createPetHealthCloudController,incoming:snapshot,empty:{pets:[],events:[],meds:[]},reportsStale:false});

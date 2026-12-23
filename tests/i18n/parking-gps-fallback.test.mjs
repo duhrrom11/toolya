@@ -8,7 +8,7 @@ function fixture({gps='denied',lang='de'}={}){
  const fields=Object.fromEntries(['parkDesc','parkSector','parkCost','parkPhotoInput','saveParkingGpsBtn','parkingGpsFeedback'].map(id=>[id,{value:'',textContent:'',disabled:false}]));
  fields.parkDesc.value='Private title';fields.parkSector.value='A2';fields.parkCost.value='3,50';
  const ordinary={disabled:false},calls=[];
- const c={parkingSaveInProgress:false,currentGps:null,window:{__toolyaUILocale:lang},document:{getElementById:id=>fields[id],querySelector:()=>ordinary},navigator:gps==='missing'?{}:{geolocation:{getCurrentPosition(ok,fail,options){assert.equal(options.timeout,12000);if(gps==='success')ok({coords:{latitude:49.1,longitude:6.2}});else fail({code:1})}}},processPhotoAndSave:async(...args)=>{calls.push(args)},console,alert:()=>{throw Error('unexpected alert')}};
+ const c={parkingSaveInProgress:false,currentGps:null,parkingCloudReady:true,parkingCloudUserId:"fixture",parkingCloudController:{ready:true,revision:1,sessionGeneration:0},window:{__toolyaUILocale:lang},document:{getElementById:id=>fields[id],querySelector:()=>ordinary},navigator:gps==='missing'?{}:{geolocation:{getCurrentPosition(ok,fail,options){assert.equal(options.timeout,12000);if(gps==='success')ok({coords:{latitude:49.1,longitude:6.2}});else fail({code:1})}}},processPhotoAndSave:async(...args)=>{calls.push(args)},console,alert:()=>{throw Error('unexpected alert')}};
  vm.runInNewContext(html.slice(start,end)+'\nthis.save=saveParkingSession;',c);
  return {c,fields,ordinary,calls};
 }
