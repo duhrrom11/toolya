@@ -28,6 +28,7 @@
     <!-- Supabase JS Client -->
     <script src="../../assets/vendor/supabase-2.119.2.js"></script><script src="../../shared/toolya/supabase-client.js"></script>
 <script src="../../shared/toolya/auth-page-gate.js?v=20261208-all-tools-auth"></script>
+<script src="../../shared/toolya/number-input.js"></script>
 <script src="../../shared/toolya/cloud-page-status.js"></script>
     <link rel="stylesheet" href="../../assets/helferlein-b3.css">
     <link rel="stylesheet" href="../../assets/helferlein-b3-haustiere.css">
@@ -377,9 +378,12 @@
                 return;
             }
 
-            const { error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signUp({ email, password });
+            let error;
+            try {
+                ({ error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signUp({ email, password }));
+            } catch { error = true; }
             if (error) {
-                alert(error.message);
+                alert(window.__toolyaUILocale === 'en' ? 'Registration failed. Check your entries and try again.' : 'Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
                 return;
             }
 
@@ -397,9 +401,12 @@
                 return;
             }
 
-            const { error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signInWithPassword({ email, password });
+            let error;
+            try {
+                ({ error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signInWithPassword({ email, password }));
+            } catch { error = true; }
             if (error) {
-                alert(error.message);
+                alert(window.__toolyaUILocale === 'en' ? 'Sign-in failed. Check your entries and try again.' : 'Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
                 return;
             }
 
@@ -712,8 +719,11 @@
             const type=document.getElementById('eventType').value;
             const date=document.getElementById('eventDate').value;
             const title=document.getElementById('eventTitle').value.trim();
-            const cost=parseFloat(document.getElementById('eventCost').value.replace(',','.'))||0;
-            const weight=parseFloat(document.getElementById('eventWeight').value.replace(',','.'))||null;
+            const cost=toolyaNumberInput.read('eventCost', {empty: 0, negative: true});
+            if(cost===undefined)return;
+            const enteredWeight=toolyaNumberInput.read('eventWeight', {empty: 0, decimals: 3});
+            if(enteredWeight===undefined)return;
+            const weight=enteredWeight||null;
             const expiryDate=document.getElementById('eventExpiryDate').value||null;
             const receiptFile=document.getElementById('eventReceiptInput').files?.[0];
             if(!petId||!date||!title)return alert(window.__toolyaUILocale === 'en' ? 'Please enter a pet, date and description!' : 'Bitte Haustier, Datum und Bezeichnung angeben!');

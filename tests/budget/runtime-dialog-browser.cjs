@@ -31,12 +31,13 @@ const server=http.createServer((req,res)=>{
 });
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
- const origin='http://127.0.0.1:'+server.address().port,browser=await chromium.launch();
+ const origin='http://127.0.0.1:'+server.address().port,browser=await chromium.launch({executablePath:process.env.CHROME_PATH});
  const evidence=[];
  try{
  const page=await browser.newPage();await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
  await page.goto(origin+'/tools/budget/');
  await page.locator('[data-tool-locale="de"]').waitFor();
+ await page.addScriptTag({path:require('node:path').resolve(__dirname,'../../shared/toolya/number-input.js')});
  for(const locale of ['de','en']){
   await page.locator('[data-tool-locale="'+locale+'"]').click();
   assert.equal(await page.locator('html').getAttribute('lang'),locale);
@@ -101,7 +102,7 @@ const server=http.createServer((req,res)=>{
       make(chunks.list,'',{getData:data},'renderTransactionList();');return {writes,text:document.querySelector('#receiptsList').textContent};
      }else if(id===30||id===31){
       input('goalTitle','');input('goalTarget','0');input('goalCurrent','0');
-      await make(chunks.goal,'',{getSavingsGoals:()=>[],saveSavingsGoals:write,renderApp:noop},id===30?'return saveSavingsGoal();':'return deleteSavingsGoal(1);');
+      await make(chunks.goal,'',{getSavingsGoals:()=>[],toolyaNumberInput:window.toolyaNumberInput,saveSavingsGoals:write,renderApp:noop},id===30?'return saveSavingsGoal();':'return deleteSavingsGoal(1);');
      }else if(id===32){
       rows=[{id:1}];await make(chunks.qr.replaceAll('await import(','await loadModule('),'',{getData:data,loadModule:async()=>({loadQrGenerator:async()=>null})},'return openQRModal(1);');
      }else if(id===33||id===34){

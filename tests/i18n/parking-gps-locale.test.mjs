@@ -1,3 +1,4 @@
+import {numberInputFor} from './number-input-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -12,6 +13,7 @@ test('new GPS handler preserves private fields and deadline when required locati
    const fields={parkDesc:{value:'Private Löschen'},parkSector:{value:'Private Zone'},parkCost:{value:'0'},parkPhotoInput:{files:[]},saveParkingGpsBtn:{disabled:false},parkingGpsFeedback:{textContent:''}};
    const deadline=Date.now()+60000,original={lat:12.34,lng:56.78},writes=[];
    const ctx={window:{__toolyaUILocale:lang},document:{getElementById:id=>fields[id],querySelector:()=>null},navigator:{geolocation:mode==='missing'?undefined:{getCurrentPosition(ok,fail){mode==='success'?ok({coords:{latitude:original.lat,longitude:original.lng}}):fail({code:1})}}},activeEndTime:deadline,currentGps:null,parkingCloudReady:true,parkingCloudUserId:"fixture",parkingCloudController:{ready:true,revision:1,sessionGeneration:0},processPhotoAndSave:async(...args)=>writes.push(args),console,alert:()=>assert.fail('Unexpected alert')};
+   ctx.toolyaNumberInput=numberInputFor(ctx);
    const save=runInNewContext(source.slice(start,end)+'\nsaveParkingSession',ctx);
    save(true);await new Promise(resolve=>setImmediate(resolve));
    assert.equal(ctx.activeEndTime,deadline);
@@ -34,6 +36,7 @@ test('pending and denied GPS feedback round-trips without requesting a location 
  const deadline=Date.now()+60000,ordinary={disabled:false},writes=[];
  let requests=0,deny;
  const ctx={window:{__toolyaUILocale:'de'},document:{getElementById:id=>fields[id],querySelector:()=>ordinary},navigator:{geolocation:{getCurrentPosition(ok,fail){requests++;deny=fail;}}},activeEndTime:deadline,currentGps:null,parkingCloudReady:true,parkingCloudUserId:"fixture",parkingCloudController:{ready:true,revision:1,sessionGeneration:0},processPhotoAndSave:async(...args)=>writes.push(args),console,alert:()=>assert.fail('Unexpected alert')};
+   ctx.toolyaNumberInput=numberInputFor(ctx);
  const api=runInNewContext(source.slice(start,end)+'\n({save:saveParkingSession,refresh:refreshParkingGpsLocale,busy:()=>parkingSaveInProgress})',ctx);
  api.save(true);
  assert.equal(fields.parkingGpsFeedback.textContent,'GPS-Standort wird ermittelt …');

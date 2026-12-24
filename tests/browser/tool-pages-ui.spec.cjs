@@ -2957,7 +2957,14 @@ for(const fixture of [
  {"tool":"budget","handler":"saveReceipt","fields":{"receiptTitle":"Private Löschen","receiptDate":"2026-11-25","receiptPrice":"12.5","receiptWarranty":"-1","receiptReturnDays":"0","receiptLifespan":"5","receiptNote":"Private Notiz"},"de":"Bitte gültige Garantie-, Rückgabe- und Lebensdauerwerte angeben.","en":"Enter valid warranty, return period and useful-life values.","line":1266}
 ]){
  test('i18n runtime catalogue: '+fixture.tool+' '+fixture.handler+' line '+fixture.line+' preserves draft on validation in DE and EN',async({page},testInfo)=>{
-  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/'+fixture.tool+'/index.html',handler:fixture.tool==='budget'&&fixture.handler==='saveReceipt'?'saveReceiptInternal':fixture.handler,de:fixture.de,en:fixture.en,line:fixture.line||null})});
+  const file='tools/'+fixture.tool+'/index.html';
+  const handler=fixture.tool==='budget'&&fixture.handler==='saveReceipt'?'saveReceiptInternal':fixture.handler;
+  // Keep the historical title stable, but annotate the exact current occurrence.
+  const {resolveStaticAlertLine}=await import('./runtime-alert-source.mjs');
+  const source=require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../..',file),'utf8');
+  const claim={file,handler,de:fixture.de,en:fixture.en};
+  const line=resolveStaticAlertLine(source,claim);
+  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({...claim,line})});
   await isolated(page,true);
   await page.goto(origin+'/tools/'+fixture.tool+'/index.html');
   const state=()=>page.evaluate(tool=>{
@@ -4319,3 +4326,55 @@ for(const item of tools){
   });
  }
 }
+
+/* Typed DE/EN amounts through the real forms. Synthetic snapshots only; no external requests. */
+for(const locale of ['de','en'])test('household amounts typed in DE and EN notation keep their value ('+locale+')',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const fixture={__wg:{id:'00000000-0000-4000-8000-000000000109',updated_at:'2026-11-17T00:00:00Z',payload:{
+  flatmates:[{vorname:'Mia',nachname:'Test'},{vorname:'Ben',nachname:'Test'}],notes:[],
+  data:[{id:2,title:'Alt',price:1234.56,payer:'Mia Test',date:'2026-11-17',category:'Lebensmittel',entryType:'ausgabe',splitWith:['Mia Test'],photos:[]}],
+  budgets:{Lebensmittel:100.5},goals:[],events:[],inventory:[],diets:{},cleaning:[],shopping:[],contracts:[],cooking:[],infoboard:{}
+ }}};
+ await isolated(page,true,true,fixture);
+ await page.goto(origin+'/tools/housemates/index.html?id=secure_00000000-0000-4000-8000-000000000109');
+ await expect.poll(()=>page.evaluate(()=>typeof secureWgRevision!=='undefined'&&!!secureWgRevision)).toBe(true);
+ await page.evaluate(l=>document.querySelector('[data-tool-locale="'+l+'"]').click(),locale);
+ await expect.poll(()=>page.evaluate(()=>window.__toolyaUILocale)).toBe(locale);
+ const result=await page.evaluate(()=>{
+  const alerts=[];window.alert=m=>alerts.push(String(m));const $=id=>document.getElementById(id),out={};
+  const receipt=(value,id)=>{if(id)editReceipt(id);else{resetForm();$('receiptTitle').value='Neu';$('receiptDate').value='2026-11-18';}if(value!==undefined)$('receiptPrice').value=value;const before=getData().length;alerts.length=0;saveReceipt();return {price:getData().find(r=>id?r.id===id:r.title==='Neu')?.price,added:getData().length-before,alert:alerts[0]||null};};
+  out.ambiguous=receipt('1.500');out.draft=$('receiptPrice').value;out.comma=receipt('42,80');out.old=receipt(undefined,2);
+  $('contractName').value='Strom';$('contractPrice').value='1.234,56';saveContract();out.contract=getContracts()[0].price;
+  $('goalTitle').value='Ziel';$('goalTarget').value='1.500';$('goalCurrent').value='0';saveSavingsGoal();out.goalBlocked=getSavingsGoals().length;$('goalTarget').value='1500';$('goalCurrent').value='7,5';saveSavingsGoal();out.goal=getSavingsGoals()[0];
+  $('invTitle').value='Tisch';$('invDate').value='2026-01-01';$('invPrice').value='99,90';saveInventoryItem();out.inventory=getInventory()[0].price;
+  openBudgetModal();out.shown=document.querySelector('#budgetInputList input[data-cat="Lebensmittel"]').value;saveBudgetsFromModal();out.budget=getBudgets().Lebensmittel;
+  return out;
+ });
+ expect(result.ambiguous).toEqual({price:undefined,added:0,alert:locale==='de'?'„1.500“ ist nicht eindeutig. Schreibe 1500 oder 1,50.':'“1.500” is not clear. Enter 1500 or 1.50.'});
+ expect(result.draft).toBe('1.500');expect(result.comma).toEqual({price:42.8,added:1,alert:null});expect(result.old).toEqual({price:1234.56,added:0,alert:null});
+ expect(result.contract).toBe(1234.56);expect(result.goalBlocked).toBe(0);expect(result.goal).toMatchObject({target:1500,current:7.5});expect(result.inventory).toBe(99.9);
+ expect(result.shown).toBe(locale==='de'?'100,5':'100.5');expect(result.budget).toBe(100.5);expect(errors).toEqual([]);
+});
+
+/* Remaining cost, distance, weight and meter forms: typed values stop or keep their exact meaning. */
+for(const locale of ['de','en'])test('typed decimals in vehicle, parking, pet and meter forms ('+locale+')',async({page})=>{
+ const cases=[
+  ['car',{cars:[{id:1,name:'A',km:'125.000'}],events:[],tires:[]},{eventDate:'2026-11-20',eventTitle:'T'},'eventCarSelect','eventCost',()=>saveEvent()],
+  ['parking',{sessions:[]},{parkDesc:'P'},null,'parkCost',()=>saveParkingSession()],
+  ['pet-health',{pets:[{id:1,name:'P'}],events:[],meds:[]},{eventDate:'2026-11-20',eventTitle:'T'},'eventPetSelect','eventCost',()=>saveEvent()],
+  ['meters',{readings:[],tarifs:{}},{meterDate:'2026-11-20'},null,'meterValue',()=>saveReading()]
+ ];
+ for(const [tool,data,fields,select,target,save] of cases){
+  await isolated(page,true,true,data);await page.goto(origin+'/tools/'+tool+'/index.html');
+  await page.waitForFunction(()=>window.__toolyaUILocale&&window.toolyaNumberInput);
+  await page.evaluate(l=>document.querySelector('[data-tool-locale="'+l+'"]').click(),locale);
+  await expect.poll(()=>page.evaluate(()=>window.__toolyaUILocale)).toBe(locale);
+  await expect.poll(()=>page.evaluate(tool=>({car:()=>toolyaCloudReady&&!!toolyaCloudController?.ready,parking:()=>parkingCloudReady&&!!parkingCloudController?.ready,'pet-health':()=>petCloudReady&&!!petCloudController?.ready,meters:()=>metersCloudReady&&!!metersCloudController?.ready}[tool])(),tool),{message:tool}).toBe(true);
+  await page.evaluate(({fields,select,target})=>{for(const [id,value] of Object.entries(fields))document.getElementById(id).value=value;if(select)document.getElementById(select).value='1';window.__alerts=[];window.alert=m=>window.__alerts.push(String(m));document.getElementById(target).value=window.__toolyaUILocale==='en'?'1,500':'1.500';},{fields,select,target});
+  await page.evaluate('('+save.toString()+')()');
+  await expect.poll(()=>page.evaluate(()=>window.__alerts.length),{message:tool}).toBe(1);
+  expect(await page.evaluate(()=>window.__alerts[0]),tool).toMatch(locale==='de'?/ist nicht eindeutig\. Schreibe 1500 oder 1,5/:/is not clear\. Enter 1500 or 1\.5/);
+  expect(await page.locator('#'+target).inputValue(),tool).toBe(locale==='de'?'1.500':'1,500');
+  await expect(page.locator('#'+target),tool).toHaveAttribute('aria-invalid','true');
+ }
+});

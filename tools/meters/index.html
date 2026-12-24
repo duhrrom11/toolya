@@ -32,6 +32,7 @@
     <!-- Supabase JS Client -->
     <script src="../../assets/vendor/supabase-2.119.2.js"></script><script src="../../shared/toolya/supabase-client.js"></script>
 <script src="../../shared/toolya/auth-page-gate.js?v=20261208-all-tools-auth"></script>
+<script src="../../shared/toolya/number-input.js"></script>
 <script src="../../shared/toolya/cloud-page-status.js"></script>
     <link rel="stylesheet" href="../../assets/helferlein-b3.css">
     <link rel="stylesheet" href="../../assets/helferlein-b3-zaehler.css">
@@ -175,20 +176,20 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div class="p-4 bg-sky-50 rounded-xl border border-sky-100 space-y-2">
                     <h3 class="font-bold text-sm text-sky-900">⚡ Strom (HT / NT)</h3>
-                    <div><label for="tariffStromPriceHT" class="block text-[11px] text-gray-600">HT-Preis (€ / kWh):</label><input type="number" step="0.001" id="tariffStromPriceHT" placeholder="0.38" class="w-full p-2 border rounded-lg text-xs bg-white"></div>
-                    <div><label for="tariffStromPriceNT" class="block text-[11px] text-gray-600">NT-Preis (€ / kWh):</label><input type="number" step="0.001" id="tariffStromPriceNT" placeholder="0.28" class="w-full p-2 border rounded-lg text-xs bg-white"></div>
-                    <div><label for="tariffStromAbschlag" class="block text-[11px] text-gray-600">Monatlicher Abschlag (€):</label><input type="number" id="tariffStromAbschlag" placeholder="80" class="w-full p-2 border rounded-lg text-xs bg-white"></div>
+                    <div><label for="tariffStromPriceHT" class="block text-[11px] text-gray-600">HT-Preis (€ / kWh):</label><input type="text" inputmode="decimal" id="tariffStromPriceHT" placeholder="0.38" class="w-full p-2 border rounded-lg text-xs bg-white"></div>
+                    <div><label for="tariffStromPriceNT" class="block text-[11px] text-gray-600">NT-Preis (€ / kWh):</label><input type="text" inputmode="decimal" id="tariffStromPriceNT" placeholder="0.28" class="w-full p-2 border rounded-lg text-xs bg-white"></div>
+                    <div><label for="tariffStromAbschlag" class="block text-[11px] text-gray-600">Monatlicher Abschlag (€):</label><input type="text" inputmode="decimal" id="tariffStromAbschlag" placeholder="80" class="w-full p-2 border rounded-lg text-xs bg-white"></div>
                 </div>
                 <div class="p-4 bg-blue-50 rounded-xl border border-blue-100 space-y-2">
                     <h3 class="font-bold text-sm text-blue-900">💧 Wasser</h3>
-                    <div><label for="tariffWasserPrice" class="block text-[11px] text-gray-600">Arbeitspreis (€ / m³):</label><input type="number" step="0.001" id="tariffWasserPrice" placeholder="4.50" class="w-full p-2 border rounded-lg text-xs bg-white"></div>
-                    <div><label for="tariffWasserAbschlag" class="block text-[11px] text-gray-600">Monatlicher Abschlag (€):</label><input type="number" id="tariffWasserAbschlag" placeholder="30" class="w-full p-2 border rounded-lg text-xs bg-white"></div>
+                    <div><label for="tariffWasserPrice" class="block text-[11px] text-gray-600">Arbeitspreis (€ / m³):</label><input type="text" inputmode="decimal" id="tariffWasserPrice" placeholder="4.50" class="w-full p-2 border rounded-lg text-xs bg-white"></div>
+                    <div><label for="tariffWasserAbschlag" class="block text-[11px] text-gray-600">Monatlicher Abschlag (€):</label><input type="text" inputmode="decimal" id="tariffWasserAbschlag" placeholder="30" class="w-full p-2 border rounded-lg text-xs bg-white"></div>
                 </div>
                 <div class="p-4 bg-orange-50 rounded-xl border border-orange-100 space-y-2">
                     <h3 class="font-bold text-sm text-orange-900">♨️ Gas</h3>
-                    <div><label for="tariffGasPrice" class="block text-[11px] text-gray-600">Arbeitspreis (€ / kWh):</label><input type="number" step="0.001" id="tariffGasPrice" placeholder="0.12" class="w-full p-2 border rounded-lg text-xs bg-white"></div>
-                    <div><label for="tariffGasAbschlag" class="block text-[11px] text-gray-600">Monatlicher Abschlag (€):</label><input type="number" id="tariffGasAbschlag" placeholder="100" class="w-full p-2 border rounded-lg text-xs bg-white"></div>
-                    <div><label for="tariffGasCalib" class="block text-[11px] text-gray-600">Brennwertfaktor (kWh/m³):</label><input type="number" step="0.01" id="tariffGasCalib" placeholder="11.2" class="w-full p-2 border rounded-lg text-xs bg-white"></div>
+                    <div><label for="tariffGasPrice" class="block text-[11px] text-gray-600">Arbeitspreis (€ / kWh):</label><input type="text" inputmode="decimal" id="tariffGasPrice" placeholder="0.12" class="w-full p-2 border rounded-lg text-xs bg-white"></div>
+                    <div><label for="tariffGasAbschlag" class="block text-[11px] text-gray-600">Monatlicher Abschlag (€):</label><input type="text" inputmode="decimal" id="tariffGasAbschlag" placeholder="100" class="w-full p-2 border rounded-lg text-xs bg-white"></div>
+                    <div><label for="tariffGasCalib" class="block text-[11px] text-gray-600">Brennwertfaktor (kWh/m³):</label><input type="text" inputmode="decimal" id="tariffGasCalib" placeholder="11.2" class="w-full p-2 border rounded-lg text-xs bg-white"></div>
                 </div>
             </div>
         </div>
@@ -203,7 +204,7 @@
             <div class="b3-meter-identity-grid grid grid-cols-1 md:grid-cols-4 gap-3">
                 <div>
                     <label for="meterType" class="block text-xs font-semibold text-gray-600 mb-1" data-tool-en="Meter type:">Zähler-Typ:</label>
-                    <select id="meterType" class="w-full p-3 border rounded-xl text-sm bg-white" onchange="toggleTarifSelect()">
+                    <select id="meterType" class="w-full p-3 border rounded-xl text-sm bg-white">
                         <option value="Strom">⚡ Strom (HT / Einzeltarif)</option>
                         <option value="Strom-NT">🌙 Strom (NT / Nachttarif)</option>
                         <option value="Kaltwasser">💧 Kaltwasser (m³)</option>
@@ -234,7 +235,7 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div>
                     <label for="meterValue" class="block text-xs font-semibold text-gray-600 mb-1">Zählerstand:</label>
-                    <input type="number" step="0.001" id="meterValue" placeholder="z.B. 45230.5" class="w-full p-3 border rounded-xl text-sm" data-tool-en-placeholder="e.g. 45230.5">
+                    <input type="text" inputmode="decimal" id="meterValue" placeholder="z.B. 45230.5" class="w-full p-3 border rounded-xl text-sm" data-tool-en-placeholder="e.g. 45230.5">
                 </div>
                 <div>
                     <label for="meterPhotoInput" class="block text-xs font-semibold text-gray-600 mb-1" data-tool-en="Meter photo evidence:">Zählerfoto-Nachweis:</label>
@@ -441,9 +442,12 @@
                 return;
             }
 
-            const { error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signUp({ email, password });
+            let error;
+            try {
+                ({ error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signUp({ email, password }));
+            } catch { error = true; }
             if (error) {
-                alert(error.message);
+                alert(window.__toolyaUILocale === 'en' ? 'Registration failed. Check your entries and try again.' : 'Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
                 return;
             }
 
@@ -461,9 +465,12 @@
                 return;
             }
 
-            const { error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signInWithPassword({ email, password });
+            let error;
+            try {
+                ({ error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signInWithPassword({ email, password }));
+            } catch { error = true; }
             if (error) {
-                alert(error.message);
+                alert(window.__toolyaUILocale === 'en' ? 'Sign-in failed. Check your entries and try again.' : 'Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
                 return;
             }
 
@@ -620,38 +627,39 @@
             let data = getData();
             if (data.tarifs) {
                 if (data.tarifs.Strom) {
-                    document.getElementById('tariffStromPriceHT').value = data.tarifs.Strom.priceHT ?? '';
-                    document.getElementById('tariffStromPriceNT').value = data.tarifs.Strom.priceNT ?? '';
-                    document.getElementById('tariffStromAbschlag').value = data.tarifs.Strom.abschlag ?? '';
+                    document.getElementById('tariffStromPriceHT').value = toolyaNumberInput.format(data.tarifs.Strom.priceHT ?? '');
+                    document.getElementById('tariffStromPriceNT').value = toolyaNumberInput.format(data.tarifs.Strom.priceNT ?? '');
+                    document.getElementById('tariffStromAbschlag').value = toolyaNumberInput.format(data.tarifs.Strom.abschlag ?? '');
                 }
                 if (data.tarifs.Wasser) {
-                    document.getElementById('tariffWasserPrice').value = data.tarifs.Wasser.price ?? '';
-                    document.getElementById('tariffWasserAbschlag').value = data.tarifs.Wasser.abschlag ?? '';
+                    document.getElementById('tariffWasserPrice').value = toolyaNumberInput.format(data.tarifs.Wasser.price ?? '');
+                    document.getElementById('tariffWasserAbschlag').value = toolyaNumberInput.format(data.tarifs.Wasser.abschlag ?? '');
                 }
                 if (data.tarifs.Gas) {
-                    document.getElementById('tariffGasPrice').value = data.tarifs.Gas.price ?? '';
-                    document.getElementById('tariffGasAbschlag').value = data.tarifs.Gas.abschlag ?? '';
-                    document.getElementById('tariffGasCalib').value = data.tarifs.Gas.calib ?? '11.2';
+                    document.getElementById('tariffGasPrice').value = toolyaNumberInput.format(data.tarifs.Gas.price ?? '');
+                    document.getElementById('tariffGasAbschlag').value = toolyaNumberInput.format(data.tarifs.Gas.abschlag ?? '');
+                    document.getElementById('tariffGasCalib').value = toolyaNumberInput.format(data.tarifs.Gas.calib ?? '11.2');
                 }
             }
         }
 
         async function saveTarifs() {
-            const readAmount = (id, fallback = 0) => {
-                const raw = document.getElementById(id).value.trim();
-                const value = raw === '' ? fallback : Number(raw);
-                if (!Number.isFinite(value) || value < 0) throw new Error('Ungültiger Tarifwert');
+            const stored = getData().tarifs || {};
+            const readAmount = (id, original, fallback = 0) => {
+                const value = toolyaNumberInput.read(id, {empty: fallback, decimals: 6, original, invalidMessage: 'Bitte gültige, nichtnegative Tarife und einen positiven Gasfaktor eingeben.'});
+                if (value === undefined) throw Object.assign(new Error('Ungültiger Tarifwert'), {notified: true});
                 return value;
             };
             let tarifs;
             try {
                 tarifs = {
-                    Strom: { priceHT: readAmount('tariffStromPriceHT'), priceNT: readAmount('tariffStromPriceNT'), abschlag: readAmount('tariffStromAbschlag') },
-                    Wasser: { price: readAmount('tariffWasserPrice'), abschlag: readAmount('tariffWasserAbschlag') },
-                    Gas: { price: readAmount('tariffGasPrice'), abschlag: readAmount('tariffGasAbschlag'), calib: readAmount('tariffGasCalib', 11.2) }
+                    Strom: { priceHT: readAmount('tariffStromPriceHT', stored.Strom?.priceHT), priceNT: readAmount('tariffStromPriceNT', stored.Strom?.priceNT), abschlag: readAmount('tariffStromAbschlag', stored.Strom?.abschlag) },
+                    Wasser: { price: readAmount('tariffWasserPrice', stored.Wasser?.price), abschlag: readAmount('tariffWasserAbschlag', stored.Wasser?.abschlag) },
+                    Gas: { price: readAmount('tariffGasPrice', stored.Gas?.price), abschlag: readAmount('tariffGasAbschlag', stored.Gas?.abschlag), calib: readAmount('tariffGasCalib', stored.Gas?.calib, 11.2) }
                 };
                 if (tarifs.Gas.calib <= 0) throw new Error('Ungültiger Gasfaktor');
             } catch (error) {
+                if (error.notified) return;
                 return alert('Bitte gültige, nichtnegative Tarife und einen positiven Gasfaktor eingeben.');
             }
             let data = getData();
@@ -684,8 +692,8 @@
             const name = document.getElementById('meterName').value.trim() || type + " Zähler";
             const location = document.getElementById('meterLocation').value;
             const date = document.getElementById('meterDate').value;
-            const rawValue = document.getElementById('meterValue').value.trim();
-            const value = rawValue === '' ? NaN : Number(rawValue);
+            const value = toolyaNumberInput.read('meterValue', {decimals: 3, invalidMessage: 'Bitte gültiges Ablesedatum und Zählerstand eingeben!'});
+            if (value === undefined) return;
             const note = document.getElementById('meterNote').value.trim();
             const isExchange = document.getElementById('meterExchangeCheck').checked;
             const file = context.draft.file;

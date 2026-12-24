@@ -989,6 +989,8 @@
                 data.totalHarvestGrams = previousTotal + grams;
                 if (!await saveData(data)) return;
                 closeHarvestModal(); renderApp();
+            } else {
+                alert('Pflanze nicht gefunden. Die Änderungen wurden nicht gespeichert.');
             }
         }
 
@@ -1247,7 +1249,7 @@
                 return alert(careText('Bitte ein gültiges Düngedatum bis heute eingeben.','Enter a valid feeding date up to today.'));
             }
 
-            if (!name || (lastWatered && (!isValidCalendarDate(lastWatered) || lastWatered > careToday())) || (!plan && !lastWatered)) return alert("Bitte Name und gültiges Gießdatum angeben!");
+            if (!name || (lastWatered && (!isValidCalendarDate(lastWatered) || lastWatered > careToday()))) return alert("Bitte Name und gültiges Gießdatum angeben!");
 
             if (interval === null) return alert('Bitte ein Gießintervall zwischen 1 und 3650 Tagen eingeben.');
             if (!plan) return alert(careText('Gib beim eigenen Pflegeplan die Wassermenge an. Für Düngetermine brauchst du zusätzlich Düngeabstand und Düngerart.',
@@ -1365,7 +1367,7 @@
             if(!text) return;
             let data = getData();
             let p = data.plants.find(item => item && typeof item === 'object' && item.id === id);
-            if (!p) return;
+            if (!p) return alert('Pflanze nicht gefunden. Die Änderungen wurden nicht gespeichert.');
             if (!Array.isArray(p.diary)) p.diary = [];
             p.diary.unshift({ date: new Date().toLocaleDateString('de-DE'), text: text });
             if (!await saveData(data)) return;

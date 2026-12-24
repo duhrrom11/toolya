@@ -464,7 +464,7 @@ test('household shopping, cleaning, notes and Wi-Fi feedback keep stored content
  assert.match(html,/escapeUserHtml\(n\.content\)/,'sticky note content remains HTML-escaped');
  assert.match(html,/safeInlineId\(item\.id\)/,'shopping IDs still pass through safe inline encoding');
  assert.match(html,/const wifiString = 'WIFI:T:WPA;S:'/,'Wi-Fi QR payload format remains unchanged');
- assert.match(html,/const price = parseFloat\(prompt\(/,'expense recording keeps original price input');
+ assert.match(html,/const price = toolyaNumberInput\.check\(prompt\(/,'expense recording reads the price safely');
 });
 
 test('household batch localizes OCR, meal planning and savings without changing persisted keys',async()=>{
@@ -482,7 +482,7 @@ test('household batch localizes OCR, meal planning and savings without changing 
  ];
  for(const phrase of expected)assert.ok(html.includes(phrase),'missing translated household UI: '+phrase);
  assert.match(html,/worker = await library\.createWorker\('deu'\)/,'receipt OCR recognition language unchanged');
- assert.match(html,/const price = parseFloat\(prompt\(window\.__toolyaUILocale/,'shopping expense price still parsed');
+ assert.match(html,/const price = toolyaNumberInput\.check\(prompt\(window\.__toolyaUILocale/,'shopping expense price read safely');
  assert.match(html,/category: "Haushalt", entryType: "ausgabe"/,'original expense values preserved');
  assert.match(html,/<option value="Frei">/,'meal-plan sentinel preserved');
  assert.match(html,/p\.chef !== 'Frei'/,'meal assignment sentinel preserved');
@@ -1981,8 +1981,8 @@ test('Sprint A household budget editor translates labels but keeps persisted cat
  const modal=html.slice(start,end);
  assert.ok(modal.includes('escapeUserHtml(formatHouseholdCategoryLabel(cat))'),'budget editor uses display translation');
  assert.ok(modal.includes('data-cat="${escapeUserHtml(cat)}"'),'original category key remains on input');
- assert.ok(modal.includes('value="${escapeUserHtml(budgets[cat] || 0)}"'),'stored budget value displayed without mutation');
- assert.ok(html.includes("budgets[input.getAttribute('data-cat')] = parseFloat(input.value) || 0"),'save still uses original category IDs');
+ assert.ok(modal.includes('value="${escapeUserHtml(toolyaNumberInput.format(budgets[cat] || 0))}"'),'stored budget value displayed without mutation');
+ assert.ok(html.includes("const category = input.getAttribute('data-cat'), amount = toolyaNumberInput.read(input")&&html.includes('budgets[category] = amount;'),'save still uses original category IDs');
  const mapping=html.match(/function formatHouseholdCategoryLabel\(category, isEnglish = window\.__toolyaUILocale === 'en'\) \{([\s\S]*?)\n        \}/);
  const format=new Function('window','category','isEnglish = window.__toolyaUILocale === \'en\'',mapping[1]);
  assert.equal(format({__toolyaUILocale:'en'},'Wohnen'),'Housing');
@@ -3215,23 +3215,24 @@ test('budget QR sticker labels round-trip without changing private QR payload', 
  assert.ok(start>0 && end>start,'source backed QR sticker helper exists');
  const {document}=parseHTML('<div id="qrModal"><span id="stickerTitle"></span><span id="stickerStoreDate"></span><span id="stickerSN"></span><span id="stickerWarranty"></span></div>');
  const context={
-  document,window:{__toolyaUILocale:'en'},
-  parseReceiptDate:(date)=>new Date(date+'T00:00:00Z'),
-  addWarrantyMonths:()=>new Date('2027-01-15T00:00:00Z')
+  document,window:{__toolyaUILocale:'en'}
  };
  createContext(context);
- runInContext(source.slice(source.indexOf('function displayReceiptDate('),source.indexOf('function addWarrantyMonths('))+source.slice(start,end),context);
+ const dateStart=source.indexOf('function parseReceiptDate(');
+ const dateEnd=source.indexOf('function renderApp(',dateStart);
+ assert.ok(dateStart>=0 && dateEnd>dateStart,'use the real receipt date and warranty helpers');
+ runInContext(source.slice(dateStart,dateEnd)+source.slice(start,end),context);
  runInContext("budgetStickerDisplaySnapshot={title:'Private <project>',date:'2026-11-22',store:'',serial:'',warrantyMonths:12}; refreshBudgetStickerLabels();",context);
  assert.equal(document.getElementById('stickerTitle').textContent,'Private <project>');
  assert.equal(document.getElementById('stickerStoreDate').textContent,'Purchased: 22/11/2026 (Warranty receipt)');
  assert.equal(document.getElementById('stickerSN').textContent,'S/N: none');
- assert.match(document.getElementById('stickerWarranty').textContent,/Warranty until: 15\/01\/2027/);
+ assert.match(document.getElementById('stickerWarranty').textContent,/Warranty until: 22\/11\/2027/);
  assert.equal(document.querySelector('project'),null,'title is assigned as text, not HTML');
  context.window.__toolyaUILocale='de';
  runInContext('refreshBudgetStickerLabels()',context);
  assert.equal(document.getElementById('stickerStoreDate').textContent,'Kauf: 22.11.2026 (Garantie-Beleg)');
  assert.equal(document.getElementById('stickerSN').textContent,'S/N: keine');
- assert.match(document.getElementById('stickerWarranty').textContent,/Garantie bis: 15\.1\.2027/);
+ assert.match(document.getElementById('stickerWarranty').textContent,/Garantie bis: 22\.11\.2027/);
  document.getElementById('qrModal').classList.add('hidden');
  context.window.__toolyaUILocale='en';
  runInContext('refreshBudgetStickerLabels()',context);

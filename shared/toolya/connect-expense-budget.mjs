@@ -36,7 +36,7 @@ export function mountExpenseConnect({host,saveSelector,costSelector,controller,c
   saveButton.parentNode.insertBefore(root,saveButton);
   let disposed=false,busy=false,failedId=null;
   const syncEligibility=()=>{
-    const amount=Number(String(costInput.value||'').replace(',','.'));
+    const amount=globalThis.toolyaNumberInput?globalThis.toolyaNumberInput.parse(costInput.value).value:Number(String(costInput.value||'').replace(',','.'));
     const valid=String(costInput.value||'').trim()!=='' && Number.isFinite(amount) &&
       amount>0 && amount<=1000000 && Math.abs(amount*100-Math.round(amount*100))<1e-7;
     check.disabled=!valid||busy;
