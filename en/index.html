@@ -1341,7 +1341,11 @@ body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 
                 globalBackupImportInProgress = false;
                 input.disabled = wasDisabled;
             };
-            const reader = new FileReader();
+            let reader;
+            try { reader = new FileReader(); } catch (error) {
+                try { alert("Could not read backup file."); } finally { release(); }
+                return;
+            }
             reader.onload = async function(e) {
                 if (!active) return;
                 try {
