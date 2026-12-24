@@ -807,7 +807,10 @@
 
         let movingSaveInProgress = false;
         async function saveData(data) {
-            if (movingSaveInProgress) return false;
+            if (movingSaveInProgress || movingCloudController?.busy) {
+                window.toolyaNotice?.('error',window.__toolyaUILocale==='en'?'A save is already in progress. Please wait.':'Ein Speichervorgang läuft bereits. Bitte warte.');
+                return false;
+            }
             if (!movingCloudReady || !movingCloudController?.ready) {
                 movingCloudBlock('load-failed');
                 return false;
@@ -815,20 +818,28 @@
             const controller = movingCloudController;
             const owner = movingCloudUserId;
             const revision = controller.revision;
+            const generation = controller.sessionGeneration;
+            const sameSession=()=>movingCloudReady && movingCloudController===controller &&
+                movingCloudUserId===owner && controller.sessionGeneration===generation;
             movingSaveInProgress = true;
             try {
                 const {data:auth,error}=await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).getUser();
-                if (error || !auth?.user?.id || auth.user.id!==owner || auth.user.is_anonymous ||
-                    !movingCloudReady || movingCloudController !== controller)
+                if (!sameSession()) return false;
+                if (error || !owner || !auth?.user?.id || auth.user.id!==owner || auth.user.is_anonymous)
                     throw Error('Anmeldung nicht mehr gültig.');
+                if (controller.busy) {
+                    window.toolyaNotice?.('error',window.__toolyaUILocale==='en'?'A save is already in progress. Please wait.':'Ein Speichervorgang läuft bereits. Bitte warte.');
+                    return false;
+                }
+                if (!controller.ready || controller.revision!==revision) return false;
                 await controller.replace(data, { expectedRevision: revision });
-                if (!movingCloudReady || movingCloudController !== controller) return false;
+                if (!sameSession() || !controller.ready) return false;
                 window.toolyaNotice?.('success',window.__toolyaUILocale === 'en' ? 'Saved to Toolya Cloud.' : 'In Toolya Cloud gespeichert.');
                 document.dispatchEvent(new Event("toolya:moving-saved"));
                 return true;
             } catch(error) {
                 console.error(error);
-                if (movingCloudController === controller) movingCloudBlock('save-unconfirmed');
+                if (sameSession()) movingCloudBlock('save-unconfirmed');
                 return false;
             } finally {
                 movingSaveInProgress = false;
@@ -933,7 +944,23 @@
             document.getElementById('editBoxLocSelect').innerHTML = html;
         }
 
+        function movingBoxFormDraft() {
+            return {fields:JSON.stringify([...draftFields.map(id=>document.getElementById(id).value),movingField('movingNewUnboxed').checked]),
+                file:document.getElementById('boxPhotoInput').files?.[0]};
+        }
+        function movingBoxSessionCurrent(context,checkRevision=true) {
+            const sameSession=movingCloudReady&&context.controller===movingCloudController&&context.owner===movingCloudUserId&&
+                context.controller?.sessionGeneration===context.generation;
+            if(!sameSession)return false;
+            if(context.controller.ready&&(!checkRevision||context.controller.revision===context.revision))return true;
+            if(checkRevision)window.toolyaNotice?.('error',window.__toolyaUILocale==='en'?'Cloud data changed. Please check and save again.':'Cloud-Datenstand geändert. Bitte prüfen und erneut speichern.');
+            return false;
+        }
+
         async function saveBox() {
+            if(addingBox||!movingCloudReady||!movingCloudUserId||!movingCloudController?.ready)return;
+            const context={owner:movingCloudUserId,controller:movingCloudController,generation:movingCloudController.sessionGeneration,
+                revision:movingCloudController.revision,draft:movingBoxFormDraft()};
             const locId = document.getElementById('boxLocationSelect').value;
             const name = document.getElementById('boxName').value.trim();
             const desc = document.getElementById('boxDesc').value.trim();
@@ -941,38 +968,39 @@
             const tag = document.getElementById('boxTag').value;
             const barcode = document.getElementById('boxBarcode').value.trim();
             const expiry = document.getElementById('boxExpiry').value;
-            const photoInput = document.getElementById('boxPhotoInput');
+            const file = context.draft.file;
             const unboxed = movingField('movingNewUnboxed').checked;
 
             if (!locId || !name) return alert(window.__toolyaUILocale === 'en' ? 'Please enter a location and box name!' : 'Bitte Standort und Kisten-Name angeben!');
 
-            if (addingBox) return;
             addingBox = true;
-            const accountId = movingCloudUserId;
-            const request = movingCloudReady ? stageBoxDraft(accountId) : null;
+            const request = stageBoxDraft(context.owner);
             try {
                 if (navigator.onLine === false) return;
                 let photo = '';
-                if (photoInput.files?.[0]) {
+                if (file) {
                     try {
-                        photo = await (await movingInventoryTools).resizeMovingPhoto(photoInput.files[0]);
+                        const tools=await movingInventoryTools;
+                        if(!movingBoxSessionCurrent(context))return;
+                        photo = await tools.resizeMovingPhoto(file);
                     } catch {
-                        alert(boxFormText('Das Foto konnte nicht geladen werden. Wähle ein anderes Bild bis 30 MB.',
+                        if(movingBoxSessionCurrent(context,false))alert(boxFormText('Das Foto konnte nicht geladen werden. Wähle ein anderes Bild bis 30 MB.',
                             'Could not load the photo. Choose another image up to 30 MB.'));
                         return;
                     }
                 }
-                if (!movingCloudReady || accountId !== movingCloudUserId) return;
-                await storeBoxData(locId, name, desc, value, tag, barcode, expiry, '', [], photo, unboxed, request?.requestId);
+                if (!movingBoxSessionCurrent(context)) return;
+                await storeBoxData(locId, name, desc, value, tag, barcode, expiry, '', [], photo, unboxed, request?.requestId, context);
             } finally {
                 addingBox = false;
             }
         }
 
-        async function storeBoxData(locId, name, desc, value, tag, barcode, expiry, lentTo, subItems, photo, unboxed = false, addRequestId) {
+        async function storeBoxData(locId, name, desc, value, tag, barcode, expiry, lentTo, subItems, photo, unboxed = false, addRequestId, context) {
+            if(!movingBoxSessionCurrent(context))return;
             let data = getData();
             if (addRequestId && data.boxes.some(box => box.addRequestId === addRequestId)) {
-                draftTools.clearBoxDraft(sessionStorage, movingCloudUserId);
+                draftTools.clearBoxDraft(sessionStorage, context.owner);
                 boxDraft = null;
                 updateBoxDraftNotice();
                 return;
@@ -992,9 +1020,17 @@
                 ...(unboxed ? { unboxed: true } : {}),
                 ...(addRequestId ? { addRequestId } : {})
             });
-            if (!await saveData(data)) return;
-            draftTools?.clearBoxDraft(sessionStorage, movingCloudUserId);
+            if (!await saveData(data)||!movingBoxSessionCurrent(context,false)) return;
+            draftTools?.clearBoxDraft(sessionStorage, context.owner);
             boxDraft = null;
+            const latest=movingBoxFormDraft();
+            if(latest.fields!==context.draft.fields||latest.file!==context.draft.file){
+                // The old request was confirmed. Retain the newer draft under a new request ID.
+                stageBoxDraft(context.owner);
+                updateBoxDraftNotice();
+                renderInventory();
+                return;
+            }
             updateBoxDraftNotice();
             document.getElementById('boxName').value = "";
             document.getElementById('boxDesc').value = "";
@@ -1996,9 +2032,16 @@
                 input.value = '';
                 return alert(window.__toolyaUILocale === 'en' ? 'Backup is too large (maximum 20 MB).' : 'Backup zu groß (maximal 20 MB).');
             }
+            const controller=movingCloudController, owner=movingCloudUserId, revision=controller?.revision, generation=controller?.sessionGeneration;
+            const sameSession=()=>movingCloudReady && !!owner && controller?.ready && movingCloudController===controller &&
+                movingCloudUserId===owner && controller.sessionGeneration===generation;
+            const isCurrent=()=>sameSession() && controller.revision===revision;
+            const stale=()=>alert(window.__toolyaUILocale === 'en' ? 'Account or data changed. Please select the backup again.' : 'Konto oder Datenstand geändert. Bitte wähle die Sicherung erneut aus.');
+            if(!isCurrent()){event.target.value='';return stale();}
             const reader = new FileReader();
             reader.onload = async function(e) {
                 input.value = '';
+                if(!isCurrent())return stale();
                 try {
                     const parsed = JSON.parse(e.target.result);
                     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
@@ -2011,10 +2054,13 @@
                     if(current.moving?.projects?.length && !parsed.moving &&
                        !confirm(window.__toolyaUILocale === 'en' ? 'This backup contains no moving projects. Existing move plans would be lost. Continue anyway?' : 'Dieses Backup enthält keine Umzugsprojekte. Die bestehenden Umzugsplanungen würden verloren gehen. Trotzdem fortfahren?')) return;
                     if(!confirm(window.__toolyaUILocale === 'en' ? 'Before importing, download and check a current backup.' : 'Vor dem Import bitte eine aktuelle Sicherung herunterladen und überprüfen.')) return;
+                    if(!isCurrent())return stale();
                     exportBackup();
                     if(!confirm(window.__toolyaUILocale === 'en' ? 'Did you successfully download the current backup?' : 'Hast du die aktuelle Sicherung erfolgreich heruntergeladen?')) return;
                     if (!confirm(window.__toolyaUILocale === 'en' ? 'Import backup? Existing data will be replaced.' : 'Backup importieren? Vorhandene Daten werden ersetzt.')) return;
-                    if (!await saveData(parsed)) return;
+                    if(!isCurrent())return stale();
+                    if (!await saveData(parsed)) {if(sameSession()&&!isCurrent())stale();return;}
+                    if(!sameSession())return;
                     loadLocationsDropdown();
                     renderInventory();
                     alert(window.__toolyaUILocale === 'en' ? 'Backup imported successfully!' : 'Backup erfolgreich importiert!');

@@ -35,3 +35,6 @@ test('moving controller rejects writes before load',async()=>{
   const controller=createMovingCloudController({read:async()=>({exists:false,revision:null,data:null}),save:async()=>{throw Error('unexpected')}});
   await assert.rejects(controller.replace(changed), /Cloud-Daten noch nicht geladen/);
 });
+
+import {registerImportSessionTests} from './fixtures/cloud-import-session.mjs';
+registerImportSessionTests({tool:'moving',prefix:'moving',createController:createMovingCloudController,incoming:changed,empty:{locations:[],boxes:[]}});
