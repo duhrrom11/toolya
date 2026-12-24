@@ -4319,3 +4319,32 @@ for(const item of tools){
   });
  }
 }
+
+/* Typed DE/EN amounts through the real forms. Synthetic snapshots only; no external requests. */
+for(const locale of ['de','en'])test('household amounts typed in DE and EN notation keep their value ('+locale+')',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const fixture={__wg:{id:'00000000-0000-4000-8000-000000000109',updated_at:'2026-11-17T00:00:00Z',payload:{
+  flatmates:[{vorname:'Mia',nachname:'Test'},{vorname:'Ben',nachname:'Test'}],notes:[],
+  data:[{id:2,title:'Alt',price:1234.56,payer:'Mia Test',date:'2026-11-17',category:'Lebensmittel',entryType:'ausgabe',splitWith:['Mia Test'],photos:[]}],
+  budgets:{Lebensmittel:100.5},goals:[],events:[],inventory:[],diets:{},cleaning:[],shopping:[],contracts:[],cooking:[],infoboard:{}
+ }}};
+ await isolated(page,true,true,fixture);
+ await page.goto(origin+'/tools/housemates/index.html?id=secure_00000000-0000-4000-8000-000000000109');
+ await expect.poll(()=>page.evaluate(()=>typeof secureWgRevision!=='undefined'&&!!secureWgRevision)).toBe(true);
+ await page.evaluate(l=>document.querySelector('[data-tool-locale="'+l+'"]').click(),locale);
+ await expect.poll(()=>page.evaluate(()=>window.__toolyaUILocale)).toBe(locale);
+ const result=await page.evaluate(()=>{
+  const alerts=[];window.alert=m=>alerts.push(String(m));const $=id=>document.getElementById(id),out={};
+  const receipt=(value,id)=>{if(id)editReceipt(id);else{resetForm();$('receiptTitle').value='Neu';$('receiptDate').value='2026-11-18';}if(value!==undefined)$('receiptPrice').value=value;const before=getData().length;alerts.length=0;saveReceipt();return {price:getData().find(r=>id?r.id===id:r.title==='Neu')?.price,added:getData().length-before,alert:alerts[0]||null};};
+  out.ambiguous=receipt('1.500');out.draft=$('receiptPrice').value;out.comma=receipt('42,80');out.old=receipt(undefined,2);
+  $('contractName').value='Strom';$('contractPrice').value='1.234,56';saveContract();out.contract=getContracts()[0].price;
+  $('goalTitle').value='Ziel';$('goalTarget').value='1.500';$('goalCurrent').value='0';saveSavingsGoal();out.goalBlocked=getSavingsGoals().length;$('goalTarget').value='1500';$('goalCurrent').value='7,5';saveSavingsGoal();out.goal=getSavingsGoals()[0];
+  $('invTitle').value='Tisch';$('invDate').value='2026-01-01';$('invPrice').value='99,90';saveInventoryItem();out.inventory=getInventory()[0].price;
+  openBudgetModal();out.shown=document.querySelector('#budgetInputList input[data-cat="Lebensmittel"]').value;saveBudgetsFromModal();out.budget=getBudgets().Lebensmittel;
+  return out;
+ });
+ expect(result.ambiguous).toEqual({price:undefined,added:0,alert:locale==='de'?'„1.500“ ist nicht eindeutig. Schreibe 1500 oder 1,50.':'“1.500” is not clear. Enter 1500 or 1.50.'});
+ expect(result.draft).toBe('1.500');expect(result.comma).toEqual({price:42.8,added:1,alert:null});expect(result.old).toEqual({price:1234.56,added:0,alert:null});
+ expect(result.contract).toBe(1234.56);expect(result.goalBlocked).toBe(0);expect(result.goal).toMatchObject({target:1500,current:7.5});expect(result.inventory).toBe(99.9);
+ expect(result.shown).toBe(locale==='de'?'100,5':'100.5');expect(result.budget).toBe(100.5);expect(errors).toEqual([]);
+});
