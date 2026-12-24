@@ -12,7 +12,7 @@ for (const locale of ['de', 'en']) {
       events: [
         {petId: 3, id: 1, type: 'Impfung', title: 'Fixture vaccine', date: '2028-02-29', expiryDate: '2028-03-26'},
         {petId: 3, id: 2, type: 'Tagebuch', title: 'Fixture legacy timestamp', date: '2028-02-29T02:00:00Z'},
-        {petId: 3, id: 3, type: 'Entwurmung', title: 'Fixture interval', date: '2028-02-29'}
+        {petId: 3, id: 3, type: 'Entwurmung', title: 'Fixture interval', date: '2028-02-29', followUpDate: '2028-05-29'}
       ],
       meds: [],
     });
@@ -30,7 +30,7 @@ for (const locale of ['de', 'en']) {
     const deadline = page.locator('#deadlinesList');
     await expect(deadline.getByText(`${en ? 'Due today!' : 'Heute fällig!'} (${leapDay})`).first()).toBeVisible();
     await expect(deadline.getByText(`${en ? 'Vaccination valid until' : 'Impf-Gültigkeit bis'}: ${expiry} (in 26 ${en ? 'days' : 'Tagen'})`)).toBeVisible();
-    await expect(deadline.getByText(en ? 'Next deworming: in 90 days (29/05/2028)' : 'Nächste Entwurmung: in 90 Tagen (29.5.2028)')).toBeVisible();
+    await expect(deadline.getByText(en ? 'Agreed follow-up: 29 May 2028' : 'Vereinbarter Folgetermin: 29.05.2028')).toBeVisible();
     await expect(vaccination.getByText(en ? '(🟡 Due today)' : '(🟡 Heute fällig)', {exact: true})).toBeVisible();
 
     const legacy = history.filter({hasText: 'Fixture legacy timestamp'});
