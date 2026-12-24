@@ -1,3 +1,4 @@
+import {numberInputFor} from './number-input-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseHTML} from 'linkedom';
@@ -2285,6 +2286,7 @@ test('Sprint A baking existing recipe preview changes language without adding sa
   window:{__toolyaUILocale:'en'},
   saveRecipeToStorage:()=>{throw Error('Preview must never store recipes');}
  };
+ context.window.toolyaNumberInput=numberInputFor(context);
  createContext(context);
  const formatStart=html.indexOf('function formatBakingDisplayNumber(');
  const formatEnd=html.indexOf('function updateSlices()',formatStart);

@@ -30,6 +30,7 @@
     <!-- Supabase JS Client -->
     <script src="../../assets/vendor/supabase-2.119.2.js"></script><script src="../../shared/toolya/supabase-client.js"></script>
 <script src="../../shared/toolya/auth-page-gate.js?v=20261208-all-tools-auth"></script>
+<script src="../../shared/toolya/number-input.js"></script>
 <script src="../../shared/toolya/cloud-page-status.js?v=20261202-i18n-v2"></script>
     <style>
         @page { margin: 12mm; }
@@ -972,8 +973,8 @@
                 if(!line.trim()) return;
                 const match = line.match(/^(\d+([.,]\d+)?)\s*(?:(fl\s*oz\s*\(UK\)|fl\s*oz\s*\(US\)|fl\s*oz|cups?\s*\(US\)|cups?|kg|mg|g|ml|l|lb|oz|TL|EL|tsp|tbsp|Stück|Pck|Eier|Ei)(?=\s|$))?\s*(.*)/i);
                 if(match) {
-                    let val = parseFloat(match[1].replace(',', '.')) * factor;
                     const unit = match[3] || '';
+                    let val = window.toolyaNumberInput.quantity(match[1], unit) * factor;
                     const unitKey = unit.toLowerCase();
                     const ingredient = escapeRecipeHtml(match[4] || '');
 
@@ -1298,8 +1299,8 @@
         void bakingCloudBoot();
         calculateAll();
     </script>
-  <script defer src="./backstudio.js?v=20261209-volume-units1"></script>
-  <script defer src="./backstudio-pro.js?v=20261209-comparison-controls-volume2"></script>
+  <script defer src="./backstudio.js?v=20261224-amounts1"></script>
+  <script defer src="./backstudio-pro.js?v=20261224-amounts1"></script>
   <script defer src="./backstudio-layout.js?v=20261202-i18n-v2"></script>
 </body>
 </html>

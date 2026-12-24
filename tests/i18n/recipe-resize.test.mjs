@@ -30,3 +30,6 @@ test('both guide pages expose labeled masked optional inputs and localized resul
  const js=readFileSync(new URL('../../shared/toolya/i18n/recipe-resize.mjs',import.meta.url),'utf8');
  assert.doesNotMatch(js,/\b(?:fetch|localStorage|sessionStorage|XMLHttpRequest|sendBeacon|innerHTML)\b/);
 });
+test('public recipe scaling keeps whole grams and millilitres written with a thousands sign',()=>{
+ assert.equal(resizeRecipeLines('1.500 g Mehl\n1,500 ml Milk\n1,500 kg Mehl\n0,125 g Safran',2,'de'),'3000 g Mehl\n3000 ml Milk\n3 kg Mehl\n0,25 g Safran');
+});

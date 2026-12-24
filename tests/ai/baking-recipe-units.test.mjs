@@ -1,3 +1,4 @@
+import {numberInputFor} from '../i18n/number-input-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -10,6 +11,7 @@ test('recipe preview separates mass from volume and distinguishes US and UK meas
  const raw='28.349523125 g flour\n236.5882365 ml milk\n1 fl oz (UK) water\n1 lb sugar';
  const elements={'recipe-input':{value:raw},'res-factor':{innerText:'1'},'recipe-name':{value:'Cake'},'unit-system':{value:'imperial'},'print-card':{}};
  const ctx={document:{getElementById:id=>elements[id]},window:{__toolyaUILocale:'en'},escapeRecipeHtml:s=>s,formatBakingDisplayNumber:(v,d)=>Number(v).toFixed(d)};
+ ctx.window.toolyaNumberInput=numberInputFor(ctx);
  const render=runInNewContext(source.slice(start,end)+';renderRecipePreview',ctx);
  render();assert.match(elements['print-card'].innerHTML,/1\.00 oz<\/span> flour/);assert.match(elements['print-card'].innerHTML,/1\.00 cups \(US\)<\/span> milk/);
  elements['unit-system'].value='uk';render();assert.match(elements['print-card'].innerHTML,/1\.00 fl oz \(UK\)<\/span> water/);

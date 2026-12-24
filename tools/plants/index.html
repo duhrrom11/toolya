@@ -32,6 +32,7 @@
     <!-- Supabase JS Client -->
     <script src="../../assets/vendor/supabase-2.119.2.js"></script><script src="../../shared/toolya/supabase-client.js"></script>
 <script src="../../shared/toolya/auth-page-gate.js?v=20261208-all-tools-auth"></script>
+<script src="../../shared/toolya/number-input.js"></script>
 <script src="../../shared/toolya/cloud-page-status.js"></script>
     <link rel="stylesheet" href="../../assets/helferlein-b3.css">
     <link rel="stylesheet" href="../../assets/helferlein-b3-pflanzen.css?v=plant-card-layout">
@@ -355,8 +356,8 @@
     <div id="roiModal" class="b3-tool-dialog fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 hidden z-50" onclick="closeRoiModal()">
         <div class="bg-white p-6 rounded-2xl max-w-md w-full space-y-4 shadow-2xl" onclick="event.stopPropagation()">
             <h3 class="font-bold text-lg text-purple-900">💰 Garten-ROI-Rechner</h3>
-            <div><label for="roiExpenses" class="block text-xs font-semibold text-gray-600 mb-1">Gesamtausgaben (€):</label><input type="number" id="roiExpenses" value="45" class="w-full p-3 border rounded-xl text-sm" onchange="calculateRoiValues()"></div>
-            <div><label for="roiPricePerKg" class="block text-xs font-semibold text-gray-600 mb-1">Marktwert pro kg (€):</label><input type="number" id="roiPricePerKg" value="4.50" class="w-full p-3 border rounded-xl text-sm" onchange="calculateRoiValues()"></div>
+            <div><label for="roiExpenses" class="block text-xs font-semibold text-gray-600 mb-1">Gesamtausgaben (€):</label><input type="text" inputmode="decimal" autocomplete="off" id="roiExpenses" value="45" class="w-full p-3 border rounded-xl text-sm" onchange="calculateRoiValues()"></div>
+            <div><label for="roiPricePerKg" class="block text-xs font-semibold text-gray-600 mb-1">Marktwert pro kg (€):</label><input type="text" inputmode="decimal" autocomplete="off" id="roiPricePerKg" value="4.50" class="w-full p-3 border rounded-xl text-sm" onchange="calculateRoiValues()"></div>
             <div id="roiResult" role="status" aria-live="polite" aria-atomic="true" class="bg-purple-50 p-4 rounded-xl border border-purple-100 text-center space-y-1"><p class="text-xs text-purple-700 font-bold uppercase" data-tool-en="Profit summary">Gewinnbilanz</p><h2 id="roiProfitDisplay" class="text-xl font-extrabold text-purple-900">+ 0,00 €</h2><p id="roiDetailsText" class="text-xs text-gray-600">Gesamtertrag: 0 kg</p></div>
             <button onclick="closeRoiModal()" class="b3-action b3-outline w-full py-2 bg-gray-200 rounded-xl text-xs font-semibold" data-tool-en="Close">Schließen</button>
         </div>
@@ -365,7 +366,7 @@
     <div id="cisternModal" class="b3-tool-dialog fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 hidden z-50" onclick="closeCisternModal()">
         <div class="bg-white p-6 rounded-2xl max-w-md w-full space-y-4 shadow-2xl" onclick="event.stopPropagation()">
             <h3 class="font-bold text-lg text-sky-900">🌧️ Zisternen-Manager</h3>
-            <div><label for="cisternMaxLiters" class="block text-xs font-semibold text-gray-600 mb-1">Fassungsvermögen (Liter):</label><input type="number" id="cisternMaxLiters" value="500" class="w-full p-3 border rounded-xl text-sm" onchange="updateCisternCapacity()"></div>
+            <div><label for="cisternMaxLiters" class="block text-xs font-semibold text-gray-600 mb-1">Fassungsvermögen (Liter):</label><input type="text" inputmode="decimal" autocomplete="off" id="cisternMaxLiters" value="500" class="w-full p-3 border rounded-xl text-sm" onchange="updateCisternCapacity()"></div>
             <div class="bg-sky-50 p-4 rounded-xl border border-sky-100 text-center space-y-1"><p class="text-xs text-sky-700 font-bold uppercase" data-tool-en="Remaining stock">Restbestand</p><h2 id="cisternDisplayLiters" class="text-2xl font-extrabold text-sky-900">500 L</h2><p id="cisternPercentText" class="text-xs text-gray-500">100%</p></div>
             <button onclick="refillCistern()" class="b3-action w-full py-2.5 bg-sky-600 text-white rounded-xl text-xs font-bold">💧 Tonne auffüllen</button>
             <button onclick="closeCisternModal()" class="b3-action b3-outline w-full py-2 bg-gray-200 rounded-xl text-xs font-semibold" data-tool-en="Close">Schließen</button>
@@ -384,7 +385,7 @@
         <div class="bg-white p-6 rounded-2xl max-w-sm w-full space-y-4 shadow-2xl">
             <h3 class="font-bold text-lg text-purple-900">🍅 Ernte erfassen</h3>
             <input type="hidden" id="harvestPlantId">
-            <label for="harvestWeightGrams" class="block text-xs font-semibold mb-1" data-tool-en="Harvest weight (g)">Erntegewicht (g)</label><input type="number" id="harvestWeightGrams" placeholder="Gramm (g)" class="w-full p-3 border rounded-xl text-sm" data-tool-en-placeholder="Grams (g)">
+            <label for="harvestWeightGrams" class="block text-xs font-semibold mb-1" data-tool-en="Harvest weight (g)">Erntegewicht (g)</label><input type="text" inputmode="decimal" autocomplete="off" id="harvestWeightGrams" placeholder="Gramm (g)" class="w-full p-3 border rounded-xl text-sm" data-tool-en-placeholder="Grams (g)">
             <div class="b3-dialog-actions flex justify-end space-x-2 pt-2"><button onclick="closeHarvestModal()" class="b3-action b3-outline px-4 py-2 bg-gray-100 rounded-xl text-xs">Abbrechen</button><button onclick="saveHarvest()" class="b3-action px-5 py-2 bg-purple-600 text-white rounded-xl text-xs font-bold" data-tool-en="Save">Speichern</button></div>
         </div>
     </div>
@@ -784,8 +785,8 @@
         function calculateRoiValues() {
             const expensesInput = document.getElementById('roiExpenses').value.trim();
             const priceInput = document.getElementById('roiPricePerKg').value.trim();
-            const expenses = expensesInput === '' ? 0 : Number(expensesInput);
-            const pricePerKg = priceInput === '' ? 4.50 : Number(priceInput);
+            const expenses = expensesInput === '' ? 0 : toolyaNumberInput.parse(expensesInput).value;
+            const pricePerKg = priceInput === '' ? 4.50 : toolyaNumberInput.parse(priceInput).value;
             if (!Number.isFinite(expenses) || expenses < 0 || !Number.isFinite(pricePerKg) || pricePerKg < 0) {
                 document.getElementById('roiProfitDisplay').innerText = window.__toolyaUILocale === 'en' ? 'Invalid input' : 'Ungültige Eingabe';
                 document.getElementById('roiDetailsText').innerText = window.__toolyaUILocale === 'en' ? 'Enter valid, non-negative amounts.' : 'Bitte gültige, nichtnegative Beträge eingeben.';
@@ -806,13 +807,14 @@
         // Zisterne
         function openCisternModal() {
             let data = getData();
-            document.getElementById('cisternMaxLiters').value = data.cisternMax || 500;
+            document.getElementById('cisternMaxLiters').value = toolyaNumberInput.format(data.cisternMax || 500);
             updateCisternDisplay();
             document.getElementById('cisternModal').classList.remove('hidden');
         }
         function closeCisternModal() { document.getElementById('cisternModal').classList.add('hidden'); }
         async function updateCisternCapacity() {
-            const max = Number(document.getElementById('cisternMaxLiters').value);
+            const max = toolyaNumberInput.read('cisternMaxLiters', {decimals: 3, empty: 0, original: getData().cisternMax, invalidMessage: 'Bitte ein gültiges Fassungsvermögen größer als 0 eingeben.'});
+            if (max === undefined) return;
             if (!Number.isFinite(max) || max <= 0) return alert('Bitte ein gültiges Fassungsvermögen größer als 0 eingeben.');
             let data = getData();
             data.cisternMax = max;
@@ -972,7 +974,7 @@
             const plantId = Number(rawId);
             if (!/^\d+$/.test(rawId) || !Number.isSafeInteger(plantId)) return alert('Ungültige Pflanzen-ID.');
             const rawGrams = document.getElementById('harvestWeightGrams').value.trim();
-            const grams = Number(rawGrams);
+            const grams = toolyaNumberInput.quantity(rawGrams, 'g');
             if (!rawGrams || !Number.isSafeInteger(grams) || grams <= 0) {
                 return alert('Bitte eine gültige Erntemenge in ganzen Gramm eingeben.');
             }
