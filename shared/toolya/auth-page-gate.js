@@ -29,6 +29,13 @@
     // Keep the shared guest state before private tools so it is the first
     // useful screen and zero-valued account metrics cannot look like loaded data.
     main.before(panel);
+    // The private main is intentionally hidden for guests. Keep the existing
+    // skip link useful to keyboard users without exposing any private controls.
+    if (!panel.id) panel.id = 'toolya-guest-description';
+    panel.tabIndex = -1;
+    document.querySelectorAll('a.sr-only[href="#main-content"],a.skip[href="#main-content"]').forEach(link => {
+      link.setAttribute('href', '#' + panel.id);
+    });
     let action=panel.querySelector('[data-toolya-guest-open-auth]');
     if(!action){
       action=document.createElement('button');
