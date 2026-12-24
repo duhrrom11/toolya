@@ -2278,8 +2278,8 @@ for(const slug of ['moving','housemates','loans','plants','baking','budget','car
     await de.focus();
     await page.keyboard.press('Enter');
     await expect(de).toBeFocused();
-    await expect(de).toHaveAttribute('aria-label','Deutsch auswählen');
-    await expect(en).toHaveAttribute('aria-label','Englisch auswählen');
+    await expect(de).toHaveAttribute('aria-label','DE: Deutsch auswählen');
+    await expect(en).toHaveAttribute('aria-label','EN: Englisch auswählen');
     await page.keyboard.press('Tab');
     await expect(en).toBeFocused();
     expect(await en.evaluate(el=>el.matches(':focus-visible')&&getComputedStyle(el).outlineStyle!=='none')).toBe(true);
@@ -2288,8 +2288,8 @@ for(const slug of ['moving','housemates','loans','plants','baking','budget','car
     await expect(page.locator('#i18n-synthetic-unchanged')).toHaveValue(saved);
     await page.keyboard.press('Space');
     await expect(en).toBeFocused();
-    await expect(en).toHaveAttribute('aria-label','English selected');
-    await expect(de).toHaveAttribute('aria-label','Switch to German');
+    await expect(en).toHaveAttribute('aria-label','EN: English selected');
+    await expect(de).toHaveAttribute('aria-label','DE: Switch to German');
     await page.keyboard.press('Shift+Tab');
     await expect(de).toBeFocused();
     await expect(en).toHaveAttribute('aria-pressed','true');
