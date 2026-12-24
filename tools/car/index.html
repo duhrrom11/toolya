@@ -413,17 +413,22 @@ async function toolyaCloudSave(patch) {
 }
 
 async function toolyaSafeCloudImport(snapshot) {
+  const controller=toolyaCloudController, owner=toolyaCloudUserId, revision=controller?.revision, generation=controller?.sessionGeneration;
+  const sameSession=()=>toolyaCloudReady&&toolyaCloudController===controller&&toolyaCloudUserId===owner&&controller?.ready&&controller.sessionGeneration===generation;
+  const isCurrent=()=>sameSession()&&controller.revision===revision;
+  if(!isCurrent())throw Error('Cloud-Sitzung oder Datenstand hat sich geändert.');
   const {confirmCloudReplacement,exportJsonBackup} = await import('../../shared/toolya/cloud-backup.mjs');
-  const {validateCarSnapshot,validateBudgetSnapshot} = await import('../../shared/toolya/cloud-controller.mjs');
-  const validator = validateCarSnapshot;
+  const {validateCarSnapshot} = await import('../../shared/toolya/cloud-controller.mjs');
+  if(!isCurrent())throw Error('Cloud-Sitzung oder Datenstand hat sich geändert.');
   const result = await confirmCloudReplacement({
-    controller:toolyaCloudController,incoming:snapshot,validate:validator,
+    controller,incoming:snapshot,validate:validateCarSnapshot,isCurrent,
     confirm:async message => window.confirm(message),
     exportBackup:async previous => {
       exportJsonBackup(previous,(window.__toolyaUILocale === 'en' ? 'toolya-cloud-before-import-vehicle-costs.json' : 'toolya-cloud-vor-import-autokosten.json'));
       return window.confirm('Bitte bestätigen, dass die Cloud-Sicherung tatsächlich heruntergeladen und sicher gespeichert wurde.');
     }
   });
+  if(result.status==='confirmed'&&!sameSession())throw Error('Cloud-Sitzung oder Datenstand hat sich geändert.');
   return result.status==='confirmed';
 }
 
@@ -1333,10 +1338,14 @@ async function toolyaCloudBoot(tool) {
                 input.value = '';
                 return alert("Backup zu groß (maximal 20 MB).");
             }
+            const controller=toolyaCloudController, owner=toolyaCloudUserId, revision=controller?.revision, generation=controller?.sessionGeneration;
+            const isCurrent=()=>toolyaCloudReady&&toolyaCloudController===controller&&toolyaCloudUserId===owner&&controller?.ready&&controller.revision===revision&&controller.sessionGeneration===generation;
+            if(!isCurrent()){input.value='';return alert('Cloud-Sitzung oder Datenstand hat sich geändert.');}
             const reader = new FileReader();
             reader.onload = async function(e) {
                 input.value = '';
                 try {
+                    if(!isCurrent())throw Error('Cloud-Sitzung oder Datenstand hat sich geändert.');
                     let parsed;
                     try { parsed = JSON.parse(e.target.result); }
                     catch (_) { return alert("Backup-Datei konnte nicht gelesen werden."); }
