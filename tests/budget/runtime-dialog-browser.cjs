@@ -11,7 +11,7 @@ const chunks={
  photo:section('function loadPhotosToCanvas(event) {','function clearReceiptPhotos() {'),
  filter:section('function tryApplyCanvasFilter() {','function extractReceiptTotal('),
  ocr:section('async function runOCR() {','function nextReceiptId('),
- save:section('async function saveReceiptInternal() {','function editReceipt('),
+ save:section('function parseReceiptAmount(raw) {','function editReceipt('),
  remove:section('async function deleteReceipt(id) {','/* --- Render App, Stats, Charts & Budgets --- */'),
  list:section('function renderTransactionList() {','function openAddGoalModal() {'),
  goal:section('async function saveSavingsGoal() {','function openGalleryModal('),
