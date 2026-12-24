@@ -8,8 +8,8 @@ function fixture(lang){
  const start=source.indexOf(source.includes('let globalBackupImportInProgress = false;')?'let globalBackupImportInProgress = false;':'async function importGlobalBackup(');
  const end=source.indexOf('window.openSettings = openSettings;',start);
  assert.ok(start>=0&&end>start);
- const readers=[],writes=[],alerts=[],map=new Map();let resolvePassword,accept=true,refreshes=0;
- const c={FileReader:class{constructor(){readers.push(this);}readAsText(file){this.file=file;if(file.throwRead)throw Error('fixture read failure');}},
+ const readers=[],writes=[],alerts=[],map=new Map();let resolvePassword,accept=true,refreshes=0;let failConstructor=false;
+ const c={FileReader:class{constructor(){if(failConstructor){failConstructor=false;throw Error('fixture constructor failure');}readers.push(this);}readAsText(file){this.file=file;if(file.throwRead)throw Error('fixture read failure');}},
   localStorage:{getItem:k=>map.get(k)??null,setItem:(k,v)=>{writes.push([k,v]);map.set(k,v)},removeItem:k=>map.delete(k)},
   isHelferleinBackupKey:k=>k==='hub_favorites',initFavorites:()=>refreshes++,alert:m=>alerts.push(m),confirm:()=>accept,
   crypto:{subtle:{}},requestBackupPassword:()=>new Promise(r=>resolvePassword=r),console};
@@ -17,7 +17,7 @@ function fixture(lang){
  const input=(name='fixture.json',throwRead=false)=>({files:[{name,size:100,throwRead}],value:name,disabled:false});
  const payload=value=>JSON.stringify({app:'Toolya',version:'2.0',created:'2026-12-21T00:00:00Z',localStorage:{hub_favorites:value}});
  const encrypted=JSON.stringify({app:'Toolya',format:'encrypted-backup-v1',kdf:'PBKDF2-SHA256',cipher:'AES-256-GCM',iterations:600000});
- return {api,readers,writes,alerts,input,payload,encrypted,resolvePassword:v=>resolvePassword(v),deny:()=>accept=false,refreshes:()=>refreshes,
+ return {api,readers,writes,alerts,input,payload,encrypted,failNextConstructor:()=>failConstructor=true,resolvePassword:v=>resolvePassword(v),deny:()=>accept=false,refreshes:()=>refreshes,
   complete:(i,result)=>readers[i].onload({target:{result}})};
 }
 for(const lang of ['de','en']){
@@ -47,3 +47,9 @@ for(const lang of ['de','en']){
   });
  }
 }
+
+for(const lang of ['de','en']) test(lang+' releases lock when FileReader construction fails',async()=>{
+ const f=fixture(lang),first=f.input(),second=f.input();f.failNextConstructor();await f.api.load({target:first});
+ assert.equal(first.disabled,false);assert.equal(f.readers.length,0);assert.equal(f.writes.length,0);assert.equal(f.alerts.length,1);
+ await f.api.load({target:second});assert.equal(f.readers.length,1);await f.complete(0,f.payload('new'));assert.deepEqual(f.writes,[['hub_favorites','new']]);assert.equal(second.disabled,false);
+});
