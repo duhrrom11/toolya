@@ -2957,7 +2957,14 @@ for(const fixture of [
  {"tool":"budget","handler":"saveReceipt","fields":{"receiptTitle":"Private Löschen","receiptDate":"2026-11-25","receiptPrice":"12.5","receiptWarranty":"-1","receiptReturnDays":"0","receiptLifespan":"5","receiptNote":"Private Notiz"},"de":"Bitte gültige Garantie-, Rückgabe- und Lebensdauerwerte angeben.","en":"Enter valid warranty, return period and useful-life values.","line":1266}
 ]){
  test('i18n runtime catalogue: '+fixture.tool+' '+fixture.handler+' line '+fixture.line+' preserves draft on validation in DE and EN',async({page},testInfo)=>{
-  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/'+fixture.tool+'/index.html',handler:fixture.tool==='budget'&&fixture.handler==='saveReceipt'?'saveReceiptInternal':fixture.handler,de:fixture.de,en:fixture.en,line:fixture.line||null})});
+  const file='tools/'+fixture.tool+'/index.html';
+  const handler=fixture.tool==='budget'&&fixture.handler==='saveReceipt'?'saveReceiptInternal':fixture.handler;
+  // Keep the historical title stable, but annotate the exact current occurrence.
+  const {resolveStaticAlertLine}=await import('./runtime-alert-source.mjs');
+  const source=require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../..',file),'utf8');
+  const claim={file,handler,de:fixture.de,en:fixture.en};
+  const line=resolveStaticAlertLine(source,claim);
+  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({...claim,line})});
   await isolated(page,true);
   await page.goto(origin+'/tools/'+fixture.tool+'/index.html');
   const state=()=>page.evaluate(tool=>{
