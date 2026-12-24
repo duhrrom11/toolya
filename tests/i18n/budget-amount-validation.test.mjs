@@ -10,6 +10,8 @@ const end=html.indexOf('function openAddGoalModal()',start);
 assert.ok(start>=0 && end>start,'budget validation function exists');
 const functionSource=html.slice(start,end);
 
+const numberInputSource=readFileSync(resolve(import.meta.dirname,'../../shared/toolya/number-input.js'),'utf8');
+
 async function execute(lang,amount){
  const calls={messages:[],written:[],focus:0,closed:0,rendered:0};
  const input={value:amount,
@@ -23,9 +25,12 @@ async function execute(lang,amount){
   window:{__toolyaUILocale:lang},
   alert:value=>calls.messages.push(value),
   saveBudgets:async snapshot=>{calls.written.push(JSON.parse(JSON.stringify(snapshot)));return true},
+  getBudgets:()=>({}),
   closeBudgetModal:()=>calls.closed++,
   renderApp:()=>calls.rendered++
  };
+ context.window.alert=context.alert;context.window.document=context.document;
+ vm.runInNewContext(numberInputSource,context);context.toolyaNumberInput=context.window.toolyaNumberInput;
  await vm.runInNewContext(functionSource+';saveBudgetsFromModal()',context);
  return calls;
 }
@@ -45,4 +50,9 @@ test('valid budget persists the exact original category and numeric value withou
  assert.deepEqual(calls.messages,[]);
  assert.deepEqual(calls.written,[{'Groceries & <user>':12.5}]);
  assert.equal(calls.closed,1);assert.equal(calls.rendered,1);
+});
+test('comma amounts are saved exactly and ambiguous thousands stop with both readings',async()=>{
+ const saved=await execute('de','42,80');assert.deepEqual(saved.written,[{'Groceries & <user>':42.8}]);
+ const stopped=await execute('de','1.500');assert.equal(stopped.written.length,0);assert.equal(stopped.focus,1);
+ assert.deepEqual(stopped.messages,['„1.500“ ist nicht eindeutig. Schreibe 1500 oder 1,50.']);
 });

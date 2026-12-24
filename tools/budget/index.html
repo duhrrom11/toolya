@@ -32,6 +32,7 @@
     <script src="../../assets/vendor/supabase-2.119.2.js"></script><script src="../../shared/toolya/supabase-client.js"></script>
 <script src="../../shared/toolya/auth-page-gate.js?v=20261208-all-tools-auth"></script>
 <script src="../../shared/toolya/cloud-page-status.js"></script>
+<script src="../../shared/toolya/number-input.js"></script>
 
     <style>
         @media print {
@@ -448,11 +449,11 @@
                 </div>
                 <div>
                     <label for="goalTarget" class="block font-semibold mb-1">Zielbetrag (€) *:</label>
-                    <input type="number" step="0.01" id="goalTarget" placeholder="1500" class="w-full p-2.5 border rounded-xl">
+                    <input type="text" inputmode="decimal" id="goalTarget" placeholder="1500" class="w-full p-2.5 border rounded-xl">
                 </div>
                 <div>
                     <label for="goalCurrent" class="block font-semibold mb-1">Bereits gespart (€):</label>
-                    <input type="number" step="0.01" id="goalCurrent" value="0" class="w-full p-2.5 border rounded-xl">
+                    <input type="text" inputmode="decimal" id="goalCurrent" value="0" class="w-full p-2.5 border rounded-xl">
                 </div>
             </div>
             <div class="flex justify-end gap-2 pt-3 border-t">
@@ -1773,7 +1774,7 @@ async function toolyaCloudBoot(tool) {
             container.innerHTML = defaultCategories.map((cat, index) => `
                 <div class="flex justify-between items-center gap-2">
                     <label for="budget-amount-${index}" class="font-semibold text-gray-700">${escapeHaushaltsHtml(budgetCategoryLabel(cat))}:</label>
-                    <input id="budget-amount-${index}" type="number" step="10" data-cat="${cat}" value="${Number.isFinite(Number(budgets[cat])) && Number(budgets[cat]) >= 0 ? Number(budgets[cat]) : 0}" class="p-2 border rounded-xl w-32 text-right font-bold">
+                    <input id="budget-amount-${index}" type="text" inputmode="decimal" data-cat="${cat}" value="${toolyaNumberInput.format(Number.isFinite(Number(budgets[cat])) && Number(budgets[cat]) >= 0 ? Number(budgets[cat]) : 0)}" class="p-2 border rounded-xl w-32 text-right font-bold">
                 </div>
             `).join('');
             document.getElementById('budgetModal').classList.remove('hidden');
@@ -1786,17 +1787,14 @@ async function toolyaCloudBoot(tool) {
         }
 
         async function saveBudgetsFromModal() {
-            const budgets = {};
+            const budgets = {}, storedBudgets = getBudgets();
             for (const input of document.querySelectorAll('#budgetInputList input')) {
                 const category = input.getAttribute('data-cat');
-                const amount = input.value.trim() === '' ? 0 : Number(input.value);
-                if (!Number.isFinite(amount) || amount < 0) {
-                    alert(window.__toolyaUILocale === 'en'
+                const amount = toolyaNumberInput.read(input, {empty: 0, original: storedBudgets[category],
+                    invalidMessage: window.__toolyaUILocale === 'en'
                         ? 'Enter a valid budget amount of at least €0 for ' + category + '.'
-                        : 'Bitte für ' + category + ' einen gültigen Budgetbetrag ab 0 € eingeben.');
-                    input.focus();
-                    return;
-                }
+                        : 'Bitte für ' + category + ' einen gültigen Budgetbetrag ab 0 € eingeben.'});
+                if (amount === undefined) return;
                 budgets[category] = amount;
             }
             if (!await saveBudgets(budgets)) return;
@@ -1816,8 +1814,10 @@ async function toolyaCloudBoot(tool) {
 
         async function saveSavingsGoal() {
             const title = document.getElementById('goalTitle').value.trim();
-            const target = Number(document.getElementById('goalTarget').value);
-            const current = Number(document.getElementById('goalCurrent').value);
+            const target = toolyaNumberInput.read('goalTarget');
+            if (target === undefined) return;
+            const current = toolyaNumberInput.read('goalCurrent', {empty: 0});
+            if (current === undefined) return;
             if (!title || !Number.isFinite(target) || target <= 0 || !Number.isFinite(current) || current < 0)
                 return alert("Bitte gültigen Titel, positiven Zielbetrag und Startbetrag ab 0 € eingeben!");
 
@@ -1836,7 +1836,7 @@ async function toolyaCloudBoot(tool) {
             const goals = getSavingsGoals();
             const goal = goals.find(g => g.id === id);
             if (!goal) return;
-            const amount = parseFloat(prompt(window.__toolyaUILocale === 'en' ? `Deposit into savings goal "${goal.title}" (€):` : `Betrag auf Sparziel "${goal.title}" einzahlen (€):`, "50"));
+            const amount = toolyaNumberInput.check(prompt(window.__toolyaUILocale === 'en' ? `Deposit into savings goal "${goal.title}" (€):` : `Betrag auf Sparziel "${goal.title}" einzahlen (€):`, "50"));
             if (amount > 0) {
                 const previous = Number(goal.current);
                 goal.current = (Number.isFinite(previous) ? previous : 0) + amount;
