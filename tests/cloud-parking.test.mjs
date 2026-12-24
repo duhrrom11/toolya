@@ -32,3 +32,6 @@ test('parking cannot write before cloud load',async()=>{
   const controller=createParkingCloudController({read:async()=>({exists:false,data:null,revision:null}),save:async()=>{throw Error('unexpected')}});
   await assert.rejects(controller.replace(snapshot),/Cloud-Daten noch nicht geladen/);
 });
+
+import {registerSaveSessionTests} from './fixtures/cloud-save-session.mjs';
+registerSaveSessionTests({tool:'parking',prefix:'parking',start:'async function saveData(data){',end:'function requestNotificationPermission()',createController:createParkingCloudController,incoming:snapshot,empty:{sessions:[],activeEndTime:null}});

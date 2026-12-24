@@ -33,3 +33,6 @@ test('plants rejects writes before loading',async()=>{
   const controller=createPlantsCloudController({read:async()=>({exists:false,data:null,revision:null}),save:async()=>{throw Error('unexpected')}});
   await assert.rejects(controller.replace(snapshot),/Cloud-Daten noch nicht geladen/);
 });
+
+import {registerSaveSessionTests} from './fixtures/cloud-save-session.mjs';
+registerSaveSessionTests({tool:'plants',prefix:'plants',start:'async function saveData(data, expectedRevision, notify = true){',end:'function loadLocationDropdown()',createController:createPlantsCloudController,incoming:snapshot,empty:{plants:[],inventory:[],seeds:[],beetSlots:Array(16).fill(null)}});

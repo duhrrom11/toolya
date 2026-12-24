@@ -8,7 +8,7 @@ function render(){
  document.getElementById('heading').textContent=english?'Your tools':'Deine Tools';
  document.getElementById('privacy').textContent=english?'No browser data is read.':'Keine Browserdaten werden gelesen.';
  const toggle=document.getElementById('language');toggle.textContent=english?'DE':'EN';toggle.setAttribute('aria-label',english?'Deutsch wählen':'Switch to English');
- const nav=document.getElementById('tools');nav.replaceChildren();
+ const nav=document.getElementById('tools');nav.setAttribute('aria-label',english?'Tools':'Werkzeuge');nav.replaceChildren();
  for(const [slug,de,en] of tools){const a=document.createElement('a');a.href='https://toolya.app/tools/'+slug+'/';a.target='_blank';a.rel='noopener noreferrer';a.textContent=english?en:de;nav.append(a);}
 }
 document.getElementById('language').addEventListener('click',()=>{english=!english;render();});render();

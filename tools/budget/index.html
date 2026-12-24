@@ -32,6 +32,7 @@
     <script src="../../assets/vendor/supabase-2.119.2.js"></script><script src="../../shared/toolya/supabase-client.js"></script>
 <script src="../../shared/toolya/auth-page-gate.js?v=20261208-all-tools-auth"></script>
 <script src="../../shared/toolya/cloud-page-status.js"></script>
+<script src="../../shared/toolya/number-input.js"></script>
 
     <style>
         @media print {
@@ -277,7 +278,7 @@
             <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-3 b3-finance-details">
                 <div>
                     <label for="receiptPrice" class="block text-xs font-semibold text-gray-600 mb-1">Betrag (€) *:</label>
-                    <input type="number" step="0.01" id="receiptPrice" placeholder="299.99" class="w-full p-3 border rounded-xl text-sm font-bold">
+                    <input type="text" inputmode="decimal" id="receiptPrice" placeholder="299.99" class="w-full p-3 border rounded-xl text-sm font-bold">
                 </div>
                 <div><label for="receiptAccount" data-tool-en="Account">Konto</label><select id="receiptAccount" class="w-full p-3 border rounded-xl"></select></div>
                 <div>
@@ -448,11 +449,11 @@
                 </div>
                 <div>
                     <label for="goalTarget" class="block font-semibold mb-1">Zielbetrag (€) *:</label>
-                    <input type="number" step="0.01" id="goalTarget" placeholder="1500" class="w-full p-2.5 border rounded-xl">
+                    <input type="text" inputmode="decimal" id="goalTarget" placeholder="1500" class="w-full p-2.5 border rounded-xl">
                 </div>
                 <div>
                     <label for="goalCurrent" class="block font-semibold mb-1">Bereits gespart (€):</label>
-                    <input type="number" step="0.01" id="goalCurrent" value="0" class="w-full p-2.5 border rounded-xl">
+                    <input type="text" inputmode="decimal" id="goalCurrent" value="0" class="w-full p-2.5 border rounded-xl">
                 </div>
             </div>
             <div class="flex justify-end gap-2 pt-3 border-t">
@@ -1257,6 +1258,16 @@ async function toolyaCloudBoot(tool) {
             receiptSaveBusy=true;
             try { await saveReceiptInternal(); } finally {receiptSaveBusy=false;}
         }
+        function parseReceiptAmount(raw) {
+            const value = String(raw).trim();
+            let normalized;
+            if (/^\d+(?:[.,]\d{1,2})?$/.test(value)) normalized = value.replace(',', '.');
+            else if (/^\d{1,3}(?:\.\d{3})+,\d{1,2}$/.test(value)) normalized = value.replace(/\./g, '').replace(',', '.');
+            else if (/^\d{1,3}(?:,\d{3})+\.\d{1,2}$/.test(value)) normalized = value.replace(/,/g, '');
+            else return NaN;
+            const amount = Number(normalized);
+            return Number.isFinite(amount) && amount > 0 && Number.isSafeInteger(Math.round(amount * 100)) && Number(amount.toFixed(2)) === amount ? amount : NaN;
+        }
         async function saveReceiptInternal() {
             if (photoReadFailed) {
                 alert('Mindestens ein Belegbild konnte nicht geladen werden. Bitte Bilder erneut auswählen oder entfernen.');
@@ -1270,7 +1281,8 @@ async function toolyaCloudBoot(tool) {
             const title = document.getElementById('receiptTitle').value.trim();
             const store = document.getElementById('receiptStore').value.trim();
             const date = document.getElementById('receiptDate').value;
-            const price = Number(document.getElementById('receiptPrice').value);
+            const priceInput = document.getElementById('receiptPrice');
+            const price = parseReceiptAmount(priceInput.value);
             const category = document.getElementById('receiptCategory').value;
             const paymentMethod = document.getElementById('receiptPaymentMethod').value;
             const incomeEntry = document.querySelector('input[name="entryType"]:checked').value === 'einnahme';
@@ -1686,7 +1698,9 @@ async function toolyaCloudBoot(tool) {
                 const photos = Array.isArray(r.photos) ? r.photos.map(safeReceiptPhoto).filter(Boolean) : [];
                 const price = Number(r.price);
                 const english = window.__toolyaUILocale === 'en';
-                const displayPrice = Number.isFinite(price) ? (english ? price.toFixed(2) : price.toFixed(2).replace('.', ',')) : (english ? 'n/a' : 'k.A.');
+                const signedPrice = isIncome ? price : -price;
+                const negative = signedPrice < 0 || Object.is(signedPrice, -0);
+                const displayPrice = Number.isFinite(price) ? (english ? Math.abs(price).toFixed(2) : Math.abs(price).toFixed(2).replace('.', ',')) : (english ? 'n/a' : 'k.A.');
 
                 let isWarrantyActive = false;
                 let diffDaysWarranty = 0;
@@ -1734,7 +1748,7 @@ async function toolyaCloudBoot(tool) {
                                     ${isReturnActive ? `<span class="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">${window.__toolyaUILocale === 'en' ? '⏱️ Return: ' + diffDaysReturn + ' d' : '⏱️ Rückgabe: ' + diffDaysReturn + ' T'}</span>` : ''}
                                 </div>
                                 <p class="text-xs text-gray-600">
-                                    ${window.__toolyaUILocale === 'en' ? 'Amount:' : 'Betrag:'} <strong class="${isIncome ? 'text-emerald-600' : 'text-red-600'}">${Number.isFinite(price) ? (isIncome ? '+' : '-') + displayPrice + ' €' : displayPrice}</strong> | ${window.__toolyaUILocale === 'en' ? 'Date:' : 'Datum:'} ${escapeHaushaltsHtml(displayReceiptDate(r.date))} | ${window.__toolyaUILocale === 'en' ? 'Payment method:' : 'Zahlungsart:'} ${escapeHaushaltsHtml(budgetPaymentLabel(r.paymentMethod || (window.__toolyaUILocale === 'en' ? 'n/a' : 'k.A.')))}
+                                    ${window.__toolyaUILocale === 'en' ? 'Amount:' : 'Betrag:'} <strong class="${negative ? 'text-red-600' : 'text-emerald-600'}">${Number.isFinite(price) ? (negative ? '-' : '+') + displayPrice + ' €' : displayPrice}</strong> | ${window.__toolyaUILocale === 'en' ? 'Date:' : 'Datum:'} ${escapeHaushaltsHtml(displayReceiptDate(r.date))} | ${window.__toolyaUILocale === 'en' ? 'Payment method:' : 'Zahlungsart:'} ${escapeHaushaltsHtml(budgetPaymentLabel(r.paymentMethod || (window.__toolyaUILocale === 'en' ? 'n/a' : 'k.A.')))}
                                 </p>
                                 <p class="text-[11px] text-gray-500">
                                     ${r.store ? 'Partner: ' + escapeHaushaltsHtml(r.store) + ' | ' : ''} ${r.sn ? 'S/N: ' + escapeHaushaltsHtml(r.sn) + ' | ' : ''} ${r.location ? (window.__toolyaUILocale === 'en' ? 'Box: ' : 'Karton: ') + escapeHaushaltsHtml(r.location) + ' | ' : ''} ${r.note ? (window.__toolyaUILocale === 'en' ? 'Note: ' : 'Notiz: ') + escapeHaushaltsHtml(r.note) : ''}
@@ -1744,8 +1758,8 @@ async function toolyaCloudBoot(tool) {
                         <div class="flex items-center gap-2 self-end md:self-center flex-wrap">
                             <button onclick="editReceipt(${safeHaushaltsId(r.id)})" class="px-2.5 py-1.5 bg-amber-50 text-amber-700 hover:bg-amber-100 rounded-xl text-xs font-bold b3-action b3-outline">${window.__toolyaUILocale === 'en' ? '✏️ Edit' : '✏️ Bearbeiten'}</button>
                             ${hasWarranty ? `<button onclick="openQRModal(${safeHaushaltsId(r.id)})" class="px-2.5 py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-xl text-xs font-bold b3-action b3-outline">🏷️ QR</button>` : ''}
-                            ${hasWarranty ? `<button onclick="openGoogleCalendar(${safeHaushaltsId(r.id)})" class="px-2.5 py-1.5 bg-sky-50 text-sky-700 hover:bg-sky-100 rounded-xl text-xs font-bold b3-action b3-outline">📅 Google</button>` : ''}
-                            ${hasWarranty ? `<button onclick="downloadICS(${safeHaushaltsId(r.id)})" class="px-2.5 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-xl text-xs font-bold b3-action b3-outline">📄 .ics</button>` : ''}
+                            ${hasWarranty ? `<button onclick="openGoogleCalendar(${safeHaushaltsId(r.id)})" class="px-2.5 py-1.5 bg-sky-50 text-sky-700 hover:bg-sky-100 rounded-xl text-xs font-bold b3-action b3-outline">${window.__toolyaUILocale === 'en' ? '📅 Expiry date (Google)' : '📅 Ablaufdatum (Google)'}</button>` : ''}
+                            ${hasWarranty ? `<button onclick="downloadICS(${safeHaushaltsId(r.id)})" class="px-2.5 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-xl text-xs font-bold b3-action b3-outline">${window.__toolyaUILocale === 'en' ? '📄 Reminder 30 days before (.ics)' : '📄 Erinnerung 30 Tage vorher (.ics)'}</button>` : ''}
                             <button aria-label="${window.__toolyaUILocale === 'en' ? 'Delete transaction' : 'Buchung löschen'}" onclick="deleteReceipt(${safeHaushaltsId(r.id)})" class="px-2.5 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-xl text-xs font-semibold">✕</button>
                         </div>
                     </div>
@@ -1760,7 +1774,7 @@ async function toolyaCloudBoot(tool) {
             container.innerHTML = defaultCategories.map((cat, index) => `
                 <div class="flex justify-between items-center gap-2">
                     <label for="budget-amount-${index}" class="font-semibold text-gray-700">${escapeHaushaltsHtml(budgetCategoryLabel(cat))}:</label>
-                    <input id="budget-amount-${index}" type="number" step="10" data-cat="${cat}" value="${Number.isFinite(Number(budgets[cat])) && Number(budgets[cat]) >= 0 ? Number(budgets[cat]) : 0}" class="p-2 border rounded-xl w-32 text-right font-bold">
+                    <input id="budget-amount-${index}" type="text" inputmode="decimal" data-cat="${cat}" value="${toolyaNumberInput.format(Number.isFinite(Number(budgets[cat])) && Number(budgets[cat]) >= 0 ? Number(budgets[cat]) : 0)}" class="p-2 border rounded-xl w-32 text-right font-bold">
                 </div>
             `).join('');
             document.getElementById('budgetModal').classList.remove('hidden');
@@ -1773,17 +1787,14 @@ async function toolyaCloudBoot(tool) {
         }
 
         async function saveBudgetsFromModal() {
-            const budgets = {};
+            const budgets = {}, storedBudgets = getBudgets();
             for (const input of document.querySelectorAll('#budgetInputList input')) {
                 const category = input.getAttribute('data-cat');
-                const amount = input.value.trim() === '' ? 0 : Number(input.value);
-                if (!Number.isFinite(amount) || amount < 0) {
-                    alert(window.__toolyaUILocale === 'en'
+                const amount = toolyaNumberInput.read(input, {empty: 0, original: storedBudgets[category],
+                    invalidMessage: window.__toolyaUILocale === 'en'
                         ? 'Enter a valid budget amount of at least €0 for ' + category + '.'
-                        : 'Bitte für ' + category + ' einen gültigen Budgetbetrag ab 0 € eingeben.');
-                    input.focus();
-                    return;
-                }
+                        : 'Bitte für ' + category + ' einen gültigen Budgetbetrag ab 0 € eingeben.'});
+                if (amount === undefined) return;
                 budgets[category] = amount;
             }
             if (!await saveBudgets(budgets)) return;
@@ -1803,8 +1814,10 @@ async function toolyaCloudBoot(tool) {
 
         async function saveSavingsGoal() {
             const title = document.getElementById('goalTitle').value.trim();
-            const target = Number(document.getElementById('goalTarget').value);
-            const current = Number(document.getElementById('goalCurrent').value);
+            const target = toolyaNumberInput.read('goalTarget');
+            if (target === undefined) return;
+            const current = toolyaNumberInput.read('goalCurrent', {empty: 0});
+            if (current === undefined) return;
             if (!title || !Number.isFinite(target) || target <= 0 || !Number.isFinite(current) || current < 0)
                 return alert("Bitte gültigen Titel, positiven Zielbetrag und Startbetrag ab 0 € eingeben!");
 
@@ -1823,7 +1836,7 @@ async function toolyaCloudBoot(tool) {
             const goals = getSavingsGoals();
             const goal = goals.find(g => g.id === id);
             if (!goal) return;
-            const amount = parseFloat(prompt(window.__toolyaUILocale === 'en' ? `Deposit into savings goal "${goal.title}" (€):` : `Betrag auf Sparziel "${goal.title}" einzahlen (€):`, "50"));
+            const amount = toolyaNumberInput.check(prompt(window.__toolyaUILocale === 'en' ? `Deposit into savings goal "${goal.title}" (€):` : `Betrag auf Sparziel "${goal.title}" einzahlen (€):`, "50"));
             if (amount > 0) {
                 const previous = Number(goal.current);
                 goal.current = (Number.isFinite(previous) ? previous : 0) + amount;
@@ -2060,7 +2073,8 @@ async function toolyaCloudBoot(tool) {
                     r.paymentMethod, r.isFixkosten === true ? (english ? 'Yes' : 'Ja') : (english ? 'No' : 'Nein'),
                     r.isTax === true ? (english ? 'Yes' : 'Ja') : (english ? 'No' : 'Nein'), r.warrantyMonths, r.returnDays,
                     r.lifespan, r.sn, r.location, r.note,r.id,r.transferId??'',r.refundOf??'',JSON.stringify(r.splits||[]),r.accountLabel||'',(()=>{try{const cents=window.toolyaBudgetMoney.signedBookingCents(r);return window.toolyaBudgetMoney.decimalCents(r.transferId!=null?0:(r.entryType==='einnahme'||r.category==='Einnahme'?cents:-cents));}catch{return '';}})()];
-                rows.push(fields.map((value,index) => index === 5 && value !== '' ? '"' + value + '"' : steuerCsvFeld(value)).join(';'));
+                // Both the stored price and computed cashflow are trusted numeric strings; keep negatives numeric.
+                rows.push(fields.map((value,index) => (index === 5 || index === 20) && value !== '' ? '"' + value + '"' : steuerCsvFeld(value)).join(';'));
             }
             const csv = '\uFEFF' + rows.join('\r\n') + '\r\n';
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });

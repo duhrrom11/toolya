@@ -29,3 +29,26 @@ Objekte live geprüft (Spalte `price` inkl. Check, Tabelle `wishlist_amazon_enri
 ### Release-Candidate
 
 `supabase/release-candidates/budget-household.sql` ist live als `20261129054720` angewendet. Die Datei bleibt wegen vieler Verweise (Budget-Tests, UI) am alten Ort.
+
+## Nachtrag 2026-12-21: drei Wunschlisten-Zeitstempel
+
+Nur lesende Kontrolle der aktuellen Migrationshistorie: 67 SQL-Dateien unter
+`supabase/migrations/`, 68 registrierte Live-Versionen. Die zusätzliche
+Version `20261129054720` ist weiterhin der bereits dokumentierte
+Release-Candidate `supabase/release-candidates/budget-household.sql`; sein
+Inhalts-MD5 stimmt überein (`0b7ced02e39fe73c407c86bbb5b410a8`).
+
+| Bisher im Repo | Live / neuer Repo-Dateiname | MD5 von Repository und Live-Historie |
+|---|---|---|
+| 20261207163000 | 20261207170434_wishlist_directory_owner_separation.sql | 152f96bb3d7715890304acdbcc985e64 |
+| 20261207235900 | 20261207232644_wishlist_finder_enrichment.sql | 010ba418e2e76c59c67a5bad2e5f41ac |
+| 20261208010000 | 20261208044404_wishlist_snapshot_renderer.sql | 3e0c34e292618eb393ad3ee1b408c660 |
+
+Alle drei SQL-Inhalte sind unverändert; die chronologische Reihenfolge der
+Dateien ist unverändert. Verweise in Amazon-CI und Finder-Admin-Dokumentation
+sind auf die tatsächlich registrierten Versionen angepasst. Kein produktives
+Schema-Statement, kein `migration repair`, kein Datenbank-Push und keine
+Anwendung der Migrationen. Nach dem Namensabgleich decken die 67
+Migrationsdateien plus der vorhandene Release-Candidate die 68 Live-Versionen
+namens-/versionsseitig ab. Dieser Abgleich ist kein erneuter Inhaltsnachweis
+für die übrigen 64 Migrationen und keine Produktivschema-Gesamtabnahme.

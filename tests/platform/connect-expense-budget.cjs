@@ -1,22 +1,22 @@
 // Isolated UI contract for parking and pet-expense Connect; no network or production data.
 const assert=require('node:assert/strict');
 const {parseHTML}=require('linkedom');
-(async()=>{
+async function checkExpense({sourceTool,recordsKey,record}){
   const {document}=parseHTML('<html><body><main><input id="expenseCost" value="3.50"><button onclick="saveEvent()">Speichern</button></main></body></html>');
   global.document=document;
   let approve=true;
   global.window={confirm:()=>approve};
   const {mountExpenseConnect}=await import('../../shared/toolya/connect-expense-budget.mjs');
-  const records=[{id:101,desc:'Parkhaus',date:'20.11.2026 10:00',cost:3.50}];
+  const records=[record];
   let calls=0,actor='a',responseStatus='imported';
-  const controller={ready:true,revision:1,snapshot:()=>({sessions:structuredClone(records)})};
+  const controller={ready:true,revision:1,snapshot:()=>({[recordsKey]:structuredClone(records)})};
   const client={
     auth:{getUser:async()=>({data:{user:{id:actor,is_anonymous:false}},error:null})},
     from:name=>{assert.equal(name,'user_data');return {select(){return this},eq(){return this},
       maybeSingle:async()=>({data:{revision:1},error:null})};},
     rpc:async(name,args)=>{
       assert.equal(name,'toolya_connect_expense_to_budget');
-      assert.deepEqual(args,{p_source_tool:'parkplatz-merker-parkschein-timer',
+      assert.deepEqual(args,{p_source_tool:sourceTool,
         p_source_id:'101',p_source_revision:1,p_target_revision:1});
       calls++;return {data:[{status:responseStatus,target_revision:2}],error:null};
     }
@@ -24,7 +24,7 @@ const {parseHTML}=require('linkedom');
   const mounted=mountExpenseConnect({host:document.querySelector('main'),
     saveSelector:'[onclick="saveEvent()"]',costSelector:'#expenseCost',
     controller,client,userId:'a',
-    sourceTool:'parkplatz-merker-parkschein-timer',recordsKey:'sessions'});
+    sourceTool,recordsKey});
   const choice=document.getElementById('toolya-connect-expense-choice');
   const retry=document.querySelector('#toolya-connect-expense button');
   assert(choice&&!choice.checked&&!choice.disabled,'valid opt-in must be off by default');
@@ -52,6 +52,13 @@ const {parseHTML}=require('linkedom');
   assert.equal(calls,2,'account mismatch must not reach RPC');
   mounted.dispose();
   assert.equal(document.getElementById('toolya-connect-expense'),null);
+  console.log('PASS:',sourceTool,'opt-in, cancellation, confirmation, duplicate acknowledgment and zero cost');
+}
+(async()=>{
+  await checkExpense({sourceTool:'parkplatz-merker-parkschein-timer',recordsKey:'sessions',
+    record:{id:101,desc:'Fixture garage',date:'20.11.2026 10:00',cost:3.50}});
+  await checkExpense({sourceTool:'haustier-gesundheitspass',recordsKey:'events',
+    record:{id:101,title:'Fixture vet visit',date:'2026-11-20',cost:3.50}});
   const fs=require('node:fs');
   for(const [tool,source] of [['parking','parkplatz-merker-parkschein-timer'],
     ['pet-health','haustier-gesundheitspass']]){

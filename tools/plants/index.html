@@ -989,6 +989,8 @@
                 data.totalHarvestGrams = previousTotal + grams;
                 if (!await saveData(data)) return;
                 closeHarvestModal(); renderApp();
+            } else {
+                alert('Pflanze nicht gefunden. Die Änderungen wurden nicht gespeichert.');
             }
         }
 
@@ -1003,26 +1005,56 @@
             photos = photos.filter(img => typeof img === 'string' && /^data:image\/(?:jpeg|png|webp);base64,/.test(img));
             document.getElementById('galleryGrid').innerHTML = photos.map((img, idx) => `<div class="relative group border rounded-xl overflow-hidden bg-gray-100"><img src="${escapeHtml(img)}" alt="${window.__toolyaUILocale === 'en' ? 'Plant photo' : 'Pflanzenfoto'} ${idx + 1}" class="w-full h-32 object-cover"><span class="absolute bottom-1 left-1 bg-black bg-opacity-60 text-white text-[9px] px-1.5 py-0.5 rounded">${window.__toolyaUILocale === 'en' ? 'Photo' : 'Foto'} ${idx+1}</span></div>`).join('') || `<p class="col-span-2 text-xs text-gray-400 text-center py-4">${window.__toolyaUILocale === 'en' ? 'No photos.' : 'Keine Fotos.'}</p>`;
         }
+        function capturePlantSaveSession() {
+            const controller=plantsCloudController,user=plantsCloudUserId;
+            const revision=controller?.revision,generation=controller?.sessionGeneration;
+            return (checkRevision=true)=>{
+                const sameSession=Boolean(plantsCloudReady&&user&&controller&&plantsCloudController===controller&&
+                    plantsCloudUserId===user&&controller.sessionGeneration===generation);
+                if(!sameSession)return false;
+                if(controller.ready&&(!checkRevision||controller.revision===revision))return true;
+                if(checkRevision)window.toolyaNotice?.('error',window.__toolyaUILocale==='en'?'Cloud data changed. Please check and save again.':'Cloud-Datenstand geändert. Bitte prüfen und erneut speichern.');
+                return false;
+            };
+        }
+
+        function plantImage(file) {
+            if(!file)return Promise.resolve('');
+            return new Promise((resolve,reject)=>{
+                const timeout=setTimeout(()=>reject(Error('Bildverarbeitung fehlgeschlagen')),15000);
+                const fail=error=>{clearTimeout(timeout);reject(error);};
+                try{compressImage(file,value=>{clearTimeout(timeout);resolve(value);},fail);}
+                catch(error){fail(error);}
+            });
+        }
+
         async function addGalleryPhoto() {
+            const current=capturePlantSaveSession();
+            if(!current())return;
             const rawId = document.getElementById('galleryPlantId').value;
             const plantId = Number(rawId);
             if (!/^\d+$/.test(rawId) || !Number.isSafeInteger(plantId)) return alert('Ungültige Pflanzen-ID.');
             const fileInput = document.getElementById('newGalleryPhoto');
-            if(!fileInput.files || !fileInput.files[0]) return;
-            compressImage(fileInput.files[0], async (compressed) => {
-                let data = getData();
-                let p = data.plants.find(item => item && typeof item === 'object' && item.id === plantId);
-                if(p) {
-                    if (!Array.isArray(p.galleryPhotos)) p.galleryPhotos = [];
-                    if (p.galleryPhotos.length === 0 && typeof p.photo === 'string' &&
-                        /^data:image\/(?:jpeg|png|webp);base64,/.test(p.photo)) {
-                        p.galleryPhotos.push(p.photo);
-                    }
-                    p.galleryPhotos.push(compressed);
-                    if (!await saveData(data)) return;
-                    renderGalleryGrid(plantId); fileInput.value = ""; fileInput.dispatchEvent(new Event('toolya:file-selection-reset'));
+            const file=fileInput.files?.[0];
+            if(!file)return;
+            let compressed;
+            try{compressed=await plantImage(file);}
+            catch(error){if(current(false))alert('Pflanzenfoto konnte nicht verarbeitet werden. Nichts gespeichert.');return;}
+            if(!current())return;
+            let data = getData();
+            let p = data.plants.find(item => item && typeof item === 'object' && item.id === plantId);
+            if(p) {
+                if (!Array.isArray(p.galleryPhotos)) p.galleryPhotos = [];
+                if (p.galleryPhotos.length === 0 && typeof p.photo === 'string' &&
+                    /^data:image\/(?:jpeg|png|webp);base64,/.test(p.photo)) {
+                    p.galleryPhotos.push(p.photo);
                 }
-            });
+                p.galleryPhotos.push(compressed);
+                if (!await saveData(data)||!current(false)) return;
+                if(document.getElementById('galleryPlantId').value!==rawId)return;
+                renderGalleryGrid(plantId);
+                if(fileInput.files?.[0]===file){fileInput.value = ""; fileInput.dispatchEvent(new Event('toolya:file-selection-reset'));}
+            }
         }
 
         let plantsCloudReady=false,plantsCloudUserId=null,plantsCloudController=null;
@@ -1103,15 +1135,31 @@
             return plantsCloudController.snapshot();
         }
         async function saveData(data, expectedRevision, notify = true){
+            if(plantsCloudReady && plantsCloudController?.busy){
+                window.toolyaNotice?.('error',window.__toolyaUILocale === 'en' ? 'A save is already in progress. Please wait.' : 'Ein Speichervorgang läuft bereits. Bitte warte.');
+                return false;
+            }
             if(!plantsCloudReady||!plantsCloudController?.ready){plantsCloudBlock('load-failed');return false;}
             const controller=plantsCloudController, uid=plantsCloudUserId;
-            const revision=expectedRevision===undefined?controller.revision:expectedRevision;
+            const revision=expectedRevision===undefined?controller.revision:expectedRevision, generation=controller.sessionGeneration;
+            const sameSession=()=>plantsCloudReady && plantsCloudController===controller &&
+                plantsCloudUserId===uid && controller.sessionGeneration===generation;
             try{
                 const {data:auth,error}=await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).getUser();
-                if(error||auth?.user?.id!==uid||auth.user.is_anonymous||!plantsCloudReady||plantsCloudController!==controller||plantsCloudUserId!==uid)throw Error('Anmeldung nicht gültig.');
+                if(!sameSession())return false;
+                if(error||!uid||auth?.user?.id!==uid||auth.user.is_anonymous)throw Error('Anmeldung nicht gültig.');
+                if(controller.busy){
+                    window.toolyaNotice?.('error',window.__toolyaUILocale === 'en' ? 'A save is already in progress. Please wait.' : 'Ein Speichervorgang läuft bereits. Bitte warte.');
+                    return false;
+                }
+                if(!controller.ready || controller.revision!==revision){
+                    window.toolyaNotice?.('error',window.__toolyaUILocale === 'en' ? 'Data changed. Please check and try again.' : 'Datenstand geändert. Bitte prüfe deine Eingaben und versuche es erneut.');
+                    return false;
+                }
                 await controller.replace(data, {expectedRevision:revision});
+                if(!sameSession() || !controller.ready)return false;
                 if (notify) window.toolyaNotice?.('success',window.__toolyaUILocale === 'en' ? 'Saved to Toolya Cloud.' : 'In Toolya Cloud gespeichert.');return true;
-            }catch(error){console.error(error);plantsCloudBlock('save-unconfirmed');return false;}
+            }catch(error){console.error(error);if(sameSession())plantsCloudBlock('save-unconfirmed');return false;}
         }
 
         function loadLocationDropdown() {
@@ -1175,6 +1223,8 @@
         }
 
         async function savePlant() {
+            const current=capturePlantSaveSession();
+            if(!current())return;
             const name = document.getElementById('plantName').value.trim();
             const speciesInput = document.getElementById('plantSpecies');
             const species = speciesInput.value.trim();
@@ -1184,25 +1234,28 @@
             const location = document.getElementById('plantLocation').value.trim();
             const light = document.getElementById('plantLight').value;
             const potSize = document.getElementById('plantPotSize').value;
-            const {calculateCarePlan,resolveCarePlant} = await careModule;
             const inputs = careForm();
-            const carePlan = calculateCarePlan(inputs);
-            if (!carePlan && resolveCarePlant(inputs.species)) return alert(careText(
-                'Gib einen Topfdurchmesser zwischen 5 und 100 cm an.', 'Enter a pot diameter between 5 and 100 cm.'));
             const manual = document.getElementById('plantInterval').value.trim();
-            const interval = carePlan?.interval ?? (manual ? readWateringInterval('plantInterval') : null);
-            const plan = carePlan ?? (interval ? readManualCare('plant',interval) : null);
+            const manualInterval=manual ? readWateringInterval('plantInterval') : null;
+            const manualPlan=manualInterval ? readManualCare('plant',manualInterval) : null;
             const lastWatered = document.getElementById('plantLastWatered').value;
             const lastFertilized = document.getElementById('plantLastFertilized').value;
-            if (lastFertilized && (!isValidCalendarDate(lastFertilized) || lastFertilized > careToday())) {
-                return alert(careText('Bitte ein gültiges Düngedatum bis heute eingeben.','Enter a valid feeding date up to today.'));
-            }
             const propagation = document.getElementById('plantPropagation').value;
             const propDate = document.getElementById('plantPropDate').value;
             const note = document.getElementById('plantNote').value.trim();
-            const photoInput = document.getElementById('plantPhotoInput');
+            const file = document.getElementById('plantPhotoInput').files?.[0];
+            const {calculateCarePlan,resolveCarePlant} = await careModule;
+            if(!current())return;
+            const carePlan = calculateCarePlan(inputs);
+            if (!carePlan && resolveCarePlant(inputs.species)) return alert(careText(
+                'Gib einen Topfdurchmesser zwischen 5 und 100 cm an.', 'Enter a pot diameter between 5 and 100 cm.'));
+            const interval = carePlan?.interval ?? manualInterval;
+            const plan = carePlan ?? manualPlan;
+            if (lastFertilized && (!isValidCalendarDate(lastFertilized) || lastFertilized > careToday())) {
+                return alert(careText('Bitte ein gültiges Düngedatum bis heute eingeben.','Enter a valid feeding date up to today.'));
+            }
 
-            if (!name || (lastWatered && (!isValidCalendarDate(lastWatered) || lastWatered > careToday())) || (!plan && !lastWatered)) return alert("Bitte Name und gültiges Gießdatum angeben!");
+            if (!name || (lastWatered && (!isValidCalendarDate(lastWatered) || lastWatered > careToday()))) return alert("Bitte Name und gültiges Gießdatum angeben!");
 
             if (interval === null) return alert('Bitte ein Gießintervall zwischen 1 und 3650 Tagen eingeben.');
             if (!plan) return alert(careText('Gib beim eigenen Pflegeplan die Wassermenge an. Für Düngetermine brauchst du zusätzlich Düngeabstand und Düngerart.',
@@ -1210,16 +1263,12 @@
             if (propDate && !isValidCalendarDate(propDate)) return alert('Bitte ein gültiges Vermehrungsdatum eingeben.');
 
             let photo='';
-            if(photoInput.files&&photoInput.files[0]){
-                try{photo=await new Promise((resolve,reject)=>{
-                    const timeout=setTimeout(()=>reject(Error('Bildverarbeitung fehlgeschlagen')),15000);
-                    compressImage(photoInput.files[0],value=>{clearTimeout(timeout);resolve(value);});
-                });}catch(error){alert('Pflanzenfoto konnte nicht verarbeitet werden. Nichts gespeichert.');return;}
-            }
-            await storePlant(name,species,location,light,potSize,interval,lastWatered,propagation,propDate,note,photo,plan,inputs,lastFertilized,makeCatalogueNote(resolveCarePlant(species),species,selection));
+            try{photo=await plantImage(file);}
+            catch(error){if(current(false))alert('Pflanzenfoto konnte nicht verarbeitet werden. Nichts gespeichert.');return;}
+            if(current())await storePlant(name,species,location,light,potSize,interval,lastWatered,propagation,propDate,note,photo,plan,inputs,lastFertilized,makeCatalogueNote(resolveCarePlant(species),species,selection),current);
         }
 
-        function compressImage(file, callback) {
+        function compressImage(file, callback, onError) {
             const reader = new FileReader();
             reader.onload = function(e) {
                 const img = new Image();
@@ -1237,17 +1286,18 @@
                         callback(canvas.toDataURL('image/jpeg', 0.7));
                     } catch (error) {
                         console.error('Bildverarbeitung fehlgeschlagen:', error);
-                        alert('Das Foto konnte nicht verarbeitet werden. Bitte ein anderes Bild auswählen.');
+                        if(onError)onError(error);else alert('Das Foto konnte nicht verarbeitet werden. Bitte ein anderes Bild auswählen.');
                     }
                 };
-                img.onerror = () => alert('Das Foto konnte nicht geöffnet werden. Bitte ein gültiges Bild auswählen.');
+                img.onerror = () => {if(onError)onError(Error('Bild nicht lesbar'));else alert('Das Foto konnte nicht geöffnet werden. Bitte ein gültiges Bild auswählen.');};
                 img.src = e.target.result;
             };
-            reader.onerror = () => alert('Das Foto konnte nicht gelesen werden.');
+            reader.onerror = () => {if(onError)onError(reader.error||Error('Foto nicht lesbar'));else alert('Das Foto konnte nicht gelesen werden.');};
             reader.readAsDataURL(file);
         }
 
-        async function storePlant(name, species, location, light, potSize, interval, lastWatered, propagation, propDate, note, photo, carePlan, inputs, lastFertilized, catalogueNote) {
+        async function storePlant(name, species, location, light, potSize, interval, lastWatered, propagation, propDate, note, photo, carePlan, inputs, lastFertilized, catalogueNote, current) {
+            if(!current())return;
             let data = getData();
             const existingIds = new Set(data.plants.filter(item => item && typeof item === 'object').map(item => String(item.id)));
             let newId = Date.now() * 1000 + Math.floor(Math.random() * 1000);
@@ -1264,7 +1314,7 @@
                 ...(carePlan ? {carePlan, careSetting: inputs.setting, careSize: inputs.size, careGrowth: inputs.growth, planStarted: careToday(), lastFertilized} : {}),
                 waterHistory: lastWatered ? [lastWatered] : [], diary: [], harvestLog: []
             });
-            if (!await saveData(data, undefined, false)) return;
+            if (!await saveData(data, undefined, false)||!current(false)) return;
             document.getElementById('plantName').value = "";
             document.getElementById('plantSpecies').value = "";
             document.getElementById('plants-search').dispatchEvent(new Event('toolya:plant-created'));
@@ -1323,7 +1373,7 @@
             if(!text) return;
             let data = getData();
             let p = data.plants.find(item => item && typeof item === 'object' && item.id === id);
-            if (!p) return;
+            if (!p) return alert('Pflanze nicht gefunden. Die Änderungen wurden nicht gespeichert.');
             if (!Array.isArray(p.diary)) p.diary = [];
             p.diary.unshift({ date: new Date().toLocaleDateString('de-DE'), text: text });
             if (!await saveData(data)) return;

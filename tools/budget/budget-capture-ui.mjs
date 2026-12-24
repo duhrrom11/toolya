@@ -1,6 +1,19 @@
 import {budgetLocaleBindings} from './budget-locale-drafts.mjs';
 import {validateCapture,unitPrice,speechFields,occasionTotal,queueReceipts,removeInbox,scanReceiptBatch,receiptArchive} from './budget-capture.mjs';
 import {parseCents,decimalCents} from './budget-domain.mjs';
+// Match the receipt form's accepted positive decimal formats.
+export function receiptCents(raw){
+ const value=String(raw).trim();
+ let locale;
+ if(/^\d+(?:[.,]\d{1,2})?$/.test(value))locale=value.includes(',')?'de':'en';
+ else if(/^\d{1,3}(?:\.\d{3})+,\d{1,2}$/.test(value))locale='de';
+ else if(/^\d{1,3}(?:,\d{3})+\.\d{1,2}$/.test(value))locale='en';
+ else throw new RangeError('amount');
+ const cents=parseCents(value,locale);
+ const amount=cents/100;
+ if(cents<=0||Math.round(amount*100)!==cents||Number(amount.toFixed(2))!==amount)throw new RangeError('amount');
+ return cents;
+}
 export function mountCapture(root,api){
  const en=()=>window.__toolyaUILocale==='en',t=(a,b)=>en()?b:a,locale=()=>en()?'en':'de';
  const bindings=budgetLocaleBindings(root,locale),{el}=bindings;
@@ -23,7 +36,7 @@ export function mountCapture(root,api){
  const run=async fn=>{if(busy||!current())return;busy=true;try{await fn();if(!root.isConnected||!api.sameContext(ctx))return;render();setStatus('Gespeichert.','Saved.');}catch{if(current())setStatus('Nicht gespeichert. Eingaben oder Cloud prüfen.','Not saved. Check input or cloud.');}finally{busy=false;}};
  const save=fn=>run(()=>api.saveCapture(ctx,s=>{if(!current()||JSON.stringify(validateCapture(s))!==JSON.stringify(state))throw Error('stale capture');return fn(s);}));
  const templates=section('Buchungsvorlagen','Transaction templates');
- templates.append(button('Aktuelle Eingaben als Vorlage speichern','Save current fields as template',()=>save(s=>({...s,templates:[...s.templates,{id:crypto.randomUUID(),title:field('receiptTitle').value,store:field('receiptStore').value,category:field('receiptCategory').value,cents:parseCents(field('receiptPrice').value,'en')}]}))));
+ templates.append(button('Aktuelle Eingaben als Vorlage speichern','Save current fields as template',()=>save(s=>({...s,templates:[...s.templates,{id:crypto.randomUUID(),title:field('receiptTitle').value,store:field('receiptStore').value,category:field('receiptCategory').value,cents:receiptCents(field('receiptPrice').value)}]}))));
  for(const r of state.templates){const row=el('div',()=>r.title+' · '+money(r.cents)+' ');row.append(button('Übernehmen','Apply',()=>{if(!api.sameContext(ctx))return;field('receiptTitle').value=r.title;field('receiptStore').value=r.store;field('receiptCategory').value=r.category;field('receiptPrice').value=decimalCents(r.cents);}),button('Löschen','Delete',()=>save(s=>({...s,templates:s.templates.filter(x=>x.id!==r.id)}))));templates.append(row);}
  const voice=section('Spracheingabe','Voice input'),transcript=input(()=>t('Titel und Betrag, z. B. Einkauf 12,50','Title and amount, e.g. Groceries 12.50'));
  const transcriptDraft=bindings.draft(transcript,{example:format=>format==='en'?'Groceries 12.50':'Einkauf 12,50'});

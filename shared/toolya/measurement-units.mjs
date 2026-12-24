@@ -41,6 +41,13 @@ export function mountMeasurementEntry({document:doc,window:win,tool}){
  let storage;try{storage=win.localStorage}catch{}
  let system=readSystem(storage);
  const mounted=new Map();
+ // Text fields go through the shared reader; an applied conversion keeps its exact value.
+ const enteredNumber=input=>{
+  const raw=input.value,reader=win.toolyaNumberInput;
+  if(raw.trim()==='')return NaN;
+  if(reader&&input.type==='text'&&input.dataset.toolyaExactValue!==raw)return reader.parse(raw,{decimals:3,grouped:input.id==='eventKm'||input.id==='carKm'}).value;
+  return Number(raw.replace(',','.'));
+ };
  const integerFields=new Set(['plantWaterMl','editWaterMl','harvestWeightGrams']);
  const make=(tag,parent)=>{const e=doc.createElement(tag);parent.append(e);return e};
  function refreshOutputs(){
@@ -73,9 +80,19 @@ export function mountMeasurementEntry({document:doc,window:win,tool}){
     const button=make('button',root);button.type='button';
     const status=make('span',root);status.setAttribute('role','status');
     row={root,original,label,value,unit,button,status,base};mounted.set(id,row);
-    const sync=()=>{const n=original.value.trim()===''?NaN:Number(original.value.replace(',','.'));const v=fromCanonical(n,base,unit.value);const text=v===null?'':new Intl.NumberFormat(copy('de-DE','en-GB'),{maximumFractionDigits:4}).format(v)+' '+unit.value;if(status.textContent!==text)status.textContent=text};
+    const sync=event=>{
+     if(event?.currentTarget===original)row.invalid=false;
+     // Redraws (including shared MutationObserver and locale updates) must not
+     // erase an invalid-input explanation while the rejected draft is unchanged.
+     const n=enteredNumber(original);
+     const v=fromCanonical(n,base,unit.value);
+     const text=row.invalid?copy('Ungültiger Wert','Invalid value'):v===null?'':new Intl.NumberFormat(copy('de-DE','en-GB'),{maximumFractionDigits:4}).format(v)+' '+unit.value;
+     if(status.textContent!==text)status.textContent=text;
+    };
     row.sync=sync;
-    original.addEventListener('input',sync);original.addEventListener('change',sync);value.addEventListener('focus',sync);unit.addEventListener('change',()=>{value.value='';sync()});
+    original.addEventListener('input',sync);original.addEventListener('change',sync);
+    value.addEventListener('focus',sync);value.addEventListener('input',()=>{row.invalid=false;sync()});
+    unit.addEventListener('change',()=>{row.invalid=false;value.value='';sync()});
     button.addEventListener('click',()=>{
      const n=value.value.trim()===''?NaN:Number(value.value);
      let canonical=toCanonical(n,base,unit.value);
@@ -84,8 +101,9 @@ export function mountMeasurementEntry({document:doc,window:win,tool}){
      if(canonical!==null&&integerFields.has(id))canonical=Math.round(canonical);
      if(canonical===0&&(id==='harvestWeightGrams'||id==='cisternMaxLiters'))canonical=null;
      const min=original.min!==''&&original.min!=null?Number(original.min):-Infinity,max=original.max!==''&&original.max!=null?Number(original.max):Infinity;
-     if(canonical===null||canonical<min||canonical>max){status.textContent=copy('Ungültiger Wert','Invalid value');return}
-     original.value=String(canonical);
+     if(canonical===null||canonical<min||canonical>max){row.invalid=true;sync();return}
+     row.invalid=false;
+     original.value=String(canonical);original.dataset.toolyaExactValue=original.value;
      original.dispatchEvent(new win.Event('input',{bubbles:true}));original.dispatchEvent(new win.Event('change',{bubbles:true}));
      value.value='';sync();
     });
@@ -95,7 +113,7 @@ export function mountMeasurementEntry({document:doc,window:win,tool}){
    const units=Object.keys(definitions[base]).filter(u=>system==='uk'?!u.includes('(US)'):!u.includes('(UK)'));
    if(row.unit.dataset.system!==system){
     row.unit.replaceChildren();for(const u of units){const o=make('option',row.unit);o.value=u;o.textContent=u}
-    row.unit.dataset.system=system;row.value.value='';
+    row.unit.dataset.system=system;row.invalid=false;row.value.value='';
    }
    const labelText=copy('Alternativ eingeben','Enter alternative');if(row.label.textContent!==labelText)row.label.textContent=labelText;
    const buttonText=id==='cisternMaxLiters'?copy('Umrechnen & speichern','Convert & save'):copy('Übernehmen','Apply');if(row.button.textContent!==buttonText)row.button.textContent=buttonText;

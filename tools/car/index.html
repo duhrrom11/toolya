@@ -28,6 +28,7 @@
     <!-- Supabase JS Client -->
     <script src="../../assets/vendor/supabase-2.119.2.js"></script><script src="../../shared/toolya/supabase-client.js"></script>
 <script src="../../shared/toolya/auth-page-gate.js?v=20261208-all-tools-auth"></script>
+<script src="../../shared/toolya/number-input.js"></script>
 <script src="../../shared/toolya/cloud-page-status.js"></script>
     <link rel="stylesheet" href="../../assets/helferlein-b3.css">
     <link rel="stylesheet" href="../../assets/helferlein-b3-autokosten.css">
@@ -413,17 +414,22 @@ async function toolyaCloudSave(patch) {
 }
 
 async function toolyaSafeCloudImport(snapshot) {
+  const controller=toolyaCloudController, owner=toolyaCloudUserId, revision=controller?.revision, generation=controller?.sessionGeneration;
+  const sameSession=()=>toolyaCloudReady&&toolyaCloudController===controller&&toolyaCloudUserId===owner&&controller?.ready&&controller.sessionGeneration===generation;
+  const isCurrent=()=>sameSession()&&controller.revision===revision;
+  if(!isCurrent())throw Error('Cloud-Sitzung oder Datenstand hat sich geändert.');
   const {confirmCloudReplacement,exportJsonBackup} = await import('../../shared/toolya/cloud-backup.mjs');
-  const {validateCarSnapshot,validateBudgetSnapshot} = await import('../../shared/toolya/cloud-controller.mjs');
-  const validator = validateCarSnapshot;
+  const {validateCarSnapshot} = await import('../../shared/toolya/cloud-controller.mjs');
+  if(!isCurrent())throw Error('Cloud-Sitzung oder Datenstand hat sich geändert.');
   const result = await confirmCloudReplacement({
-    controller:toolyaCloudController,incoming:snapshot,validate:validator,
+    controller,incoming:snapshot,validate:validateCarSnapshot,isCurrent,
     confirm:async message => window.confirm(message),
     exportBackup:async previous => {
       exportJsonBackup(previous,(window.__toolyaUILocale === 'en' ? 'toolya-cloud-before-import-vehicle-costs.json' : 'toolya-cloud-vor-import-autokosten.json'));
       return window.confirm('Bitte bestätigen, dass die Cloud-Sicherung tatsächlich heruntergeladen und sicher gespeichert wurde.');
     }
   });
+  if(result.status==='confirmed'&&!sameSession())throw Error('Cloud-Sitzung oder Datenstand hat sich geändert.');
   return result.status==='confirmed';
 }
 
@@ -492,9 +498,12 @@ async function toolyaCloudBoot(tool) {
                 return;
             }
 
-            const { error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signUp({ email, password });
+            let error;
+            try {
+                ({ error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signUp({ email, password }));
+            } catch { error = true; }
             if (error) {
-                alert(error.message);
+                alert(window.__toolyaUILocale === 'en' ? 'Registration failed. Check your entries and try again.' : 'Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
                 return;
             }
 
@@ -512,9 +521,12 @@ async function toolyaCloudBoot(tool) {
                 return;
             }
 
-            const { error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signInWithPassword({ email, password });
+            let error;
+            try {
+                ({ error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signInWithPassword({ email, password }));
+            } catch { error = true; }
             if (error) {
-                alert(error.message);
+                alert(window.__toolyaUILocale === 'en' ? 'Sign-in failed. Check your entries and try again.' : 'Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
                 return;
             }
 
@@ -756,8 +768,8 @@ async function toolyaCloudBoot(tool) {
             const type = document.getElementById('tireType').value;
             const location = document.getElementById('tireLocation').value.trim();
             const dot = document.getElementById('tireDot').value.trim();
-            const rawTread=document.getElementById('tireTread').value.trim().replace(',', '.');
-            const tread=rawTread===''?null:Number(rawTread);
+            const tread=toolyaNumberInput.read('tireTread', {empty: null, decimals: 3, invalidMessage: window.__toolyaUILocale==='en'?'Enter a valid non-negative tread depth.':'Bitte eine gültige, nichtnegative Profiltiefe eingeben.'});
+            if(tread===undefined)return;
             if (!carId) return alert("Bitte ein Fahrzeug wählen!");
             if(tread!==null&&(!Number.isFinite(tread)||tread<0))return alert(window.__toolyaUILocale==='en'?'Enter a valid non-negative tread depth.':'Bitte eine gültige, nichtnegative Profiltiefe eingeben.');
             const data=getData();if(!data.cars.some(car=>car.id===Number(carId)))return;
@@ -794,10 +806,17 @@ async function toolyaCloudBoot(tool) {
             const type = document.getElementById('eventType').value;
             const date = document.getElementById('eventDate').value;
             const title = document.getElementById('eventTitle').value.trim();
-            const cost = parseFloat(document.getElementById('eventCost').value.replace(',', '.')) || 0;
-            const tread = parseFloat(document.getElementById('eventTread').value.replace(',', '.')) || null;
-            const km = parseFloat(document.getElementById('eventKm').value.replace(',', '.')) || null;
-            const litres = parseFloat(document.getElementById('eventLitres').value.replace(',', '.')) || null;
+            const cost = toolyaNumberInput.read('eventCost', {empty: 0, negative: true});
+            if (cost === undefined) return;
+            const eventTread = toolyaNumberInput.read('eventTread', {empty: null, decimals: 3});
+            if (eventTread === undefined) return;
+            const tread = eventTread || null;
+            const eventKm = toolyaNumberInput.read('eventKm', {empty: null, decimals: 1, grouped: true});
+            if (eventKm === undefined) return;
+            const km = eventKm || null;
+            const eventLitres = toolyaNumberInput.read('eventLitres', {empty: null, decimals: 3});
+            if (eventLitres === undefined) return;
+            const litres = eventLitres || null;
             const receiptInput = document.getElementById('eventReceiptInput');
             const originalFile=receiptInput.files?.[0];
 
@@ -888,8 +907,8 @@ async function toolyaCloudBoot(tool) {
             document.getElementById('editTitle').value = ev.title;
             document.getElementById('editType').value = ev.type;
             document.getElementById('editDate').value = ev.date;
-            document.getElementById('editCost').value = ev.cost || "";
-            document.getElementById('editTread').value = ev.tread || "";
+            document.getElementById('editCost').value = toolyaNumberInput.format(ev.cost || "");
+            document.getElementById('editTread').value = toolyaNumberInput.format(ev.tread || "");
             document.getElementById('editModal').classList.remove('hidden');
         }
 
@@ -904,10 +923,13 @@ async function toolyaCloudBoot(tool) {
             const title = document.getElementById('editTitle').value.trim();
             const type = document.getElementById('editType').value;
             const date = document.getElementById('editDate').value;
-            const cost = parseFloat(document.getElementById('editCost').value.replace(',', '.')) || 0;
-            const tread = parseFloat(document.getElementById('editTread').value.replace(',', '.')) || null;
             if (!title || !date) return alert("Bitte Bezeichnung und Datum eingeben!");
             const data=getData(),ev=data.events.find(e=>e.id===id);
+            const cost = toolyaNumberInput.read('editCost', {empty: 0, negative: true, original: ev?.cost});
+            if (cost === undefined) return;
+            const editTread = toolyaNumberInput.read('editTread', {empty: null, decimals: 3, original: ev?.tread});
+            if (editTread === undefined) return;
+            const tread = editTread || null;
             if(!ev)return alert(window.__toolyaUILocale==='en'?'This entry no longer exists.':'Dieser Eintrag ist nicht mehr vorhanden.');
             const button=document.getElementById('carUpdateEvent');carDetailMutationBusy=true;button.disabled=true;
             try{
@@ -1001,6 +1023,15 @@ async function toolyaCloudBoot(tool) {
         function renderApp() {
             const english = window.__toolyaUILocale === 'en';
             const displayLocale = english ? 'en-GB' : 'de-DE';
+            const isCalendarDay = (value, date) => typeof value === 'string'
+                && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(date.getTime())
+                && date.toISOString().slice(0, 10) === value;
+            // Reject normalized impossible dates in old backups, but retain real legacy timestamps.
+            const usableDate = (value, date) => value != null && Number.isFinite(date.getTime()) &&
+                (!/^\d{4}-\d{2}-\d{2}$/.test(value) || isCalendarDay(value, date));
+            const displayEventDate = (value, date) => isCalendarDay(value, date)
+                ? date.toLocaleDateString(displayLocale, {timeZone: 'UTC'})
+                : date.toLocaleDateString(displayLocale);
             const label = (de, en) => english ? en : de;
             const decimal = (value, digits = 2) => Number(value).toFixed(digits).replace('.', english ? '.' : ',');
             let data = getData();
@@ -1018,7 +1049,7 @@ async function toolyaCloudBoot(tool) {
                 carsContainer.innerHTML = data.cars.map(c => {
                     const carEvents = data.events.filter(e => e.carId === c.id);
                     const carTotalCost = carEvents.reduce((sum, e) => sum + Number(e.cost || 0), 0);
-                    let kmNum = parseFloat(c.km) || 0;
+                    let kmNum = toolyaNumberInput.parse(c.km, {decimals: 1, grouped: true}).value || parseFloat(c.km) || 0;
                     let costPerKm = (kmNum > 0 && carTotalCost > 0) ? (carTotalCost / kmNum).toFixed(2) : null;
 
                     let firstEvent = carEvents.sort((a,b) => new Date(a.date) - new Date(b.date))[0];
@@ -1087,8 +1118,11 @@ async function toolyaCloudBoot(tool) {
 
             const deadlinesCard = document.getElementById('deadlinesCard');
             const deadlinesList = document.getElementById('deadlinesList');
-            const timelyEvents = data.events.filter(e => ['TÜV / HU', 'Inspektion', 'Versicherung', 'Kfz-Steuer'].includes(e.type));
+            const timelyEvents = data.events.filter(e => usableDate(e.date, new Date(e.date)) && ['TÜV / HU', 'Inspektion', 'Versicherung', 'Kfz-Steuer'].includes(e.type));
             const today = new Date();
+            const dayMs = 24 * 60 * 60 * 1000;
+            // Compare dates on the calendar instead of elapsed hours across midnight or DST.
+            const localToday = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
 
             if (timelyEvents.length > 0) {
                 deadlinesCard.classList.remove('hidden');
@@ -1096,14 +1130,14 @@ async function toolyaCloudBoot(tool) {
                     let car = data.cars.find(c => c.id === e.carId);
                     let carName = car ? car.name : label("Unbekannt","Unknown");
                     let d = new Date(e.date);
-                    let diff = Math.ceil((d - today) / (1000 * 60 * 60 * 24));
+                    let diff = isCalendarDay(e.date, d) ? (d - localToday) / dayMs : Math.ceil((d - today) / dayMs);
                     let statusColor = diff < 0 ? "border-red-400 bg-red-50 text-red-800" : (diff <= 14 ? "border-amber-400 bg-amber-50 text-amber-800" : "border-gray-200 bg-gray-50 text-gray-800");
 
                     return `
                         <div class="p-3 border rounded-xl ${statusColor}">
                             <p class="text-[11px] font-bold text-gray-500">${carHtml(carName)} (${escapeVehicleType(vehicleTypeDisplay(e.type))})</p>
                             <p class="text-xs font-bold mt-0.5">${carHtml(e.title)}</p>
-                            <p class="text-[11px] mt-1">${diff < 0 ? label('🔴 Überfällig seit ','🔴 Overdue by ') + Math.abs(diff) + label(' Tagen',' days') : (diff === 0 ? label('🟡 Heute fällig!','🟡 Due today!') : label('🟢 Fällig in ','🟢 Due in ') + diff + label(' Tagen',' days'))} (${d.toLocaleDateString(displayLocale)})</p>
+                            <p class="text-[11px] mt-1">${diff < 0 ? label('🔴 Überfällig seit ','🔴 Overdue by ') + Math.abs(diff) + label(' Tagen',' days') : (diff === 0 ? label('🟡 Heute fällig!','🟡 Due today!') : label('🟢 Fällig in ','🟢 Due in ') + diff + label(' Tagen',' days'))} (${displayEventDate(e.date, d)})</p>
                         </div>
                     `;
                 }).join('');
@@ -1122,7 +1156,10 @@ async function toolyaCloudBoot(tool) {
             const currentYear = today.getFullYear();
             let monthTankEvents = filteredEvents.filter(e => {
                 let ed = new Date(e.date);
-                return e.type === 'Tanken' && ed.getMonth() === currentMonth && ed.getFullYear() === currentYear;
+                if (!usableDate(e.date, ed)) return false;
+                const calendarDay = isCalendarDay(e.date, ed);
+                return e.type === 'Tanken' && (calendarDay ? ed.getUTCMonth() : ed.getMonth()) === currentMonth
+                    && (calendarDay ? ed.getUTCFullYear() : ed.getFullYear()) === currentYear;
             });
 
             if (monthTankEvents.length > 0) {
@@ -1147,9 +1184,10 @@ async function toolyaCloudBoot(tool) {
                     let car = data.cars.find(c => c.id === e.carId);
                     let carName = car ? car.name : label("Unbekannt","Unknown");
                     let d = new Date(e.date);
-                    let diff = Math.ceil((d - today) / (1000 * 60 * 60 * 24));
+                    let diff = isCalendarDay(e.date, d) ? (d - localToday) / dayMs : Math.ceil((d - today) / dayMs);
                     const days = label(diff === 1 ? 'Tag' : 'Tagen', diff === 1 ? 'day' : 'days');
-                    const badge = diff < 0 ? label('🔴 Überfällig', '🔴 Overdue')
+                    const validDate = usableDate(e.date, d);
+                    const badge = !validDate ? '' : diff < 0 ? label('🔴 Überfällig', '🔴 Overdue')
                         : diff === 0 ? label('🟡 Heute fällig', '🟡 Due today')
                         : diff <= 30 ? `🟡 in ${diff} ${days}` : label('🟢 Planmäßig', '🟢 On schedule');
 
@@ -1170,9 +1208,12 @@ async function toolyaCloudBoot(tool) {
 
                     let calendarButtons = "";
                     if (!['Reifentiefe', 'Tanken', 'Reparatur'].includes(e.type)) {
-                        let googleCalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title + ' (' + carName + ')')}&dates=${d.toISOString().replace(/-|:|\.\d+/g, '').substring(0,8)}/${d.toISOString().replace(/-|:|\.\d+/g, '').substring(0,8)}&details=${encodeURIComponent(label('KFZ-Termin für ', 'Vehicle appointment for ') + carName)}`;
+                        // The all-day end is exclusive; use UTC to preserve the exported day across DST.
+                        const firstDay = validDate ? d.toISOString().slice(0, 10).replaceAll('-', '') : '';
+                        const nextDay = firstDay ? new Date(d.getTime() + 86400000).toISOString().slice(0, 10).replaceAll('-', '') : '';
+                        const googleCalUrl = nextDay ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title + ' (' + carName + ')')}&dates=${firstDay}/${nextDay}&details=${encodeURIComponent(label('KFZ-Termin für ', 'Vehicle appointment for ') + carName)}` : '';
                         calendarButtons = `
-                            <a href="${googleCalUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl text-xs font-semibold" title="${label('Google Kalender','Google Calendar')}">📅 Google</a>
+                            ${googleCalUrl ? `<a href="${googleCalUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl text-xs font-semibold" title="${label('Google Kalender','Google Calendar')}">📅 Google</a>` : ''}
                             <button onclick="downloadEventICS(${Number(e.id)})" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold b3-action b3-outline" title="${label('Apple / ICS Kalender','Download calendar file')}">📥 ICS</button>
                         `;
                     }
@@ -1187,8 +1228,8 @@ async function toolyaCloudBoot(tool) {
                                     ${treadBadge}
                                     ${tankBadge}
                                 </div>
-                                <h4 class="font-bold text-sm mt-1">${carHtml(e.title)} <span class="text-xs font-normal text-gray-500">(${badge})</span></h4>
-                                <p class="text-xs text-gray-500">${label('Datum','Date')}: ${d.toLocaleDateString(displayLocale)}</p>
+                                <h4 class="font-bold text-sm mt-1">${carHtml(e.title)} <span class="text-xs font-normal text-gray-500">${badge ? '(' + badge + ')' : ''}</span></h4>
+                                <p class="text-xs text-gray-500">${validDate ? label('Datum: ','Date: ') + displayEventDate(e.date, d) : label('Datum prüfen','Check date')}</p>
                             </div>
                             <div class="flex items-center gap-2 self-end sm:self-center flex-wrap">
                                 ${receiptBtn}
@@ -1235,6 +1276,19 @@ async function toolyaCloudBoot(tool) {
             const pdfEn = window.__toolyaUILocale === 'en';
             const pdfLabel = (de,en) => pdfEn ? en : de;
             const pdfDateLocale = pdfEn ? 'en-GB' : 'de-DE';
+            const pdfEventDate = value => {
+                const date = new Date(value);
+                if (value == null || !Number.isFinite(date.getTime()) ||
+                    (/^\d{4}-\d{2}-\d{2}$/.test(value) && date.toISOString().slice(0,10) !== value))
+                    return pdfLabel('Datum prüfen','Check date');
+                // Date-only entries are calendar days, not local instants.
+                const calendarDay = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+                    && Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+                return calendarDay
+                    ? date.toLocaleDateString(pdfDateLocale, {timeZone:'UTC'})
+                    : date.toLocaleDateString(pdfDateLocale);
+            };
+
 
             const { createExportPdf } = await import('../../shared/toolya/pdf-export.mjs');
             const doc = await createExportPdf();
@@ -1281,7 +1335,7 @@ async function toolyaCloudBoot(tool) {
                 let consText = e.consumption ? ` | ${Number(e.consumption).toFixed(1)} l/100km` : "";
                 const eventType = pdfEn && Object.hasOwn(vehicleTypeEn, String(e.type))
                     ? vehicleTypeEn[String(e.type)] : e.type;
-                const lines = doc.splitTextToSize(`- [${eventType}] ${cName}: ${e.title}${pdfLabel(" am "," on ")}${new Date(e.date).toLocaleDateString(pdfDateLocale)} (${Number(e.cost || 0).toFixed(2)} EUR${treadText}${tankText}${consText})`, 180);
+                const lines = doc.splitTextToSize(`- [${eventType}] ${cName}: ${e.title}${pdfLabel(" am "," on ")}${pdfEventDate(e.date)} (${Number(e.cost || 0).toFixed(2)} EUR${treadText}${tankText}${consText})`, 180);
                 lines.forEach(line => { if (y > 270) { doc.addPage(); y = 20; } doc.text(line, 14, y); y += 6; });
             });
 
@@ -1312,19 +1366,24 @@ async function toolyaCloudBoot(tool) {
                 input.value = '';
                 return alert("Backup zu groß (maximal 20 MB).");
             }
+            const controller=toolyaCloudController, owner=toolyaCloudUserId, revision=controller?.revision, generation=controller?.sessionGeneration;
+            const isCurrent=()=>toolyaCloudReady&&toolyaCloudController===controller&&toolyaCloudUserId===owner&&controller?.ready&&controller.revision===revision&&controller.sessionGeneration===generation;
+            if(!isCurrent()){input.value='';return alert('Cloud-Sitzung oder Datenstand hat sich geändert.');}
             const reader = new FileReader();
             reader.onload = async function(e) {
                 input.value = '';
                 try {
-                    const parsed = JSON.parse(e.target.result);
-                    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
-                        !Array.isArray(parsed.cars) || !Array.isArray(parsed.events) ||
-                        !parsed.cars.every(item => item && typeof item === 'object' && !Array.isArray(item)) ||
-                        !parsed.events.every(item => item && typeof item === 'object' && !Array.isArray(item))) {
+                    if(!isCurrent())throw Error('Cloud-Sitzung oder Datenstand hat sich geändert.');
+                    let parsed;
+                    try { parsed = JSON.parse(e.target.result); }
+                    catch (_) { return alert("Backup-Datei konnte nicht gelesen werden."); }
+                    const isRecordList = list => Array.isArray(list) &&
+                        list.every(item => item && typeof item === 'object' && !Array.isArray(item));
+                    if (!parsed || !isRecordList(parsed.cars) || !isRecordList(parsed.events)) {
                         return alert("Ungültiges Backup-Format.");
                     }
                     if (parsed.tires === undefined) parsed.tires = []; // ältere Sicherungen ohne Reifendaten
-                    if (!Array.isArray(parsed.tires)) return alert('Ungültige Reifendaten im Backup.');
+                    if (!isRecordList(parsed.tires)) return alert('Ungültige Reifendaten im Backup.');
                     if (!await toolyaSafeCloudImport(parsed)) return;
                     loadCarDropdowns();
                     renderApp();

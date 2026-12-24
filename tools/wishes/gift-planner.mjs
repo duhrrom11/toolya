@@ -11,13 +11,17 @@ const feedback=(id,message)=>{$(id).textContent=message;$('status').textContent=
 const invalid=(id,message,feedbackId)=>{const field=$(id);field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby',feedbackId);feedback(feedbackId,message);field.focus()};
 for(const id of ['budgetAmount','budgetOccasion','occasion','title','planned','actual'])for(const type of ['input','change'])$(id).addEventListener(type,()=>{$(id).removeAttribute('aria-invalid');$(id).removeAttribute('aria-describedby')});
 const byId=id=>occasions.find(x=>x.id===id);
-const number=id=>{const raw=$(id).value.trim();if(raw==='')return null;const v=Number(raw);return Number.isFinite(v)&&v>=0?v:null};
+const number=id=>{const raw=$(id).value.trim();if(raw==='')return null;const v=globalThis.toolyaNumberInput?globalThis.toolyaNumberInput.parse(raw).value:Number(raw);return Number.isFinite(v)&&v>=0?v:null};
+const reader=globalThis.toolyaNumberInput;
+const amountText=value=>reader?reader.format(value):String(value);
+// "1.500" can mean 1500 or 1.5: name both spellings instead of the general notice.
+const amountNotice=(id,general)=>{const raw=$(id).value,result=reader?.parse(raw);return result?.state==='ambiguous'?reader.message(result,raw):general};
 function option(select,value,label,owned=false){const el=document.createElement('option');el.value=value;el.textContent=label;if(!owned)el.setAttribute('data-user-content','');select.append(el)}
 function choices(){
  for(const id of ['occasion','budgetOccasion','filterOccasion'])$(id).replaceChildren();
  option($('filterOccasion'),'all','Alle Anlässe',true);
  for(const o of occasions){for(const id of ['occasion','budgetOccasion','filterOccasion'])option($(id),o.id,o.title+(o.person_name?' · '+o.person_name:''))}
- $('budgetAmount').value=String(byId($('budgetOccasion').value)?.budget_amount||0);
+ $('budgetAmount').value=amountText(byId($('budgetOccasion').value)?.budget_amount||0);
 }
 function reset(){selectedProduct=null;showProductSource();editing=null;$('form').reset();$('planned').value='0';$('formTitle').textContent='➕ Geschenk hinzufügen';$('save').textContent='Geschenk speichern';$('cancel').hidden=true}
 function render(){
@@ -43,7 +47,7 @@ function render(){
   main.append(badge,h,p,money);if(g.source_wish_id){const reservation=document.createElement('p');reservation.className='tag';reservation.setAttribute('data-wish-owned-copy','');reservation.textContent=coordination.get(g.id)==='reserved_by_you'?'🎀 Von dir reserviert':'🔒 Keine eigene aktive Reservierung';main.append(reservation)}if(g.source_product_id){const link=document.createElement('a');link.href='https://www.amazon.de/dp/'+encodeURIComponent((g.product_asin||'').trim());link.setAttribute('data-wish-owned-copy','');link.textContent='📦 Produktquelle';if(g.product_asin)main.append(link);else{const tag=document.createElement('p');tag.setAttribute('data-wish-owned-copy','');tag.textContent='📦 Produkt verknüpft';main.append(tag)}}if(g.source_list_id&&collections.some(c=>c.id===g.source_list_id)){const a=document.createElement('a');a.href='./collection.html?id='+encodeURIComponent(g.source_list_id);a.setAttribute('data-wish-owned-copy','');a.textContent='🌈 Verknüpfte Wunschwelt ↗';main.append(a)}
   if(g.notes){const notes=document.createElement('p');notes.setAttribute('data-user-content','');notes.textContent=g.notes;main.append(notes)}
   const controls=document.createElement('div');controls.className='controls';
-  const edit=document.createElement('button');edit.type='button';edit.textContent='✏️ Bearbeiten';edit.addEventListener('click',()=>{giftEditOrigin=edit;$('giftFormFeedback').textContent='';editing=g.id;$('occasion').value=g.occasion_id;$('title').value=g.title;$('recipient').value=g.recipient_name||'';$('planned').value=String(g.planned_amount);$('actual').value=g.actual_amount===null?'':String(g.actual_amount);$('giftStatus').value=g.status;$('notes').value=g.notes||'';$('sourceList').value=g.source_list_id||'';selectedProduct=g.source_product_id?{product_id:g.source_product_id,wish_id:g.source_wish_id||null,title:g.title}:null;showProductSource();$('formTitle').textContent='✏️ Geschenk bearbeiten';$('save').textContent='Änderungen speichern';$('cancel').hidden=false;$('form').scrollIntoView({behavior:'smooth',block:'start'});$('title').focus()});
+  const edit=document.createElement('button');edit.type='button';edit.textContent='✏️ Bearbeiten';edit.addEventListener('click',()=>{giftEditOrigin=edit;$('giftFormFeedback').textContent='';editing=g.id;$('occasion').value=g.occasion_id;$('title').value=g.title;$('recipient').value=g.recipient_name||'';$('planned').value=amountText(g.planned_amount);$('actual').value=g.actual_amount===null?'':amountText(g.actual_amount);$('giftStatus').value=g.status;$('notes').value=g.notes||'';$('sourceList').value=g.source_list_id||'';selectedProduct=g.source_product_id?{product_id:g.source_product_id,wish_id:g.source_wish_id||null,title:g.title}:null;showProductSource();$('formTitle').textContent='✏️ Geschenk bearbeiten';$('save').textContent='Änderungen speichern';$('cancel').hidden=false;$('form').scrollIntoView({behavior:'smooth',block:'start'});$('title').focus()});
   const remove=document.createElement('button');remove.type='button';remove.textContent='🗑️ Löschen';remove.addEventListener('click',async()=>{const ownerId=user?.id;if(!ownerId||pendingGiftActions.has(g.id)||!confirm('Dieses Geschenk dauerhaft löschen?'))return;pendingGiftActions.add(g.id);remove.disabled=true;progress.disabled=true;edit.disabled=true;try{const {error}=await db.from('wishlist_gift_plans').delete().eq('id',g.id).eq('user_id',ownerId);if(user?.id!==ownerId)return;if(error)throw error;gifts=gifts.filter(x=>x.id!==g.id);if(editing===g.id)reset();render();$('status').textContent='Geschenk gelöscht.'}catch{if(user?.id===ownerId)$('status').textContent='Löschen fehlgeschlagen.'}finally{remove.disabled=false;progress.disabled=false;edit.disabled=false;finishGiftAction(g.id)}});
   const progress=document.createElement('select');progress.setAttribute('aria-label',ui('Geschenkstatus ändern: ','Change gift status: ')+g.title);progress.style.cssText='min-height:44px;border-radius:10px;padding:9px;border:1px solid #a99ac3;background:transparent;color:inherit;font:inherit';
  for(const [value,label] of Object.entries(statuses))option(progress,value,label,true);progress.value=g.status;
@@ -68,9 +72,9 @@ async function load(){
  if(o.error||g.error)throw o.error||g.error;if(publicLists.error||bookmarks.error)throw publicLists.error||bookmarks.error;
  occasions=o.data||[];gifts=g.data||[];const saved=new Set((bookmarks.data||[]).map(x=>x.list_id));collections=(publicLists.data||[]).filter(x=>x.user_id===user.id||saved.has(x.id));const select=$('sourceList');for(const c of collections)option(select,c.id,c.title);suggestions=collections.slice();$('content').hidden=false;choices();await loadCoordination();if(user?.id!==ownerId)return;render();$('status').textContent=occasions.length?'Deine Geschenkplanung ist aktuell.':'Lege zuerst einen Anlass in der Anlasszentrale an.';await importReservedWish();
 }
-$('budgetOccasion').addEventListener('change',()=>{$('budgetAmount').value=String(byId($('budgetOccasion').value)?.budget_amount||0);render()});
+$('budgetOccasion').addEventListener('change',()=>{$('budgetAmount').value=amountText(byId($('budgetOccasion').value)?.budget_amount||0);render()});
 $('filterOccasion').addEventListener('change',render);$('filterStatus').addEventListener('change',render);
-$('saveBudget').addEventListener('click',async()=>{const id=$('budgetOccasion').value,amount=number('budgetAmount');if(!id||amount===null||amount>9999999999){invalid(!id?'budgetOccasion':'budgetAmount','Bitte einen Anlass und gültiges Budget wählen.','budgetSaveFeedback');return}
+$('saveBudget').addEventListener('click',async()=>{const id=$('budgetOccasion').value,amount=number('budgetAmount');if(!id||amount===null||amount>9999999999){invalid(!id?'budgetOccasion':'budgetAmount',!id?'Bitte einen Anlass und gültiges Budget wählen.':amountNotice('budgetAmount','Bitte einen Anlass und gültiges Budget wählen.'),'budgetSaveFeedback');return}
  const ownerId=user?.id;
  if(!ownerId){feedback('budgetSaveFeedback','Bitte zuerst anmelden.');return}
  if($('saveBudget').disabled)return;
@@ -84,7 +88,7 @@ $('saveBudget').addEventListener('click',async()=>{const id=$('budgetOccasion').
  finally{$('saveBudget').disabled=false}
 });
 $('form').addEventListener('submit',async event=>{event.preventDefault();const occasionId=$('occasion').value,title=$('title').value.trim(),planned=number('planned'),actual=$('actual').value===''?null:number('actual');
- if(!user||!byId(occasionId)||!title||planned===null||planned>9999999999||($('actual').value.trim()!==''&&(actual===null||actual>9999999999))){const invalidId=!byId(occasionId)?'occasion':!title?'title':(planned===null||planned>9999999999)?'planned':'actual';invalid(invalidId,'Bitte alle Beträge und Pflichtfelder prüfen.','giftFormFeedback');return}
+ if(!user||!byId(occasionId)||!title||planned===null||planned>9999999999||($('actual').value.trim()!==''&&(actual===null||actual>9999999999))){const invalidId=!byId(occasionId)?'occasion':!title?'title':(planned===null||planned>9999999999)?'planned':'actual';invalid(invalidId,['planned','actual'].includes(invalidId)?amountNotice(invalidId,'Bitte alle Beträge und Pflichtfelder prüfen.'):'Bitte alle Beträge und Pflichtfelder prüfen.','giftFormFeedback');return}
  if($('save').disabled)return;
  const ownerId=user.id;
  const draft=()=>JSON.stringify([editing,selectedProduct,...['occasion','title','recipient','planned','actual','giftStatus','sourceList','notes'].map(id=>$(id).value)]);
