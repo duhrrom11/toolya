@@ -187,7 +187,15 @@
     }
 
     verified=true;
-    root.classList.remove('toolya-auth-pending');
+    // Private tool pages already show a loading status. Keep it until parsing
+    // and initial deferred rendering are complete, even on a fast verified
+    // session. Do not delay identity readiness or selected/public scopes.
+    const revealVerified = () => { if (verified && !reloading) root.classList.remove('toolya-auth-pending'); };
+    if (scope === 'all' && root.classList.contains('toolya-auth-pending') && document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', revealVerified, { once: true });
+    } else {
+      revealVerified();
+    }
     window.dispatchEvent(new Event('toolya-auth-verified'));
     finish('verified');
   }).catch(() => {
