@@ -1,3 +1,4 @@
+import {numberInputFor} from './number-input-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -11,7 +12,7 @@ function fixture({photo=true,selected=true}={}){
  const pending=new Promise(r=>finishSave=r),controller={ready:true};
  const panel={selected,refresh(){},async transferEvent(id){transfers.push(id)}};
  const api=new Function('document','getData','saveData','compressImage','alert','renderApp','window','controller','Event',
- "let toolyaCloudReady=true,toolyaCloudUserId='fixture',toolyaCloudController=controller,carSaveBusy=false;"+
+ "const toolyaNumberInput=globalThis.numberInputFor({document,alert,window});let toolyaCloudReady=true,toolyaCloudUserId='fixture',toolyaCloudController=controller,carSaveBusy=false;"+
  section('        let carDetailMutationBusy=false;','        async function saveTireSet()')+
  section('        let carEventSaveInProgress = false;','        function openEditModal(')+
  "return {saveEvent,changeOwner:()=>{toolyaCloudUserId='other';toolyaCloudController={ready:true}},setOtherBusy:()=>carSaveBusy=true,busy:()=>carEventSaveInProgress};"

@@ -29,6 +29,7 @@
     <!-- Supabase JS Client -->
     <script src="../../assets/vendor/supabase-2.119.2.js"></script><script src="../../shared/toolya/supabase-client.js"></script>
 <script src="../../shared/toolya/auth-page-gate.js?v=20261208-all-tools-auth"></script>
+<script src="../../shared/toolya/number-input.js"></script>
 <script src="../../shared/toolya/cloud-page-status.js"></script>
     <link rel="stylesheet" href="../../assets/helferlein-b3.css">
     <link rel="stylesheet" href="../../assets/helferlein-b3-verleih.css">
@@ -681,7 +682,8 @@
             }
             const date = document.getElementById('itemDate').value;
             const returnDate = document.getElementById('itemReturnDate').value;
-            const deposit = parseFloat(document.getElementById('itemDeposit').value.replace(',', '.')) || 0;
+            const deposit = toolyaNumberInput.read('itemDeposit', {empty: 0});
+            if (deposit === undefined) return;
             const note = document.getElementById('itemNote').value.trim();
             const file = document.getElementById('itemPhotoInput').files?.[0];
 
@@ -795,7 +797,7 @@
             document.getElementById('editPerson').value = item.person;
             document.getElementById('editDate').value = item.date;
             document.getElementById('editReturnDate').value = item.returnDate || "";
-            document.getElementById('editDeposit').value = item.deposit || "";
+            document.getElementById('editDeposit').value = toolyaNumberInput.format(item.deposit || "");
             document.getElementById('editNote').value = item.note || "";
             document.getElementById('editModal').classList.remove('hidden');
         }
@@ -810,7 +812,8 @@
             const person = document.getElementById('editPerson').value.trim();
             const date = document.getElementById('editDate').value;
             const returnDate = document.getElementById('editReturnDate').value;
-            const deposit = parseFloat(document.getElementById('editDeposit').value.replace(',', '.')) || 0;
+            const deposit = toolyaNumberInput.read('editDeposit', {empty: 0, original: getData().items.find(i => i.id === id)?.deposit});
+            if (deposit === undefined) return;
             const note = document.getElementById('editNote').value.trim();
 
             if (!title || !person || !date) return alert(window.__toolyaUILocale === 'en' ? 'Please enter an item, person and loan date!' : 'Bitte Gegenstand, Person und Ausleihdatum angeben!');

@@ -28,6 +28,7 @@
     <!-- Supabase JS Client -->
     <script src="../../assets/vendor/supabase-2.119.2.js"></script><script src="../../shared/toolya/supabase-client.js"></script>
 <script src="../../shared/toolya/auth-page-gate.js?v=20261208-all-tools-auth"></script>
+<script src="../../shared/toolya/number-input.js"></script>
 <script src="../../shared/toolya/cloud-page-status.js"></script>
     <link rel="stylesheet" href="../../assets/helferlein-b3.css">
     <link rel="stylesheet" href="../../assets/helferlein-b3-autokosten.css">
@@ -752,8 +753,8 @@ async function toolyaCloudBoot(tool) {
             const type = document.getElementById('tireType').value;
             const location = document.getElementById('tireLocation').value.trim();
             const dot = document.getElementById('tireDot').value.trim();
-            const rawTread=document.getElementById('tireTread').value.trim().replace(',', '.');
-            const tread=rawTread===''?null:Number(rawTread);
+            const tread=toolyaNumberInput.read('tireTread', {empty: null, decimals: 3, invalidMessage: window.__toolyaUILocale==='en'?'Enter a valid non-negative tread depth.':'Bitte eine gültige, nichtnegative Profiltiefe eingeben.'});
+            if(tread===undefined)return;
             if (!carId) return alert("Bitte ein Fahrzeug wählen!");
             if(tread!==null&&(!Number.isFinite(tread)||tread<0))return alert(window.__toolyaUILocale==='en'?'Enter a valid non-negative tread depth.':'Bitte eine gültige, nichtnegative Profiltiefe eingeben.');
             const data=getData();if(!data.cars.some(car=>car.id===Number(carId)))return;
@@ -790,10 +791,17 @@ async function toolyaCloudBoot(tool) {
             const type = document.getElementById('eventType').value;
             const date = document.getElementById('eventDate').value;
             const title = document.getElementById('eventTitle').value.trim();
-            const cost = parseFloat(document.getElementById('eventCost').value.replace(',', '.')) || 0;
-            const tread = parseFloat(document.getElementById('eventTread').value.replace(',', '.')) || null;
-            const km = parseFloat(document.getElementById('eventKm').value.replace(',', '.')) || null;
-            const litres = parseFloat(document.getElementById('eventLitres').value.replace(',', '.')) || null;
+            const cost = toolyaNumberInput.read('eventCost', {empty: 0, negative: true});
+            if (cost === undefined) return;
+            const eventTread = toolyaNumberInput.read('eventTread', {empty: null, decimals: 3});
+            if (eventTread === undefined) return;
+            const tread = eventTread || null;
+            const eventKm = toolyaNumberInput.read('eventKm', {empty: null, decimals: 1, grouped: true});
+            if (eventKm === undefined) return;
+            const km = eventKm || null;
+            const eventLitres = toolyaNumberInput.read('eventLitres', {empty: null, decimals: 3});
+            if (eventLitres === undefined) return;
+            const litres = eventLitres || null;
             const receiptInput = document.getElementById('eventReceiptInput');
             const originalFile=receiptInput.files?.[0];
 
@@ -884,8 +892,8 @@ async function toolyaCloudBoot(tool) {
             document.getElementById('editTitle').value = ev.title;
             document.getElementById('editType').value = ev.type;
             document.getElementById('editDate').value = ev.date;
-            document.getElementById('editCost').value = ev.cost || "";
-            document.getElementById('editTread').value = ev.tread || "";
+            document.getElementById('editCost').value = toolyaNumberInput.format(ev.cost || "");
+            document.getElementById('editTread').value = toolyaNumberInput.format(ev.tread || "");
             document.getElementById('editModal').classList.remove('hidden');
         }
 
@@ -900,10 +908,13 @@ async function toolyaCloudBoot(tool) {
             const title = document.getElementById('editTitle').value.trim();
             const type = document.getElementById('editType').value;
             const date = document.getElementById('editDate').value;
-            const cost = parseFloat(document.getElementById('editCost').value.replace(',', '.')) || 0;
-            const tread = parseFloat(document.getElementById('editTread').value.replace(',', '.')) || null;
             if (!title || !date) return alert("Bitte Bezeichnung und Datum eingeben!");
             const data=getData(),ev=data.events.find(e=>e.id===id);
+            const cost = toolyaNumberInput.read('editCost', {empty: 0, negative: true, original: ev?.cost});
+            if (cost === undefined) return;
+            const editTread = toolyaNumberInput.read('editTread', {empty: null, decimals: 3, original: ev?.tread});
+            if (editTread === undefined) return;
+            const tread = editTread || null;
             if(!ev)return alert(window.__toolyaUILocale==='en'?'This entry no longer exists.':'Dieser Eintrag ist nicht mehr vorhanden.');
             const button=document.getElementById('carUpdateEvent');carDetailMutationBusy=true;button.disabled=true;
             try{
@@ -1023,7 +1034,7 @@ async function toolyaCloudBoot(tool) {
                 carsContainer.innerHTML = data.cars.map(c => {
                     const carEvents = data.events.filter(e => e.carId === c.id);
                     const carTotalCost = carEvents.reduce((sum, e) => sum + Number(e.cost || 0), 0);
-                    let kmNum = parseFloat(c.km) || 0;
+                    let kmNum = toolyaNumberInput.parse(c.km, {decimals: 1, grouped: true}).value || parseFloat(c.km) || 0;
                     let costPerKm = (kmNum > 0 && carTotalCost > 0) ? (carTotalCost / kmNum).toFixed(2) : null;
 
                     let firstEvent = carEvents.sort((a,b) => new Date(a.date) - new Date(b.date))[0];

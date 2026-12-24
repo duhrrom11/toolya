@@ -4348,3 +4348,26 @@ for(const locale of ['de','en'])test('household amounts typed in DE and EN notat
  expect(result.contract).toBe(1234.56);expect(result.goalBlocked).toBe(0);expect(result.goal).toMatchObject({target:1500,current:7.5});expect(result.inventory).toBe(99.9);
  expect(result.shown).toBe(locale==='de'?'100,5':'100.5');expect(result.budget).toBe(100.5);expect(errors).toEqual([]);
 });
+
+/* Remaining cost, distance, weight and meter forms: typed values stop or keep their exact meaning. */
+for(const locale of ['de','en'])test('typed decimals in vehicle, parking, pet and meter forms ('+locale+')',async({page})=>{
+ const cases=[
+  ['car',{cars:[{id:1,name:'A',km:'125.000'}],events:[],tires:[]},{eventDate:'2026-11-20',eventTitle:'T'},'eventCarSelect','eventCost',()=>saveEvent()],
+  ['parking',{sessions:[]},{parkDesc:'P'},null,'parkCost',()=>saveParkingSession()],
+  ['pet-health',{pets:[{id:1,name:'P'}],events:[],meds:[]},{eventDate:'2026-11-20',eventTitle:'T'},'eventPetSelect','eventCost',()=>saveEvent()],
+  ['meters',{readings:[],tarifs:{}},{meterDate:'2026-11-20'},null,'meterValue',()=>saveReading()]
+ ];
+ for(const [tool,data,fields,select,target,save] of cases){
+  await isolated(page,true,true,data);await page.goto(origin+'/tools/'+tool+'/index.html');
+  await page.waitForFunction(()=>window.__toolyaUILocale&&window.toolyaNumberInput);
+  await page.evaluate(l=>document.querySelector('[data-tool-locale="'+l+'"]').click(),locale);
+  await expect.poll(()=>page.evaluate(()=>window.__toolyaUILocale)).toBe(locale);
+  await expect.poll(()=>page.evaluate(tool=>({car:()=>toolyaCloudReady&&!!toolyaCloudController?.ready,parking:()=>parkingCloudReady&&!!parkingCloudController?.ready,'pet-health':()=>petCloudReady&&!!petCloudController?.ready,meters:()=>metersCloudReady&&!!metersCloudController?.ready}[tool])(),tool),{message:tool}).toBe(true);
+  await page.evaluate(({fields,select,target})=>{for(const [id,value] of Object.entries(fields))document.getElementById(id).value=value;if(select)document.getElementById(select).value='1';window.__alerts=[];window.alert=m=>window.__alerts.push(String(m));document.getElementById(target).value=window.__toolyaUILocale==='en'?'1,500':'1.500';},{fields,select,target});
+  await page.evaluate('('+save.toString()+')()');
+  await expect.poll(()=>page.evaluate(()=>window.__alerts.length),{message:tool}).toBe(1);
+  expect(await page.evaluate(()=>window.__alerts[0]),tool).toMatch(locale==='de'?/ist nicht eindeutig\. Schreibe 1500 oder 1,5/:/is not clear\. Enter 1500 or 1\.5/);
+  expect(await page.locator('#'+target).inputValue(),tool).toBe(locale==='de'?'1.500':'1,500');
+  await expect(page.locator('#'+target),tool).toHaveAttribute('aria-invalid','true');
+ }
+});

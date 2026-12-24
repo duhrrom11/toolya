@@ -25,6 +25,7 @@
     <!-- Supabase JS Client -->
     <script src="../../assets/vendor/supabase-2.119.2.js"></script><script src="../../shared/toolya/supabase-client.js"></script>
 <script src="../../shared/toolya/auth-page-gate.js?v=20261208-all-tools-auth"></script>
+<script src="../../shared/toolya/number-input.js"></script>
 <script src="../../shared/toolya/cloud-page-status.js"></script>
     <link rel="stylesheet" href="../../assets/helferlein-b3.css">
     <link rel="stylesheet" href="../../assets/helferlein-b3-parkplatz.css">
@@ -586,7 +587,8 @@
             if(parkingSaveInProgress)return;
             const desc=document.getElementById('parkDesc').value.trim()||'Unbenannter Parkplatz';
             const sector=document.getElementById('parkSector').value.trim();
-            const cost=parseFloat(document.getElementById('parkCost').value.replace(',','.'))||0;
+            const cost=toolyaNumberInput.read('parkCost', {empty: 0});
+            if(cost===undefined)return;
             const file=document.getElementById('parkPhotoInput').files?.[0];
             const panel=window.toolyaParkingConnect;
             const connectRequested=Boolean(panel?.selected);

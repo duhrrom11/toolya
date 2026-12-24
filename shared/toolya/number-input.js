@@ -5,8 +5,9 @@
  const english=()=>root.__toolyaUILocale==='en';
  const separator=()=>english()?'.':',';
  function clean(raw){return String(raw??'').replace(/[\u00a0\u202f]/g,' ').trim().replace(/^€\s*/,'').replace(/(?:\s*€|\s+[A-Za-zÄÖÜäöü]{1,8}[³²]?)$/,'').trim();}
- // decimals: allowed fraction digits. state: empty | ok | ambiguous | invalid
- function parse(raw,{decimals=2,negative=false}={}){
+ // decimals: allowed fraction digits. grouped: three digits are always thousands (odometer).
+ // state: empty | ok | ambiguous | invalid
+ function parse(raw,{decimals=2,negative=false,grouped=false}={}){
   let text=clean(raw);if(!text)return{state:String(raw??'').trim()?'invalid':'empty',value:NaN};
   const invalid={state:'invalid',value:NaN};let sign=1;
   if(/^[-−]/.test(text)){if(!negative)return invalid;sign=-1;text=text.slice(1).trim();}
@@ -14,7 +15,8 @@
   if((match=/^(\d+)(?:([.,])(\d+))?$/.exec(text))){
    whole=match[1];fraction=match[3]||'';
    // "1.500" can mean 1500 or 1.5. Only the decimal sign of the chosen Toolya language is clear.
-   if(fraction.length===3&&/^[1-9]\d{0,2}$/.test(whole)&&(decimals<3||match[2]!==separator()))
+   if(fraction.length===3&&/^[1-9]\d{0,2}$/.test(whole)&&grouped){whole+=fraction;fraction='';}
+   else if(fraction.length===3&&/^[1-9]\d{0,2}$/.test(whole)&&(decimals<3||match[2]!==separator()))
     return{state:'ambiguous',value:NaN,integer:whole+fraction,decimal:whole+(decimals?separator()+fraction.slice(0,decimals):'')};
   }else if((match=/^(\d{1,3}(?:([., ])\d{3})(?:\2\d{3})*)(?:([.,])(\d+))?$/.exec(text))&&match[2]!==match[3]&&(match[2]===' '||match[3]||text.split(match[2]).length>2)){
    whole=match[1].replace(/\D/g,'');fraction=match[4]||'';

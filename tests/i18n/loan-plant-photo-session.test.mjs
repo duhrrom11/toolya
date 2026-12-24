@@ -1,3 +1,4 @@
+import {numberInputFor} from './number-input-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -29,6 +30,7 @@ function fixture(tool,{deferModule=false,photo=true}={}){
  const script=loan?range(s,'function loanLocalToday(', 'function parseLoanCalendarDay(')+range(s,s.includes('function captureLoanSaveSession()')?'function captureLoanSaveSession()':'async function saveItem()','function compressImage(')+range(s,'async function storeData(','async function setStatus('):
  range(s,s.includes('function capturePlantSaveSession()')?'function capturePlantSaveSession()':'async function addGalleryPhoto()','let plantsCloudReady=')+
  range(s,'async function savePlant()','function compressImage(')+range(s,'async function storePlant(','async function waterPlant(');
+ c.toolyaNumberInput=numberInputFor(c);
  const api=runInNewContext(script+(loan?'\n({save:saveItem})':'\n({save:savePlant,gallery:addGalleryPhoto})'),c);
  function change(kind){
   if(kind==='account'){c[prefix+'CloudUserId']='B';c[prefix+'CloudController']={...controller};}

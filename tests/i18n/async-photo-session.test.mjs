@@ -1,3 +1,4 @@
+import {numberInputFor} from './number-input-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -33,6 +34,7 @@ function fixture(tool,{gps=false,withPhoto=true,selected=true}={}){
  // The original implementation starts at savePet; include the optional guard helper when present.
  range(s,s.includes('function capturePetSaveSession()')?'function capturePetSaveSession()':'async function savePet()','function compressImage(')+
  range(s,'let petEventSaveInProgress=false;','async function deleteEvent');
+ c.toolyaNumberInput=numberInputFor(c);
  const api=runInNewContext(script+(parking?'\n({save:saveParkingSession,busy:()=>parkingSaveInProgress})':'\n({save:savePet,event:saveEvent,busy:()=>petEventSaveInProgress})'),c);
  function change(kind){
   if(kind==='account'){c[prefix+'CloudUserId']='B';c[prefix+'CloudController']={...controller};}

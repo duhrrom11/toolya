@@ -29,7 +29,10 @@ test('messages offer both concrete readings in the chosen language',()=>{
  assert.equal(de.api.check('',{empty:0}),0);assert.ok(Number.isNaN(de.api.check(null)));assert.equal(de.alerts.length,1);
 });
 test('every tool using the reader loads the shared script before its page code',()=>{
- for(const tool of ['budget','housemates']){const html=fs.readFileSync(new URL(`../../tools/${tool}/index.html`,import.meta.url),'utf8');
+ for(const tool of ['budget','housemates','car','parking','pet-health','loans','moving','meters']){const html=fs.readFileSync(new URL(`../../tools/${tool}/index.html`,import.meta.url),'utf8');
   assert.ok(html.indexOf('shared/toolya/number-input.js')>0&&html.indexOf('shared/toolya/number-input.js')<html.indexOf('toolyaNumberInput.'),tool);
-  assert.doesNotMatch(html,/<input[^>]*type="number"[^>]*step="0\.0/,tool);}
+  assert.doesNotMatch(html,/<input[^>]*type="number"[^>]*step="0\.0/,tool);assert.doesNotMatch(html,/parseFloat\([^;\n]*replace\('?,/,tool);}
+});
+test('odometer groups are always thousands',()=>{
+ for(const locale of ['de','en'])for(const [raw,expected] of [['85.400',85400],['85,400',85400],['125.000 km',125000],['85400',85400],['85400,5',85400.5]])assert.equal(value(locale,raw,{decimals:1,grouped:true}),expected,raw);
 });
