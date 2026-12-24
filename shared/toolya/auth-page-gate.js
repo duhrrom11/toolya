@@ -122,6 +122,9 @@
     // Limit this exception to the two existing consent buttons; do not exempt
     // surrounding forms or any tool controls.
     if(target.matches('#toolya-consent-panel > .actions > button.reject, #toolya-consent-panel > .actions > button.accept'))return;
+    // The existing notice has one dismiss-only control. Acknowledging a message
+    // must not open another sign-in dialog or expose private tool controls.
+    if(target.matches('body > .hl-alert-overlay > .hl-alert-panel[role="alertdialog"][aria-modal="true"] > button[type="button"]'))return;
     // Language selection is presentation-only, also before account verification.
     if(target.matches('.ty-tool-language button[data-tool-locale="de"],.ty-tool-language button[data-tool-locale="en"],.ty-wishes-language button[data-wishes-locale="de"],.ty-wishes-language button[data-wishes-locale="en"]'))return;
     if(scope==='selected'&&!target.closest('[data-toolya-auth-required]'))return;
