@@ -1758,8 +1758,8 @@ async function toolyaCloudBoot(tool) {
                         <div class="flex items-center gap-2 self-end md:self-center flex-wrap">
                             <button onclick="editReceipt(${safeHaushaltsId(r.id)})" class="px-2.5 py-1.5 bg-amber-50 text-amber-700 hover:bg-amber-100 rounded-xl text-xs font-bold b3-action b3-outline">${window.__toolyaUILocale === 'en' ? '✏️ Edit' : '✏️ Bearbeiten'}</button>
                             ${hasWarranty ? `<button onclick="openQRModal(${safeHaushaltsId(r.id)})" class="px-2.5 py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-xl text-xs font-bold b3-action b3-outline">🏷️ QR</button>` : ''}
-                            ${hasWarranty ? `<button onclick="openGoogleCalendar(${safeHaushaltsId(r.id)})" class="px-2.5 py-1.5 bg-sky-50 text-sky-700 hover:bg-sky-100 rounded-xl text-xs font-bold b3-action b3-outline">📅 Google</button>` : ''}
-                            ${hasWarranty ? `<button onclick="downloadICS(${safeHaushaltsId(r.id)})" class="px-2.5 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-xl text-xs font-bold b3-action b3-outline">📄 .ics</button>` : ''}
+                            ${hasWarranty ? `<button onclick="openGoogleCalendar(${safeHaushaltsId(r.id)})" class="px-2.5 py-1.5 bg-sky-50 text-sky-700 hover:bg-sky-100 rounded-xl text-xs font-bold b3-action b3-outline">${window.__toolyaUILocale === 'en' ? '📅 Expiry date (Google)' : '📅 Ablaufdatum (Google)'}</button>` : ''}
+                            ${hasWarranty ? `<button onclick="downloadICS(${safeHaushaltsId(r.id)})" class="px-2.5 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-xl text-xs font-bold b3-action b3-outline">${window.__toolyaUILocale === 'en' ? '📄 Reminder 30 days before (.ics)' : '📄 Erinnerung 30 Tage vorher (.ics)'}</button>` : ''}
                             <button aria-label="${window.__toolyaUILocale === 'en' ? 'Delete transaction' : 'Buchung löschen'}" onclick="deleteReceipt(${safeHaushaltsId(r.id)})" class="px-2.5 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-xl text-xs font-semibold">✕</button>
                         </div>
                     </div>
