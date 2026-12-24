@@ -6,11 +6,11 @@ import {
   MAILBOX_DIGEST_RETENTION_MS, PROTOCOL_RETENTION_MS, PROTOCOL_TABLE,
 } from '../supabase/drafts/premium-retention-purge.mjs';
 
-// Synthetic data only. The SQL draft cannot run here (no PostgreSQL/PGlite
-// in this environment), so these tests pin the reference logic in
+// Synthetic data only. These Node tests pin the reference logic in
 // premium-retention-purge.mjs, which mirrors the SQL predicates exactly,
 // plus static checks that the SQL draft keeps the same thresholds and
-// never deletes purchase evidence.
+// never deletes purchase evidence. The separate premium-retention-purge.sql
+// fixture verifies the real SQL against a disposable PostgreSQL database.
 const NOW = '2026-12-19T12:00:00Z';
 const iso = ms => new Date(Date.parse(NOW) + ms).toISOString();
 const H = 60 * 60 * 1000, D = 24 * H;
@@ -67,6 +67,7 @@ test('SQL draft carries the same thresholds and no destructive statements', () =
   assert.match(sql, /REVIEW DRAFT ONLY/);
   assert.match(sql, /interval '10 minutes' \+ interval '24 hours'/);
   assert.match(sql, /interval '30 days'/);
+  assert.match(sql, /set timezone = 'UTC'/i);
   assert.match(sql, /no error\/support protocol table exists/);
   assert.match(sql, /grant execute on function public\.toolya_premium_retention_purge\(timestamptz\) to service_role/);
   assert.doesNotMatch(sql, /delete\s+from/i);

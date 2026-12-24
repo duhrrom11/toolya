@@ -188,6 +188,13 @@ jobs:
           SQL
           cat supabase/migrations/20261204134914_kofi_payments.sql supabase/migrations/20261215170000_premium.sql tests/premium-orders.sql | docker exec -i "$FIXTURE_DB" psql -U postgres -d premium_orders_test -v ON_ERROR_STOP=1
           echo PREMIUM_SQL_ORDERS_HARD_DELETE_PASS
+      - name: Verify draft Premium retention thresholds in the same disposable database
+        env:
+          FIXTURE_DB: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          cat supabase/drafts/premium-retention-purge.sql tests/premium-retention-purge.sql | docker exec -i "$FIXTURE_DB" psql -U postgres -d premium_orders_test -v ON_ERROR_STOP=1
+          echo PREMIUM_SQL_RETENTION_DRAFT_PASS
       - name: Verify private gift reservation draft and actual concurrent claims
         env:
           FIXTURE_DB: ${{ job.services.postgres.id }}
