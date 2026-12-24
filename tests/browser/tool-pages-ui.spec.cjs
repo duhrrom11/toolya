@@ -4378,3 +4378,12 @@ for(const locale of ['de','en'])test('typed decimals in vehicle, parking, pet an
   await expect(page.locator('#'+target),tool).toHaveAttribute('aria-invalid','true');
  }
 });
+
+test('Backstudio opens at its title and only scrolls when a section is chosen',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await isolated(page,true);await page.goto(origin+'/tools/baking/index.html');
+ await page.locator('#bsui-app,.bsui-app').first().waitFor();await page.waitForTimeout(900);
+ expect(await page.evaluate(()=>Math.round(scrollY))).toBe(0);
+ await page.locator('.bsui-nav').nth(1).click();
+ await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(100);
+});

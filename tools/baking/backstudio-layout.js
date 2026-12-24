@@ -173,7 +173,7 @@ function init(){
  const shoppingView=createToolView('shopping','Meine Einkaufsliste');shoppingView.append(shopping);if(pantry)shoppingView.append(pantry);if(exportCard)shoppingView.append(exportCard);
  const navButtons=new Map();
  let currentView='core';
- function showView(name){
+ function showView(name,scroll=true){
   const mode=views[name]?name:'core';
   currentView=mode;
   document.dispatchEvent(new CustomEvent('toolya:backstudio-view-change',{detail:mode}));
@@ -183,6 +183,8 @@ function init(){
   navButtons.forEach((node,key)=>{if(key===mode)node.setAttribute('aria-current','page');else node.removeAttribute('aria-current')});
   for(const b of stepper.querySelectorAll('button')){if(mode==='core'&&b.dataset.step==='1')b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')}
   if(mode==='core')sync();
+  // Opening the page keeps its title in view; only a chosen section scrolls into place.
+  if(!scroll)return;
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   shell.scrollIntoView?.({behavior:reduced?'instant':'smooth',block:'start'});
  }
@@ -306,7 +308,7 @@ function init(){
  document.addEventListener('toolya:locale-change',repaintShell);
  document.addEventListener('toolya:locale-change',requestSync);
  repaintShell();
- sync();showView('core');
+ sync();showView('core',false);
  document.dispatchEvent(new Event('toolya:backstudio-layout-ready'));
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
