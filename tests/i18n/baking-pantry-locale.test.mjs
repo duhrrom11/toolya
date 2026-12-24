@@ -1,3 +1,4 @@
+import {numberInputFor} from './number-input-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -15,7 +16,7 @@ test('Backstudio pantry locale refresh keeps input nodes, draft amounts and orig
  const data={pantry:{'g|omas <mehl>':400.25,'tl|private vanille':1}};
  const before=JSON.stringify(data),originalIngredients=JSON.stringify(ingredients);
  let saves=0,updates=0;
- const window={__toolyaUILocale:'de'};
+ const window={__toolyaUILocale:'de'};window.toolyaNumberInput=numberInputFor({window});
  const ctx={
   window,document,data,parsed:()=>ingredients,factor:()=>1,
   el:id=>document.getElementById(id),
@@ -30,7 +31,7 @@ test('Backstudio pantry locale refresh keeps input nodes, draft amounts and orig
  const root=document.getElementById('bs-pantry');
  const inputs=[...root.querySelectorAll('input')],labels=inputs.map(i=>i.parentElement);
  const keys=inputs.map(i=>i.dataset.pantryKey);
- assert.equal(inputs[0].value,'400.25');
+ assert.equal(inputs[0].value,'400,25');
  assert.equal(labels[0].textContent,'Omas <Mehl> (1.000,5 g für deine Form benötigt)');
  // An uncommitted draft must not be overwritten from the stored snapshot.
  inputs[0].value='410.75';

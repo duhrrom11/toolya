@@ -25,6 +25,12 @@
   const value=sign*Number(whole+(fraction?'.'+fraction:''));
   return Number.isFinite(value)&&Math.abs(value)<=Number.MAX_SAFE_INTEGER/10**decimals?{state:'ok',value}:invalid;
  }
+ // Whole-unit amounts such as "1.500 g" or "1,500 ml" are thousands; kilograms and litres keep decimals.
+ function quantity(raw,unit=''){
+  const text=String(raw??'').trim();
+  if(/^(?:mg|g|ml)$/i.test(String(unit).trim())&&/^[1-9]\d{0,2}[.,]\d{3}$/.test(text))return Number(text.replace(/[.,]/,''));
+  return text?Number(text.replace(',','.')):NaN;
+ }
  function format(value){return value===''||value==null||!Number.isFinite(Number(value))?'':String(Number(value)).replace('.',separator());}
  function message(result,raw){
   const shown=String(raw).trim().slice(0,40);
@@ -48,5 +54,5 @@
   if(value===undefined){input.setAttribute?.('aria-invalid','true');input.addEventListener?.('input',()=>input.removeAttribute('aria-invalid'),{once:true});input.focus?.();}
   return value;
  }
- root.toolyaNumberInput=Object.freeze({parse,format,message,check,read});
+ root.toolyaNumberInput=Object.freeze({parse,quantity,format,message,check,read});
 })(typeof window==='undefined'?globalThis:window);
