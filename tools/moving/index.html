@@ -29,6 +29,7 @@
     <!-- Supabase JS Client -->
     <script src="../../assets/vendor/supabase-2.119.2.js"></script><script src="../../shared/toolya/supabase-client.js"></script>
 <script src="../../shared/toolya/auth-page-gate.js?v=20261208-all-tools-auth"></script>
+<script src="../../shared/toolya/number-input.js"></script>
 <script src="../../shared/toolya/cloud-page-status.js"></script>
     <link rel="stylesheet" href="../../assets/helferlein-b3.css">
     <link rel="stylesheet" href="../../assets/helferlein-b3-umzugskisten.css">
@@ -964,7 +965,8 @@
             const locId = document.getElementById('boxLocationSelect').value;
             const name = document.getElementById('boxName').value.trim();
             const desc = document.getElementById('boxDesc').value.trim();
-            const value = parseFloat(document.getElementById('boxValue').value.replace(',', '.')) || 0;
+            const value = toolyaNumberInput.read('boxValue', {empty: 0});
+            if (value === undefined) return;
             const tag = document.getElementById('boxTag').value;
             const barcode = document.getElementById('boxBarcode').value.trim();
             const expiry = document.getElementById('boxExpiry').value;
@@ -1399,7 +1401,7 @@
             document.getElementById('editBoxLocSelect').value = box.locId;
             document.getElementById('editBoxName').value = box.name;
             document.getElementById('editBoxDesc').value = box.desc;
-            document.getElementById('editBoxValue').value = box.value || 0;
+            document.getElementById('editBoxValue').value = toolyaNumberInput.format(box.value || 0);
             document.getElementById('editBoxTag').value = box.tag || "Standard";
             document.getElementById('editBoxBarcode').value = box.barcode || "";
             document.getElementById('editBoxExpiry').value = box.expiry || "";
@@ -1455,7 +1457,8 @@
             const nameInput = document.getElementById('newSubItemName');
             const valInput = document.getElementById('newSubItemVal');
             const name = nameInput.value.trim();
-            const value = parseFloat(valInput.value.replace(',', '.')) || 0;
+            const value = toolyaNumberInput.read(valInput, {empty: 0});
+            if (value === undefined) return;
 
             if (!name) return alert(window.__toolyaUILocale === 'en' ? 'Please enter an item name!' : 'Bitte Artikel-Name eingeben!');
             const quantityField = movingField('newSubItemQuantity');
@@ -1482,7 +1485,8 @@
             const locId = parseInt(document.getElementById('editBoxLocSelect').value);
             const name = document.getElementById('editBoxName').value.trim();
             const desc = document.getElementById('editBoxDesc').value.trim();
-            const value = parseFloat(document.getElementById('editBoxValue').value.replace(',', '.')) || 0;
+            const value = toolyaNumberInput.read('editBoxValue', {empty: 0, original: getData().boxes.find(b => b.id === boxId)?.value});
+            if (value === undefined) return;
             const tag = document.getElementById('editBoxTag').value;
             const barcode = document.getElementById('editBoxBarcode').value.trim();
             const expiry = document.getElementById('editBoxExpiry').value;

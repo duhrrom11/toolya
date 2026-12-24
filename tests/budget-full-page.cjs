@@ -25,7 +25,7 @@ const auth=`const user={id:'00000000-0000-4000-8000-000000000001',email:'preview
  const origin='http://127.0.0.1:'+server.address().port;
  let browser;const failures=[];
  try{
- browser=await chromium.launch({headless:!process.argv.includes('--interactive')});
+ browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:!process.argv.includes('--interactive')});
  if(process.argv.includes('--interactive')){
  const page=await browser.newPage({serviceWorkers:'block',locale:'de-DE'});
  await page.route('**/*',route=>{const req=route.request(),u=new URL(req.url());return u.origin===origin||(req.method()==='GET'&&['script','stylesheet','font'].includes(req.resourceType())&&['cdn.tailwindcss.com','cdn.jsdelivr.net','fonts.googleapis.com','fonts.gstatic.com'].includes(u.hostname))?route.continue():route.abort()});
@@ -249,6 +249,25 @@ const auth=`const user={id:'00000000-0000-4000-8000-000000000001',email:'preview
  await nav.waitFor({state:'visible'});
  assert.ok(await nav.evaluate(n=>n.scrollWidth<=n.clientWidth+1),'mobile navigation clipped');
  assert.ok(await nav.locator('a').evaluateAll(nodes=>nodes.every(n=>{const r=n.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&r.height>=44})),'mobile navigation links outside viewport');
+ }
+ // Open the real settings menu and download the Basic backup. All records are synthetic.
+ const original=await page.evaluate(()=>window.toolyaCleverBudget.snapshot());
+ const settings=page.locator('#settingsModal');
+ const readDownload=async download=>JSON.parse(await fs.readFile(await download.path(),'utf8'));
+ for(const lang of ['de','en']){
+   await switchLanguage(lang);
+   await page.locator('#settingsBtn').click();
+   const section=settings.locator('details[data-settings-section="backup"]');
+   if(!(await section.evaluate(el=>el.open)))await section.locator('summary').click();
+   assert.ok(await section.evaluate(el=>el.open),'backup settings must be expanded');
+   const [file]=await Promise.all([page.waitForEvent('download'),section.locator('button[onclick="exportBackup()"]').click()]);
+   const backup=await readDownload(file);
+   assert.equal(backup.format,'helferlein-haushaltsbuch');
+   assert.equal(backup.version,1);
+   assert.deepEqual(backup.accounts,original.accounts,'backup lost account names, IDs or opening balances');
+   assert.deepEqual(backup.data,original.entries,'backup lost linked transactions');
+   assert.match(file.suggestedFilename(),lang==='en'?/^household-budget-backup-/ : /^haushaltsbuch-backup-/);
+   await page.locator('#cancelSettingsBtn').click();
  }
  assert.deepEqual(errors,[]);
  await page.screenshot({path:path.join(output,width+'-passed.png'),fullPage:true});

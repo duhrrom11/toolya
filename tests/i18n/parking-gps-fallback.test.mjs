@@ -1,3 +1,4 @@
+import {numberInputFor} from './number-input-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -9,6 +10,7 @@ function fixture({gps='denied',lang='de'}={}){
  fields.parkDesc.value='Private title';fields.parkSector.value='A2';fields.parkCost.value='3,50';
  const ordinary={disabled:false},calls=[];
  const c={parkingSaveInProgress:false,currentGps:null,parkingCloudReady:true,parkingCloudUserId:"fixture",parkingCloudController:{ready:true,revision:1,sessionGeneration:0},window:{__toolyaUILocale:lang},document:{getElementById:id=>fields[id],querySelector:()=>ordinary},navigator:gps==='missing'?{}:{geolocation:{getCurrentPosition(ok,fail,options){assert.equal(options.timeout,12000);if(gps==='success')ok({coords:{latitude:49.1,longitude:6.2}});else fail({code:1})}}},processPhotoAndSave:async(...args)=>{calls.push(args)},console,alert:()=>{throw Error('unexpected alert')}};
+ c.toolyaNumberInput=numberInputFor(c);
  vm.runInNewContext(html.slice(start,end)+'\nthis.save=saveParkingSession;',c);
  return {c,fields,ordinary,calls};
 }

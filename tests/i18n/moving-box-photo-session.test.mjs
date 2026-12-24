@@ -1,3 +1,4 @@
+import {numberInputFor} from './number-input-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -19,6 +20,7 @@ function fixture({deferModule=false,photo=true}={}){
   getData:()=>({locations:[{id:1}],boxes:[]}),saveData:data=>{writes.push({owner:c.movingCloudUserId,data:structuredClone(data)});return new Promise(r=>releaseSave=r);},renderInventory:()=>rendered++};
  const start=source.indexOf(source.includes('function movingBoxFormDraft()')?'function movingBoxFormDraft()':'async function saveBox()'),end=source.indexOf('const movingField =',start);
  assert.ok(start>=0&&end>start);
+ c.toolyaNumberInput=numberInputFor(c);
  const api=runInNewContext(source.slice(start,end)+'\n({save:saveBox})',c);
  function change(kind){
   if(kind==='account'){c.movingCloudUserId='B';c.movingCloudController={...controller};}

@@ -67,6 +67,24 @@ jobs:
         run: |
           docker exec -i ${{ job.services.postgres.id }} psql -U postgres -v ON_ERROR_STOP=1 < tests/amazon/live-policy-schema.sql
           docker exec -i ${{ job.services.postgres.id }} psql -U postgres -v ON_ERROR_STOP=1 < tests/amazon/privacy-rollback.sql
+      - name: Verify nine gift RPCs across isolated accounts using original migrations
+        run: |
+          docker exec ${{ job.services.postgres.id }} createdb -U postgres wishlist_gift_rpc_test
+          cat \
+            tests/amazon/wishlist-gift-rpc-bootstrap.sql \
+            supabase/migrations/20261113211554_toolya_staging_profiles_products_rls.sql \
+            supabase/migrations/20261113211647_toolya_staging_follows_wishes_rls.sql \
+            supabase/migrations/20261113211829_toolya_staging_notification_tables_rls.sql \
+            supabase/migrations/20261113211939_toolya_staging_lists_items_rls.sql \
+            supabase/migrations/20261113212039_toolya_staging_collection_bookmarks_likes_rls.sql \
+            supabase/migrations/20261113212207_toolya_staging_occasions_wish_extras_rls.sql \
+            supabase/migrations/20261113212319_toolya_staging_budget_years_gift_home_prefs_rls.sql \
+            supabase/migrations/20261113212435_toolya_staging_checkpoint_filter_views_home_checkpoints_rls.sql \
+            supabase/migrations/20261113212559_toolya_staging_gift_home_history_year_closings_rls.sql \
+            supabase/migrations/20261113212707_toolya_staging_gift_plans_reservations_locked_rls.sql \
+            supabase/migrations/20261113212811_toolya_staging_gift_tasks_events_rls.sql \
+            supabase/migrations/20261113214224_toolya_staging_audited_reservation_gift_definer_functions.sql \
+            tests/amazon/wishlist-gift-rpc-isolation.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_gift_rpc_test -v ON_ERROR_STOP=1
       - name: Verify public profile migration and owner permissions in isolated database
         run: |
           docker exec ${{ job.services.postgres.id }} createdb -U postgres wishlist_profiles_test
@@ -105,11 +123,11 @@ jobs:
           node tests/security/wishlist-directory-rest.mjs
       - name: Verify owner separation migration in disposable PostgreSQL
         run: |
-          cat supabase/migrations/20261207163000_wishlist_directory_owner_separation.sql tests/security/wishlist-owner-separation.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1
+          cat supabase/migrations/20261207170434_wishlist_directory_owner_separation.sql tests/security/wishlist-owner-separation.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1
 
       - name: Verify Finder enrichment and snapshot projection in disposable PostgreSQL
         run: |
-          cat supabase/migrations/20261207235900_wishlist_finder_enrichment.sql tests/security/wishlist-finder-enrichment.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1
+          cat supabase/migrations/20261207232644_wishlist_finder_enrichment.sql tests/security/wishlist-finder-enrichment.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1
       - name: Verify snapshot queue limits and private inserts in disposable PostgreSQL
         run: |
-          cat supabase/migrations/20261208010000_wishlist_snapshot_renderer.sql tests/security/wishlist-snapshot-renderer.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1
+          cat supabase/migrations/20261208044404_wishlist_snapshot_renderer.sql tests/security/wishlist-snapshot-renderer.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1

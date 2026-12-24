@@ -1,3 +1,4 @@
+import {numberInputFor} from './number-input-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -11,7 +12,7 @@ function fixture(locale='de'){
  const initial={cars:[{id:42}],tires:[{id:5,carId:42}],events:[{id:7,carId:42,title:'Old',receipt:'private receipt'}]};
  let resolve,rendered=0,closed=0,accept=true;const pending=new Promise(r=>resolve=r),writes=[],alerts=[],dialogs=[],controller={ready:true};
  const api=new Function('document','getData','saveData','alert','confirm','renderApp','closeEditModal','controller','window',
- "let carSaveBusy=false,carEventSaveInProgress=false;let toolyaCloudReady=true,toolyaCloudController=controller,toolyaCloudUserId='fixture';"+
+ "const toolyaNumberInput=globalThis.numberInputFor({document,alert,window});let carSaveBusy=false,carEventSaveInProgress=false;let toolyaCloudReady=true,toolyaCloudController=controller,toolyaCloudUserId='fixture';"+
  section('        let carDetailMutationBusy=false;','        // Reserve the form')+
  section('        async function updateEvent()','        async function deleteEvent')+
  "return {saveTireSet,deleteTireSet,updateEvent,busy:()=>carDetailMutationBusy,changeOwner:()=>{toolyaCloudUserId='other';toolyaCloudController={ready:true}}};"

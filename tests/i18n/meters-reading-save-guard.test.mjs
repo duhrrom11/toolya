@@ -1,3 +1,4 @@
+import {numberInputFor} from './number-input-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -14,7 +15,7 @@ function fixture({photo=false,readings=[]}={}){
  const pending=new Promise(resolve=>{finishSave=resolve});
  const controller={ready:true,revision:7,sessionGeneration:1};
  const api=new Function('document','getData','saveData','compressImage','alert','confirm','renderApp','controller','setTimeout','clearTimeout','Event','window',
- "let metersCloudReady=true,metersCloudUserId='fixture',metersCloudController=controller;"+
+ "const toolyaNumberInput=globalThis.numberInputFor({document,alert,window});let metersCloudReady=true,metersCloudUserId='fixture',metersCloudController=controller;"+
  section('        let meterReadingBusy=false;','        function compressImage(')+
  section('        async function storeReadingRecord(','        async function deleteReading(')+
  "return {saveReading,changeOwner:()=>{metersCloudUserId='other';metersCloudController={ready:true}},invalidate:()=>{metersCloudReady=false;controller.ready=false},reauth:()=>controller.sessionGeneration++,revise:()=>controller.revision++,busy:()=>meterReadingBusy};"

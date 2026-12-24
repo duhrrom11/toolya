@@ -1,3 +1,4 @@
+import {numberInputFor} from './number-input-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -33,6 +34,7 @@ test('vehicle cards render English and German edit labels, decimal separators an
   ['de','Bearbeiten','Fahrzeugeintrag bearbeiten','15,55 €','7,2 l/100km','KFZ-Termin für Müller & Test']
  ]){
   context.window.__toolyaUILocale=lang;
+  context.toolyaNumberInput=numberInputFor(context);
   runInNewContext(script,context);
   const eventList=document.getElementById('eventsList');
   const button=eventList.querySelector('button[onclick="openEditModal(3)"]');
