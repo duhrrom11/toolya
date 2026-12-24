@@ -811,6 +811,7 @@ body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 
                 return;
             }
 
+            document.dispatchEvent(new CustomEvent("toolya:sign-up-completed"));
             document.getElementById("loginPassword").value = "";
             alert(data.session ? "Registrierung erfolgreich." : "Registrierung eingereicht. Bitte prüfe deine E-Mails zur Bestätigung.");
             updateUserDisplay();

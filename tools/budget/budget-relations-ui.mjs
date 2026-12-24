@@ -29,6 +29,11 @@ export function mountRelations(root,api){
     if(r.transferId!=null||r.refundOf!=null){
       const other=entries.find(x=>x.id===(r.transferId??r.refundOf));editor.append(el('p',()=>t('Verknüpft mit: ','Linked to: ')+(other?.title||'')+' · '+(other?.date||'')),button('Verknüpfung lösen','Unlink',()=>run(items=>unlinkBooking(items,r.id))));return;
     }
+    // Historical negative corrections are valid for cashflow, not for new links or splits.
+    try{centsOf(r);}catch{
+      editor.append(el('p',()=>t('Negative Korrekturen und ungültige Beträge können nicht aufgeteilt oder verknüpft werden.','Negative corrections and invalid amounts cannot be split or linked.')));
+      return;
+    }
     if(!isIncome(r)){
       const net=purchaseNet(entries,r.id);
       if(net.refunds.length){editor.append(el('p',()=>t('Kaufbetrag / Erstattungen / Nettokosten: ','Purchase / refunds / net cost: ')+[net.gross,net.returned,net.net].map(money).join(' / ')));for(const refund of net.refunds)editor.append(el('p',()=>refund.date+' · '+money(centsOf(refund))));}
@@ -41,7 +46,7 @@ export function mountRelations(root,api){
       for(const p of r.splits?.length?r.splits:[{category:r.category,cents:centsOf(r)},{category:'Sonstiges',cents:0}])add(p);
       editor.append(button('Teilbetrag hinzufügen','Add split',()=>add({category:'Sonstiges',cents:0})),button('Aufteilung speichern','Save split',()=>run(items=>setSplits(items,r.id,parts.map(p=>({category:p.category.value,cents:parseCents(p.amount.value,p.draft.format())}))))),button('Aufteilung entfernen','Remove split',()=>run(items=>setSplits(items,r.id,[]))));
     }else{
-      const eligible=entries.filter(x=>!isIncome(x)&&x.transferId==null&&x.refundOf==null&&x.date<=r.date);
+      const eligible=entries.filter(x=>{if(isIncome(x)||x.transferId!=null||x.refundOf!=null||!(x.date<=r.date))return false;try{return centsOf(x)>0;}catch{return false;}});
       if(eligible.length){const target=picker(eligible,()=>t('Ursprünglicher Kauf','Original purchase'));editor.append(field(()=>t('Rückerstattung für','Refund for'),target),button('Rückerstattung verknüpfen','Link refund',()=>run(items=>linkRefund(items,r.id,Number(target.value)))));}
     }
     const candidates=transferCandidates(entries,r.id);
