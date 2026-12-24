@@ -28,15 +28,15 @@ function mount(){
  let nav=null;
  const header=document.querySelector('body > header');
  if(!print&&header){
-  nav=document.createElement('nav');nav.className='ty-estate-locale';nav.setAttribute('aria-label','Language / Sprache');
+  nav=document.querySelector('[data-toolya-estate-locale]')||document.createElement('nav');nav.className='ty-estate-locale';nav.setAttribute('aria-label','Language / Sprache');
   for(const target of ['de','en']){
-   const b=document.createElement('button');b.type='button';b.textContent=target.toUpperCase();b.lang=target;b.dataset.estateLocale=target;
-   b.addEventListener('click',()=>apply(target,true));nav.append(b);
+   const b=nav.querySelector('[data-estate-locale="'+target+'"]')||document.createElement('button');b.type='button';b.textContent=target.toUpperCase();b.lang=target;b.dataset.estateLocale=target;
+   b.addEventListener('click',()=>apply(target,true));b.disabled=false;if(b.parentElement!==nav)nav.append(b);
   }
   function mountLanguageControls(){
    const hero=document.querySelector('.ty-tool-hero');
    const host=hero?.querySelector('.ty-tool-hero-copy')||header;
-   host.append(nav);
+   if(nav.parentElement!==host)host.append(nav);
   }
   mountLanguageControls();
   document.addEventListener('toolya:tool-hero-ready',()=>{

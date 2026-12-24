@@ -26,6 +26,7 @@
     <!-- Supabase JS Client -->
     <script src="../../assets/vendor/supabase-2.119.2.js"></script><script src="../../shared/toolya/supabase-client.js"></script>
 <script src="../../shared/toolya/auth-page-gate.js?v=20261208-all-tools-auth"></script>
+<script src="../../shared/toolya/number-input.js"></script>
 
     <style>
         @media print {
@@ -335,7 +336,7 @@
             <div class="b3-wg-finance-grid grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
                 <div>
                     <label for="receiptPrice" class="block font-semibold text-gray-600 mb-1">Betrag (€) *:</label>
-                    <input type="number" step="0.01" id="receiptPrice" placeholder="29.90" required class="w-full p-2.5 border rounded-xl font-bold">
+                    <input type="text" inputmode="decimal" id="receiptPrice" placeholder="29.90" required class="w-full p-2.5 border rounded-xl font-bold">
                 </div>
                 <div>
                     <label for="receiptCategory" class="block font-semibold text-gray-600 mb-1">Kategorie:</label>
@@ -676,7 +677,7 @@
                 <div class="grid grid-cols-2 gap-2">
                     <div>
                         <label for="invPrice" class="block font-semibold mb-1">Kaufpreis (€) *:</label>
-                        <input type="number" step="0.01" id="invPrice" placeholder="250.00" required class="w-full p-2.5 border rounded-xl">
+                        <input type="text" inputmode="decimal" id="invPrice" placeholder="250.00" required class="w-full p-2.5 border rounded-xl">
                     </div>
                     <div>
                         <label for="invDate" class="block font-semibold mb-1">Kaufdatum *:</label>
@@ -739,11 +740,11 @@
                 </div>
                 <div>
                     <label for="goalTarget" class="block font-semibold mb-1">Zielbetrag (€) *:</label>
-                    <input type="number" step="0.01" id="goalTarget" placeholder="1500" required class="w-full p-2.5 border rounded-xl">
+                    <input type="text" inputmode="decimal" id="goalTarget" placeholder="1500" required class="w-full p-2.5 border rounded-xl">
                 </div>
                 <div>
                     <label for="goalCurrent" class="block font-semibold mb-1">Bereits gespart (€):</label>
-                    <input type="number" step="0.01" id="goalCurrent" value="0" class="w-full p-2.5 border rounded-xl">
+                    <input type="text" inputmode="decimal" id="goalCurrent" value="0" class="w-full p-2.5 border rounded-xl">
                 </div>
             </div>
             <div class="b3-dialog-actions flex justify-end gap-2 pt-3 border-t">
@@ -897,7 +898,7 @@
                 </div>
                 <div>
                     <label for="contractPrice" class="block font-semibold mb-1" data-tool-en="Monthly cost (€) *:">Monatliche Kosten (€) *:</label>
-                    <input type="number" step="0.01" id="contractPrice" placeholder="39.99" required class="w-full p-2.5 border rounded-xl">
+                    <input type="text" inputmode="decimal" id="contractPrice" placeholder="39.99" required class="w-full p-2.5 border rounded-xl">
                 </div>
                 <div>
                     <label for="contractPayer" class="block font-semibold mb-1" data-tool-en="Main payer:">Hauptzahler:</label>
@@ -2042,7 +2043,7 @@
         function closeAddInventoryModal() { document.getElementById('inventoryModal').classList.remove('flex'); document.getElementById('inventoryModal').classList.add('hidden'); }
         function saveInventoryItem() {
             const title = document.getElementById('invTitle').value.trim();
-            const price = parseFloat(document.getElementById('invPrice').value) || 0;
+            const price = toolyaNumberInput.read('invPrice', {empty: 0}); if (price === undefined) return;
             const date = document.getElementById('invDate').value;
             const lifespan = parseFloat(document.getElementById('invLifespan').value) || 5;
             if (!title || price <= 0 || !date) return alert(window.__toolyaUILocale === 'en' ? 'Please fill in the required fields!' : 'Bitte Pflichtfelder ausfüllen!');
@@ -2255,7 +2256,7 @@
             const title = document.getElementById('receiptTitle').value.trim();
             const store = document.getElementById('receiptStore').value.trim();
             const date = document.getElementById('receiptDate').value;
-            const price = parseFloat(document.getElementById('receiptPrice').value) || 0;
+            const price = toolyaNumberInput.read('receiptPrice', {empty: 0, original: editingReceiptId ? getData().find(r => r.id === editingReceiptId)?.price : undefined}); if (price === undefined) return;
             const category = document.getElementById('receiptCategory').value;
             const payer = document.getElementById('receiptPaymentPayer').value;
             const isFixkosten = document.getElementById('receiptIsFixkosten').checked;
@@ -2282,7 +2283,7 @@
             document.getElementById('receiptTitle').value = r.title || '';
             document.getElementById('receiptStore').value = r.store || '';
             document.getElementById('receiptDate').value = r.date || '';
-            document.getElementById('receiptPrice').value = r.price || '';
+            document.getElementById('receiptPrice').value = toolyaNumberInput.format(r.price || '');
             document.getElementById('receiptCategory').value = r.category || 'Sonstiges';
             document.getElementById('receiptPaymentPayer').value = r.payer || '';
             document.getElementById('receiptIsFixkosten').checked = !!r.isFixkosten;
@@ -2327,15 +2328,15 @@
         function closeSavingsModal() { document.getElementById('savingsModal').classList.remove('flex'); document.getElementById('savingsModal').classList.add('hidden'); }
         function saveSavingsGoal() {
             const title = document.getElementById('goalTitle').value.trim();
-            const target = parseFloat(document.getElementById('goalTarget').value) || 0;
-            const current = parseFloat(document.getElementById('goalCurrent').value) || 0;
+            const target = toolyaNumberInput.read('goalTarget', {empty: 0}); if (target === undefined) return;
+            const current = toolyaNumberInput.read('goalCurrent', {empty: 0}); if (current === undefined) return;
             if (!title || target <= 0) return alert(window.__toolyaUILocale === 'en' ? 'Please enter a title and target amount!' : 'Bitte Titel und Zielbetrag angeben!');
             const goals = getSavingsGoals(); goals.push({ id: Date.now(), title, target, current });
             saveSavingsGoals(goals); closeSavingsModal(); renderApp();
         }
         function depositGoal(id) {
             const goals = getSavingsGoals(); const goal = goals.find(g => g.id === id); if (!goal) return;
-            const amount = parseFloat(prompt(window.__toolyaUILocale === 'en' ? `Deposit into savings goal "${goal.title}" (€):` : `Betrag auf Sparziel "${goal.title}" einzahlen (€):`, "50"));
+            const amount = toolyaNumberInput.check(prompt(window.__toolyaUILocale === 'en' ? `Deposit into savings goal "${goal.title}" (€):` : `Betrag auf Sparziel "${goal.title}" einzahlen (€):`, "50"));
             if (amount > 0) { goal.current += amount; saveSavingsGoals(goals); renderApp(); }
         }
         function deleteSavingsGoal(id) { saveSavingsGoals(getSavingsGoals().filter(g => g.id !== id)); renderApp(); }
@@ -2408,7 +2409,7 @@
         function transferShoppingToExpense(id) {
             const item = getShoppingList().find(i => i.id === id); if (!item) return; const mateNames = getFlatmateNames();
             const payer = prompt(window.__toolyaUILocale === 'en' ? `Who paid for "${item.title}"?` : `Wer hat "${item.title}" bezahlt?`, mateNames[0]); if (!payer) return;
-            const price = parseFloat(prompt(window.__toolyaUILocale === 'en' ? 'Purchase price (€):' : 'Kaufpreis (€):', "3.50")); if (!price) return;
+            const price = toolyaNumberInput.check(prompt(window.__toolyaUILocale === 'en' ? 'Purchase price (€):' : 'Kaufpreis (€):', toolyaNumberInput.format(3.5))); if (!(price > 0)) return;
             const data = getData(); data.unshift({ id: Date.now(), title: item.title, price: price, payer: payer, date: new Date().toISOString().split('T')[0], category: "Haushalt", entryType: "ausgabe", splitWith: mateNames });
             saveData(data); deleteShoppingItem(id); renderApp();
         }
@@ -2487,7 +2488,7 @@
         function closeContractModal() { document.getElementById('contractModal').classList.remove('flex'); document.getElementById('contractModal').classList.add('hidden'); }
         function saveContract() {
             const name = document.getElementById('contractName').value.trim();
-            const price = Number(document.getElementById('contractPrice').value);
+            const price = toolyaNumberInput.read('contractPrice'); if (price === undefined) return;
             const payer = document.getElementById('contractPayer').value;
             const noticeDate = document.getElementById('contractNoticeDate').value;
             if (!name || !Number.isFinite(price) || price <= 0) return alert(window.__toolyaUILocale === 'en' ? 'Please enter a name and valid costs!' : 'Bitte Name und gültige Kosten angeben!');
@@ -2553,13 +2554,18 @@
         function openBudgetModal() {
             const budgets = getBudgets();
             document.getElementById('budgetInputList').innerHTML = defaultCategories.map((cat, index) => `
-                <div class="flex justify-between items-center"><label for="budget-amount-${index}" class="font-semibold">${escapeUserHtml(formatHouseholdCategoryLabel(cat))}:</label><input id="budget-amount-${index}" type="number" step="10" data-cat="${escapeUserHtml(cat)}" value="${escapeUserHtml(budgets[cat] || 0)}" class="p-2 border rounded-xl w-28 text-right font-bold"></div>
+                <div class="flex justify-between items-center"><label for="budget-amount-${index}" class="font-semibold">${escapeUserHtml(formatHouseholdCategoryLabel(cat))}:</label><input id="budget-amount-${index}" type="text" inputmode="decimal" data-cat="${escapeUserHtml(cat)}" value="${escapeUserHtml(toolyaNumberInput.format(budgets[cat] || 0))}" class="p-2 border rounded-xl w-28 text-right font-bold"></div>
             `).join('');
             document.getElementById('budgetModal').classList.remove('hidden'); document.getElementById('budgetModal').classList.add('flex');
         }
         function closeBudgetModal() { document.getElementById('budgetModal').classList.remove('flex'); document.getElementById('budgetModal').classList.add('hidden'); }
         function saveBudgetsFromModal() {
-            const budgets = {}; document.querySelectorAll('#budgetInputList input').forEach(input => { budgets[input.getAttribute('data-cat')] = parseFloat(input.value) || 0; });
+            const budgets = {}, storedBudgets = getBudgets();
+            for (const input of document.querySelectorAll('#budgetInputList input')) {
+                const category = input.getAttribute('data-cat'), amount = toolyaNumberInput.read(input, {empty: 0, original: storedBudgets[category]});
+                if (amount === undefined) return;
+                budgets[category] = amount;
+            }
             saveBudgets(budgets); closeBudgetModal(); renderApp();
         }
 

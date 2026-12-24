@@ -34,8 +34,8 @@ export function mountCarBudgetConnect({host,controller,client,userId}) {
   saveButton.parentNode.insertBefore(root,saveButton);
   let busy=false,disposed=false,lastFailedId=null;
   const refresh=()=>{
-    const raw=String(costInput.value||'').trim().replace(',','.');
-    const amount=Number(raw);
+    const raw0=String(costInput.value||''),raw=raw0.trim().replace(',','.');
+    const amount=globalThis.toolyaNumberInput?globalThis.toolyaNumberInput.parse(raw0).value:Number(raw);
     const valid=raw!==''&&Number.isFinite(amount)&&amount>0&&amount<=1000000&&
       Math.abs(amount*100-Math.round(amount*100))<1e-7;
     checkbox.disabled=busy||!valid;

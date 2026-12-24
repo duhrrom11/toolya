@@ -28,6 +28,7 @@
     <!-- Supabase JS Client -->
     <script src="../../assets/vendor/supabase-2.119.2.js"></script><script src="../../shared/toolya/supabase-client.js"></script>
 <script src="../../shared/toolya/auth-page-gate.js?v=20261208-all-tools-auth"></script>
+<script src="../../shared/toolya/number-input.js"></script>
 <script src="../../shared/toolya/cloud-page-status.js"></script>
     <link rel="stylesheet" href="../../assets/helferlein-b3.css">
     <link rel="stylesheet" href="../../assets/helferlein-b3-haustiere.css">
@@ -377,9 +378,12 @@
                 return;
             }
 
-            const { error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signUp({ email, password });
+            let error;
+            try {
+                ({ error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signUp({ email, password }));
+            } catch { error = true; }
             if (error) {
-                alert(error.message);
+                alert(window.__toolyaUILocale === 'en' ? 'Registration failed. Check your entries and try again.' : 'Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
                 return;
             }
 
@@ -397,9 +401,12 @@
                 return;
             }
 
-            const { error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signInWithPassword({ email, password });
+            let error;
+            try {
+                ({ error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signInWithPassword({ email, password }));
+            } catch { error = true; }
             if (error) {
-                alert(error.message);
+                alert(window.__toolyaUILocale === 'en' ? 'Sign-in failed. Check your entries and try again.' : 'Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
                 return;
             }
 
@@ -517,13 +524,21 @@
             return petCloudController.snapshot();
         }
         async function saveData(data){
+            if(petCloudReady && petCloudController?.busy){window.toolyaNotice?.('error',window.__toolyaUILocale === 'en' ? 'A save is already in progress. Please wait.' : 'Ein Speichervorgang läuft bereits. Bitte warte.');return false;}
             if(!petCloudReady||!petCloudController?.ready){petCloudBlock('load-failed');return false;}
+            const controller=petCloudController, owner=petCloudUserId, revision=controller.revision, generation=controller.sessionGeneration;
+            const sameSession=()=>petCloudReady && petCloudController===controller &&
+                petCloudUserId===owner && controller.sessionGeneration===generation;
             try{
                 const {data:auth,error}=await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).getUser();
-                if(error||auth?.user?.id!==petCloudUserId||auth.user.is_anonymous)throw Error('Anmeldung nicht gültig.');
-                await petCloudController.replace(data);
+                if(!sameSession())return false;
+                if(error||!owner||auth?.user?.id!==owner||auth.user.is_anonymous)throw Error('Anmeldung nicht gültig.');
+                if(controller.busy){window.toolyaNotice?.('error',window.__toolyaUILocale === 'en' ? 'A save is already in progress. Please wait.' : 'Ein Speichervorgang läuft bereits. Bitte warte.');return false;}
+                if(!controller.ready || controller.revision!==revision)return false;
+                await controller.replace(data,{expectedRevision:revision});
+                if(!sameSession() || !controller.ready)return false;
                 window.toolyaNotice?.('success',window.__toolyaUILocale === 'en' ? 'Saved to Toolya Cloud.' : 'In Toolya Cloud gespeichert.');return true;
-            }catch(error){console.error(error);petCloudBlock('save-unconfirmed');return false;}
+            }catch(error){console.error(error);if(sameSession())petCloudBlock('save-unconfirmed');return false;}
         }
         async function petImage(file){
             if(!file)return '';
@@ -549,7 +564,24 @@
             }
         }
 
+        function capturePetSaveSession() {
+            const controller=petCloudController,user=petCloudUserId;
+            const revision=controller?.revision,generation=controller?.sessionGeneration;
+            return (checkRevision=true)=>{
+                const sameSession=Boolean(petCloudReady&&user&&controller&&petCloudController===controller&&
+                    petCloudUserId===user&&controller.sessionGeneration===generation);
+                if(!sameSession)return false;
+                if(controller.ready&&(!checkRevision||controller.revision===revision))return true;
+                if(checkRevision)window.toolyaNotice?.('error',window.__toolyaUILocale==='en'?'Cloud data changed. Please check and save again.':'Cloud-Datenstand geändert. Bitte prüfen und erneut speichern.');
+                return false;
+            };
+        }
+
+        let petSaveInProgress=false;
         async function savePet() {
+            if(petSaveInProgress)return;
+            const current=capturePetSaveSession();
+            if(!current())return;
             const name = document.getElementById('petName').value.trim();
             const species = document.getElementById('petSpecies').value.trim();
             const chip = document.getElementById('petChip').value.trim();
@@ -562,8 +594,8 @@
             const vetAddress = document.getElementById('petVetAddress').value.trim();
 
             const tasso = document.getElementById('petTasso').checked;
-            const photoInput = document.getElementById('petPhotoInput');
-            const passportInput = document.getElementById('petPassportInput');
+            const photoFile = document.getElementById('petPhotoInput').files?.[0];
+            const passportFile = document.getElementById('petPassportInput').files?.[0];
 
             if (!name) return alert(window.__toolyaUILocale === 'en' ? 'Please enter a pet name!' : 'Bitte einen Namen für das Haustier eingeben!');
 
@@ -571,6 +603,7 @@
             let passportData = "";
 
             const processFiles = async () => {
+                if(!current())return;
                 let data = getData();
                 data.pets.push({ 
                     id: Date.now(), 
@@ -578,7 +611,8 @@
                     vet: { name: vetName, tel: vetTel, email: vetEmail, address: vetAddress },
                     tasso, photo: photoData, passport: passportData 
                 });
-                if (!await saveData(data)) return;
+                if(!await saveData(data)){if(current(false))current();return;}
+                if(!current(false))return;
 
                 document.getElementById('petName').value = "";
                 document.getElementById('petSpecies').value = "";
@@ -599,11 +633,21 @@
                 renderApp();
             };
 
+            const button=document.querySelector('[onclick="savePet()"]');
+            petSaveInProgress=true;
+            if(button)button.disabled=true;
             try{
-                photoData=await petImage(photoInput.files?.[0]);
-                passportData=await petImage(passportInput.files?.[0]);
-            }catch(error){alert('Bild konnte nicht verarbeitet werden. Nichts gespeichert.');return;}
-            await processFiles();
+                photoData=await petImage(photoFile);
+                if(!current())return;
+                passportData=await petImage(passportFile);
+                if(!current())return;
+                await processFiles();
+            }catch(error){
+                if(current(false))alert(window.__toolyaUILocale==='en'?'Image or pet could not be saved. Check the cloud data status.':'Bild oder Haustier konnte nicht gespeichert werden. Cloud-Datenstand prüfen.');
+            }finally{
+                petSaveInProgress=false;
+                if(button)button.disabled=false;
+            }
         }
 
         function compressImage(file, callback) {
@@ -669,23 +713,31 @@
         let petEventSaveInProgress=false;
         async function saveEvent() {
             if(petEventSaveInProgress)return;
+            const current=capturePetSaveSession();
+            if(!current())return;
             const petId=document.getElementById('eventPetSelect').value;
             const type=document.getElementById('eventType').value;
             const date=document.getElementById('eventDate').value;
             const title=document.getElementById('eventTitle').value.trim();
-            const cost=parseFloat(document.getElementById('eventCost').value.replace(',','.'))||0;
-            const weight=parseFloat(document.getElementById('eventWeight').value.replace(',','.'))||null;
+            const cost=toolyaNumberInput.read('eventCost', {empty: 0, negative: true});
+            if(cost===undefined)return;
+            const enteredWeight=toolyaNumberInput.read('eventWeight', {empty: 0, decimals: 3});
+            if(enteredWeight===undefined)return;
+            const weight=enteredWeight||null;
             const expiryDate=document.getElementById('eventExpiryDate').value||null;
-            const receiptInput=document.getElementById('eventReceiptInput');
+            const receiptFile=document.getElementById('eventReceiptInput').files?.[0];
             if(!petId||!date||!title)return alert(window.__toolyaUILocale === 'en' ? 'Please enter a pet, date and description!' : 'Bitte Haustier, Datum und Bezeichnung angeben!');
-            const connectRequested=Boolean(window.toolyaPetConnect?.selected);
+            const panel=window.toolyaPetConnect;
+            const connectRequested=Boolean(panel?.selected);
             const button=document.querySelector('[onclick="saveEvent()"]');
             petEventSaveInProgress=true;
             if(button)button.disabled=true;
             try{
-                const receipt=await petImage(receiptInput.files?.[0]);
-                await storeEventData(parseInt(petId),type,date,title,cost,weight,expiryDate,receipt,connectRequested);
+                const receipt=await petImage(receiptFile);
+                if(!current())return;
+                await storeEventData(parseInt(petId),type,date,title,cost,weight,expiryDate,receipt,connectRequested,current,panel);
             }catch(error){
+                if(!current(false))return;
                 console.error('Haustier-Eintrag nicht bestätigt',error);
                 alert(window.__toolyaUILocale === 'en' ? 'Record or receipt could not be saved. Check the cloud data status.' : 'Eintrag oder Beleg konnte nicht gespeichert werden. Cloud-Datenstand prüfen.');
             }finally{
@@ -694,12 +746,14 @@
             }
         }
 
-        async function storeEventData(petId,type,date,title,cost,weight,expiryDate,receipt,connectRequested=false) {
+        async function storeEventData(petId,type,date,title,cost,weight,expiryDate,receipt,connectRequested,current,panel) {
+            if(!current())return;
             const data=getData();
             const newEventId=Math.max(Date.now(),1+data.events.reduce((max,e)=>
                 Number.isSafeInteger(e?.id)?Math.max(max,e.id):max,0));
             data.events.push({id:newEventId,petId,type,date,title,cost,weight,expiryDate,receipt});
-            if(!await saveData(data))return;
+            if(!await saveData(data)){if(current(false))current();return;}
+            if(!current(false))return;
             document.getElementById('eventDate').value='';
             document.getElementById('eventTitle').value='';
             document.getElementById('eventCost').value='';
@@ -708,8 +762,10 @@
             document.getElementById('eventReceiptInput').value='';
             document.getElementById('eventReceiptInput').dispatchEvent(new Event('toolya:file-selection-reset'));
             renderApp();
-            window.toolyaPetConnect?.refresh();
-            if(connectRequested)await window.toolyaPetConnect?.transfer(newEventId);
+            if(window.toolyaPetConnect===panel){
+                panel?.refresh();
+                if(connectRequested&&current(false))await panel?.transfer(newEventId);
+            }
         }
 
         async function deleteEvent(id) {
@@ -761,6 +817,15 @@
         function renderApp() {
             const english = window.__toolyaUILocale === 'en';
             const displayLocale = english ? 'en-GB' : 'de-DE';
+            // Date inputs store calendar days, unlike legacy timestamps which store instants.
+            const isCalendarDay = (value, date) => typeof value === 'string'
+                && /^\d{4}-\d{2}-\d{2}$/.test(value)
+                && Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+            // Reject normalized impossible dates in old backups, but retain real legacy timestamps.
+            const usableDate = (value, date) => value != null && Number.isFinite(date.getTime()) &&
+                (!/^\d{4}-\d{2}-\d{2}$/.test(value) || isCalendarDay(value, date));
+            const formatEventDate = (date, calendarDay) => date.toLocaleDateString(displayLocale,
+                calendarDay ? {timeZone: 'UTC'} : undefined);
             const label = (de, en) => english ? en : de;
             let data = getData();
             const petsContainer = document.getElementById('petsList');
@@ -844,8 +909,13 @@
 
             const deadlinesCard = document.getElementById('deadlinesCard');
             const deadlinesList = document.getElementById('deadlinesList');
-            const timelyEvents = data.events.filter(e => ['Impfung', 'Entwurmung', 'Medikament'].includes(e.type));
+            const timelyEvents = data.events.filter(e => usableDate(e.date, new Date(e.date)) && ['Impfung', 'Entwurmung', 'Medikament'].includes(e.type));
             const today = new Date();
+            const dayMs = 86400000;
+            const localToday = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+            const daysUntil = (date, calendarDay) => calendarDay
+                ? (date.getTime() - localToday) / dayMs
+                : Math.ceil((date - today) / dayMs);
 
             if (timelyEvents.length > 0) {
                 deadlinesCard.classList.remove('hidden');
@@ -853,22 +923,25 @@
                     let pet = data.pets.find(p => p.id === e.petId);
                     let petName = pet ? pet.name : label('Unbekannt', 'Unknown');
                     let d = new Date(e.date);
-                    let diff = Math.ceil((d - today) / (1000 * 60 * 60 * 24));
+                    const calendarDay = isCalendarDay(e.date, d);
+                    let diff = daysUntil(d, calendarDay);
                     
                     let expiryHint = "";
-                    if (e.expiryDate) {
+                    if (e.expiryDate && usableDate(e.expiryDate, new Date(e.expiryDate))) {
                         let expD = new Date(e.expiryDate);
-                        let expDiff = Math.ceil((expD - today) / (1000 * 60 * 60 * 24));
+                        const expiryDay = isCalendarDay(e.expiryDate, expD);
+                        let expDiff = daysUntil(expD, expiryDay);
                         let expColor = expDiff < 0 ? "text-red-700 font-bold" : (expDiff <= 30 ? "text-amber-700 font-bold" : "text-teal-700");
-                        expiryHint = `<p class="text-[10px] ${expColor} mt-0.5">📅 ${label('Impf-Gültigkeit bis', 'Vaccination valid until')}: ${expD.toLocaleDateString(displayLocale)} (${expDiff < 0 ? label('Abgelaufen!', 'Expired!') : label('in', 'in') + ' ' + expDiff + ' ' + label('Tagen', 'days')})</p>`;
+                        expiryHint = `<p class="text-[10px] ${expColor} mt-0.5">📅 ${label('Impf-Gültigkeit bis', 'Vaccination valid until')}: ${formatEventDate(expD, expiryDay)} (${expDiff < 0 ? label('Abgelaufen!', 'Expired!') : label('in', 'in') + ' ' + expDiff + ' ' + label('Tagen', 'days')})</p>`;
                     }
 
                     let intervalHint = "";
                     if (e.type === 'Entwurmung') {
                         let nextWormDate = new Date(d);
-                        nextWormDate.setDate(nextWormDate.getDate() + 90);
-                        let wormDiff = Math.ceil((nextWormDate - today) / (1000 * 60 * 60 * 24));
-                        intervalHint = `<p class="text-[10px] text-teal-700 mt-0.5">🪱 ${label('Nächste Entwurmung', 'Next deworming')}: ${label('in', 'in')} ${wormDiff} ${label('Tagen', 'days')} (${nextWormDate.toLocaleDateString(displayLocale)})</p>`;
+                        if (calendarDay) nextWormDate.setUTCDate(nextWormDate.getUTCDate() + 90);
+                        else nextWormDate.setDate(nextWormDate.getDate() + 90);
+                        let wormDiff = daysUntil(nextWormDate, calendarDay);
+                        intervalHint = `<p class="text-[10px] text-teal-700 mt-0.5">🪱 ${label('Nächste Entwurmung', 'Next deworming')}: ${label('in', 'in')} ${wormDiff} ${label('Tagen', 'days')} (${formatEventDate(nextWormDate, calendarDay)})</p>`;
                     }
 
                     let statusColor = diff < 0 ? "border-red-400 bg-red-50 text-red-800" : (diff <= 14 ? "border-amber-400 bg-amber-50 text-amber-800" : "border-gray-200 bg-gray-50 text-gray-800");
@@ -877,7 +950,7 @@
                         <div class="p-3 border rounded-xl ${statusColor}">
                             <p class="text-[11px] font-bold text-gray-500">${petHtml(petName)} (${petHtml(english ? ({Impfung:'Vaccination',Behandlung:'Treatment',Medikament:'Medication',Kontrolle:'Check-up',Operation:'Surgery',Entwurmung:'Deworming',Gewicht:'Weight',Tagebuch:'Journal'})[e.type] || e.type : e.type)})</p>
                             <p class="text-xs font-bold mt-0.5">${petHtml(e.title)}</p>
-                            <p class="text-[11px] mt-1">${diff < 0 ? label('🔴 Überfällig seit', '🔴 Overdue by') + ' ' + Math.abs(diff) + ' ' + label('Tagen', 'days') : (diff === 0 ? label('🟡 Heute fällig!', '🟡 Due today!') : label('🟢 Fällig in', '🟢 Due in') + ' ' + diff + ' ' + label('Tagen', 'days'))} (${d.toLocaleDateString(displayLocale)})</p>
+                            <p class="text-[11px] mt-1">${diff < 0 ? label('🔴 Überfällig seit', '🔴 Overdue by') + ' ' + Math.abs(diff) + ' ' + label('Tagen', 'days') : (diff === 0 ? label('🟡 Heute fällig!', '🟡 Due today!') : label('🟢 Fällig in', '🟢 Due in') + ' ' + diff + ' ' + label('Tagen', 'days'))} (${formatEventDate(d, calendarDay)})</p>
                             ${expiryHint}
                             ${intervalHint}
                         </div>
@@ -899,9 +972,11 @@
                     let pet = data.pets.find(p => p.id === e.petId);
                     let petName = pet ? pet.name : label('Unbekannt', 'Unknown');
                     let d = new Date(e.date);
-                    let diff = Math.ceil((d - today) / (1000 * 60 * 60 * 24));
+                    const calendarDay = isCalendarDay(e.date, d);
+                    let diff = daysUntil(d, calendarDay);
                     const days = label(diff === 1 ? 'Tag' : 'Tagen', diff === 1 ? 'day' : 'days');
-                    const badge = diff < 0 ? label('🔴 Überfällig', '🔴 Overdue')
+                    const validDate = usableDate(e.date, d);
+                    const badge = !validDate ? '' : diff < 0 ? label('🔴 Überfällig', '🔴 Overdue')
                         : diff === 0 ? label('🟡 Heute fällig', '🟡 Due today')
                         : diff <= 30 ? `🟡 in ${diff} ${days}` : label('🟢 Planmäßig', '🟢 On schedule');
 
@@ -921,9 +996,13 @@
                         weightBadge = `<span class="text-[10px] bg-blue-100 text-blue-800 font-semibold px-2 py-0.5 rounded-full">${trendIcon} <span data-toolya-measure-base="kg" data-toolya-measure-value="${petHtml(e.weight)}">${petHtml(e.weight)} kg</span></span>`;
                     }
 
+                    const expiryDate = e.expiryDate ? new Date(e.expiryDate) : null;
                     let receiptBtn = e.receipt ? `<button onclick="zoomImage(${petJsArg(e.receipt)})" class="b3-action b3-outline px-2 py-1 bg-teal-50 text-teal-700 rounded-lg text-xs font-semibold hover:bg-teal-100" title="${label('Beleg anzeigen', 'View receipt')}">🧾 ${label('Beleg', 'Receipt')}</button>` : '';
 
-                    let googleCalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title + ' (' + petName + ')')}&dates=${d.toISOString().replace(/-|:|\.\d+/g, '').substring(0,8)}/${d.toISOString().replace(/-|:|\.\d+/g, '').substring(0,8)}&details=${encodeURIComponent(label('Haustier-Termin für ', 'Pet appointment for ') + petName)}`;
+                    // The all-day end is exclusive; use UTC to preserve the exported day across DST.
+                    const firstDay = validDate ? d.toISOString().slice(0, 10).replaceAll('-', '') : '';
+                    const nextDay = firstDay ? new Date(d.getTime() + 86400000).toISOString().slice(0, 10).replaceAll('-', '') : '';
+                    const googleCalUrl = nextDay ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title + ' (' + petName + ')')}&dates=${firstDay}/${nextDay}&details=${encodeURIComponent(label('Haustier-Termin für ', 'Pet appointment for ') + petName)}` : '';
                     
                     return `
                         <div class="b3-pet-event-card p-4 bg-gray-50 border rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
@@ -934,13 +1013,13 @@
                                     ${e.cost > 0 ? `<span class="text-[10px] bg-green-100 text-green-800 font-semibold px-2 py-0.5 rounded-full">${Number(e.cost).toLocaleString(displayLocale, {minimumFractionDigits: 2, maximumFractionDigits: 2})} €</span>` : ''}
                                     ${weightBadge}
                                 </div>
-                                <h4 class="font-bold text-sm mt-1">${petHtml(e.title)} <span class="text-xs font-normal text-gray-500">${e.type === 'Tagebuch' ? '' : '(' + badge + ')'}</span></h4>
-                                <p class="text-xs text-gray-500">${label('Datum','Date')}: ${d.toLocaleDateString(displayLocale)}</p>
-                                ${e.expiryDate ? `<p class="text-[11px] text-teal-700 mt-0.5">📅 ${label('Gültig bis','Valid until')}: ${new Date(e.expiryDate).toLocaleDateString(displayLocale)}</p>` : ''}
+                                <h4 class="font-bold text-sm mt-1">${petHtml(e.title)} <span class="text-xs font-normal text-gray-500">${e.type === 'Tagebuch' || !badge ? '' : '(' + badge + ')'}</span></h4>
+                                <p class="text-xs text-gray-500">${validDate ? label('Datum: ','Date: ') + formatEventDate(d, calendarDay) : label('Datum prüfen','Check date')}</p>
+                                ${e.expiryDate ? `<p class="text-[11px] text-teal-700 mt-0.5">📅 ${label('Gültig bis','Valid until')}: ${usableDate(e.expiryDate, expiryDate) ? formatEventDate(expiryDate, isCalendarDay(e.expiryDate, expiryDate)) : label('Datum prüfen','Check date')}</p>` : ''}
                             </div>
                             <div class="b3-pet-event-actions flex items-center gap-2 self-end sm:self-center flex-wrap">
                                 ${receiptBtn}
-                                ${e.type !== 'Tagebuch' ? `<a href="${googleCalUrl}" target="_blank" rel="noopener noreferrer" class="b3-action b3-outline px-2.5 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl text-xs font-semibold" title="${label('Google Kalender','Google Calendar')}">📅 Google</a><button onclick="downloadEventICS(${Number(e.id)})" class="b3-action b3-outline px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold" title="${label('ICS Kalender','Download calendar file')}">📥 ICS</button>` : ''}
+                                ${e.type !== 'Tagebuch' ? `${googleCalUrl ? `<a href="${googleCalUrl}" target="_blank" rel="noopener noreferrer" class="b3-action b3-outline px-2.5 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl text-xs font-semibold" title="${label('Google Kalender','Google Calendar')}">📅 Google</a>` : ''}<button onclick="downloadEventICS(${Number(e.id)})" class="b3-action b3-outline px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold" title="${label('ICS Kalender','Download calendar file')}">📥 ICS</button>` : ''}
                                 <button aria-label="${window.__toolyaUILocale === 'en' ? 'Delete health entry' : 'Gesundheitseintrag löschen'}" onclick="deleteEvent(${petJsArg(e.id)})" class="px-2.5 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-xl text-xs font-semibold">✕</button>
                             </div>
                         </div>
@@ -981,6 +1060,18 @@
             const pdfEn = window.__toolyaUILocale === 'en';
             const pdfLabel = (de,en) => pdfEn ? en : de;
             const pdfDateLocale = pdfEn ? 'en-GB' : 'de-DE';
+            const formatStoredPdfDate = value => {
+                const date = new Date(value);
+                if (value == null || !Number.isFinite(date.getTime()) ||
+                    (/^\d{4}-\d{2}-\d{2}$/.test(value) && date.toISOString().slice(0,10) !== value))
+                    return pdfLabel('Datum prüfen','Check date');
+                if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+                    Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value) {
+                    // Date-only fields are calendar dates, not instants in the viewer's time zone.
+                    return date.toLocaleDateString(pdfDateLocale, {timeZone: 'UTC'});
+                }
+                return date.toLocaleDateString(pdfDateLocale);
+            };
 
             const { createExportPdf } = await import('../../shared/toolya/pdf-export.mjs');
             const doc = await createExportPdf();
@@ -1024,9 +1115,9 @@
 
                 if (y > 270) { doc.addPage(); y = 20; }
                 let weightText = e.weight ? ` | ${e.weight} kg` : "";
-                let expText = e.expiryDate ? ` (${pdfLabel("Gültig bis: ","Valid until: ")}${new Date(e.expiryDate).toLocaleDateString(pdfDateLocale)})` : "";
+                let expText = e.expiryDate ? ` (${pdfLabel("Gültig bis: ","Valid until: ")}${formatStoredPdfDate(e.expiryDate)})` : "";
                 const eventType = pdfEn ? ({Impfung:'Vaccination',Behandlung:'Treatment',Medikament:'Medication',Kontrolle:'Check-up',Operation:'Surgery',Entwurmung:'Deworming',Gewicht:'Weight',Tagebuch:'Journal'})[e.type] || e.type : e.type;
-                const lines = doc.splitTextToSize(`- [${eventType}] ${pName}: ${e.title}${pdfLabel(" am "," on ")}${new Date(e.date).toLocaleDateString(pdfDateLocale)} (${Number(e.cost || 0).toFixed(2)} EUR${weightText})${expText}`, 180);
+                const lines = doc.splitTextToSize(`- [${eventType}] ${pName}: ${e.title}${pdfLabel(" am "," on ")}${formatStoredPdfDate(e.date)} (${Number(e.cost || 0).toFixed(2)} EUR${weightText})${expText}`, 180);
                 lines.forEach(line => { if (y > 270) { doc.addPage(); y = 20; } doc.text(line, 14, y); y += 6; });
             });
 
@@ -1057,9 +1148,16 @@
                 input.value = '';
                 return alert(window.__toolyaUILocale === 'en' ? 'Backup is too large (maximum 20 MB).' : 'Backup zu groß (maximal 20 MB).');
             }
+            const controller=petCloudController, owner=petCloudUserId, revision=controller?.revision, generation=controller?.sessionGeneration;
+            const sameSession=()=>petCloudReady && !!owner && controller?.ready && petCloudController===controller &&
+                petCloudUserId===owner && controller.sessionGeneration===generation;
+            const isCurrent=()=>sameSession() && controller.revision===revision;
+            const stale=()=>alert(window.__toolyaUILocale === 'en' ? 'Account or data changed. Please select the backup again.' : 'Konto oder Datenstand geändert. Bitte wähle die Sicherung erneut aus.');
+            if(!isCurrent()){event.target.value='';return stale();}
             const reader = new FileReader();
             reader.onload = async function(e) {
                 input.value = '';
+                if(!isCurrent())return stale();
                 try {
                     const parsed = JSON.parse(e.target.result);
                     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
@@ -1069,7 +1167,9 @@
                         return alert(window.__toolyaUILocale === 'en' ? 'Invalid backup format.' : 'Ungültiges Backup-Format.');
                     }
                     if (!confirm(window.__toolyaUILocale === 'en' ? 'Import backup? Existing data will be replaced.' : 'Backup importieren? Vorhandene Daten werden ersetzt.')) return;
-                    if(!await saveData({...parsed,meds:parsed.meds??[]}))return;
+                    if(!isCurrent())return stale();
+                    if(!await saveData({...parsed,meds:parsed.meds??[]})){if(sameSession()&&!isCurrent())stale();return;}
+                    if(!sameSession())return;
                     loadPetDropdowns();
                         renderApp();
                     alert(window.__toolyaUILocale === 'en' ? 'Backup imported successfully!' : 'Backup erfolgreich importiert!');
