@@ -1282,11 +1282,6 @@ async function toolyaCloudBoot(tool) {
             const date = document.getElementById('receiptDate').value;
             const priceInput = document.getElementById('receiptPrice');
             const price = parseReceiptAmount(priceInput.value);
-            if (!Number.isFinite(price)) {
-                alert(window.__toolyaUILocale === 'en' ? 'Enter a positive amount with up to two decimal places, e.g. 42.80 or 42,80. Avoid ambiguous separators.' : 'Bitte einen positiven Betrag mit höchstens zwei Nachkommastellen eingeben, z. B. 42,80 oder 42.80. Mehrdeutige Trennzeichen vermeiden.');
-                priceInput.focus();
-                return;
-            }
             const category = document.getElementById('receiptCategory').value;
             const paymentMethod = document.getElementById('receiptPaymentMethod').value;
             const incomeEntry = document.querySelector('input[name="entryType"]:checked').value === 'einnahme';
