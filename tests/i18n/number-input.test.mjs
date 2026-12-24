@@ -36,3 +36,16 @@ test('every tool using the reader loads the shared script before its page code',
 test('odometer groups are always thousands',()=>{
  for(const locale of ['de','en'])for(const [raw,expected] of [['85.400',85400],['85,400',85400],['125.000 km',125000],['85400',85400],['85400,5',85400.5]])assert.equal(value(locale,raw,{decimals:1,grouped:true}),expected,raw);
 });
+test('gift planner amounts use the shared reader in the wishes language',()=>{
+ const file=name=>fs.readFileSync(new URL('../../tools/wishes/'+name,import.meta.url),'utf8'),html=file('planner.html'),planner=file('gift-planner.mjs');
+ for(const id of ['budgetAmount','planned','actual'])assert.match(html,new RegExp('<input id="'+id+'" type="text" inputmode="decimal"'));
+ assert.ok(html.indexOf('shared/toolya/number-input.js')>0);
+ const line=planner.match(/^const number=.*;$/m)[0],notice=planner.match(/^const amountNotice=.*;$/m)[0];
+ for(const [locale,raw,expected] of [['de','42,80',42.8],['de','1.234,56',1234.56],['de','1.500',null],['en','42.80',42.8],['en','1,234.56',1234.56],['en','1,500',null],['de','-1',null],['de','0',0]]){
+  const window={__toolyaWishesLocale:locale};vm.runInNewContext(source,{window});
+  const context={toolyaNumberInput:window.toolyaNumberInput,reader:window.toolyaNumberInput,$:()=>({value:raw})};context.globalThis=context;
+  const api=vm.runInNewContext(line+notice+'({number,amountNotice})',context);
+  assert.equal(api.number('planned'),expected,locale+raw);
+  if(expected===null&&raw!=='-1')assert.match(api.amountNotice('planned','x'),locale==='de'?/nicht eindeutig\. Schreibe 1500 oder 1,50/:/not clear\. Enter 1500 or 1\.50/);
+ }
+});

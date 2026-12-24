@@ -2,7 +2,7 @@
 // so "42,80" could silently become 4280. This reads DE and EN notation and never guesses.
 (function(root){
  'use strict';
- const english=()=>root.__toolyaUILocale==='en';
+ const english=()=>(root.__toolyaUILocale??root.__toolyaWishesLocale)==='en';
  const separator=()=>english()?'.':',';
  function clean(raw){return String(raw??'').replace(/[\u00a0\u202f]/g,' ').trim().replace(/^€\s*/,'').replace(/(?:\s*€|\s+[A-Za-zÄÖÜäöü]{1,8}[³²]?)$/,'').trim();}
  // decimals: allowed fraction digits. grouped: three digits are always thousands (odometer).
