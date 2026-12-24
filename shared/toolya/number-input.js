@@ -41,7 +41,10 @@
   notify(result.state==='invalid'&&invalidMessage||message(result,raw));return undefined;
  }
  function read(target,options={}){
-  const input=typeof target==='string'?root.document.getElementById(target):target,value=check(input.value,options);
+  const input=typeof target==='string'?root.document.getElementById(target):target;
+  // Set by an applied unit conversion; only trusted while the text is untouched.
+  if(input.value&&input.dataset?.toolyaExactValue===input.value)return Number(input.value);
+  const value=check(input.value,options);
   if(value===undefined){input.setAttribute?.('aria-invalid','true');input.addEventListener?.('input',()=>input.removeAttribute('aria-invalid'),{once:true});input.focus?.();}
   return value;
  }

@@ -223,3 +223,13 @@ for(const locale of ['de','en']){
     }finally{await fresh.close()}
   });
 }
+
+/* A converted value must be readable by the form it was written into; an edited one follows the normal rules. */
+for(const locale of ['de','en'])test('converted units stay readable by the form ('+locale+')',async({page})=>{
+ await open(page,'pet-health',locale);await page.locator('#eventType').selectOption('Gewicht');
+ await convert(page,'eventWeight',10,'lb',4.5359237);
+ const read=()=>page.evaluate(()=>{const notes=[];const value=window.toolyaNumberInput.read('eventWeight',{empty:0,decimals:3,notify:text=>notes.push(text)});return{value,notes:notes.length};});
+ expect(await read()).toEqual({value:4.5359237,notes:0});
+ await page.evaluate(()=>{const input=document.getElementById('eventWeight');input.value=window.__toolyaUILocale==='en'?'4,500':'4.500';input.dispatchEvent(new Event('input',{bubbles:true}));});
+ expect(await read()).toEqual({notes:1});
+});

@@ -41,6 +41,13 @@ export function mountMeasurementEntry({document:doc,window:win,tool}){
  let storage;try{storage=win.localStorage}catch{}
  let system=readSystem(storage);
  const mounted=new Map();
+ // Text fields go through the shared reader; an applied conversion keeps its exact value.
+ const enteredNumber=input=>{
+  const raw=input.value,reader=win.toolyaNumberInput;
+  if(raw.trim()==='')return NaN;
+  if(reader&&input.type==='text'&&input.dataset.toolyaExactValue!==raw)return reader.parse(raw,{decimals:3,grouped:input.id==='eventKm'||input.id==='carKm'}).value;
+  return Number(raw.replace(',','.'));
+ };
  const integerFields=new Set(['plantWaterMl','editWaterMl','harvestWeightGrams']);
  const make=(tag,parent)=>{const e=doc.createElement(tag);parent.append(e);return e};
  function refreshOutputs(){
@@ -77,7 +84,7 @@ export function mountMeasurementEntry({document:doc,window:win,tool}){
      if(event?.currentTarget===original)row.invalid=false;
      // Redraws (including shared MutationObserver and locale updates) must not
      // erase an invalid-input explanation while the rejected draft is unchanged.
-     const n=original.value.trim()===''?NaN:Number(original.value.replace(',','.'));
+     const n=enteredNumber(original);
      const v=fromCanonical(n,base,unit.value);
      const text=row.invalid?copy('Ungültiger Wert','Invalid value'):v===null?'':new Intl.NumberFormat(copy('de-DE','en-GB'),{maximumFractionDigits:4}).format(v)+' '+unit.value;
      if(status.textContent!==text)status.textContent=text;
@@ -96,7 +103,7 @@ export function mountMeasurementEntry({document:doc,window:win,tool}){
      const min=original.min!==''&&original.min!=null?Number(original.min):-Infinity,max=original.max!==''&&original.max!=null?Number(original.max):Infinity;
      if(canonical===null||canonical<min||canonical>max){row.invalid=true;sync();return}
      row.invalid=false;
-     original.value=String(canonical);
+     original.value=String(canonical);original.dataset.toolyaExactValue=original.value;
      original.dispatchEvent(new win.Event('input',{bubbles:true}));original.dispatchEvent(new win.Event('change',{bubbles:true}));
      value.value='';sync();
     });
