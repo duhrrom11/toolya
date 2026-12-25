@@ -154,3 +154,7 @@ jobs:
         run: |
           docker exec ${{ job.services.postgres.id }} createdb -U postgres wishlist_follow_privacy_test
           cat tests/security/wishlist-follow-privacy.bootstrap.sql supabase/migrations/20261225165201_wishlist_follow_privacy.sql tests/security/wishlist-follow-privacy.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_follow_privacy_test -v ON_ERROR_STOP=1
+      - name: Verify wishlist like privacy in disposable PostgreSQL
+        run: |
+          docker exec ${{ job.services.postgres.id }} createdb -U postgres wishlist_like_privacy_test
+          cat tests/security/wishlist-like-privacy.bootstrap.sql supabase/migrations/20261225190000_wishlist_like_privacy.sql tests/security/wishlist-like-privacy.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_like_privacy_test -v ON_ERROR_STOP=1
