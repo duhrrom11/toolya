@@ -1,3 +1,4 @@
+import {loadMessage} from './load-message.mjs';
 import {currentUser,likeCounts,myReactions,reactionButtons,bindCollectionCoverLabel} from './collection-social.mjs';
 import {db} from './toolya-client.mjs';
 import {followCounts} from './follow-counts.mjs';
@@ -55,4 +56,4 @@ async function load(){
  render();
 }
 $('savedOnly').addEventListener('change',event=>{onlySaved=event.target.checked;render()});$('search').addEventListener('input',render);$('sort').addEventListener('change',render);renderTopics();
-load().catch(()=>{$('status').textContent='Sammlungen konnten nicht geladen werden. Bitte später erneut versuchen.'});
+load().catch(error=>{$('status').textContent=loadMessage(error,'Sammlungen konnten nicht geladen werden. Bitte später erneut versuchen.')});

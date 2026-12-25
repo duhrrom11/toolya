@@ -1,3 +1,4 @@
+import {loadMessage} from './load-message.mjs';
 const ui=(de,en)=>globalThis.__toolyaWishesLocale==='en'?en:de;
 function localizedAlt(image,de,en,value=''){
  const update=()=>{image.alt=ui(de,en)+value};
@@ -39,4 +40,4 @@ async function load(){
  $('share').addEventListener('click',async()=>{try{if(navigator.share)await navigator.share({title:profile.display_name,url:location.href});else if(navigator.clipboard&&isSecureContext){await navigator.clipboard.writeText(location.href);$('status').hidden=false;$('status').textContent='Profil-Link kopiert.'}else{$('status').hidden=false;$('status').textContent='Profil-Link: '+location.href}}catch(e){if(e?.name!=='AbortError'){$('status').hidden=false;$('status').textContent='Teilen nicht möglich.'}}});
  document.title=profile.display_name+' · Toolya Wishes';$('profile').hidden=false;$('status').hidden=true;
 }
-load().catch(()=>{$('status').hidden=false;$('status').textContent='Profil konnte nicht geladen werden. Bitte später erneut versuchen.'});
+load().catch(error=>{$('status').hidden=false;$('status').textContent=loadMessage(error,'Profil konnte nicht geladen werden. Bitte später erneut versuchen.')});

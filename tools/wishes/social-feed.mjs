@@ -1,3 +1,4 @@
+import {loadMessage} from './load-message.mjs';
 import {currentUser,likeCounts,myReactions,reactionButtons} from './collection-social.mjs';
 import {db} from './toolya-client.mjs';
 import {wishesText} from '../../shared/toolya/i18n/wishes-copy.mjs';
@@ -52,7 +53,7 @@ async function load(){
  render();
 }
 tabs.forEach(button=>button.addEventListener('click',()=>{tab=button.dataset.tab;render()}));
-load().catch(()=>{$('status').textContent=ui('Feed konnte nicht geladen werden. Bitte später erneut versuchen.')});
+load().catch(error=>{$('status').textContent=ui(loadMessage(error,'Feed konnte nicht geladen werden. Bitte später erneut versuchen.'))});
 
 // Re-render fixed feed labels when switching language, without modifying public collection titles.
 document.addEventListener('toolya:wishes-locale-change',()=>render());
