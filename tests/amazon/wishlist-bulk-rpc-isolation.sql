@@ -46,6 +46,7 @@ begin
 end $$;
 reset role;
 do $$ begin
+ if not (select relrowsecurity from pg_class where oid='toolya_private.amazon_bulk_sources'::regclass) then raise exception 'Internal mapping table without row security'; end if;
  if (select count(*) from toolya_private.amazon_bulk_sources)<>1 or not exists(select from toolya_private.amazon_bulk_sources where source_id='TEST0001') then raise exception 'Unexpected source mappings created'; end if;
  if (select count(*) from public.wishlist_lists)<>2 or (select count(*) from public.wishlist_wishes)<>2 then raise exception 'Duplicate or corrupt import'; end if;
  if exists(select from public.toolya_amazon_previews where id in ('10000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000004') and result is not null) then raise exception 'Rejected preview consumed'; end if;
