@@ -1010,7 +1010,7 @@ test('moving boxes guide prints the sample QR label without the instructions', a
   expect(pdf.subarray(0,5).toString('ascii')).toBe('%PDF-');
   expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
   expect(pdf.toString('latin1')).toMatch(/%%EOF\s*$/);
-  await testInfo.attach('moving-sample-qr-print-a4',{body:pdf,contentType:'application/pdf'});
+  await testInfo.attach('moving-sample-qr-print-a4',{body:pdf, contentType:'application/pdf'});
 });
 
 test('English moving boxes guide prints the sample and ships its localized CSV template',async({page})=>{
@@ -1142,6 +1142,12 @@ for (const pro of [false,true]) test('baking: '+(pro?'Pro':'legacy')+' recipe OC
  expect(downloads).toBe(1);
 });
 
+// Stubs replace pinned CDN files; the integrity attribute itself is covered by external-script-integrity.spec.cjs.
+const allowStubbedLibraries = page => page.addInitScript(() => {
+  Object.defineProperty(HTMLScriptElement.prototype, 'integrity', { configurable: true, get() { return ''; }, set() {} });
+});
+const cors = { 'access-control-allow-origin': '*' };
+
 for (const [tool, action] of [
   ['meters', 'exportHandoverPDF'], ['moving', 'exportInventoryPDF'],
   ['budget', 'exportPDF'], ['car', 'exportPDF'], ['parking', 'exportPDF'],
@@ -1150,12 +1156,13 @@ for (const [tool, action] of [
 ]) {
   test(`${tool} loads its PDF library on export and can retry`, async ({ page }) => {
     await isolated(page, true);
+    await allowStubbedLibraries(page);
     let downloads = 0;
     await page.route('**/jspdf.umd.min.js', async route => {
       downloads++;
       if (downloads === 1) return route.abort();
       return route.fulfill({
-        contentType: 'application/javascript',
+        headers: cors, contentType: 'application/javascript',
         body: `window.jspdf = {jsPDF: class {
           setFont() {} setFontSize() {} text() {} addPage() {}
           splitTextToSize(value) { return [value]; }
@@ -1180,11 +1187,12 @@ for (const [tool, action] of [
 
 test('moving boxes download the scanner only on demand and retry on error', async ({ page }) => {
   await isolated(page, true);
+  await allowStubbedLibraries(page);
   let requests = 0;
   await page.route('**/html5-qrcode.min.js', async route => {
     if (++requests === 1) return route.abort();
     return route.fulfill({
-      contentType: 'application/javascript',
+      headers: cors, contentType: 'application/javascript',
       body: 'window.Html5Qrcode = class { async start() { window.mockScannerStarted = true; } };'
     });
   });
@@ -1201,11 +1209,12 @@ test('moving boxes download the scanner only on demand and retry on error', asyn
 for (const tool of ['loans', 'moving', 'budget', 'housemates']) {
   test(`${tool} downloads the QR generator on demand and retries on error`, async ({ page }) => {
     await isolated(page, true);
+    await allowStubbedLibraries(page);
     let requests = 0;
     await page.route('**/qrcodejs/1.0.0/qrcode.min.js', async route => {
       if (++requests === 1) return route.abort();
       return route.fulfill({
-        contentType: 'application/javascript',
+        headers: cors, contentType: 'application/javascript',
         body: 'window.QRCode = class { constructor(element, options) { element.textContent = options.text; } };'
       });
     });
