@@ -14,7 +14,7 @@ on:
       - 'supabase/migrations/20261120170403_toolya_connect_expense_sources.sql'
       - 'tests/fixtures/connect-postgres-isolated.sql'
       - 'tests/fixtures/connect-input-integrity.sql'
-      - 'supabase/migrations/20261221123000_connect_expense_input_integrity.sql'
+      - 'supabase/migrations/20261225014059_connect_expense_input_integrity.sql'
       - 'shared/toolya/connect-car-budget.mjs'
       - 'supabase/migrations/20261117154057_toolya_connect_car_budget.sql'
       - 'tools/car/index.html'
