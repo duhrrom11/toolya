@@ -12,6 +12,8 @@
   panel.setAttribute('role','alertdialog');panel.setAttribute('aria-modal','true');
   const title=document.createElement('h2'),body=document.createElement('p'),button=document.createElement('button');
   title.textContent='Toolya';title.id='hl-alert-title';
+  // Layered page heading colours are !important; only an inline value keeps the title readable on the panel.
+  title.style.setProperty('color','inherit','important');
   body.textContent=message;body.id='hl-alert-message';
   button.type='button';button.textContent='OK';
   panel.setAttribute('aria-labelledby',title.id);panel.setAttribute('aria-describedby',body.id);
