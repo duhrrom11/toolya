@@ -2403,9 +2403,9 @@ test('i18n runtime: home login and registration validation in both public locale
   await page.evaluate(()=>window.loginUser());
   await expect(notice.locator('#hl-alert-message')).toHaveText(lang==='en'?'Enter a valid email address.':'Bitte eine gültige E-Mail-Adresse eingeben.');
   await notice.getByRole('button',{name:'OK'}).press('Enter');
-  await page.evaluate(()=>{document.getElementById('loginEmail').value='fixture@example.invalid';document.getElementById('loginPassword').value='123';});
+  await page.evaluate(()=>{document.getElementById('loginEmail').value='fixture@example.invalid';document.getElementById('loginPassword').value='1234567';});
   await page.evaluate(()=>window.registerUser());
-  await expect(notice.locator('#hl-alert-message')).toHaveText(lang==='en'?'Your password must be at least 6 characters long.':'Das Passwort muss mindestens 6 Zeichen lang sein.');
+  await expect(notice.locator('#hl-alert-message')).toHaveText(lang==='en'?'Your password must be at least 8 characters long.':'Das Passwort muss mindestens 8 Zeichen lang sein.');
   await notice.getByRole('button',{name:'OK'}).press('Enter');
   expect(await page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(0);
   expect(await page.evaluate(()=>window.__toolyaMock.signedIn)).toBe(false);
