@@ -49,3 +49,8 @@ test('gift planner amounts use the shared reader in the wishes language',()=>{
   if(expected===null&&raw!=='-1')assert.match(api.amountNotice('planned','x'),locale==='de'?/nicht eindeutig\. Schreibe 1500 oder 1,50/:/not clear\. Enter 1500 or 1\.50/);
  }
 });
+test('whole grams and millilitres read three digits as thousands, other units as decimals',()=>{
+ const api=load('de').api;
+ for(const [raw,unit,expected] of [['1.500','g',1500],['1,500','ml',1500],['1.500','G',1500],['1,500','kg',1.5],['1.500','l',1.5],['0,125','g',.125],['12,5','g',12.5],['250','g',250],['1.500','',1.5],['2','TL',2]])assert.equal(api.quantity(raw,unit),expected,raw+unit);
+ assert.ok(Number.isNaN(api.quantity('','g')));
+});

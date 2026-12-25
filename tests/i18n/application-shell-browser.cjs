@@ -165,8 +165,8 @@ async function run(){
       await page.keyboard.press(lang==='en'?'Enter':'Space');
       assert.equal(await button.evaluate(el=>el===document.activeElement),true,'locale activation retains focus');
       const deButton=page.locator(selector('de')).first(),enButton=page.locator(selector('en')).first();
-      assert.equal(await deButton.getAttribute('aria-label'),lang==='en'?'Switch to German':'Deutsch auswählen');
-      assert.equal(await enButton.getAttribute('aria-label'),lang==='en'?'English selected':'Englisch auswählen');
+      assert.equal(await deButton.getAttribute('aria-label'),lang==='en'?'DE: Switch to German':'DE: Deutsch auswählen');
+      assert.equal(await enButton.getAttribute('aria-label'),lang==='en'?'EN: English selected':'EN: Englisch auswählen');
       assert.equal(await deButton.getAttribute('lang'),lang);
       assert.equal(await enButton.getAttribute('lang'),lang);
       await deButton.focus();

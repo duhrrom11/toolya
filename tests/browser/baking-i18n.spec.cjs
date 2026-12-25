@@ -38,6 +38,7 @@ async function mountBackstudio(page){
   :`<input id="${id}" type="${kind}" value="${value}">`).join('');
  await page.setContent(`<html><body><div id="tab-rechner">${markup}</div></body></html>`);
  await page.evaluate(()=>{window.__toolyaUILocale='de';window.calculateRecipe=()=>{throw Error('Unexpected recipe persistence')};});
+ await page.addScriptTag({path:resolve(__dirname,'../../shared/toolya/number-input.js')});
  await page.addScriptTag({path:resolve(__dirname,'../../tools/baking/backstudio.js')});
  await page.addScriptTag({path:resolve(__dirname,'../../tools/baking/backstudio-pro.js')});
 }
@@ -299,7 +300,7 @@ test('full baking markup plus real layout translates fixed copy, CSS captions, p
   delete window.IntersectionObserver;
   document.getElementById('recipe-input').value='250 g Omas geheimes Mehl';
  });
- for(const path of ['tools/baking/backstudio.js','tools/baking/backstudio-pro.js','tools/baking/backstudio-layout.js','shared/toolya/amazon-affiliate.js','shared/toolya/cloud-page-status.js']){
+ for(const path of ['shared/toolya/number-input.js','tools/baking/backstudio.js','tools/baking/backstudio-pro.js','tools/baking/backstudio-layout.js','shared/toolya/amazon-affiliate.js','shared/toolya/cloud-page-status.js']){
   await page.addScriptTag({path:resolve(__dirname,'../../'+path)});
  }
  await page.evaluate(async()=>{
