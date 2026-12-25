@@ -3319,7 +3319,7 @@ test('Budget CSV DE/EN: real all and tax downloads preserve private records and 
    expect(last[title]).toBe(entries[0].title);
    expect(last[merchant]).toBe("'=1+1");
    expect(last[note]).toBe("'@private\nNotiz");
-   expect(last.Price_EUR??last.Preis_EUR).toBe('-12.50');
+   expect(last.Price_EUR??last.Preis_EUR).toBe(lang==='en'?'-12.50':'-12,50');
    expect(rows.at(-2)[title]).toBe("'  ＋private");
    expect(rows.at(-2).Price_EUR??rows.at(-2).Preis_EUR).toBe('');
    expect(last[lang==='en'?'Serial_number':'Seriennummer']).toBe('SN-91');
