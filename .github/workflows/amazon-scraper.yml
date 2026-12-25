@@ -79,7 +79,7 @@ jobs:
             supabase/migrations/20261114093506_toolya_amazon_import.sql \
             supabase/migrations/20261115020619_exempt_toolya_info_account_from_amazon_hourly_quota.sql \
             supabase/migrations/20261115021138_secure_idempotent_amazon_bulk_import_for_toolya_admin.sql \
-            supabase/migrations/20261221124500_amazon_bulk_preview_source_integrity.sql \
+            supabase/migrations/20261225015817_amazon_bulk_preview_source_integrity.sql \
             tests/amazon/wishlist-bulk-rpc-isolation.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_bulk_rpc_test -v ON_ERROR_STOP=1
       - name: Verify nine gift RPCs across isolated accounts using original migrations
         run: |
