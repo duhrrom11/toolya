@@ -1,3 +1,4 @@
+import {loadMessage} from './load-message.mjs';
 import {appendProductMetadata} from './product-card.mjs';
 import {currentUser,likeCounts,myReactions,reactionButtons} from './collection-social.mjs';
 import {affiliateUrl} from './amazon-links.mjs';
@@ -72,4 +73,4 @@ async function main(){
   try{if(navigator.share)await navigator.share(data);else if(navigator.clipboard&&isSecureContext){await navigator.clipboard.writeText(location.href);notice.hidden=false;notice.textContent='Link kopiert.'}else{notice.hidden=false;notice.textContent='Sammlungslink: '+location.href}}catch(e){if(e?.name!=='AbortError'){notice.hidden=false;notice.textContent='Teilen nicht möglich.'}}
  });
 }
-main().catch(()=>{notice.hidden=false;notice.textContent='Sammlung konnte nicht geladen werden. Bitte später erneut versuchen.'});
+main().catch(error=>{notice.hidden=false;notice.textContent=loadMessage(error,'Sammlung konnte nicht geladen werden. Bitte später erneut versuchen.')});

@@ -362,6 +362,7 @@ export const WISHES_COPY=Object.freeze({
  "Reservierung aufgehoben.": "Reservation cancelled.",
  "Deine Geschenkplanung: ": "Your gift planning: ",
  "Keine passenden Sammlungen gefunden. Probiere einen anderen Suchbegriff.": "No matching collections found. Try another search term.",
+ "Bitte melde dich bei Toolya Wishes an, um öffentliche Sammlungen und Profile zu sehen.": "Please sign in to Toolya Wishes to see public collections and profiles.",
  "Sammlungen konnten nicht geladen werden. Bitte später erneut versuchen.": "Collections could not be loaded. Please try again later.",
  "✨ Alle": "✨ All",
  "🏡 Wohnen": "🏡 Home",
