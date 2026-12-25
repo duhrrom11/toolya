@@ -161,4 +161,4 @@ jobs:
       - name: Verify account deletion removes tool data in disposable PostgreSQL
         run: |
           docker exec ${{ job.services.postgres.id }} createdb -U postgres account_deletion_test
-          cat tests/security/account-deletion.bootstrap.sql supabase/migrations/20261225213000_account_deletion_removes_tool_data.sql tests/security/account-deletion.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d account_deletion_test -v ON_ERROR_STOP=1
+          cat tests/security/account-deletion.bootstrap.sql supabase/migrations/20261225220004_account_deletion_removes_tool_data.sql tests/security/account-deletion.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d account_deletion_test -v ON_ERROR_STOP=1
