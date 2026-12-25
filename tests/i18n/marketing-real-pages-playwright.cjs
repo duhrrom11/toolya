@@ -27,7 +27,7 @@ const server=http.createServer((req,res)=>{
    const context=await browser.newContext();
    await context.route('**/*',route=>{
     const url=route.request().url();
-    if(url===cdn)return mode==='loaded'?route.fulfill({status:200,contentType:'text/javascript',body:bundle}):route.abort();
+    if(url===cdn)return mode==='loaded'?route.fulfill({status:200,headers:{'access-control-allow-origin':'*'},contentType:'text/javascript',body:bundle}):route.abort();
     return url.startsWith(base)?route.continue():route.abort();
    });
    const page=await context.newPage();
