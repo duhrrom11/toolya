@@ -80,6 +80,7 @@ jobs:
             supabase/migrations/20261115020619_exempt_toolya_info_account_from_amazon_hourly_quota.sql \
             supabase/migrations/20261115021138_secure_idempotent_amazon_bulk_import_for_toolya_admin.sql \
             supabase/migrations/20261225015817_amazon_bulk_preview_source_integrity.sql \
+            supabase/migrations/20261225165202_amazon_bulk_sources_rls.sql \
             tests/amazon/wishlist-bulk-rpc-isolation.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_bulk_rpc_test -v ON_ERROR_STOP=1
       - name: Verify nine gift RPCs across isolated accounts using original migrations
         run: |
@@ -149,3 +150,7 @@ jobs:
         run: |
           docker exec ${{ job.services.postgres.id }} createdb -U postgres wishlist_column_privacy_test
           cat tests/security/wishlist-profile-column-privacy.bootstrap.sql supabase/migrations/20261225100808_wishlist_profile_column_privacy.sql tests/security/wishlist-profile-column-privacy.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_column_privacy_test -v ON_ERROR_STOP=1
+      - name: Verify wishlist follow privacy in disposable PostgreSQL
+        run: |
+          docker exec ${{ job.services.postgres.id }} createdb -U postgres wishlist_follow_privacy_test
+          cat tests/security/wishlist-follow-privacy.bootstrap.sql supabase/migrations/20261225165201_wishlist_follow_privacy.sql tests/security/wishlist-follow-privacy.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_follow_privacy_test -v ON_ERROR_STOP=1

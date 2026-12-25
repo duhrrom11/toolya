@@ -75,7 +75,7 @@ function init3D(){
  action(controls,'Form drehen',async()=>{
   const msg=$('bsp-3d-status');status('bsp-3d-status',proUi('Backform wird geladen …','Loading the baking pan…'));
   try{
-   const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
+   const THREE=await import('/assets/vendor/three-0.170.0.module.min.js');
    state.three=THREE;
    const rect=canvas.getBoundingClientRect(),w=Math.max(220,Math.round(rect.width)),h=canvas.closest('#bsui-stage')?(window.innerWidth<711?320:window.innerWidth<981?335:385):260;
    if(state.renderer){state.renderer.dispose();state.renderer.domElement.remove()}
