@@ -325,6 +325,10 @@ export const DASHBOARD_COPY=Object.freeze(Object.fromEntries([
   "Enter a valid email address."
  ],
  [
+  "Das Passwort muss mindestens 8 Zeichen lang sein.",
+  "The password must be at least 8 characters."
+ ],
+ [
   "Das Passwort muss mindestens 6 Zeichen lang sein.",
   "The password must be at least 6 characters."
  ],
