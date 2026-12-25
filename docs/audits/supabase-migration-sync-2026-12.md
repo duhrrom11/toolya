@@ -52,3 +52,14 @@ Anwendung der Migrationen. Nach dem Namensabgleich decken die 67
 Migrationsdateien plus der vorhandene Release-Candidate die 68 Live-Versionen
 namens-/versionsseitig ab. Dieser Abgleich ist kein erneuter Inhaltsnachweis
 für die übrigen 64 Migrationen und keine Produktivschema-Gesamtabnahme.
+
+## Nachtrag 25.12.2026
+
+Zwei Funktionskorrekturen wurden mit Freigabe des Betreibers angewendet. Die Dateien tragen die registrierte Version:
+
+| Version | Datei |
+|---|---|
+| 20261225014059 | connect_expense_input_integrity.sql |
+| 20261225015817 | amazon_bulk_preview_source_integrity.sql |
+
+Vorher und nachher wurde der Quelltext der Funktionen per Prüfsumme verglichen. Rechte unverändert, keine Datenzeilen geändert. Live sind damit 70 Versionen registriert.

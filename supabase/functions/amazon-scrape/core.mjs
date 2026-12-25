@@ -68,4 +68,4 @@ export async function scrape(raw,fetcher=fetch){const source=normalizeAmazonUrl(
  const products=new Map(),visited=new Set();let url=source.url,title='Amazon-Wunschliste',failed=0,complete=true,expected=null;
  while(url){if(visited.has(url)||visited.size>=20){complete=false;break}visited.add(url);const page=parseList(await fetchAmazon(url,fetcher,source),source);title=page.title||title;expected=page.expected??expected;failed+=page.failed;for(const p of page.products)products.set(p.asin,p);if(products.size>500){complete=false;break}if(page.incomplete)complete=false;url=page.next;}
  if(failed||(expected!==null&&expected!==products.size))complete=false;
- return {kind:'list',title,products:[...products.values()].slice(0,500),complete,warnings:complete?[]:['Die Liste konnte nicht vollständig gelesen werden. Es wird nichts importiert.']};}
+ return {kind:'list',sourceId:source.id,title,products:[...products.values()].slice(0,500),complete,warnings:complete?[]:['Die Liste konnte nicht vollständig gelesen werden. Es wird nichts importiert.']};}
