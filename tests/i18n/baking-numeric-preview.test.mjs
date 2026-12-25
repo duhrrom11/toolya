@@ -1,3 +1,4 @@
+import {numberInputFor} from './number-input-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -16,7 +17,7 @@ const source=extract('function formatBakingDisplayNumber(','function updateSlice
  extract('function renderRecipePreview(','function calculateRecipe(');
 
 test('calculator presentation formats decimals in DE and EN without changing machine factor',()=>{
- const window={__toolyaUILocale:'de'};
+ const window={__toolyaUILocale:'de'};window.toolyaNumberInput=numberInputFor({window});
  const {formatBakingDisplayNumber}=runInNewContext(source+'\n({formatBakingDisplayNumber})',{window});
  assert.equal(formatBakingDisplayNumber(1234.5,1),'1.234,5');
  assert.equal(formatBakingDisplayNumber(1200,1,0),'1.200');
@@ -33,7 +34,7 @@ test('recipe preview re-renders localized quantities without changing private in
   '<span id="res-factor"></span><div id="print-card"></div></body></html>');
  const factor=document.querySelector('#res-factor');
  Object.defineProperty(factor,'innerText',{configurable:true,value:'0.75'});
- const window={__toolyaUILocale:'de'};
+ const window={__toolyaUILocale:'de'};window.toolyaNumberInput=numberInputFor({window});
  const {renderRecipePreview}=runInNewContext(source+'\n({renderRecipePreview})',{document,window});
  const name=document.querySelector('#recipe-name'),recipe=document.querySelector('#recipe-input');
  const raw=recipe.value,privateName=name.value;
@@ -114,7 +115,7 @@ test('recognized recipe units translate regardless of capitalization without rew
  const units=document.querySelector('#unit-system');
  let system='metric';
  Object.defineProperty(units,'value',{get:()=>system});
- const window={__toolyaUILocale:'de'};
+ const window={__toolyaUILocale:'de'};window.toolyaNumberInput=numberInputFor({window});
  const {renderRecipePreview}=runInNewContext(source+'\n({renderRecipePreview})',{document,window});
  const preview=()=>{renderRecipePreview();return document.querySelector('#print-card').textContent;};
  assert.match(preview(),/2tl Omas Vanille/);
@@ -140,7 +141,7 @@ test('sugar substitute display uses locale-specific number grouping without chan
   'sugar-result':{innerText:''},
   'sugar-tip':{innerText:''}
  };
- const window={__toolyaUILocale:'de'};
+ const window={__toolyaUILocale:'de'};window.toolyaNumberInput=numberInputFor({window});
  const {calculateSugar}=runInNewContext(extract('function formatBakingDisplayNumber(','function updateSlices(')+'\n'+extract('function calculateSugar(','function checkClimate(')+'\n({calculateSugar})',{
   window,document:{getElementById:id=>fields[id]}
  });

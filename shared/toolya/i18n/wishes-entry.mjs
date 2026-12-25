@@ -78,7 +78,7 @@ function mount(){
    const target=b.dataset.wishesLocale;
    b.setAttribute('aria-pressed',String(target===lang));
    const label=target==='de'?(lang==='en'?'Switch to German':'Deutsch auswählen'):(lang==='en'?'English selected':'Englisch auswählen');
-   b.lang=lang;b.setAttribute('aria-label',label);b.setAttribute('title',label);
+   b.lang=lang;b.setAttribute('aria-label',(target==='de'?'DE: ':'EN: ')+label);b.setAttribute('title',label);
   }
   document.dispatchEvent(new Event('toolya:wishes-locale-change'));
  }

@@ -10,9 +10,11 @@ export function resizeRecipeLines(text, factor, locale='de'){
   const trimmed=line.trim();
   if(!trimmed)continue;
   // A decimal quantity must be separated from its ingredient by whitespace.
-  // Never interpret fractions, ranges, scientific notation or grouped thousands as a quantity.
+  // Never interpret fractions, ranges or scientific notation as a quantity.
   const match=trimmed.match(/^(\d+(?:[.,]\d+)?)\s+([\p{L}][^\r\n]*)$/u);
-  const amount=match?Number(match[1].replace(',','.')):NaN;
+  // Whole grams or millilitres with three digits after the sign are thousands: 1.500 g.
+  const thousands=match&&/^[1-9]\d{0,2}[.,]\d{3}$/.test(match[1])&&/^(?:mg|g|ml)(?=\s|$)/i.test(match[2]);
+  const amount=match?Number(thousands?match[1].replace(/[.,]/,''):match[1].replace(',','.')):NaN;
   if(!Number.isFinite(amount)||amount<0||amount>1000000||!Number.isFinite(amount*factor))
    throw new RangeError(String(index+1));
   result.push(formatter.format(amount*factor)+' '+match[2]);

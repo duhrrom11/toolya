@@ -191,14 +191,14 @@ const cases = [
     "loans",
     "#itemDeposit",
     "placeholder",
-    "z.B. 50.00",
+    "z.B. 50,00",
     "e.g. 50.00"
   ],
   [
     "meters",
     "#meterValue",
     "placeholder",
-    "z.B. 45230.5",
+    "z.B. 45230,5",
     "e.g. 45230.5"
   ]
 ];

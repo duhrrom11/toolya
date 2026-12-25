@@ -2278,8 +2278,8 @@ for(const slug of ['moving','housemates','loans','plants','baking','budget','car
     await de.focus();
     await page.keyboard.press('Enter');
     await expect(de).toBeFocused();
-    await expect(de).toHaveAttribute('aria-label','Deutsch auswählen');
-    await expect(en).toHaveAttribute('aria-label','Englisch auswählen');
+    await expect(de).toHaveAttribute('aria-label','DE: Deutsch auswählen');
+    await expect(en).toHaveAttribute('aria-label','EN: Englisch auswählen');
     await page.keyboard.press('Tab');
     await expect(en).toBeFocused();
     expect(await en.evaluate(el=>el.matches(':focus-visible')&&getComputedStyle(el).outlineStyle!=='none')).toBe(true);
@@ -2288,8 +2288,8 @@ for(const slug of ['moving','housemates','loans','plants','baking','budget','car
     await expect(page.locator('#i18n-synthetic-unchanged')).toHaveValue(saved);
     await page.keyboard.press('Space');
     await expect(en).toBeFocused();
-    await expect(en).toHaveAttribute('aria-label','English selected');
-    await expect(de).toHaveAttribute('aria-label','Switch to German');
+    await expect(en).toHaveAttribute('aria-label','EN: English selected');
+    await expect(de).toHaveAttribute('aria-label','DE: Switch to German');
     await page.keyboard.press('Shift+Tab');
     await expect(de).toBeFocused();
     await expect(en).toHaveAttribute('aria-pressed','true');
@@ -4377,4 +4377,13 @@ for(const locale of ['de','en'])test('typed decimals in vehicle, parking, pet an
   expect(await page.locator('#'+target).inputValue(),tool).toBe(locale==='de'?'1.500':'1,500');
   await expect(page.locator('#'+target),tool).toHaveAttribute('aria-invalid','true');
  }
+});
+
+test('Backstudio opens at its title and only scrolls when a section is chosen',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await isolated(page,true);await page.goto(origin+'/tools/baking/index.html');
+ await page.locator('#bsui-app,.bsui-app').first().waitFor();await page.waitForTimeout(900);
+ expect(await page.evaluate(()=>Math.round(scrollY))).toBe(0);
+ await page.locator('.bsui-nav').nth(1).click();
+ await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(100);
 });

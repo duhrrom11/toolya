@@ -670,7 +670,7 @@ test('public wish list privacy disclosure, navigation and affiliate labels are b
  }
  for(const button of buttons){
   assert.match(button.textContent,/Create one now/);
-  assert.match(button.getAttribute('aria-label'),/^Create a .* on Amazon \(affiliate link\)$/);
+  assert.match(button.getAttribute('aria-label'),/^Create one now: .* on Amazon \(affiliate link\)$/);
   assert.match(button.getAttribute('href'),/tag=duhrrom-21/);
   assert.equal(button.getAttribute('rel'),'sponsored noopener noreferrer');
  }

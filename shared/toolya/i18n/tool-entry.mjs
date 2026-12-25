@@ -59,7 +59,7 @@ function mountToolLanguage(){
  for(const [button,lang,text] of [[de,'de','DE'],[en,'en','EN']]){
    button.type='button';button.textContent=text;button.lang=lang;
    button.dataset.toolLocale=lang;
-   button.setAttribute('aria-label',lang==='de'?'Deutsch auswählen':'Select English');
+   button.setAttribute('aria-label',lang==='de'?'DE: Deutsch auswählen':'EN: Select English');
    button.setAttribute('title',lang==='de'?'Deutsch auswählen':'Select English');
    switcher.append(button);
    button.addEventListener('click',()=>apply(lang,true));
@@ -214,7 +214,7 @@ function mountToolLanguage(){
        const label=code==='de'
          ?(lang==='en'?'Switch to German':'Deutsch auswählen')
          :(lang==='en'?'English selected':'Englisch auswählen');
-       button.setAttribute('aria-label',label);
+       button.setAttribute('aria-label',(code==='de'?'DE: ':'EN: ')+label);
        button.setAttribute('title',label);
      }
    }
