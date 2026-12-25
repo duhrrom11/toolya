@@ -148,4 +148,4 @@ jobs:
       - name: Verify wishlist profile column privacy in disposable PostgreSQL
         run: |
           docker exec ${{ job.services.postgres.id }} createdb -U postgres wishlist_column_privacy_test
-          cat tests/security/wishlist-profile-column-privacy.bootstrap.sql supabase/migrations/20261225120000_wishlist_profile_column_privacy.sql tests/security/wishlist-profile-column-privacy.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_column_privacy_test -v ON_ERROR_STOP=1
+          cat tests/security/wishlist-profile-column-privacy.bootstrap.sql supabase/migrations/20261225100808_wishlist_profile_column_privacy.sql tests/security/wishlist-profile-column-privacy.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_column_privacy_test -v ON_ERROR_STOP=1
