@@ -75,7 +75,7 @@ function init3D(){
  action(controls,'Form drehen',async()=>{
   const msg=$('bsp-3d-status');status('bsp-3d-status',proUi('Backform wird geladen …','Loading the baking pan…'));
   try{
-   const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
+   const THREE=await import('/assets/vendor/three-0.170.0.module.min.js');
    state.three=THREE;
    const rect=canvas.getBoundingClientRect(),w=Math.max(220,Math.round(rect.width)),h=canvas.closest('#bsui-stage')?(window.innerWidth<711?320:window.innerWidth<981?335:385):260;
    if(state.renderer){state.renderer.dispose();state.renderer.domElement.remove()}
@@ -211,7 +211,8 @@ function renderComparisons({preserveControls=false}={}){
   const entry={key:comparisonKey(option,want),title,details,button};comparisonLocaleRows.set(row,entry);repaintComparison(entry,option,want,i);
  });
 }
-function parseNumber(x){
+function parseNumber(x,unit=''){
+ if(/^\d+[.,]\d+$/.test(x.trim()))return window.toolyaNumberInput.quantity(x,unit);
  const y=x.replace(/\s/g,'').replace(',','.');
  if(/^\d+\/\d+$/.test(y)){const [a,b]=y.split('/').map(Number);return b?a/b:NaN}
  if(/^\d+[½¼¾]$/.test(y))return Number(y.slice(0,-1))+({'½':.5,'¼':.25,'¾':.75}[y.slice(-1)]);
@@ -228,8 +229,8 @@ function normalizeRecipe(text){
   const raw=line.trim().replace(/^[•*–\-]\s*/,'').replace(/^\d+[.)]\s+/,'');
   if(!raw||/^(zutaten|zubereitung|anleitung|für den teig|für die füllung)\s*:?$/i.test(raw))continue;
   let m=raw.match(first),name,unit,qty;
-  if(m){qty=parseNumber(m[1]);unit=m[2]||'';name=m[3]}
-  else{m=raw.match(last);if(m){name=m[1];qty=parseNumber(m[2]);unit=m[3]}}
+  if(m){qty=parseNumber(m[1],m[2]);unit=m[2]||'';name=m[3]}
+  else{m=raw.match(last);if(m){name=m[1];qty=parseNumber(m[2],m[3]);unit=m[3]}}
   if(!m||!Number.isFinite(qty)||qty<0||!name){warnings.push(raw);continue}
   if(!unit && /^(?:ei|eier|stück|stk\.?|pck\.?)$/i.test(name.trim())){unit=name.trim();name='';}
   if(/^\s*[-–]\s*\d/.test(name))warnings.push({type:'range',raw});

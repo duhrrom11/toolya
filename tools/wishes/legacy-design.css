@@ -52,3 +52,6 @@ body[data-toolya-legacy-wishes] :is(.ty-tool-hero h1,main h2,main h3){hyphens:au
  body[data-toolya-legacy-wishes] .ty-tool-hero h1{grid-column:1/-1;grid-row:2}
  body[data-toolya-legacy-wishes] .ty-tool-hero-copy>p{grid-column:1/-1;grid-row:3;margin:0}
 }
+
+/* Hint and key-figure boxes keep the text colour of the active theme. */
+body[data-toolya-legacy-wishes] main :is(.hint,.review-kpi){background:transparent;border:1px solid #7892a3;color:inherit}

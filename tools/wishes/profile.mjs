@@ -1,9 +1,11 @@
+import {loadMessage} from './load-message.mjs';
 const ui=(de,en)=>globalThis.__toolyaWishesLocale==='en'?en:de;
 function localizedAlt(image,de,en,value=''){
  const update=()=>{image.alt=ui(de,en)+value};
  update();document.addEventListener('toolya:wishes-locale-change',update);
 }
 import {db} from './toolya-client.mjs';
+import {followCounts} from './follow-counts.mjs';
 const $=id=>document.getElementById(id);
 const handle=new URLSearchParams(location.search).get('handle');
 async function load(){
@@ -16,12 +18,10 @@ async function load(){
  const url=new URL('./index.html',location.href);url.searchParams.set('profile',profile.handle);$('wishes').href=url.href;
  const {data:lists,error:listsError}=await db.from('wishlist_lists').select('id,title,description,icon,color,cover_url').eq('user_id',profile.user_id).eq('visibility','public').eq('archived',false).order('created_at',{ascending:false}).limit(48);
  if(listsError)throw listsError;
- const stats=await Promise.all([
-  db.from('wishlist_follows').select('follower_id',{count:'exact',head:true}).eq('followed_id',profile.user_id),
-  db.from('wishlist_follows').select('followed_id',{count:'exact',head:true}).eq('follower_id',profile.user_id)
- ]);
- $('statFollowers').textContent=stats[0].error?'–':String(stats[0].count??0);
- $('statFollowing').textContent=stats[1].error?'–':String(stats[1].count??0);
+ // Totals only: individual follow relations stay private to the accounts involved.
+ const totals=(await followCounts(db,[profile.user_id]))?.get(profile.user_id);
+ $('statFollowers').textContent=totals?String(totals.followers):'–';
+ $('statFollowing').textContent=totals?String(totals.following):'–';
  $('statCollections').textContent=(lists||[]).length===48?'48+':String((lists||[]).length);
  const grid=$('grid');grid.replaceChildren();
  for(const list of lists||[]){
@@ -40,4 +40,4 @@ async function load(){
  $('share').addEventListener('click',async()=>{try{if(navigator.share)await navigator.share({title:profile.display_name,url:location.href});else if(navigator.clipboard&&isSecureContext){await navigator.clipboard.writeText(location.href);$('status').hidden=false;$('status').textContent='Profil-Link kopiert.'}else{$('status').hidden=false;$('status').textContent='Profil-Link: '+location.href}}catch(e){if(e?.name!=='AbortError'){$('status').hidden=false;$('status').textContent='Teilen nicht möglich.'}}});
  document.title=profile.display_name+' · Toolya Wishes';$('profile').hidden=false;$('status').hidden=true;
 }
-load().catch(()=>{$('status').hidden=false;$('status').textContent='Profil konnte nicht geladen werden. Bitte später erneut versuchen.'});
+load().catch(error=>{$('status').hidden=false;$('status').textContent=loadMessage(error,'Profil konnte nicht geladen werden. Bitte später erneut versuchen.')});

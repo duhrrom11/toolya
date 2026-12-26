@@ -18,7 +18,7 @@ const area=(s,a,b)=>s==='rect'?a*b:Math.PI*a*a/4;
 const orig=()=>area(el('orig-shape').value,el('orig-shape').value==='rect'?number('orig-l',30):number('orig-d',26),number('orig-w',10));
 const target=()=>el('combinator-mode').value==='double'?area('round',number('combo-d1',20))+area('round',number('combo-d2',16)):area(el('target-shape').value,el('target-shape').value==='rect'?number('target-l',25):number('target-d',20),number('target-w',11));
 const factor=()=>target()/Math.max(orig(),1)*number('bs-height',4)/Math.max(number('bs-original-height',4),.1);
-const parsed=()=>el('recipe-input').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean).map(s=>{const m=s.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l|TL|EL|Pck\.?|Stück|Eier?|Prisen?)?\s*(.*)$/i);return m?{qty:Number(m[1].replace(',','.')),unit:m[2]||'',name:m[3]||m[2]||'Zutat'}:{name:s}});
+const parsed=()=>el('recipe-input').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean).map(s=>{const m=s.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l|TL|EL|Pck\.?|Stück|Eier?|Prisen?)?\s*(.*)$/i);return m?{qty:window.toolyaNumberInput.quantity(m[1],m[2]),unit:m[2]||'',name:m[3]||m[2]||'Zutat'}:{name:s}});
 const adjusted=i=>{const v=i.qty*factor(),u=i.unit||'';let result=v;if(el('bs-practical').checked){result=/^(kg|l)$/i.test(u)?Math.round(v*100)/100:/^(ei|eier|stück|pck\.?)$/i.test(u)?Math.round(v*2)/2:/^(tl|el)$/i.test(u)?Math.round(v*4)/4:/^(g|ml)$/i.test(u)?v>=100?Math.round(v/5)*5:Math.round(v):Math.round(v*10)/10;}return result.toLocaleString(langEn()?'en-GB':'de-DE',{maximumFractionDigits:/^(kg|l)$/i.test(u)?2:1})+' '+u+(i.name.toLowerCase()===u.toLowerCase()?'':' '+i.name)};
 const amazon=q=>'https://www.amazon.de/s?k='+encodeURIComponent(q)+'&tag='+TAG;
 const make=(tag,where,content)=>{const n=document.createElement(tag);if(content!==undefined)n.textContent=content;where.append(n);return n};
@@ -172,16 +172,25 @@ function refreshPantryLocale(){
   input.placeholder=pantryPlaceholder(entry.item);
  }
 }
+// Whole grams and millilitres accept 1.500 as 1500; other units need a clear decimal sign.
+function pantryAmount(input){
+ const whole=window.toolyaNumberInput.quantity(input.value,input.dataset.unit);
+ if(/^(?:mg|g|ml)$/i.test(input.dataset.unit||'')&&whole>=1000)return whole;
+ const result=window.toolyaNumberInput.parse(input.value,{decimals:3});
+ return result.state==='ok'?result.value:NaN;
+}
 function renderPantry(){
  const root=el('bs-pantry');root.replaceChildren();
  for(const i of parsed().filter(x=>x.qty>0)){
   const key=pantryKey(i),label=make('label',root,pantryLabel(i));
-  const input=make('input',label);input.type='number';input.min='0';input.step='any';input.placeholder=pantryPlaceholder(i);input.dataset.original=i.qty;
+  const input=make('input',label);input.type='text';input.inputMode='decimal';input.autocomplete='off';input.dataset.unit=i.unit||'';input.placeholder=pantryPlaceholder(i);input.dataset.original=i.qty;
   pantryLocaleLabels.set(input,{item:i,text:label.firstChild});
-  input.dataset.pantryKey=key;input.value=data.pantry[key]??'';
+  input.dataset.pantryKey=key;input.value=window.toolyaNumberInput.format(data.pantry[key]);
   input.addEventListener('input',()=>{
-   if(input.value===''||!Number.isFinite(Number(input.value))||Number(input.value)<0)delete data.pantry[key];
-   else data.pantry[key]=Number(input.value);
+   const amount=pantryAmount(input);
+   if(input.value.trim()!==''&&Number.isNaN(amount))input.setAttribute('aria-invalid','true');else input.removeAttribute('aria-invalid');
+   if(Number.isNaN(amount))delete data.pantry[key];
+   else data.pantry[key]=amount;
    save();update();
   });
  }
@@ -206,7 +215,7 @@ function update(){
  el('bs-oven').textContent=ui('Ab ca. ','Start checking after approx. ')+fmt(Math.max(5,center-12))+'–'+fmt(center+12)+ui(' Minuten prüfen · ',' minutes · ')+(kind==='cheese'?ui('Wackelprobe','Wobble test'):kind==='yeast'?ui('Klopfprobe','Tap test'):ui('Stäbchenprobe','Skewer test'))+ui('. Unverbindliche Schätzung, Ofen und Rezept sind entscheidend.','. This is an estimate; follow your oven and recipe.');
  const n=number('bs-layers',3);el('bs-layers-result').textContent=n+ui(' Böden à ca. ',' layers of approx. ')+fmt(h/n)+' cm · '+fmt((n-1)*number('bs-filling',200))+ui(' g Füllung für ',' g filling for ')+(n-1)+ui(' Schichten.',' layers.');
  el('bs-special-result').textContent=ui('Volumenfaktor gegenüber Original (bei gleicher Füllhöhe): ×','Volume factor compared with the original (same fill height): ×')+fmt(number('bs-special',1500)/(orig()*number('bs-original-height',4)));
- const portions=[...el('bs-pantry').querySelectorAll('input')].filter(i=>i.value!==''&&Number(i.value)>=0).map(i=>Number(i.value)/Number(i.dataset.original));
+ const portions=[...el('bs-pantry').querySelectorAll('input')].map(i=>pantryAmount(i)/Number(i.dataset.original)).filter(Number.isFinite);
  el('bs-pantry-result').textContent=portions.length?ui('Dein Vorrat ermöglicht maximal ×','Your pantry supports up to ×')+fmt(Math.min(...portions))+ui(' des ursprünglichen Rezepts.',' of the original recipe.'):ui('Vorratsmenge für mindestens eine Zutat eintragen.','Enter the available quantity for at least one ingredient.');
  renderMissing();
  const heightWarning=el('bs-height-warning');if(heightWarning)heightWarning.textContent=h>ph*number('bs-maxfill',.7)?ui('Achtung: Die gewünschte Teighöhe ist größer als die eingestellte Füllgrenze der Backform.','Warning: the desired cake height exceeds the pan fill limit.'):ui('Wunschhöhe innerhalb der eingestellten Füllgrenze (bei geraden Wänden).','Desired height is within the fill limit (straight-walled pan).');

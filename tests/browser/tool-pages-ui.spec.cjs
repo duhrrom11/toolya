@@ -880,12 +880,12 @@ for(const routeName of ['assistant','bookmarks','cockpit','collection','dashboar
  window.__legacyMock={reads:[],writes:[],authReads:0};
  const discovery=${routeName==='discover'};
  const listId='00000000-0000-4000-8000-000000000001';
- const result=table=>({data:discovery?(table==='wishlist_lists'?[{id:listId,user_id:'synthetic-owner',title:'Isolierte Sammlung',description:'Nur im abgefangenen Browser sichtbar',icon:'🎁',created_at:'2030-01-01T00:00:00Z'}]:table==='wishlist_profiles'?[{user_id:'synthetic-owner',handle:'isoliert',display_name:'Isolierte Person'}]:table==='wishlist_follows'?[{followed_id:'synthetic-owner'},{followed_id:'synthetic-owner'}]:[]):[],error:null});
+ const result=table=>({data:discovery?(table==='wishlist_lists'?[{id:listId,user_id:'synthetic-owner',title:'Isolierte Sammlung',description:'Nur im abgefangenen Browser sichtbar',icon:'🎁',created_at:'2030-01-01T00:00:00Z'}]:table==='wishlist_profiles'?[{user_id:'synthetic-owner',handle:'isoliert',display_name:'Isolierte Person'}]:[]):[],error:null});
  function query(table){const q={then(resolve){resolve(result(table))},async single(){return {data:null,error:null}},async maybeSingle(){return {data:null,error:null}}};
  for(const method of ['select','eq','neq','is','in','or','not','contains','order','limit','range','gte','lte','gt','lt','match','ilike'])q[method]=()=>q;
  for(const method of ['insert','update','upsert','delete'])q[method]=()=>{window.__legacyMock.writes.push({table,method});throw Error('Unexpected legacy fixture write')};return q;}
  export const db={auth:{async getUser(){window.__legacyMock.authReads++;return {data:{user:null},error:null}},async getSession(){window.__legacyMock.authReads++;return {data:{session:null},error:null}},onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}}},
- from(table){window.__legacyMock.reads.push(table);return query(table)},async rpc(name){if(name==='wishlist_collection_like_counts'){window.__legacyMock.reads.push(name);return {data:[{list_id:listId,like_count:3}],error:null}}window.__legacyMock.writes.push({rpc:name});throw Error('Unexpected legacy fixture RPC')}};
+ from(table){window.__legacyMock.reads.push(table);return query(table)},async rpc(name){if(name==='wishlist_collection_like_counts'){window.__legacyMock.reads.push(name);return {data:[{list_id:listId,like_count:3}],error:null}}if(name==='wishlist_follow_counts'){window.__legacyMock.reads.push(name);return {data:[{profile_id:'synthetic-owner',followers:2,following:1}],error:null}}window.__legacyMock.writes.push({rpc:name});throw Error('Unexpected legacy fixture RPC')}};
  `}));
  await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
  await page.goto(origin+'/tools/wishes/'+routeName+'.html');await page.locator('.toolya-signature-footer').waitFor();await page.waitForLoadState('networkidle');
@@ -1010,7 +1010,7 @@ test('moving boxes guide prints the sample QR label without the instructions', a
   expect(pdf.subarray(0,5).toString('ascii')).toBe('%PDF-');
   expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
   expect(pdf.toString('latin1')).toMatch(/%%EOF\s*$/);
-  await testInfo.attach('moving-sample-qr-print-a4',{body:pdf,contentType:'application/pdf'});
+  await testInfo.attach('moving-sample-qr-print-a4',{body:pdf, contentType:'application/pdf'});
 });
 
 test('English moving boxes guide prints the sample and ships its localized CSV template',async({page})=>{
@@ -1142,6 +1142,12 @@ for (const pro of [false,true]) test('baking: '+(pro?'Pro':'legacy')+' recipe OC
  expect(downloads).toBe(1);
 });
 
+// Stubs replace pinned CDN files; the integrity attribute itself is covered by external-script-integrity.spec.cjs.
+const allowStubbedLibraries = page => page.addInitScript(() => {
+  Object.defineProperty(HTMLScriptElement.prototype, 'integrity', { configurable: true, get() { return ''; }, set() {} });
+});
+const cors = { 'access-control-allow-origin': '*' };
+
 for (const [tool, action] of [
   ['meters', 'exportHandoverPDF'], ['moving', 'exportInventoryPDF'],
   ['budget', 'exportPDF'], ['car', 'exportPDF'], ['parking', 'exportPDF'],
@@ -1150,12 +1156,13 @@ for (const [tool, action] of [
 ]) {
   test(`${tool} loads its PDF library on export and can retry`, async ({ page }) => {
     await isolated(page, true);
+    await allowStubbedLibraries(page);
     let downloads = 0;
     await page.route('**/jspdf.umd.min.js', async route => {
       downloads++;
       if (downloads === 1) return route.abort();
       return route.fulfill({
-        contentType: 'application/javascript',
+        headers: cors, contentType: 'application/javascript',
         body: `window.jspdf = {jsPDF: class {
           setFont() {} setFontSize() {} text() {} addPage() {}
           splitTextToSize(value) { return [value]; }
@@ -1180,11 +1187,12 @@ for (const [tool, action] of [
 
 test('moving boxes download the scanner only on demand and retry on error', async ({ page }) => {
   await isolated(page, true);
+  await allowStubbedLibraries(page);
   let requests = 0;
   await page.route('**/html5-qrcode.min.js', async route => {
     if (++requests === 1) return route.abort();
     return route.fulfill({
-      contentType: 'application/javascript',
+      headers: cors, contentType: 'application/javascript',
       body: 'window.Html5Qrcode = class { async start() { window.mockScannerStarted = true; } };'
     });
   });
@@ -1201,11 +1209,12 @@ test('moving boxes download the scanner only on demand and retry on error', asyn
 for (const tool of ['loans', 'moving', 'budget', 'housemates']) {
   test(`${tool} downloads the QR generator on demand and retries on error`, async ({ page }) => {
     await isolated(page, true);
+    await allowStubbedLibraries(page);
     let requests = 0;
     await page.route('**/qrcodejs/1.0.0/qrcode.min.js', async route => {
       if (++requests === 1) return route.abort();
       return route.fulfill({
-        contentType: 'application/javascript',
+        headers: cors, contentType: 'application/javascript',
         body: 'window.QRCode = class { constructor(element, options) { element.textContent = options.text; } };'
       });
     });
@@ -2278,8 +2287,8 @@ for(const slug of ['moving','housemates','loans','plants','baking','budget','car
     await de.focus();
     await page.keyboard.press('Enter');
     await expect(de).toBeFocused();
-    await expect(de).toHaveAttribute('aria-label','Deutsch auswählen');
-    await expect(en).toHaveAttribute('aria-label','Englisch auswählen');
+    await expect(de).toHaveAttribute('aria-label','DE: Deutsch auswählen');
+    await expect(en).toHaveAttribute('aria-label','EN: Englisch auswählen');
     await page.keyboard.press('Tab');
     await expect(en).toBeFocused();
     expect(await en.evaluate(el=>el.matches(':focus-visible')&&getComputedStyle(el).outlineStyle!=='none')).toBe(true);
@@ -2288,8 +2297,8 @@ for(const slug of ['moving','housemates','loans','plants','baking','budget','car
     await expect(page.locator('#i18n-synthetic-unchanged')).toHaveValue(saved);
     await page.keyboard.press('Space');
     await expect(en).toBeFocused();
-    await expect(en).toHaveAttribute('aria-label','English selected');
-    await expect(de).toHaveAttribute('aria-label','Switch to German');
+    await expect(en).toHaveAttribute('aria-label','EN: English selected');
+    await expect(de).toHaveAttribute('aria-label','DE: Switch to German');
     await page.keyboard.press('Shift+Tab');
     await expect(de).toBeFocused();
     await expect(en).toHaveAttribute('aria-pressed','true');
@@ -2394,9 +2403,9 @@ test('i18n runtime: home login and registration validation in both public locale
   await page.evaluate(()=>window.loginUser());
   await expect(notice.locator('#hl-alert-message')).toHaveText(lang==='en'?'Enter a valid email address.':'Bitte eine gültige E-Mail-Adresse eingeben.');
   await notice.getByRole('button',{name:'OK'}).press('Enter');
-  await page.evaluate(()=>{document.getElementById('loginEmail').value='fixture@example.invalid';document.getElementById('loginPassword').value='123';});
+  await page.evaluate(()=>{document.getElementById('loginEmail').value='fixture@example.invalid';document.getElementById('loginPassword').value='1234567';});
   await page.evaluate(()=>window.registerUser());
-  await expect(notice.locator('#hl-alert-message')).toHaveText(lang==='en'?'Your password must be at least 6 characters long.':'Das Passwort muss mindestens 6 Zeichen lang sein.');
+  await expect(notice.locator('#hl-alert-message')).toHaveText(lang==='en'?'Your password must be at least 8 characters long.':'Das Passwort muss mindestens 8 Zeichen lang sein.');
   await notice.getByRole('button',{name:'OK'}).press('Enter');
   expect(await page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(0);
   expect(await page.evaluate(()=>window.__toolyaMock.signedIn)).toBe(false);
@@ -3310,7 +3319,7 @@ test('Budget CSV DE/EN: real all and tax downloads preserve private records and 
    expect(last[title]).toBe(entries[0].title);
    expect(last[merchant]).toBe("'=1+1");
    expect(last[note]).toBe("'@private\nNotiz");
-   expect(last.Price_EUR??last.Preis_EUR).toBe('-12.50');
+   expect(last.Price_EUR??last.Preis_EUR).toBe(lang==='en'?'-12.50':'-12,50');
    expect(rows.at(-2)[title]).toBe("'  ＋private");
    expect(rows.at(-2).Price_EUR??rows.at(-2).Preis_EUR).toBe('');
    expect(last[lang==='en'?'Serial_number':'Seriennummer']).toBe('SN-91');
@@ -4377,4 +4386,13 @@ for(const locale of ['de','en'])test('typed decimals in vehicle, parking, pet an
   expect(await page.locator('#'+target).inputValue(),tool).toBe(locale==='de'?'1.500':'1,500');
   await expect(page.locator('#'+target),tool).toHaveAttribute('aria-invalid','true');
  }
+});
+
+test('Backstudio opens at its title and only scrolls when a section is chosen',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await isolated(page,true);await page.goto(origin+'/tools/baking/index.html');
+ await page.locator('#bsui-app,.bsui-app').first().waitFor();await page.waitForTimeout(900);
+ expect(await page.evaluate(()=>Math.round(scrollY))).toBe(0);
+ await page.locator('.bsui-nav').nth(1).click();
+ await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(100);
 });

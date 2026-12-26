@@ -1,3 +1,4 @@
+import {numberInputFor} from './number-input-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -12,6 +13,7 @@ test('plant ROI and cistern outputs localize numeric display without changing st
  const start=source.indexOf('function formatPlantDisplayNumber('),end=source.indexOf('// Saatgut',start);
  assert.ok(start>=0&&end>start);
  const context={window,document:{getElementById:id=>fields[id]},getData:()=>data,saveData:()=>assert.fail('locale display must never save')};
+ context.toolyaNumberInput=numberInputFor(context);
  const render=runInNewContext(source.slice(start,end)+'\n()=>{calculateRoiValues();updateCisternDisplay()}',context);
  for(const [lang,kg,profit,volume,liters,percent] of [
   ['de','1.234,50','5.542,75','1,3 m³','1.250 L / 2.000 L','63% gefüllt'],

@@ -1,5 +1,7 @@
+import {loadMessage} from './load-message.mjs';
 import {currentUser,likeCounts,myReactions,reactionButtons,bindCollectionCoverLabel} from './collection-social.mjs';
 import {db} from './toolya-client.mjs';
+import {followCounts} from './follow-counts.mjs';
 const $=id=>document.getElementById(id);
 const topics=[['all','✨ Alle'],['gaming','🎮 Gaming'],['home','🏡 Wohnen'],['creative','🎨 Kreativ'],['beauty','🌸 Wellness'],['outdoor','🏕️ Outdoor'],['kids','🧸 Familie']];
 const terms={gaming:['gaming','technik','gamer','konsole','nintendo'],home:['wohnen','küche','cozy','deko','einzug'],creative:['kreativ','kunst','bücher','buch','zeichnen','diy'],beauty:['beauty','wellness','pflege','kosmetik'],outdoor:['sport','outdoor','camping','wandern'],kids:['familie','kinder','baby','spielzeug']};
@@ -39,22 +41,19 @@ async function load(){
  const {data:lists,error}=await db.from('wishlist_lists').select('id,user_id,title,description,icon,cover_url,created_at').eq('visibility','public').eq('archived',false).order('created_at',{ascending:false}).limit(60);
  if(error)throw error;
  const owners=[...new Set((lists||[]).map(item=>item.user_id))];
- let profiles=[],follows=[];
+ let profiles=[],followerTotals=new Map();
  if(owners.length){
   const [p,f]=await Promise.all([
    db.from('wishlist_profiles').select('user_id,handle,display_name').in('user_id',owners),
-   db.from('wishlist_follows').select('followed_id').in('followed_id',owners).limit(10000)
+   followCounts(db,owners)
   ]);
   if(p.error)throw p.error;
-  if(f.error)throw f.error;
-  profiles=p.data||[];follows=f.data||[];
+  profiles=p.data||[];followerTotals=f;
  }
  viewer=await currentUser(db);const ids=(lists||[]).map(l=>l.id);[counts,reactions]=await Promise.all([likeCounts(db,ids),myReactions(db,viewer,ids)]);
  const byOwner=new Map(profiles.map(p=>[p.user_id,p]));
- const followerCounts=new Map();
- for(const f of follows)followerCounts.set(f.followed_id,(followerCounts.get(f.followed_id)||0)+1);
- all=(lists||[]).map(item=>({...item,owner:byOwner.get(item.user_id),followers:followerCounts.get(item.user_id)||0}));
+ all=(lists||[]).map(item=>({...item,owner:byOwner.get(item.user_id),followers:followerTotals?followerTotals.get(item.user_id)?.followers??0:'–'}));
  render();
 }
 $('savedOnly').addEventListener('change',event=>{onlySaved=event.target.checked;render()});$('search').addEventListener('input',render);$('sort').addEventListener('change',render);renderTopics();
-load().catch(()=>{$('status').textContent='Sammlungen konnten nicht geladen werden. Bitte später erneut versuchen.'});
+load().catch(error=>{$('status').textContent=loadMessage(error,'Sammlungen konnten nicht geladen werden. Bitte später erneut versuchen.')});

@@ -325,6 +325,10 @@ export const DASHBOARD_COPY=Object.freeze(Object.fromEntries([
   "Enter a valid email address."
  ],
  [
+  "Das Passwort muss mindestens 8 Zeichen lang sein.",
+  "The password must be at least 8 characters."
+ ],
+ [
   "Das Passwort muss mindestens 6 Zeichen lang sein.",
   "The password must be at least 6 characters."
  ],
@@ -431,6 +435,86 @@ export const DASHBOARD_COPY=Object.freeze(Object.fromEntries([
  [
   "Lokales Speichern nicht möglich. Bitte überprüfe deinen Browser-Speicher.",
   "Unable to save locally. Check your browser storage."
+ ],
+ [
+  "Cloud-Daten können nicht geladen werden. Keine Browserdaten wurden überschrieben.",
+  "Cloud data could not be loaded. No browser data was overwritten."
+ ],
+ [
+  "Mit Toolya synchronisiert",
+  "Synced with Toolya"
+ ],
+ [
+  "Anmeldestatus unklar. Änderungen sind vorübergehend gesperrt.",
+  "Sign-in status unclear. Changes are temporarily blocked."
+ ],
+ [
+  "Änderung nicht bestätigt.",
+  "Change not confirmed."
+ ],
+ [
+  "Bitte eine Artikelbezeichnung mit maximal 160 Zeichen eingeben.",
+  "Enter an item name with up to 160 characters."
+ ],
+ [
+  "Supabase nicht verfügbar.",
+  "Toolya Cloud is unavailable."
+ ],
+ [
+  "Für die gemeinsame Einkaufsliste ist eine Anmeldung nötig.",
+  "The shared shopping list requires you to sign in."
+ ],
+ [
+  "Konto während des Ladens gewechselt.",
+  "The account changed during loading."
+ ],
+ [
+  "Konto während des Speicherns gewechselt.",
+  "The account changed during saving."
+ ],
+ [
+  "Konto während des Connect-Speicherns gewechselt.",
+  "The account changed while saving to Connect."
+ ],
+ [
+  "Bitte die gemeinsame Liste nach dem Kontowechsel neu laden.",
+  "Reload the shared list after changing accounts."
+ ],
+ [
+  "Cloud-Speicherung nicht bestätigt.",
+  "Cloud save not confirmed."
+ ],
+ [
+  "Artikel ist nicht mehr in der Liste.",
+  "This item is no longer on the list."
+ ],
+ [
+  "Artikel wurde bereits entfernt.",
+  "This item was already removed."
+ ],
+ [
+  "Nur eigene Dashboard-Artikel können hier entfernt werden.",
+  "Only your own dashboard items can be removed here."
+ ],
+ [
+  "Speicherkonflikt: Artikel wurde auf einem anderen Gerät geändert.",
+  "Save conflict: the item was changed on another device."
+ ],
+ [
+  "Speicherkonflikt: Artikel wurde inzwischen bearbeitet.",
+  "Save conflict: the item was edited in the meantime."
+ ],
+ [
+  "Ungültiger Connect-Eintrag.",
+  "Invalid Connect entry."
+ ],
+ [
+  "Unbekannte Einkaufslisten-Quelle.",
+  "Unknown shopping list source."
+ ],
+ [
+  "Cloud-Verbindung nicht verfügbar. Es wurden keine lokalen Daten verändert.",
+  "Cloud connection unavailable. No local data was changed."
  ],
  [
   "Speichern fehlgeschlagen. Es wurden keine lokalen Daten gelöscht.",
@@ -656,6 +740,11 @@ export const DASHBOARD_COPY=Object.freeze(Object.fromEntries([
 const fixedStatusMessages=Object.freeze([["Einkaufslisten nicht vollständig verfügbar: Bitte später erneut laden.","Shopping lists not fully available: Try loading again later."],["Änderung nicht bestätigt: Speicherkonflikt.","Change not confirmed: Save conflict."],["Entfernen nicht bestätigt: Bitte neu laden.","Removal not confirmed: Please refresh."],["Gießvorgang nicht bestätigt: Bitte Gießplan neu laden.","Watering not confirmed: Reload the watering plan."],["Gießplan nicht verfügbar: Bitte später erneut öffnen.","Watering plan unavailable: Try opening it again later."],["Planung nicht gespeichert: Bitte erneut laden.","Scheduling not saved: Please reload."]]);
 const reverse=Object.freeze(Object.fromEntries(Object.entries(DASHBOARD_COPY).map(([de,en])=>[en,de])));
 const prefixes=[
+ ["Übernahme unterbrochen: ","Transfer interrupted: "],
+ ["Dashboard-Einkaufsliste nicht verfügbar: ", "Dashboard shopping list unavailable: "],
+ ["Artikel konnte nicht gespeichert werden: ", "Item could not be saved: "],
+ ["Artikel konnte nicht aktualisiert werden: ", "Item could not be updated: "],
+ ["Artikel konnte nicht entfernt werden: ", "Item could not be removed: "],
  ["Cloud-Datenstand ist unverändert (Revision neu).","Cloud state unchanged (revision new)."],
  ["Cloud-Datenstand ist unverändert (Revision ","Cloud state unchanged (revision "],
  [
