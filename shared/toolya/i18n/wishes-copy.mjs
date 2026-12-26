@@ -160,6 +160,7 @@ export const WISHES_COPY=Object.freeze({
 "Erfolgreich angemeldet.": "Signed in successfully.",
 "Bitte eine gültige E-Mail-Adresse eingeben.": "Enter a valid email address.",
 "Das Passwort muss mindestens 6 Zeichen lang sein.": "Password must be at least 6 characters.",
+"Das Passwort muss mindestens 8 Zeichen lang sein.": "Password must be at least 8 characters.",
 "Anmeldung momentan nicht erreichbar.": "Sign-in currently unavailable.",
 "Anmeldung konnte nicht abgeschlossen werden. Bitte öffne Toolya in einem neuen Browserfenster.": "Sign-in could not be completed. Open Toolya in a new browser window.",
 "Einstellungen schließen": "Close settings",

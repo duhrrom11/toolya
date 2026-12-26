@@ -2056,6 +2056,10 @@ async function toolyaCloudBoot(tool) {
             return data;
         }
 
+        // German spreadsheets read "12.80" as text, so sums stay at zero. They need a decimal comma.
+        function steuerCsvBetrag(value, english) {
+            return '"' + (english ? value : String(value).replace('.', ',')) + '"';
+        }
         function exportAllBookingsCSV() {
             const english = window.__toolyaUILocale === 'en';
             const data = getData().filter(r => r && typeof r === 'object' && !Array.isArray(r));
@@ -2074,7 +2078,7 @@ async function toolyaCloudBoot(tool) {
                     r.isTax === true ? (english ? 'Yes' : 'Ja') : (english ? 'No' : 'Nein'), r.warrantyMonths, r.returnDays,
                     r.lifespan, r.sn, r.location, r.note,r.id,r.transferId??'',r.refundOf??'',JSON.stringify(r.splits||[]),r.accountLabel||'',(()=>{try{const cents=window.toolyaBudgetMoney.signedBookingCents(r);return window.toolyaBudgetMoney.decimalCents(r.transferId!=null?0:(r.entryType==='einnahme'||r.category==='Einnahme'?cents:-cents));}catch{return '';}})()];
                 // Both the stored price and computed cashflow are trusted numeric strings; keep negatives numeric.
-                rows.push(fields.map((value,index) => (index === 5 || index === 20) && value !== '' ? '"' + value + '"' : steuerCsvFeld(value)).join(';'));
+                rows.push(fields.map((value,index) => (index === 5 || index === 20) && value !== '' ? steuerCsvBetrag(value, english) : steuerCsvFeld(value)).join(';'));
             }
             const csv = '\uFEFF' + rows.join('\r\n') + '\r\n';
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -2099,7 +2103,7 @@ async function toolyaCloudBoot(tool) {
                     Number.isFinite(price) ? price.toFixed(2) : '',
                     r.paymentMethod, r.sn, r.note
                 ];
-                rows.push(fields.map((value,index) => index === 5 && value !== '' ? '"' + value + '"' : steuerCsvFeld(value)).join(';'));
+                rows.push(fields.map((value,index) => index === 5 && value !== '' ? steuerCsvBetrag(value, english) : steuerCsvFeld(value)).join(';'));
             }
             const csv = '\uFEFF' + rows.join('\r\n') + '\r\n';
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
