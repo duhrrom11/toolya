@@ -57,3 +57,18 @@ for(const path of ['/autokosten/','/parkplatz-merker/','/tiergesundheit/'])
  assert.ok(budgetHelp.includes('href="'+path+'"'),'budget guidance missing source '+path);
 assert.match(budgetHelp,/keine Doppelbuchung/);
 console.log('PASS: four public Connect guides and three embedded tool help sections');
+
+// The pet expense title is free text and is copied by the confirmed RPC.
+// Keep disclosure of the transferred fields and a neutral-title option in all languages.
+const petHelp=fs.readFileSync('tools/pet-health/index.html','utf8');
+const petGuideDe=fs.readFileSync('tiergesundheit/index.html','utf8');
+const petGuideEn=fs.readFileSync('en/pet-health/index.html','utf8');
+for(const html of [petHelp,petGuideDe]) {
+ assert.match(html,/Titel, Datum und Betrag des Eintrags werden übernommen\./);
+ assert.match(html,/Verwende einen neutralen Titel/);
+}
+for(const html of [petHelp,petGuideEn]) {
+ assert.match(html,/The event title, date and amount are transferred\./);
+ assert.match(html,/Use a neutral title/);
+}
+console.log('PASS: bilingual pet expense title disclosure in tool and guides');
