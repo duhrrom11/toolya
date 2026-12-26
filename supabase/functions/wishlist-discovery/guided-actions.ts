@@ -1,9 +1,8 @@
-import { DOMParser } from 'npm:linkedom@0.18.12';
+import { parseDocument } from './safe-document.ts';
 import { amazonHost, compact, listLink, matchResult, normalizeSearch, regions, searchPlan, sameSite, sourceUrl, domainCountry, countryName, snapshotImage, blockedSource, normalizeBlockedHosts, defaultBlockedHosts, homepageUrl, previewTargets } from './guided-model.mjs';
 import { inspectList, inspectSource, websiteDetails, inspectHomepage } from './guided-source.mjs';
 import { FinderHttpError, networkForStep } from './guided-network.ts';
 
-const parseDocument=(html:string)=>new DOMParser().parseFromString(html,'text/html');
 const MARKETS=['amazon.de','amazon.com','amazon.fr','amazon.co.uk','amazon.es','amazon.it','amazon.nl','amazon.pl','amazon.se','amazon.co.jp','amazon.ca','amazon.com.au','amazon.com.be'];
 const RUNS='wishlist_finder_runs', PRESETS='wishlist_finder_presets', PREFS='wishlist_finder_source_preferences';
 const MAX_RESULTS=240, PAGE_SIZE=25;

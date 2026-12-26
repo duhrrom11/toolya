@@ -1,4 +1,6 @@
 import {parseHTML} from 'linkedom';
+import {Parser} from 'htmlparser2';
+import {htmlTooDeep} from '../_shared/html-depth.mjs';
 export class ScrapeError extends Error {constructor(code,message){super(message);this.code=code;}}
 export function normalizeAmazonUrl(raw){
  let u;try{u=new URL(raw)}catch{throw new ScrapeError('INVALID_URL','Bitte einen gültigen Amazon.de-Link eingeben.');}
@@ -23,7 +25,7 @@ export function wishlistContinuation(raw,source){
 const text=(node,max=250)=>Array.from(node?.textContent?.replace(/\s+/g,' ').trim()||'').slice(0,max).join('');
 export function safeImage(raw){try{const u=new URL(raw);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&['m.media-amazon.com','images-eu.ssl-images-amazon.com','images-na.ssl-images-amazon.com','images.ssl-images-amazon.com'].includes(u.hostname)?u.href:null}catch{return null}}
 export function parsePrice(raw){if(!raw)return null;let s=raw.replace(/[^\d,.]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=Number(s);return s&&Number.isFinite(n)&&n>=0&&n<=999999?n:null;}
-function doc(html){if(typeof html!=='string'||html.length>3000000)throw new ScrapeError('TOO_LARGE','Amazon-Antwort ist zu groß.');const {document:d}=parseHTML(/<html\b/i.test(html)?html:'<html><body>'+html+'</body></html>');if(d.querySelector('form[action*="validateCaptcha"],#captchacharacters')||/robot check|automatisierte zugriffe|enter the characters you see/i.test(text(d.body,10000)))throw new ScrapeError('BLOCKED','Amazon blockiert den Abruf oder verlangt eine Prüfung. Bitte später erneut versuchen.');return d;}
+function doc(html){if(typeof html!=='string'||html.length>3000000||htmlTooDeep(Parser,html))throw new ScrapeError('TOO_LARGE','Amazon-Antwort ist zu groß.');const {document:d}=parseHTML(/<html\b/i.test(html)?html:'<html><body>'+html+'</body></html>');if(d.querySelector('form[action*="validateCaptcha"],#captchacharacters')||/robot check|automatisierte zugriffe|enter the characters you see/i.test(text(d.body,10000)))throw new ScrapeError('BLOCKED','Amazon blockiert den Abruf oder verlangt eine Prüfung. Bitte später erneut versuchen.');return d;}
 const pick=(root,selectors)=>selectors.split(',').map(selector=>root.querySelector(selector)).find(Boolean)||null;
 function productData(root,asin){
  const titleNode=pick(root,'#productTitle,[id^="itemName"],.a-link-normal[title],.product-title');

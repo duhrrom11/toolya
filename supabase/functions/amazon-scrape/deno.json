@@ -1,1 +1,1 @@
-{"imports":{"linkedom":"npm:linkedom@0.18.12"}}
+{"imports":{"linkedom":"npm:linkedom@0.18.12","htmlparser2":"npm:htmlparser2@10.1.0"}}

@@ -46,7 +46,7 @@ jobs:
             test "$code" = 200
           done
           curl --proto '=https' --max-time 15 --fail --silent --show-error https://toolya-ai-backstudio.toolya.workers.dev/ | jq -e '.service == "Toolya Backstudio MCP" and .version == "0.1.0" and .endpoint == "/mcp"'
-      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         if: steps.preflight.outputs.publish == 'true'
       - name: Verify the exact official publisher release
         if: steps.preflight.outputs.publish == 'true'
