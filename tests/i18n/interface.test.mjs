@@ -2651,6 +2651,11 @@ test('budget PDF uses selected locale for formatted amounts and date ranges',asy
  assert.ok(parking.includes('pdfLabel("Gesamtkosten: ","Total costs: ")'));
 });
 
+function petFollowUpSource(html){
+ const begin=html.indexOf('function petFollowUpText('),end=html.indexOf('function updateEventFormFields()',begin);
+ assert.ok(begin>=0&&end>begin,'pet follow-up renderer is present');
+ return html.slice(begin,end);
+}
 test('seven PDF export paths render EN and DE without mutating records (isolated synthetic fixtures)',async()=>{
  const {readFileSync}=await import('node:fs');
  const {runInNewContext}=await import('node:vm');
@@ -2660,7 +2665,11 @@ test('seven PDF export paths render EN and DE without mutating records (isolated
   loans:{items:[{status:'active',title:'Personal drill',person:'Alex',date:'2026-11-01',deposit:20}]},
   meters:{readings:[{type:'Kaltwasser',name:'Meter-1',location:'Garten',value:120,date:'2026-11-01',note:'Private note'}]},
   parking:{sessions:[{desc:'Private parking',sector:'A2',date:'2026-11-01',cost:3.5}]},
-  'pet-health':{pets:[{id:'pet1',name:'Momo',species:'Katze'}],events:[{petId:'pet1',type:'Impfung',title:'Check-up',date:'2026-11-01',cost:45}]}
+  'pet-health':{pets:[{id:'pet1',name:'Momo',species:'Katze'}],events:[
+   {petId:'pet1',type:'Impfung',title:'Check-up',date:'2026-11-01',cost:45},
+   {petId:'pet1',type:'Entwurmung',title:'Private entry',date:'2026-11-02',followUpDate:'2027-01-19'},
+   {petId:'pet1',type:'Entwurmung',title:'No recorded follow-up',date:'2026-11-04',followUpDate:'2027-02-31'}
+  ]}
  };
  const functions=[['budget','exportPDF'],['car','exportPDF'],['loans','exportPDF'],['meters','exportPDF'],['meters','exportHandoverPDF'],['parking','exportPDF'],['pet-health','exportPDF']];
  for(const [tool,func] of functions){
@@ -2684,7 +2693,13 @@ test('seven PDF export paths render EN and DE without mutating records (isolated
    const parkingDates=tool==='parking'?html.slice(html.indexOf('function displayLegacyDate('),html.indexOf('// PDF Report Export via jsPDF')):'';
    const loanDates=tool==='loans'?html.slice(html.indexOf('function formatLoanDate('),start):'';
    if(tool==='loans')assert.ok(loanDates.includes('function formatLoanDate('),'loan report uses the actual date formatter');
-   await runInNewContext(meterLabels+vehicleLabels+budgetLabels+parkingDates+loanDates+code+';'+func+'()',context);
+   const petDates=tool==='pet-health'?petFollowUpSource(html):'';
+   await runInNewContext(meterLabels+vehicleLabels+budgetLabels+parkingDates+petDates+loanDates+code+';'+func+'()',context);
+   if(tool==='pet-health'){
+    const label=lang==='en'?'Agreed follow-up: 19 Jan 2027':'Vereinbarter Folgetermin: 19.01.2027';
+    assert.ok(texts.some(x=>x.includes('Private entry')&&x.includes(label)));
+    assert.ok(texts.some(x=>x.includes('No recorded follow-up')&&!x.includes(lang==='en'?'Agreed follow-up:':'Vereinbarter Folgetermin:')));
+   }
    assert.equal(JSON.stringify(rows),before,'source data mutated: '+tool);
    assert.equal(filenames.length,1,'PDF not created: '+tool);
    assert.ok(texts.length>=3,'missing PDF text: '+tool);
@@ -2719,7 +2734,8 @@ test('PDFs translate only controlled enum values; preserve user titles and store
   const code=html.slice(start,end).replace("const { createExportPdf } = await import('../../shared/toolya/pdf-export.mjs');",'const createExportPdf=async()=>pdfStub;');
   const source=JSON.stringify(data),printed=[];
   const pdfStub={setFont(){},setFontSize(){},text(x){printed.push(String(x))},splitTextToSize(x){return [String(x)]},addPage(){},save(){}};
-  await runInNewContext(meterLabels+vehicleLabels+code+';exportPDF()', {window:{__toolyaUILocale:'en'},getData:()=>data,pdfStub});
+  const petDates=tool==='pet-health'?petFollowUpSource(html):'';
+  await runInNewContext(meterLabels+vehicleLabels+petDates+code+';exportPDF()', {window:{__toolyaUILocale:'en'},getData:()=>data,pdfStub});
   assert.ok(printed.some(x=>x.includes(translated)),tool+' enum');
   assert.ok(printed.some(x=>x.includes(privateValue)),tool+' user data');
   assert.equal(JSON.stringify(data),source,tool+' data changed');
@@ -3613,11 +3629,13 @@ test('household and parking PDFs localize report values without modifying stored
   {
    tool: 'housemates', action: 'exportAbrechnungPDF',
    data: [
-    { title: 'Mein Einkauf', category: 'Lebensmittel', price: 12.5 },
-    { title: 'Mein Eintrag', category: 'Eigene Kategorie', payer: 'Eigener Name', price: 7 }
+    { title: 'Mein Einkauf', category: 'Lebensmittel', price: 12.5, date: '2026-12-18' },
+    { title: 'Mein Eintrag', category: 'Eigene Kategorie', payer: 'Eigener Name', price: 7 },
+    { title: 'Nicht beziffert', category: 'Eigene Kategorie', price: null },
+    { title: 'Kostenfrei', category: 'Eigene Kategorie', price: 0 }
    ],
-   en: ['Mein Einkauf (Groceries): 12.50 EUR [Private]', 'Eigene Kategorie', 'Eigener Name'],
-   de: ['Mein Einkauf (Lebensmittel): 12,50 EUR [Privat]', 'Eigene Kategorie', 'Eigener Name']
+   en: ['18/12/2026 | Mein Einkauf (Groceries): 12.50 EUR [Private]', 'Eigene Kategorie', 'Eigener Name', 'Nicht beziffert (Eigene Kategorie): - EUR', 'Kostenfrei (Eigene Kategorie): 0.00 EUR'],
+   de: ['18.12.2026 | Mein Einkauf (Lebensmittel): 12,50 EUR [Privat]', 'Eigene Kategorie', 'Eigener Name', 'Nicht beziffert (Eigene Kategorie): - EUR', 'Kostenfrei (Eigene Kategorie): 0,00 EUR']
   },
   {
    tool: 'parking', action: 'exportPDF',

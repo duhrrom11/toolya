@@ -95,7 +95,7 @@ test('vehicle PDF export tolerates stored numeric-string fuel consumption withou
    return super.toLocaleDateString(locale,{timeZone:'America/Los_Angeles',...options});
   }
  }
- const context={window,getData:()=>data,Date:LosAngelesDate,Number};
+ const context={window,getData:()=>data,Date:LosAngelesDate,Number,Intl};
  const vehicleLabels=html.slice(html.indexOf('const vehicleTypeEn = Object.freeze('),html.indexOf('function vehicleTypeDisplay('));
  assert.ok(vehicleLabels.includes('Object.freeze('),'PDF fixture uses the production vehicle enum catalogue');
  runInNewContext(vehicleLabels+src,context);
@@ -186,7 +186,7 @@ for (const name of ['car','pet-health','budget','meters']) {
 
 test('pet-health PDF keeps date-only days across time zones and legacy timestamps local',async()=>{
  const html=await readTool('pet-health');
- const src=functionBody(html,'async function exportPDF() {','function exportBackup()')
+ const src=functionBody(html,'function petFollowUpText(','function updateEventFormFields()')+functionBody(html,'async function exportPDF() {','function exportBackup()')
   .replace("const { createExportPdf } = await import('../../shared/toolya/pdf-export.mjs');",'const createExportPdf = window.__fakePdf;');
  const data={pets:[{id:1,name:'Test cat'}],events:[
   {petId:1,type:'Impfung',title:'Impossible',date:'2027-02-29',expiryDate:'2027-04-31'},
@@ -206,7 +206,7 @@ test('pet-health PDF keeps date-only days across time zones and legacy timestamp
   const records=[],files=[];
   const pdf={setFont(){},setFontSize(){},text:text=>records.push(String(text)),splitTextToSize:text=>[text],addPage(){},save:name=>files.push(name)};
   const window={__toolyaUILocale:lang,__fakePdf:async()=>pdf};
-  await runInNewContext(src+'\nexportPDF()', {window,getData:()=>data,Date:LosAngelesDate,Number});
+  await runInNewContext(src+'\nexportPDF()', {window,getData:()=>data,Date:LosAngelesDate,Number,Intl});
   assert.equal(records.find(row=>row.includes('Impossible')).split(lang==='en'?'Check date':'Datum prüfen').length,3);
   assert.ok(records.some(row=>row.includes('Leap dose')&&row.includes(event)&&row.includes(expiry)));
   assert.ok(records.some(row=>row.includes('Legacy')&&row.includes(legacy)));

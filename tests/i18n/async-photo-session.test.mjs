@@ -11,7 +11,7 @@ const file=name=>({name});
 function fixture(tool,{gps=false,withPhoto=true,selected=true}={}){
  const parking=tool==='parking',prefix=parking?'parking':'pet',panelKey=parking?'toolyaParkingConnect':'toolyaPetConnect';
  const ids=parking?['parkDesc','parkSector','parkCost','parkPhotoInput','saveParkingGpsBtn','parkingGpsFeedback']:
- ['petName','petSpecies','petChip','petFood','petAllergies','petVetName','petVetTel','petVetEmail','petVetAddress','petTasso','petPhotoInput','petPassportInput','eventPetSelect','eventType','eventDate','eventTitle','eventCost','eventWeight','eventExpiryDate','eventReceiptInput'];
+ ['petName','petSpecies','petChip','petFood','petAllergies','petVetName','petVetTel','petVetEmail','petVetAddress','petTasso','petPhotoInput','petPassportInput','eventPetSelect','eventType','eventDate','eventTitle','eventCost','eventWeight','eventExpiryDate','eventFollowUpDate','eventReceiptInput'];
  const fields=Object.fromEntries(ids.map(id=>[id,{value:'',files:[],disabled:false,textContent:'',dispatchEvent(){}}]));
  if(parking){fields.parkDesc.value='Private parking';fields.parkCost.value='4';}
  else{fields.petName.value='Private pet';fields.eventTitle.value='Private receipt';fields.eventPetSelect.value='42';fields.eventDate.value='2026-12-21';}

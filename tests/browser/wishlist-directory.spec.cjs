@@ -252,3 +252,114 @@ test('verified wishlist favorite toggles and persists through the isolated accou
   expect(rows.wishlist_directory_profiles).toHaveLength(1);
   expect(rows.wishlist_directory_lists).toHaveLength(1);
 });
+
+ // Authenticated read-only fixture using the actual browser Supabase SDK.
+ // Legacy private collections no longer have an owner UI; test their retained
+ // data through the existing read helpers, and the still-present gift routes.
+for(const lang of ['de','en'])test('private collection records and gift planner survive Premium loss · '+lang,async({context,page})=>{
+ const uid=owner.id, person={...owner,email_confirmed_at:'2026-12-01T00:00:00Z'};
+ const stamp='2026-12-01T00:00:00Z',privateId='a4444444-4444-4444-8444-444444444444',
+  occasionId='a5555555-5555-4555-8555-555555555555',giftId='a6666666-6666-4666-8666-666666666666',
+  taskId='a7777777-7777-4777-8777-777777777777',wishId='101';
+ const own=fields=>({user_id:uid,created_at:stamp,...fields});
+ const rows={...fixtures(true),
+  wishlist_lists:[own({id:privateId,title:'Fixture private collection',description:'Fixture private description',icon:'🎁',color:'#abcdef',visibility:'private',archived:false})],
+  wishlist_wishes:[own({id:wishId,note:'Fixture wish note',priority:2,visibility:'private',wishlist_products:{title:'Fixture private wish',asin:'FIXTURE123',marketplace:'DE',price:12.34,description:'Fixture product',scraped_at:stamp}})],
+  wishlist_list_items:[own({list_id:privateId,wish_id:wishId})],
+  wishlist_wish_extras:[own({wish_id:wishId,target_price:11.5,quantity:3,wish_status:'wanted',image_url:null})],
+  wishlist_occasions:[own({id:occasionId,title:'Fixture occasion',person_name:'Fixture person',occasion_date:'2027-01-19',repeats_yearly:true,budget_amount:75})],
+  wishlist_gift_plans:[own({id:giftId,occasion_id:occasionId,title:'Fixture planned gift',recipient_name:'Fixture recipient',planned_amount:20,actual_amount:18,status:'planned',priority:2,notes:'Fixture private gift note',source_list_id:null,source_wish_id:null,source_product_id:null})],
+  wishlist_gift_tasks:[own({id:taskId,title:'Fixture gift task',occasion_id:occasionId,gift_plan_id:giftId,due_date:'2027-01-15',reminder_days:3,priority:1,status:'open',notes:'Fixture private task note',checklist_key:null,checklist_year:null,archived_at:null})],
+  wishlist_collection_bookmarks:[]
+ };
+ rows.wishlist_directory_profiles[0].managed_by_finder=false;
+ rows.wishlist_directory_lists[0].owner_id=uid;
+ rows.wishlist_directory_lists[0].wishlist_directory_profiles={owner_id:uid,managed_by_finder:false};
+ const beforeStore=structuredClone(rows);
+ let active=true,checks=0;const attemptedWrites=[];
+ const encode=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
+ const token=encode({alg:'HS256',typ:'JWT'})+'.'+encode({sub:uid,aud:'authenticated',role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})+'.Zml4dHVyZQ';
+ const session={access_token:token,refresh_token:'fixture',token_type:'bearer',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,user:person};
+ await context.addInitScript(session=>{localStorage.setItem('sb-yheogmeaosuigyaxkwth-auth-token',JSON.stringify(session));localStorage.setItem('toolya.analytics.consent.v1','no')},session);
+ const source=await readFile('shared/toolya/premium.mjs','utf8');
+ const disabled='export const pilot = Object.freeze({enabled:false, downloads:[], plans:{}});';
+ expect(source).toContain(disabled);
+ await context.route('**/*',async route=>{
+  const req=route.request(),url=new URL(req.url()),method=req.method();
+  if(url.origin===origin){
+   if(url.pathname==='/shared/toolya/premium.mjs')return route.fulfill({contentType:'text/javascript',body:source.replace(disabled,"export const pilot = Object.freeze({enabled:true, downloads:['wishes'], plans:{}});")});
+   return route.continue();
+  }
+  if(url.hostname!=='yheogmeaosuigyaxkwth.supabase.co')return route.abort();
+  const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'*','content-type':'application/json'};
+  const json=(data,status=200)=>route.fulfill({status,headers,body:JSON.stringify(data)});
+  if(method==='OPTIONS')return route.fulfill({status:204,headers});
+  const auth=(await req.allHeaders()).authorization==='Bearer '+token;
+  if(url.pathname==='/auth/v1/user')return auth?json(person):json({message:'Unauthorized'},401);
+  if(!auth)return json({message:'Fixture requires owner'},403);
+  if(url.pathname==='/rest/v1/rpc/toolya_my_pass'){checks++;return json({active,lifetime:true})}
+  if(url.pathname==='/rest/v1/rpc/wishlist_my_gift_coordination')return json([]);
+  if(url.pathname==='/rest/v1/rpc/wishlist_gift_dashboard_reservations')return json([{my_reservations:0,linked_reservations:0}]);
+  if(method!=='GET'){attemptedWrites.push(url.pathname);return json({message:'No writes in this fixture'},403)}
+  const table=url.pathname.split('/').at(-1);
+  if(!Object.hasOwn(rows,table))return json({message:'Unavailable in read fixture'},403);
+  const matches=rows[table].filter(row=>(row.user_id===undefined||row.user_id===uid)&&[...url.searchParams].every(([key,v])=>{
+   if(v.startsWith('eq.'))return String(key==='wishlist_directory_profiles.owner_id'?row.wishlist_directory_profiles?.owner_id:key==='wishlist_directory_profiles.managed_by_finder'?row.wishlist_directory_profiles?.managed_by_finder:row[key])===v.slice(3);
+   if(v.startsWith('in.('))return v.slice(4,-1).split(',').map(x=>x.replaceAll('"','')).includes(String(row[key]));
+   return true;
+  }));
+  const offset=Number(url.searchParams.get('offset')||0),limit=Number(url.searchParams.get('limit')||matches.length);
+  const result=matches.slice(offset,offset+limit);
+  return json((await req.allHeaders()).accept?.includes('vnd.pgrst.object')?result[0]||null:result);
+ });
+ const url=(route,query='')=>origin+route+'?lang='+lang+query;
+ const status=async expected=>{
+  await page.goto(url('/dashboard/index.html'));
+  const pass=page.locator('[data-pass]');
+  await pass.locator(':scope > summary').click();
+  await expect(pass.getByText(expected,{exact:true})).toBeVisible();
+  if(!active)await expect(pass.getByRole('button',{name:/ · ZIP$/})).toHaveCount(0);
+ };
+ const readCollections=()=>page.evaluate(async uid=>{
+  const db=window.toolyaAuth.get();
+  const {fetchDashboardBase,fetchDashboardMembership}=await import('/tools/wishes/bulk-helpers.mjs');
+  const {lists,wishes}=await fetchDashboardBase(db,uid);
+  const membership=await fetchDashboardMembership(db,uid);
+  const extras=await db.from('wishlist_wish_extras').select('wish_id,image_url,target_price,quantity,wish_status').eq('user_id',uid).in('wish_id',['101']);
+  if(lists.error||wishes.error||extras.error)throw Error('Legacy read failed');
+  return {lists:lists.data,wishes:wishes.data,membership,extras:extras.data};
+ },uid);
+ const planner=async()=>{
+  await page.goto(url('/tools/wishes/planner.html'));
+  await expect(page.locator('#gifts')).toContainText('Fixture planned gift');
+  await expect(page.locator('#gifts')).toContainText('Fixture private gift note');
+  await page.locator('#gifts').getByRole('button',{name:/Bearbeiten|Edit/}).first().click();
+  const values=await page.evaluate(()=>Object.fromEntries(['occasion','title','recipient','planned','actual','giftStatus','notes'].map(id=>[id,document.getElementById(id).value])));
+  expect(values).toEqual({occasion:occasionId,title:'Fixture planned gift',recipient:'Fixture recipient',planned:'20',actual:'18',giftStatus:'planned',notes:'Fixture private gift note'});
+  return values;
+ };
+ const tasks=async()=>{
+  await page.goto(url('/tools/wishes/gift-tasks.html'));
+  await expect(page.locator('#tasks')).toContainText('Fixture gift task');
+  await page.locator('#tasks').getByRole('button',{name:/Bearbeiten|Edit/}).first().click();
+  const values=await page.evaluate(()=>Object.fromEntries(['title','occasion','gift','due','reminder','priority','taskStatus','notes'].map(id=>[id,document.getElementById(id).value])));
+  expect(values).toEqual({title:'Fixture gift task',occasion:occasionId,gift:giftId,due:'2027-01-15',reminder:'3',priority:'1',taskStatus:'open',notes:'Fixture private task note'});
+  return values;
+ };
+ const publicGuard=async()=>{
+  await page.goto(url('/tools/wishes/collection.html','&id='+privateId));
+  await expect(page.locator('#notice')).toContainText(/nicht öffentlich verfügbar|not publicly available/i);
+  await expect(page.locator('#collection')).toBeHidden();
+  await expect(page.getByText('Fixture private collection',{exact:true})).toHaveCount(0);
+ };
+ await status(lang==='en'?'Lifetime access':'Dauerzugang');
+ const before=await readCollections();
+ expect(before.lists).toEqual(rows.wishlist_lists);expect(before.wishes).toEqual(rows.wishlist_wishes);
+ expect(before.membership).toEqual(rows.wishlist_list_items);expect(before.extras).toEqual(rows.wishlist_wish_extras);
+ const giftBefore=await planner(),taskBefore=await tasks();await publicGuard();
+ active=false;
+ await status('Basic');
+ expect(await readCollections()).toEqual(before);
+ expect(await planner()).toEqual(giftBefore);expect(await tasks()).toEqual(taskBefore);await publicGuard();
+ expect(checks).toBe(2);expect(attemptedWrites).toEqual([]);expect(rows).toEqual(beforeStore);
+});

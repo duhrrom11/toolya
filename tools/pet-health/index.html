@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de" class="h-full">
+<html lang="de" class="h-full" data-toolya-pass>
 <head>
 <link rel="manifest" href="/manifest.json">
 <script defer src="/assets/toolya-pwa.js"></script>
@@ -212,6 +212,11 @@
                 <div id="vaccineExpiryBox" class="hidden">
                     <label for="eventExpiryDate" class="block text-xs font-semibold text-gray-600 mb-1" data-tool-en="Vaccination valid until / next booster:">Impfung gültig bis / Nächste Auffrischung:</label>
                     <input type="date" id="eventExpiryDate" class="w-full p-3 border rounded-xl text-sm">
+                </div>
+
+                <div id="vetFollowUpBox" class="hidden">
+                    <label for="eventFollowUpDate" class="block text-xs font-semibold text-gray-600 mb-1" data-tool-en="Follow-up agreed with the vet (optional)">Mit der Praxis vereinbarter Folgetermin (optional)</label>
+                    <input type="date" id="eventFollowUpDate" class="w-full p-3 border rounded-xl text-sm">
                 </div>
 
                 <div>
@@ -523,6 +528,10 @@
             if(!petCloudReady||!petCloudController?.ready)return {pets:[],events:[],meds:[]};
             return petCloudController.snapshot();
         }
+        window.toolyaPetPremiumSnapshot=expectedUser=>{
+            if(!expectedUser||expectedUser!==petCloudUserId||!petCloudReady||!petCloudController?.ready)return null;
+            return getData();
+        };
         async function saveData(data){
             if(petCloudReady && petCloudController?.busy){window.toolyaNotice?.('error',window.__toolyaUILocale === 'en' ? 'A save is already in progress. Please wait.' : 'Ein Speichervorgang läuft bereits. Bitte warte.');return false;}
             if(!petCloudReady||!petCloudController?.ready){petCloudBlock('load-failed');return false;}
@@ -548,6 +557,14 @@
             ]);
         }
 
+        function petFollowUpText(event, locale) {
+            if (event.type !== 'Entwurmung' || typeof event.followUpDate !== 'string' ||
+                !/^\d{4}-\d{2}-\d{2}$/.test(event.followUpDate)) return '';
+            const date=new Date(event.followUpDate+'T00:00:00Z');
+            if(!Number.isFinite(date.getTime()) || date.toISOString().slice(0,10)!==event.followUpDate) return '';
+            return new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeZone:'UTC'}).format(date);
+        }
+
         function updateEventFormFields() {
             const type = document.getElementById('eventType').value;
             const weightInput = document.getElementById('eventWeight');
@@ -555,6 +572,7 @@
 
             weightInput.classList.add('hidden');
             vaccineBox.classList.add('hidden');
+            document.getElementById('vetFollowUpBox').classList.toggle('hidden', type !== 'Entwurmung');
 
             if (type === 'Gewicht') {
                 weightInput.classList.remove('hidden');
@@ -725,6 +743,7 @@
             if(enteredWeight===undefined)return;
             const weight=enteredWeight||null;
             const expiryDate=document.getElementById('eventExpiryDate').value||null;
+            const followUpDate=type==='Entwurmung'?(document.getElementById('eventFollowUpDate').value||null):null;
             const receiptFile=document.getElementById('eventReceiptInput').files?.[0];
             if(!petId||!date||!title)return alert(window.__toolyaUILocale === 'en' ? 'Please enter a pet, date and description!' : 'Bitte Haustier, Datum und Bezeichnung angeben!');
             const panel=window.toolyaPetConnect;
@@ -735,7 +754,7 @@
             try{
                 const receipt=await petImage(receiptFile);
                 if(!current())return;
-                await storeEventData(parseInt(petId),type,date,title,cost,weight,expiryDate,receipt,connectRequested,current,panel);
+                await storeEventData(parseInt(petId),type,date,title,cost,weight,expiryDate,receipt,connectRequested,current,panel,followUpDate);
             }catch(error){
                 if(!current(false))return;
                 console.error('Haustier-Eintrag nicht bestätigt',error);
@@ -746,12 +765,12 @@
             }
         }
 
-        async function storeEventData(petId,type,date,title,cost,weight,expiryDate,receipt,connectRequested,current,panel) {
+        async function storeEventData(petId,type,date,title,cost,weight,expiryDate,receipt,connectRequested,current,panel,followUpDate=null) {
             if(!current())return;
             const data=getData();
             const newEventId=Math.max(Date.now(),1+data.events.reduce((max,e)=>
                 Number.isSafeInteger(e?.id)?Math.max(max,e.id):max,0));
-            data.events.push({id:newEventId,petId,type,date,title,cost,weight,expiryDate,receipt});
+            data.events.push({id:newEventId,petId,type,date,title,cost,weight,expiryDate,receipt,...(followUpDate?{followUpDate}:{})});
             if(!await saveData(data)){if(current(false))current();return;}
             if(!current(false))return;
             document.getElementById('eventDate').value='';
@@ -759,6 +778,7 @@
             document.getElementById('eventCost').value='';
             document.getElementById('eventWeight').value='';
             document.getElementById('eventExpiryDate').value='';
+            document.getElementById('eventFollowUpDate').value='';
             document.getElementById('eventReceiptInput').value='';
             document.getElementById('eventReceiptInput').dispatchEvent(new Event('toolya:file-selection-reset'));
             renderApp();
@@ -927,7 +947,7 @@
                     let diff = daysUntil(d, calendarDay);
                     
                     let expiryHint = "";
-                    if (e.expiryDate && usableDate(e.expiryDate, new Date(e.expiryDate))) {
+                    if (e.type !== 'Entwurmung' && e.expiryDate && usableDate(e.expiryDate, new Date(e.expiryDate))) {
                         let expD = new Date(e.expiryDate);
                         const expiryDay = isCalendarDay(e.expiryDate, expD);
                         let expDiff = daysUntil(expD, expiryDay);
@@ -937,20 +957,19 @@
 
                     let intervalHint = "";
                     if (e.type === 'Entwurmung') {
-                        let nextWormDate = new Date(d);
-                        if (calendarDay) nextWormDate.setUTCDate(nextWormDate.getUTCDate() + 90);
-                        else nextWormDate.setDate(nextWormDate.getDate() + 90);
-                        let wormDiff = daysUntil(nextWormDate, calendarDay);
-                        intervalHint = `<p class="text-[10px] text-teal-700 mt-0.5">🪱 ${label('Nächste Entwurmung', 'Next deworming')}: ${label('in', 'in')} ${wormDiff} ${label('Tagen', 'days')} (${formatEventDate(nextWormDate, calendarDay)})</p>`;
+                        const next = petFollowUpText(e, displayLocale);
+                        intervalHint = '<p class="text-[10px] text-teal-700 mt-0.5">'+
+                          (next ? label('Vereinbarter Folgetermin: ', 'Agreed follow-up: ')+petHtml(next)
+                            : label('Kein Folgetermin eingetragen.', 'No follow-up recorded.'))+'</p>';
                     }
 
-                    let statusColor = diff < 0 ? "border-red-400 bg-red-50 text-red-800" : (diff <= 14 ? "border-amber-400 bg-amber-50 text-amber-800" : "border-gray-200 bg-gray-50 text-gray-800");
+                    let statusColor = e.type === "Entwurmung" ? "border-gray-200 bg-gray-50 text-gray-800" : diff < 0 ? "border-red-400 bg-red-50 text-red-800" : (diff <= 14 ? "border-amber-400 bg-amber-50 text-amber-800" : "border-gray-200 bg-gray-50 text-gray-800");
 
                     return `
                         <div class="p-3 border rounded-xl ${statusColor}">
                             <p class="text-[11px] font-bold text-gray-500">${petHtml(petName)} (${petHtml(english ? ({Impfung:'Vaccination',Behandlung:'Treatment',Medikament:'Medication',Kontrolle:'Check-up',Operation:'Surgery',Entwurmung:'Deworming',Gewicht:'Weight',Tagebuch:'Journal'})[e.type] || e.type : e.type)})</p>
                             <p class="text-xs font-bold mt-0.5">${petHtml(e.title)}</p>
-                            <p class="text-[11px] mt-1">${diff < 0 ? label('🔴 Überfällig seit', '🔴 Overdue by') + ' ' + Math.abs(diff) + ' ' + label('Tagen', 'days') : (diff === 0 ? label('🟡 Heute fällig!', '🟡 Due today!') : label('🟢 Fällig in', '🟢 Due in') + ' ' + diff + ' ' + label('Tagen', 'days'))} (${formatEventDate(d, calendarDay)})</p>
+                            <p class="text-[11px] mt-1">${e.type==='Entwurmung' ? label('Eintrag vom ', 'Recorded on ') + formatEventDate(d, calendarDay) : diff < 0 ? label('🔴 Überfällig seit', '🔴 Overdue by') + ' ' + Math.abs(diff) + ' ' + label('Tagen', 'days') : (diff === 0 ? label('🟡 Heute fällig!', '🟡 Due today!') : label('🟢 Fällig in', '🟢 Due in') + ' ' + diff + ' ' + label('Tagen', 'days'))} (${formatEventDate(d, calendarDay)})</p>
                             ${expiryHint}
                             ${intervalHint}
                         </div>
@@ -1116,6 +1135,8 @@
                 if (y > 270) { doc.addPage(); y = 20; }
                 let weightText = e.weight ? ` | ${e.weight} kg` : "";
                 let expText = e.expiryDate ? ` (${pdfLabel("Gültig bis: ","Valid until: ")}${formatStoredPdfDate(e.expiryDate)})` : "";
+                const followUp = petFollowUpText(e, pdfDateLocale);
+                if(followUp)expText += ' ('+pdfLabel('Vereinbarter Folgetermin: ','Agreed follow-up: ')+followUp+')';
                 const eventType = pdfEn ? ({Impfung:'Vaccination',Behandlung:'Treatment',Medikament:'Medication',Kontrolle:'Check-up',Operation:'Surgery',Entwurmung:'Deworming',Gewicht:'Weight',Tagebuch:'Journal'})[e.type] || e.type : e.type;
                 const lines = doc.splitTextToSize(`- [${eventType}] ${pName}: ${e.title}${pdfLabel(" am "," on ")}${formatStoredPdfDate(e.date)} (${Number(e.cost || 0).toFixed(2)} EUR${weightText})${expText}`, 180);
                 lines.forEach(line => { if (y > 270) { doc.addPage(); y = 20; } doc.text(line, 14, y); y += 6; });
@@ -1163,7 +1184,9 @@
                     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
                         !Array.isArray(parsed.pets) || !Array.isArray(parsed.events) ||
                         !parsed.pets.every(item => item && typeof item === 'object' && !Array.isArray(item)) ||
-                        !parsed.events.every(item => item && typeof item === 'object' && !Array.isArray(item))) {
+                        !parsed.events.every(item => item && typeof item === 'object' && !Array.isArray(item)) ||
+                        (parsed.meds != null && (!Array.isArray(parsed.meds) ||
+                         !parsed.meds.every(item => item && typeof item === 'object' && !Array.isArray(item))))) {
                         return alert(window.__toolyaUILocale === 'en' ? 'Invalid backup format.' : 'Ungültiges Backup-Format.');
                     }
                     if (!confirm(window.__toolyaUILocale === 'en' ? 'Import backup? Existing data will be replaced.' : 'Backup importieren? Vorhandene Daten werden ersetzt.')) return;
