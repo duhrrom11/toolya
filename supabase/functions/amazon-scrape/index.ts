@@ -26,5 +26,5 @@ Deno.serve(async req=>{
  const snapshot=await fetch(base+'/rest/v1/toolya_amazon_previews',{method:'POST',headers:{apikey:admin,authorization:'Bearer '+admin,'content-type':'application/json',prefer:'return=representation'},body:JSON.stringify({user_id:user.id,payload:result})});
  if(!snapshot.ok)throw Error('PREVIEW_STORE');
  const rows=await snapshot.json();return reply({...result,previewId:rows[0].id});
- }catch(e){return reply({error:e.code?e.message:'Amazon-Vorschau konnte nicht erstellt werden.',code:e.code||'SCRAPE_FAILED'},422);}
+ }catch(e:any){return reply({error:e.code?e.message:'Amazon-Vorschau konnte nicht erstellt werden.',code:e.code||'SCRAPE_FAILED'},422);}
 });
