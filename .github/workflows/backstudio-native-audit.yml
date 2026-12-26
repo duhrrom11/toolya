@@ -1,0 +1,30 @@
+name: Backstudio native focus and WebGL audit
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - tests/browser/backstudio-native-audit.spec.cjs
+      - .github/workflows/backstudio-native-audit.yml
+permissions:
+  contents: read
+jobs:
+  native-webgl:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: bash scripts/ci-install-chromium.sh
+      - run: npx playwright test tests/browser/backstudio-native-audit.spec.cjs --reporter=line
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: backstudio-native-webgl-evidence
+          path: test-results/
+          retention-days: 7
