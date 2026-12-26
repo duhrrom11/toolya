@@ -1,0 +1,15 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const html=fs.readFileSync(path.join(__dirname,'../../docs/ai/prototypes/toolya-next/index.html'),'utf8');
+const block=name=>html.split('// '+name+' START')[1].split('// '+name+' END')[0];
+const core=html.match(/function calculateOffer\([\s\S]*?\n\}/)[0];
+const {pilotScenario,pilotOrder}=vm.runInThisContext(core+'\n'+block('SMART PROJECT CORE')+'\n'+block('EDITIONS ORDER CORE')+'\n'+block('PILOT EXAMPLE CORE')+'\n;({pilotScenario,pilotOrder})');
+const workshop={version:1,kind:'project',name:'Example',from:260,to:260,extraA:1000,extraB:500,ingredients:[{name:'Flour',pack:10000,price:200,a:6000,b:5000},{name:'Butter',pack:2500,price:300,a:7500,b:5000},{name:'Chocolate',pack:2000,price:400,a:5000,b:3000},{name:'Sugar',pack:10000,price:180,a:3000,b:2500}],tasks:[{name:'Preparation',a:45,b:30},{name:'Baking',a:75,b:65},{name:'Decoration',a:120,b:49}]};
+const details={business:'Example',customer:'Fictional',reference:'PILOT',date:'',delivery:''};
+test('pilot sample uses the existing workshop and price engine without mutating its input',()=>{const before=structuredClone(workshop);const s=pilotScenario(workshop,8500,2000);assert.deepEqual(s.options.map(o=>[o.materials,o.minutes,o.result.minimum,o.result.feasible]),[[3074,240,11674,false],[1845,144,7245,true]]);assert.deepEqual(workshop,before)});
+test('low budget does not falsely declare either option feasible',()=>{assert.deepEqual(pilotScenario(workshop,6000,2000).options.map(o=>o.result.feasible),[false,false]);assert.deepEqual(pilotScenario(workshop,12000,2000).options.map(o=>o.result.feasible),[true,true]);assert.throws(()=>pilotScenario(workshop,8500,0),RangeError)});
+test('sample export uses existing order schema and retains two explicitly selected prices',()=>{const s=pilotScenario(workshop,8500,2000);const order=pilotOrder(s,details,['Elaborate','Simple'],12000,8500);assert.equal(order.kind,'order');assert.equal(order.applied,true);assert.deepEqual(order.alternativeProposal,{enabled:true,a:12000,b:8500});assert.equal(order.quote.manual,null);assert.equal(order.calculation.matA,3074);assert.equal(order.calculation.minB,144);assert.equal(order.details.reference,'PILOT')});
+test('missing or invalid public price cannot generate a sample order',()=>{const s=pilotScenario(workshop,8500,2000);for(const bad of [null,-1,1.5,Infinity])assert.throws(()=>pilotOrder(s,details,['A','B'],12000,bad),RangeError)});
