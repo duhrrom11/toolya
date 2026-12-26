@@ -2495,7 +2495,7 @@ test('Sprint A shared PDF dependency failure follows UI language without changin
  const {readFile}=await import('node:fs/promises');
  const src=await readFile(new URL('../../shared/toolya/pdf-export.mjs',import.meta.url),'utf8');
  assert.match(src,/requestLanguage === 'en' \? 'Could not create the PDF\. Please try again\.' : 'Das PDF konnte nicht erstellt werden\. Bitte versuche es erneut\.'/);
- assert.match(src,/return withReadableText\(new window\.jspdf\.jsPDF\(\)\)/);
+ assert.match(src,/return withReadableText\(new window\.jspdf\.jsPDF\(\), fonts\)/);
  assert.match(src,/pendingLibrary = undefined/);
 });
 

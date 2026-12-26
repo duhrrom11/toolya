@@ -10,7 +10,8 @@ for(const slug of tools)for(const locale of ['de','en'])test('verified private f
  await page.route(/\/shared\/toolya\/platform\.mjs(?:\?|$)/,async route=>{signal();await hold;return route.fallback()});
  const navigation=page.goto(origin+'/tools/'+slug+'/?lang='+locale,{waitUntil:'domcontentloaded'});
  try{
-  await requested;await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified());
+  // WebKit pauses animation frames, the default way to poll, while this module is held back.
+  await requested;await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified(),null,{polling:100});
   expect(await page.evaluate(()=>window.toolyaGuestAccess.ready)).toBe('verified');
   await expect(page.locator('html')).toHaveClass(/toolya-auth-pending/,{timeout:1000});
   await expect(page.locator('body > .toolya-auth-status')).toBeVisible();
