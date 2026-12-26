@@ -88,10 +88,11 @@ function closeSettings(){
 $('settingsModal').addEventListener('close',finishSettingsClose);
 window.openSettings=openSettings;
 window.closeSettings=closeSettings;
-function credentials(){
+// Sign-in keeps accepting older six-character passwords; new accounts need eight.
+function credentials(minimum=6){
  const email=$('loginEmail').value.trim().toLowerCase(),password=$('loginPassword').value;
  if(!email||!$('loginEmail').checkValidity()){message('Bitte eine gültige E-Mail-Adresse eingeben.');$('loginEmail').focus();return null}
- if(password.length<6){message('Das Passwort muss mindestens 6 Zeichen lang sein.');$('loginPassword').focus();return null}
+ if(password.length<minimum){message(minimum===8?'Das Passwort muss mindestens 8 Zeichen lang sein.':'Das Passwort muss mindestens 6 Zeichen lang sein.');$('loginPassword').focus();return null}
  return {email,password};
 }
 async function login(){
@@ -107,7 +108,7 @@ async function login(){
  finally{$('loginPassword').value='';button.disabled=false;button.textContent='🔑 Anmelden'}
 }
 async function register(){
- const values=credentials();if(!values||!client)return;
+ const values=credentials(8);if(!values||!client)return;
  try{
   const {data,error}=await (globalThis.toolyaAuth?.forClient(client) || client.auth).signUp(values);
   if(error)throw error;

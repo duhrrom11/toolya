@@ -14,7 +14,7 @@ test('budget CSV both exports preserve signed prices, missing prices and formula
   ctx.window.__toolyaUILocale=lang;vm.runInContext('export'+kind+'CSV()',ctx);
   const rows=parseCsv(await blob.text()),en=lang==='en',price=en?'Price_EUR':'Preis_EUR',title=en?'Title':'Titel',note=en?'Note':'Notiz';
   assert.equal(rows.length,kind==='Steuer'?2:3);
-  assert.equal(rows[0][price],'');assert.equal(rows[1][price],'-12.50');
+  assert.equal(rows[0][price],'');assert.equal(rows[1][price],en?'-12.50':'-12,50');
   assert.equal(rows[1][title],"'  =1+1");assert.equal(rows[1][note],'A;B "C"\nD');
   assert.equal(rows[0][note],"'\nplain");assert.match(filename,/\.csv$/);
   assert.equal(JSON.stringify(data),original);
