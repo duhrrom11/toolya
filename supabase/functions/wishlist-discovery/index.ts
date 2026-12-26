@@ -1,5 +1,5 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.57.0';
-import {DOMParser} from 'npm:linkedom@0.18.12';
+import {parseDocument} from './safe-document.ts';
 import ipaddr from 'npm:ipaddr.js@2.2.0';
 import {AMAZON,canonicalList,publicUrl,candidate,robotsAllowed,sourceFavicon} from './model.mjs';
 import {guidedAction} from './guided-actions.ts';
@@ -27,7 +27,7 @@ async function collect(db:any,url:string,country:string,blocked:string[]){
  const claim=await db.from('wishlist_discovery_sources').upsert({source_url:source},{onConflict:'source_url',ignoreDuplicates:true}).select('source_url');must(claim);if(!claim.data.length)return {added:0,skipped:1};
  try{
   if(!await permitted(source))throw Error('robots.txt nicht freigegeben oder nicht erreichbar.');
-  const result=await safeFetch(source);if(blockedSource(result.url,blocked))throw Error('Quelle gesperrt.');const document=new DOMParser().parseFromString(result.html,'text/html');const resolve=(v:string)=>{try{return new URL(v,result.url).href}catch{return ''}};
+  const result=await safeFetch(source);if(blockedSource(result.url,blocked))throw Error('Quelle gesperrt.');const document=parseDocument(result.html);const resolve=(v:string)=>{try{return new URL(v,result.url).href}catch{return ''}};
   const fallbackName=(document.querySelector('meta[property="og:site_name"]')?.getAttribute('content')||document.querySelector('title')?.textContent||document.querySelector('h1')?.textContent||new URL(source).hostname).trim().slice(0,160);
   // Explicit link labels provide *suggestions*, never verified identities.
   const explicitOwner=(anchor:any)=>{
