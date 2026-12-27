@@ -51,13 +51,13 @@ Deno.test('claim Edge SDK keeps user JWT and service RPC credentials separate',a
   const status=await send({action:'status'});assert.equal(status.status,200);
   assert.deepEqual(await status.json(),{state:'none',products:[]});
   assert.deepEqual(calls.splice(0),['identity','session','pending']);assert.match(mailbox,/^[a-f0-9]{64}$/);
-  const confirm=await send({action:'confirm',code:'aabbccddeeff'});
+  const confirm=await send({action:'confirm',code:'aabbccddeeff',consent:true});
   assert.equal(confirm.status,200);assert.deepEqual(await confirm.json(),{claimed:true});
   assert.deepEqual(calls.splice(0),['identity','session','code']);
   assert.equal((await send({action:'request'})).status,503);
   assert.deepEqual(calls.splice(0),['identity','session']);
   valid=false;
-  assert.equal((await send({action:'confirm',code:'aabbccddeeff'})).status,401);
+  assert.equal((await send({action:'confirm',code:'aabbccddeeff',consent:true})).status,401);
   assert.deepEqual(calls.splice(0),['identity','session']);
   valid=true;failSession=true;
   assert.equal((await send({action:'status'})).status,503);
@@ -120,7 +120,7 @@ Deno.test('actual claim adapter cancels the exact challenge when Brevo acceptanc
   assert.deepEqual(await result.json(),{claimed:false});
   assert.deepEqual(calls.splice(0),['identity','session','issue','mail','cancel']);
   assert.equal(validChallenge,false);
-  assert.equal((await post({action:'confirm',code})).status,409);
+  assert.equal((await post({action:'confirm',code,consent:true})).status,409);
   assert.deepEqual(calls,['identity','session','confirm']);
   console.log('PREMIUM_BREVO_SDK_CANCEL_PASS');
  }finally{await gateway.shutdown();}

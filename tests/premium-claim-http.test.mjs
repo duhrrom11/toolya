@@ -64,8 +64,9 @@ test('byte bound including streamed multibyte and dishonest or missing length; n
 test('only JSON and exact permitted fields, no recipient/account/purchase injection',async()=>{
  const f=fixture();
  for(const body of ['','{','null','[]','"status"','{}','{"action":"unknown"}','{"action":"request","email":"other@example.invalid"}',
-  '{"action":"status","buyer":"other"}','{"action":"confirm","code":"aabbccddeeff","purchase":"fake"}',
-  '{"action":"confirm","code":12}','{"action":"confirm","code":"123"}','{"action":"confirm","code":"abcdefxyz000"}',
+  '{"action":"status","buyer":"other"}','{"action":"confirm","code":"aabbccddeeff","consent":true,"purchase":"fake"}',
+  '{"action":"confirm","code":"aabbccddeeff"}','{"action":"confirm","code":"aabbccddeeff","consent":false}','{"action":"confirm","code":"aabbccddeeff","consent":"true"}',
+  '{"action":"confirm","code":12,"consent":true}','{"action":"confirm","code":"123","consent":true}','{"action":"confirm","code":"abcdefxyz000","consent":true}',
   '{"action":"request","code":"aabbccddeeff"}','{"action":"status","__proto__":{}}'])
   await deny(f,req(body),400);
  await deny(f,req(new Uint8Array([0xC0,0xAF])),400);
@@ -79,7 +80,7 @@ test('identity and session must be valid and bound to the same caller before pri
  }
  for(const v of [false,null,1,'true']){
   const f=fixture({connect:()=>({identity:()=>identity,sessionValid:()=>v})});
-  await deny(f,json({action:'confirm',code:'aabbccddeeff'}),401);
+  await deny(f,json({action:'confirm',code:'aabbccddeeff',consent:true}),401);
  }
  const err=fixture({connect:()=>({identity:()=>identity,sessionValid:()=>{throw Error('private data')}})});
  await deny(err,json({action:'status'}),503);
@@ -101,15 +102,15 @@ test('sales switch is independent: offers only when no pending order, mail and s
 test('new mail disabled but valid existing code confirmation is not blocked by sales toggle',async()=>{
  const f=fixture({mailReady:()=>false,rpc:args=>{assert.equal(args.issue,false);return {data:true};}});
  await deny(f,json({action:'request'}),503);
- const res=await f.handler(json({action:'confirm',code:'AABBCCDDEEFF'}));
+ const res=await f.handler(json({action:'confirm',code:'AABBCCDDEEFF',consent:true}));
  assert.equal(res.status,200);assert.deepEqual(await res.json(),{claimed:true});
 });
 test('verified address only, one-time confirmation, failed delivery cancels exact challenge',async()=>{
  const f=fixture();
  assert.equal((await f.handler(json({action:'request'}))).status,202);
  assert.match(f.code(),/^[a-f0-9]{12}$/);
- assert.equal((await f.handler(json({action:'confirm',code:f.code()}))).status,200);
- assert.equal((await f.handler(json({action:'confirm',code:f.code()}))).status,409);
+ assert.equal((await f.handler(json({action:'confirm',code:f.code(),consent:true}))).status,200);
+ assert.equal((await f.handler(json({action:'confirm',code:f.code(),consent:true}))).status,409);
  assert.ok(f.calls.some(c=>c[0]==='send'&&c[1]===identity.email));
  const issued=f.calls.find(c=>c[0]==='rpc')[1];
  assert.equal(issued.buyer,identity.id);assert.equal(issued.address_key,accountKey(secret,identity.email));
@@ -124,5 +125,16 @@ test('dependency failures return generic no-store response without leaking secre
   await deny(fixture(overrides),json({action:'status'}),503);
  }
  const f=fixture({rpc:()=>({error:'secret'})});
- const res=await f.handler(json({action:'confirm',code:'aabbccddeeff'}));assert.equal(res.status,503);assert.deepEqual(await res.json(),{claimed:false});
+ const res=await f.handler(json({action:'confirm',code:'aabbccddeeff',consent:true}));assert.equal(res.status,503);assert.deepEqual(await res.json(),{claimed:false});
+});
+test('a receipt follows a linked purchase only; its failure never undoes the pass',async()=>{
+ const receipts=[];
+ const f=fixture({confirmAccess:email=>{receipts.push(email);}});
+ assert.equal((await f.handler(json({action:'confirm',code:'aabbccddeeff',consent:true}))).status,409);
+ assert.equal((await f.handler(json({action:'request'}))).status,202);assert.deepEqual(receipts,[]);
+ assert.equal((await f.handler(json({action:'confirm',code:f.code(),consent:true}))).status,200);assert.deepEqual(receipts,[identity.email]);
+ const bad=fixture({confirmAccess:()=>{throw Error('fixture mail failure');}});
+ await bad.handler(json({action:'request'}));
+ const res=await bad.handler(json({action:'confirm',code:bad.code(),consent:true}));
+ assert.equal(res.status,200);assert.deepEqual(await res.json(),{claimed:true});
 });

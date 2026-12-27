@@ -42,7 +42,7 @@ async function boundedClaim(request){
     if(body.action==='status'||body.action==='request'){
       if(keys.length!==1)return {status:400};
     }else if(body.action==='confirm'){
-      if(keys.length!==2||!Object.hasOwn(body,'code')||typeof body.code!=='string'||!/^[0-9a-f]{12}$/i.test(body.code))
+      if(keys.length!==3||body.consent!==true||!Object.hasOwn(body,'code')||typeof body.code!=='string'||!/^[0-9a-f]{12}$/i.test(body.code))
         return {status:400};
     }else return {status:400};
     return {body};
@@ -52,7 +52,7 @@ async function boundedClaim(request){
 // This Fetch handler is the actual Edge entry point's authorization boundary.
 // Bind the verified identity and current session check to one caller token.
 // The explicit switches gate new mail and offers independently of confirmation.
-export function createClaimHandler({enabled,connect,receiptKey,mailReady,salesEnabled,catalog,pending,rpc,send,cancelDelivery}){
+export function createClaimHandler({enabled,connect,receiptKey,mailReady,salesEnabled,catalog,pending,rpc,send,cancelDelivery,confirmAccess}){
   return async request=>{
     const reply=status=>Response.json({claimed:status===200},{status,headers});
     if(request.headers.get('origin')!==origin)return reply(403);
@@ -81,7 +81,12 @@ export function createClaimHandler({enabled,connect,receiptKey,mailReady,salesEn
         return Response.json({state:result.data,products:sell?shopOptions(catalog()):[]},{headers});
       }
       if(body.action==='request'&&mailReady()!==true)return reply(503);
-      return reply(await redeem({user,body,secret,rpc,send,cancelDelivery}));
+      const status=await redeem({user,body,secret,rpc,send,cancelDelivery});
+      // The linked pass stays valid if only this receipt cannot be sent.
+      if(body.action==='confirm'&&status===200&&confirmAccess){
+        try{await confirmAccess(user.email);}catch{}
+      }
+      return reply(status);
     }catch{return reply(503);}
   };
 }

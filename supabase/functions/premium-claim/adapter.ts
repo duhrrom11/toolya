@@ -37,5 +37,6 @@ export function createClaimEdge(env:(name:string)=>string|undefined,mailFetch:ty
       if(error)throw Error('Delivery status unavailable');
     },
     send:mail.send,
+    confirmAccess:mail.confirmAccess,
   });
 }
