@@ -111,10 +111,11 @@
     async function submit(register) {
       if(busy||!form.reportValidity())return;
       if(register&&password.value.length<8){status.textContent=t('Mindestens 8 Zeichen verwenden.','Use at least 8 characters.');return;}
+      const sent=password.value;
       busy=true;q('[data-login]').disabled=q('[data-register]').disabled=true;
       status.textContent=t('Bitte einen Moment …','Please wait …');
       try{
-        const credentials={email:email.value.trim(),password:password.value};
+        const credentials={email:email.value.trim(),password:sent};
         const destination=new URL(location.pathname,location.origin);
         // Preserve the explicitly selected language on another device after email confirmation.
         destination.searchParams.set('lang',en()?'en':'de');
@@ -126,7 +127,7 @@
         if(check.error||!check.data?.user?.id||check.data.user.is_anonymous)throw Error('unverified');
         reload();
       }catch{status.textContent=t('Das hat nicht geklappt. Prüfe deine Angaben und versuche es erneut.','That did not work. Check your details and try again.');}
-      finally{busy=false;password.value='';q('[data-login]').disabled=q('[data-register]').disabled=false;}
+      finally{busy=false;if(password.value===sent)password.value='';q('[data-login]').disabled=q('[data-register]').disabled=false;}
     }
     form.addEventListener('submit',e=>{e.preventDefault();void submit(false);});
     q('[data-register]').addEventListener('click',()=>void submit(true));

@@ -963,10 +963,11 @@
             let data, error;
             try {
                 ({ data, error } = await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).signUp({ email, password }));
-            } finally {
-                document.getElementById('auth-password').value = '';
+            } catch { error = true; } finally {
+                const field = document.getElementById('auth-password');
+                if (field.value === password) field.value = '';
             }
-            if (error) return alert('Registrierung fehlgeschlagen: ' + error.message);
+            if (error) return alert(window.__toolyaUILocale === 'en' ? 'Registration failed. Check your entries and try again.' : 'Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
             // Supabase may require email confirmation, or intentionally conceal
             // whether an address already exists. Never promise an active account.
             if (data?.session) {
@@ -984,10 +985,11 @@
             let error;
             try {
                 ({ error } = await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).signInWithPassword({ email, password }));
-            } finally {
-                document.getElementById('auth-password').value = '';
+            } catch { error = true; } finally {
+                const field = document.getElementById('auth-password');
+                if (field.value === password) field.value = '';
             }
-            if(error) alert(error.message);
+            if(error) alert(window.__toolyaUILocale === 'en' ? 'Sign-in failed. Check your entries and try again.' : 'Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
             else { alert('Erfolgreich angemeldet!'); checkUserSession(); toggleSettingsModal(); }
         }
 
@@ -1000,8 +1002,11 @@
                     return;
                 }
             }
-            const { error } = await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).signOut();
-            if (error) return alert('Abmeldung fehlgeschlagen: ' + error.message);
+            let error;
+            try {
+                ({ error } = await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).signOut());
+            } catch { error = true; }
+            if (error) return alert(window.__toolyaUILocale === 'en' ? 'Sign-out failed. Try again.' : 'Abmeldung fehlgeschlagen. Bitte versuche es erneut.');
             if (isSecureWgId(wgBinId)) {
                 ['wg_flatmates', 'wg_notes', 'wg_kassenbon_data', 'wg_budgetbuch_budgets',
                  'wg_budgetbuch_goals', 'wg_events', 'wg_inventory', 'wg_diets',

@@ -37,7 +37,10 @@ for (const name of ['parking', 'loans']) {
   fields['auth-password'].value='fake-password';
   window.__toolyaUILocale='en';
   await invoke('supabaseRegister');
+  assert.equal(fields['auth-password'].value,'','registration clears the submitted password');
+  fields['auth-password'].value='fake-password';
   await invoke('supabaseLogin');
+  assert.equal(fields['auth-password'].value,'','sign-in clears the submitted password');
   await invoke('supabaseLogout');
   assert.deepEqual(alerts.slice(-3),['Registration successful!','Signed in successfully!','Signed out.']);
   assert.deepEqual(calls.map(x=>x[0]),['register','refresh','login','refresh','close','logout','refresh']);
@@ -49,10 +52,10 @@ for (const name of ['parking', 'loans']) {
 for (const name of ['plants','baking','moving']) {
  test(name + ': guarded auth messages retain original DE and offer EN',async()=>{
   const html=await readTool(name);
-  for(const text of ['Please enter your email and password.','Registration failed: ','Sign-in failed: ','Sign-out failed: ','Signed in. Your account is ready.','Request processed. If confirmation is required']) {
+  for(const text of ['Please enter your email and password.','Registration failed. Check your entries and try again.','Sign-in failed. Check your entries and try again.','Sign-out failed. Try again.','Signed in. Your account is ready.','Request processed. If confirmation is required']) {
    assert.ok(html.includes(text),name+' missing '+text);
   }
-  for(const text of ['Bitte E-Mail und Passwort eingeben.','Registrierung fehlgeschlagen: ','Anmeldung fehlgeschlagen: ','Abmeldung fehlgeschlagen: ']) {
+  for(const text of ['Bitte E-Mail und Passwort eingeben.','Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.','Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.','Abmeldung fehlgeschlagen. Bitte versuche es erneut.']) {
    assert.ok(html.includes(text),name+' DE changed '+text);
   }
   assert.ok(html.includes('window.__toolyaUILocale'),name+' missing locale switch');
@@ -125,7 +128,7 @@ test('moving: registration and session refresh keep the active language and late
 });
 
 
-test('baking: sign-out fallback errors use the active language without claiming success',async()=>{
+test('baking: sign-out errors use the active language without claiming success',async()=>{
  const html=await readTool('baking');
  const start=html.indexOf('async function supabaseLogout()');
  const end=html.indexOf('async function checkUserSession()',start);
@@ -135,17 +138,17 @@ test('baking: sign-out fallback errors use the active language without claiming 
  let outcome='error';
  const supabaseClient={auth:{async signOut(){
   calls.push('signOut');
-  if(outcome==='throw')throw {};
-  return {error:{}};
+  if(outcome==='throw')throw Error('SYNTHETIC_PROVIDER_DETAIL');
+  return {error:{message:'SYNTHETIC_PROVIDER_DETAIL'}};
  }}};
  const context={window,supabaseClient,alert:message=>alerts.push(message),
   checkUserSession:()=>calls.push('refresh')};
  runInNewContext(html.slice(start,end),context);
  await runInNewContext('supabaseLogout()',context);
- assert.equal(alerts.at(-1),'Sign-out failed: Unknown error');
+ assert.equal(alerts.at(-1),'Sign-out failed. Try again.');
  assert.deepEqual(calls,['signOut']);
  outcome='throw';window.__toolyaUILocale='de';
  await runInNewContext('supabaseLogout()',context);
- assert.equal(alerts.at(-1),'Abmeldung fehlgeschlagen: Unbekannter Fehler');
+ assert.equal(alerts.at(-1),'Abmeldung fehlgeschlagen. Bitte versuche es erneut.');
  assert.deepEqual(calls,['signOut','signOut']);
 });

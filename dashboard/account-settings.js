@@ -95,6 +95,8 @@ function credentials(minimum=6){
  if(password.length<minimum){message(minimum===8?'Das Passwort muss mindestens 8 Zeichen lang sein.':'Das Passwort muss mindestens 6 Zeichen lang sein.');$('loginPassword').focus();return null}
  return {email,password};
 }
+// A newer password typed while a slow request was pending belongs to the next attempt.
+function clearSentPassword(sent){if($('loginPassword').value===sent)$('loginPassword').value=''}
 async function login(){
  const values=credentials();if(!values||!client)return;
  const button=$('loginSubmit');if(button.disabled)return;
@@ -105,7 +107,7 @@ async function login(){
   if(!data?.user||!data?.session?.access_token){message('Keine bestätigte Anmeldung erhalten.');return}
   ++authRequest;renderUser(data.user);message('Erfolgreich angemeldet.');closeSettings();
  }catch(error){if(currentAccount){message('Erfolgreich angemeldet.');closeSettings()}else message(accountErrorMessage(error,error?.message==='Account check timed out'?'Anmeldung konnte nicht abgeschlossen werden. Bitte öffne Toolya in einem neuen Browserfenster.':'Anmeldung momentan nicht erreichbar.'))}
- finally{$('loginPassword').value='';button.disabled=false;button.textContent='🔑 Anmelden'}
+ finally{clearSentPassword(values.password);button.disabled=false;button.textContent='🔑 Anmelden'}
 }
 async function register(){
  const values=credentials(8);if(!values||!client)return;
@@ -116,7 +118,7 @@ async function register(){
   message(data?.session?'Registrierung erfolgreich.':'Registrierung eingereicht. Bitte prüfe deine E-Mails zur Bestätigung.');
   await refresh(data?.session?.access_token);
  }catch(error){message(accountErrorMessage(error,'Registrierung momentan nicht erreichbar.'))}
- finally{$('loginPassword').value=''}
+ finally{clearSentPassword(values.password)}
 }
 async function logout(){
  if(!client)return;

@@ -804,15 +804,15 @@ body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 
 
             let data, error;
             try { ({ data, error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signUp({ email, password })); }
-            catch (_) { document.getElementById("loginPassword").value = ""; alert("Registrierung momentan nicht erreichbar."); return; }
+            catch (_) { if (document.getElementById("loginPassword").value === password) document.getElementById("loginPassword").value = ""; alert("Registrierung momentan nicht erreichbar."); return; }
             if (error) {
-                document.getElementById("loginPassword").value = "";
-                alert(error.message);
+                if (document.getElementById("loginPassword").value === password) document.getElementById("loginPassword").value = "";
+                alert("Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.");
                 return;
             }
 
             document.dispatchEvent(new CustomEvent("toolya:sign-up-completed"));
-            document.getElementById("loginPassword").value = "";
+            if (document.getElementById("loginPassword").value === password) document.getElementById("loginPassword").value = "";
             alert(data.session ? "Registrierung erfolgreich." : "Registrierung eingereicht. Bitte prüfe deine E-Mails zur Bestätigung.");
             updateUserDisplay();
             closeSettings();
@@ -849,10 +849,10 @@ body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 
                 status.textContent = "Erfolgreich angemeldet.";
                 closeSettings();
             } catch (error) {
-                status.textContent = error?.message || "Anmeldung momentan nicht erreichbar.";
+                status.textContent = "Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.";
             } finally {
                 clearTimeout(slow);
-                document.getElementById("loginPassword").value = "";
+                if (document.getElementById("loginPassword").value === password) document.getElementById("loginPassword").value = "";
                 button.disabled = false;
                 button.textContent = "🔑 Anmelden";
             }
@@ -958,7 +958,7 @@ body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 
             let error;
             try { ({ error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signOut()); }
             catch (_) { alert("Abmeldung momentan nicht erreichbar."); return; }
-            if (error) { alert("Abmeldung fehlgeschlagen: " + error.message); return; }
+            if (error) { alert("Abmeldung fehlgeschlagen. Bitte versuche es erneut."); return; }
             const passwordField = document.getElementById("loginPassword");
             if (passwordField) passwordField.value = "";
             await updateUserDisplay();

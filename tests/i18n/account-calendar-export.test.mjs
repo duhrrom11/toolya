@@ -140,7 +140,12 @@ for (const name of ['car','pet-health','budget','meters']) {
   const context={window,document:{getElementById:id=>fields[id]},alert:value=>alerts.push(value),
    updateUserDisplay:()=>calls.push(['refresh']),closeSettings:()=>calls.push(['close'])};
   runInNewContext(src,context);
-  const invoke=fn=>runInNewContext(fn+'()',context);
+  // Every real request clears the submitted password; refill it like a person trying again.
+  const invoke=async fn=>{
+   if(fields.loginEmail.value)fields.loginPassword.value='synthetic-password';
+   await runInNewContext(fn+'()',context);
+   if(fields.loginEmail.value)assert.equal(fields.loginPassword.value,'',fn+' clears the submitted password');
+  };
   await invoke('registerUser');
   await invoke('loginUser');
   assert.deepEqual(alerts,['Please enter your email and password.','Please enter your email and password.']);
@@ -148,7 +153,7 @@ for (const name of ['car','pet-health','budget','meters']) {
   window.__toolyaUILocale='de';
   await invoke('registerUser');await invoke('loginUser');
   assert.deepEqual(alerts.slice(2),['Bitte E-Mail und Passwort eingeben.','Bitte E-Mail und Passwort eingeben.']);
-  fields.loginEmail.value='synthetic@example.invalid';fields.loginPassword.value='synthetic-password';
+  fields.loginEmail.value='synthetic@example.invalid';
   window.__toolyaUILocale='en';
   await invoke('registerUser');
   assert.equal(alerts.at(-1),'Registration successful.');
