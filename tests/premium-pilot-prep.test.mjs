@@ -7,18 +7,23 @@ import {
   syntheticCatalog, syntheticCatalogJson, testReceiptKey, downloadSlugs, planSlugs,
 } from './premium-test-catalog.mjs';
 
-// Internal pilot preparation guard (approved 2026-12-19). These tests pin the
-// preparation state: the pilot stays disabled, the only catalog in the repo is
+// Release guard. The client release names all 12 downloads and 11 plans with
+// their exact size and checksum, or nothing at all. The only catalog in the repo is
 // the visibly synthetic test mapping, tests use a fixed test receipt key, and
 // the artifact name contract (12 ZIP downloads, 11 inline plans, estate is
 // download-only) matches the server-side download access rules. They never
 // read real secrets, real products or production data.
 
-test('client pilot stays disabled with empty release lists', () => {
-  assert.equal(pilot.enabled, false);
-  assert.deepEqual(pilot.downloads, []);
-  assert.deepEqual(pilot.plans, {});
+test('client release is complete and pinned', () => {
+  assert.equal(pilot.enabled, true);
   assert.ok(Object.isFrozen(pilot));
+  assert.deepEqual([...pilot.downloads].sort(), [...downloadSlugs].sort());
+  assert.deepEqual(Object.keys(pilot.plans).sort(), [...planSlugs].sort());
+  assert.deepEqual(Object.keys(pilot.zipIntegrity).sort(), [...downloadSlugs].sort());
+  const hashes = [...Object.values(pilot.plans), ...Object.values(pilot.zipIntegrity).map((pin) => pin.sha256)];
+  for (const hash of hashes) assert.match(hash, /^[a-f0-9]{64}$/);
+  assert.equal(new Set(hashes).size, 23);
+  for (const pin of Object.values(pilot.zipIntegrity)) assert.ok(Number.isSafeInteger(pin.size) && pin.size > 20000);
 });
 
 test('test receipt key is a fixed, recognizable test value', () => {
@@ -117,8 +122,8 @@ test('artifact name contract: 12 ZIP downloads and 11 plans, estate download-onl
   assert.equal((await attempt('estate', 'html', downloadSlugs)).status, 404);
   assert.equal((await attempt('unknown-tool', 'zip', [...downloadSlugs, 'unknown-tool'])).status, 404);
   assert.equal(reads.length, before);
-  // With the still-empty production release list, nothing is deliverable.
+  // Without a server release list, nothing is deliverable.
   for (const slug of downloadSlugs)
-    assert.equal((await attempt(slug, 'zip', pilot.downloads)).status, 404);
+    assert.equal((await attempt(slug, 'zip', [])).status, 404);
   assert.equal(reads.length, before);
 });

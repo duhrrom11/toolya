@@ -1,7 +1,36 @@
 import { requireVerifiedUser } from './cloud-auth-gate.mjs';
 
 // Only enable after validating shop receipts, delivery, terms and refund handling.
-export const pilot = Object.freeze({enabled:false, downloads:[], plans:{}});
+export const pilot = Object.freeze({enabled:true,
+ downloads:['estate','budget','moving','baking','pet-health','plants','car','parking','loans','wishes','meters','housemates'],
+ plans:{
+  'budget':'5758199db8d747a0976c92b1313dbb61c5298024a2f07e26e50dfcbbaafe68af',
+  'moving':'7fd18152b4fe64ba8540a60fe6b5b9e468c135b1616ae8ed7a76b9d1e32a31fe',
+  'baking':'20fcc764faafbfb3b91f54edc94f166830824bf6423002d1dcbaf7ac94429abc',
+  'pet-health':'84b3d0656a239d2f81f4ad11a53ec20b8348ebbb2712f0bc457069e002cd40f9',
+  'plants':'0fce4c11369490681c48361b8e1155d61d3e1751a5a7b43d103f5d00d8f59fa6',
+  'car':'6aaf4de74679d5256c4b4fd42796e1cb27235c205c9cd748ff7a4429369fd0e2',
+  'parking':'9fe4afb485d555454b0b67d74b5ed2dc22d10fde256682eb4b3b1d3bbfe73bc6',
+  'loans':'72c222c0eaf27401eb72652d21a4e2e594c0a673a0bf8377d8104c916dc21475',
+  'wishes':'aa21aaa7689d37cbadc1a70c62d97945b1bc6ce3dd928b34d6648c24526c2278',
+  'meters':'9c1b49669482ba145c1b7de6605d76f873f43a623829cfcc31058ce2ba052cd0',
+  'housemates':'8686f39832280309cedc832d6ae253b049f321360316c9b160e87fd6766b5069',
+ },
+ zipIntegrity:{
+  'estate':{size:3321661,sha256:'9ce87cca035769c204a0d942825eda8907d167551731a101c87b9ec5cb8a84bd'},
+  'budget':{size:78737,sha256:'743f3d2f9525d4bea11b740363d3a59d85eb6641ee33289b1171ba57f7767c17'},
+  'moving':{size:56222,sha256:'492753d6078c2b20192869b9709698814eeb85459397fb89841adc29cf4b7677'},
+  'baking':{size:45051,sha256:'62f8b79f5633e0cc897ca2f330643046843649011c7c4b5d5c648406266e93f7'},
+  'pet-health':{size:47250,sha256:'a69b9dceefb03605910a256a1edbdb8800b63dfbf3d7ae64b975fa8ae3727edb'},
+  'plants':{size:36284,sha256:'f7e4f18ce7b68259d3b7aa5d1d5c49def2c2279a9db9597b1d28fd83ee6adb14'},
+  'car':{size:41139,sha256:'1abf3d3ad7c7c3e5d7a2dd0a1aff5f2fe5337cd6324f25f808fbdc26de43c61a'},
+  'parking':{size:36395,sha256:'94bcf20243a5989f3393e3ce8be314064d641c02c4e4dde63c35e7595a1b65c9'},
+  'loans':{size:40362,sha256:'6bcea9b89b6c2f82bff6274d6e12984c02780241344bf2b3b14970b9a8cac501'},
+  'wishes':{size:36687,sha256:'2b0770d396bfae86ccae1cf82edb752e648783f050e643e31088de994b6f870c'},
+  'meters':{size:42925,sha256:'7093a1fcb7b627342c555c3e0330f0434a0e73366e29ebcd16a09007483a223c'},
+  'housemates':{size:38894,sha256:'a927c895488710fc873c7c1c703979145bb9c8d47bfa204f1ff75acf43cf8e5d'},
+ },
+});
 const names = {
  estate:['Familienmappe','Family folder'], budget:['Bis zum Zahltag','Until payday'],
  moving:['Kistenübergabe','Box handover'], baking:['Backversuch','Baking trial'],

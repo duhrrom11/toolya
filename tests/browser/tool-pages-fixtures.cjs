@@ -20,10 +20,7 @@ async function isolated(page,authenticated,displayCss=false,initialSnapshot=null
     if(url.startsWith('http://127.0.0.1:4173/')){
       if(options.premium&&new URL(url).pathname==='/shared/toolya/premium.mjs'){
         const source=require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../../shared/toolya/premium.mjs'),'utf8');
-        const disabled='export const pilot = Object.freeze({enabled:false, downloads:[], plans:{}});';
-        if(!source.includes(disabled))throw Error('Production pilot must remain disabled in this fixture');
-        return route.fulfill({contentType:'text/javascript',body:source.replace(disabled,
-          'export const pilot = Object.freeze({enabled:true, downloads:'+JSON.stringify([options.premium])+', plans:{}});')});
+        return route.fulfill({contentType:'text/javascript',body:require('../premium-release.cjs').withPilot(source,{enabled:true,downloads:[options.premium],plans:{}})});
       }
       // Chart.js is a display-only dependency. Replace the vendored bundle with a
       // deterministic inert chart to keep the real budget UI executable offline.
