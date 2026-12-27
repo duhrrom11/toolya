@@ -7,7 +7,7 @@ const {test,expect}=require('playwright/test');
 const {origin,isolated}=require('./tool-pages-fixtures.cjs');
 test.use({serviceWorkers:'block'});
 const tools=[
- ['budget',false,false],
+ ['budget',false,true],
  ['car',false,true],
  ['loans',true,true],
  ['meters',false,true],
@@ -83,6 +83,8 @@ const loggedIn={de:'Erfolgreich angemeldet!',en:'Signed in successfully!'};
 // Named for the CI selection; without an annotation these tests never count as message evidence.
 // `silent` sign-ins close the settings without a notice; `closes` lists the outcomes that close them.
 const accountForms=[
+ // Budget reports one registration outcome and leaves the password in place; only its missing exception handling changed.
+ {tool:'budget',modal:'settingsModal',email:'loginEmail',password:'loginPassword',register:'registerUser',login:'loginUser',confirmation:{de:'Registrierung erfolgreich.',en:'Registration successful.'},session:{de:'Registrierung erfolgreich.',en:'Registration successful.'},silent:true,keepsPassword:true,closes:['register','login']},
  {tool:'housemates',modal:'settingsModal',email:'auth-email',password:'auth-password',register:'supabaseRegister',login:'supabaseLogin',confirmation:confirmation('Request processed. If confirmation is required, check your inbox and verify your email address, then sign in.'),session:signedIn,loggedIn,closes:['login']},
  {tool:'baking',modal:'settings-modal',email:'auth-email',password:'auth-password',register:'supabaseRegister',login:'supabaseLogin',confirmation:confirmation('Request processed. If confirmation is required, check your inbox, confirm your email address, then sign in.'),session:signedIn,loggedIn,closes:['login']},
  {tool:'moving',modal:'settingsModal',email:'loginEmail',password:'loginPassword',register:'registerUser',login:'loginUser',confirmation:confirmation('Request processed. If confirmation is required, check your inbox and confirm your email address. Then sign in.'),session:signedIn,silent:true,closes:['register','login']},
