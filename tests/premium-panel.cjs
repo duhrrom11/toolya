@@ -93,11 +93,11 @@ const { chromium } = require('playwright');
       actionCalls++;
       if(state==='delayed-'+action)return new Promise(resolve=>{
        window.finishPremiumAction=()=>{
-        if(action==='confirm')paid=code==='123456abcdef';
+        if(action==='confirm')paid=code==='123456abcdef'&&options.body.consent===true;
         resolve({data:{claimed:paid}});
        };
       });
-      paid=action==='confirm' && code==='123456abcdef';return {data:{claimed:paid}};
+      paid=action==='confirm' && code==='123456abcdef'&&options.body.consent===true;return {data:{claimed:paid}};
      }
      return {data:window.fixtureZip()};
     }}};
@@ -155,6 +155,13 @@ const { chromium } = require('playwright');
  await page.click('[data-pass]>summary');
  await page.getByLabel('Einmalcode aus der E-Mail').fill('123456abcdef');
  const pendingClaim=page.getByRole('button',{name:'Kauf diesem Konto zuordnen',exact:true});
+ // Without the explicit choice nothing is sent and the typed code stays.
+ await pendingClaim.click();
+ await page.getByText('Bitte stimme zuerst der sofortigen Freischaltung zu.',{exact:true}).waitFor();
+ const consent=page.getByRole('checkbox',{name:/Ich stimme ausdrücklich zu/});
+ assert.equal(await consent.evaluate(x=>x===document.activeElement),true);assert.equal(await consent.isChecked(),false);
+ assert.equal(await page.evaluate(()=>premiumActionCalls()),0);assert.equal(await page.getByLabel('Einmalcode aus der E-Mail').inputValue(),'123456abcdef');
+ await consent.check();
  await pendingClaim.click();assert.equal(await pendingClaim.isDisabled(),true);
  await page.evaluate(()=>switchPremiumLanguage('en'));
  await page.getByRole('button',{name:'Switch language and reset Premium inputs',exact:true}).click();
@@ -384,7 +391,7 @@ const { chromium } = require('playwright');
   },lang);
   const summary=page.locator('[data-pass]>summary');
   await summary.focus();await page.keyboard.press('Enter');
-  const code=page.locator('[data-pass] input');
+  const code=page.locator('[data-pass] input[type=text]');
   await code.waitFor();await (focused==='premium'?code:page.locator('[data-basic-fixture]')).focus();
   await page.evaluate(()=>logout());
   await page.waitForFunction(()=>!document.querySelector('[data-pass]').open);
@@ -394,7 +401,7 @@ const { chromium } = require('playwright');
  }
  for(const state of ['pending','sent','delivery_failed','review','error','none']){
   await page.evaluate(state=>start('en','budget',true,state),state);
-  await page.click('summary');await page.locator('input').waitFor();
+  await page.click('summary');await page.locator('input[type=text]').waitFor();
   assert.equal(await page.locator('a').count(),state==='none'?1:0);
   if(state==='delivery_failed')await page.getByText(/Code delivery failed/).waitFor();
   if(state==='none')assert.equal(await page.locator('a').textContent(),'1 month · 5 €');
@@ -425,7 +432,7 @@ const { chromium } = require('playwright');
    await page.setViewportSize({width:320,height:680});
    await page.locator('button').first().click();
    await page.getByText(lang==='en'?'If the purchase matches':'Bei passendem Kauf',{exact:false}).waitFor();
-   await page.fill('input','123456abcdef');await page.locator('button').last().click();
+   await page.fill('input','123456abcdef');await page.locator('.ty-pass-consent input').check();await page.locator('button').last().click();
    await page.getByText(lang==='en'?'Lifetime access':'Dauerzugang').waitFor();
    const d=page.waitForEvent('download');await page.click('button');assert.equal((await d).suggestedFilename(),'Toolya-'+tool+'.zip');
    await page.evaluate(()=>logout());await page.waitForFunction(()=>!document.querySelector('button'));

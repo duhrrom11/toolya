@@ -104,9 +104,9 @@ export async function exerciseKofiHttp({account,login,authUrl,restUrl,admin,prem
   assert.equal(await claim(buyer,{action:'request'}),202);
   assert.equal(captured.length,1);
   const code=captured[0].code;
-  assert.equal(await claim(other,{action:'confirm',code}),409);
-  assert.equal(await claim(buyer,{action:'confirm',code}),200);
-  assert.equal(await claim(buyer,{action:'confirm',code}),409);
+  assert.equal(await claim(other,{action:'confirm',code,consent:true}),409);
+  assert.equal(await claim(buyer,{action:'confirm',code,consent:true}),200);
+  assert.equal(await claim(buyer,{action:'confirm',code,consent:true}),409);
   assert.equal(await pending(owner.email),'none');
   assert.equal((await pass(buyer)).active,true);
   assert.equal((await pass(other)).active,false);
@@ -127,14 +127,14 @@ export async function exerciseKofiHttp({account,login,authUrl,restUrl,admin,prem
   const renewal=makePayment(owner.email,'half','25.00');
   await submit(renewal);
   assert.equal(await claim(buyer,{action:'request'}),202);
-  assert.equal(await claim(buyer,{action:'confirm',code:captured.at(-1).code}),200);
+  assert.equal(await claim(buyer,{action:'confirm',code:captured.at(-1).code,consent:true}),200);
   const after=Date.parse((await pass(buyer)).until);assert.ok(after>before);
   // A failed simulated mail delivery invalidates the real stored challenge.
   const failedOwner=await account(),failedUser=await login(failedOwner);
   await submit(makePayment(failedOwner.email,'year','50.00'));
   assert.equal(await claim(failedUser,{action:'request'},true),503);
   assert.equal(await pending(failedOwner.email),'delivery_failed');
-  assert.equal(await claim(failedUser,{action:'confirm',code:failedCode}),409);
+  assert.equal(await claim(failedUser,{action:'confirm',code:failedCode,consent:true}),409);
   assert.equal((await pass(failedUser)).active,false);
   await logout(buyer,'local');assert.equal(await claim(buyer,{action:'request'}),401);
   await checkDownload(buyer,false);
@@ -166,7 +166,7 @@ export async function exerciseKofiHttp({account,login,authUrl,restUrl,admin,prem
    assert.equal((await pass(session)).active,false);
    await checkDownload(session,false);
    assert.equal(await claim(session,{action:'request'}),401);
-   assert.equal(await claim(session,{action:'confirm',code}),401);
+   assert.equal(await claim(session,{action:'confirm',code,consent:true}),401);
    await refresh(session,[400,401,403]);
   }
   await rejectLogin(owner);
@@ -174,7 +174,7 @@ export async function exerciseKofiHttp({account,login,authUrl,restUrl,admin,prem
   assert.notEqual(replacement.id,owner.id);
   assert.equal(await premiumRpc(replacementLogin,'session_valid'),true);
   await checkDownload(replacementLogin,false);
-  assert.equal(await claim(replacementLogin,{action:'confirm',code}),409);
+  assert.equal(await claim(replacementLogin,{action:'confirm',code,consent:true}),409);
   assert.equal(await pending(owner.email),'none');
   await submit(pay);await submit({...pay,message_id:randomUUID()});
   await submit(renewal);await submit({...renewal,message_id:randomUUID()});

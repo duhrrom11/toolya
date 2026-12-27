@@ -71,8 +71,16 @@ test('actual claim handler cancels the exact issued challenge on rejected or amb
   assert.deepEqual(await result.json(),{claimed:false});
   assert.equal(issued.address_key,accountKey(secret,email));assert.ok(!JSON.stringify(issued).includes(mailCode));
   assert.deepEqual(calls,success?['issue','mail']:['issue','mail','cancel']);
-  assert.equal((await post({action:'confirm',code:mailCode})).status,success?200:409);
-  assert.equal((await post({action:'confirm',code:mailCode})).status,409);
+  assert.equal((await post({action:'confirm',code:mailCode,consent:true})).status,success?200:409);
+  assert.equal((await post({action:'confirm',code:mailCode,consent:true})).status,409);
  }
  console.log('PREMIUM_BREVO_CONTRACT_PASS');
+});
+test('receipt records the consent in both languages, without a code',async()=>{
+ let data;
+ const mail=createPassMailer(n=>env[n],async(url,init)=>{assert.equal(url,'https://api.brevo.com/v3/smtp/email');data=JSON.parse(init.body);return accepted();});
+ await mail.confirmAccess(email);
+ assert.deepEqual(data.to,[{email}]);assert.match(data.subject,/Freischaltung bestätigt \/ Access confirmed/);
+ assert.match(data.textContent,/ausdrücklich zugestimmt/);assert.match(data.textContent,/expressly agreed/);assert.match(data.textContent,/Widerrufsrecht/);assert.match(data.textContent,/right of withdrawal/);
+ assert.match(data.textContent,/seit \d{4}-\d\d-\d\d mit/);assert.doesNotMatch(data.textContent,/[0-9a-f]{12}/);
 });

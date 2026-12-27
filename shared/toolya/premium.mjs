@@ -108,7 +108,7 @@ export function mountPass(surface, tool, language, config=pilot) {
   if(!group.open||!renderedLocale||next===renderedLocale){localeNotice?.remove();localeNotice=null;return;}
   if(localeNotice)return;
   const hasDraft=viewer||panel.querySelector('[data-premium-preview]:not(:empty),.ty-pass-practice[open]')||pendingAction()||
-   [...panel.querySelectorAll('input,textarea')].some(input=>input.value.trim());
+   [...panel.querySelectorAll('input,textarea')].some(input=>input.type==='checkbox'?input.checked:input.value.trim());
   if(!hasDraft){void group.ontoggle();return;}
   const en=next==='en';
   localeNotice=create('div');localeNotice.className='ty-pass-locale-notice';
@@ -474,20 +474,25 @@ export function mountPass(surface, tool, language, config=pilot) {
     };
     const label=create('label',t('Einmalcode aus der E-Mail','One-time code from email'));
     const input=create('input');input.type='text';input.maxLength=12;input.autocomplete='one-time-code';input.spellcheck=false;input.autocapitalize='none';label.append(input);
+    // The server refuses to link a purchase without this explicit choice.
+    const agreement=create('label'),agree=create('input');agree.type='checkbox';
+    agreement.className='ty-pass-consent';
+    agreement.append(agree,create('span',t('Ich stimme ausdrücklich zu, dass Toolya sofort mit der Freischaltung beginnt. Mir ist bekannt: Damit erlischt mein Widerrufsrecht, soweit das Gesetz dies vorsieht.','I expressly agree that Toolya starts my access right away. I understand that I then lose my right of withdrawal where the law provides for this.')));
     const claim=create('button',t('Kauf diesem Konto zuordnen','Link purchase to this account'));claim.type='button';
     claim.onclick=async()=>{
+      if(!agree.checked){message.textContent=t('Bitte stimme zuerst der sofortigen Freischaltung zu.','Please agree to immediate access first.');agree.focus();return;}
       setPending(claim,true);
       try{
         const code=input.value.trim();input.value='';
         if(!/^[a-f0-9]{12}$/i.test(code))throw Error();
-        const {data,error}=await client.functions.invoke('premium-claim',{body:{action:'confirm',code}});
+        const {data,error}=await client.functions.invoke('premium-claim',{body:{action:'confirm',code,consent:true}});
         if(!currentGeneration())return;
         if(error||data?.claimed!==true)throw Error();
         await group.ontoggle();
       }catch{if(currentGeneration())message.textContent=t('Noch nicht zugeordnet. Prüfe Code und Kaufadresse. Bei Problemen bitte den Support kontaktieren. Bitte nicht erneut kaufen.','Not linked yet. Check your code and purchase email. Contact support if needed. Do not buy again.')}
       finally{setPending(claim,false)}
     };
-    panel.append(info,request,label,claim,help);
+    panel.append(info,request,label,agreement,claim,help);
    }
    panel.append(message);
   }catch{if(currentGeneration())status.textContent=unavailable}

@@ -18,3 +18,10 @@ verify_jwt = false
 
 [functions.kofi-webhook]
 verify_jwt = false
+
+# Both check the caller's session themselves.
+[functions.premium-claim]
+verify_jwt = false
+
+[functions.premium-download]
+verify_jwt = false
