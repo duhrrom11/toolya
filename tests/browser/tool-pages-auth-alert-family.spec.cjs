@@ -1,6 +1,8 @@
 // The eight legacy settings forms use their own auth handlers in addition to
 // the shared guest dialog. Exercise the original handlers and DOM without
 // network or account writes. The shared guest dialog has its own UI tests.
+const {readFileSync}=require('node:fs');
+const {resolve}=require('node:path');
 const {test,expect}=require('playwright/test');
 const {origin,isolated}=require('./tool-pages-fixtures.cjs');
 test.use({serviceWorkers:'block'});
@@ -9,7 +11,11 @@ const tools=[
  ['meters',false,true],['moving',false,false],['parking',true,true],
  ['pet-health',false,true],['plants',true,false]
 ];
-for(const [tool,legacy,needsFailureGuard] of tools)test('i18n runtime: '+tool+' legacy account validation and rejected requests',async({page})=>{
+// One test and one annotation per handler: the runtime report accepts exactly one source-exact message per passing test.
+for(const [tool,legacy,needsFailureGuard] of tools)for(const [index,handler] of (legacy?['supabaseRegister','supabaseLogin']:['registerUser','loginUser']).entries())test('i18n runtime catalogue: '+tool+' '+handler+' legacy account validation and rejected requests',async({page},testInfo)=>{
+ const file='tools/'+tool+'/index.html',emptyDe='Bitte E-Mail und Passwort eingeben.',emptyEn='Please enter your email and password.';
+ const {resolveStaticAlertLine}=await import('./runtime-alert-source.mjs');
+ const line=resolveStaticAlertLine(readFileSync(resolve(__dirname,'../..',file),'utf8'),{file,handler,de:emptyDe,en:emptyEn});
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await isolated(page,false);
@@ -26,44 +32,42 @@ for(const [tool,legacy,needsFailureGuard] of tools)test('i18n runtime: '+tool+' 
   };
  });
  const emailId=legacy?'auth-email':'loginEmail',passwordId=legacy?'auth-password':'loginPassword';
- const actions=legacy?['supabaseRegister','supabaseLogin']:['registerUser','loginUser'];
  const notice=page.getByRole('alertdialog',{name:'Toolya'});
  for(const lang of ['de','en','de']){
   await page.locator('.ty-tool-language [data-tool-locale="'+lang+'"]').first().click();
   await expect(page.locator('html')).toHaveAttribute('lang',lang);
-  for(const [index,handler] of actions.entries()){
-   const count=await page.evaluate(()=>window.__authFixtureAttempts.length);
-   await page.evaluate(({emailId,passwordId,handler})=>{
-    document.getElementById(emailId).value='';
-    document.getElementById(passwordId).value='';
-    return window[handler]();
-   },{emailId,passwordId,handler});
-   await expect(notice.locator('#hl-alert-message')).toHaveText(lang==='en'?'Please enter your email and password.':'Bitte E-Mail und Passwort eingeben.');
-   await notice.getByRole('button',{name:'OK'}).press('Enter');
-   await expect(notice).toBeHidden();
-   expect(await page.evaluate(()=>window.__authFixtureAttempts.length)).toBe(count);
-   if(needsFailureGuard){
-    for(const rejected of [false,true]){
-     await page.evaluate(({emailId,passwordId,handler,rejected})=>{
-      document.getElementById(emailId).value='fixture@example.invalid';
-      document.getElementById(passwordId).value='fixture-password';
-      window.__authFixtureThrow=rejected;
-      return window[handler]();
-     },{emailId,passwordId,handler,rejected});
-     const de=index?'Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.':'Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.';
-     const en=index?'Sign-in failed. Check your entries and try again.':'Registration failed. Check your entries and try again.';
-     await expect(notice.locator('#hl-alert-message')).toHaveText(lang==='en'?en:de);
-     await notice.getByRole('button',{name:'OK'}).press('Enter');
-     await expect(notice).toBeHidden();
-     expect(await page.evaluate(()=>window.__authFixtureAttempts.at(-1))).toEqual({method:index?'signInWithPassword':'signUp',args:{email:'fixture@example.invalid',password:'fixture-password'}});
-    }
-    expect(await page.evaluate(()=>window.__authFixtureAttempts.length)).toBe(count+2);
+  const count=await page.evaluate(()=>window.__authFixtureAttempts.length);
+  await page.evaluate(({emailId,passwordId,handler})=>{
+   document.getElementById(emailId).value='';
+   document.getElementById(passwordId).value='';
+   return window[handler]();
+  },{emailId,passwordId,handler});
+  await expect(notice.locator('#hl-alert-message')).toHaveText(lang==='en'?emptyEn:emptyDe);
+  await notice.getByRole('button',{name:'OK'}).press('Enter');
+  await expect(notice).toBeHidden();
+  expect(await page.evaluate(()=>window.__authFixtureAttempts.length)).toBe(count);
+  if(needsFailureGuard){
+   for(const rejected of [false,true]){
+    await page.evaluate(({emailId,passwordId,handler,rejected})=>{
+     document.getElementById(emailId).value='fixture@example.invalid';
+     document.getElementById(passwordId).value='fixture-password';
+     window.__authFixtureThrow=rejected;
+     return window[handler]();
+    },{emailId,passwordId,handler,rejected});
+    const de=index?'Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.':'Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.';
+    const en=index?'Sign-in failed. Check your entries and try again.':'Registration failed. Check your entries and try again.';
+    await expect(notice.locator('#hl-alert-message')).toHaveText(lang==='en'?en:de);
+    await notice.getByRole('button',{name:'OK'}).press('Enter');
+    await expect(notice).toBeHidden();
+    expect(await page.evaluate(()=>window.__authFixtureAttempts.at(-1))).toEqual({method:index?'signInWithPassword':'signUp',args:{email:'fixture@example.invalid',password:'fixture-password'}});
    }
-   await expect(page.locator('#main-content')).toBeHidden();
-   expect(await page.evaluate(()=>({writes:window.__toolyaMock.writes,verified:window.toolyaGuestAccess.isVerified()}))).toEqual({writes:[],verified:false});
+   expect(await page.evaluate(()=>window.__authFixtureAttempts.length)).toBe(count+2);
   }
+  await expect(page.locator('#main-content')).toBeHidden();
+  expect(await page.evaluate(()=>({writes:window.__toolyaMock.writes,verified:window.toolyaGuestAccess.isVerified()}))).toEqual({writes:[],verified:false});
  }
  expect(errors).toEqual([]);
+ testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file,handler,kind:'alert',line,de:emptyDe,en:emptyEn})});
 });
 
 test('guest car: acknowledging the original legacy account notice does not open sign-in',async({page})=>{
