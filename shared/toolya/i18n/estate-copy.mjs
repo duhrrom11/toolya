@@ -245,6 +245,7 @@ export const ESTATE_RUNTIME_COPY=Object.freeze({
  "Zu viele Versuche. Bitte warte eine Minute.": "Too many attempts. Wait one minute.",
  "Die Alarm-E-Mail ist noch nicht eingerichtet. Es wurde kein Alarm gestartet.": "The alert email service is not configured. No alert has started.",
  "Bitte bestätige dein Konto-Passwort erneut.": "Confirm your account password again.",
+ "Abmeldung fehlgeschlagen. Bitte versuche es erneut.": "Sign-out failed. Try again.",
  "Das hat nicht geklappt. Prüfe deine Verbindung und deine Passwörter. Vorhandene Daten bleiben erhalten.": "That did not work. Check your connection and passwords. Existing data remains unchanged.",
  "Kein aktiver Notfallalarm. Zwei verschiedene Schlüssel sind erforderlich.": "No active emergency alert. Two different keys are required.",
  "Der Notfall wurde gemeldet. Die E-Mail wird noch zugestellt. Die 24-Stunden-Frist beginnt erst nach bestätigter Zustellung an den E-Mail-Dienst.": "The emergency was reported. The email is still being delivered. The 24-hour period begins only after the email service confirms delivery.",

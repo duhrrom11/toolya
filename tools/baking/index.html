@@ -704,7 +704,8 @@
             try {
                 ({ data, error } = await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).signUp({ email, password }));
             } catch { error = true; } finally {
-                document.getElementById('auth-password').value = '';
+                const field = document.getElementById('auth-password');
+                if (field.value === password) field.value = '';
             }
             if(error) alert(window.__toolyaUILocale === 'en' ? 'Registration failed. Check your entries and try again.' : 'Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
             else { alert(data?.session ? (window.__toolyaUILocale === 'en' ? 'Signed in. Your account is ready.' : 'Angemeldet. Dein Konto ist einsatzbereit.') : (window.__toolyaUILocale === 'en' ? 'Request processed. If confirmation is required, check your inbox, confirm your email address, then sign in.' : 'Anfrage verarbeitet. Falls eine Bestätigung erforderlich ist, prüfe dein E-Mail-Postfach und bestätige die Adresse. Melde dich danach an.')); checkUserSession(); }
@@ -718,19 +719,19 @@
             try {
                 ({ error } = await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).signInWithPassword({ email, password }));
             } catch { error = true; } finally {
-                document.getElementById('auth-password').value = '';
+                const field = document.getElementById('auth-password');
+                if (field.value === password) field.value = '';
             }
             if(error) alert(window.__toolyaUILocale === 'en' ? 'Sign-in failed. Check your entries and try again.' : 'Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
             else { alert(window.__toolyaUILocale === 'en' ? 'Signed in successfully!' : 'Erfolgreich angemeldet!'); checkUserSession(); closeSettings(); }
         }
 
         async function supabaseLogout() {
+            let error;
             try {
-                const { error } = await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).signOut();
-                if (error) return alert((window.__toolyaUILocale === 'en' ? 'Sign-out failed: ' : 'Abmeldung fehlgeschlagen: ') + (error.message || (window.__toolyaUILocale === 'en' ? 'Unknown error' : 'Unbekannter Fehler')));
-            } catch (error) {
-                return alert((window.__toolyaUILocale === 'en' ? 'Sign-out failed: ' : 'Abmeldung fehlgeschlagen: ') + (error?.message || (window.__toolyaUILocale === 'en' ? 'Unknown error' : 'Unbekannter Fehler')));
-            }
+                ({ error } = await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).signOut());
+            } catch { error = true; }
+            if (error) return alert(window.__toolyaUILocale === 'en' ? 'Sign-out failed. Try again.' : 'Abmeldung fehlgeschlagen. Bitte versuche es erneut.');
             checkUserSession();
             alert(window.__toolyaUILocale === 'en' ? 'Signed out.' : 'Abgemeldet.');
         }

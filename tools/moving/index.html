@@ -495,7 +495,7 @@
                         <button type="button" onclick="loginUser()" class="b3-action px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-xs font-semibold">
                             🔑 Anmelden
                         </button>
-                        <button type="button" onclick="logoutUser()" class="px-3 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-xs font-semibold">
+                        <button type="button" id="accountSignOut" hidden onclick="logoutUser()" class="px-3 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-xs font-semibold">
                             🚪 Abmelden
                         </button>
                     </div>
@@ -573,7 +573,8 @@
             try {
                 ({ data, error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signUp({ email, password }));
             } catch { error = true; } finally {
-                document.getElementById("loginPassword").value = '';
+                const field = document.getElementById("loginPassword");
+                if (field.value === password) field.value = '';
             }
             if (error) {
                 alert(window.__toolyaUILocale === 'en' ? 'Registration failed. Check your entries and try again.' : 'Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
@@ -605,7 +606,8 @@
             try {
                 ({ error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signInWithPassword({ email, password }));
             } catch { error = true; } finally {
-                document.getElementById("loginPassword").value = '';
+                const field = document.getElementById("loginPassword");
+                if (field.value === password) field.value = '';
             }
             if (error) {
                 alert(window.__toolyaUILocale === 'en' ? 'Sign-in failed. Check your entries and try again.' : 'Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
@@ -617,12 +619,11 @@
         }
 
         async function logoutUser() {
+            let error;
             try {
-                const { error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signOut();
-                if (error) return alert((window.__toolyaUILocale === 'en' ? 'Sign-out failed: ' : 'Abmeldung fehlgeschlagen: ') + (error.message || (window.__toolyaUILocale === 'en' ? 'Unknown error' : 'Unbekannter Fehler')));
-            } catch (error) {
-                return alert((window.__toolyaUILocale === 'en' ? 'Sign-out failed: ' : 'Abmeldung fehlgeschlagen: ') + (error?.message || (window.__toolyaUILocale === 'en' ? 'Unknown error' : 'Unbekannter Fehler')));
-            }
+                ({ error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signOut());
+            } catch { error = true; }
+            if (error) return alert(window.__toolyaUILocale === 'en' ? 'Sign-out failed. Try again.' : 'Abmeldung fehlgeschlagen. Bitte versuche es erneut.');
             updateUserDisplay();
         }
 
@@ -642,6 +643,8 @@
 
             if (request !== userDisplayRequest) return;
 
+            const signOut = document.getElementById("accountSignOut");
+            if (signOut) signOut.hidden = !user || !!user.is_anonymous;
             const headerInfo = document.getElementById("userInfo");
             const cloudStatus = document.getElementById("cloudStatus");
 

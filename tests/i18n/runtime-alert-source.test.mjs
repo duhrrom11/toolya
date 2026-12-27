@@ -125,3 +125,47 @@ test('the wish removal exception rejects ambiguity, missing or failed tests and 
  assert.equal(wishVerified([wishSpec({},{notes:[wishNote(),wishNote()]})]),0);
  assert.equal(wishVerified([wishSpec()],{sightings:[{catalogueState:'composite-source-review'}]}),0);
 });
+
+// The three reviewed assignments in the wishes modules follow the same strict rules.
+const assignments=[
+ {file:'tools/wishes/app.mjs',handler:'searchPeople',de:'Suche fehlgeschlagen.',en:'Search failed.'},
+ {file:'tools/wishes/app.mjs',handler:'searchPeople',de:'Wünsche ansehen',en:'View wishes'},
+ {file:'tools/wishes/wish-worlds.mjs',handler:'render',de:'Öffentlicher Wunsch aus der Community · Preis nicht verfügbar',en:'Public community wish · Price unavailable'}
+];
+const everyModuleMessage=[wish,...assignments.map(item=>({...item,kind:'textContent'}))];
+const use=(message,tail='')=>message.kind==='confirm'?"if(!confirm('"+message.de+"'"+tail+"))return;":"node.textContent='"+message.de+"'"+tail+';';
+const moduleSource=message=>'function other(){}\nasync function '+message.handler+'(){\n '+use(message)+'\n}\n';
+const moduleVerified=(message,source,change={},line=3)=>attachRuntimeEvidence([{file:message.file,sightings:[{kind:message.kind,line,literal:message.de,english:message.en,catalogueState:'catalogue-match-runtime-unverified'}]}],
+ {suites:[{specs:[{title:'i18n runtime catalogue: module',ok:true,tests:[{status:'expected',results:[{status:'passed'}],annotations:[{type:'toolya-runtime-message',description:JSON.stringify({...message,line,...change})}]}]}]}]},()=>source);
+for(const message of everyModuleMessage)test('module evidence for "'+message.de+'" needs one complete static use',()=>{
+ const source=moduleSource(message),call=use(message);
+ assert.equal(moduleVerified(message,source),1);
+ const current=readFileSync(new URL('../../'+message.file,import.meta.url),'utf8'),line=resolveStaticMessageLine(current,message);
+ assert.equal(moduleVerified(message,current,{},line),1);
+ assert.equal(moduleVerified(message,current,{line:line+1},line),0);
+ for(const change of [{file:'tools/wishes/other.mjs'},{kind:'alert'},{kind:'innerHTML'},{handler:'other'},{de:message.de+' '},{en:message.en+' '},{line:2},{line:undefined}])assert.equal(moduleVerified(message,source,change),0,JSON.stringify(change));
+ const quoted="'"+message.de+"'";
+ const rejected={
+  'second use on the same line':source.replace(call,call+call),
+  'second use later':source+'function later(){\n '+call+'\n}\n',
+  'second use split over lines':source+'function later(){\n '+(message.kind==='confirm'?'confirm(\n  '+quoted+'\n )':'node.textContent=\n  '+quoted)+';\n}\n',
+  'second use with other quotes':source+'const label="'+message.de+'";\n',
+  'second use in a template':source+'const label=`'+message.de+'`;\n',
+  'only a line comment':source.replace(call,'// '+call),
+  'line comment after code':source.replace(call,'step(); // '+call),
+  'only a block comment':source.replace(call,'/* '+call+' */'),
+  'block comment over lines':source.replace(call,'/* old:'+call+'\n*/'),
+  'additional comment copy':source+'// '+call+'\n',
+  'dynamic suffix':source.replace(call,use(message,'+name')),
+  'dynamic prefix':source.replace(quoted,'name+'+quoted),
+  'method on the text':source.replace(call,use(message,'.concat(name)')),
+  'choice between texts':source.replace(quoted,'other?name:'+quoted),
+  'moved line':source.replace(call,'\n '+call),
+  'other handler':source.replace('function '+message.handler,'function elsewhere')
+ };
+ for(const [name,code] of Object.entries(rejected)){assert.notEqual(code,source,name);assert.equal(moduleVerified(message,code),0,name);}
+});
+test('other module assignments stay unverified even with a passing exact test',()=>{
+ for(const other of [{...assignments[0],kind:'textContent',de:'Wunsch entfernen',en:'Remove wish'},{...assignments[0],kind:'textContent',file:'tools/wishes/gift-start.mjs'},{...wish,file:'tools/wishes/wish-worlds.mjs',handler:'render'},{file:'tools/budget/index.html',handler:'render',kind:'textContent',de:'Speichern',en:'Save'}])
+  assert.equal(moduleVerified(other,moduleSource(other)),0,other.file+' '+other.de);
+});

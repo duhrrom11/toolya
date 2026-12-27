@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {reviewRuntimeLiteral} from '../../scripts/i18n-runtime-triage.mjs';
+import {isReviewedBranch,reviewedComposite,reviewRuntimeLiteral} from '../../scripts/i18n-runtime-triage.mjs';
 test('runtime triage distinguishes family catalogue evidence from unresolved source',()=>{
  const found=reviewRuntimeLiteral('tools/wishes/occasions.mjs','Diesen Anlass dauerhaft löschen?',"confirm('Diesen Anlass dauerhaft löschen?'",')');
  assert.equal(found.catalogueState,'catalogue-match-runtime-unverified');
@@ -49,7 +49,8 @@ test('distinct fault labels and exact lines separate repeated dialog text',()=>{
 
 test('backup composite evidence proves only the exact tested variant',()=>{
  const file='tools/budget/index.html',de='Cloud-Import fehlgeschlagen: Dies ist kein Haushaltsbuch-Backup.',en='Cloud import failed: This is not a household budget backup.';
- const source="function importBackup(event){\n alert('Cloud-Import fehlgeschlagen: '+error.message);\n}";
+ const known="const known=['This is not a household budget backup.','Dies ist kein Haushaltsbuch-Backup.','x'].includes(detail);";
+ const source='function importBackup(event){\n '+known+reviewedComposite.source+"'other');\n}";
  function verify(overrides={},status='passed',code=source){
   const occurrence={line:2,kind:'alert',literal:'Cloud-Import fehlgeschlagen: ',catalogueState:'composite-source-review'};
   const claim={file,handler:'importBackup',kind:'alert',line:2,de,en,...overrides};
@@ -61,7 +62,11 @@ test('backup composite evidence proves only the exact tested variant',()=>{
  assert.equal(verify()?.en,en);
  for(const bad of [{line:3},{handler:'other'},{kind:'confirm'},{de:'Cloud-Import fehlgeschlagen: anderer Fehler'},{en:de}])assert.equal(verify(bad),undefined);
  assert.equal(verify({},'failed'),undefined);
- assert.equal(verify({},'passed',source.replace('error.message','other.message')),undefined);
+ assert.equal(verify({},'passed',source.replace(')+detail:',')+other:')),undefined);
+ // A second use, a message that is no longer passed through, or another handler proves nothing.
+ assert.equal(verify({},'passed',source+'\n'+reviewedComposite.source),undefined);
+ assert.equal(verify({},'passed',source.replace("'Dies ist kein Haushaltsbuch-Backup.',",'')),undefined);
+ assert.equal(verify({},'passed',source.replace('importBackup','exportBackup')),undefined);
 });
 
 test('nine admin and wishes interface candidates have exact catalogue translations',()=>{
@@ -117,4 +122,10 @@ test('nine admin and wishes interface candidates have exact catalogue translatio
   assert.equal(result.catalogueState,'catalogue-match-runtime-unverified',file+': '+de);
   assert.equal(result.english,en);
  }
+});
+test('reviewed budget branches cover four exact pairs and nothing similar',()=>{
+ const file='tools/budget/index.html',de='Backup zu groß (maximal 20 MB).',en='Backup too large (maximum 20 MB).';
+ assert.equal(isReviewedBranch(file,'alert',de,en),true);
+ for(const args of [['tools/car/index.html','alert',de,en],[file,'confirm',de,en],[file,'alert',de+' ',en],[file,'alert',de,en+' '],[file,'alert',en,de],[file,'alert','Backup zu groß (maximal 30 MB).','Backup too large (maximum 30 MB).'],
+  [file,'alert',de,'The backup file could not be read.']])assert.equal(isReviewedBranch(...args),false,JSON.stringify(args));
 });

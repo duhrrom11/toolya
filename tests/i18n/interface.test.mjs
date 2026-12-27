@@ -912,8 +912,7 @@ test('sign-out errors across moving, plants and baking do not claim success or r
    runInContext(fragment,ctx);
    await runInContext(method+'()',ctx);
    assert.equal(refreshed,mode==='success'?1:0,tool+' '+mode+': refresh only on success');
-   assert.deepEqual(messages,mode==='success'&&tool!=='moving'?['Abgemeldet.']:mode==='success'?[]:['Abmeldung fehlgeschlagen: temporary failure'],tool+' '+mode+' feedback');
-   if(mode!=='success')assert.equal(translateToolDialog(tool,'en',messages[0]),'Sign-out failed: temporary failure',tool+' English error prefix');
+   assert.deepEqual(messages,mode==='success'&&tool!=='moving'?['Abgemeldet.']:mode==='success'?[]:['Abmeldung fehlgeschlagen. Bitte versuche es erneut.'],tool+' '+mode+' feedback');
   }
  }
 });

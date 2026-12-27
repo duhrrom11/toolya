@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {parseHTML} from 'linkedom';
-import {reviewRuntimeLiteral} from './i18n-runtime-triage.mjs';
+import {isReviewedBranch,reviewedComposite,reviewRuntimeLiteral} from './i18n-runtime-triage.mjs';
 import {attachRuntimeEvidence} from './i18n-runtime-evidence.mjs';
 import {verifiedPublicPair} from './i18n-public-pairs.mjs';
 
@@ -153,10 +153,14 @@ for(const f of scriptSources){
  // Explicit bilingual branches are separate source occurrences, not catalogue guesses.
  const conditional=/\b(alert|confirm|prompt)\s*\(\s*window\.__toolyaUILocale\s*===\s*['"]en['"]\s*\?\s*(['"])([^\n'"\\]+)\2\s*:\s*(['"])([^\n'"\\]+)\4\s*(?=[,)])/g;
  for(const branch of content.matchAll(conditional)){
-  if(!german.test(branch[5]))continue;
+  if(!german.test(branch[5])&&!isReviewedBranch(f,branch[1],branch[5],branch[3]))continue;
   const line=content.slice(0,branch.index).split('\n').length;
   const sample=small(branch[5]);examples.push(sample);
   sightings.push({line,kind:branch[1],sample,literal:branch[5],english:branch[3],catalogueState:'explicit-branch-runtime-unverified'});
+ }
+ if(f===reviewedComposite.file)for(let at=content.indexOf(reviewedComposite.source);at>=0;at=content.indexOf(reviewedComposite.source,at+1)){
+  const sample=small(reviewedComposite.literal);examples.push(sample);
+  sightings.push({line:content.slice(0,at).split('\n').length,kind:reviewedComposite.kind,sample,literal:reviewedComposite.literal,catalogueState:'composite-source-review'});
  }
  sightings.sort((a,b)=>a.line-b.line);
  if(examples.length)dynamic.push({file:f,total:examples.length,

@@ -3863,7 +3863,7 @@ test('i18n runtime catalogue: budget backup import success in DE and EN',async({
 });
 test('i18n runtime catalogue: budget backup import invalid format in DE and EN',async({page},testInfo)=>{
  const de='Cloud-Import fehlgeschlagen: Dies ist kein Haushaltsbuch-Backup.',en='Cloud import failed: This is not a household budget backup.';
- testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'importBackup',kind:'alert',line:2141,de,en})});
+ testInfo.annotations.push((await import('./runtime-alert-source.mjs')).compositeVariant({handler:'importBackup',de,en}));
  await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
  await page.goto(origin+'/tools/budget/index.html?lang=de');
  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
@@ -4052,7 +4052,7 @@ for(const fixture of [
 
 test('i18n runtime catalogue: wish worlds product description preserves public title in DE and EN',async({page},testInfo)=>{
  const de='Öffentlicher Wunsch aus der Community · Preis nicht verfügbar',en='Public community wish · Price unavailable';
- testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/wishes/wish-worlds.mjs',handler:'render',kind:'textContent',line:59,de,en})});
+ await annotateRuntimeMessage(testInfo,{file:'tools/wishes/wish-worlds.mjs',handler:'render',kind:'textContent',de,en});
  await isolated(page,false);
  await page.route('**/tools/wishes/__worlds-fixture.html*',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Worlds fixture</title></head><body><header></header><div id="feed"><div class="item"><strong>Private Löschen</strong><a href="https://www.amazon.de/dp/B000000001">Amazon</a></div></div><div id="wishWorldsTopics"></div><input id="wishWorldsSearch"><select id="wishWorldsSort"><option value="relevant">relevant</option></select><button id="wishWorldsShuffle"></button><div id="wishWorldsGrid"></div><p id="wishWorldsStatus"></p></body></html>'}));
  await page.goto(origin+'/tools/wishes/__worlds-fixture.html?lang=de');
@@ -4141,7 +4141,7 @@ for(const lang of ['de','en'])test('i18n runtime catalogue: Wishes remove confir
 });
 test('i18n runtime catalogue: Wishes profile search failure in DE and EN',async({page},testInfo)=>{
  const de='Suche fehlgeschlagen.',en='Search failed.';
- testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/wishes/app.mjs',handler:'searchPeople',kind:'textContent',line:361,de,en})});
+ await annotateRuntimeMessage(testInfo,{file:'tools/wishes/app.mjs',handler:'searchPeople',kind:'textContent',de,en});
  await isolatedLegacyWishesApp(page);
  await page.evaluate(()=>{window.__appFixture.searchError=true});
  for(const lang of ['de','en','de']){
@@ -4155,7 +4155,7 @@ test('i18n runtime catalogue: Wishes profile search failure in DE and EN',async(
 });
 test('i18n runtime catalogue: Wishes view profile wishes switches feed without writes',async({page},testInfo)=>{
  const de='Wünsche ansehen',en='View wishes';
- testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/wishes/app.mjs',handler:'searchPeople',kind:'textContent',line:368,de,en})});
+ await annotateRuntimeMessage(testInfo,{file:'tools/wishes/app.mjs',handler:'searchPeople',kind:'textContent',de,en});
  await isolatedLegacyWishesApp(page);
  await page.locator('#peopleSearch').fill('fixture');
  await page.locator('#searchPeople').click();

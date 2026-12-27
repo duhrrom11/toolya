@@ -10,3 +10,8 @@
 
 /* Approved Cobalt & Sunshine for public guides and Labs; editorial content unchanged. */
 :root{color:#222D49;background:#F6F7FB}a{color:#344DB1}a:focus-visible,button:focus-visible{outline-color:#344DB1}.hero{background:linear-gradient(115deg,#E9EDFA 0%,#F6F7FB 72%,#FFF8DF 100%)}.brand{color:#222D49}.eyebrow{color:#344DB1}.cta{background:#344DB1;color:#fff;min-height:44px}.cta.secondary{background:#fff;color:#344DB1;border-color:#75829D}.pill{background:#F8E3A0;color:#493A10}.lang [aria-current]{background:#344DB1;color:#fff}.nav a{display:inline-flex;align-items:center;min-height:44px}.lead,.muted{color:#52617A}.notice{border-color:#344DB1;background:#E9EDFA;color:#222D49}.steps>div{border-color:#344DB1}.mini-table th{background:#E9EDFA}
+
+/* The DE/EN switch clips its content, so its focus ring has to stay inside. */
+.lang a:first-child:focus-visible{border-radius:100px 0 0 100px}.lang a:last-child:focus-visible{border-radius:0 100px 100px 0}
+.lang a:focus-visible{outline-offset:-4px}.lang [aria-current]:focus-visible{outline-color:#fff}
+@layer cyber{:root:not([data-ty-ux-theme="light"]) .lang a:focus-visible{outline-offset:-4px!important}:root:not([data-ty-ux-theme="light"]) .lang [aria-current]:focus-visible{outline-color:#091629!important}}
