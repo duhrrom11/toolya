@@ -166,3 +166,16 @@ test('Baking guides offer the approved read-only Google Sheets copy directly wit
   assert.doesNotMatch(block,/<script|onclick|target=|<iframe|\bhidden\b/i,lang);
  }
 });
+
+test('Bookmark files are unchanged, list the twelve tools once and are offered in the matching language',()=>{
+ const crypto=require('node:crypto');
+ for(const [lang,page,hash] of [['de','everywhere/index.html','87b35e5e4b7ca31de9c03c7aea798531f9cb11787ac4f014d4afcbecb036629a'],['en','en/everywhere/index.html','fbd3acf58fbbda1478e51c716802177c8cd145e01c41f257e854a0b332276ca4']]){
+  const file='everywhere/favorites/Toolya-Favorites-1.0-'+lang+'.html',text=read(file);
+  assert.equal(crypto.createHash('sha256').update(text).digest('hex'),hash);
+  const links=[...text.matchAll(/HREF="([^"]+)"/g)].map(m=>m[1]);
+  assert.equal(new Set(links).size,12);assert.equal(links.length,12);
+  for(const link of links){assert.match(link,/^https:\/\/toolya\.app\/tools\/[a-z-]+\/$/);assert.ok(fs.existsSync(path.join(root,new URL(link).pathname,'index.html')),link);}
+  assert.doesNotMatch(text,/<script/i);
+  assert.ok(read(page).includes('href="/'+file+'" download'),page);
+ }
+});
