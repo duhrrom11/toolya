@@ -966,10 +966,10 @@
             let data, error;
             try {
                 ({ data, error } = await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).signUp({ email, password }));
-            } finally {
+            } catch { error = true; } finally {
                 document.getElementById('auth-password').value = '';
             }
-            if (error) return alert('Registrierung fehlgeschlagen: ' + error.message);
+            if (error) return alert(window.__toolyaUILocale === 'en' ? 'Registration failed. Check your entries and try again.' : 'Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
             // Supabase may require email confirmation, or intentionally conceal
             // whether an address already exists. Never promise an active account.
             if (data?.session) {
@@ -987,10 +987,10 @@
             let error;
             try {
                 ({ error } = await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).signInWithPassword({ email, password }));
-            } finally {
+            } catch { error = true; } finally {
                 document.getElementById('auth-password').value = '';
             }
-            if(error) alert(error.message);
+            if(error) alert(window.__toolyaUILocale === 'en' ? 'Sign-in failed. Check your entries and try again.' : 'Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
             else { alert('Erfolgreich angemeldet!'); checkUserSession(); toggleSettingsModal(); }
         }
 
