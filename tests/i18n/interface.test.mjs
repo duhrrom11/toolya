@@ -762,7 +762,13 @@ test('auth gates across all four tools translate their headings and account load
   ['moving','Umzugskisten','Moving boxes'],
   ['housemates','WG-Organisator','Roommate organizer'],
   ['plants','Pflanzenpflege','Plant care tracker'],
-  ['baking','Backform-Rechner','Cake pan calculator']
+  ['baking','Backform-Rechner','Cake pan calculator'],
+  ['car','Autokosten','Vehicle costs'],
+  ['meters','Zählerstände','Meter readings'],
+  ['parking','Parkplatz-Merker','Parking spot tracker'],
+  ['budget','Haushaltsbuch','Household budget'],
+  ['loans','Verliehene Dinge','Borrowed and lent items'],
+  ['pet-health','Tiergesundheit','Pet health diary']
  ];
  for(const [tool,german,english] of cases){
   const {document}=parseHTML('<html lang="de"><body><section class="toolya-auth-status"><p id="toolya-auth-title"><strong>'+german+'</strong></p><span class="toolya-auth-loading">Wir prüfen deine Anmeldung …</span><span class="toolya-auth-error">Deine Anmeldung konnte gerade nicht geprüft werden. Prüfe deine Internetverbindung und versuche es erneut.</span><button class="toolya-auth-error" id="toolya-auth-retry" onclick="reload()">Erneut versuchen</button><a href="../../guide/">Zur Anleitung</a></section><div id="cloud-status-text">Konto wird geprüft …</div><span id="header-user-email">personal@example.org</span></body></html>');

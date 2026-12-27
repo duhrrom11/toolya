@@ -141,8 +141,12 @@
     }
     const observer = new MutationObserver(sync);
     for (const {dialog} of records) observer.observe(dialog, {attributes:true, attributeFilter:['class','hidden','style']});
+    // A native modal dialog above this overlay (for example a Premium plan)
+    // owns the keyboard: everything below it is inert until it closes.
+    const nativeModal = () => [...document.querySelectorAll('dialog[open]')]
+      .some(dialog => dialog.matches(':modal') && !dialog.contains(top()?.dialog));
     document.addEventListener('focusin', event => {
-      if (!syncing && top() && visible(top().dialog)) {
+      if (!syncing && top() && visible(top().dialog) && !nativeModal()) {
         const button = noticeButton();
         if (button && event.target !== button) button.focus();
         else if (!button && !top().dialog.contains(event.target)) focusInside(top());
@@ -151,7 +155,7 @@
     });
     document.addEventListener('keydown', event => {
       const current = top();
-      if (!current || !visible(current.dialog) || noticeButton()) return;
+      if (!current || !visible(current.dialog) || noticeButton() || nativeModal()) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopImmediatePropagation();

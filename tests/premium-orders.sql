@@ -1,5 +1,7 @@
 -- Isolated PostgreSQL only. Requires the Ko-fi and pass migrations and a synthetic auth schema.
 begin;
+-- toolya_my_pass() adds months in UTC. Expected values must not depend on the server time zone.
+set local timezone = 'UTC';
 insert into auth.users(id,email_confirmed_at,is_anonymous)
  values ('00000000-0000-0000-0000-000000000001',now(),false),
  ('00000000-0000-0000-0000-000000000002',now(),false);

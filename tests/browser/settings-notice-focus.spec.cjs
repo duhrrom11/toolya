@@ -72,3 +72,14 @@ test('i18n runtime catalogue: two queued notices keep the focus until the last o
  await page.keyboard.press('Enter');await expect(page.locator('#settingsModal')).toBeVisible();
  await page.keyboard.press('Escape');await expect(opener).toBeFocused();
 });
+test('i18n runtime catalogue: a native dialog above the settings owns Escape and Tab',async({page})=>{
+ await isolated(page,true);await page.goto(origin+'/tools/loans/index.html?lang=de');
+ await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isVerified())).toBe(true);
+ await openSettings(page,forms[3]);
+ await page.evaluate(()=>{const d=document.createElement('dialog');d.id='native';d.innerHTML='<button>eins</button><button>zwei</button>';document.body.append(d);d.showModal();});
+ const native=page.locator('#native'),settings=page.locator('#settingsModal');
+ await expect(native.getByText('eins')).toBeFocused();
+ await page.keyboard.press('Tab');await expect(native.getByText('zwei')).toBeFocused();
+ await page.keyboard.press('Escape');await expect(native).toBeHidden();await expect(settings).toBeVisible();
+ await page.keyboard.press('Escape');await expect(settings).toBeHidden();
+});

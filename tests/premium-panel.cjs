@@ -503,6 +503,13 @@ const { chromium } = require('playwright');
   await standalone.click();await page.evaluate(()=>window.finishPlan(true));
   await page.frameLocator('iframe').getByText('isolated plan',{exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>window.planCalls),3);
+  // Repeated Escape lets a browser close the dialog without asking. The
+  // unsaved plan must stay open, modal and loaded until it is confirmed.
+  const frame=await page.locator('iframe').elementHandle();
+  await page.evaluate(()=>document.querySelector('dialog').close());
+  await page.waitForFunction(()=>document.querySelector('dialog')?.matches(':modal'));
+  assert.equal(await frame.evaluate(el=>el===document.querySelector('dialog iframe')),true);
+  await page.frameLocator('iframe').getByText('isolated plan',{exact:true}).waitFor();
   await page.evaluate(()=>{logout();delete window.toolyaBudgetPlanning;});
   await page.waitForFunction(()=>!document.querySelector('dialog'));
   console.log('PREMIUM_PLAN_LAUNCH_GATE_PASS '+lang);

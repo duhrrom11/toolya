@@ -256,6 +256,9 @@ export function mountPass(surface, tool, language, config=pilot) {
        }
        frame.srcdoc=en?html.replace('</body>', `<script>if(document.documentElement.lang==='de')document.getElementById('lang')?.click()</script></body>`):html;
        bar.append(close,cancel,note);dialog.append(bar,frame);document.body.append(dialog);
+       // Browsers may close a dialog on repeated Escape without a cancellable
+       // event. Keep the unsaved plan and its modal protection until confirmed.
+       dialog.addEventListener('close',()=>{if(viewer===dialog&&dialog.isConnected){dialog.showModal();(cancel.hidden?close:cancel).focus();}});
        viewer=dialog;dialog.showModal();
       }catch{
        if(!currentGeneration())return;
