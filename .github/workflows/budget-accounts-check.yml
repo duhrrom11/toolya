@@ -8,6 +8,9 @@ on:
       - 'tests/budget-accounts-browser.cjs'
       - 'tests/budget-full-page.cjs'
       - 'tests/budget-locale-drafts-browser.cjs'
+      - 'tests/budget/payday*'
+      - 'tests/pdf-text-check.cjs'
+      - 'tests/pdf-visual-check.cjs'
       - '.github/workflows/budget-accounts-check.yml'
 permissions:
   contents: read
@@ -29,6 +32,17 @@ jobs:
 
       - run: node tests/budget-full-page.cjs
       - run: node tests/budget-locale-drafts-browser.cjs
+      - run: node --test tests/budget/payday.test.mjs
+      - run: command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils)
+      - run: node tests/budget/payday-browser.cjs
+      - name: Upload synthetic PDF visual evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: premium-pdf-visual-budget
+          path: tmp/toolya-pdf-visual/
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-artifact@v7
         if: always()
         with:

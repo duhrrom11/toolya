@@ -7,6 +7,7 @@ on:
       - .github/workflows/startup-live-audit.yml
 permissions:
   contents: read
+  deployments: read
 jobs:
   startup-regression:
     runs-on: ubuntu-24.04
@@ -32,7 +33,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: aaceb2482f8a01646f50e87a3dc6ff4196d9b8a0
+          persist-credentials: false
+      - name: Find the latest successful production Pages deployment
+        id: deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/resolve-pages-deployment.cjs
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.deployment.outputs.sha }}
           persist-credentials: false
       - name: Compare public response bytes against deployed commit
         shell: bash

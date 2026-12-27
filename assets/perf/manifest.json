@@ -277,15 +277,15 @@
     },
     {
       "name": "helferlein-accessibility",
-      "originalBytes": 8879,
-      "bytes": 6581,
-      "path": "assets/perf/helferlein-accessibility.0ee1345222287a1c61b71504af4f688568ef9d1edb4e611463ff1f0017845d2a.js"
+      "originalBytes": 10533,
+      "bytes": 7556,
+      "path": "assets/perf/helferlein-accessibility.58abfd5d1c41204ae36bcc06308fce09eebf36360806b821d4a787eae09e9210.js"
     },
     {
       "name": "helferlein-dialogs",
-      "originalBytes": 4081,
-      "bytes": 3766,
-      "path": "assets/perf/helferlein-dialogs.4c1e8da5ec5a18264b53d209b44643f6ca90c210f2c1b0e81b4b174400007fbc.js"
+      "originalBytes": 4260,
+      "bytes": 3832,
+      "path": "assets/perf/helferlein-dialogs.4c698e21f529a3f2be7012313e878486427f5fdf73d71de74c768f4bb76852a7.js"
     },
     {
       "name": "toolya-pwa",
@@ -299,9 +299,9 @@
     "assets/perf/backform-rechner.7d31f1dd69b04236d96f3721b4fc150f3b0d81fa63061f09e17e4dc162c55485.webp",
     "assets/perf/budget.d911cd5abbae235758a87d11310ede36f90e8ee64c1585d5918eea75d6a0814f.webp",
     "assets/perf/digitaler-nachlass.19cbc9f663af73cac36189fdb3faa5182ceaf116ec59a6e4afe19627167e2ad8.webp",
-    "assets/perf/helferlein-accessibility.0ee1345222287a1c61b71504af4f688568ef9d1edb4e611463ff1f0017845d2a.js",
+    "assets/perf/helferlein-accessibility.58abfd5d1c41204ae36bcc06308fce09eebf36360806b821d4a787eae09e9210.js",
     "assets/perf/helferlein-b3-startseite.12c2a2917916c2823a18a725acf5e2d080703801202fb50bf8c6db569d8431e4.js",
-    "assets/perf/helferlein-dialogs.4c1e8da5ec5a18264b53d209b44643f6ca90c210f2c1b0e81b4b174400007fbc.js",
+    "assets/perf/helferlein-dialogs.4c698e21f529a3f2be7012313e878486427f5fdf73d71de74c768f4bb76852a7.js",
     "assets/perf/hero-duo-480.85ad9571e45ed983e03e47d06062fe4f96093292500c0f41d36e77690fac4d7b.webp",
     "assets/perf/hero-duo-960.3c80d41aaef1aaf64baab98d459452a8771b943e8ff61708de8c08f061a7441a.webp",
     "assets/perf/hero-duo.3e5c026125ac2aa9f03494e2cb7358ad7a6d329e15aedf45f0ebe920ca2df2b8.webp",

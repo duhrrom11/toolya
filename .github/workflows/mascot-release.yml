@@ -24,6 +24,13 @@ jobs:
       - uses: actions/setup-node@v7
         with: {node-version: '22', cache: npm}
       - run: npm ci
+      - name: Check isolated gift group pilot (no production connection)
+        if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          node --test tests/wishlist-reservation-pilot.test.mjs
+          node tests/wishlist-reservation-pilot-browser.cjs
       - run: node --test tests/mascot/*.test.mjs tests/platform/*.test.mjs
       - if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
         run: node tests/platform/home-auth.cjs
@@ -37,6 +44,33 @@ jobs:
         run: node tests/platform/design-foundation.cjs
       - if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
         run: node tests/security/estate-handover-design.cjs
+      - name: Check staged Premium download on the estate owner route
+        if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node tests/security/estate-premium-entry.cjs
+      - name: Check Premium calculations and enrolled account routes
+        if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          node --test tests/{wishes-budget-preview,meters-tariff-preview,car-repair-preview,plants-sitter-sheet,loans-partial-return,parking-route-card,pet-care-handover,baking-trial-card,wg-month-share,moving-helper-sheet}.test.mjs
+          node tests/premium-account-routes.cjs
+      - name: Check staged Premium panel and anonymous moving helper sheet
+        if: ${{ github.event_name != 'pull_request' || github.head_ref != 'release/toolya-english-1.0' || !github.event.pull_request.draft }}
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils)
+          node tests/premium-panel.cjs
+      - name: Upload synthetic PDF visual evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: premium-pdf-visual-platform
+          path: tmp/toolya-pdf-visual/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Validate B3 release inventory before publishing
         run: node scripts/verify-b3-release.cjs --check-local
       - name: Verify public B3 delivery after Pages release
@@ -54,7 +88,7 @@ jobs:
     timeout-minutes: 10
     services:
       postgres:
-        image: postgres:17
+        image: public.ecr.aws/docker/library/postgres:17
         env: {POSTGRES_USER: estate, POSTGRES_PASSWORD: isolated-only, POSTGRES_DB: estate_synthetic}
         ports: ['5432:5432']
         options: >-
@@ -88,7 +122,7 @@ jobs:
     timeout-minutes: 10
     services:
       postgres:
-        image: postgres:16
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_PASSWORD: isolated_fixture_only
           POSTGRES_DB: estate_fixture

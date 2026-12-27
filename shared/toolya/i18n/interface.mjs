@@ -82,7 +82,13 @@ const toolTranslations = {
   ['button[onclick="supabaseLogin()"]','Sign in'],
   ['button[onclick="supabaseRegister()"]','Register'],
   ['button[onclick="supabaseLogout()"]','Sign out']
- ]
+ ],
+ car: [['#toolya-auth-title strong','Vehicle costs']],
+ meters: [['#toolya-auth-title strong','Meter readings']],
+ parking: [['#toolya-auth-title strong','Parking spot tracker']],
+ budget: [['#toolya-auth-title strong','Household budget']],
+ loans: [['#toolya-auth-title strong','Borrowed and lent items']],
+ 'pet-health': [['#toolya-auth-title strong','Pet health diary']]
 };
 /* Additional explicitly selected static form fields; never translate stored values or event handlers. */
 const extendedFormTranslations = {

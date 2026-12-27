@@ -271,7 +271,7 @@ function renderPlanning(host,data,records){
 function downloadReminder(item){
  const date=item.due.replaceAll('-',''),next=new Date(item.due+'T12:00:00'),after=new Date(next.getFullYear(),next.getMonth(),next.getDate()+1),end=C.ISO(after).replaceAll('-','');
  const escapeText=x=>String(x).replaceAll('\\','\\\\').replaceAll('\n','\\n').replaceAll(',','\\,').replaceAll(';','\\;');
- const content=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Toolya//Haushaltsbuch//DE','BEGIN:VEVENT','UID:'+item.id+'@toolya.app','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),
+ const content=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:'+ui('-//Toolya//Haushaltsbuch//DE','-//Toolya//Household Budget//EN'),'BEGIN:VEVENT','UID:'+item.id+'@toolya.app','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),
   'DTSTART;VALUE=DATE:'+date,'DTEND;VALUE=DATE:'+end,'SUMMARY:'+escapeText(item.name),'DESCRIPTION:'+escapeText(ui('Geplante Ausgabe: ','Planned expense: ')+money(Number(item.amount))),'END:VEVENT','END:VCALENDAR'].join('\r\n');
  const blob=new Blob([content],{type:'text/calendar;charset=utf-8'}),url=URL.createObjectURL(blob),a=e('a',document.body);a.href=url;a.download=ui('toolya-jahreskosten.ics','toolya-annual-expenses.ics');a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }

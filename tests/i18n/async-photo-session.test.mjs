@@ -11,7 +11,7 @@ const file=name=>({name});
 function fixture(tool,{gps=false,withPhoto=true,selected=true}={}){
  const parking=tool==='parking',prefix=parking?'parking':'pet',panelKey=parking?'toolyaParkingConnect':'toolyaPetConnect';
  const ids=parking?['parkDesc','parkSector','parkCost','parkPhotoInput','saveParkingGpsBtn','parkingGpsFeedback']:
- ['petName','petSpecies','petChip','petFood','petAllergies','petVetName','petVetTel','petVetEmail','petVetAddress','petTasso','petPhotoInput','petPassportInput','eventPetSelect','eventType','eventDate','eventTitle','eventCost','eventWeight','eventExpiryDate','eventReceiptInput'];
+ ['petName','petSpecies','petChip','petFood','petAllergies','petVetName','petVetTel','petVetEmail','petVetAddress','petTasso','petPhotoInput','petPassportInput','eventPetSelect','eventType','eventDate','eventTitle','eventCost','eventWeight','eventExpiryDate','eventFollowUpDate','eventReceiptInput'];
  const fields=Object.fromEntries(ids.map(id=>[id,{value:'',files:[],disabled:false,textContent:'',dispatchEvent(){}}]));
  if(parking){fields.parkDesc.value='Private parking';fields.parkCost.value='4';}
  else{fields.petName.value='Private pet';fields.eventTitle.value='Private receipt';fields.eventPetSelect.value='42';fields.eventDate.value='2026-12-21';}
@@ -91,4 +91,44 @@ for(const tool of ['parking','pet-health']){
 }
 test('parking denial after switching accounts does not show old GPS error',async()=>{
  const f=fixture('parking');f.api.save(true);f.change('account');f.fields.parkingGpsFeedback.textContent='new account';f.gpsFail();await flush();assert.equal(f.fields.parkingGpsFeedback.textContent,'new account');assert.equal(f.button.disabled,false);
+});
+
+test('pet follow-up date is snapshotted before asynchronous receipt processing',async()=>{
+ const f=fixture('pet-health',{selected:false});
+ f.fields.eventType.value='Entwurmung';f.fields.eventFollowUpDate.value='2028-02-29';
+ const saving=f.api.event();f.fields.eventFollowUpDate.value='2028-03-01';
+ assert.equal(f.writes.length,0);f.finishImage();await flush();
+ assert.equal(f.writes.length,1);const record=f.writes[0].data.events[0];
+ assert.equal(record.followUpDate,'2028-02-29');assert.equal(record.receipt,'image:receipt.jpg');
+ f.finishSave(true);await saving;assert.equal(f.transfers.length,0);
+});
+for(const [type,entered] of [['Entwurmung',''],['Tagebuch','2028-02-29']]){
+ test('pet receipt never invents or carries over a follow-up: '+type,async()=>{
+  const f=fixture('pet-health',{selected:false});f.fields.eventType.value=type;f.fields.eventFollowUpDate.value=entered;
+  const saving=f.api.event();f.finishImage();await flush();
+  assert.equal(f.writes.length,1);
+  assert.equal(Object.hasOwn(f.writes[0].data.events[0],'followUpDate'),false);
+  f.finishSave(true);await saving;assert.equal(f.fields.eventFollowUpDate.value,'');
+ });
+}
+test('pet follow-up is not written after account switches during receipt processing',async()=>{
+ const f=fixture('pet-health');f.fields.eventType.value='Entwurmung';f.fields.eventFollowUpDate.value='2028-02-29';
+ const saving=f.api.event();f.change('account');f.fields.eventFollowUpDate.value='2028-03-01';
+ f.finishImage();await saving;
+ assert.equal(f.writes.length,0);assert.equal(f.transfers.length,0);assert.equal(f.rendered(),0);
+ assert.equal(f.fields.eventFollowUpDate.value,'2028-03-01');assert.equal(f.button.disabled,false);
+});
+test('pet follow-up input survives a failed save with receipt',async()=>{
+ const f=fixture('pet-health');f.fields.eventType.value='Entwurmung';f.fields.eventFollowUpDate.value='2028-02-29';
+ const saving=f.api.event();f.finishImage();await flush();assert.equal(f.writes.length,1);
+ f.finishSave(false);await saving;
+ assert.equal(f.fields.eventFollowUpDate.value,'2028-02-29');assert.equal(f.transfers.length,0);
+ assert.equal(f.rendered(),0);assert.equal(f.button.disabled,false);
+});
+test('pet follow-up confirmation cannot reset a different account input or transfer its receipt',async()=>{
+ const f=fixture('pet-health');f.fields.eventType.value='Entwurmung';f.fields.eventFollowUpDate.value='2028-02-29';
+ const saving=f.api.event();f.finishImage();await flush();assert.equal(f.writes.length,1);
+ f.change('account');f.fields.eventFollowUpDate.value='2028-03-01';f.finishSave(true);await saving;
+ assert.equal(f.fields.eventFollowUpDate.value,'2028-03-01');assert.equal(f.transfers.length,0);
+ assert.equal(f.rendered(),0);assert.equal(f.button.disabled,false);
 });

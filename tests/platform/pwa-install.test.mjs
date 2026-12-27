@@ -176,6 +176,14 @@ test('Installed app hides installation action and leaves existing settings intac
   assert.match(status.textContent, /bereits als App geöffnet/);
 });
 
+test('Released homepage scripts are built from their current sources',()=>{
+  // Refresh with scripts/refresh-home-perf.cjs after changing one of these files.
+  for(const name of ['helferlein-b3-startseite','helferlein-accessibility','helferlein-dialogs','toolya-pwa']){
+    const entry=JSON.parse(read('assets/perf/manifest.json')).staticAssets.find(x=>x.name===name);
+    assert.equal(entry.originalBytes,readFileSync(join(root,'assets',name+'.js')).length,name);
+  }
+});
+
 test('Static cache refuses personal, unversioned, credentialed and invalid responses',async()=>{
   if(!existsSync(join(root,'assets/perf/manifest.json')))return;
   const manifest=JSON.parse(read('assets/perf/manifest.json'));

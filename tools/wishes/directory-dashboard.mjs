@@ -13,6 +13,19 @@ const visibility = [
   ['directory', 'Im Verzeichnis auffindbar'],
   ['link', 'Über den Link erreichbar']
 ];
+// The current directory stores links and titles, not private item prices.
+window.toolyaWishesPremiumSnapshot=id=>{
+  const verified=verifiedAccount();
+  if(!id||verified?.id!==id||account?.id!==id||loadError||view==='loading'||busy)return null;
+  return {lists:lists.filter(l=>l.wishlist_directory_profiles?.owner_id===id&&l.wishlist_directory_profiles.managed_by_finder===false)
+    .map(({id,name})=>({id,name}))};
+};
+const premiumHost=document.getElementById('toolya-wishes-premium');
+if(premiumHost)import('../../shared/toolya/premium.mjs').then(({mountPass,pilot})=>{
+  if(!pilot.enabled||!pilot.downloads.includes('wishes'))return;
+  mountPass(premiumHost,'wishes',()=>document.documentElement.lang==='en'?'en':'de');
+  premiumHost.hidden=false;
+}).catch(()=>{});
 const requestedAdd = new URLSearchParams(location.search).get('wishes') === 'add';
 
 function link(label, href) {

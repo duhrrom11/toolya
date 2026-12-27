@@ -44,11 +44,11 @@ jobs:
           if-no-files-found: ignore
   privacy:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 10
     permissions: {contents: read}
     services:
       postgres:
-        image: postgres:17
+        image: public.ecr.aws/docker/library/postgres:17
         env:
           POSTGRES_PASSWORD: local-fixture-only
           POSTGRES_USER: fixture_cluster_admin
@@ -63,6 +63,14 @@ jobs:
         with: {persist-credentials: false}
       - name: Create a separate disposable migration owner
         run: docker exec ${{ job.services.postgres.id }} psql -U fixture_cluster_admin -d postgres -v ON_ERROR_STOP=1 -c "create role postgres login superuser"
+      - name: Verify staged Premium Storage guard in disposable PostgreSQL
+        env:
+          FIXTURE_DB: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          docker cp supabase/drafts/premium-storage-guard.sql "$FIXTURE_DB:/tmp/premium-storage-guard.sql"
+          docker cp tests/security/premium-storage-guard.test.sql "$FIXTURE_DB:/tmp/premium-storage-guard.test.sql"
+          docker exec "$FIXTURE_DB" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/premium-storage-guard.test.sql
       - name: Verify captured Toolya visibility policies in disposable PostgreSQL
         run: |
           docker exec -i ${{ job.services.postgres.id }} psql -U postgres -v ON_ERROR_STOP=1 < tests/amazon/live-policy-schema.sql
@@ -113,6 +121,40 @@ jobs:
       - name: Verify actual directory ACL and archived-import RLS with isolated roles
         run: |
           cat tests/security/wishlist-directory-admin-bootstrap.sql supabase/migrations/20261128125233_wishlist_admin_management.sql supabase/migrations/20261128125624_wishlist_admin_import_backfill.sql supabase/migrations/20261128125859_wishlist_admin_publish_withdraw.sql supabase/migrations/20261128125926_wishlist_admin_service_role_fix.sql tests/security/wishlist-directory-acl-bootstrap.sql supabase/migrations/20261206112951_wishlist_directory_read_only.sql tests/security/wishlist-directory-fixture.sql tests/security/wishlist-directory-acl.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1
+      - name: Prepare the pinned PostgREST release without Docker Hub
+        env:
+          # Use the existing read-only job token only on the GitHub API. Anonymous
+          # API requests on shared runners can hit the 60/hour IP rate limit.
+          RELEASE_METADATA_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          fixture_dir="$(mktemp -d)"
+          trap 'rm -rf "$fixture_dir"' EXIT
+          version=v13.0.8
+          asset="postgrest-$version-linux-static-x86-64.tar.xz"
+          # The upstream release workflow builds this exact static x86-64 artifact.
+          echo "Read official release metadata for $version"
+          metadata="$(curl --fail --silent --show-error --retry 2 \
+            -H "Authorization: Bearer $RELEASE_METADATA_TOKEN" \
+            -H 'Accept: application/vnd.github+json' \
+            "https://api.github.com/repos/PostgREST/postgrest/releases/tags/$version")"
+          digest="$(jq -er --arg name "$asset" --arg version "$version" 'select(.tag_name == $version and .draft == false and .prerelease == false) | .assets[] | select(.name == $name) | .digest | select(test("^sha256:[a-f0-9]{64}$"))' <<<"$metadata")"
+          # No credentials on the binary download or on a redirect.
+          echo "Download and verify $asset"
+          curl --fail --silent --show-error --location --retry 2 -o "$fixture_dir/$asset" "https://github.com/PostgREST/postgrest/releases/download/$version/$asset"
+          printf '%s  %s\n' "${digest#sha256:}" "$fixture_dir/$asset" | sha256sum --check -
+          tar -xJf "$fixture_dir/$asset" -C "$fixture_dir" postgrest
+          rm "$fixture_dir/$asset"
+          chmod 755 "$fixture_dir/postgrest"
+          # Reuse the official PostgreSQL service base already pulled for this job.
+          docker build --network=none --pull=false -t toolya-fixture-postgrest:v13.0.8 -f - "$fixture_dir" <<'DOCKERFILE'
+          FROM public.ecr.aws/docker/library/postgres:17
+          COPY postgrest /usr/local/bin/postgrest
+          USER postgres
+          ENTRYPOINT ["/usr/local/bin/postgrest"]
+          CMD []
+          DOCKERFILE
+          docker run --rm toolya-fixture-postgrest:v13.0.8 --version | grep -F '13.0.8'
       - name: Verify real isolated REST and signed JWT authorization
         env:
           FIXTURE_DB: ${{ job.services.postgres.id }}
@@ -126,7 +168,7 @@ jobs:
           docker run --detach --rm --name toolya-fixture-rest --network "$network" -p 127.0.0.1::3000 \
             -e "PGRST_DB_URI=postgres://toolya_rest_fixture:local-fixture-http-only@$host:5432/wishlist_profiles_test" \
             -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET="$TOOLYA_FIXTURE_JWT_SECRET" \
-            postgrest/postgrest:v13.0.8
+            toolya-fixture-postgrest:v13.0.8
           trap 'docker logs toolya-fixture-rest 2>&1 | tail -30; docker rm -f toolya-fixture-rest >/dev/null 2>&1 || true' EXIT
           export TOOLYA_FIXTURE_REST_URL="http://$(docker port toolya-fixture-rest 3000/tcp)"
           ready=0
@@ -146,6 +188,68 @@ jobs:
       - name: Verify snapshot queue limits and private inserts in disposable PostgreSQL
         run: |
           cat supabase/migrations/20261208044404_wishlist_snapshot_renderer.sql tests/security/wishlist-snapshot-renderer.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1
+      - name: Verify Premium order and hard-deletion SQL in disposable PostgreSQL
+        env:
+          FIXTURE_DB: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          docker exec "$FIXTURE_DB" createdb -U postgres premium_orders_test
+          docker exec -i "$FIXTURE_DB" psql -U postgres -d premium_orders_test -v ON_ERROR_STOP=1 <<'SQL'
+          create schema auth;
+          create table auth.users(id uuid primary key,email_confirmed_at timestamptz,is_anonymous boolean,deleted_at timestamptz);
+          create function auth.uid() returns uuid language sql stable as $fixture$
+            select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
+          $fixture$;
+          SQL
+          cat supabase/migrations/20261204134914_kofi_payments.sql supabase/migrations/20261215170000_premium.sql tests/premium-orders.sql | docker exec -i "$FIXTURE_DB" psql -U postgres -d premium_orders_test -v ON_ERROR_STOP=1
+          echo PREMIUM_SQL_ORDERS_HARD_DELETE_PASS
+      - name: Verify draft Premium retention thresholds in the same disposable database
+        env:
+          FIXTURE_DB: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          cat supabase/drafts/premium-retention-purge.sql tests/premium-retention-purge.sql | docker exec -i "$FIXTURE_DB" psql -U postgres -d premium_orders_test -v ON_ERROR_STOP=1
+          echo PREMIUM_SQL_RETENTION_DRAFT_PASS
+      - name: Verify private gift reservation draft and actual concurrent claims
+        env:
+          FIXTURE_DB: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          cat tests/security/wishlist-reservation-pilot-bootstrap.sql supabase/migrations/20261204134914_kofi_payments.sql supabase/migrations/20261215170000_premium.sql supabase/drafts/wishlist-reservation-pilot.sql tests/security/wishlist-reservation-pilot.sql | docker exec -i "$FIXTURE_DB" psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1
+          bash tests/security/wishlist-reservation-concurrency.sh
+      - name: Verify private gift API with real isolated signed JWTs
+        env:
+          FIXTURE_DB: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          cat supabase/drafts/wishlist-reservation-api.sql tests/security/wishlist-reservation-rest-bootstrap.sql | docker exec -i "$FIXTURE_DB" psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1
+          network="$(docker inspect --format '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}' "$FIXTURE_DB")"
+          host="$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$FIXTURE_DB")"
+          export TOOLYA_FIXTURE_JWT_SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::$TOOLYA_FIXTURE_JWT_SECRET"
+          docker run --detach --rm --name toolya-fixture-gift-rest --network "$network" -p 127.0.0.1::3000 \
+            -e "PGRST_DB_URI=postgres://toolya_rest_fixture:local-fixture-http-only@$host:5432/wishlist_profiles_test" \
+            -e PGRST_DB_SCHEMAS=toolya_reservation_api -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET="$TOOLYA_FIXTURE_JWT_SECRET" \
+            toolya-fixture-postgrest:v13.0.8
+          trap 'docker logs toolya-fixture-gift-rest 2>&1 | tail -20; docker rm -f toolya-fixture-gift-rest >/dev/null 2>&1 || true' EXIT
+          export TOOLYA_FIXTURE_REST_URL="http://$(docker port toolya-fixture-gift-rest 3000/tcp)"
+          ready=0
+          for i in {1..30}; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' "$TOOLYA_FIXTURE_REST_URL/" || true)"
+            case "$code" in 200|401|403) ready=1; break;; esac
+            sleep 1
+          done
+          test "$ready" = 1
+          node tests/security/wishlist-reservation-rest.mjs
+          docker exec -i "$FIXTURE_DB" psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1 < tests/security/wishlist-reservation-recovery.sql
+
+      - uses: actions/setup-node@v7
+        with: {node-version: '22', cache: npm}
+      - run: npm ci
+      - name: Verify genuine isolated Auth sessions, gift abuse limits and Chromium
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: bash tests/security/wishlist-reservation-auth.sh
       - name: Verify wishlist profile column privacy in disposable PostgreSQL
         run: |
           docker exec ${{ job.services.postgres.id }} createdb -U postgres wishlist_column_privacy_test

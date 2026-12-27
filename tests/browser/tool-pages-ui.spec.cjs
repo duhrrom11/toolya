@@ -1,6 +1,8 @@
 const {test,expect}=require('playwright/test');
 const jsQR=require('jsqr');
 const {origin,tools,isolated,isolatedWishlist}=require('./tool-pages-fixtures.cjs');
+// The line always comes from the current source; an ambiguous or changed message fails the test.
+const annotateRuntimeMessage=async(testInfo,claim)=>testInfo.annotations.push((await import('./runtime-alert-source.mjs')).runtimeMessage(claim));
 async function reviewImage(page,id){
  if(process.env.TOOLYA_VISUAL_LOGS!=='1')return;
  const data=(await page.screenshot({type:'jpeg',quality:42,fullPage:false})).toString('base64');
@@ -2413,7 +2415,7 @@ test('i18n runtime: home login and registration validation in both public locale
 });
 
 test('i18n runtime catalogue: budget duplicate transaction cancellation preserves synthetic snapshot in both locales',async({page},testInfo)=>{
- testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'saveReceiptInternal',kind:'confirm',line:1294,de:'Eine Buchung mit gleichem Datum, Titel, Betrag und Typ existiert bereits.\n\nTrotzdem erneut speichern?',en:'A transaction with the same date, title, amount and type already exists.\n\nSave another copy anyway?'})});
+ await annotateRuntimeMessage(testInfo,{file:'tools/budget/index.html',handler:'saveReceiptInternal',kind:'confirm',de:'Eine Buchung mit gleichem Datum, Titel, Betrag und Typ existiert bereits.\n\nTrotzdem erneut speichern?',en:'A transaction with the same date, title, amount and type already exists.\n\nSave another copy anyway?'});
  await isolated(page,true);
  await page.goto(origin+'/tools/budget/index.html?lang=de');
  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
@@ -3523,11 +3525,11 @@ for(const spec of qrCases)test(spec.tool+' QR DE/EN: stable private payload, can
 });
 
 for(const fixture of [
- {handler:'deleteReceipt',id:82,de:'⚠️ Diese Buchung wirklich löschen?',en:'⚠️ Delete this transaction?',line:1426},
- {handler:'deleteSavingsGoal',id:83,de:'Sparziel löschen?',en:'Delete this savings goal?',line:1803}
+ {handler:'deleteReceipt',id:82,de:'⚠️ Diese Buchung wirklich löschen?',en:'⚠️ Delete this transaction?'},
+ {handler:'deleteSavingsGoal',id:83,de:'Sparziel löschen?',en:'Delete this savings goal?'}
 ]){
  test('i18n runtime catalogue: budget '+fixture.handler+' cancels deletion in DE and EN',async({page},testInfo)=>{
-  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:fixture.handler,kind:'confirm',de:fixture.de,en:fixture.en,line:fixture.line})});
+  await annotateRuntimeMessage(testInfo,{file:'tools/budget/index.html',handler:fixture.handler,kind:'confirm',de:fixture.de,en:fixture.en});
   await isolated(page,true,false,{entries:[{id:82,title:'Private Buchung Öl',date:'2026-11-17',price:42,category:'Lebensmittel',photos:[]}],budgets:{},goals:[{id:83,title:'Privates Sparziel',target:100,current:20}]});
   await page.goto(origin+'/tools/budget/index.html?lang=de');
   await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
@@ -3551,13 +3553,13 @@ for(const fixture of [
 }
 
 for(const fixture of [
- {handler:'loadPhotosToCanvas',selector:'#receiptPhotoInput',name:'invalid.txt',mime:'text/plain',size:1,line:965,de:'Bitte nur JPG-, PNG-, GIF- oder WebP-Bilder auswählen. Bereits vorhandene Belegbilder bleiben erhalten.',en:'Select JPG, PNG, GIF or WebP images only. Existing receipt images will be kept.'},
- {handler:'loadPhotosToCanvas',selector:'#receiptPhotoInput',name:'oversize.png',mime:'image/png',size:4*1024*1024+1,line:974,de:'Die ausgewählten Belegbilder sind zusammen zu groß (maximal 4 MB). Bitte kleinere Fotos auswählen. Bereits vorhandene Belegbilder bleiben erhalten.',en:'The selected receipt images are too large together (maximum 4 MB). Choose smaller photos. Existing receipt images will be kept.'},
- {handler:'importBackup',selector:'.b3-backup-input',name:'oversize.json',mime:'application/json',size:20*1024*1024+1,line:2118,de:'Backup zu groß (maximal 20 MB).',en:'Backup too large (maximum 20 MB).'},
- {handler:'importBackup',selector:'.b3-backup-input',name:'unreadable.json',mime:'application/json',size:1,line:2144,readError:true,de:'Backup-Datei konnte nicht gelesen werden.',en:'The backup file could not be read.'}
+ {handler:'loadPhotosToCanvas',selector:'#receiptPhotoInput',name:'invalid.txt',mime:'text/plain',size:1,de:'Bitte nur JPG-, PNG-, GIF- oder WebP-Bilder auswählen. Bereits vorhandene Belegbilder bleiben erhalten.',en:'Select JPG, PNG, GIF or WebP images only. Existing receipt images will be kept.'},
+ {handler:'loadPhotosToCanvas',selector:'#receiptPhotoInput',name:'oversize.png',mime:'image/png',size:4*1024*1024+1,de:'Die ausgewählten Belegbilder sind zusammen zu groß (maximal 4 MB). Bitte kleinere Fotos auswählen. Bereits vorhandene Belegbilder bleiben erhalten.',en:'The selected receipt images are too large together (maximum 4 MB). Choose smaller photos. Existing receipt images will be kept.'},
+ {handler:'importBackup',selector:'.b3-backup-input',name:'oversize.json',mime:'application/json',size:20*1024*1024+1,de:'Backup zu groß (maximal 20 MB).',en:'Backup too large (maximum 20 MB).'},
+ {handler:'importBackup',selector:'.b3-backup-input',name:'unreadable.json',mime:'application/json',size:1,readError:true,de:'Backup-Datei konnte nicht gelesen werden.',en:'The backup file could not be read.'}
 ]){
- test('i18n runtime catalogue: budget '+fixture.handler+' line '+fixture.line+' rejects invalid files in DE and EN',async({page},testInfo)=>{
-  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:fixture.handler,kind:'alert',line:fixture.line,de:fixture.de,en:fixture.en})});
+ test('i18n runtime catalogue: budget '+fixture.handler+' '+fixture.name+' rejects invalid files in DE and EN',async({page},testInfo)=>{
+  await annotateRuntimeMessage(testInfo,{file:'tools/budget/index.html',handler:fixture.handler,kind:'alert',de:fixture.de,en:fixture.en});
   await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
   await page.goto(origin+'/tools/budget/index.html?lang=de');
   await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
@@ -3585,7 +3587,7 @@ for(const existing of [false,true]){
  test('i18n runtime catalogue: budget cloud migration '+(existing?'existing cloud':'new cloud')+' cancellation in DE and EN',async({page},testInfo)=>{
   const de=existing?'Es gibt sowohl Cloud-Daten als auch Gerätedaten. Die Cloud bleibt maßgeblich; lokale Daten werden nicht zusammengeführt oder gelöscht. Lokale Daten jetzt sichern und ausschließlich die Cloud-Daten verwenden?':'Vorhandene Gerätedaten in dein Toolya-Konto übernehmen? Cloud-Daten werden niemals überschrieben. Auf gemeinsam genutzten Geräten bitte zuerst die Zugehörigkeit der Daten prüfen.';
   const en=existing?'Both cloud and device data exist. Cloud data remains authoritative; local data will not be merged or deleted. Back up device data now and use cloud data only?':'Import existing device data into your Toolya account? Cloud data will never be overwritten. On shared devices, first check who owns the data.';
-  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'toolyaCloudBoot',kind:'confirm',line:existing?608:607,de,en})});
+  await annotateRuntimeMessage(testInfo,{file:'tools/budget/index.html',handler:'toolyaCloudBoot',kind:'confirm',de,en});
   await isolated(page,true,false,existing?{entries:[],budgets:{},goals:[]}:null);
   await page.goto(origin+'/tools/budget/index.html?lang=de');
   await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
@@ -3610,7 +3612,7 @@ for(const existing of [false,true]){
 test('i18n runtime catalogue: budget backup download acknowledgement cancellation in DE and EN',async({page},testInfo)=>{
  const de='Bitte bestätigen, dass die Cloud-Sicherung tatsächlich heruntergeladen und sicher gespeichert wurde.';
  const en='Confirm that the cloud backup has been downloaded and stored safely.';
- testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'toolyaSafeCloudImport',kind:'confirm',line:585,de,en})});
+ await annotateRuntimeMessage(testInfo,{file:'tools/budget/index.html',handler:'toolyaSafeCloudImport',kind:'confirm',de,en});
  await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
  await page.goto(origin+'/tools/budget/index.html?lang=de');
  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
@@ -3660,14 +3662,14 @@ for(const change of ['revision','sessionGeneration']){
 }
 
 for(const fixture of [
- {handler:'openQRModal',line:1864,de:'Der QR-Code konnte nicht geladen werden. Bitte versuche es erneut.',en:'The QR code could not be loaded. Try again.',qr:true,id:94},
- {handler:'openGoogleCalendar',line:1903,de:'Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.',en:'This receipt lacks a valid purchase date or warranty duration.',id:94},
- {handler:'downloadICS',line:1936,de:'Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.',en:'This receipt lacks a valid purchase date or warranty duration.',id:94},
- {handler:'exportAllBookingsCSV',line:2011,de:'Keine Buchungen für den CSV-Export vorhanden.',en:'No transactions available for CSV export.'},
- {handler:'exportSteuerCSV',line:2040,de:'Keine steuerrelevanten Buchungen gefunden!',en:'No tax-relevant transactions found.',id:94}
+ {handler:'openQRModal',de:'Der QR-Code konnte nicht geladen werden. Bitte versuche es erneut.',en:'The QR code could not be loaded. Try again.',qr:true,id:94},
+ {handler:'openGoogleCalendar',de:'Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.',en:'This receipt lacks a valid purchase date or warranty duration.',id:94},
+ {handler:'downloadICS',de:'Für diesen Beleg fehlt ein gültiges Kaufdatum oder eine Garantiedauer.',en:'This receipt lacks a valid purchase date or warranty duration.',id:94},
+ {handler:'exportAllBookingsCSV',de:'Keine Buchungen für den CSV-Export vorhanden.',en:'No transactions available for CSV export.'},
+ {handler:'exportSteuerCSV',de:'Keine steuerrelevanten Buchungen gefunden!',en:'No tax-relevant transactions found.',id:94}
 ]){
  test('i18n runtime catalogue: budget '+fixture.handler+' rejects unavailable export in DE and EN',async({page},testInfo)=>{
-  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:fixture.handler,kind:'alert',line:fixture.line,de:fixture.de,en:fixture.en})});
+  await annotateRuntimeMessage(testInfo,{file:'tools/budget/index.html',handler:fixture.handler,kind:'alert',de:fixture.de,en:fixture.en});
   await isolated(page,true,false,{entries:fixture.id?[{id:94,title:'Privater Beleg Öl',date:'2026-01-01',price:12,category:'Lebensmittel',warrantyMonths:0,photos:[]}]:[],budgets:{},goals:[]});
   if(fixture.qr)await page.route('**/shared/toolya/qr-generator.mjs',route=>route.fulfill({contentType:'text/javascript',body:'export async function loadQrGenerator(){return null;}'}));
   await page.goto(origin+'/tools/budget/index.html?lang=de');
@@ -3693,7 +3695,7 @@ for(const switchAccount of [false,true]){
  test('i18n runtime catalogue: budget migration backup '+(switchAccount?'account switch':'refusal')+' in DE and EN',async({page},testInfo)=>{
   const de='Sicherung wurde zum Download angeboten. Bitte erst nach erfolgreichem Speichern bestätigen.';
   const en='The backup download was offered. Confirm only after it has been saved successfully.';
-  if(!switchAccount)testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'toolyaCloudBoot',kind:'confirm',line:614,de,en})});
+  if(!switchAccount)await annotateRuntimeMessage(testInfo,{file:'tools/budget/index.html',handler:'toolyaCloudBoot',kind:'confirm',de,en});
   await isolated(page,true,false,null);
   await page.goto(origin+'/tools/budget/index.html?lang=de');
   await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
@@ -3728,16 +3730,16 @@ for(const switchAccount of [false,true]){
 }
 
 for(const fixture of [
- {fault:'constructor',line:996,de:'Der Browser konnte den Bildleser nicht starten. Bitte die Bildauswahl erneut versuchen.',en:'The browser could not start the image reader. Select the images again.'},
- {fault:'invalid',line:1004,de:'Ein Belegbild hat ein ungültiges Format. Bitte die Bildauswahl erneut versuchen.',en:'A receipt image has an invalid format. Choose the images again.'},
- {fault:'read-event',line:1054,de:'Ein Belegbild konnte nicht gelesen werden. Bitte die Bildauswahl erneut versuchen.',en:'A receipt image could not be read. Choose the images again.'},
- {fault:'read-throw',line:1063,de:'Ein Belegbild konnte nicht geöffnet werden. Bitte die Bildauswahl erneut versuchen.',en:'A receipt image could not be opened. Choose the images again.'},
- {fault:'image-event',line:1037,de:'Das erste Belegbild konnte nicht geöffnet werden. Bitte erneut auswählen.',en:'The first receipt image could not be opened. Select it again.'},
- {fault:'image-throw',line:1046,de:'Das erste Belegbild konnte nicht geöffnet werden. Bitte erneut auswählen.',en:'The first receipt image could not be opened. Select it again.'},
- {fault:'canvas',line:1028,de:'Das erste Belegbild konnte nicht verarbeitet werden. Bitte erneut auswählen.',en:'The first receipt image could not be processed. Select it again.'}
+ {fault:'constructor',de:'Der Browser konnte den Bildleser nicht starten. Bitte die Bildauswahl erneut versuchen.',en:'The browser could not start the image reader. Select the images again.'},
+ {fault:'invalid',de:'Ein Belegbild hat ein ungültiges Format. Bitte die Bildauswahl erneut versuchen.',en:'A receipt image has an invalid format. Choose the images again.'},
+ {fault:'read-event',de:'Ein Belegbild konnte nicht gelesen werden. Bitte die Bildauswahl erneut versuchen.',en:'A receipt image could not be read. Choose the images again.'},
+ {fault:'read-throw',de:'Ein Belegbild konnte nicht geöffnet werden. Bitte die Bildauswahl erneut versuchen.',en:'A receipt image could not be opened. Choose the images again.'},
+ {fault:'image-event',within:'img.onerror = function() {',de:'Das erste Belegbild konnte nicht geöffnet werden. Bitte erneut auswählen.',en:'The first receipt image could not be opened. Select it again.'},
+ {fault:'image-throw',within:'img.src = e.target.result; } catch (error) {',de:'Das erste Belegbild konnte nicht geöffnet werden. Bitte erneut auswählen.',en:'The first receipt image could not be opened. Select it again.'},
+ {fault:'canvas',de:'Das erste Belegbild konnte nicht verarbeitet werden. Bitte erneut auswählen.',en:'The first receipt image could not be processed. Select it again.'}
 ]){
- test('i18n runtime catalogue: budget photo failure '+fixture.line+' in DE and EN',async({page},testInfo)=>{
-  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'loadPhotosToCanvas',kind:'alert',line:fixture.line,de:fixture.de,en:fixture.en,fault:fixture.fault})});
+ test('i18n runtime catalogue: budget photo failure '+fixture.fault+' in DE and EN',async({page},testInfo)=>{
+  await annotateRuntimeMessage(testInfo,{file:'tools/budget/index.html',handler:'loadPhotosToCanvas',kind:'alert',de:fixture.de,en:fixture.en,fault:fixture.fault,within:fixture.within});
   await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
   await page.goto(origin+'/tools/budget/index.html?lang=de');
   await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
@@ -3777,12 +3779,12 @@ for(const fixture of [
  });
 }
 for(const fixture of [
- {line:1116,handler:'tryApplyCanvasFilter',fault:'filter',de:'Die Bildanpassung ist fehlgeschlagen. Bitte das Belegfoto erneut auswählen.',en:'Image adjustment failed. Select the receipt photo again.'},
- {line:1236,handler:'saveReceiptInternal',fault:'failed',de:'Mindestens ein Belegbild konnte nicht geladen werden. Bitte Bilder erneut auswählen oder entfernen.',en:'At least one receipt image could not be loaded. Select or remove the images again.'},
- {line:1240,handler:'saveReceiptInternal',fault:'pending',de:'Die Belegbilder werden noch geladen. Bitte kurz warten und erneut speichern.',en:'The receipt images are still loading. Try saving again.'}
+ {handler:'tryApplyCanvasFilter',fault:'filter',de:'Die Bildanpassung ist fehlgeschlagen. Bitte das Belegfoto erneut auswählen.',en:'Image adjustment failed. Select the receipt photo again.'},
+ {handler:'saveReceiptInternal',fault:'failed',de:'Mindestens ein Belegbild konnte nicht geladen werden. Bitte Bilder erneut auswählen oder entfernen.',en:'At least one receipt image could not be loaded. Select or remove the images again.'},
+ {handler:'saveReceiptInternal',fault:'pending',de:'Die Belegbilder werden noch geladen. Bitte kurz warten und erneut speichern.',en:'The receipt images are still loading. Try saving again.'}
 ]){
- test('i18n runtime catalogue: budget photo guard '+fixture.line+' in DE and EN',async({page},testInfo)=>{
-  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:fixture.handler,kind:'alert',line:fixture.line,de:fixture.de,en:fixture.en})});
+ test('i18n runtime catalogue: budget photo guard '+fixture.fault+' in DE and EN',async({page},testInfo)=>{
+  await annotateRuntimeMessage(testInfo,{file:'tools/budget/index.html',handler:fixture.handler,kind:'alert',de:fixture.de,en:fixture.en});
   await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
   await page.goto(origin+'/tools/budget/index.html?lang=de');
   await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
@@ -3808,7 +3810,7 @@ for(const fixture of [
 
 test('i18n runtime catalogue: budget missing edited transaction in DE and EN',async({page},testInfo)=>{
  const de='Diese Buchung ist nicht mehr vorhanden. Die Änderungen wurden nicht gespeichert.',en='This transaction no longer exists. Your changes were not saved.';
- testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'saveReceiptInternal',kind:'alert',line:1276,de,en})});
+ await annotateRuntimeMessage(testInfo,{file:'tools/budget/index.html',handler:'saveReceiptInternal',kind:'alert',de,en});
  await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
  await page.goto(origin+'/tools/budget/index.html?lang=de');
  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
@@ -3830,7 +3832,7 @@ test('i18n runtime catalogue: budget missing edited transaction in DE and EN',as
 
 test('i18n runtime catalogue: budget backup import success in DE and EN',async({page},testInfo)=>{
  const de='Backup in Toolya Cloud gespeichert.',en='Backup saved in Toolya Cloud.';
- testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'importBackup',kind:'alert',line:2140,de,en})});
+ await annotateRuntimeMessage(testInfo,{file:'tools/budget/index.html',handler:'importBackup',kind:'alert',de,en});
  await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
  await page.goto(origin+'/tools/budget/index.html?lang=de');
  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
@@ -3861,7 +3863,7 @@ test('i18n runtime catalogue: budget backup import success in DE and EN',async({
 });
 test('i18n runtime catalogue: budget backup import invalid format in DE and EN',async({page},testInfo)=>{
  const de='Cloud-Import fehlgeschlagen: Dies ist kein Haushaltsbuch-Backup.',en='Cloud import failed: This is not a household budget backup.';
- testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/budget/index.html',handler:'importBackup',kind:'alert',line:2141,de,en})});
+ testInfo.annotations.push((await import('./runtime-alert-source.mjs')).compositeVariant({handler:'importBackup',de,en}));
  await isolated(page,true,false,{entries:[],budgets:{},goals:[]});
  await page.goto(origin+'/tools/budget/index.html?lang=de');
  await expect.poll(()=>page.evaluate(()=>typeof toolyaCloudReady!=='undefined'&&toolyaCloudReady&&!!toolyaCloudController?.ready)).toBe(true);
@@ -4050,7 +4052,7 @@ for(const fixture of [
 
 test('i18n runtime catalogue: wish worlds product description preserves public title in DE and EN',async({page},testInfo)=>{
  const de='Öffentlicher Wunsch aus der Community · Preis nicht verfügbar',en='Public community wish · Price unavailable';
- testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/wishes/wish-worlds.mjs',handler:'render',kind:'textContent',line:59,de,en})});
+ await annotateRuntimeMessage(testInfo,{file:'tools/wishes/wish-worlds.mjs',handler:'render',kind:'textContent',de,en});
  await isolated(page,false);
  await page.route('**/tools/wishes/__worlds-fixture.html*',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Worlds fixture</title></head><body><header></header><div id="feed"><div class="item"><strong>Private Löschen</strong><a href="https://www.amazon.de/dp/B000000001">Amazon</a></div></div><div id="wishWorldsTopics"></div><input id="wishWorldsSearch"><select id="wishWorldsSort"><option value="relevant">relevant</option></select><button id="wishWorldsShuffle"></button><div id="wishWorldsGrid"></div><p id="wishWorldsStatus"></p></body></html>'}));
  await page.goto(origin+'/tools/wishes/__worlds-fixture.html?lang=de');
@@ -4110,7 +4112,7 @@ async function isolatedLegacyWishesApp(page){
 }
 test('i18n runtime catalogue: Wishes remove confirmation preserves owner data on cancellation',async({page},testInfo)=>{
  const de='Diesen Wunsch wirklich entfernen?',en='Remove this wish?';
- testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/wishes/app.mjs',handler:'feed',kind:'confirm',line:351,de,en})});
+ await annotateRuntimeMessage(testInfo,{file:'tools/wishes/app.mjs',handler:'feed',kind:'confirm',de,en});
  await isolatedLegacyWishesApp(page);
  const button=page.locator('#feed button').filter({hasText:/^(Wunsch entfernen|Remove wish)$/});
  for(const lang of ['de','en','de']){
@@ -4125,9 +4127,21 @@ test('i18n runtime catalogue: Wishes remove confirmation preserves owner data on
  await expect(page.locator('#feed .item')).toHaveCount(0);
  expect(await page.evaluate(()=>window.__appFixture.writes)).toEqual([{table:'wishlist_wishes',method:'delete',filters:[['id','fixture-wish'],['user_id','fixture-owner']]}]);
 });
+// No annotation: the message itself is evidenced once above; this only isolates the confirmed path per language.
+for(const lang of ['de','en'])test('i18n runtime catalogue: Wishes remove confirmation deletes only the own wish after acceptance in '+lang.toUpperCase(),async({page})=>{
+ await isolatedLegacyWishesApp(page);
+ await page.locator('[data-wishes-locale="'+lang+'"]').click();
+ const button=page.locator('#feed button').filter({hasText:/^(Wunsch entfernen|Remove wish)$/});
+ const pending=page.waitForEvent('dialog');const click=button.click();const dialog=await pending;
+ const seen={type:dialog.type(),message:dialog.message()};
+ await dialog.accept();await click;
+ expect(seen).toEqual({type:'confirm',message:lang==='en'?'Remove this wish?':'Diesen Wunsch wirklich entfernen?'});
+ await expect(page.locator('#feed .item')).toHaveCount(0);
+ expect(await page.evaluate(()=>window.__appFixture.writes)).toEqual([{table:'wishlist_wishes',method:'delete',filters:[['id','fixture-wish'],['user_id','fixture-owner']]}]);
+});
 test('i18n runtime catalogue: Wishes profile search failure in DE and EN',async({page},testInfo)=>{
  const de='Suche fehlgeschlagen.',en='Search failed.';
- testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/wishes/app.mjs',handler:'searchPeople',kind:'textContent',line:361,de,en})});
+ await annotateRuntimeMessage(testInfo,{file:'tools/wishes/app.mjs',handler:'searchPeople',kind:'textContent',de,en});
  await isolatedLegacyWishesApp(page);
  await page.evaluate(()=>{window.__appFixture.searchError=true});
  for(const lang of ['de','en','de']){
@@ -4141,7 +4155,7 @@ test('i18n runtime catalogue: Wishes profile search failure in DE and EN',async(
 });
 test('i18n runtime catalogue: Wishes view profile wishes switches feed without writes',async({page},testInfo)=>{
  const de='Wünsche ansehen',en='View wishes';
- testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/wishes/app.mjs',handler:'searchPeople',kind:'textContent',line:368,de,en})});
+ await annotateRuntimeMessage(testInfo,{file:'tools/wishes/app.mjs',handler:'searchPeople',kind:'textContent',de,en});
  await isolatedLegacyWishesApp(page);
  await page.locator('#peopleSearch').fill('fixture');
  await page.locator('#searchPeople').click();
