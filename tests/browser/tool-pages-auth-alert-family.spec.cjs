@@ -7,7 +7,7 @@ const {test,expect}=require('playwright/test');
 const {origin,isolated}=require('./tool-pages-fixtures.cjs');
 test.use({serviceWorkers:'block'});
 const tools=[
- ['baking',true,false],['car',false,true],['loans',true,true],
+ ['baking',true,false],['budget',false,false],['car',false,true],['loans',true,true],
  ['meters',false,true],['moving',false,false],['parking',true,true],
  ['pet-health',false,true],['plants',true,false],['housemates',true,true,'Enter your email address and password.']
 ];
