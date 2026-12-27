@@ -572,11 +572,11 @@
             let data, error;
             try {
                 ({ data, error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signUp({ email, password }));
-            } catch (err) {
-                return alert((window.__toolyaUILocale === 'en' ? 'Registration failed: ' : 'Registrierung fehlgeschlagen: ') + (err?.message || (window.__toolyaUILocale === 'en' ? 'Unknown error' : 'Unbekannter Fehler')));
+            } catch { error = true; } finally {
+                document.getElementById("loginPassword").value = '';
             }
             if (error) {
-                alert((window.__toolyaUILocale === 'en' ? 'Registration failed: ' : 'Registrierung fehlgeschlagen: ') + (error.message || (window.__toolyaUILocale === 'en' ? 'Unknown error' : 'Unbekannter Fehler')));
+                alert(window.__toolyaUILocale === 'en' ? 'Registration failed. Check your entries and try again.' : 'Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
                 return;
             }
 
@@ -604,11 +604,11 @@
             let error;
             try {
                 ({ error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signInWithPassword({ email, password }));
-            } catch (err) {
-                return alert((window.__toolyaUILocale === 'en' ? 'Sign-in failed: ' : 'Anmeldung fehlgeschlagen: ') + (err?.message || (window.__toolyaUILocale === 'en' ? 'Unknown error' : 'Unbekannter Fehler')));
+            } catch { error = true; } finally {
+                document.getElementById("loginPassword").value = '';
             }
             if (error) {
-                alert((window.__toolyaUILocale === 'en' ? 'Sign-in failed: ' : 'Anmeldung fehlgeschlagen: ') + (error.message || (window.__toolyaUILocale === 'en' ? 'Unknown error' : 'Unbekannter Fehler')));
+                alert(window.__toolyaUILocale === 'en' ? 'Sign-in failed. Check your entries and try again.' : 'Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
                 return;
             }
 

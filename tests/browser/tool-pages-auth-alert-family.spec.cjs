@@ -13,9 +13,9 @@ const tools=[
  ['meters',false,true],
  ['parking',true,true],
  ['pet-health',false,true],
- ['baking',true,false],
- ['moving',false,false],
- ['plants',true,false],
+ ['baking',true,true],
+ ['moving',false,true],
+ ['plants',true,true],
  ['housemates',true,true,'Enter your email address and password.']
 ];
 // One test and one annotation per handler: the runtime report accepts exactly one source-exact message per passing test.
@@ -84,6 +84,9 @@ const loggedIn={de:'Erfolgreich angemeldet!',en:'Signed in successfully!'};
 // `silent` sign-ins close the settings without a notice; `closes` lists the outcomes that close them.
 const accountForms=[
  {tool:'housemates',modal:'settingsModal',email:'auth-email',password:'auth-password',register:'supabaseRegister',login:'supabaseLogin',confirmation:confirmation('Request processed. If confirmation is required, check your inbox and verify your email address, then sign in.'),session:signedIn,loggedIn,closes:['login']},
+ {tool:'baking',modal:'settings-modal',email:'auth-email',password:'auth-password',register:'supabaseRegister',login:'supabaseLogin',confirmation:confirmation('Request processed. If confirmation is required, check your inbox, confirm your email address, then sign in.'),session:signedIn,loggedIn,closes:['login']},
+ {tool:'moving',modal:'settingsModal',email:'loginEmail',password:'loginPassword',register:'registerUser',login:'loginUser',confirmation:confirmation('Request processed. If confirmation is required, check your inbox and confirm your email address. Then sign in.'),session:signedIn,silent:true,closes:['register','login']},
+ {tool:'plants',modal:'settingsModal',email:'auth-email',password:'auth-password',register:'supabaseRegister',login:'supabaseLogin',confirmation:confirmation('Request processed. If confirmation is required, check your inbox, confirm your email address, then sign in.'),session:signedIn,loggedIn,closes:['login']},
 ];
 for(const form of accountForms)test('i18n runtime catalogue: '+form.tool+' account handlers '+(form.keepsPassword?'catch failures':'clear the password')+', hide provider details and keep success and confirmation paths',async({page})=>{
  const errors=[];

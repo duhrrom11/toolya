@@ -703,10 +703,10 @@
             let data, error;
             try {
                 ({ data, error } = await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).signUp({ email, password }));
-            } catch (err) {
-                return alert((window.__toolyaUILocale === 'en' ? 'Registration failed: ' : 'Registrierung fehlgeschlagen: ') + (err?.message || (window.__toolyaUILocale === 'en' ? 'Unknown error' : 'Unbekannter Fehler')));
+            } catch { error = true; } finally {
+                document.getElementById('auth-password').value = '';
             }
-            if(error) alert(error.message);
+            if(error) alert(window.__toolyaUILocale === 'en' ? 'Registration failed. Check your entries and try again.' : 'Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
             else { alert(data?.session ? (window.__toolyaUILocale === 'en' ? 'Signed in. Your account is ready.' : 'Angemeldet. Dein Konto ist einsatzbereit.') : (window.__toolyaUILocale === 'en' ? 'Request processed. If confirmation is required, check your inbox, confirm your email address, then sign in.' : 'Anfrage verarbeitet. Falls eine Bestätigung erforderlich ist, prüfe dein E-Mail-Postfach und bestätige die Adresse. Melde dich danach an.')); checkUserSession(); }
         }
 
@@ -717,10 +717,10 @@
             let error;
             try {
                 ({ error } = await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).signInWithPassword({ email, password }));
-            } catch (err) {
-                return alert((window.__toolyaUILocale === 'en' ? 'Sign-in failed: ' : 'Anmeldung fehlgeschlagen: ') + (err?.message || (window.__toolyaUILocale === 'en' ? 'Unknown error' : 'Unbekannter Fehler')));
+            } catch { error = true; } finally {
+                document.getElementById('auth-password').value = '';
             }
-            if(error) alert(error.message);
+            if(error) alert(window.__toolyaUILocale === 'en' ? 'Sign-in failed. Check your entries and try again.' : 'Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
             else { alert(window.__toolyaUILocale === 'en' ? 'Signed in successfully!' : 'Erfolgreich angemeldet!'); checkUserSession(); closeSettings(); }
         }
 

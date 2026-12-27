@@ -993,27 +993,27 @@ test('authentication network failures are reported without claiming registration
   ['baking','supabaseRegister','supabaseLogin','supabaseLogout']
  ]){
   const html=await readFile(new URL('../../tools/'+tool+'/index.html',import.meta.url),'utf8');
-  for(const [method,next,verb,prefix,translated] of [
-   [register,login,'signUp','Registrierung fehlgeschlagen: ','Registration failed: '],
-   [login,logout,'signInWithPassword','Anmeldung fehlgeschlagen: ','Sign-in failed: ']
+  for(const [method,next,verb,german,english] of [
+   [register,login,'signUp','Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.','Registration failed. Check your entries and try again.'],
+   [login,logout,'signInWithPassword','Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.','Sign-in failed. Check your entries and try again.']
   ]){
    const start=html.indexOf('async function '+method+'() {');
    const end=html.indexOf('async function '+next+'()',start);
    assert.ok(start>0&&end>start,tool+' '+method+' must exist');
    const fragment=html.slice(start,end);
-   for(const message of ['Temporary network error',null]){
+   for(const locale of ['de','en'])for(const outcome of ['throw','result-error']){
     const alerts=[];
     let successfulActions=0;
     const client={auth:{
-     [verb]:async()=>{throw message?Error(message):{}}
+     [verb]:async()=>{if(outcome==='throw')throw Error('SYNTHETIC_PROVIDER_DETAIL');return {data:null,error:{message:'SYNTHETIC_PROVIDER_DETAIL'}}}
     }};
-    const data={
+    const fields=Object.fromEntries(Object.entries({
      loginEmail:'member@example.org',loginPassword:'password123',
      'auth-email':'member@example.org','auth-password':'password123'
-    };
+    }).map(([id,value])=>[id,{value}]));
     const ctx={
-     document:{getElementById:id=>({value:data[id]||''})},
-     window:{supabaseClient:client,__toolyaUILocale:'de'},
+     document:{getElementById:id=>fields[id]},
+     window:{supabaseClient:client,__toolyaUILocale:locale},
      supabaseClient:client,
      alert:x=>alerts.push(x),
      updateUserDisplay:()=>{successfulActions++},
@@ -1023,10 +1023,9 @@ test('authentication network failures are reported without claiming registration
     };
     createContext(ctx);runInContext(fragment,ctx);
     await runInContext(method+'()',ctx);
-    const expected=prefix+(message||'Unbekannter Fehler');
-    assert.deepEqual(alerts,[expected],tool+' '+method+' error message');
+    assert.deepEqual(alerts,[locale==='en'?english:german],tool+' '+method+' hides provider details');
+    assert.equal(fields[tool==='moving'?'loginPassword':'auth-password'].value,'','failed auth clears the password');
     assert.equal(successfulActions,0,'failed auth never shows success or opens account');
-    assert.equal(translateToolDialog(tool,'en',expected),translated+(message||'Unbekannter Fehler'),'server diagnostics remain intact');
    }
   }
  }

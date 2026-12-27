@@ -49,10 +49,10 @@ for (const name of ['parking', 'loans']) {
 for (const name of ['plants','baking','moving']) {
  test(name + ': guarded auth messages retain original DE and offer EN',async()=>{
   const html=await readTool(name);
-  for(const text of ['Please enter your email and password.','Registration failed: ','Sign-in failed: ','Sign-out failed: ','Signed in. Your account is ready.','Request processed. If confirmation is required']) {
+  for(const text of ['Please enter your email and password.','Registration failed. Check your entries and try again.','Sign-in failed. Check your entries and try again.','Sign-out failed: ','Signed in. Your account is ready.','Request processed. If confirmation is required']) {
    assert.ok(html.includes(text),name+' missing '+text);
   }
-  for(const text of ['Bitte E-Mail und Passwort eingeben.','Registrierung fehlgeschlagen: ','Anmeldung fehlgeschlagen: ','Abmeldung fehlgeschlagen: ']) {
+  for(const text of ['Bitte E-Mail und Passwort eingeben.','Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.','Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.','Abmeldung fehlgeschlagen: ']) {
    assert.ok(html.includes(text),name+' DE changed '+text);
   }
   assert.ok(html.includes('window.__toolyaUILocale'),name+' missing locale switch');
