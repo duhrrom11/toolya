@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {resolveStaticAlertLine,resolveStaticMessageLine} from '../browser/runtime-alert-source.mjs';
 import {attachRuntimeEvidence} from '../../scripts/i18n-runtime-evidence.mjs';
 
@@ -76,4 +77,51 @@ test('the independent gate still rejects stale lines, failed, missing or doubly 
  assert.equal(verified(spec('event',line(onError),{status:'failed'})),0);
  assert.equal(verified(spec('event',line(onError),{copies:2})),0);
  assert.equal(verified(spec('same',line(onError)),spec('same',line(onThrow))),0);
+});
+
+// The only message accepted outside a tool page: the wish removal question in the wishes module.
+const wish={file:'tools/wishes/app.mjs',kind:'confirm',handler:'feed',de:'Diesen Wunsch wirklich entfernen?',en:'Remove this wish?'};
+const askWish="if(!confirm('"+wish.de+"'))return;";
+const wishSource='async function other(){}\nasync function feed(){\n '+askWish+'\n}\n';
+const wishNote=change=>({type:'toolya-runtime-message',description:JSON.stringify({...wish,line:3,...change})});
+const wishSpec=(change={},{status='passed',ok=status==='passed',title='i18n runtime catalogue: wish removal',notes=[wishNote(change)]}={})=>({title,ok,tests:[{status:'expected',results:[{status}],annotations:notes}]});
+const wishVerified=(specs,{source=wishSource,item=wish.file,sightings=[{}]}={})=>attachRuntimeEvidence([{file:item,sightings:sightings.map(change=>({kind:'confirm',line:3,literal:wish.de,english:wish.en,catalogueState:'catalogue-match-runtime-unverified',...change}))}],{suites:[{specs}]},()=>source);
+test('the wish removal question counts with its current source line, exact pair and one passing test',()=>{
+ const source=readFileSync(new URL('../../'+wish.file,import.meta.url),'utf8'),line=resolveStaticMessageLine(source,wish);
+ assert.equal(wishVerified([wishSpec()]),1);
+ assert.equal(wishVerified([wishSpec({line})],{source,sightings:[{line}]}),1);
+ assert.equal(wishVerified([wishSpec({line:line-1})],{source,sightings:[{line}]}),0);
+});
+test('the wish removal exception rejects any other path, kind, handler, text or line',()=>{
+ for(const file of ['tools/wishes/other.mjs','tools/wishes/app.js','tools/wishes/sub/app.mjs','tools/budget/app.mjs','./tools/wishes/app.mjs','shared/toolya/app.mjs'])
+  assert.equal(wishVerified([wishSpec({file})],{item:file}),0,file);
+ for(const kind of ['alert','textContent','prompt',undefined])
+  assert.equal(wishVerified([wishSpec({kind})],{sightings:[{kind:kind??'alert'}]}),0,String(kind));
+ assert.equal(wishVerified([wishSpec({handler:'other'})]),0);
+ assert.equal(wishVerified([wishSpec({handler:'searchPeople'})],{source:wishSource.replace('function feed','function searchPeople')}),0);
+ assert.equal(wishVerified([wishSpec()],{source:wishSource.replace('function feed','function searchPeople')}),0);
+ for(const change of [{de:wish.de+' '},{en:wish.en+' '},{de:'Dieses Profil wirklich entfernen?'},{en:'Delete this wish?'}])
+  assert.equal(wishVerified([wishSpec(change)],{sightings:[{literal:change.de??wish.de,english:change.en??wish.en}]}),0,JSON.stringify(change));
+ for(const line of [2,4,0,'3',null,undefined])assert.equal(wishVerified([wishSpec({line})]),0,String(line));
+});
+test('the wish removal exception rejects ambiguity, missing or failed tests and unclear annotations',()=>{
+ // A second identical question, on the same or another line, even with a fault label.
+ assert.equal(wishVerified([wishSpec()],{source:wishSource.replace(askWish,askWish+askWish)}),0);
+ assert.equal(wishVerified([wishSpec()],{source:wishSource+'function later(){\n confirm("'+wish.de+'");\n}\n'}),0);
+ const twice=wishSource.replace(askWish,askWish+'\n '+askWish);
+ for(const fault of [undefined,'second path'])assert.equal(wishVerified([wishSpec({fault})],{source:twice,sightings:[{},{line:4}]}),0);
+ // The inventory line must really hold the question.
+ assert.equal(wishVerified([wishSpec()],{source:wishSource.replace(askWish,'')}),0);
+ assert.equal(wishVerified([wishSpec()],{source:wishSource.replace(askWish,'\n '+askWish)}),0);
+ // Nor may the inventory itself list the question twice.
+ assert.equal(wishVerified([wishSpec({fault:'only path'})],{sightings:[{},{line:4}]}),0);
+ assert.equal(wishVerified([wishSpec(),wishSpec({},{title:'i18n runtime catalogue: second claim'})]),0);
+ assert.equal(wishVerified([]),0);
+ for(const status of ['failed','timedOut','skipped','interrupted'])assert.equal(wishVerified([wishSpec({},{status})]),0,status);
+ assert.equal(wishVerified([wishSpec({},{status:'failed',ok:true})]),0);
+ assert.equal(wishVerified([wishSpec({},{ok:false})]),0);
+ assert.equal(wishVerified([wishSpec({},{title:'wish removal'})]),0);
+ assert.equal(wishVerified([wishSpec({},{notes:[]})]),0);
+ assert.equal(wishVerified([wishSpec({},{notes:[wishNote(),wishNote()]})]),0);
+ assert.equal(wishVerified([wishSpec()],{sightings:[{catalogueState:'composite-source-review'}]}),0);
 });

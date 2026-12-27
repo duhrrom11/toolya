@@ -4127,6 +4127,18 @@ test('i18n runtime catalogue: Wishes remove confirmation preserves owner data on
  await expect(page.locator('#feed .item')).toHaveCount(0);
  expect(await page.evaluate(()=>window.__appFixture.writes)).toEqual([{table:'wishlist_wishes',method:'delete',filters:[['id','fixture-wish'],['user_id','fixture-owner']]}]);
 });
+// No annotation: the message itself is evidenced once above; this only isolates the confirmed path per language.
+for(const lang of ['de','en'])test('i18n runtime catalogue: Wishes remove confirmation deletes only the own wish after acceptance in '+lang.toUpperCase(),async({page})=>{
+ await isolatedLegacyWishesApp(page);
+ await page.locator('[data-wishes-locale="'+lang+'"]').click();
+ const button=page.locator('#feed button').filter({hasText:/^(Wunsch entfernen|Remove wish)$/});
+ const pending=page.waitForEvent('dialog');const click=button.click();const dialog=await pending;
+ const seen={type:dialog.type(),message:dialog.message()};
+ await dialog.accept();await click;
+ expect(seen).toEqual({type:'confirm',message:lang==='en'?'Remove this wish?':'Diesen Wunsch wirklich entfernen?'});
+ await expect(page.locator('#feed .item')).toHaveCount(0);
+ expect(await page.evaluate(()=>window.__appFixture.writes)).toEqual([{table:'wishlist_wishes',method:'delete',filters:[['id','fixture-wish'],['user_id','fixture-owner']]}]);
+});
 test('i18n runtime catalogue: Wishes profile search failure in DE and EN',async({page},testInfo)=>{
  const de='Suche fehlgeschlagen.',en='Search failed.';
  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file:'tools/wishes/app.mjs',handler:'searchPeople',kind:'textContent',line:361,de,en})});

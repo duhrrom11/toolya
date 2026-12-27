@@ -1,4 +1,8 @@
 // Only same-run browser assertions with exact source occurrence and catalogue match count.
+// The single message accepted from a module instead of a tool page. Everything
+// else in modules, including textContent, stays open until it is reviewed on its own.
+const moduleMessage={file:'tools/wishes/app.mjs',kind:'confirm',handler:'feed',de:'Diesen Wunsch wirklich entfernen?',en:'Remove this wish?'};
+const isModuleMessage=claim=>Object.entries(moduleMessage).every(([key,value])=>claim[key]===value);
 export function attachRuntimeEvidence(dynamic,report,read){
  const specs=[];
  function walk(s){for(const spec of s.specs||[])specs.push(spec);for(const child of s.suites||[])walk(child)}
@@ -11,7 +15,7 @@ export function attachRuntimeEvidence(dynamic,report,read){
   const notes=(t.annotations||[]).filter(a=>a.type==='toolya-runtime-message');
   if(notes.length!==1)continue;
   let claim;try{claim=JSON.parse(notes[0].description)}catch{continue}
-  if(!/^tools\/[a-z-]+\/index\.html$/.test(claim.file)||!/^\w+$/.test(claim.handler)||typeof claim.de!=='string'||typeof claim.en!=='string')continue;
+  if(!(/^tools\/[a-z-]+\/index\.html$/.test(claim.file)||isModuleMessage(claim))||!/^\w+$/.test(claim.handler)||typeof claim.de!=='string'||typeof claim.en!=='string')continue;
   const kind=claim.kind??'alert';
   if(!['alert','confirm'].includes(kind))continue;
   if(kind==='confirm'&&(!Number.isInteger(claim.line)||claim.line<1))continue;
@@ -39,6 +43,11 @@ export function attachRuntimeEvidence(dynamic,report,read){
    const declarations=[...before.matchAll(/\bfunction\s+([\w$]+)\s*\(/g)];
    if(declarations.at(-1)?.[1]!==claim.handler)continue;
    const duplicates=item.sightings.filter(o=>(o.decodedLiteral??o.literal)===claim.de&&o.kind===occurrence.kind&&[...source.slice(0,o.line).join('\n').matchAll(/\bfunction\s+([\w$]+)\s*\(/g)].at(-1)?.[1]===claim.handler);
+   // The module message must be the only such dialog in the file, on the claimed line; a fault label never settles ambiguity here.
+   if(claim.file===moduleMessage.file){
+    const calls=source.flatMap((text,index)=>[...text.matchAll(/\bconfirm\s*\(\s*(['"`])(.*?)\1/g)].filter(m=>m[2]===claim.de).map(()=>index+1));
+    if(duplicates.length!==1||calls.length!==1||calls[0]!==claim.line)continue;
+   }
    if(duplicates.length!==1){
     // Identical text requires a distinct exact line and a distinct fault-path label.
     if(!Number.isInteger(claim.line)||claim.line!==occurrence.line||typeof claim.fault!=='string'||!claim.fault.trim())continue;
