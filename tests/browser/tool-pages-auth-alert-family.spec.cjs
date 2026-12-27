@@ -7,9 +7,16 @@ const {test,expect}=require('playwright/test');
 const {origin,isolated}=require('./tool-pages-fixtures.cjs');
 test.use({serviceWorkers:'block'});
 const tools=[
- ['baking',true,false],['budget',false,false],['car',false,true],['loans',true,true],
- ['meters',false,true],['moving',false,false],['parking',true,true],
- ['pet-health',false,true],['plants',true,false],['housemates',true,true,'Enter your email address and password.']
+ ['budget',false,false],
+ ['car',false,true],
+ ['loans',true,true],
+ ['meters',false,true],
+ ['parking',true,true],
+ ['pet-health',false,true],
+ ['baking',true,false],
+ ['moving',false,false],
+ ['plants',true,false],
+ ['housemates',true,true,'Enter your email address and password.']
 ];
 // One test and one annotation per handler: the runtime report accepts exactly one source-exact message per passing test.
 for(const [tool,legacy,needsFailureGuard,emptyEn='Please enter your email and password.'] of tools)for(const [index,handler] of (legacy?['supabaseRegister','supabaseLogin']:['registerUser','loginUser']).entries())test('i18n runtime catalogue: '+tool+' '+handler+' legacy account validation and rejected requests',async({page},testInfo)=>{
@@ -70,52 +77,64 @@ for(const [tool,legacy,needsFailureGuard,emptyEn='Please enter your email and pa
  testInfo.annotations.push({type:'toolya-runtime-message',description:JSON.stringify({file,handler,kind:'alert',line,de:emptyDe,en:emptyEn})});
 });
 
-test('housemates: account handlers clear the password, hide provider details and keep success and confirmation paths',async({page})=>{
+const signedIn={de:'Angemeldet. Dein Konto ist einsatzbereit.',en:'Signed in. Your account is ready.'};
+const confirmation=en=>({de:'Anfrage verarbeitet. Falls eine Bestätigung erforderlich ist, prüfe dein E-Mail-Postfach und bestätige die Adresse. Melde dich danach an.',en});
+const loggedIn={de:'Erfolgreich angemeldet!',en:'Signed in successfully!'};
+// Named for the CI selection; without an annotation these tests never count as message evidence.
+// `silent` sign-ins close the settings without a notice; `closes` lists the outcomes that close them.
+const accountForms=[
+ {tool:'housemates',modal:'settingsModal',email:'auth-email',password:'auth-password',register:'supabaseRegister',login:'supabaseLogin',confirmation:confirmation('Request processed. If confirmation is required, check your inbox and verify your email address, then sign in.'),session:signedIn,loggedIn,closes:['login']},
+];
+for(const form of accountForms)test('i18n runtime catalogue: '+form.tool+' account handlers '+(form.keepsPassword?'catch failures':'clear the password')+', hide provider details and keep success and confirmation paths',async({page})=>{
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await isolated(page,false);
- await page.goto(origin+'/tools/housemates/index.html?lang=de');
+ await page.goto(origin+'/tools/'+form.tool+'/index.html?lang=de');
  await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
  const notice=page.getByRole('alertdialog',{name:'Toolya'});
- const stored=()=>page.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([key])=>key.startsWith('wg_'))));
+ const stored=()=>page.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([key])=>key!=='toolya-locale-v1')));
  const before=await stored();
  const failed={
-  supabaseRegister:{de:'Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.',en:'Registration failed. Check your entries and try again.'},
-  supabaseLogin:{de:'Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.',en:'Sign-in failed. Check your entries and try again.'}
+  register:{de:'Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.',en:'Registration failed. Check your entries and try again.'},
+  login:{de:'Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.',en:'Sign-in failed. Check your entries and try again.'}
  };
  const cases=[
-  ['supabaseRegister','reject',failed.supabaseRegister],['supabaseRegister','throw',failed.supabaseRegister],
-  ['supabaseRegister','confirmation',{de:'Anfrage verarbeitet. Falls eine Bestätigung erforderlich ist, prüfe dein E-Mail-Postfach und bestätige die Adresse. Melde dich danach an.',en:'Request processed. If confirmation is required, check your inbox and verify your email address, then sign in.'}],
-  ['supabaseRegister','session',{de:'Angemeldet. Dein Konto ist einsatzbereit.',en:'Signed in. Your account is ready.'}],
-  ['supabaseLogin','reject',failed.supabaseLogin],['supabaseLogin','throw',failed.supabaseLogin],
-  ['supabaseLogin','session',{de:'Erfolgreich angemeldet!',en:'Signed in successfully!'}]
+  ['register','reject',failed.register],['register','throw',failed.register],['register','confirmation',form.confirmation],['register','session',form.session],
+  ['login','reject',failed.login],['login','throw',failed.login],['login','session',form.loggedIn]
  ];
- for(const [handler,outcome,message] of cases)for(const lang of Object.keys(message)){
+ for(const [action,outcome,message] of cases)for(const lang of ['de','en']){
   await page.locator('.ty-tool-language [data-tool-locale="'+lang+'"]').first().click();
   await expect(page.locator('html')).toHaveAttribute('lang',lang);
   // Only the provider answer is synthetic; no session is created in the fixture.
-  await page.evaluate(({handler,outcome})=>{
+  const calls=await page.evaluate(async({handler,outcome,form,action})=>{
    const auth=window.toolyaAuth.get().auth;
-   auth[handler==='supabaseLogin'?'signInWithPassword':'signUp']=async()=>{
+   const calls=[];
+   auth[action==='login'?'signInWithPassword':'signUp']=async args=>{
+    calls.push(args);
     if(outcome==='throw')throw Error('SYNTHETIC_PROVIDER_DETAIL');
     if(outcome==='reject')return {data:null,error:{message:'SYNTHETIC_PROVIDER_DETAIL'}};
     return {data:{session:outcome==='session'?{user:{id:'fixture'}}:null},error:null};
    };
-   document.getElementById('settingsModal').classList.remove('hidden');
-   document.getElementById('auth-email').value='fixture@example.invalid';
-   document.getElementById('auth-password').value='fixture-password';
-   return window[handler]();
-  },{handler,outcome});
-  await expect(notice.locator('#hl-alert-message')).toHaveText(message[lang]);
-  await expect(page.locator('#auth-password')).toHaveValue('');
-  const ok=notice.getByRole('button',{name:'OK'});
-  // After a sign-in the closing settings dialog returns focus to its opener; that existing path is not changed here.
-  if(handler!=='supabaseLogin'||outcome!=='session')await expect(ok).toBeFocused();
-  await ok.press('Enter');
+   document.getElementById(form.modal).classList.remove('hidden');
+   document.getElementById(form.email).value='fixture@example.invalid';
+   document.getElementById(form.password).value='fixture-password';
+   await window[handler]();
+   return calls;
+  },{handler:form[action],outcome,form,action});
+  expect(calls).toEqual([{email:'fixture@example.invalid',password:'fixture-password'}]);
+  await expect(page.locator('#'+form.password)).toHaveValue(form.keepsPassword?'fixture-password':'');
+  // Settings close only on the original success paths, never after a failure.
+  const closes=!['reject','throw'].includes(outcome)&&form.closes.includes(action);
+  expect(await page.evaluate(id=>document.getElementById(id).classList.contains('hidden'),form.modal)).toBe(closes);
+  if(message){
+   await expect(notice.locator('#hl-alert-message')).toHaveText(message[lang]);
+   const ok=notice.getByRole('button',{name:'OK'});
+   // Closing the settings returns focus to their opener; that existing success path is not changed here.
+   if(!closes)await expect(ok).toBeFocused();
+   await ok.press('Enter');
+  }else expect(form.silent).toBe(true);
   await expect(notice).toBeHidden();
-  // Settings close only after a confirmed sign-in, never after a failure.
-  expect(await page.evaluate(()=>document.getElementById('settingsModal').classList.contains('hidden'))).toBe(handler==='supabaseLogin'&&outcome==='session');
-  await page.evaluate(()=>document.getElementById('settingsModal').classList.add('hidden'));
+  await page.evaluate(id=>document.getElementById(id).classList.add('hidden'),form.modal);
   await expect(page.locator('#main-content')).toBeHidden();
   expect(await page.evaluate(()=>({writes:window.__toolyaMock.writes,signedIn:window.__toolyaMock.signedIn,verified:window.toolyaGuestAccess.isVerified()}))).toEqual({writes:[],signedIn:false,verified:false});
  }
