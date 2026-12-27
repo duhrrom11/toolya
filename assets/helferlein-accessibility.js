@@ -64,7 +64,7 @@
       records.push({dialog, close, open:false, returns:[]});
     }
     if (!records.length) return;
-    let stack = [], lastFocus = document.activeElement, syncing = false;
+    let stack = [], lastFocus = document.activeElement, syncing = false, noticeReturns = [];
     const managedInert = new Map();
     const top = () => stack[stack.length - 1];
     const controls = dialog => Array.from(dialog.querySelectorAll('a[href],button,input,select,textarea,summary,[tabindex]'))
@@ -95,6 +95,15 @@
       const summary = node?.closest?.('details:not([open])')?.querySelector('summary');
       return visible(summary) && !summary.closest('[inert]') ? summary : null;
     }
+    // A dialog that closes below an open notice must not take the focus away from it.
+    // Its opener gets the focus once the last queued notice is gone.
+    const noticeObserver = new MutationObserver(() => {
+      if (noticeButton()) return;
+      noticeObserver.disconnect();
+      const returns = noticeReturns;
+      noticeReturns = [];
+      if (!top() && !returnTarget(document.activeElement)) returns.map(returnTarget).find(Boolean)?.focus();
+    });
     function focusInside(record) { (controls(record.dialog)[0] || record.dialog).focus(); }
     function sync() {
       syncing = true;
@@ -122,8 +131,11 @@
           else focusInside(current);
         }
       } else if (closed.length) {
-        const previous = closed.flatMap(record => record.returns).map(returnTarget).find(Boolean);
-        if (previous) previous.focus();
+        const returns = closed.flatMap(record => record.returns);
+        if (noticeButton()) {
+          noticeReturns = returns;
+          noticeObserver.observe(document.body, {childList:true});
+        } else returns.map(returnTarget).find(Boolean)?.focus();
       }
       syncing = false;
     }

@@ -331,7 +331,10 @@
             let error;
             try {
                 ({ error } = await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).signUp({ email, password }));
-            } catch { error = true; }
+            } catch { error = true; } finally {
+                const field = document.getElementById('auth-password');
+                if (field.value === password) field.value = '';
+            }
             if(error) alert(window.__toolyaUILocale === 'en' ? 'Registration failed. Check your entries and try again.' : 'Registrierung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
             else { alert(window.__toolyaUILocale === 'en' ? 'Registration successful!' : 'Registrierung erfolgreich!'); checkUserSession(); }
         }
@@ -343,13 +346,20 @@
             let error;
             try {
                 ({ error } = await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).signInWithPassword({ email, password }));
-            } catch { error = true; }
+            } catch { error = true; } finally {
+                const field = document.getElementById('auth-password');
+                if (field.value === password) field.value = '';
+            }
             if(error) alert(window.__toolyaUILocale === 'en' ? 'Sign-in failed. Check your entries and try again.' : 'Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen.');
             else { alert(window.__toolyaUILocale === 'en' ? 'Signed in successfully!' : 'Erfolgreich angemeldet!'); checkUserSession(); toggleSettingsModal(); }
         }
 
         async function supabaseLogout() {
-            await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).signOut();
+            let error;
+            try {
+                ({ error } = await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).signOut());
+            } catch { error = true; }
+            if (error) return alert(window.__toolyaUILocale === 'en' ? 'Sign-out failed. Try again.' : 'Abmeldung fehlgeschlagen. Bitte versuche es erneut.');
             checkUserSession();
             alert(window.__toolyaUILocale === 'en' ? 'Signed out.' : 'Abgemeldet.');
         }

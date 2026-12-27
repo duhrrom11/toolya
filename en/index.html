@@ -798,14 +798,14 @@ body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 
 
             let data, error;
             try { ({ data, error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signUp({ email, password })); }
-            catch (_) { document.getElementById("loginPassword").value = ""; alert("Registration is currently unavailable."); return; }
+            catch (_) { if (document.getElementById("loginPassword").value === password) document.getElementById("loginPassword").value = ""; alert("Registration is currently unavailable."); return; }
             if (error) {
-                document.getElementById("loginPassword").value = "";
-                alert(error.message);
+                if (document.getElementById("loginPassword").value === password) document.getElementById("loginPassword").value = "";
+                alert("Registration failed. Check your entries and try again.");
                 return;
             }
 
-            document.getElementById("loginPassword").value = "";
+            if (document.getElementById("loginPassword").value === password) document.getElementById("loginPassword").value = "";
             alert(data.session ? "Registration successful." : "Registration submitted. Check your email to confirm.");
             updateUserDisplay();
             closeSettings();
@@ -842,10 +842,10 @@ body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 
                 status.textContent = "Signed in successfully.";
                 closeSettings();
             } catch (error) {
-                status.textContent = error?.message || "Sign-in is currently unavailable.";
+                status.textContent = "Sign-in failed. Check your entries and try again.";
             } finally {
                 clearTimeout(slow);
-                document.getElementById("loginPassword").value = "";
+                if (document.getElementById("loginPassword").value === password) document.getElementById("loginPassword").value = "";
                 button.disabled = false;
                 button.textContent = "🔑 Sign in";
             }
@@ -927,7 +927,7 @@ body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 
             let error;
             try { ({ error } = await (globalThis.toolyaAuth?.forClient(window.supabaseClient) || window.supabaseClient.auth).signOut()); }
             catch (_) { alert("Sign-out is currently unavailable."); return; }
-            if (error) { alert("Sign-out failed: " + error.message); return; }
+            if (error) { alert("Sign-out failed. Try again."); return; }
             const passwordField = document.getElementById("loginPassword");
             if (passwordField) passwordField.value = "";
             await updateUserDisplay();
