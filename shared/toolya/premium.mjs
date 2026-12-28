@@ -463,6 +463,9 @@ export function mountPass(surface, tool, language, config=pilot) {
       if(offers.childElementCount){
        target.append(create('strong',t('Laufzeit bei Ko-fi wählen','Choose a term on Ko-fi')),
         create('p',t('Einmalzahlung ohne automatische Verlängerung. Verwende bei Ko-fi dieselbe E-Mail-Adresse wie hier.','One payment, no automatic renewal. Use the same email address at Ko-fi as here.')),offers);
+       const terms=create('a',t('Kaufbedingungen und Widerruf','Terms and right of withdrawal'));
+       terms.href=t('/premium-terms.html','/en/premium-terms.html');terms.target='_blank';terms.rel='noopener';
+       const termsRow=create('p');termsRow.append(terms);target.append(termsRow);
       }
      }
      if(!target.childElementCount&&pass.active)

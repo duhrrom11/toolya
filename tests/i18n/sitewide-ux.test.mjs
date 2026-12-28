@@ -24,7 +24,7 @@ test('new WG and garden input names are explicit and bilingual',()=>{
  }
 });
 const guides=['cake-pan-calculator','digital-estate','household-budget','lent-items','meter-readings','moving-boxes','parking-spot','pet-health','plant-care','publish-amazon-wishlist','roommate-organizer','toolya-dashboard','vehicle-costs'];
-for(const path of [...guides.map(s=>'en/'+s+'/index.html'),'legal.html','privacy.html','en/legal.html','en/privacy.html','hautnah/lesefassung/index.html','en/unplugged/complete-story/index.html'])test(path+': reading navigation resolves every local heading',()=>{
+for(const path of [...guides.map(s=>'en/'+s+'/index.html'),'legal.html','privacy.html','en/legal.html','en/privacy.html','premium-terms.html','en/premium-terms.html','hautnah/lesefassung/index.html','en/unplugged/complete-story/index.html'])test(path+': reading navigation resolves every local heading',()=>{
  const doc=parse(path);const links=[...doc.querySelectorAll('.ty-reading-toc a')];assert.ok(links.length>=2);
  for(const link of links){const id=link.getAttribute('href').slice(1);const target=doc.getElementById(id);assert.ok(target,id);assert.equal(target.tagName,'H2');assert.equal(doc.querySelectorAll('[id="'+id+'"]').length,1)}
 });
