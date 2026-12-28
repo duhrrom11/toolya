@@ -1,0 +1,117 @@
+/* Toolya-Startseite „Luftschiff“: Verbindung zwischen der Gestaltung und den bestehenden Toolya-Bausteinen.
+   Farben je Farbwelt stehen in toolya-luftschiff-hell.css und toolya-luftschiff-dunkel.css. */
+:root{--ls-ink:#14213d;--ls-dim:#46506a;--ls-line:#b8934a;--ls-panel:#fffdf4;--ls-field:#fffef9;--ls-link:#76591c;--ls-page:#f6efdb}
+:root[data-ty-ux-theme=dark]{--ls-ink:#f3ead9;--ls-dim:#c9c3b4;--ls-line:#8a6d2f;--ls-panel:#0a2440;--ls-field:#061a2f;--ls-link:#e8c87a;--ls-page:#04182b}
+body.ty-luftschiff{overflow-x:clip}
+.ty-luftschiff [hidden]{display:none!important}
+.ty-luftschiff section[id],.ty-luftschiff h2[id],.ty-luftschiff p[id=anleitungen],.ty-luftschiff details[id]{scroll-margin-top:84px}
+.ty-luftschiff #main-content:focus{outline:0}
+.ty-luftschiff .skip-link{position:fixed;left:8px;top:-80px;z-index:200;padding:.8rem 1.1rem;border-radius:10px;background:#fffdf4;color:#14213d;font-weight:600}
+.ty-luftschiff .skip-link:focus{top:8px}
+
+/* Kopfzeile */
+.ty-luftschiff .topbar-brand{display:inline-flex;align-items:center;gap:.55rem}
+.ty-luftschiff .topbar .b3-hub-logo{display:inline-flex;align-items:center;min-height:44px;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--ls-ink);font:700 1.35rem/1 "Barlow Condensed","Barlow",sans-serif;letter-spacing:.06em;text-transform:uppercase;text-decoration:none}
+.ty-luftschiff .topbar .lang-switch a{min-width:34px;min-height:34px;color:inherit;text-decoration:none;border-radius:999px}
+.ty-luftschiff .topbar .lang-switch a[aria-current=page]{background:linear-gradient(180deg,#f0d38c,#c9a86a);color:#241203}
+.ty-luftschiff .topbar #userInfo{min-height:44px;margin:0;padding:.45rem 1.05rem;border:1.5px solid var(--ls-line);border-radius:999px;background:transparent;box-shadow:none;color:var(--ls-ink);font:600 1rem/1.2 "Barlow",sans-serif;white-space:nowrap;cursor:pointer}
+.ty-luftschiff .topbar #settingsBtn{display:inline-flex;align-items:center;gap:.4rem;width:auto;min-height:44px}
+@media(max-width:1100px){.ty-luftschiff .topbar .settings-btn-label{display:none}.ty-luftschiff .topbar #settingsBtn{min-width:44px;justify-content:center}}
+@media(max-width:700px){.ty-luftschiff .topbar #userInfo{display:none}}
+
+/* Erstes Bild */
+.ty-luftschiff .hero-bg .ty-hero-art{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover}
+.ty-luftschiff .hero-bg video{position:absolute;inset:0}
+.ty-luftschiff .ty-hero-stage{position:absolute;inset:0;z-index:2;pointer-events:none;background:none;border:0;box-shadow:none;min-height:0;margin:0;padding:0;transform:none}
+.ty-luftschiff .ty-hero-stage.ty-duo-hidden .hero-figur,.ty-luftschiff .ty-hero-stage.ty-duo-hidden .ty-mascot-hit{visibility:hidden}
+.ty-luftschiff .ty-mascot-hit{position:absolute;bottom:0;width:clamp(120px,19vw,270px);height:clamp(110px,20vw,260px);border:0;border-radius:40%;background:transparent;pointer-events:auto;cursor:pointer}
+.ty-luftschiff .ty-hit-left{left:max(3%,calc(50% - 660px))}.ty-luftschiff .ty-hit-right{right:max(3%,calc(50% - 660px))}
+.ty-luftschiff .ty-duo-message{position:absolute;left:50%;bottom:calc(clamp(120px,24vw,320px) + 14px);transform:translateX(-50%);width:max-content;max-width:86vw;margin:0;padding:.7rem 1.1rem;border-radius:14px;background:#fffdf4;color:#14213d;font-weight:600;box-shadow:0 10px 26px rgba(3,14,26,.4)}
+@media(max-width:560px){.ty-luftschiff .ty-mascot-hit{width:26vw;height:26vw;bottom:calc(4% + 1.7rem)}.ty-luftschiff .ty-hit-left{left:0}.ty-luftschiff .ty-hit-right{right:0}}
+
+/* Stationen */
+.ty-luftschiff .detail-panel.ty-tool-card{transform:none}
+.ty-luftschiff .fav-btn{position:static;display:inline-flex;flex:none;align-items:center;justify-content:center;width:46px;height:46px;margin:0;padding:0;border:1.5px solid var(--ls-line);border-radius:50%;background:#fffdf4;cursor:pointer}
+.ty-luftschiff .fav-btn img{width:22px;height:22px}
+.ty-luftschiff .fav-btn[aria-pressed=true]{background:#e8c87a}
+.ty-luftschiff .detail-title-row{display:flex;align-items:center;gap:.85rem}
+.ty-luftschiff .detail-title-row h3{flex:0 1 auto;margin:.2rem 0}
+.ty-luftschiff .ty-card-guide{margin:0}
+.ty-luftschiff .ty-favorite-feedback{position:fixed;left:50%;bottom:88px;z-index:70;transform:translateX(-50%);width:max-content;max-width:90vw;margin:0;padding:.8rem 1.2rem;border:1.5px solid #c9a86a;border-radius:12px;background:#fffdf4;color:#14213d;font-weight:600}
+.ty-luftschiff .ty-favorite-feedback:empty{display:none}
+
+/* Fragen, Über Toolya */
+.ty-luftschiff .faq-a a,.ty-luftschiff .ueber a{color:var(--ls-link);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ty-luftschiff .ueber{max-width:1200px;margin:0 auto;padding:4rem clamp(1rem,4vw,2.5rem) 4.5rem}
+.ty-luftschiff .ueber h2{margin:0 0 .9rem;font-size:clamp(2.2rem,6vw,3.6rem);line-height:1;font-weight:700;text-transform:uppercase}
+.ty-luftschiff .ueber h2 em{font-style:normal;color:var(--ls-link)}
+.ty-luftschiff .ueber p{max-width:44rem;margin:0 0 .9rem;color:var(--ls-dim);font-size:1.08rem;line-height:1.6}
+.ty-luftschiff .ueber-links{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem}
+.ty-luftschiff .ueber-links a{display:inline-flex;align-items:center;min-height:44px}
+
+/* Gemeinsamer Seitenfuß: Ko-fi und Kanäle stehen auf dieser Seite schon darüber */
+.ty-luftschiff .toolya-signature-footer{margin:0;border-radius:0;border:0;border-top:2px solid #8a6d2f;background:#0a1830;color:#f3ead9;box-shadow:none}
+.ty-luftschiff .toolya-signature-footer .ty-kofi-banner,.ty-luftschiff .toolya-signature-footer .ty-footer-social{display:none}
+.ty-luftschiff .toolya-signature-footer .ty-footer-feature{display:block;background:none;border:0;box-shadow:none}
+.ty-luftschiff .toolya-signature-footer :is(.ty-footer-wordmark,small,a,button){color:#f3ead9}
+.ty-luftschiff .toolya-signature-footer .ty-footer-wordmark{font:700 1.35rem/1 "Barlow Condensed","Barlow",sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.ty-luftschiff .toolya-signature-footer .ty-footer-top{border:1.5px solid #c9a86a;background:transparent}
+.ty-luftschiff .b3-footer{padding:1.4rem;background:#0a1830;text-align:center}.ty-luftschiff .b3-footer a{color:#f3ead9;margin:0 .6rem}
+
+/* Einstellungen: bestehendes Fenster in den Farben der Startseite */
+.ty-luftschiff #settingsModal{z-index:120;background:rgba(3,14,26,.66)}
+.ty-luftschiff #settingsModal .ty-settings-panel{max-height:calc(100dvh - 2rem);overflow:auto;border:2px solid #c9a86a;border-radius:18px;background:var(--ls-panel);color:var(--ls-ink)}
+.ty-luftschiff #settingsModal :is(h3,summary,label,p,span,li):not(button *):not(a *){color:var(--ls-ink)}
+.ty-luftschiff #settingsModal details{border-color:var(--ls-line);background:transparent}
+.ty-luftschiff #settingsModal #cloudStatus{border:1px solid var(--ls-line);background:transparent;color:var(--ls-ink)}
+.ty-luftschiff #settingsModal :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select){min-height:44px;border:1.5px solid var(--ls-line);background:var(--ls-field);color:var(--ls-ink);font-size:1rem}
+.ty-luftschiff #settingsModal :is(button,.ty-settings-actions label,.ty-settings-kofi-button):not(#closeSettingsBtn):not(.underline){min-height:44px;border:1.5px solid #8a6d2f;border-radius:999px;background:linear-gradient(180deg,#f0d38c,#d6ad63);color:#241203;font-size:.98rem;font-weight:600}
+.ty-luftschiff #settingsModal :is(#cancelSettingsBtn,#logoutSubmit){border-color:var(--ls-line);background:transparent;color:var(--ls-ink)}
+.ty-luftschiff #settingsModal button.underline{min-height:44px;color:var(--ls-link);font-size:.95rem}
+.ty-luftschiff #closeSettingsBtn{min-width:44px;min-height:44px;color:var(--ls-ink)}
+.ty-luftschiff .ty-luftschiff-focus:focus-visible,.ty-luftschiff :is(a,button,summary,input,select):focus-visible{outline:3px solid #0b7db8;outline-offset:3px}
+
+/* Farbwelt der Startseite gilt vor den allgemeinen Plattform-Farben */
+body.b3-home.ty-luftschiff:is(.b3-dark,:not(.b3-dark)){color:var(--ls-ink)}
+body.b3-home.ty-luftschiff .toolya-buddy{margin:0 auto}
+body.b3-home.ty-luftschiff .toolya-buddy[data-pose=idle],body.b3-home.ty-luftschiff .toolya-context{display:none}
+body.b3-home.ty-luftschiff .toolya-signature-footer{width:100%;max-width:none;margin:0;border-radius:0;background:#0a1830;color:#f3ead9;border:0;border-top:2px solid #8a6d2f}
+body.b3-home.ty-luftschiff .toolya-signature-footer :is(.ty-footer-feature,.ty-footer-inner,.ty-footer-brand){max-width:1200px;margin-inline:auto;background:transparent}
+body.b3-home.ty-luftschiff .toolya-signature-footer :is(.ty-footer-wordmark,small,.ty-footer-links a,.ty-footer-links button,.ty-footer-top){color:#f3ead9}
+body.b3-home.ty-luftschiff .toolya-signature-footer .ty-footer-links :is(a,button){font-size:1rem;min-height:44px;display:inline-flex;align-items:center}
+:root[lang=en] .ty-luftschiff .ship::after,:root[lang=en] .ty-luftschiff .ship::before{--stempel:"ON BOARD"}
+.ty-luftschiff .detail-wrap .fav-hint{margin:0 0 1.2rem}
+
+/* Kein Grün: Schrift und Knöpfe der gemeinsamen Fenster in Messing, Navy und Creme */
+body.b3-home.ty-luftschiff #settingsModal :is(button,.ty-settings-kofi-button):not(#closeSettingsBtn,#cancelSettingsBtn,#logoutSubmit,.underline){color:#241203!important}
+body.b3-home.ty-luftschiff #settingsModal button.underline{color:var(--ls-link)!important}
+body.b3-home.ty-luftschiff #settingsModal #passwordRecoveryPanel{border-color:var(--ls-line)!important;background:transparent!important}
+body.b3-home.ty-luftschiff #settingsModal #passwordRecoveryPanel :is(p,label){color:var(--ls-ink)!important}
+body.b3-home.ty-luftschiff #toolya-consent-panel{border:1.5px solid #c9a86a;background:var(--ls-panel);color:var(--ls-ink)}
+body.b3-home.ty-luftschiff #toolya-consent-panel a{color:var(--ls-link)}
+body.b3-home.ty-luftschiff #toolya-consent-panel .actions button{min-height:44px;border:1.5px solid #c9a86a;background:#14213d;color:#f7ecd2}
+.ty-luftschiff .detail-top-actions{margin-bottom:.8rem}
+.ty-luftschiff #settingsModal .helferlein-field{display:grid;gap:.35rem}
+.ty-luftschiff #settingsModal .ty-settings-actions{display:flex;flex-wrap:wrap;gap:.6rem}
+.ty-luftschiff #settingsModal :is(button,.ty-settings-actions label):not(#closeSettingsBtn,.underline){padding-inline:1.1rem}
+@media(max-width:767px){
+ /* Platz für die gemeinsame Navigation am unteren Bildschirmrand */
+ .ty-luftschiff .hero{min-height:calc(100svh - 76px)}
+ .ty-luftschiff .ty-favorite-feedback{bottom:96px}
+}
+@media(max-width:560px){
+ .ty-luftschiff .soc-grid{gap:.7rem .3rem}
+ .ty-luftschiff .soc-name{font-size:.68rem;letter-spacing:0}
+}
+.ty-luftschiff .sprungziel{display:block;scroll-margin-top:84px}
+@media(max-width:374px){
+ .ty-luftschiff .q-list{grid-template-columns:minmax(0,1fr)}
+ .ty-luftschiff main h2{font-size:1.9rem;overflow-wrap:break-word}
+ .ty-luftschiff header.topbar{padding-inline:.6rem;gap:.35rem}
+ .ty-luftschiff .topbar .top-right{gap:.3rem}
+ .ty-luftschiff .topbar :is(.menu-btn,#settingsBtn){padding-inline:.6rem}
+ .ty-luftschiff .topbar .b3-hub-logo{font-size:1.1rem}
+ .ty-luftschiff .topbar .lang-switch{padding:.15rem}
+}
+.ty-luftschiff .hero-cta{pointer-events:none}
+.ty-luftschiff .hero-cta a{pointer-events:auto}
