@@ -405,6 +405,12 @@ const { chromium } = require('playwright');
   assert.equal(await page.locator('a').count(),state==='none'?2:0);
   if(state==='delivery_failed')await page.getByText(/Code delivery failed/).waitFor();
   if(state==='none')assert.equal(await page.locator('.ty-pass-offers a').textContent(),'1 month · 5 €');
+  if(state==='none'){
+   // Site-wide link colour, as shipped by the theme. Offers must stay readable on their light buttons.
+   const theme=await page.addStyleTag({content:'@layer cyber{a:not(.button,.cta,.brand){color:#8cf4ff!important}}'});
+   assert.equal(await page.locator('.ty-pass-offers a').evaluate(a=>getComputedStyle(a).color),'rgb(8, 24, 46)');
+   await theme.evaluate(node=>node.remove());
+  }
   await page.evaluate(()=>logout());
  }
  for(const tool of ['estate','budget','moving','pet-health','baking','housemates','wishes','meters','car','plants','loans','parking']){
