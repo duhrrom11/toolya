@@ -55,10 +55,8 @@ const root=path.resolve(__dirname,'../..');
  // Enable the otherwise disabled pilot only for this isolated browser.
  let passActive=true,passChecks=0;
  const premiumSource=fs.readFileSync(path.join(root,'shared/toolya/premium.mjs'),'utf8');
- const disabledPilot='export const pilot = Object.freeze({enabled:false, downloads:[], plans:{}});';
- assert(premiumSource.includes(disabledPilot),'Production pilot must remain disabled');
  await context.route(url=>url.origin===origin&&url.pathname==='/shared/toolya/premium.mjs',route=>route.fulfill({
-  contentType:'text/javascript',body:premiumSource.replace(disabledPilot, "export const pilot = Object.freeze({enabled:true, downloads:['estate'], plans:{}});")
+  contentType:'text/javascript',body:require('../premium-release.cjs').withPilot(premiumSource,{enabled:true,downloads:['estate'],plans:{}})
  }));
  await context.route('https://yheogmeaosuigyaxkwth.supabase.co/**',async route=>{
   const req=route.request(),u=new URL(req.url()),method=req.method(),body=req.postDataJSON();

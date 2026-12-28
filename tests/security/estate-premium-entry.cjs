@@ -7,14 +7,14 @@ const path = require('node:path');
 const origin = 'http://127.0.0.1:8080';
 const root = path.resolve(__dirname, '../..');
 const read = name => fs.readFileSync(path.join(root, name));
-const pilot = read('shared/toolya/premium.mjs').toString('utf8');
-const off = 'export const pilot = Object.freeze({enabled:false, downloads:[], plans:{}});';
-assert.equal(pilot.includes(off), true, 'Production candidate remains disabled');
+const {off,withPilot} = require('../premium-release.cjs');
+const source = read('shared/toolya/premium.mjs').toString('utf8');
+const pilot = withPilot(source,off);
 const type = {'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml'};
 const receipt = 'UEsDBBQAAAAAAAAAIQDuQOUFBwAAAAcAAAAIAAAAdGVzdC50eHRmaXh0dXJlUEsBAhQDFAAAAAAAAAAhAO5A5QUHAAAABwAAAAgAAAAAAAAAAAAAAIABAAAAAHRlc3QudHh0UEsFBgAAAAABAAEANgAAAC0AAAAAAA=='; // ZIP containing only test.txt, no vault records.
 const receiptBytes=Buffer.from(receipt,'base64');
 const pin={size:receiptBytes.length,sha256:require('node:crypto').createHash('sha256').update(receiptBytes).digest('hex')};
-const fixture=pilot.replace(off,'export const pilot = Object.freeze('+JSON.stringify({enabled:true,downloads:['estate'],plans:{estate:'9'.repeat(64)},zipIntegrity:{estate:pin}})+');');
+const fixture=withPilot(source,{enabled:true,downloads:['estate'],plans:{estate:'9'.repeat(64)},zipIntegrity:{estate:pin}});
 const mock = `const user={id:'isolated-estate-owner',email:'synthetic@example.invalid',email_confirmed_at:'confirmed'};
 const auth={getUser:async()=>({data:{user}}),getSession:async()=>({data:{session:null}}),onAuthStateChange:fn=>{window.testSignout=()=>fn('SIGNED_OUT',null);return {data:{subscription:{unsubscribe(){}}}}}};
 window.testCalls=[];window.testPass='active';

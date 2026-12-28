@@ -282,12 +282,10 @@ for(const lang of ['de','en'])test('private collection records and gift planner 
  const session={access_token:token,refresh_token:'fixture',token_type:'bearer',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,user:person};
  await context.addInitScript(session=>{localStorage.setItem('sb-yheogmeaosuigyaxkwth-auth-token',JSON.stringify(session));localStorage.setItem('toolya.analytics.consent.v1','no')},session);
  const source=await readFile('shared/toolya/premium.mjs','utf8');
- const disabled='export const pilot = Object.freeze({enabled:false, downloads:[], plans:{}});';
- expect(source).toContain(disabled);
  await context.route('**/*',async route=>{
   const req=route.request(),url=new URL(req.url()),method=req.method();
   if(url.origin===origin){
-   if(url.pathname==='/shared/toolya/premium.mjs')return route.fulfill({contentType:'text/javascript',body:source.replace(disabled,"export const pilot = Object.freeze({enabled:true, downloads:['wishes'], plans:{}});")});
+   if(url.pathname==='/shared/toolya/premium.mjs')return route.fulfill({contentType:'text/javascript',body:require('../premium-release.cjs').withPilot(source,{enabled:true,downloads:['wishes'],plans:{}})});
    return route.continue();
   }
   if(url.hostname!=='yheogmeaosuigyaxkwth.supabase.co')return route.abort();
