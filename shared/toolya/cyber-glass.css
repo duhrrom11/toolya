@@ -87,7 +87,7 @@
   .wish-edit-form,.wish-card-workspace,.wish-card-preview-panel,.card, .tile, .article, .panel, .stat, .toolbar, .sync-panel, .ty-ux-quick,
   .ty-ux-widget-settings, .ty-unified-settings-group, .ty-pwa-settings, .ty-settings-group,
   .bg-white, :not(body):is(.bg-gray-50,.bg-gray-100,.bg-slate-50,.bg-slate-100),
-  .plants-panel, .b3-wg-onboarding, .cs-card, .cs-metric, .cs-receipt-editor,
+  .plants-panel, .b3-plant-card, .b3-plant-card-plan, .b3-plant-card-notes, .b3-wg-onboarding, .cs-card, .cs-metric, .cs-receipt-editor,
   .bsui-paper, .bsui-side, .bsui-recipe-details, .bsui-additional, .mv-inventory-intro,
   .ty-en-calculator, .guide-print, .guide-calculator, .stats, .faq, .settings,
   .wish-creation-tile, .print-controls, .lab fieldset, body[data-toolya-legacy-wishes] article,
@@ -110,6 +110,7 @@
     color:var(--ty-text) !important;
     border-color:var(--cg-line) !important;
   }
+  .b3-plant-card :is(.b3-plant-card-species,.b3-plant-card-location) {color:var(--ty-text-muted) !important}
   .calendar-day.today {box-shadow:inset 0 0 0 2px var(--ty-primary) !important}
   .calendar-day.outside {background:var(--cg-field) !important}
   th, td, .mini-table tr, .indexing-table tr {

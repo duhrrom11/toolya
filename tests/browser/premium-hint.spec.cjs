@@ -1,6 +1,7 @@
 const {test,expect}=require('playwright/test');
 const {origin,isolated}=require('./tool-pages-fixtures.cjs');
 test.use({serviceWorkers:'block',viewport:{width:390,height:900}});
+const {cases}=require('./premium-owner-cases.cjs');
 const snapshot={readings:[
  {id:1,type:'Strom',name:'Main',location:'Keller',date:'2026-01-01',value:1000},
  {id:2,type:'Strom',name:'Main',location:'Keller',date:'2026-12-01',value:2830}
@@ -49,4 +50,51 @@ for(const lang of ['de','en']){
 test('meters without a forecast shows no hint',async({page})=>{
  await start(page,'de',false,{readings:[],tarifs:{}});
  await expect(page.locator('[data-premium-hint]')).toBeHidden();
+});
+
+const all=[...cases,{tool:'budget',state:{entries:[{id:1,type:'expense',title:'Fixture shop',amount:12,date:'2026-12-01',category:'Lebensmittel'}],budgets:{},goals:[]}}];
+for(const item of all.filter(x=>x.tool!=='meters'))for(const lang of ['de','en']){
+ const open=async(page,paid)=>{
+  await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
+  await isolated(page,true,true,item.state,{premium:item.tool,paid});
+  await page.goto(origin+(item.path||'/tools/'+item.tool+'/index.html')+'?lang='+lang+(item.query||''));
+ };
+ test(item.tool+' '+lang+' shows one locked pointer that opens the honest overview',async({page})=>{
+  await open(page,false);
+  const hint=page.locator('[data-premium-hint]');
+  await expect(hint).toHaveCount(1);
+  if(item.tool==='baking')await page.evaluate(()=>openTab('rezepte'));
+  if(item.tool==='moving')await page.locator('[data-mv-phase="transport"]').click();
+  await expect(hint).toBeVisible();
+  await expect(hint).toContainText('🔒');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0);
+  await hint.getByRole('button').click();
+  await expect(page.locator('[data-pass]')).toHaveJSProperty('open',true);
+  const list=page.locator('.ty-pass-features li');
+  expect(await list.count()).toBeGreaterThanOrEqual(3);
+  await expect(list.first()).toBeInViewport();
+ });
+ if(item.key)test(item.tool+' '+lang+' owner opens the feature from the pointer',async({page})=>{
+  await open(page,true);
+  if(item.tool==='baking')await page.evaluate(()=>openTab('rezepte'));
+  if(item.tool==='moving')await page.locator('[data-mv-phase="transport"]').click();
+  await expect.poll(()=>page.evaluate(key=>Boolean(window[key]?.('ui-fixture-user')),item.key)).toBe(true);
+  const hint=page.locator('[data-premium-hint]');
+  await expect(hint).toBeVisible();await expect(hint).not.toContainText('🔒');
+  await hint.getByRole('button').click();
+  await expect(page.locator('[data-premium-preview]')).toContainText(item.expected);
+ });
+}
+test('every account tool has exactly one pointer with its own text',()=>{
+ const fs=require('node:fs'),path=require('node:path'),root=path.resolve(__dirname,'../..');
+ const source=fs.readFileSync(path.join(root,'shared/toolya/premium.mjs'),'utf8');
+ const copyOf=name=>new Function('offline','return '+source.split('const '+name+'=')[1].split('\n};')[0]+'\n}')(['a','b']);
+ const hints=copyOf('hintCopy'),features=copyOf('featureCopy');
+ const tools=['baking','budget','car','estate','housemates','loans','meters','moving','parking','pet-health','plants','wishes'];
+ expect(Object.keys(hints).sort()).toEqual(tools);expect(Object.keys(features).sort()).toEqual(tools);
+ for(const tool of tools){
+  const page=fs.readFileSync(path.join(root,tool==='wishes'?'dashboard/index.html':'tools/'+tool+'/index.html'),'utf8');
+  expect(page.split('data-premium-hint').length-1,tool).toBe(1);
+  for(const pair of [hints[tool],...features[tool]])expect(pair.length,tool).toBe(2);
+ }
 });

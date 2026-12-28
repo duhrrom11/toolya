@@ -99,16 +99,93 @@ async function matchesArchive(blob,pin){
 }
 
 // What the pack contains, beyond the free tool. List only what is really delivered.
+const offline=['Plan herunterladen und ohne Internet nutzen','Download the plan and use it offline'];
 const featureCopy={
+ estate:[
+  ['Fertige Seiten für Notfallblatt, Kontakte und wichtige Unterlagen','Ready-made pages for emergency details, contacts and important documents'],
+  ['Am Bildschirm ausfüllen oder leer ausdrucken, auf A4 oder US Letter','Fill in on screen or print blank, on A4 or US Letter'],
+  ['Vertrauliche Blätter getrennt von der normalen Mappe','Confidential sheets kept apart from the main folder'],
+  ['Alles auf Deutsch und Englisch, auch ohne Internet','Everything in German and English, also offline'],
+ ],
+ budget:[
+  ['Sehen, wie viel bis zum Zahltag wirklich frei ist, ohne deine Rücklage','See what is really free until payday, without your reserve'],
+  ['Einen Kauf vorab testen und den niedrigsten Kontostand sehen','Test a purchase first and see your lowest balance'],
+  ['Erfahren, ab wann das Geld für den Kauf reichen könnte','Find out when you might be able to afford it'],
+  ['Mit deiner Finanzplanung rechnen oder den Plan ohne Internet nutzen','Use your own financial plan, or the separate plan offline'],
+ ],
+ moving:[
+  ['Helferliste für eine Fahrt und einen Zielraum, nur mit Kistennummern','Helper list for one trip and room, showing box numbers only'],
+  ['Ankunft Kiste für Kiste prüfen und Fehlleitungen sehen','Check arrivals box by box and spot misrouted ones'],
+  ['Persönliches Ankunftsprotokoll zum Herunterladen','A personal arrival record to download'],
+  offline,
+ ],
+ baking:[
+  ['Zwei Backversuche nebeneinander vergleichen','Compare two baking trials side by side'],
+  ['Genau eine Änderung für den nächsten Versuch auswählen','Pick exactly one change for the next trial'],
+  ['Versuchskarte zum Herunterladen und Ausfüllen','A trial card to download and fill in'],
+  offline,
+ ],
+ 'pet-health':[
+  ['Ausgewählte Tagebucheinträge für den Tierarztbesuch zusammenstellen','Put together selected diary entries for the vet'],
+  ['Betreuungsliste für den Urlaub, auch für mehrere Tiere','A care checklist for holidays, also for several pets'],
+  ['Aufgaben auf zwei Helfer verteilen','Share the tasks between two helpers'],
+  offline,
+ ],
+ plants:[
+  ['Gießliste nur mit den Pflanzen, die du auswählst','A watering list with just the plants you select'],
+  ['Getrennte Listen für zwei Helfer','Separate lists for two helpers'],
+  ['Geprüft, noch feucht oder gegossen einzeln abhaken','Tick off checked, still moist or watered'],
+  offline,
+ ],
+ car:[
+  ['Reparieren und Ersetzen für zwölf Monate gegenüberstellen','Compare repairing and replacing over twelve months'],
+  ['Geschätzten Wert beider Autos mitrechnen','Include the estimated value of both cars'],
+  ['Sehen, ab welcher Strecke im Monat sich der Wechsel lohnt','See from what monthly distance switching pays off'],
+  offline,
+ ],
+ parking:[
+  ['Rückweg vom Eingang zum Auto mit bis zu acht Wegmarken','A way back from the entrance to your car with up to eight landmarks'],
+  ['Bis zu drei Fotos direkt an den Wegmarken','Up to three photos placed at the landmarks'],
+  ['Karte, die auch ohne Internet und GPS aufgeht','A card that opens without internet or GPS'],
+ ],
+ loans:[
+  ['Teile und Zubehör einzeln prüfen: zurück, fehlt oder noch offen','Check parts and accessories one by one: returned, missing or unchecked'],
+  ['Rückgabeliste zum Herunterladen','A return checklist to download'],
+  ['Fehlteile beim Umzug wiederfinden und zuordnen','Match missing parts that turn up during a move'],
+  offline,
+ ],
+ wishes:[
+  ['Preise und Versand deiner Geschenke gegen dein Budget rechnen','Check gift prices and shipping against your budget'],
+  ['Sehen, was für die übrigen Geschenke bleibt','See what is left for the remaining gifts'],
+  ['Kosten auf mehrere Personen aufteilen','Split the cost between several people'],
+  ['Geschenkplan herunterladen und ohne Internet nutzen','Download the gift plan and use it offline'],
+ ],
  meters:[
   ['Neuen Preis mit deinem Verbrauch durchrechnen, auf Wunsch mit Grundpreis','Compare a new rate at your own usage, with standing charges if you like'],
   ['Jahresrechnung mit Grundpreis und bereits gezahltem Betrag schätzen','Estimate your annual bill with standing charges and what you have already paid'],
   ['Erhaltene Rechnung mit deinen Zahlungen vergleichen','Check a bill you received against your payments'],
-  ['Plan herunterladen und ohne Internet nutzen','Download the plan and use it offline'],
+  offline,
+ ],
+ housemates:[
+  ['Aufgabentausch ausprobieren, ohne den Putzplan zu ändern','Try a task swap without changing the cleaning plan'],
+  ['Zeitaufwand pro Tausch und Monat vergleichen','Compare the time per swap and per month'],
+  ['Rechnung bei Einzug oder Auszug nach Tagen aufteilen','Split a bill by days when someone moves in or out'],
+  offline,
  ],
 };
 const hintCopy={
+ estate:['Fertige Seiten für Notfallblatt, Kontakte und Unterlagen zum Ausfüllen und Ausdrucken.','Ready-made pages for emergency details, contacts and documents to fill in and print.'],
+ budget:['Teste vor einem Kauf, ob dein Geld bis zum nächsten Zahltag reicht.','Test before you buy whether your money lasts until your next payday.'],
+ moving:['Gib Helfern eine Liste nur mit Kistennummern und prüfe die Ankunft Kiste für Kiste.','Give helpers a list with box numbers only and check arrivals box by box.'],
+ baking:['Vergleiche zwei Backversuche und plane gezielt den nächsten.','Compare two baking trials and plan the next one with care.'],
+ 'pet-health':['Stelle Einträge für den Tierarzt zusammen oder erstelle eine Liste für die Urlaubsbetreuung.','Put together entries for the vet or make a checklist for a pet sitter.'],
+ plants:['Gib deiner Urlaubsvertretung eine Gießliste mit genau den richtigen Pflanzen.','Give your plant sitter a watering list with just the right plants.'],
+ car:['Reparieren oder ersetzen? Stelle die Kosten für zwölf Monate gegenüber.','Repair or replace? Compare the costs over twelve months.'],
+ parking:['Halte den Rückweg mit Wegmarken und Fotos fest, auch ohne Internet.','Save the way back with landmarks and photos, even without internet.'],
+ loans:['Prüfe bei der Rückgabe jedes Teil einzeln und halte fest, was fehlt.','Check every part at return and note what is missing.'],
+ wishes:['Rechne Preise und Versand deiner Geschenke gegen dein Budget.','Check gift prices and shipping against your budget.'],
  meters:['Rechne einen neuen Preis mit deinem Verbrauch durch und vergleiche deine Rechnung mit deinen Zahlungen.','Compare a new rate at your own usage and check your bill against your payments.'],
+ housemates:['Probiere einen Aufgabentausch aus oder teile eine Rechnung bei Einzug und Auszug nach Tagen auf.','Try a task swap or split a bill by days when someone moves in or out.'],
 };
 
 // One quiet pointer inside the free tool. It never covers, blocks or changes a free feature.
@@ -116,8 +193,12 @@ export function mountPassHint(host, tool, language, config=pilot) {
  if(!host||!config.enabled||!Object.hasOwn(hintCopy,tool)||!config.downloads.includes(tool))return;
  if(host.passHint){host.passHint.render();return;}
  let active,shown='',account;
+ // Newcomers see their empty tool first: wait until the page shows own entries.
+ const needs=host.dataset.premiumHint,root=needs&&document.querySelector(needs.split(' ')[0]);
  const render=()=>{
   if(active===undefined)return;
+  const hide=Boolean(needs)&&!document.querySelector(needs);
+  if(host.hidden!==hide)host.hidden=hide;
   const en=language()==='en',key=en+'|'+active;
   if(key===shown)return;
   shown=key;
@@ -129,12 +210,12 @@ export function mountPassHint(host, tool, language, config=pilot) {
   open.type='button';
   open.setAttribute('aria-label',names[tool][Number(en)]+': '+open.textContent);
   open.onclick=()=>openPanel();
-  host.className='ty-pass-hint';host.replaceChildren(title,create('p','',hintCopy[tool][Number(en)]),open);host.hidden=false;
+  host.className='ty-pass-hint';host.replaceChildren(title,create('p','',hintCopy[tool][Number(en)]),open);
  };
  const openPanel=()=>{
   const group=document.querySelector('[data-pass]');
   if(!group)return;
-  document.querySelector('.ty-tool-hero-settings,#settingsBtn,.b3-settings-trigger,.toolya-settings-trigger')?.click();
+  if(!group.getClientRects().length)document.querySelector('.ty-tool-hero-settings,#settingsBtn,.b3-settings-trigger,.toolya-settings-trigger')?.click();
   group.open=true;
   const heading=group.querySelector('summary');
   heading.focus({preventScroll:true});
@@ -156,6 +237,7 @@ export function mountPassHint(host, tool, language, config=pilot) {
  };
  const set=next=>{active=next;render();};
  host.passHint={render};
+ if(root)new MutationObserver(render).observe(root,{childList:true});
  document.addEventListener('toolya:premium-state',event=>set(event.detail===true));
  try{
   const client=window.toolyaAuth.get();
@@ -387,7 +469,7 @@ export function mountPass(surface, tool, language, config=pilot) {
      open.onclick=()=>launch(open);
      if(tool==='budget'&&typeof window.toolyaBudgetPlanning?.showPayday==='function'){
       const personal=create('button',t('Mit meiner Finanzplanung rechnen','Use my financial plan'));
-      personal.type='button';
+      personal.type='button';personal.dataset.premiumFeature='';
       personal.onclick=()=>launch(personal,true);
       planButtons.push(personal);panel.append(personal);
       open.textContent=t('Separaten Plan mit Beispiel öffnen','Open standalone plan with example');
