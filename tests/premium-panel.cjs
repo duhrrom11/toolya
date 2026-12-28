@@ -402,9 +402,9 @@ const { chromium } = require('playwright');
  for(const state of ['pending','sent','delivery_failed','review','error','none']){
   await page.evaluate(state=>start('en','budget',true,state),state);
   await page.click('summary');await page.locator('input[type=text]').waitFor();
-  assert.equal(await page.locator('a').count(),state==='none'?1:0);
+  assert.equal(await page.locator('a').count(),state==='none'?2:0);
   if(state==='delivery_failed')await page.getByText(/Code delivery failed/).waitFor();
-  if(state==='none')assert.equal(await page.locator('a').textContent(),'1 month · 5 €');
+  if(state==='none')assert.equal(await page.locator('.ty-pass-offers a').textContent(),'1 month · 5 €');
   await page.evaluate(()=>logout());
  }
  for(const tool of ['estate','budget','moving','pet-health','baking','housemates','wishes','meters','car','plants','loans','parking']){
@@ -1145,7 +1145,8 @@ const { chromium } = require('playwright');
   if(state==='none')await page.getByRole('link',{name:lang==='en'?'1 month · 5 €':'1 Monat · 5 €',exact:true}).waitFor();
   if(state==='pending')await page.getByText(lang==='en'?'Purchase found. Request your code.':'Kauf gefunden. Fordere deinen Code an.',{exact:true}).waitFor();
   if(state==='empty')await page.getByText(lang==='en'?'Renewal is not available right now.':'Aktuell ist keine Verlängerung verfügbar.',{exact:true}).waitFor();
-  assert.equal(await page.getByRole('link').count(),state==='none'?1:0);
+  assert.equal(await page.getByRole('link').count(),state==='none'?2:0);
+  if(state==='none')assert.equal(await page.getByRole('link',{name:lang==='en'?'Terms and right of withdrawal':'Kaufbedingungen und Widerruf',exact:true}).getAttribute('href'),lang==='en'?'/en/premium-terms.html':'/premium-terms.html');
   assert.equal(await page.evaluate(()=>window.renewalChecks),1);
   await page.evaluate(()=>logout());
  }

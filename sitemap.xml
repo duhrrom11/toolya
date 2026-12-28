@@ -76,6 +76,11 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/legal.html"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/legal.html"/>
   </url>
+  <url><loc>https://toolya.app/premium-terms.html</loc><lastmod>2026-12-28</lastmod>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/premium-terms.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/premium-terms.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/premium-terms.html"/>
+  </url>
   <url><loc>https://toolya.app/privacy.html</loc><lastmod>2026-12-06</lastmod>
     <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/privacy.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/privacy.html"/>
@@ -155,6 +160,11 @@
     <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/legal.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/legal.html"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/legal.html"/>
+  </url>
+  <url><loc>https://toolya.app/en/premium-terms.html</loc><lastmod>2026-12-28</lastmod>
+    <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/premium-terms.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://toolya.app/en/premium-terms.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://toolya.app/premium-terms.html"/>
   </url>
   <url><loc>https://toolya.app/en/privacy.html</loc><lastmod>2026-12-06</lastmod>
     <xhtml:link rel="alternate" hreflang="de" href="https://toolya.app/privacy.html"/>

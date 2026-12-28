@@ -43,6 +43,7 @@ const pairs=new Map([
  ['amazon-wunschliste-veroeffentlichen/index.html','en/publish-amazon-wishlist/index.html'],
  ['toolya-dashboard/index.html','en/toolya-dashboard/index.html'],
  ['legal.html','en/legal.html'],
+ ['premium-terms.html','en/premium-terms.html'],
  ['privacy.html','en/privacy.html']
 ]);
 // Magazine pairs must exist, declare the correct language and link reciprocally.
