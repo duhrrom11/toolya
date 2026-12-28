@@ -6,8 +6,7 @@ on:
       - 'shared/toolya/amazon-candidates.json'
       - 'scripts/amazon-catalog-bulk.mjs'
       - 'scripts/amazon-catalog-import.mjs'
-  schedule:
-    - cron: '23 4 * * 1'
+  # No schedule: the operator decided on 2026-12-28 to keep the product list empty.
   workflow_dispatch:
     inputs:
       mode:
