@@ -430,7 +430,10 @@ const { chromium } = require('playwright');
    assert.equal(await page.getByRole('button',{name:/ZIP/}).count(),0,tool+' expired ZIP');
    assert.equal(await page.locator('[data-basic-fixture]').inputValue(),'unchanged '+tool);
    if(tool==='estate')assert.equal(await page.locator('.ty-pass-practice').count(),1,'free rehearsal after expiry');
-   assert.equal(await page.locator('.ty-pass-example small').innerText(),lang==='en'?'Example':'Beispiel');
+   const listed=await page.locator('.ty-pass-features').count();
+   assert.deepEqual(await page.locator('.ty-pass-example small').allInnerTexts(),
+    [...(listed?[lang==='en'?'What you get':'Das ist enthalten']:[]),lang==='en'?'Example':'Beispiel']);
+   if(tool==='meters')assert.equal(await page.locator('.ty-pass-features li').count(),4,'meters lists its four parts');
    for(const width of [320,360,390,430,768,1024,1440]){
     await page.setViewportSize({width,height:720});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),tool+' '+lang+' '+width);

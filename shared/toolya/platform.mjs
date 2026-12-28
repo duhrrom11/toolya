@@ -149,8 +149,10 @@ function mountSettings(){
  // Handover, beneficiary and print pages have a fixed network allowlist.
  if(document.documentElement.hasAttribute('data-toolya-pass') &&
     /^\/tools\/[a-z-]+\/(?:index\.html)?$/.test(location.pathname)){
-  import('./premium.mjs').then(({mountPass})=>{
-   if(surface.isConnected)mountPass(surface,tool,platformLocale);
+  import('./premium.mjs').then(({mountPass,mountPassHint})=>{
+   if(!surface.isConnected)return;
+   mountPass(surface,tool,platformLocale);
+   mountPassHint(document.querySelector('[data-premium-hint]'),tool,platformLocale);
   }).catch(()=>{/* Optional delivery must never interrupt the basic interface. */});
  }
  // The optional Ko-fi action is always the last setting, not part of the footer.

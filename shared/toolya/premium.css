@@ -61,3 +61,18 @@
 
 .ty-premium-group .ty-pass-consent{display:flex;align-items:flex-start;gap:.6rem;min-height:44px;margin-block:.8rem;cursor:pointer}
 .ty-premium-group .ty-pass-consent input{flex:0 0 1.3rem;width:1.3rem;height:1.3rem;margin-top:.15rem}
+.ty-premium-group .ty-pass-features{margin:0;padding-inline-start:1.2rem;display:grid;gap:.35rem;list-style:disc}
+/* A single pointer inside the free tool. */
+.ty-pass-hint:not([hidden]){
+ box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.35rem 1rem;
+ margin-block-start:1rem;padding:.9rem 1rem;border:1px solid #536795;border-radius:1rem;
+ background:linear-gradient(125deg,#102b40,#191835);color:#f5f8ff;color-scheme:dark;
+}
+.ty-pass-hint p{margin:0;color:inherit;overflow-wrap:anywhere}
+.ty-pass-hint .ty-pass-hint-title{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}
+.ty-pass-hint .ty-pass-hint-title+p{grid-column:1;font-size:.95em}
+.ty-pass-hint .ty-pass-hint-tag{padding:.1rem .5rem;border:1px solid #8ceaff;border-radius:99px;color:#8ceaff;font-size:.8em;font-weight:700}
+.ty-pass-hint .ty-pass-hint-open{grid-column:2;grid-row:1/3;min-block-size:44px;padding:.45rem 1.1rem;border:0;border-radius:.75rem;font:inherit;font-weight:700;cursor:pointer;background:#81e5ff;color:#08182e}
+@layer cyber{.ty-pass-hint .ty-pass-hint-open{background:#81e5ff!important;color:#08182e!important}}
+.ty-pass-hint .ty-pass-hint-open:focus-visible{outline:3px solid white;outline-offset:3px}
+@media (max-width:30rem){.ty-pass-hint:not([hidden]){grid-template-columns:minmax(0,1fr)}.ty-pass-hint .ty-pass-hint-open{grid-column:1;grid-row:auto}}
