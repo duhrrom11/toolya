@@ -30,7 +30,7 @@ async function isolated(page,authenticated,displayCss=false,initialSnapshot=null
       }
       if(/^\/assets\/vendor\/supabase-2\.(?:57\.0|119\.2)\.js$/.test(new URL(url).pathname)){
         return route.fulfill({status:200,contentType:'text/javascript',body:`
-          window.__toolyaMock={writes:[],signedIn:${authenticated},fixture:${JSON.stringify(initialSnapshot)}};
+          window.__toolyaMock={writes:[],signedIn:${authenticated},paid:${options.paid!==false},fixture:${JSON.stringify(initialSnapshot)}};
           window.supabase={createClient(){
             const m=window.__toolyaMock;
             return {

@@ -98,6 +98,82 @@ async function matchesArchive(blob,pin){
  return digest===pin.sha256;
 }
 
+// What the pack contains, beyond the free tool. List only what is really delivered.
+const featureCopy={
+ meters:[
+  ['Neuen Preis mit deinem Verbrauch durchrechnen, auf Wunsch mit Grundpreis','Compare a new rate at your own usage, with standing charges if you like'],
+  ['Jahresrechnung mit Grundpreis und bereits gezahltem Betrag schätzen','Estimate your annual bill with standing charges and what you have already paid'],
+  ['Erhaltene Rechnung mit deinen Zahlungen vergleichen','Check a bill you received against your payments'],
+  ['Plan herunterladen und ohne Internet nutzen','Download the plan and use it offline'],
+ ],
+};
+const hintCopy={
+ meters:['Rechne einen neuen Preis mit deinem Verbrauch durch und vergleiche deine Rechnung mit deinen Zahlungen.','Compare a new rate at your own usage and check your bill against your payments.'],
+};
+
+// One quiet pointer inside the free tool. It never covers, blocks or changes a free feature.
+export function mountPassHint(host, tool, language, config=pilot) {
+ if(!host||!config.enabled||!Object.hasOwn(hintCopy,tool)||!config.downloads.includes(tool))return;
+ if(host.passHint){host.passHint.render();return;}
+ let active,shown='',account;
+ const render=()=>{
+  if(active===undefined)return;
+  const en=language()==='en',key=en+'|'+active;
+  if(key===shown)return;
+  shown=key;
+  const create=(tag,name,text='')=>{const el=document.createElement(tag);el.className=name;el.textContent=text;return el;};
+  const title=create('p','ty-pass-hint-title');
+  if(!active){const lock=create('span','','🔒 ');lock.setAttribute('aria-hidden','true');title.append(lock);}
+  title.append(create('strong','',names[tool][Number(en)]),create('span','ty-pass-hint-tag','Premium'));
+  const open=create('button','ty-pass-hint-open',active?(en?'Open':'Öffnen'):(en?'View':'Ansehen'));
+  open.type='button';
+  open.setAttribute('aria-label',names[tool][Number(en)]+': '+open.textContent);
+  open.onclick=()=>openPanel();
+  host.className='ty-pass-hint';host.replaceChildren(title,create('p','',hintCopy[tool][Number(en)]),open);host.hidden=false;
+ };
+ const openPanel=()=>{
+  const group=document.querySelector('[data-pass]');
+  if(!group)return;
+  document.querySelector('.ty-tool-hero-settings,#settingsBtn,.b3-settings-trigger,.toolya-settings-trigger')?.click();
+  group.open=true;
+  const heading=group.querySelector('summary');
+  heading.focus({preventScroll:true});
+  // The panel grows while the account and offers load. Keep it in place until then,
+  // but hand over at once when the person scrolls, taps or types.
+  let target=group;
+  const reveal=()=>target.scrollIntoView({block:'start'});
+  const grow=new ResizeObserver(reveal),inputs=['wheel','touchstart','pointerdown','keydown'];
+  const release=()=>{grow.disconnect();clearTimeout(limit);for(const name of inputs)removeEventListener(name,release,true);};
+  const limit=setTimeout(release,4000);
+  requestAnimationFrame(()=>{for(const name of inputs)addEventListener(name,release,{capture:true,passive:true});});
+  grow.observe(group);
+  if(!active)return;
+  // Owners go straight to the feature as soon as the panel has verified the pass.
+  const start=()=>{const feature=group.querySelector('[data-premium-feature]');if(!feature)return false;target=feature;feature.click();reveal();return true;};
+  if(start())return;
+  const watch=new MutationObserver(()=>{if(start())watch.disconnect();});
+  watch.observe(group,{childList:true,subtree:true});setTimeout(()=>watch.disconnect(),10000);
+ };
+ const set=next=>{active=next;render();};
+ host.passHint={render};
+ document.addEventListener('toolya:premium-state',event=>set(event.detail===true));
+ try{
+  const client=window.toolyaAuth.get();
+  client.auth.onAuthStateChange((event,session)=>{
+   const id=session?.user?.id||null;
+   if(id===account)return;
+   account=id;
+   if(!id){set(false);return;}
+   // The client must not be called from inside its own auth callback.
+   setTimeout(async()=>{
+    let next=false;
+    try{const {data,error}=await client.rpc('toolya_my_pass');next=!error&&data?.active===true;}catch{/* Show the neutral pointer. */}
+    if(account===id)set(next);
+   },0);
+  });
+ }catch{set(false);}
+}
+
 export function mountPass(surface, tool, language, config=pilot) {
  if(!config.enabled || !Object.hasOwn(names,tool))return;
  const mounted=surface.querySelector('[data-pass]');
@@ -193,6 +269,7 @@ export function mountPass(surface, tool, language, config=pilot) {
    const {data:pass,error}=await client.rpc('toolya_my_pass');
    if(!currentGeneration())return;
    if(error||typeof pass?.active!=='boolean')throw Error();
+   document.dispatchEvent(new CustomEvent('toolya:premium-state',{detail:pass.active}));
    status.textContent=pass.active?(pass.lifetime?t('Dauerzugang','Lifetime access'):
      t('Aktiv bis ','Active until ')+new Date(pass.until).toLocaleString(en?'en-GB':'de-DE')):'Basic';
    if(pass.until&&Number.isFinite(Date.parse(pass.until))){
@@ -211,8 +288,14 @@ export function mountPass(surface, tool, language, config=pilot) {
     benefit.className='ty-premium-benefit';
     const preview=create('section');
     preview.className='ty-pass-example';
-    preview.append(create('strong',names[tool][Number(en)]),benefit,
-      create('small',t('Beispiel','Example')),create('p',examples[tool][Number(en)]));
+    preview.append(create('strong',names[tool][Number(en)]),benefit);
+    if(featureCopy[tool]){
+     const list=create('ul');list.className='ty-pass-features';
+     for(const feature of featureCopy[tool])list.append(create('li',feature[Number(en)]));
+     benefit.replaceWith(create('small',t('Das ist enthalten','What you get')),list);
+    }
+    preview.append(create('small',t('Beispiel','Example')),create('p',examples[tool][Number(en)]));
+    if(featureCopy[tool])preview.append(create('p',t('Ein Pass gilt für alle zwölf Werkzeuge.','One pass covers all twelve tools.')));
     panel.append(preview);
    }
    const library=create('details');
@@ -363,6 +446,7 @@ export function mountPass(surface, tool, language, config=pilot) {
      for(const preview of previews){
       const open=create('button',preview.title);
       open.type='button';
+      if(preview===previews[0])open.dataset.premiumFeature='';
       panel.append(open);
       open.onclick=async()=>{
        const request=++previewRequest;
