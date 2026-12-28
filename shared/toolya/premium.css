@@ -38,6 +38,8 @@
  display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;
  background:#81e5ff;color:#08182e;border-radius:.75rem;font-weight:700;padding:.2rem .55rem;
 }
+/* The site theme colours every link with !important inside this layer, so only a rule in the same layer can keep dark text on these light buttons. */
+@layer cyber{.ty-premium-group .ty-pass-offers a{color:#08182e!important}}
 .ty-premium-group .ty-pass-offers a:focus-visible{outline:3px solid white;outline-offset:3px}
 .ty-premium-group .ty-pass-offers a:hover{background:#aceeff;box-shadow:0 0 16px #59ceff55}
 .ty-premium-group .ty-pass-help summary{min-height:44px;align-content:center;cursor:pointer;color:#a0ecff}
