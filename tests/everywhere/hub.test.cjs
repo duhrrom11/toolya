@@ -5,7 +5,7 @@ test('Both languages have truthful statuses, canonical links and existing local 
 test('Everywhere is a semantic child of Labs in the home menu, with matching Labs overview and return link',()=>{
  for(const [prefix,file] of [['','index.html'],['en/','en/index.html']]){
   const labs='/'+prefix+'labs/', hub='/'+prefix+'everywhere/';
-  const home=read(file),nav=home.match(/<nav class="ty-adventure-nav"[\s\S]*?<\/nav>/)[0];
+  const home=read(file),nav=home.match(/<div class="menu-groups">[\s\S]*?<p class="ty-favorite-feedback"/)[0];
   const group='<ul class="ty-labs-group"><li><a href="'+labs+'">Toolya Labs</a><ul><li><a href="'+hub+'">Toolya Everywhere</a></li></ul></li></ul>';
   assert.ok(nav.includes(group),file);
   const footer=home.match(/<footer\b[\s\S]*?<\/footer>/i)[0];
