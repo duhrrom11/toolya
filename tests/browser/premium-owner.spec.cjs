@@ -260,7 +260,7 @@ for(const lang of ['de','en'])test('expired pass keeps the real vehicle records 
  const pass=page.locator('[data-pass]');
  await pass.locator(':scope > summary').click();
  await expect(pass.getByText('Basic',{exact:true})).toBeVisible();
- await expect(pass.locator('.ty-premium-benefit')).toContainText(lang==='en'?'repair or replace':'Reparieren oder Ersetzen');
+ await expect(pass.locator('.ty-pass-features')).toContainText(lang==='en'?'repairing and replacing':'Reparieren und Ersetzen');
  await expect(pass.getByRole('link')).toHaveCount(0);
  await expect(pass.getByRole('button',{name:car.title[lang==='en'?1:0],exact:true})).toHaveCount(0);
  const backup=page.locator('button[onclick="exportBackup()"]').first();
