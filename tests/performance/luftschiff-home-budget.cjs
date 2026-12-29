@@ -10,7 +10,8 @@ const serve=root=>new Promise(done=>{const s=http.createServer((q,r)=>{try{
  if(/text|javascript|json|svg/.test(h['Content-Type'])){b=zlib.gzipSync(b);h['Content-Encoding']='gzip'}h['Content-Length']=b.length;r.writeHead(200,h);r.end(b);
 }catch{r.writeHead(404).end()}});s.listen(0,'127.0.0.1',()=>done(s))});
 const median=v=>[...v].sort((a,b)=>a-b)[Math.floor(v.length/2)];
-const bytes=runs=>median(runs.map(x=>x.early.reduce((n,e)=>n+e.bytes,0)));
+// Das gemeinsame Outfit-Bild der Plattform lädt auf beiden Seiten mal vor, mal nach dem load-Ereignis und zählt daher nicht mit.
+const bytes=runs=>median(runs.map(x=>x.early.filter(e=>!e.url.includes('/outfits-q85.')).reduce((n,e)=>n+e.bytes,0)));
 async function measure(root,route){
  const server=await serve(root),origin='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--no-proxy-server']});
@@ -34,8 +35,7 @@ async function measure(root,route){
   console.log('LUFTSCHIFF_BUDGET',route,JSON.stringify(row));
   assert.ok(row.lcp>0&&row.lcp<=Math.max(3500,row.baseLcp*1.15),route+' largest image too late');
   assert.ok(row.cls<=0.1,route+' layout shift '+row.cls);
-  // Gemeinsame Plattformdateien (u. a. das Outfit-Bild) lädt auch die Basis; begrenzt wird der Zuwachs.
-  assert.ok(row.bytesBeforeLoad<=Math.max(900000,row.baseBytesBeforeLoad*1.2),route+' initial transfer '+row.bytesBeforeLoad);
+  assert.ok(row.bytesBeforeLoad<=600000,route+' initial transfer '+row.bytesBeforeLoad);
   for(const run of b){
    assert.deepEqual(run.early.filter(e=>e.status>=400).map(e=>e.url),[],'no missing files');
    assert.deepEqual(run.early.filter(e=>e.url.endsWith('.mp4')).map(e=>e.url),[],'videos wait until the page has loaded');
