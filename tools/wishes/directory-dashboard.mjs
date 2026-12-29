@@ -21,10 +21,11 @@ window.toolyaWishesPremiumSnapshot=id=>{
     .map(({id,name})=>({id,name}))};
 };
 const premiumHost=document.getElementById('toolya-wishes-premium');
-if(premiumHost)import('../../shared/toolya/premium.mjs').then(({mountPass,pilot})=>{
+if(premiumHost)import('../../shared/toolya/premium.mjs').then(({mountPass,mountPassHint,pilot})=>{
   if(!pilot.enabled||!pilot.downloads.includes('wishes'))return;
   mountPass(premiumHost,'wishes',()=>document.documentElement.lang==='en'?'en':'de');
   premiumHost.hidden=false;
+  mountPassHint(document.querySelector('[data-premium-hint]'),'wishes',()=>document.documentElement.lang==='en'?'en':'de');
 }).catch(()=>{});
 const requestedAdd = new URLSearchParams(location.search).get('wishes') === 'add';
 

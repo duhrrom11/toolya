@@ -105,6 +105,8 @@ const root=path.resolve(__dirname,'../..');
   // Capture actual generated handoff URLs without navigating to mail or WhatsApp.
   await page.evaluate(()=>{window.__links=[];HTMLAnchorElement.prototype.click=function(){window.__links.push(this.href);};});
   await page.locator('.person').first().getByRole('button',{name:'✉ Schlüssel per E-Mail'}).click();await page.waitForFunction(()=>window.__links.length===1);let link=await page.evaluate(()=>window.__links[0]);assert(link.startsWith('mailto:existing%40example.invalid'));assert(decodeURIComponent(link).includes(preparationKey));assert(!link.includes(second));
+  // Saving the first handoff rebuilds the list. Clicking before that hits a button about to be replaced.
+  await page.waitForFunction(()=>document.getElementById('message').textContent.startsWith('Nachricht vorbereitet'));
   await page.locator('.person').nth(1).getByRole('button',{name:'Schlüssel per WhatsApp'}).click();await page.waitForFunction(()=>window.__links.length===2);link=await page.evaluate(()=>window.__links[1]);assert(decodeURIComponent(link).includes(second));assert(!link.includes(preparationKey));
   // Both localized print documents must retain identical private keys and QR payloads.
   const printEvidence={};
@@ -139,6 +141,8 @@ const root=path.resolve(__dirname,'../..');
   const beforePremium=(await pg.query('select * from vault_cloud_snapshots where owner_user_id=$1',[owner])).rows;
   const beforeLocal=await page.evaluate(()=>localStorage.getItem('digital_estate_vault'));
   const beforeMail=mails.length;
+  // The pointer reads the access state once at sign-in, never the vault.
+  assert.equal(passChecks,1);
   for(const lang of ['de','en']){
    await page.locator('[data-estate-locale="'+lang+'"]').click();
    await page.waitForFunction(lang=>window.__toolyaEstateLocale===lang,lang);
@@ -160,6 +164,8 @@ const root=path.resolve(__dirname,'../..');
    assert.equal(await page.locator('#toolya-display-settings').evaluate(el=>el.open),false);
    await page.locator('[data-tab=documents]').click();await page.locator('#entries h3').waitFor();
    assert.equal(await page.locator('#entries h3').textContent(),'Existing document');
+   const hint=page.locator('#documents [data-premium-hint]');await hint.waitFor();
+   assert.match(await hint.textContent(),lang==='en'?/🔒 Family folder/:/🔒 Familienmappe/);
    await page.locator('[data-tab=people]').click();
    assert.equal(await page.locator('.person').count(),2);
    assert.equal(await page.evaluate(()=>localStorage.getItem('digital_estate_vault')),beforeLocal);
@@ -167,7 +173,7 @@ const root=path.resolve(__dirname,'../..');
    assert.equal(mails.length,beforeMail);
    console.log('PASS: ESTATE_BASIC_PREMIUM_LOSS '+lang);
   }
-  assert.equal(passChecks,4);
+  assert.equal(passChecks,1+4);
   await page.locator('[data-estate-locale="de"]').click();
   await page.waitForFunction(()=>window.__toolyaEstateLocale==='de');
   // Real browser -> actual Edge handler -> PostgreSQL gate -> browser AES-GCM.

@@ -57,8 +57,8 @@
   for (var c = 0; c < COPIES; c++){
     for (var i = 0; i < N; i++){
       var s = STATIONS[i], no = ("0"+(i+1)).slice(-2);
-      var media = '<img src="'+BASE+s.clip+'.jpg" alt="" loading="lazy" />'
-        + '<video class="port-video" muted loop playsinline preload="none" poster="'+BASE+s.clip+'.jpg" data-src="'+BASE+s.clip+'.mp4" aria-hidden="true"></video>';
+      var media = '<img data-src="'+BASE+s.clip+'-360.webp" alt="" width="360" height="360" />'
+        + '<video class="port-video" muted loop playsinline preload="none" data-src="'+BASE+s.clip+'.mp4" aria-hidden="true"></video>';
       html += '<div class="slide" data-idx="'+i+'" role="button" tabindex="0" aria-label="Station '+no+': '+s.name+'">'
         + '<div class="port"><div class="port-inner">'
         + media
@@ -81,7 +81,20 @@
     var p = v.play();
     if (p && p.catch) p.catch(function(){ /* Poster bleibt sichtbar */ });
   }
+  // Bewegte Bilder starten erst, wenn die Seite fertig geladen ist; im Datensparmodus gar nicht.
+  var bewegt = false, sparsam = !!(navigator.connection && navigator.connection.saveData);
+  var beiBereit = [];
+  function starteBewegung(){ if (sparsam) return; bewegt = true; syncVideos(); beiBereit.forEach(function(f){ f(); }); }
+  var umkreis = 0; // erst nur die sichtbare Station, nach dem Laden auch die Nachbarn
+  function nachLaden(){ setTimeout(function(){ umkreis = 2; syncVideos(); }, 0); setTimeout(starteBewegung, 1200); }
+  if (document.readyState === "complete") nachLaden(); else window.addEventListener("load", nachLaden, { once: true });
   function syncVideos(){
+    // Standbilder nur für die sichtbare Station und ihre Nachbarn laden.
+    for (var b = Math.max(0, pos - umkreis); b <= Math.min(slides.length - 1, pos + umkreis); b++){
+      var bild = slides[b].querySelector("img[data-src]");
+      if (bild){ bild.src = bild.dataset.src; bild.removeAttribute("data-src"); }
+    }
+    if (!bewegt) return;
     for (var k = 0; k < slides.length; k++){
       var v = slides[k].querySelector("video.port-video");
       if (!v) continue;
@@ -91,20 +104,6 @@
       } else if (!v.paused){
         v.pause();
       }
-    }
-    // Nachbar-Stationen sparsam vorladen (nur vorige und nächste, ohne abzuspielen),
-    // damit der Stationswechsel ohne Standbild-Flackern läuft.
-    if (!reduceMotion){
-      [pos - 1, pos + 1].forEach(function(nk){
-        if (nk < 0 || nk >= slides.length) return;
-        var nv = slides[nk].querySelector("video.port-video");
-        if (!nv) return;
-        if (!nv.getAttribute("src") && nv.getAttribute("data-src")){
-          nv.setAttribute("preload", "auto");
-          nv.setAttribute("src", nv.getAttribute("data-src"));
-          nv.load();
-        }
-      });
     }
     // Detail-Panel: nur das Video des aktiven Panels spielt, und nur wenn die Karte sichtbar ist
     var panels = document.querySelectorAll(".detail-panel");
@@ -395,34 +394,25 @@
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var heroVid = document.getElementById("heroVideo");
   if (heroVid){
-    // Handy faehrt die kleine, leichte Loop-Fassung (854 px, ~100 KB statt ~1 MB)
-    if (!reduce) try {
-      var isNarrow = window.matchMedia("(max-width: 640px)").matches;
-      var want = isNarrow ? heroVid.getAttribute("data-mobile-src") : heroVid.getAttribute("data-desktop-src");
+    beiBereit.push(function(){
+      if (reduce) return;
       var srcEl = document.getElementById("heroSource");
-      if (want && srcEl && srcEl.getAttribute("src") !== want){
-        srcEl.setAttribute("src", want);
-        heroVid.load();
-      }
-    } catch(e){ /* Desktop-Fassung bleibt als Fallback */ }
-    if (reduce){
-      heroVid.removeAttribute("autoplay");
-      heroVid.pause();
-    } else {
-      var hp = heroVid.play();
-      if (hp && hp.catch) hp.catch(function(){ /* Poster bleibt sichtbar */ });
-    }
+      srcEl.src = heroVid.getAttribute(window.matchMedia("(max-width: 640px)").matches ? "data-mobile-src" : "data-desktop-src");
+      heroVid.load();
+      tryPlay(heroVid);
+    });
   }
   // Videos unterhalb des Hero (Maschinenraum, Inside, Ko-fi): erst laden und abspielen,
   // wenn sie in die Naehe des sichtbaren Bereichs kommen — spart Anfangslast auf dem Handy.
   var lazyVideos = document.querySelectorAll("video.lazy-video");
   function loadLazy(v){
-    if (reduce) return;
+    if (v.dataset.poster){ v.poster = v.dataset.poster; v.removeAttribute("data-poster"); }
+    if (reduce || !bewegt){ if (!reduce) beiBereit.push(function(){ loadLazy(v); }); return; }
     if (!v.getAttribute("src") && v.getAttribute("data-src")) v.setAttribute("src", v.getAttribute("data-src"));
     var lp = v.play();
     if (lp && lp.catch) lp.catch(function(){ /* Poster bleibt sichtbar */ });
   }
-  if ("IntersectionObserver" in window && !reduce){
+  if ("IntersectionObserver" in window){
     var vio = new IntersectionObserver(function(entries){
       entries.forEach(function(en){
         if (en.isIntersecting) loadLazy(en.target);
@@ -430,7 +420,7 @@
       });
     }, { rootMargin: "300px" });
     lazyVideos.forEach(function(v){ vio.observe(v); });
-  } else if (!reduce){
+  } else {
     lazyVideos.forEach(loadLazy);
   }
 

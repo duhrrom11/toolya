@@ -90,3 +90,5 @@ body.b3-dark #mv-journey .mv-journey-top p{color:var(--ty-text-muted)}
 body.b3-dark #mv-journey .mv-journey-eyebrow{color:var(--ty-primary)!important}
 body.b3-dark #mv-journey :is(.mv-phase-intro,.mv-inventory-intro){background:var(--ty-soft);color:var(--ty-text)}
 body.b3-dark #mv-journey :is(.mv-phase-intro,.mv-inventory-intro) p,body.b3-dark #mv-journey .mv-phase-header p{color:var(--ty-text-muted)}
+/* Helper lists belong to the transport phase of an active move. */
+#main-content:not([data-mv-mode="moving"][data-mv-phase="transport"][data-mv-project="active"]) > [data-premium-hint]{display:none!important}

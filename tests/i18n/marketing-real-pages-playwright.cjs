@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const http=require('node:http');
+const openStation=(p,id)=>p.evaluate(id=>{const cards=[...document.querySelectorAll('#toolsGrid .tool-card')];document.querySelectorAll('#menu .menu-stations button')[cards.findIndex(c=>c.dataset.id===id)].click()},id);
 const root=process.cwd();
 const cdn='https://cdn.jsdelivr.net/npm/i18next@23.16.8/dist/umd/i18next.min.js';
 const bundle=fs.readFileSync(path.join(root,'node_modules/i18next/dist/umd/i18next.min.js'));
@@ -45,12 +46,12 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('#toolsGrid .ty-tool-link .ty-card-guide').count(),0);
    const guide=page.locator('#toolsGrid .tool-card[data-id="wishlist"] .ty-card-guide');
    assert.equal(await guide.getAttribute('href'),'/en/publish-amazon-wishlist/');
-   await guide.click();await page.waitForURL(base+'/en/publish-amazon-wishlist/');
+   await openStation(page,'wishlist');await guide.click();await page.waitForURL(base+'/en/publish-amazon-wishlist/');
    await page.goto(base+'/en/',{waitUntil:'load'});
-   assert.equal(await page.locator('#toolsGrid .tool-card h3').first().textContent(),'Find Amazon wish lists');
+   assert.equal(await page.locator('#toolsGrid .tool-card[data-id="wishlist"] h3').textContent(),'Find Amazon Wish Lists');
    // Owner-approved simplification: search and its state are gone, while every tool stays visible.
    assert.equal(await page.locator('#toolSearch,#b3-result-count,#searchEmptyState').count(),0);
-   assert.equal(await page.locator('#toolsGrid .tool-card:visible').count(),12);
+   assert.equal(await page.locator('#toolsGrid .tool-card').count(),12);
    const cards=await page.locator('#toolsGrid .tool-card').evaluateAll(nodes=>nodes.map(n=>({id:n.dataset.id,category:n.dataset.category,href:n.querySelector('a.ty-tool-link').getAttribute('href'),title:n.querySelector('h3').textContent.trim()})));
    assert.equal(new Set(cards.map(c=>c.id)).size,12);
    assert.equal(cards.filter(c=>c.category==='finanzen').length,3);
@@ -58,7 +59,7 @@ const server=http.createServer((req,res)=>{
    assert.ok(cards.every(c=>c.title&&c.href.startsWith('/')&&c.href.includes('lang=en')));
    assert.equal(cards.find(c=>c.id==='haustier').title.length>0,true);
    assert.equal(await page.evaluate(()=>localStorage.getItem('toolya-locale-v1')),'en');
-   await page.locator('[data-id="haustier"] .fav-btn').click();
+   await openStation(page,'haustier');await page.locator('[data-id="haustier"] .fav-btn').click();
    assert.equal(await page.locator('[data-id="haustier"] .fav-btn').getAttribute('aria-pressed'),'true');
    await page.locator('[data-id="haustier"] .fav-btn').click();
    await page.locator('#settingsBtn').click();
@@ -66,7 +67,7 @@ const server=http.createServer((req,res)=>{
    await page.locator('#cancelSettingsBtn').click();
    const wishTool=page.locator('[data-id="wishlist"] .ty-tool-link');
    assert.equal(await wishTool.getAttribute('href'),'/tools/wishes/public.html?lang=en');
-   await wishTool.click();
+   await openStation(page,'wishlist');await wishTool.click();
    await page.locator('#toolAccessHelp').waitFor({state:'visible'});
    assert.equal(page.url(),base+'/en/','guest must remain on the public homepage');
    assert.match(await page.locator('#toolAccessHelp').textContent(),/free Toolya account/);
@@ -79,8 +80,8 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('html').getAttribute('lang'),'de');
    assert.equal(await page.locator('#toolSearch,#b3-result-count,#searchEmptyState').count(),0);
    assert.equal(await page.locator('#toolsGrid .tool-card[data-id="kassenbon"]').isVisible(),true);
-   assert.equal(await page.locator('#toolsGrid .tool-card[data-id="pflanzen"]').isVisible(),true);
-   assert.equal(await page.locator('#toolsGrid .tool-card:visible').count(),12);
+   assert.equal(await page.locator('#toolsGrid .tool-card[data-id="pflanzen"]').count(),1);
+   assert.equal(await page.locator('#toolsGrid .tool-card').count(),12);
    for(const url of pages.slice(2)){
     await page.goto(base+url,{waitUntil:'domcontentloaded'});
     assert.equal(await page.locator('html').getAttribute('lang'),'en');

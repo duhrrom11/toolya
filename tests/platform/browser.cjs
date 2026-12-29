@@ -64,18 +64,17 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
   localStorage.setItem(key,JSON.stringify({...preferences,...updates}));
   window.dispatchEvent(new StorageEvent('storage',{key}));
  },updates);
+ // Luftschiff-Startseite: ein gemeinsames Menü statt dreier Klappmenüs, eine Station je Ansicht.
+ const openStation=(p,id)=>p.evaluate(id=>{const cards=[...document.querySelectorAll('#toolsGrid .tool-card')];document.querySelectorAll('#menu .menu-stations button')[cards.findIndex(c=>c.dataset.id===id)].click()},id);
  async function verifyAuditHomeDropdowns(p){
-  const menus=p.locator('.ty-adventure-nav details');assert.equal(await menus.count(),3);
-  for(const menu of await menus.all()){
-   const summary=menu.locator('summary'),popup=menu.locator('.ty-adventure-dropdown');
-   await summary.click();await popup.waitFor({state:'visible'});
-   const g=await popup.evaluate(e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width,viewport:innerWidth,items:[...e.querySelectorAll('a')].every(a=>a.scrollWidth<=a.clientWidth+1&&a.getBoundingClientRect().height>=44)}});
-   assert(g.left>=-1&&g.right<=g.viewport+1&&g.width>=200&&g.items,'home dropdown '+JSON.stringify(g));
-   assert(await popup.locator('a').count()>0,'home dropdown contains links');
-   await popup.locator('a').first().focus();
-   await p.keyboard.press('Escape');assert.equal(await menu.evaluate(e=>e.open),false,'Escape closes home dropdown');
-   assert(await summary.evaluate(e=>document.activeElement===e),'focus returns to home menu trigger');
-  }
+  const opener=p.locator('#menuOpen'),menu=p.locator('#menu');
+  await opener.click();await menu.waitFor({state:'visible'});
+  assert.equal(await menu.locator('.menu-groups > div').count(),3,'three labelled menu groups');
+  assert.equal(await menu.locator('.menu-stations button').count(),12,'every tool reachable from the menu');
+  const g=await menu.evaluate(e=>({fits:e.scrollWidth<=e.clientWidth+1,items:[...e.querySelectorAll('a,button')].filter(a=>a.getBoundingClientRect().width).map(a=>({text:a.textContent.trim(),h:a.getBoundingClientRect().height,right:a.getBoundingClientRect().right})),width:innerWidth}));
+  assert(g.fits&&g.items.every(a=>a.h>=44&&a.right<=g.width+1),'home menu '+JSON.stringify(g));
+  await p.keyboard.press('Escape');assert.equal(await menu.isVisible(),false,'Escape closes home menu');
+  assert(await opener.evaluate(e=>document.activeElement===e),'focus returns to home menu trigger');
  }
  async function verifyAuditToolDropdown(p,route){
   const menu=p.locator('.b3-more:visible').first();if(!await menu.count())return false;
@@ -220,23 +219,23 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  // Owner-approved simplified catalog: no finder, result count or onboarding.
  await page.locator('body[data-ty-ux-mounted="true"]').waitFor({state:'attached'});
  assert.equal(await page.locator('#toolSearch,#searchEmptyState,#b3-result-count,#toolDiscovery .b3-discovery-top,#ty-ux-start').count(),0);
- assert.equal(await page.locator('#toolsGrid + .b3-dashboard-teaser').count(),1,'dashboard directly follows tool grid');
- assert.equal(await page.locator('#toolsGrid .tool-card:visible').count(),12,'all original tools retained');
- assert.equal(await page.locator('#toolsGrid .tool-card[data-category="finanzen"]:visible').count(),3,'finance tools remain visible');
- assert.equal(await page.locator('#toolsGrid .tool-card[data-category="tiere"]:visible').count(),1,'pet tool remains visible');
+ assert.equal(await page.locator('#toolDiscovery ~ #schiff .b3-dashboard-teaser').count(),1,'dashboard section follows the tools');
+ assert.equal(await page.locator('#toolsGrid .tool-card').count(),12,'all original tools retained');assert.equal(await page.locator('#toolsGrid .tool-card:visible').count(),1,'one station open at a time');
+ assert.equal(await page.locator('#toolsGrid .tool-card[data-category="finanzen"]').count(),3,'finance tools remain');
+ assert.equal(await page.locator('#toolsGrid .tool-card[data-category="tiere"]').count(),1,'pet tool remains');
  const homeCards=await page.locator('#toolsGrid .tool-card').evaluateAll(nodes=>nodes.map(n=>({id:n.dataset.id,href:n.querySelector('a.ty-tool-link')?.getAttribute('href'),label:n.querySelector('.fav-btn')?.getAttribute('aria-label')})));
  assert.equal(new Set(homeCards.map(c=>c.id)).size,12);
  assert.ok(homeCards.every(c=>c.href&&c.label),'every tool has navigation and an accessible favourite action');
- for(const id of ['wishlist','kassenbon','pflanzen','kisten'])await page.locator('.fav-btn[data-id="'+id+'"]').click();
- assert.equal(await page.locator('.b3-dashboard-card').count(),1,'dashboard card replaces the old favorites preview');
+ for(const id of ['wishlist','kassenbon','pflanzen','kisten']){await openStation(page,id);await page.locator('.fav-btn[data-id="'+id+'"]').click();}
+ assert.equal(await page.locator('#schiff .b3-dashboard-teaser a.btn').count(),1,'one dashboard entry');
  await page.reload();await page.waitForFunction(()=>window.toolyaHomeReady===true);
  assert.equal(await page.locator('.fav-btn[aria-pressed="true"]').count(),4,'favorite state preserved across reload');
- assert.equal(await page.locator('.b3-dashboard-card').getAttribute('href'),'dashboard/');
- assert.equal(await page.locator('.b3-hub-topbar .b3-hub-logo img').count(),0,'top brand has no mascot');
- assert.equal(await page.locator('.b3-hub-topbar .b3-hub-nav button').count(),2,'header only offers account and settings');
+ assert.equal(await page.locator('#schiff .b3-dashboard-teaser a.btn').getAttribute('href'),'/dashboard/');
+ assert.equal(await page.locator('header.topbar .b3-hub-logo img').count(),0,'top brand has no mascot');
+ assert.equal(await page.locator('header.topbar button').count(),3,'header offers account, settings and menu');
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'home mobile overflow');
- assert(await page.locator('.ty-hero-copy h1').evaluate(e=>e.getBoundingClientRect().right<=innerWidth&&e.scrollWidth<=e.clientWidth+1),'hero text fits mobile width');
- assert(await page.locator('#settingsBtn img').isVisible(),'mobile gear icon visible');
+ assert(await page.locator('.hero h1').evaluate(e=>e.getBoundingClientRect().right<=innerWidth&&e.scrollWidth<=e.clientWidth+1),'hero text fits mobile width');
+ assert(await page.locator('#settingsBtn').isVisible(),'mobile gear icon visible');
  await updateStoredMascotPreferences(page,{motion:'off',hidden:true});
  await page.waitForFunction(()=>document.querySelector('.ty-hero-stage').classList.contains('ty-duo-hidden'));
  await updateStoredMascotPreferences(page,{hidden:false});
@@ -249,14 +248,14 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  await desktopContext.route('**/*',guard);const desktop=await desktopContext.newPage();desktop.on('pageerror',e=>errors.push(e.message));
  await desktop.goto(origin);await desktop.waitForFunction(()=>window.toolyaHomeReady===true);await desktop.evaluate(()=>toolyaBuddy.dismiss());
  await updateStoredMascotPreferences(desktop,{motion:'normal'});
- await desktop.locator('.b3-dashboard-card').hover();
+ await desktop.locator('#schiff .b3-dashboard-teaser a.btn').hover();
  assert.equal(await desktop.locator('.ty-hero-stage').getAttribute('data-reaction'),null,'both header mascots remain static on hover');
  assert.equal(await desktop.locator('.ty-hero-character').count(),2,'both independent characters');
  await desktop.locator('.b3-hub-logo').hover();
- await desktop.waitForFunction(()=>!document.querySelector('.ty-hero-stage').dataset.reaction&&getComputedStyle(document.querySelector('.ty-hero-art')).opacity==='1'&&getComputedStyle(document.querySelector('.ty-live-duo')).opacity==='0');
+ await desktop.waitForFunction(()=>!document.querySelector('.ty-hero-stage').dataset.reaction&&getComputedStyle(document.querySelector('.ty-hero-art')).opacity==='1');
  for(const width of [320,390,680,768,1024,1101,1440]){await desktop.setViewportSize({width,height:1024});await verifyAuditHomeDropdowns(desktop)}
  await desktop.screenshot({path:'test-results/mascot-home-desktop.png',fullPage:true});
- await desktop.locator('.ty-tool-card[data-id="wishlist"]').hover();
+ await openStation(desktop,'wishlist');await desktop.locator('.ty-tool-card[data-id="wishlist"]').hover();
  await desktop.screenshot({path:'test-results/mascot-home-hover.png'});await desktopContext.close();
 
  let checkedMoreMenus=0;
@@ -449,8 +448,8 @@ if(u.origin===origin&&r.request().method()==='GET')return r.continue();if(static
  assert.equal(await enAppearance.count(),1,'English home has one appearance settings section');
  assert.equal((await enAppearance.locator('summary').textContent()).trim(),'Appearance');
  await enAppearance.evaluate(e=>{e.open=true});
- await enAppearance.getByLabel('Tool colour scheme',{exact:true}).waitFor({state:'visible'});
- assert.equal(await page.locator('html').getAttribute('data-ty-ux-theme'),'dark','English homepage stays in the fixed Cyber Glass design');
+ await enAppearance.getByLabel('Colour scheme',{exact:true}).waitFor({state:'visible'});
+ assert.equal(await page.locator('html').getAttribute('data-ty-ux-theme'),'dark','dark is the default colour scheme for new visitors');
  assert.equal(await enAppearance.locator('.toolya-preferences').count(),0);
  await page.locator('#cancelSettingsBtn').click();
  await page.goto(origin+'/tools/wishes/');assert(['/', '/index.html', '/tools/wishes/', '/tools/wishes/index.html', '/tools/wishes/public.html'].includes(new URL(page.url()).pathname),'wishlist entry stays within approved routes');await page.goto(origin+'/tools/wishes/public.html');await page.locator('#search').waitFor();await page.locator('#settingsBtn').click();await page.locator('#loginEmail').waitFor({state:'visible'});await verifyRealFormClipboard('public wishlist account','#loginEmail','#loginPassword','example@example.invalid');await page.locator('#cancelSettingsBtn').click();

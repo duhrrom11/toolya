@@ -17,17 +17,24 @@ async function get(route){
  return Buffer.from(await response.arrayBuffer());
 }
 async function check(){
+ for(const name of ['pocket/Toolya-Pocket-1.0-de.html','pocket/Toolya-Pocket-1.0-en.html','calendar/Toolya-Kalender-0.1-de.html','calendar/Toolya-Kalender-0.1-en.html','quickcalc/Toolya-QuickCalc-Fuel-0.1.0.html']){
+  const file='everywhere/'+name;assert.deepEqual(await get('/'+file),fs.readFileSync(path.join(root,file)),file+' live byte match');
+ }
  for(const [route,lang,home] of [['/everywhere/','de','/'],['/en/everywhere/','en','/en/']]){
   const html=(await get(route)).toString('utf8');
   assert.ok(html.includes('<html lang="'+lang+'"'),route);
   assert.equal([...html.matchAll(/data-integration="/g)].length,16,route);
   const homepage=(await get(home)).toString('utf8');
   const labs=home+'labs/';
-  const nav=homepage.match(/<nav class="ty-adventure-nav"[\s\S]*?<\/nav>/)[0];
-  assert.ok(nav.includes('<ul class="ty-labs-group"><li><a href="'+labs+'">Toolya Labs</a><ul><li><a href="'+route+'">Toolya Everywhere</a></li></ul></li></ul>'),home);
+  const nav=homepage.match(/<div class="menu-groups">[\s\S]*?<p class="ty-favorite-feedback"/)[0];
+  const extras=['/everywhere/pocket/Toolya-Pocket-1.0-'+lang+'.html','/everywhere/calendar/Toolya-Kalender-0.1-'+lang+'.html','/everywhere/quickcalc/Toolya-QuickCalc-Fuel-0.1.0.html'+(lang==='en'?'#en':'')];
+  const group=nav.match(/<ul class="ty-labs-group"><li><a href="[^"]+">Toolya Labs<\/a><ul>([\s\S]*?)<\/ul><\/li><\/ul>/);
+  assert.ok(group,home);assert.ok(nav.includes('<a href="'+labs+'">Toolya Labs</a>'),home);
+  assert.deepEqual([...group[1].matchAll(/<li><a href="([^"]+)">[^<]+<\/a><\/li>/g)].map(m=>m[1]),[route,...extras]);
   const labsPage=(await get(labs)).toString('utf8');
   assert.ok(labsPage.includes('<section id="everywhere"><h2>Toolya Everywhere</h2>'),labs);
   assert.ok(labsPage.includes('href="'+route+'"'),labs);
+  for(const href of extras)assert.ok(labsPage.includes('href="'+href+'"'),href);
   assert.ok(html.includes('<a href="'+labs+'">Toolya Labs</a>'),route);
   console.log('LIVE Labs hierarchy verified '+lang);
   for(const name of ['Toolya-Chromium-0.1.0.zip','Toolya-Firefox-0.1.0.zip','Toolya-Backstudio.xlsx','Toolya-Backstudio-1.1.xlsx'])assert.ok(html.includes('href="'+dir+name+'" download'),route+' '+name);

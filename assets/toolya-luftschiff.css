@@ -1,3 +1,18 @@
+@font-face{font-family:"Barlow";font-weight:400;font-style:normal;font-display:swap;src:url("/assets/toolya/luftschiff/barlow-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Barlow";font-weight:400;font-style:italic;font-display:swap;src:url("/assets/toolya/luftschiff/barlow-latin-400-italic.woff2") format("woff2")}
+@font-face{font-family:"Barlow";font-weight:500;font-style:normal;font-display:swap;src:url("/assets/toolya/luftschiff/barlow-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Barlow";font-weight:600;font-style:normal;font-display:swap;src:url("/assets/toolya/luftschiff/barlow-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Barlow";font-weight:700;font-style:normal;font-display:swap;src:url("/assets/toolya/luftschiff/barlow-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:500;font-style:normal;font-display:swap;src:url("/assets/toolya/luftschiff/barlow-condensed-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-style:normal;font-display:swap;src:url("/assets/toolya/luftschiff/barlow-condensed-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-style:normal;font-display:swap;src:url("/assets/toolya/luftschiff/barlow-condensed-latin-700-normal.woff2") format("woff2")}
+/* Ersatzschriften mit gleichen Maßen: beim Nachladen der Schrift verschiebt sich nichts. */
+@font-face{font-family:"Barlow Ersatz";font-weight:400 500;src:local("Arial"),local("Liberation Sans"),local("Roboto"),local("Helvetica Neue");size-adjust:96.6%;ascent-override:103.5%;descent-override:20.7%;line-gap-override:0.0%}
+@font-face{font-family:"Barlow Ersatz";font-weight:600;src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("Roboto Bold"),local("HelveticaNeue-Bold");size-adjust:91.3%;ascent-override:109.5%;descent-override:21.9%;line-gap-override:0.0%}
+@font-face{font-family:"Barlow Ersatz";font-weight:700;src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("Roboto Bold"),local("HelveticaNeue-Bold");size-adjust:92.2%;ascent-override:108.4%;descent-override:21.7%;line-gap-override:0.0%}
+@font-face{font-family:"Barlow Condensed Ersatz";font-weight:400 500;src:local("Arial"),local("Liberation Sans"),local("Roboto"),local("Helvetica Neue");size-adjust:77.6%;ascent-override:128.9%;descent-override:25.8%;line-gap-override:0.0%}
+@font-face{font-family:"Barlow Condensed Ersatz";font-weight:600;src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("Roboto Bold"),local("HelveticaNeue-Bold");size-adjust:73.4%;ascent-override:136.2%;descent-override:27.2%;line-gap-override:0.0%}
+@font-face{font-family:"Barlow Condensed Ersatz";font-weight:700;src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("Roboto Bold"),local("HelveticaNeue-Bold");size-adjust:75.2%;ascent-override:132.9%;descent-override:26.6%;line-gap-override:0.0%}
 /* Toolya-Startseite „Luftschiff“: Verbindung zwischen der Gestaltung und den bestehenden Toolya-Bausteinen.
    Farben je Farbwelt stehen in toolya-luftschiff-hell.css und toolya-luftschiff-dunkel.css. */
 :root{--ls-ink:#14213d;--ls-dim:#46506a;--ls-line:#b8934a;--ls-panel:#fffdf4;--ls-field:#fffef9;--ls-link:#76591c;--ls-page:#f6efdb}
@@ -11,7 +26,7 @@ body.ty-luftschiff{overflow-x:clip}
 
 /* Kopfzeile */
 .ty-luftschiff .topbar-brand{display:inline-flex;align-items:center;gap:.55rem}
-.ty-luftschiff .topbar .b3-hub-logo{display:inline-flex;align-items:center;min-height:44px;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--ls-ink);font:700 1.35rem/1 "Barlow Condensed","Barlow",sans-serif;letter-spacing:.06em;text-transform:uppercase;text-decoration:none}
+.ty-luftschiff .topbar .b3-hub-logo{display:inline-flex;align-items:center;min-height:44px;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--ls-ink);font:700 1.35rem/1 "Barlow Condensed","Barlow Condensed Ersatz",sans-serif;letter-spacing:.06em;text-transform:uppercase;text-decoration:none}
 .ty-luftschiff .topbar .lang-switch a{min-width:34px;min-height:34px;color:inherit;text-decoration:none;border-radius:999px}
 .ty-luftschiff .topbar .lang-switch a[aria-current=page]{background:linear-gradient(180deg,#f0d38c,#c9a86a);color:#241203}
 .ty-luftschiff .topbar #userInfo{min-height:44px;margin:0;padding:.45rem 1.05rem;border:1.5px solid var(--ls-line);border-radius:999px;background:transparent;box-shadow:none;color:var(--ls-ink);font:600 1rem/1.2 "Barlow",sans-serif;white-space:nowrap;cursor:pointer}
@@ -54,7 +69,7 @@ body.ty-luftschiff{overflow-x:clip}
 .ty-luftschiff .toolya-signature-footer .ty-kofi-banner,.ty-luftschiff .toolya-signature-footer .ty-footer-social{display:none}
 .ty-luftschiff .toolya-signature-footer .ty-footer-feature{display:block;background:none;border:0;box-shadow:none}
 .ty-luftschiff .toolya-signature-footer :is(.ty-footer-wordmark,small,a,button){color:#f3ead9}
-.ty-luftschiff .toolya-signature-footer .ty-footer-wordmark{font:700 1.35rem/1 "Barlow Condensed","Barlow",sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.ty-luftschiff .toolya-signature-footer .ty-footer-wordmark{font:700 1.35rem/1 "Barlow Condensed","Barlow Condensed Ersatz",sans-serif;letter-spacing:.06em;text-transform:uppercase}
 .ty-luftschiff .toolya-signature-footer .ty-footer-top{border:1.5px solid #c9a86a;background:transparent}
 .ty-luftschiff .b3-footer{padding:1.4rem;background:#0a1830;text-align:center}.ty-luftschiff .b3-footer a{color:#f3ead9;margin:0 .6rem}
 
@@ -117,3 +132,11 @@ body.b3-home.ty-luftschiff #toolya-consent-panel .actions button{min-height:44px
 .ty-luftschiff .hero-cta a{pointer-events:auto}
 .ty-luftschiff .menu-groups ul{list-style:none;margin:0;padding:0}
 .ty-luftschiff .menu-groups ul ul{padding-left:1.1rem}
+
+/* Antippflächen von mindestens 44 Pixeln */
+.ty-luftschiff .menu-overlay .menu-links a{display:flex;align-items:center;gap:.6rem;min-height:44px;width:max-content;max-width:100%}
+.ty-luftschiff .menu-overlay .menu-groups a{display:flex;align-items:center;min-height:44px}
+.ty-luftschiff .dash-card a,.ty-luftschiff .inside a.btn{display:inline-flex;align-items:center;min-height:44px}
+.ty-luftschiff .fragen a{min-height:44px;display:flex;align-items:center}
+.ty-luftschiff #menuClose{min-height:44px}
+.ty-luftschiff .detail-top-actions a{display:inline-flex;align-items:center;min-height:44px}

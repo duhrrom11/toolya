@@ -73,7 +73,7 @@ test('Luftschiff homepage: one page per language, two colour schemes, tool-first
   const panels=[...d.querySelectorAll('#toolsGrid > .tool-card')];assert.equal(panels.length,12);
   assert.equal(panels.filter(p=>!p.hasAttribute('hidden')).length,1);
   for(const p of panels){assert.equal(p.querySelectorAll('.ty-tool-link').length,1);assert.ok(p.querySelector('.about').textContent.length>150);assert.ok(existsSync(new URL('../../assets/toolya/luftschiff/'+p.dataset.clip+'.mp4',import.meta.url)));}
-  for(const m of ['toolya','toolina'])assert.ok(d.querySelector('.ty-hero-stage img[src$="/'+m+'.webp"]'),m);
+  for(const m of ['toolya','toolina'])assert.ok(d.querySelector('.ty-hero-stage img[src$="/'+m+'-640.webp"]'),m);
   assert.doesNotMatch(d.documentElement.outerHTML,/fonts\.googleapis|fonts\.gstatic/);
  }
  assert.match(page('index.html').body.textContent,/Amazon Wish List \(Wunschliste\)/);

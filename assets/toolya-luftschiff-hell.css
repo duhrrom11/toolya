@@ -19,7 +19,7 @@
   html{ scroll-behavior:smooth; }
   body.b3-home.ty-luftschiff.ty-luftschiff{
     margin:0; background-color:var(--deep); background-image:repeating-linear-gradient(180deg, transparent 0, transparent 27px, rgba(20,33,61,.06) 27px, rgba(20,33,61,.06) 28px); color:var(--ink);
-    font-family:"Barlow", system-ui, sans-serif; font-size:17px; line-height:1.55;
+    font-family:"Barlow","Barlow Ersatz",system-ui, sans-serif; font-size:17px; line-height:1.55;
     overflow-x:hidden;
   }
   button, a.btn, select, summary, input{ min-height:2.75rem; }
@@ -37,7 +37,7 @@
     box-shadow:0 6px 20px rgba(90,70,20,.16);
   }
   section[id], footer[id]{ scroll-margin-top:84px; }
-  .brand{ font-family:"Barlow Condensed",sans-serif; font-weight:700; font-size:1.35rem; letter-spacing:.04em; color:var(--ink); text-decoration:none; display:flex; align-items:center; gap:.6rem; min-height:2.75rem; }
+  .brand{ font-family:"Barlow Condensed","Barlow Condensed Ersatz",sans-serif; font-weight:700; font-size:1.35rem; letter-spacing:.04em; color:var(--ink); text-decoration:none; display:flex; align-items:center; gap:.6rem; min-height:2.75rem; }
   .brand .rivet{ width:.65rem; height:.65rem; border-radius:50%; background:radial-gradient(circle at 35% 30%, var(--brass-light), var(--copper)); box-shadow:0 0 0 2px rgba(201,151,63,.35); flex:none; }
   .top-right{ display:flex; align-items:center; gap:.6rem; }
   .menu-btn{
@@ -87,7 +87,7 @@
     padding:.9rem 1rem 1rem;
   }
   .hero-hull h1{
-    position:relative; margin:0; font-family:"Barlow Condensed","Barlow",sans-serif; font-weight:700; line-height:1; color:#fdf3d0;
+    position:relative; margin:0; font-family:"Barlow Condensed","Barlow Condensed Ersatz",sans-serif; font-weight:700; line-height:1; color:#fdf3d0;
     text-shadow:0 1px 0 rgba(255,250,220,.35), 0 2px 4px rgba(20,10,2,.75), 0 4px 14px rgba(3,16,30,.85), 0 8px 30px rgba(3,16,30,.8);
   }
   /* Schiffsname: TOOLYA riesig wie eine Rumpf-Beschriftung, darunter der Zusatz in zwei festen Zeilen */

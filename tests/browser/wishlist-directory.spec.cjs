@@ -359,5 +359,6 @@ for(const lang of ['de','en'])test('private collection records and gift planner 
  await status('Basic');
  expect(await readCollections()).toEqual(before);
  expect(await planner()).toEqual(giftBefore);expect(await tasks()).toEqual(taskBefore);await publicGuard();
- expect(checks).toBe(2);expect(attemptedWrites).toEqual([]);expect(rows).toEqual(beforeStore);
+ // Two dashboard visits: one read for the pointer and one for the opened panel each.
+ expect(checks).toBe(4);expect(attemptedWrites).toEqual([]);expect(rows).toEqual(beforeStore);
 });

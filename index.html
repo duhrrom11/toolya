@@ -9,7 +9,7 @@
     <title>Toolya – kostenlose Online-Tools für den Alltag</title>
     <meta name="description" content="Toolya bietet zwölf kostenlose Tools für Haushalt, Finanzen und Organisation – vom Haushaltsbuch bis zu öffentlichen Amazon-Wunschlisten.">
     <link rel="canonical" href="https://toolya.app/">
-    <link rel="preload" as="image" imagesrcset="/assets/toolya/luftschiff/luftschiff-960.webp 960w, /assets/toolya/luftschiff/luftschiff-1920.webp 1920w" imagesizes="(max-width: 700px) 210vh, 100vw" fetchpriority="high">
+    <link rel="preload" as="image" href="/assets/toolya/luftschiff/luftschiff-hochkant.webp" media="(max-width: 700px)" fetchpriority="high"><link rel="preload" as="image" imagesrcset="/assets/toolya/luftschiff/luftschiff-960.webp 960w, /assets/toolya/luftschiff/luftschiff-1920.webp 1920w" imagesizes="(max-aspect-ratio: 2/1) 210vh, 100vw" media="(min-width: 701px)" fetchpriority="high"><link rel="preload" as="font" type="font/woff2" href="/assets/toolya/luftschiff/barlow-condensed-latin-700-normal.woff2" crossorigin>
     <link rel="alternate" hreflang="de" href="https://toolya.app/">
     <link rel="alternate" hreflang="en" href="https://toolya.app/en/">
     <link rel="alternate" hreflang="x-default" href="https://toolya.app/">
@@ -269,11 +269,10 @@
     </script>
 
     <link rel="stylesheet" href="/assets/perf/home-utilities.de727db268f7b3c26a107ea38c25df9b26d43ef11e3bf1796c4d6e8cf4626853.css">
-    <link rel="stylesheet" href="/shared/toolya/i18n/switcher.css">
-    <link rel="stylesheet" href="/assets/toolya/luftschiff/fonts.css">
+    <link rel="stylesheet" href="/shared/toolya/i18n/switcher.css" media="print" onload="this.media='all'">
     <!-- Beide Farbwelten sind reine Gestaltung derselben Seite; aktiv ist immer nur eine. -->
-    <link rel="stylesheet" id="ty-farbe-hell" href="/assets/toolya-luftschiff-hell.css?v=20261229">
-    <link rel="stylesheet" id="ty-farbe-dunkel" href="/assets/toolya-luftschiff-dunkel.css?v=20261229" media="not all">
+    <link rel="stylesheet" id="ty-farbe-hell" href="/assets/toolya-luftschiff-hell.css?v=20261229" media="not all">
+    <link rel="stylesheet" id="ty-farbe-dunkel" href="/assets/toolya-luftschiff-dunkel.css?v=20261229">
     <link rel="stylesheet" href="/assets/toolya-luftschiff.css?v=20261229">
     <script>
     /* Farbwelt vor dem ersten Zeichnen setzen; dieselbe Einstellung wie in den Tools. */
@@ -326,7 +325,7 @@
     <div>
       <h3>Tools</h3>
       <a href="#toolDiscovery" data-close>Alle Online-Tools</a>
-      <ul class="ty-labs-group"><li><a href="/labs/">Toolya Labs</a><ul><li><a href="/everywhere/">Toolya Everywhere</a></li></ul></li></ul>
+      <ul class="ty-labs-group"><li><a href="/labs/">Toolya Labs</a><ul><li><a href="/everywhere/">Toolya Everywhere</a></li><li><a href="/everywhere/pocket/Toolya-Pocket-1.0-de.html">Toolya Pocket</a></li><li><a href="/everywhere/calendar/Toolya-Kalender-0.1-de.html">Kalender-Helfer</a></li><li><a href="/everywhere/quickcalc/Toolya-QuickCalc-Fuel-0.1.0.html">QuickCalc – Kraftstoff</a></li></ul></li></ul>
       <a href="/dashboard/">Mein Dashboard</a>
     </div>
     <div>
@@ -347,13 +346,13 @@
 <p class="ty-favorite-feedback" id="favoriteFeedback" role="status" aria-atomic="true"></p>
 <main id="main-content" tabindex="-1">
 <section class="hero">
-  <div class="hero-bg"><img class="ty-hero-art" src="/assets/toolya/luftschiff/luftschiff-960.webp" srcset="/assets/toolya/luftschiff/luftschiff-960.webp 960w, /assets/toolya/luftschiff/luftschiff-1920.webp 1920w" sizes="(max-width: 700px) 210vh, 100vw" width="1920" height="913" alt="Großes Steampunk-Luftschiff aus Messing und Kupfer über einem türkisblauen Meer mit schwebenden Inseln" fetchpriority="high"><video id="heroVideo" muted loop playsinline preload="none" data-mobile-src="/assets/toolya/luftschiff/luftschiff-header-loop-mobile.mp4" data-desktop-src="/assets/toolya/luftschiff/luftschiff-header-loop.mp4" aria-hidden="true" tabindex="-1"><source id="heroSource" type="video/mp4"></video></div>
+  <div class="hero-bg"><picture><source media="(max-width: 700px)" srcset="/assets/toolya/luftschiff/luftschiff-hochkant.webp" width="680" height="821"><img class="ty-hero-art" src="/assets/toolya/luftschiff/luftschiff-960.webp" srcset="/assets/toolya/luftschiff/luftschiff-960.webp 960w, /assets/toolya/luftschiff/luftschiff-1920.webp 1920w" sizes="(max-aspect-ratio: 2/1) 210vh, 100vw" width="1920" height="913" alt="Großes Steampunk-Luftschiff aus Messing und Kupfer über einem türkisblauen Meer mit schwebenden Inseln" fetchpriority="high"></picture><video id="heroVideo" muted loop playsinline preload="none" data-mobile-src="/assets/toolya/luftschiff/luftschiff-header-loop-mobile.mp4" data-desktop-src="/assets/toolya/luftschiff/luftschiff-header-loop.mp4" aria-hidden="true" tabindex="-1"><source id="heroSource" type="video/mp4"></video></div>
   <div class="steam s1"></div><div class="steam s2"></div>
   <div class="hero-hull">
     <h1><span class="ship-name">Toolya</span><span class="visually-hidden"> — </span><span class="ship-rule" aria-hidden="true"></span><span class="ship-sub"><span class="ship-line gold">Kostenlose Online-Tools</span> <span class="ship-line">für deinen Alltag</span></span></h1>
   </div>
   <div class="ty-hero-stage" aria-label="Unsere beiden Toolya-Maskottchen">
-    <img class="hero-figur links" src="/assets/toolya/luftschiff/toolya.webp" alt="Toolya, das türkise Maskottchen, winkt dir zu." width="760" height="693"><img class="hero-figur rechts" src="/assets/toolya/luftschiff/toolina.webp" alt="Toolina, das lila Maskottchen, hält einen Schraubenschlüssel." width="760" height="741">
+    <img class="hero-figur links" src="/assets/toolya/luftschiff/toolya-640.webp" srcset="/assets/toolya/luftschiff/toolya-320.webp 320w, /assets/toolya/luftschiff/toolya-640.webp 640w" sizes="(max-width: 560px) 31vw, 25vw" alt="Toolya, das türkise Maskottchen, winkt dir zu." width="760" height="693"><img class="hero-figur rechts" src="/assets/toolya/luftschiff/toolina-640.webp" srcset="/assets/toolya/luftschiff/toolina-320.webp 320w, /assets/toolya/luftschiff/toolina-640.webp 640w" sizes="(max-width: 560px) 31vw, 25vw" alt="Toolina, das lila Maskottchen, hält einen Schraubenschlüssel." width="760" height="741">
     <span class="ty-hero-character" data-character="turquoise" hidden></span><span class="ty-hero-character" data-character="purple" hidden></span>
     <button class="ty-mascot-hit ty-hit-left" type="button" aria-label="Türkisfarbenes Maskottchen kitzeln"></button>
     <button class="ty-mascot-hit ty-hit-right" type="button" aria-label="Lilafarbenes Maskottchen kitzeln"></button>
@@ -409,13 +408,13 @@
     <div id="toolsGrid">
     <article class="detail-panel tool-card ty-tool-card active" id="panel-0" data-id="kassenbon" data-category="finanzen" data-clip="01-haushaltsbudget" role="group" aria-label="Station 01: Haushaltsbuch">
       <div class="detail-media">
-        <img src="/assets/toolya/luftschiff/01-haushaltsbudget.jpg" alt="Blick durch das Bullauge bei der Station Haushaltsbuch" loading="lazy" />
-        <video class="detail-panel-video" muted loop playsinline preload="none" poster="/assets/toolya/luftschiff/01-haushaltsbudget.jpg" data-src="/assets/toolya/luftschiff/01-haushaltsbudget.mp4" aria-hidden="true"></video>
+        <img src="/assets/toolya/luftschiff/01-haushaltsbudget-720.webp" width="720" height="720" alt="Blick durch das Bullauge bei der Station Haushaltsbuch" loading="lazy" />
+        <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/01-haushaltsbudget.mp4" aria-hidden="true"></video>
         <span class="stamp">Station 01 · Zahlmeister-Kabine</span>
       </div>
       <div class="detail-body">
         <p class="kicker">Bullauge 01 von 12 · Kostenlos</p>
-        <div class="detail-title-row fav-title-row"><h3>Haushaltsbuch</h3><button type="button" class="fav-btn" data-id="kassenbon" onclick="toggleFavorite('kassenbon', event)" aria-label="Haushaltsbuch zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/budget/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/haushaltsbuch/" aria-label="Anleitung: Haushaltsbuch">Anleitung ansehen</a></div>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Haushaltsbuch">Haushaltsbuch</h3><button type="button" class="fav-btn" data-id="kassenbon" onclick="toggleFavorite('kassenbon', event)" aria-label="Haushaltsbuch zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/budget/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/haushaltsbuch/" aria-label="Anleitung: Haushaltsbuch">Anleitung ansehen</a></div>
         <p class="sentence">Sieh auf einen Blick, was reinkommt, was rausgeht — und was am Monatsende übrig bleibt.</p>
         <p class="place">An Bord findest du diese Station in der <b>Zahlmeister-Kabine</b>.</p>
         <p class="about">Mit dem Haushaltsbuch hältst du fest, was jeden Monat reinkommt und was rausgeht — Miete, Einkäufe, Abos und alles andere. Du trägst deine festen Kosten und Ausgaben ein und siehst auf einen Blick, was am Monatsende übrig bleibt. So merkst du früh, wo Geld still verschwindet, und kannst in Ruhe planen statt zu raten.</p>
@@ -429,9 +428,9 @@
     </article>
     <article class="detail-panel tool-card ty-tool-card" id="panel-1" data-id="wishlist" data-category="organisation" data-clip="02-amazon-wish-list" role="group" aria-label="Station 02: Amazon Wish Lists finden" hidden>
       <div class="detail-media">
-        <img src="/assets/toolya/luftschiff/02-amazon-wish-list.jpg" alt="Blick durch das Bullauge bei der Station Amazon Wish Lists finden" loading="lazy" />
-        <video class="detail-panel-video" muted loop playsinline preload="none" poster="/assets/toolya/luftschiff/02-amazon-wish-list.jpg" data-src="/assets/toolya/luftschiff/02-amazon-wish-list.mp4" aria-hidden="true"></video>
-        <img class="detail-mascot show" src="/assets/toolya/luftschiff/toolina-geschenk.webp" alt="Toolina jubelt mit erhobenen Pfoten neben einem Geschenk mit roter Schleife" />
+        <img src="/assets/toolya/luftschiff/02-amazon-wish-list-720.webp" width="720" height="720" alt="Blick durch das Bullauge bei der Station Amazon Wish Lists finden" loading="lazy" />
+        <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/02-amazon-wish-list.mp4" aria-hidden="true"></video>
+        <img loading="lazy" class="detail-mascot show" src="/assets/toolya/luftschiff/toolina-geschenk.webp" alt="Toolina jubelt mit erhobenen Pfoten neben einem Geschenk mit roter Schleife" />
         <span class="stamp">Station 02 · Wunsch-Logbuch</span>
       </div>
       <div class="detail-body">
@@ -450,13 +449,13 @@
     </article>
     <article class="detail-panel tool-card ty-tool-card" id="panel-2" data-id="kisten" data-category="zuhause" data-clip="03-umzug" role="group" aria-label="Station 03: Umzugskisten" hidden>
       <div class="detail-media">
-        <img src="/assets/toolya/luftschiff/03-umzug.jpg" alt="Blick durch das Bullauge bei der Station Umzugskisten" loading="lazy" />
-        <video class="detail-panel-video" muted loop playsinline preload="none" poster="/assets/toolya/luftschiff/03-umzug.jpg" data-src="/assets/toolya/luftschiff/03-umzug.mp4" aria-hidden="true"></video>
+        <img src="/assets/toolya/luftschiff/03-umzug-720.webp" width="720" height="720" alt="Blick durch das Bullauge bei der Station Umzugskisten" loading="lazy" />
+        <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/03-umzug.mp4" aria-hidden="true"></video>
         <span class="stamp">Station 03 · Frachtdeck</span>
       </div>
       <div class="detail-body">
         <p class="kicker">Bullauge 03 von 12 · Kostenlos</p>
-        <div class="detail-title-row fav-title-row"><h3>Umzugskisten</h3><button type="button" class="fav-btn" data-id="kisten" onclick="toggleFavorite('kisten', event)" aria-label="Umzugskisten zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/moving/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/umzugskisten/" aria-label="Anleitung: Umzugskisten">Anleitung ansehen</a></div>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Umzugskisten">Umzugskisten</h3><button type="button" class="fav-btn" data-id="kisten" onclick="toggleFavorite('kisten', event)" aria-label="Umzugskisten zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/moving/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/umzugskisten/" aria-label="Anleitung: Umzugskisten">Anleitung ansehen</a></div>
         <p class="sentence">Kartons, Termine, Ummeldungen: der ganze Umzug als eine ruhige Liste statt Zettelchaos.</p>
         <p class="place">An Bord findest du diese Station auf dem <b>Frachtdeck</b>.</p>
         <p class="about">Die Umzugskisten führen deinen ganzen Umzug auf einer ruhigen Liste: Kartons packen, Termine setzen, Ummeldungen erledigen, Helfer einteilen. Du hakst Schritt für Schritt ab, was geschafft ist, und siehst jederzeit, was noch fehlt. Ideal für alle, die ohne Zettelchaos und vergessene Fristen umziehen wollen.</p>
@@ -470,13 +469,13 @@
     </article>
     <article class="detail-panel tool-card ty-tool-card" id="panel-3" data-id="pflanzen" data-category="zuhause" data-clip="04-pflanzenpflege" role="group" aria-label="Station 04: Pflanzenpflege" hidden>
       <div class="detail-media">
-        <img src="/assets/toolya/luftschiff/04-pflanzenpflege.jpg" alt="Blick durch das Bullauge bei der Station Pflanzenpflege" loading="lazy" />
-        <video class="detail-panel-video" muted loop playsinline preload="none" poster="/assets/toolya/luftschiff/04-pflanzenpflege.jpg" data-src="/assets/toolya/luftschiff/04-pflanzenpflege.mp4" aria-hidden="true"></video>
+        <img src="/assets/toolya/luftschiff/04-pflanzenpflege-720.webp" width="720" height="720" alt="Blick durch das Bullauge bei der Station Pflanzenpflege" loading="lazy" />
+        <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/04-pflanzenpflege.mp4" aria-hidden="true"></video>
         <span class="stamp">Station 04 · Glaskuppel</span>
       </div>
       <div class="detail-body">
         <p class="kicker">Bullauge 04 von 12 · Kostenlos</p>
-        <div class="detail-title-row fav-title-row"><h3>Pflanzenpflege</h3><button type="button" class="fav-btn" data-id="pflanzen" onclick="toggleFavorite('pflanzen', event)" aria-label="Pflanzenpflege zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/plants/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/pflanzenpflege/" aria-label="Anleitung: Pflanzenpflege">Anleitung ansehen</a></div>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Pflanzenpflege">Pflanzenpflege</h3><button type="button" class="fav-btn" data-id="pflanzen" onclick="toggleFavorite('pflanzen', event)" aria-label="Pflanzenpflege zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/plants/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/pflanzenpflege/" aria-label="Anleitung: Pflanzenpflege">Anleitung ansehen</a></div>
         <p class="sentence">Gießen, düngen, umtopfen — du wirst erinnert, bevor deine Pflanzen es selbst tun müssen.</p>
         <p class="place">An Bord findest du diese Station in der <b>Glaskuppel</b>.</p>
         <p class="about">Mit der Pflanzenpflege hältst du für jede Pflanze fest, wann sie Wasser, Dünger oder einen neuen Topf braucht. Du wirst rechtzeitig erinnert, bevor Blätter hängen oder Wurzeln faulen. Ob eine einzelne Zimmerpflanze oder ein ganzer Balkon voller Töpfe — du weißt immer, was als Nächstes dran ist.</p>
@@ -490,13 +489,13 @@
     </article>
     <article class="detail-panel tool-card ty-tool-card" id="panel-4" data-id="wg-kasse" data-category="finanzen" data-clip="05-wg-haushalt" role="group" aria-label="Station 05: WG-Organisator" hidden>
       <div class="detail-media">
-        <img src="/assets/toolya/luftschiff/05-wg-haushalt.jpg" alt="Blick durch das Bullauge bei der Station WG-Organisator" loading="lazy" />
-        <video class="detail-panel-video" muted loop playsinline preload="none" poster="/assets/toolya/luftschiff/05-wg-haushalt.jpg" data-src="/assets/toolya/luftschiff/05-wg-haushalt.mp4" aria-hidden="true"></video>
+        <img src="/assets/toolya/luftschiff/05-wg-haushalt-720.webp" width="720" height="720" alt="Blick durch das Bullauge bei der Station WG-Organisator" loading="lazy" />
+        <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/05-wg-haushalt.mp4" aria-hidden="true"></video>
         <span class="stamp">Station 05 · Gemeinschaftsmesse</span>
       </div>
       <div class="detail-body">
         <p class="kicker">Bullauge 05 von 12 · Kostenlos</p>
-        <div class="detail-title-row fav-title-row"><h3>WG-Organisator</h3><button type="button" class="fav-btn" data-id="wg-kasse" onclick="toggleFavorite('wg-kasse', event)" aria-label="WG-Organisator zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/housemates/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/wg-organisator/" aria-label="Anleitung: WG-Organisator">Anleitung ansehen</a></div>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="WG-Organisator">WG-Organisator</h3><button type="button" class="fav-btn" data-id="wg-kasse" onclick="toggleFavorite('wg-kasse', event)" aria-label="WG-Organisator zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/housemates/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/wg-organisator/" aria-label="Anleitung: WG-Organisator">Anleitung ansehen</a></div>
         <p class="sentence">Aufgaben, Einkäufe und Kosten fair im geteilten Haushalt verteilen — ohne Diskussion am Küchentisch.</p>
         <p class="place">An Bord findest du diese Station in der <b>Gemeinschaftsmesse</b>.</p>
         <p class="about">Der WG-Organisator verteilt Aufgaben, Einkäufe und gemeinsame Kosten fair auf alle, die zusammenwohnen. Wer hat geputzt, wer hat eingekauft, wer schuldet wem noch etwas — alles steht an einem Ort. Das spart Diskussionen am Küchentisch und hält die Stimmung in der WG gut.</p>
@@ -510,8 +509,8 @@
     </article>
     <article class="detail-panel tool-card ty-tool-card" id="panel-5" data-id="notizen" data-category="organisation" data-clip="06-digitaler-nachlass" role="group" aria-label="Station 06: Digitaler Nachlass" hidden>
       <div class="detail-media">
-        <img src="/assets/toolya/luftschiff/06-digitaler-nachlass.jpg" alt="Blick durch das Bullauge bei der Station Digitaler Nachlass" loading="lazy" />
-        <video class="detail-panel-video" muted loop playsinline preload="none" poster="/assets/toolya/luftschiff/06-digitaler-nachlass.jpg" data-src="/assets/toolya/luftschiff/06-digitaler-nachlass.mp4" aria-hidden="true"></video>
+        <img src="/assets/toolya/luftschiff/06-digitaler-nachlass-720.webp" width="720" height="720" alt="Blick durch das Bullauge bei der Station Digitaler Nachlass" loading="lazy" />
+        <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/06-digitaler-nachlass.mp4" aria-hidden="true"></video>
         <span class="stamp">Station 06 · Archiv-Tresor</span>
       </div>
       <div class="detail-body">
@@ -530,13 +529,13 @@
     </article>
     <article class="detail-panel tool-card ty-tool-card" id="panel-6" data-id="kfz" data-category="unterwegs" data-clip="07-autokosten" role="group" aria-label="Station 07: Autokosten" hidden>
       <div class="detail-media">
-        <img src="/assets/toolya/luftschiff/07-autokosten.jpg" alt="Blick durch das Bullauge bei der Station Autokosten" loading="lazy" />
-        <video class="detail-panel-video" muted loop playsinline preload="none" poster="/assets/toolya/luftschiff/07-autokosten.jpg" data-src="/assets/toolya/luftschiff/07-autokosten.mp4" aria-hidden="true"></video>
+        <img src="/assets/toolya/luftschiff/07-autokosten-720.webp" width="720" height="720" alt="Blick durch das Bullauge bei der Station Autokosten" loading="lazy" />
+        <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/07-autokosten.mp4" aria-hidden="true"></video>
         <span class="stamp">Station 07 · Maschinen-Logbuch</span>
       </div>
       <div class="detail-body">
         <p class="kicker">Bullauge 07 von 12 · Kostenlos</p>
-        <div class="detail-title-row fav-title-row"><h3>Autokosten</h3><button type="button" class="fav-btn" data-id="kfz" onclick="toggleFavorite('kfz', event)" aria-label="Autokosten zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/car/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/autokosten/" aria-label="Anleitung: Autokosten">Anleitung ansehen</a></div>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Autokosten">Autokosten</h3><button type="button" class="fav-btn" data-id="kfz" onclick="toggleFavorite('kfz', event)" aria-label="Autokosten zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/car/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/autokosten/" aria-label="Anleitung: Autokosten">Anleitung ansehen</a></div>
         <p class="sentence">Sprit, Versicherung, Werkstatt: was dein Auto wirklich kostet, Monat für Monat.</p>
         <p class="place">An Bord findest du diese Station im <b>Maschinen-Logbuch</b>.</p>
         <p class="about">Die Autokosten zeigen dir, was dein Auto wirklich kostet: Sprit, Versicherung, Steuer, Werkstatt und Reparaturen — alles zusammen in einer Übersicht. Du trägst deine Ausgaben ein und siehst die echten Kosten pro Monat und pro Jahr. Das hilft beim Sparen und bei der Frage, ob sich das Auto noch lohnt.</p>
@@ -550,13 +549,13 @@
     </article>
     <article class="detail-panel tool-card ty-tool-card" id="panel-7" data-id="haustier" data-category="tiere" data-clip="08-tiergesundheit" role="group" aria-label="Station 08: Tiergesundheit" hidden>
       <div class="detail-media">
-        <img src="/assets/toolya/luftschiff/08-tiergesundheit.jpg" alt="Blick durch das Bullauge bei der Station Tiergesundheit" loading="lazy" />
-        <video class="detail-panel-video" muted loop playsinline preload="none" poster="/assets/toolya/luftschiff/08-tiergesundheit.jpg" data-src="/assets/toolya/luftschiff/08-tiergesundheit.mp4" aria-hidden="true"></video>
+        <img src="/assets/toolya/luftschiff/08-tiergesundheit-720.webp" width="720" height="720" alt="Blick durch das Bullauge bei der Station Tiergesundheit" loading="lazy" />
+        <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/08-tiergesundheit.mp4" aria-hidden="true"></video>
         <span class="stamp">Station 08 · Bord-Tierstation</span>
       </div>
       <div class="detail-body">
         <p class="kicker">Bullauge 08 von 12 · Kostenlos</p>
-        <div class="detail-title-row fav-title-row"><h3>Tiergesundheit</h3><button type="button" class="fav-btn" data-id="haustier" onclick="toggleFavorite('haustier', event)" aria-label="Tiergesundheit zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/pet-health/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/tiergesundheit/" aria-label="Anleitung: Tiergesundheit">Anleitung ansehen</a></div>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Tiergesundheit">Tiergesundheit</h3><button type="button" class="fav-btn" data-id="haustier" onclick="toggleFavorite('haustier', event)" aria-label="Tiergesundheit zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/pet-health/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/tiergesundheit/" aria-label="Anleitung: Tiergesundheit">Anleitung ansehen</a></div>
         <p class="sentence">Impfungen, Tierarzt, Medikamente — die Gesundheit deines Tiers als ruhige Akte statt Gedächtnisleistung.</p>
         <p class="place">An Bord findest du diese Station in der <b>Bord-Tierstation</b>.</p>
         <p class="about">In der Tiergesundheit führst du eine ruhige Akte für dein Tier: Impfungen, Tierarztbesuche, Medikamente und wichtige Termine. Du siehst jederzeit, was schon erledigt ist und was als Nächstes ansteht. So bleibt die Gesundheit von Hund, Katze und Co. im Blick — ohne Gedächtnisleistung und ohne Suchen in alten Unterlagen.</p>
@@ -570,13 +569,13 @@
     </article>
     <article class="detail-panel tool-card ty-tool-card" id="panel-8" data-id="parken" data-category="unterwegs" data-clip="09-parken" role="group" aria-label="Station 09: Parkplatz-Merker" hidden>
       <div class="detail-media">
-        <img src="/assets/toolya/luftschiff/09-parken.jpg" alt="Blick durch das Bullauge bei der Station Parkplatz-Merker" loading="lazy" />
-        <video class="detail-panel-video" muted loop playsinline preload="none" poster="/assets/toolya/luftschiff/09-parken.jpg" data-src="/assets/toolya/luftschiff/09-parken.mp4" aria-hidden="true"></video>
+        <img src="/assets/toolya/luftschiff/09-parken-720.webp" width="720" height="720" alt="Blick durch das Bullauge bei der Station Parkplatz-Merker" loading="lazy" />
+        <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/09-parken.mp4" aria-hidden="true"></video>
         <span class="stamp">Station 09 · Aussichtsdeck</span>
       </div>
       <div class="detail-body">
         <p class="kicker">Bullauge 09 von 12 · Kostenlos</p>
-        <div class="detail-title-row fav-title-row"><h3>Parkplatz-Merker</h3><button type="button" class="fav-btn" data-id="parken" onclick="toggleFavorite('parken', event)" aria-label="Parkplatz-Merker zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/parking/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/parkplatz-merker/" aria-label="Anleitung: Parkplatz-Merker">Anleitung ansehen</a></div>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Parkplatz-Merker">Parkplatz-Merker</h3><button type="button" class="fav-btn" data-id="parken" onclick="toggleFavorite('parken', event)" aria-label="Parkplatz-Merker zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/parking/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/parkplatz-merker/" aria-label="Anleitung: Parkplatz-Merker">Anleitung ansehen</a></div>
         <p class="sentence">Wo steht das Auto, und bis wann ist bezahlt? Ein Blick genügt — kein Suchen, kein Knöllchen.</p>
         <p class="place">An Bord findest du diese Station auf dem <b>Aussichtsdeck</b>.</p>
         <p class="about">Mit dem Parkplatz-Merker merkst du dir, wo dein Auto steht und bis wann der Parkschein gilt. Du speicherst Standort und Parkdauer mit einem Griff und findest dein Auto später ohne Suchen wieder. Das spart Runden um den Block und schützt vor einem Knöllchen, weil die Parkzeit abläuft.</p>
@@ -590,13 +589,13 @@
     </article>
     <article class="detail-panel tool-card ty-tool-card" id="panel-9" data-id="verleih" data-category="organisation" data-clip="10-verliehene-sachen" role="group" aria-label="Station 10: Verliehene Dinge" hidden>
       <div class="detail-media">
-        <img src="/assets/toolya/luftschiff/10-verliehene-sachen.jpg" alt="Blick durch das Bullauge bei der Station Verliehene Dinge" loading="lazy" />
-        <video class="detail-panel-video" muted loop playsinline preload="none" poster="/assets/toolya/luftschiff/10-verliehene-sachen.jpg" data-src="/assets/toolya/luftschiff/10-verliehene-sachen.mp4" aria-hidden="true"></video>
+        <img src="/assets/toolya/luftschiff/10-verliehene-sachen-720.webp" width="720" height="720" alt="Blick durch das Bullauge bei der Station Verliehene Dinge" loading="lazy" />
+        <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/10-verliehene-sachen.mp4" aria-hidden="true"></video>
         <span class="stamp">Station 10 · Leih-Register</span>
       </div>
       <div class="detail-body">
         <p class="kicker">Bullauge 10 von 12 · Kostenlos</p>
-        <div class="detail-title-row fav-title-row"><h3>Verliehene Dinge</h3><button type="button" class="fav-btn" data-id="verleih" onclick="toggleFavorite('verleih', event)" aria-label="Verliehene Dinge zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/loans/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/verliehene-dinge/" aria-label="Anleitung: Verliehene Dinge">Anleitung ansehen</a></div>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Verliehene Dinge">Verliehene Dinge</h3><button type="button" class="fav-btn" data-id="verleih" onclick="toggleFavorite('verleih', event)" aria-label="Verliehene Dinge zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/loans/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/verliehene-dinge/" aria-label="Anleitung: Verliehene Dinge">Anleitung ansehen</a></div>
         <p class="sentence">Wer hat was von dir — und seit wann? Freundlich festgehalten, und nichts geht verloren.</p>
         <p class="place">An Bord findest du diese Station im <b>Leih-Register</b>.</p>
         <p class="about">Im Tool Verliehene Dinge hältst du freundlich fest, wer was von dir hat — und seit wann. Ob Buch, Werkzeug oder Fahrradpumpe: Du trägst Person, Sache und Datum ein und fragst nichts mehr aus dem Gedächtnis nach. So geht nichts verloren, und Ausleihen bleibt entspannt für beide Seiten.</p>
@@ -610,13 +609,13 @@
     </article>
     <article class="detail-panel tool-card ty-tool-card" id="panel-10" data-id="energie" data-category="finanzen" data-clip="11-zaehlerstaende" role="group" aria-label="Station 11: Zählerstände" hidden>
       <div class="detail-media">
-        <img src="/assets/toolya/luftschiff/11-zaehlerstaende.jpg" alt="Blick durch das Bullauge bei der Station Zählerstände" loading="lazy" />
-        <video class="detail-panel-video" muted loop playsinline preload="none" poster="/assets/toolya/luftschiff/11-zaehlerstaende.jpg" data-src="/assets/toolya/luftschiff/11-zaehlerstaende.mp4" aria-hidden="true"></video>
+        <img src="/assets/toolya/luftschiff/11-zaehlerstaende-720.webp" width="720" height="720" alt="Blick durch das Bullauge bei der Station Zählerstände" loading="lazy" />
+        <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/11-zaehlerstaende.mp4" aria-hidden="true"></video>
         <span class="stamp">Station 11 · Instrumenten-Kabine</span>
       </div>
       <div class="detail-body">
         <p class="kicker">Bullauge 11 von 12 · Kostenlos</p>
-        <div class="detail-title-row fav-title-row"><h3>Zählerstände</h3><button type="button" class="fav-btn" data-id="energie" onclick="toggleFavorite('energie', event)" aria-label="Zählerstände zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/meters/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/zaehlerstaende/" aria-label="Anleitung: Zählerstände">Anleitung ansehen</a></div>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Zählerstände">Zählerstände</h3><button type="button" class="fav-btn" data-id="energie" onclick="toggleFavorite('energie', event)" aria-label="Zählerstände zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/meters/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/zaehlerstaende/" aria-label="Anleitung: Zählerstände">Anleitung ansehen</a></div>
         <p class="sentence">Strom, Gas und Wasser ablesen und eintragen — der Verlauf zeigt dir, wo es still teurer wird.</p>
         <p class="place">An Bord findest du diese Station in der <b>Instrumenten-Kabine</b>.</p>
         <p class="about">Bei den Zählerständen liest du regelmäßig Strom, Gas und Wasser ab und trägst die Werte ein. Der Verlauf zeigt dir, wie sich dein Verbrauch entwickelt und wo es still teurer wird. Das hilft beim Sparen und bei der Jahresabrechnung, weil du deine Werte jederzeit griffbereit hast.</p>
@@ -630,13 +629,13 @@
     </article>
     <article class="detail-panel tool-card ty-tool-card" id="panel-11" data-id="backform" data-category="zuhause" data-clip="12-backen" role="group" aria-label="Station 12: Backform-Rechner" hidden>
       <div class="detail-media">
-        <img src="/assets/toolya/luftschiff/12-backen.jpg" alt="Blick durch das Bullauge bei der Station Backform-Rechner" loading="lazy" />
-        <video class="detail-panel-video" muted loop playsinline preload="none" poster="/assets/toolya/luftschiff/12-backen.jpg" data-src="/assets/toolya/luftschiff/12-backen.mp4" aria-hidden="true"></video>
+        <img src="/assets/toolya/luftschiff/12-backen-720.webp" width="720" height="720" alt="Blick durch das Bullauge bei der Station Backform-Rechner" loading="lazy" />
+        <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/12-backen.mp4" aria-hidden="true"></video>
         <span class="stamp">Station 12 · Bordkombüse</span>
       </div>
       <div class="detail-body">
         <p class="kicker">Bullauge 12 von 12 · Kostenlos</p>
-        <div class="detail-title-row fav-title-row"><h3>Backform-Rechner</h3><button type="button" class="fav-btn" data-id="backform" onclick="toggleFavorite('backform', event)" aria-label="Backform-Rechner zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/baking/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/backform-rechner/" aria-label="Anleitung: Backform-Rechner">Anleitung ansehen</a></div>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Backform-Rechner">Backform-Rechner</h3><button type="button" class="fav-btn" data-id="backform" onclick="toggleFavorite('backform', event)" aria-label="Backform-Rechner zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/baking/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/backform-rechner/" aria-label="Anleitung: Backform-Rechner">Anleitung ansehen</a></div>
         <p class="sentence">Rezepte umrechnen, Mengen anpassen, Backzeiten im Griff — vom Blech bis zur Springform.</p>
         <p class="place">An Bord findest du diese Station in der <b>Bordkombüse</b>.</p>
         <p class="about">Der Backform-Rechner rechnet Rezepte um: Mengen für eine andere Formgröße, mehr oder weniger Portionen und die passende Backzeit. Du gibst ein, was im Rezept steht, und bekommst die neuen Mengen ohne Kopfrechnen. Vom Blech bis zur Springform gelingt so jedes Rezept in genau der Größe, die du brauchst.</p>
@@ -663,7 +662,7 @@
   <p class="lead">Eine fliegende Maschinerie aus Messing, Kupfer und gutem Willen. Zahnräder drehen, Rohre zischen, der Kessel hält den Druck — damit unten am Boden alles ruhig seinen Platz hat.</p>
   <div class="ship-grid">
     <div class="dash-card b3-dashboard-teaser">
-      <video id="maschinenraumVideo" class="lazy-video" muted loop playsinline preload="none" poster="/assets/toolya/luftschiff/maschinenraum-loop.jpg" data-src="/assets/toolya/luftschiff/maschinenraum-loop.mp4" aria-label="Bewegtes Bild: Maschinenraum des Luftschiffs — Zahnräder drehen sich, Zeiger ticken, Dampf steigt am Kupferkessel auf und die Laternen flackern"><img src="/assets/toolya/luftschiff/maschinenraum-loop.jpg" alt="Maschinenraum des Luftschiffs mit Kupferkessel, Zahnrädern, Hebeln und Bullaugen in der Nacht" /></video>
+      <video id="maschinenraumVideo" class="lazy-video" muted loop playsinline preload="none" data-poster="/assets/toolya/luftschiff/maschinenraum-loop.webp" data-src="/assets/toolya/luftschiff/maschinenraum-loop.mp4" aria-label="Bewegtes Bild: Maschinenraum des Luftschiffs — Zahnräder drehen sich, Zeiger ticken, Dampf steigt am Kupferkessel auf und die Laternen flackern"><img loading="lazy" src="/assets/toolya/luftschiff/maschinenraum-loop.webp" alt="Maschinenraum des Luftschiffs mit Kupferkessel, Zahnrädern, Hebeln und Bullaugen in der Nacht" /></video>
       <div class="dash-body">
         <h3>Der Maschinenraum</h3>
         <p>Kessel, Hebel, Anzeigen — hier arbeitet alles, was dich entlastet. Auf toolya.app ist dieser Raum dein <b>Dashboard</b>: Dort siehst du deine eigenen Tools und alles, was du darin gespeichert hast. Alles an einem Ort, jederzeit griffbereit — ohne Suchen.</p>
@@ -683,7 +682,7 @@
   <p class="lead">Die Menschen, Geschichten und kleinen Alltagsabenteuer hinter deinen Tools — direkt aus dem Maschinenraum des Alltags.</p>
   <div class="inside-grid">
     <figure>
-      <video id="insideVideo" class="lazy-video" muted loop playsinline preload="none" poster="/assets/toolya/luftschiff/toolya-inside-loop.jpg" data-src="/assets/toolya/luftschiff/toolya-inside-loop.mp4" aria-label="Bewegtes Bild: Romi lacht im Steampunk-Kapitäns-Outfit mit hohem Hut und zeigt Daumen hoch, daneben lachen Toolya und Toolina, vor dem großen Bullauge mit Blick auf Meer und schwebende Inseln"><img src="/assets/toolya/luftschiff/toolya-inside.webp" alt="Toolya Inside: Romi lacht herzlich im Steampunk-Kapitäns-Outfit mit hohem Hut und zeigt Daumen hoch, daneben die lachenden Maskottchen Toolya und Toolina, vor dem großen Bullauge mit Blick auf Meer und schwebende Inseln" /></video>
+      <video id="insideVideo" class="lazy-video" muted loop playsinline preload="none" data-poster="/assets/toolya/luftschiff/toolya-inside-loop.webp" data-src="/assets/toolya/luftschiff/toolya-inside-loop.mp4" aria-label="Bewegtes Bild: Romi lacht im Steampunk-Kapitäns-Outfit mit hohem Hut und zeigt Daumen hoch, daneben lachen Toolya und Toolina, vor dem großen Bullauge mit Blick auf Meer und schwebende Inseln"><img loading="lazy" src="/assets/toolya/luftschiff/toolya-inside-loop.webp" alt="Toolya Inside: Romi lacht herzlich im Steampunk-Kapitäns-Outfit mit hohem Hut und zeigt Daumen hoch, daneben die lachenden Maskottchen Toolya und Toolina, vor dem großen Bullauge mit Blick auf Meer und schwebende Inseln" /></video>
       <figcaption><b>Toolya Inside</b>Romi mit Toolya &amp; Toolina an Bord — ein Blick hinter die Kulissen des Schiffs, wo alle zwölf Tools zusammenlaufen.</figcaption>
     </figure>
     <div class="plaque">
@@ -696,7 +695,7 @@
         <h4>Toolya folgen</h4>
         <p>Neuigkeiten, Tipps und Blicke hinter die Kulissen — dort, wo du am liebsten liest:</p>
         <div class="soc-grid">
-          <a class="soc" href="https://www.youtube.com/@toolyaapp" target="_blank" rel="noopener" aria-label="Toolya auf YouTube folgen">
+          <a class="soc" href="https://www.youtube.com/channel/UC3CQK0GX5YpAIA7cQYneAuQ" target="_blank" rel="noopener" aria-label="Toolya auf YouTube folgen">
             <span class="soc-medal"><svg viewBox="0 0 24 24" fill="#241203" aria-hidden="true"><path d="M21.6 7.2a2.8 2.8 0 0 0-2-2C17.9 4.8 12 4.8 12 4.8s-5.9 0-7.6.4a2.8 2.8 0 0 0-2 2A29 29 0 0 0 2 12a29 29 0 0 0 .4 4.8 2.8 2.8 0 0 0 2 2c1.7.4 7.6.4 7.6.4s5.9 0 7.6-.4a2.8 2.8 0 0 0 2-2A29 29 0 0 0 22 12a29 29 0 0 0-.4-4.8zM10 15.2V8.8L15.5 12z"/></svg></span>
             <span class="soc-name">YouTube</span>
           </a>
@@ -704,11 +703,11 @@
             <span class="soc-medal"><svg viewBox="0 0 24 24" fill="none" stroke="#241203" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="12" cy="12" r="3.8"/><circle cx="17.1" cy="6.9" r="1.15" fill="#241203" stroke="none"/></svg></span>
             <span class="soc-name">Instagram</span>
           </a>
-          <a class="soc" href="https://www.facebook.com/profile.php?id=61596571450808" target="_blank" rel="noopener" aria-label="Toolya auf Facebook folgen">
+          <a class="soc" href="https://www.facebook.com/1438546129346167" target="_blank" rel="noopener" aria-label="Toolya auf Facebook folgen">
             <span class="soc-medal"><svg viewBox="0 0 24 24" fill="#241203" aria-hidden="true"><path d="M13.5 21.5v-7.2h2.42l.36-2.8H13.5V9.7c0-.81.23-1.36 1.39-1.36h1.49V5.83c-.26-.03-1.14-.11-2.16-.11-2.14 0-3.61 1.3-3.61 3.7v2.08H8.18v2.8h2.43v7.2a10 10 0 0 0 2.89 0z"/></svg></span>
             <span class="soc-name">Facebook</span>
           </a>
-          <a class="soc" href="https://de.pinterest.com/toolyaapp/" target="_blank" rel="noopener" aria-label="Toolya auf Pinterest folgen">
+          <a class="soc" href="https://www.pinterest.com/toolyaapp/" target="_blank" rel="noopener" aria-label="Toolya auf Pinterest folgen">
             <span class="soc-medal"><svg viewBox="0 0 24 24" fill="#241203" aria-hidden="true"><path d="M12 2.5C6.76 2.5 2.5 6.76 2.5 12c0 4.02 2.49 7.45 6.01 8.85-.08-.75-.16-1.91.03-2.73.17-.73.99-4.16.99-4.16s-.25-.5-.25-1.25c0-1.17.68-2.04 1.52-2.04.72 0 1.06.54 1.06 1.18 0 .72-.46 1.8-.7 2.8-.2.84.42 1.52 1.25 1.52 1.5 0 2.65-1.58 2.65-3.86 0-2.02-1.45-3.43-3.52-3.43a3.65 3.65 0 0 0-3.8 3.66c0 .72.28 1.5.63 1.92.07.08.08.16.06.24l-.23.96c-.04.15-.12.19-.28.11-1.06-.49-1.72-2.04-1.72-3.28 0-2.67 1.94-5.12 5.59-5.12 2.93 0 5.21 2.09 5.21 4.88 0 2.92-1.84 5.26-4.39 5.26-.86 0-1.66-.45-1.94-0.97l-.53 2.01c-.19.74-.71 1.66-.96 2.22.72.22 1.49.34 2.28.34 5.24 0 9.5-4.26 9.5-9.5S17.24 2.5 12 2.5z"/></svg></span>
             <span class="soc-name">Pinterest</span>
           </a>
@@ -813,7 +812,7 @@
 </section>
 
 <section class="finale">
-  <img class="bg" src="/assets/toolya/luftschiff/deck.webp" alt="Blick vom Deck des Luftschiffs bei Sonnenuntergang über ein tiefblaues Meer und ferne Inseln" />
+  <img class="bg" loading="lazy" src="/assets/toolya/luftschiff/deck.webp" alt="Blick vom Deck des Luftschiffs bei Sonnenuntergang über ein tiefblaues Meer und ferne Inseln" />
   <div class="finale-shade"></div>
   <div class="finale-inner">
     <div class="finale-cta">
@@ -823,7 +822,7 @@
     <div class="site-foot">
       <div class="kofi-card">
         <div class="kofi-media">
-          <video id="kofiVideo" class="lazy-video" muted loop playsinline preload="none" poster="/assets/toolya/luftschiff/kofi-loop.jpg" data-src="/assets/toolya/luftschiff/kofi-loop.mp4" aria-label="Bewegtes Bild: Eine dampfende Kaffeetasse mit Messingrand, der Dampf formt kurz ein Herz, daneben liegen Goldmünzen"><img src="/assets/toolya/luftschiff/kofi-loop.jpg" alt="Dampfende Kaffeetasse mit Messingrand, der Dampf formt ein Herz, daneben Goldmünzen" /></video>
+          <video id="kofiVideo" class="lazy-video" muted loop playsinline preload="none" data-poster="/assets/toolya/luftschiff/kofi-loop.webp" data-src="/assets/toolya/luftschiff/kofi-loop.mp4" aria-label="Bewegtes Bild: Eine dampfende Kaffeetasse mit Messingrand, der Dampf formt kurz ein Herz, daneben liegen Goldmünzen"><img loading="lazy" src="/assets/toolya/luftschiff/kofi-loop.webp" alt="Dampfende Kaffeetasse mit Messingrand, der Dampf formt ein Herz, daneben Goldmünzen" /></video>
         </div>
         <div class="kofi-body">
           <h3>Ein Kaffee für Toolya?</h3>
