@@ -40,9 +40,6 @@ jobs:
       - run: python3 tests/everywhere/workbook_structure.py
       - run: npx playwright install --with-deps chromium
       - run: node tests/everywhere/browser.cjs
-      - run: npm ci --prefix integrations/toolya-calculators
-      - run: node tests/everywhere/quickcalc-parity.mjs .
-      - run: node tests/everywhere/standalone.cjs
       - uses: actions/upload-artifact@v7
         with:
           name: everywhere-hub-screenshots

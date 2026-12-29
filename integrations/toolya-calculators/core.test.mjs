@@ -30,3 +30,11 @@ test('car rejects partial tanks, unsafe numbers and invalid distance',()=>{
  const bad=[null,{}, {...c,fullTankToFullTank:false},{...c,fullTankToFullTank:undefined},{...c,currentOdometerKm:10000},{...c,currentOdometerKm:9999},{...c,currentOdometerKm:10000.1},{...c,litres:0},{...c,litres:-1},{...c,litres:1001},{...c,litres:'35'},{...c,litres:NaN},{...c,fuelPriceEURPerLitre:-1},{...c,tripKm:100001},{...c,vehicleId:'synthetic'}];
  for(const input of bad)assert.throws(()=>car(input));
 });
+
+// The published QuickCalc uses the same canonical Zod-backed calculator.
+test('standalone QuickCalc matches the current calculation core',async()=>{
+ const {execFileSync}=await import('node:child_process');
+ const {fileURLToPath}=await import('node:url');
+ const root=fileURLToPath(new URL('../../',import.meta.url));
+ execFileSync(process.execPath,[fileURLToPath(new URL('../../tests/everywhere/quickcalc-parity.mjs',import.meta.url)),root],{stdio:'inherit'});
+});
