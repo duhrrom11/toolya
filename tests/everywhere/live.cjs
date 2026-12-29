@@ -17,6 +17,9 @@ async function get(route){
  return Buffer.from(await response.arrayBuffer());
 }
 async function check(){
+ for(const name of ['pocket/Toolya-Pocket-1.0-de.html','pocket/Toolya-Pocket-1.0-en.html','calendar/Toolya-Kalender-0.1-de.html','calendar/Toolya-Kalender-0.1-en.html','quickcalc/Toolya-QuickCalc-Fuel-0.1.0.html']){
+  const file='everywhere/'+name;assert.deepEqual(await get('/'+file),fs.readFileSync(path.join(root,file)),file+' live byte match');
+ }
  for(const [route,lang,home] of [['/everywhere/','de','/'],['/en/everywhere/','en','/en/']]){
   const html=(await get(route)).toString('utf8');
   assert.ok(html.includes('<html lang="'+lang+'"'),route);

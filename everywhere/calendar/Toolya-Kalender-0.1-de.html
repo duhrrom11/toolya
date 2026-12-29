@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7ttPSaL1FwhjbeRrQ1j+g/iGx4YllLuNr9AIJGTZIAw='; style-src 'sha256-Jhdk+FxWXzZQXf7OBRk0CztnoqexER4opx46n/oR3kY='; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"><title>Toolya – Kalender-Helfer</title><style>*{box-sizing:border-box}body{margin:0;background:#f6f7fb;color:#222d49;font:16px/1.6 system-ui,sans-serif}main{max-width:680px;margin:auto;padding:20px}h1{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.2;margin:.4rem 0}form{background:white;border:1px solid #d6e3e5;border-radius:16px;padding:20px;display:grid;gap:14px}label{font-weight:650}select,input,button{font:inherit;min-height:44px;max-width:100%;border-radius:8px}select,input[type=date]{width:100%;padding:8px;border:1px solid #75829d;background:white;color:#222d49}label.check{display:flex;align-items:flex-start;gap:10px;font-weight:500;min-height:44px}input[type=checkbox]{min-height:0;width:22px;height:22px;flex-shrink:0;margin:3px 0}button{background:#344db1;color:white;padding:8px 14px;border:1px solid #344db1;font-weight:700;cursor:pointer}button[type=reset]{background:white;color:#344db1}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #344db1;outline-offset:3px}p{margin:.5rem 0;overflow-wrap:anywhere}.actions{display:flex;gap:10px;flex-wrap:wrap}.notice{background:#e9edfa;padding:12px;border-radius:8px}#preview{white-space:pre-wrap;overflow-wrap:anywhere}#status{min-height:1.6em}.muted{color:#52617a;font-size:.95rem}</style></head>
+<body><main><p class="muted">Toolya Everywhere</p><h1>Kalender-Helfer</h1><p>Plane einen einzelnen ganztägigen Toolya-Termin. Du wählst das Datum selbst. Der Helfer liest keine Kontodaten und berechnet keine Fristen.</p><form id="form" autocomplete="off" novalidate><label for="tool">Werkzeug</label><select id="tool" required><option value="">Bitte auswählen</option><option value="baking">Backstudio</option><option value="budget">Haushaltsbuch</option><option value="car">Autokosten</option><option value="estate">Digitaler Nachlass</option><option value="housemates">WG-Organisator</option><option value="loans">Verliehene Gegenstände</option><option value="meters">Zählerstände</option><option value="moving">Umzugskisten</option><option value="parking">Parkplatz-Merker</option><option value="pet-health">Tiergesundheit</option><option value="plants">Pflanzenpflege</option><option value="wishes">Wunschlisten</option></select><label for="date">Datum</label><input id="date" type="date" min="1900-01-01" max="2200-12-31" required><label class="check"><input type="checkbox" id="detail">Werkzeugname und direkter Link im Termin (optional)</label><p class="notice">Standard: neutraler Termin mit Link zur Toolya-Übersicht. Auch Kalenderdateien können von deinem Kalenderdienst gespeichert oder synchronisiert werden.</p><div aria-label="Vorschau des Termintexts"><strong>Vorschau des Termintexts</strong><p id="preview"></p></div><div class="actions"><button type="submit">Kalenderdatei erstellen</button><button type="reset">Zurücksetzen</button></div><p id="status" role="status" aria-live="polite"></p></form><p class="muted">Kein automatischer Import, keine Wiederholung, keine garantierte Erinnerung. Persönliche Webtool-Funktionen benötigen Internet und ein kostenloses Konto. Öffentliche Wunschlisten sind gesondert sichtbar.</p></main><script>"use strict";
+const encoder = new TextEncoder();
+
+function escapeText(value) {
+  return String(value).replaceAll('\\', '\\\\').replace(/\r\n|\r|\n/g, '\\n')
+    .replaceAll(',', '\\,').replaceAll(';', '\\;');
+}
+
+function foldLine(line) {
+  let folded = '';
+  let bytes = 0;
+  for (const character of line) {
+    const size = encoder.encode(character).length;
+    if (bytes + size > 75) {
+      folded += '\r\n ';
+      bytes = 1;
+    }
+    folded += character;
+    bytes += size;
+  }
+  return folded;
+}
+
+function buildAllDayCalendar({ title, date, description, uid, now = new Date() }) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const day = new Date(date + 'T00:00:00Z');
+  if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== date) return null;
+
+  const stamp = now.toISOString().replace(/[-:]|\.\d{3}/g, '');
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Toolya//Calendar export//EN',
+    'BEGIN:VEVENT',
+    'UID:' + escapeText(uid),
+    'DTSTAMP:' + stamp,
+    'DTSTART;VALUE=DATE:' + date.replaceAll('-', ''),
+    'SUMMARY:' + escapeText(title),
+    'DESCRIPTION:' + escapeText(description),
+    'END:VEVENT',
+    'END:VCALENDAR',
+    ''
+  ].map(foldLine).join('\r\n');
+}
+
+const routes=[["baking", "Backstudio", "Backstudio"], ["budget", "Haushaltsbuch", "Household budget"], ["car", "Autokosten", "Vehicle costs"], ["estate", "Digitaler Nachlass", "Digital estate"], ["housemates", "WG-Organisator", "Roommate organizer"], ["loans", "Verliehene Gegenstände", "Lent items"], ["meters", "Zählerstände", "Meter readings"], ["moving", "Umzugskisten", "Moving boxes"], ["parking", "Parkplatz-Merker", "Parking spot"], ["pet-health", "Tiergesundheit", "Pet health"], ["plants", "Pflanzenpflege", "Plant care"], ["wishes", "Wunschlisten", "Wish lists"]];
+const lang="de";
+const copy={"title": "Kalender-Helfer", "intro": "Plane einen einzelnen ganztägigen Toolya-Termin. Du wählst das Datum selbst. Der Helfer liest keine Kontodaten und berechnet keine Fristen.", "tool": "Werkzeug", "select": "Bitte auswählen", "date": "Datum", "detail": "Werkzeugname und direkter Link im Termin (optional)", "privacy": "Standard: neutraler Termin mit Link zur Toolya-Übersicht. Auch Kalenderdateien können von deinem Kalenderdienst gespeichert oder synchronisiert werden.", "button": "Kalenderdatei erstellen", "reset": "Zurücksetzen", "after": "Kalenderdatei erzeugt. Wenn dein Browser den Download zulässt, importiere sie bewusst in deinen eigenen Kalender, prüfe Datum und Titel und stelle bei Bedarf dort eine Benachrichtigung ein. Erneutes Importieren kann Duplikate erzeugen.", "error": "Bitte ein Werkzeug und ein gültiges Datum zwischen 1900 und 2200 wählen.", "failed": "Datei konnte nicht erstellt werden.", "generic": "Toolya – Termin", "description": "Toolya öffnen: ", "preview": "Vorschau des Termintexts", "note": "Kein automatischer Import, keine Wiederholung, keine garantierte Erinnerung. Persönliche Webtool-Funktionen benötigen Internet und ein kostenloses Konto. Öffentliche Wunschlisten sind gesondert sichtbar."};
+
+const form=document.getElementById('form'), tool=document.getElementById('tool'), date=document.getElementById('date'), detail=document.getElementById('detail'), preview=document.getElementById('preview'), status=document.getElementById('status');
+const labels=new Map(routes.map(r=>[r[0],r[lang==='de'?1:2]]));
+function eventText(){
+ const show=detail.checked&&labels.has(tool.value);
+ return {title:show?'Toolya – '+labels.get(tool.value):copy.generic,description:copy.description+(show?'https://toolya.app/tools/'+tool.value+'/':'https://toolya.app/')};
+}
+function render(){const t=eventText();preview.textContent=t.title+'\n'+t.description;status.textContent='';}
+form.addEventListener('input',render);form.addEventListener('change',render);
+form.addEventListener('reset',()=>{setTimeout(render,0);});
+form.addEventListener('submit',e=>{
+ e.preventDefault();status.textContent='';
+ const d=date.value;
+ if(!labels.has(tool.value)||!/^\d{4}-\d{2}-\d{2}$/.test(d)||d<'1900-01-01'||d>'2200-12-31'){status.textContent=copy.error;return;}
+ try{
+  const uid=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')+'@toolya.app';
+  const content=buildAllDayCalendar({...eventText(),date:d,uid});
+  if(content===null){status.textContent=copy.error;return;}
+  const url=URL.createObjectURL(new Blob([content],{type:'text/calendar;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download='Toolya-Termin.ics';
+  document.body.append(link);try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+  status.textContent=copy.after;
+ }catch{status.textContent=copy.failed;}
+});render();
+</script></body></html>
