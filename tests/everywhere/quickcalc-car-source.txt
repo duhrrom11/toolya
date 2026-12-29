@@ -1,0 +1,11 @@
+export function calculateCar(input){
+ const x=carInput.parse(input),distanceKm=x.currentOdometerKm-x.previousOdometerKm;
+ if(distanceKm<1)throw Error('Distance must be at least one km');
+ // Original Toolya fuel formula, with explicit full-tank assumption.
+ const litresPer100Km=x.litres*100/distanceKm;
+ const fuelCostEUR=x.fuelPriceEURPerLitre===undefined?null:x.litres*x.fuelPriceEURPerLitre;
+ const fuelCostEURPer100Km=fuelCostEUR===null?null:litresPer100Km*x.fuelPriceEURPerLitre;
+ const tripLitres=x.tripKm===undefined?null:x.tripKm*litresPer100Km/100;
+ const tripFuelCostEUR=tripLitres===null||x.fuelPriceEURPerLitre===undefined?null:tripLitres*x.fuelPriceEURPerLitre;
+ return {distanceKm,litresPer100Km,fuelCostEUR,fuelCostEURPer100Km,tripLitres,tripFuelCostEUR,costBasis:'fuel_only_full_tank_to_full_tank',toolUrl:'https://toolya.app/tools/car/'};
+}
