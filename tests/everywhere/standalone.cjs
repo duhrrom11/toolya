@@ -37,6 +37,11 @@ const routes=['baking','budget','car','estate','housemates','loans','meters','mo
      await page.locator('#detail').check();const detailed=page.waitForEvent('download');await page.locator('button[type=submit]').click();
      assert.match(fs.readFileSync(await (await detailed).path(),'utf8'),/https:\/\/toolya\.app\/tools\/meters\//);
     }else{
+     assert.equal(await page.locator('html').getAttribute('lang'),'de');
+     await page.goto(pathToFileURL(path.join(root,name)).href+'#en');
+     await page.reload();
+     assert.equal(await page.locator('html').getAttribute('lang'),'en');
+     assert.equal(await page.locator('#language').inputValue(),'en');
      for(const lang of ['de','en']){
       await page.locator('#language').selectOption(lang);
       await page.locator('#example').click();

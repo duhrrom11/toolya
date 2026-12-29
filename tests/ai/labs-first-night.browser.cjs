@@ -39,7 +39,9 @@ const server = http.createServer((req, res) => {
         assert.equal(await page.getByRole('link', {name: skip, exact: true}).evaluate(el => el === document.activeElement), true);
         await page.keyboard.press('Enter');
         assert.equal(await page.getByRole('main').evaluate(el => el === document.activeElement), true);
-        assert.equal(await page.locator('.lab-jump a').evaluate(el => el.getBoundingClientRect().height >= 44), true);
+        const jumpLinks=await page.locator('.lab-jump a').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().height));
+        assert.equal(jumpLinks.length,5);
+        assert.ok(jumpLinks.every(height=>height>=44));
       }
     }
     await page.setViewportSize({ width: 320, height: 800 });

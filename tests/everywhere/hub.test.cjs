@@ -6,14 +6,18 @@ test('Everywhere is a semantic child of Labs in the home menu, with matching Lab
  for(const [prefix,file] of [['','index.html'],['en/','en/index.html']]){
   const labs='/'+prefix+'labs/', hub='/'+prefix+'everywhere/';
   const home=read(file),nav=home.match(/<nav class="ty-adventure-nav"[\s\S]*?<\/nav>/)[0];
-  const group='<ul class="ty-labs-group"><li><a href="'+labs+'">Toolya Labs</a><ul><li><a href="'+hub+'">Toolya Everywhere</a></li></ul></li></ul>';
-  assert.ok(nav.includes(group),file);
+  const extras=['/everywhere/pocket/Toolya-Pocket-1.0-'+(prefix?'en':'de')+'.html','/everywhere/calendar/Toolya-Kalender-0.1-'+(prefix?'en':'de')+'.html','/everywhere/quickcalc/Toolya-QuickCalc-Fuel-0.1.0.html'+(prefix?'#en':'')];
+  const group=nav.match(/<ul class="ty-labs-group"><li><a href="[^"]+">Toolya Labs<\/a><ul>([\s\S]*?)<\/ul><\/li><\/ul>/);
+  assert.ok(group,file);
+  assert.ok(nav.includes('<a href="'+labs+'">Toolya Labs</a>'),file);
+  assert.deepEqual([...group[1].matchAll(/<li><a href="([^"]+)">[^<]+<\/a><\/li>/g)].map(m=>m[1]),[hub,...extras]);
   const footer=home.match(/<footer\b[\s\S]*?<\/footer>/i)[0];
   assert.ok(footer.includes('href="'+labs+'"'));assert.ok(!footer.includes('href="'+hub+'"'));
   const overview=read(prefix+'labs/index.html');
   assert.ok(overview.includes('<a href="#everywhere">Toolya Everywhere</a>'));
   assert.ok(overview.includes('<section id="everywhere"><h2>Toolya Everywhere</h2>'));
   assert.ok(overview.includes('href="'+hub+'"'));
+  for(const href of extras)assert.ok(overview.includes('href="'+href+'"'),href);
   const directory=read(prefix+'everywhere/index.html');
   assert.ok(directory.includes('<a href="'+labs+'">Toolya Labs</a>'));
  }
