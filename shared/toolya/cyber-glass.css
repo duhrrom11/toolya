@@ -1,38 +1,85 @@
-/* Screen-only entry for the app, editorial and utility stylesheets.
+@font-face{font-family:"Barlow";font-weight:400;font-style:normal;font-display:swap;src:url("/assets/toolya/luftschiff/barlow-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Barlow";font-weight:600;font-style:normal;font-display:swap;src:url("/assets/toolya/luftschiff/barlow-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Barlow";font-weight:700;font-style:normal;font-display:swap;src:url("/assets/toolya/luftschiff/barlow-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-style:normal;font-display:swap;src:url("/assets/toolya/luftschiff/barlow-condensed-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-style:normal;font-display:swap;src:url("/assets/toolya/luftschiff/barlow-condensed-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"Barlow Ersatz";font-weight:400 500;src:local("Arial"),local("Liberation Sans"),local("Roboto"),local("Helvetica Neue");size-adjust:96.6%;ascent-override:103.5%;descent-override:20.7%;line-gap-override:0.0%}
+@font-face{font-family:"Barlow Ersatz";font-weight:600;src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("Roboto Bold"),local("HelveticaNeue-Bold");size-adjust:91.3%;ascent-override:109.5%;descent-override:21.9%;line-gap-override:0.0%}
+@font-face{font-family:"Barlow Ersatz";font-weight:700;src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("Roboto Bold"),local("HelveticaNeue-Bold");size-adjust:92.2%;ascent-override:108.4%;descent-override:21.7%;line-gap-override:0.0%}
+@font-face{font-family:"Barlow Condensed Ersatz";font-weight:400 500;src:local("Arial"),local("Liberation Sans"),local("Roboto"),local("Helvetica Neue");size-adjust:77.6%;ascent-override:128.9%;descent-override:25.8%;line-gap-override:0.0%}
+@font-face{font-family:"Barlow Condensed Ersatz";font-weight:600;src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("Roboto Bold"),local("HelveticaNeue-Bold");size-adjust:73.4%;ascent-override:136.2%;descent-override:27.2%;line-gap-override:0.0%}
+@font-face{font-family:"Barlow Condensed Ersatz";font-weight:700;src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("Roboto Bold"),local("HelveticaNeue-Bold");size-adjust:75.2%;ascent-override:132.9%;descent-override:26.6%;line-gap-override:0.0%}
+/* „Luftschiff“-Gestaltung aller Tools, passend zur Startseite (Marine, Messing, Creme).
+   Screen-only entry for the app, editorial and utility stylesheets.
    Named layer gives these targeted roles priority over unlayered legacy
-   !important utilities regardless of when platform.mjs mounts the shell. */
+   !important utilities regardless of when platform.mjs mounts the shell.
+   Hell und Dunkel benutzen dieselben Regeln; nur die Farbwerte unterscheiden sich. */
 @layer cyber {
- @scope (:root:not([data-ty-ux-theme="light"])) {
+ @scope (:root) {
   :scope {
     color-scheme: dark !important;
-    background: #090e24 !important;
-    --cg-line: #7b9ac3;
-    --cg-glass: linear-gradient(135deg,rgba(28,57,85,.94),rgba(27,25,61,.96) 62%,rgba(55,31,76,.94));
-    --cg-shadow: 0 12px 32px #0005,inset 0 1px 0 #9edbff35;
-    --cg-field: #0c152d;
-    --cg-action: linear-gradient(110deg,#70f4ff,#a6cfff 62%,#d9a1ff);
+    background: var(--ls-bg) !important;
+    --ls-bg: #04182b; --ls-surface: #0a2540; --ls-soft: #123453; --ls-text: #f4ecd9; --ls-muted: #d0c8b5; --ls-primary: #e8c37a; --ls-hover: #f3d79b; --ls-line: #8d7c56; --ls-success: #93d6e2; --ls-warning: #ffcf8a; --ls-error: #ffb3a6; --ls-info: #a5cfe8;
+    --ls-head: "Barlow Condensed","Barlow Condensed Ersatz",sans-serif;
+    --cg-line: #a5874c;
+    --cg-glass: linear-gradient(135deg,#0d2f4f,#071f38 60%,#04182b);
+    --cg-card: linear-gradient(135deg,#0c2b48,#08213b);
+    --cg-card-line: #6f6345;
+    --cg-shadow: 0 12px 32px #0005,inset 0 1px 0 #e8c37a2e;
+    --cg-field: #03111f;
+    --cg-placeholder: #bdb5a0;
+    --cg-button: #0f2f4e;
+    --cg-action: linear-gradient(180deg,#e8c37a,#c9973f);
+    --cg-action-solid: #c9973f;
+    --cg-ring: #e8c37a;
+    --cg-glow: #c9973f45;
+    --cg-track: #2b4560;
+    --cg-red: #4a1d1c; --cg-red-line: #e08a7c;
+    --cg-amber: #3d2a12; --cg-amber-line: #d5a865;
+    --cg-sea: #0d3a4a; --cg-sea-line: #5fb0c0;
+    --cg-page: radial-gradient(ellipse at 92% 8%,#3a2416aa,transparent 40%),radial-gradient(ellipse at 4% 40%,#0a4a6e88,transparent 45%);
+    --cg-art-opacity: .6;
+  }
+  :scope[data-ty-ux-theme="light"] {
+    color-scheme: light !important;
+    --ls-bg: #f6efdb; --ls-surface: #fffdf4; --ls-soft: #f0e6ca; --ls-text: #14213d; --ls-muted: #4a5368; --ls-primary: #745716; --ls-hover: #5a420f; --ls-line: #958050; --ls-success: #0f566a; --ls-warning: #754604; --ls-error: #982823; --ls-info: #0a4a6e;
+    --ls-head: Georgia,"Times New Roman",serif;
+    --cg-line: #a88742;
+    --cg-glass: linear-gradient(135deg,#fffdf4,#f8f0d9 60%,#efe2bd);
+    --cg-card: linear-gradient(135deg,#fffdf4,#fbf5e3);
+    --cg-card-line: #cdb981;
+    --cg-shadow: 0 8px 22px #6b531f24,inset 0 1px 0 #fff;
+    --cg-field: #fffefa;
+    --cg-placeholder: #63697a;
+    --cg-button: #fff9e8;
+    --cg-ring: #745716;
+    --cg-track: #ddd0ac;
+    --cg-red: #fbe6df; --cg-red-line: #b65a4b;
+    --cg-amber: #fbedcb; --cg-amber-line: #b98a35;
+    --cg-sea: #e0eef0; --cg-sea-line: #5f98a6;
+    --cg-page: radial-gradient(ellipse at 92% 8%,#fff9e8,transparent 45%);
+    --cg-art-opacity: .8;
   }
   body {
-    --b3-muted: #c6d1ed !important;
-    --ty-bg: #090e24 !important;
-    --ty-surface: #151e37 !important;
-    --ty-text: #f4f7ff !important;
-    --ty-text-muted: #c6d1ed !important;
-    --ty-primary: #8cf4ff !important;
-    --ty-primary-hover: #b4faff !important;
-    --ty-on-primary: #091629 !important;
-    --ty-soft: #242d4e !important;
-    --ty-line: #657da8 !important;
-    --ty-focus: #90faff !important;
-    --ty-accent: #d9a1ff !important;
-    --ty-on-accent: #160b2c !important;
-    --ty-success: #83e6ca !important;
-    --ty-warning: #ffda87 !important;
-    --ty-error: #ffadbd !important;
-    --ty-info: #9edbff !important;
-    font-family: var(--ty-font-brand,Inter,system-ui,sans-serif) !important;
-    background: radial-gradient(ellipse at 92% 10%,#361950,transparent 38%),
-      radial-gradient(ellipse at 4% 40%,#0b3547,transparent 40%),var(--ty-bg) !important;
+    --b3-muted: var(--ls-muted) !important;
+    --ty-bg: var(--ls-bg) !important;
+    --ty-surface: var(--ls-surface) !important;
+    --ty-text: var(--ls-text) !important;
+    --ty-text-muted: var(--ls-muted) !important;
+    --ty-primary: var(--ls-primary) !important;
+    --ty-primary-hover: var(--ls-hover) !important;
+    --ty-on-primary: #1c1204 !important;
+    --ty-soft: var(--ls-soft) !important;
+    --ty-line: var(--ls-line) !important;
+    --ty-focus: var(--cg-ring) !important;
+    --ty-accent: #c9973f !important;
+    --ty-on-accent: #1c1204 !important;
+    --ty-success: var(--ls-success) !important;
+    --ty-warning: var(--ls-warning) !important;
+    --ty-error: var(--ls-error) !important;
+    --ty-info: var(--ls-info) !important;
+    font-family: "Barlow","Barlow Ersatz",system-ui,sans-serif !important;
+    background: var(--cg-page),var(--ty-bg) !important;
     color: var(--ty-text) !important;
     min-height: 100vh;
   }
@@ -47,7 +94,6 @@
   .wrap.article, .site-footer {overflow-wrap:anywhere}
   .wrap.article h1 {font-size:clamp(1.38rem,6.6vw,2rem);hyphens:auto}
   .b3-more-item {min-height:44px !important}
-  .ty-tool-hero::before, .ty-tool-hero::after {opacity:.12 !important}
   .ty-tool-wordmark, .ty-footer-wordmark, .ty-info-brand, .brand, .admin-wordmark,
   .lab-brand, .ty-tool-hero-copy :is(h1,p), .ty-footer-feature, .ty-kofi-title,
   .ty-kofi-copy, .ty-hero-character + h1, .dashboard-heading, .ty-legacy-title,
@@ -92,8 +138,8 @@
   .ty-en-calculator, .guide-print, .guide-calculator, .stats, .faq, .settings,
   .wish-creation-tile, .print-controls, .lab fieldset, body[data-toolya-legacy-wishes] article,
   body:has(.guide-skip) main > section:not(.intro), .lab-progress, .toolya-data-note {
-    background:linear-gradient(135deg,#192944ee,#151b35f7) !important;
-    border-color:#526c93 !important;
+    background:var(--cg-card) !important;
+    border-color:var(--cg-card-line) !important;
     color:var(--ty-text) !important;
   }
   .card, .tile, .bg-white.rounded-2xl, .cs-card, .bsui-paper, .panel, .wish-creation-tile {
@@ -126,12 +172,12 @@
     border-color:var(--cg-line) !important;
     caret-color:var(--ty-primary);
   }
-  input::placeholder, textarea::placeholder {color:#b4c3e2 !important;opacity:1 !important}
-  input:where([type=radio],[type=checkbox],[type=range]) {accent-color:#70f4ff !important}
+  input::placeholder, textarea::placeholder {color:var(--cg-placeholder) !important;opacity:1 !important}
+  input:where([type=radio],[type=checkbox],[type=range]) {accent-color:var(--ls-primary) !important}
   button:where(:not(.danger,.destructive,[class*="bg-red-"],[class*="text-red-"])),
   .button.secondary, .cta.secondary, .b3-more-item, .ty-ux-quick a, .ty-kofi-action,
   .ty-unified-settings-group summary, .ty-settings-group summary {
-    background:#203456 !important;
+    background:var(--cg-button) !important;
     color:var(--ty-text) !important;
     border-color:var(--cg-line) !important;
   }
@@ -139,12 +185,12 @@
   button.primary,button[data-login],button[data-tab][aria-current=true],.estate-action-primary,button.b3-action:not(.b3-outline),
   button[aria-pressed=true], button[aria-selected=true], button.active,
   .ty-tool-language [aria-current=true],.calendar-switch .active,.ty-section-nav a[aria-current=page] {
-    background:var(--cg-action) #70f4ff !important;
+    background:var(--cg-action) var(--cg-action-solid) !important;
     color:var(--ty-on-primary) !important;
     border-color:var(--ty-primary) !important;
   }
   :is(button,.button,.cta):not(:disabled):hover {
-    box-shadow:0 0 0 2px #70f4ff,0 5px 20px #26deff36 !important;
+    box-shadow:0 0 0 2px var(--cg-ring),0 5px 20px var(--cg-glow) !important;
   }
   :is(button,input,select,textarea):disabled {opacity:.7 !important;cursor:not-allowed}
   :focus-visible {outline:3px solid var(--ty-focus) !important;outline-offset:3px !important}
@@ -176,7 +222,7 @@
   .wishes-navigation a[aria-current],.public-wish-nav a[aria-current],.bsui-nav[aria-current=step],
   .ty-ux-quick a:first-child, .bsui-stepper [aria-current=step], .cs-tab[aria-selected=true],
   .flex > label.rounded-xl:has(input:checked) {
-    background:var(--cg-action) #70f4ff !important;
+    background:var(--cg-action) var(--cg-action-solid) !important;
     color:var(--ty-on-primary) !important;
     border-color:var(--ty-primary) !important;
   }
@@ -205,20 +251,20 @@
   /* Status colours stay distinct from actions, including on destructive submits. */
   .bg-red-50,.bg-red-100,button.danger,button.destructive,button:is(.bg-red-600,.bg-red-700,.bg-red-800),
   .toolya-auth-error,.tb-message-box[data-type=error],.notice.error,.status.error {
-    background:#54243d !important;color:var(--ty-error) !important;border-color:#ed88a8 !important;
+    background:var(--cg-red) !important;color:var(--ty-error) !important;border-color:var(--cg-red-line) !important;
   }
   .bg-amber-50,.bg-amber-100,.bg-orange-50,.bg-orange-50\/50,.bg-amber-50\/70,
   .notice.warning,.estate-key-reminder,.ty-tool-language-notice {
-    background:#442d23 !important;color:var(--ty-warning) !important;border-color:#d5a865 !important;
+    background:var(--cg-amber) !important;color:var(--ty-warning) !important;border-color:var(--cg-amber-line) !important;
   }
   .bg-emerald-50,.bg-emerald-50\/60,.bg-emerald-50\/70,.bg-emerald-100,.bg-green-50,.bg-lime-50,.bg-lime-100 {
-    background:#123740 !important;color:var(--ty-success) !important;border-color:#6abbbd !important;
+    background:var(--cg-sea) !important;color:var(--ty-success) !important;border-color:var(--cg-sea-line) !important;
   }
   body :is(.text-red-600,.text-red-700,.text-red-800,.error,.danger,.negative) {color:var(--ty-error) !important}
   body :is(.text-emerald-600,.text-emerald-700,.text-green-600,.text-lime-700,.success,.positive) {color:var(--ty-success) !important}
   body :is(.text-amber-600,.text-amber-700,.text-amber-800,.text-amber-900,.text-orange-600,.text-orange-900,.warning) {color:var(--ty-warning) !important}
   [aria-invalid=true] {border-color:var(--ty-error) !important}
-  .bar-track {background:#35466b !important}
+  .bar-track {background:var(--cg-track) !important}
   .chart-bar,.ranking .bar-fill {background:var(--ty-primary) !important}
   @media(forced-colors:active) {
     .gradient {color:CanvasText !important}
@@ -243,7 +289,7 @@
   .ty-ux-quick a:first-child span,.ty-ux-mobile-nav a[aria-current=page] span {
     color:inherit !important;
   }
-  button.secondary {background:#203456 !important;color:var(--ty-text) !important}
+  button.secondary {background:var(--cg-button) !important;color:var(--ty-text) !important}
   [data-toolya-legacy-wishes] main :is(.panel,.hero,.card) {background-color:var(--ty-surface) !important}
 
   /* Expanded editors, mascot notifications and task-specific states. */
@@ -265,13 +311,66 @@
     background:var(--ty-soft) !important;color:var(--ty-text) !important;
   }
   .plant-calendar-status[data-overdue=true] {
-    background:#442d23 !important;color:var(--ty-warning) !important;
+    background:var(--cg-amber) !important;color:var(--ty-warning) !important;
   }
   .b3-plant-card-actions button.b3-plant-feed {
-    background:var(--b3-control-accent,#684192) !important;color:white !important;
+    background:#0a4a6e !important;color:white !important;
   }
   .tb-dialog button.tb-danger, .mv-error {
-    background:#54243d !important;color:var(--ty-error) !important;
+    background:var(--cg-red) !important;color:var(--ty-error) !important;
   }
+
+  a.wish-creation-button.wish-creation-button, .wish-creation-button span {color:#1c1204 !important}
+  .toolya-public-description {background:none !important;box-shadow:none !important}
+  .toolya-auth-status button {background:var(--cg-action) var(--cg-action-solid) !important;color:#1c1204 !important}
+  .b3-inline-help, #helpBox, #guideSection {background:var(--ty-surface) !important;color:var(--ty-text) !important;border-color:var(--cg-line) !important}
+  :is(.b3-inline-help,#helpBox,#guideSection) :is(p,li,div,span,strong,h2,h3,h4,.text-white,.text-red-200,.text-emerald-200,.text-amber-200,.text-teal-200):not(button *) {color:var(--ty-text) !important}
+  .ty-pwa-settings h3 {color:var(--ty-text) !important}
+  .ty-pwa-footnote {color:var(--ty-text-muted) !important}
+  .wish-creation-button {background:var(--cg-action) var(--cg-action-solid) !important}
+  .ty-settings-icon {filter:invert(1)}
+  :scope[data-ty-ux-theme="light"] .ty-settings-icon {filter:none !important}
+  h1, h2, h3 {letter-spacing:.005em !important}
+  /* Schriften der Startseite */
+  h1, h2, .dashboard-heading, .ty-legacy-title {font-family:var(--ls-head) !important}
+  .ty-tool-hero, .ty-tool-hero-actions #userInfo.b3-auth-status, .toolya-signature-footer {font-family:inherit !important}
+  .ty-tool-hero h1 {font-size:clamp(25px,3.3vw,42px) !important;font-weight:700 !important;letter-spacing:.005em !important;line-height:1.1 !important}
+  :scope[data-ty-ux-theme="light"] .ty-tool-hero h1 {font-size:clamp(22px,2.9vw,36px) !important}
+
+  /* Kopfbereich: Blick durch das Bullauge der jeweiligen Station, Messingrahmen */
+  .ty-tool-hero {border:1.5px solid var(--cg-line) !important}
+  .ty-tool-hero::after {display:none !important}
+  .ty-tool-hero::before {
+    content:"";position:absolute;inset:0 0 0 auto;width:min(58%,640px);z-index:-1;pointer-events:none;
+    background:var(--cg-art,none) center 45%/cover no-repeat;opacity:var(--cg-art-opacity);
+    -webkit-mask-image:linear-gradient(to left,#000 35%,transparent);mask-image:linear-gradient(to left,#000 35%,transparent);
+  }
+  @media (max-width:1200px) {.ty-tool-hero::before {width:44%}}
+  @media (max-width:500px) {.ty-tool-hero::before {width:36%;background-position:center}}
+  @media (prefers-reduced-data:reduce) {.ty-tool-hero::before {background-image:none !important}}
+  .ty-tool-hero[data-tool=budget] {--cg-art:url("/assets/toolya/luftschiff/01-haushaltsbudget-720.webp")}
+  @media (max-width:500px) {.ty-tool-hero[data-tool=budget] {--cg-art:url("/assets/toolya/luftschiff/01-haushaltsbudget-360.webp")}}
+  .ty-tool-hero[data-tool=wishes] {--cg-art:url("/assets/toolya/luftschiff/02-amazon-wish-list-720.webp")}
+  @media (max-width:500px) {.ty-tool-hero[data-tool=wishes] {--cg-art:url("/assets/toolya/luftschiff/02-amazon-wish-list-360.webp")}}
+  .ty-tool-hero[data-tool=moving] {--cg-art:url("/assets/toolya/luftschiff/03-umzug-720.webp")}
+  @media (max-width:500px) {.ty-tool-hero[data-tool=moving] {--cg-art:url("/assets/toolya/luftschiff/03-umzug-360.webp")}}
+  .ty-tool-hero[data-tool=plants] {--cg-art:url("/assets/toolya/luftschiff/04-pflanzenpflege-720.webp")}
+  @media (max-width:500px) {.ty-tool-hero[data-tool=plants] {--cg-art:url("/assets/toolya/luftschiff/04-pflanzenpflege-360.webp")}}
+  .ty-tool-hero[data-tool=housemates] {--cg-art:url("/assets/toolya/luftschiff/05-wg-haushalt-720.webp")}
+  @media (max-width:500px) {.ty-tool-hero[data-tool=housemates] {--cg-art:url("/assets/toolya/luftschiff/05-wg-haushalt-360.webp")}}
+  .ty-tool-hero[data-tool=estate] {--cg-art:url("/assets/toolya/luftschiff/06-digitaler-nachlass-720.webp")}
+  @media (max-width:500px) {.ty-tool-hero[data-tool=estate] {--cg-art:url("/assets/toolya/luftschiff/06-digitaler-nachlass-360.webp")}}
+  .ty-tool-hero[data-tool=car] {--cg-art:url("/assets/toolya/luftschiff/07-autokosten-720.webp")}
+  @media (max-width:500px) {.ty-tool-hero[data-tool=car] {--cg-art:url("/assets/toolya/luftschiff/07-autokosten-360.webp")}}
+  .ty-tool-hero[data-tool=pet-health] {--cg-art:url("/assets/toolya/luftschiff/08-tiergesundheit-720.webp")}
+  @media (max-width:500px) {.ty-tool-hero[data-tool=pet-health] {--cg-art:url("/assets/toolya/luftschiff/08-tiergesundheit-360.webp")}}
+  .ty-tool-hero[data-tool=parking] {--cg-art:url("/assets/toolya/luftschiff/09-parken-720.webp")}
+  @media (max-width:500px) {.ty-tool-hero[data-tool=parking] {--cg-art:url("/assets/toolya/luftschiff/09-parken-360.webp")}}
+  .ty-tool-hero[data-tool=loans] {--cg-art:url("/assets/toolya/luftschiff/10-verliehene-sachen-720.webp")}
+  @media (max-width:500px) {.ty-tool-hero[data-tool=loans] {--cg-art:url("/assets/toolya/luftschiff/10-verliehene-sachen-360.webp")}}
+  .ty-tool-hero[data-tool=meters] {--cg-art:url("/assets/toolya/luftschiff/11-zaehlerstaende-720.webp")}
+  @media (max-width:500px) {.ty-tool-hero[data-tool=meters] {--cg-art:url("/assets/toolya/luftschiff/11-zaehlerstaende-360.webp")}}
+  .ty-tool-hero[data-tool=baking] {--cg-art:url("/assets/toolya/luftschiff/12-backen-720.webp")}
+  @media (max-width:500px) {.ty-tool-hero[data-tool=baking] {--cg-art:url("/assets/toolya/luftschiff/12-backen-360.webp")}}
  }
 }

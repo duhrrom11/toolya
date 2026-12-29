@@ -17,6 +17,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   '/shared/toolya/i18n/estate-copy.mjs',
   '/shared/toolya/i18n/estate-dom.mjs','/shared/toolya/i18n/browser-translation-help.mjs'
  ]);
+ // Fixed public header picture of the Luftschiff design (same origin, no user data).
+ for(const size of ['360','720'])allowed.add('/assets/toolya/luftschiff/06-digitaler-nachlass-'+size+'.webp');
  // The optimized outfit is a fixed, public, content-addressed asset, not a network exception.
  const q85='/assets/toolya/optimized/outfits-q85.13c6fa20b3f66c088f00efe43d7eb47a7cc436ed59b6dc57c44f202169a0518f.webp';
  if(fs.existsSync(path.join(root,q85.slice(1)))){
