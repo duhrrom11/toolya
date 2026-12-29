@@ -1,4 +1,5 @@
 @import url("../shared/toolya/cyber-glass.css") screen;
+@import url("../shared/toolya/luftschiff-fonts.css") screen;
 :root {
   color-scheme: light;
   font-family: system-ui, sans-serif;
