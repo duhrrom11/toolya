@@ -325,6 +325,8 @@
   .toolya-auth-status button {background:var(--cg-action) var(--cg-action-solid) !important;color:#1c1204 !important}
   .b3-inline-help, #helpBox, #guideSection {background:var(--ty-surface) !important;color:var(--ty-text) !important;border-color:var(--cg-line) !important}
   :is(.b3-inline-help,#helpBox,#guideSection) :is(p,li,div,span,strong,h2,h3,h4,.text-white,.text-red-200,.text-emerald-200,.text-amber-200,.text-teal-200):not(button *) {color:var(--ty-text) !important}
+  .lang a:focus-visible {outline-offset:-4px !important}
+  .lang a[aria-current]:focus-visible {outline-color:#1c1204 !important}
   .ty-pwa-settings h3 {color:var(--ty-text) !important}
   .ty-pwa-footnote {color:var(--ty-text-muted) !important}
   .wish-creation-button {background:var(--cg-action) var(--cg-action-solid) !important}
