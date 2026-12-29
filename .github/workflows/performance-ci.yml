@@ -39,7 +39,29 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/perf-build" --no-audit --no-fund --ignore-scripts esbuild@0.25.12 lighthouse@12.8.0 i18next@23.16.8
           python -m venv "$RUNNER_TEMP/perf-python"
           "$RUNNER_TEMP/perf-python/bin/pip" install Pillow==11.3.0
+      - name: Detect home page generation
+        id: home
+        run: |
+          if grep -q 'class="b3-home ty-luftschiff"' index.html && grep -q 'class="b3-home ty-luftschiff"' en/index.html; then
+            echo "luftschiff=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "luftschiff=false" >> "$GITHUB_OUTPUT"
+          fi
+      # The replay and pixel gates below rebuild the historical home page byte for byte.
+      # They cannot describe the approved Luftschiff redesign, which has its own throttled budget gate.
+      - name: Luftschiff home budget against the PR base
+        if: steps.home.outputs.luftschiff == 'true'
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/perf-budget-base" "$RUNNER_TEMP/perf-candidate" "$RUNNER_TEMP/perf-report" "$RUNNER_TEMP/perf-current-report"
+          git archive "$BASE_SHA" | tar -x -C "$RUNNER_TEMP/perf-budget-base"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/perf-candidate"
+          node tests/performance/luftschiff-home-budget.cjs "$RUNNER_TEMP/perf-budget-base" "$RUNNER_TEMP/perf-candidate" "$RUNNER_TEMP/perf-report"
+          (cd "$RUNNER_TEMP/perf-candidate/assets/toolya/originals" && sha256sum -c SHA256SUMS)
       - name: Generate independent baseline and candidate
+        if: steps.home.outputs.luftschiff != 'true'
         shell: bash
         run: |
           mkdir -p "$RUNNER_TEMP/perf-base" "$RUNNER_TEMP/perf-candidate"
@@ -169,6 +191,7 @@ jobs:
           fi
           (cd "$RUNNER_TEMP/perf-candidate/assets/toolya/originals" && sha256sum -c SHA256SUMS)
       - name: Compare mobile and desktop design, behavior and cache privacy
+        if: steps.home.outputs.luftschiff != 'true'
         env:
           CHROME_PATH: /usr/bin/google-chrome
         run: |
@@ -191,6 +214,7 @@ jobs:
           print('Visual screenshot comparison:',scores)
           PY
       - name: Compare current release with PR base (unchanged artwork and explicit redesign checks)
+        if: steps.home.outputs.luftschiff != 'true'
         env:
           CHROME_PATH: /usr/bin/google-chrome
           BASE_SHA: ${{ github.event.pull_request.base.sha }}

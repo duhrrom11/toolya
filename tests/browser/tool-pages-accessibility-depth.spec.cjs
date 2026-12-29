@@ -10,7 +10,7 @@ for(const path of ['/','/en/'])test('home simplified catalog, dashboard targets 
  await expect(page.locator('body')).toHaveAttribute('data-ty-ux-mounted','true',{timeout:15000});
  await expect(page.locator('#ty-ux-start,#ty-ux-welcome,#ty-ux-demo,#ty-ux-extra-demos,#toolSearch')).toHaveCount(0);
  await expect(page.locator('#toolsGrid .ty-tool-card')).toHaveCount(12);
- const dashboard=page.locator('#toolsGrid + .b3-dashboard-teaser');
+ const dashboard=page.locator('#toolDiscovery ~ #schiff .b3-dashboard-teaser');
  await expect(dashboard).toBeVisible();
  for(const target of await dashboard.locator('a').all()){
   await expect(target).toBeVisible();

@@ -9,7 +9,7 @@
     <title>Toolya – kostenlose Online-Tools für den Alltag</title>
     <meta name="description" content="Toolya bietet zwölf kostenlose Tools für Haushalt, Finanzen und Organisation – vom Haushaltsbuch bis zu öffentlichen Amazon-Wunschlisten.">
     <link rel="canonical" href="https://toolya.app/">
-    <link rel="preload" as="image" imagesrcset="/assets/toolya/optimized/cyber-hero-480.d32941b0839d6d9fd780692f8eae8582547f806571c2239db166ecb9d991bd67.webp 480w, /assets/toolya/optimized/cyber-hero-960.8ed47893ef08df29a69a072798767c1c8f6db473cde5f4434438ee02219be602.webp 960w" imagesizes="(max-width: 680px) 90vw, (max-width: 1440px) 44vw, 670px" fetchpriority="high">
+    <link rel="preload" as="image" href="/assets/toolya/luftschiff/luftschiff-hochkant.webp" media="(max-width: 700px)" fetchpriority="high"><link rel="preload" as="image" imagesrcset="/assets/toolya/luftschiff/luftschiff-960.webp 960w, /assets/toolya/luftschiff/luftschiff-1920.webp 1920w" imagesizes="(max-aspect-ratio: 2/1) 210vh, 100vw" media="(min-width: 701px)" fetchpriority="high"><link rel="preload" as="font" type="font/woff2" href="/assets/toolya/luftschiff/barlow-condensed-latin-700-normal.woff2" crossorigin>
     <link rel="alternate" hreflang="de" href="https://toolya.app/">
     <link rel="alternate" hreflang="en" href="https://toolya.app/en/">
     <link rel="alternate" hreflang="x-default" href="https://toolya.app/">
@@ -21,7 +21,7 @@
     <meta property="og:type" content="website">
     <meta property="og:locale" content="en_GB">
     <meta property="og:url" content="https://toolya.app/">
-    <meta property="og:image" content="https://toolya.app/assets/toolya/home/hero-adventure-20261130.webp"><meta property="og:image:alt" content="Toolya and Toolina exploring a bright fantasy landscape beneath a Toolya flag"/>
+    <meta property="og:image" content="https://toolya.app/assets/toolya/luftschiff/teilen-1200x630.jpg"><meta property="og:image:alt" content="Toolya and Toolina in front of a steampunk airship above a deep blue sea"/>
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Toolya – free online tools for everyday life">
     <meta name="twitter:description" content="Toolya offers twelve free tools for home, finances and organisation, from household budgets to public Amazon wish lists.">
@@ -36,7 +36,7 @@
     <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#090e24">
+    <meta name="theme-color" content="#14213d">
 
     <!-- Schema.org -->
     <script type="application/ld+json">
@@ -106,7 +106,7 @@
           "name": "Ist Toolya wirklich kostenlos?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ja. Alle zwölf derzeit angebotenen Tools, die Anleitungen und das Toolya-Konto sind kostenlos. Freiwillige Unterstützung über Ko-fi ist möglich; einige Produktlinks sind Partnerlinks."
+            "text": "Ja. Alle zwölf derzeit angebotenen Tools, die Anleitungen und das Toolya-Konto sind kostenlos. Zusätzlich gibt es Toolya Premium als freiwilliges, kostenpflichtiges Angebot. Freiwillige Unterstützung über Ko-fi ist möglich; einige Produktlinks sind Partnerlinks."
           }
         },
         {
@@ -133,7 +133,7 @@
           "name": "Was ist Toolya und welche Online-Tools gibt es?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Toolya ist eine Sammlung von zwölf Browser-Tools für Haushaltsbuch, Wunschlisten, Umzug, Pflanzenpflege, WG-Organisation, digitalen Nachlass, Autokosten, Tiergesundheit, Parkplatz, verliehene Dinge, Zählerstände und Backen. Alle Tools entdecken."
+            "text": "Toolya ist eine Sammlung von zwölf Browser-Tools für Haushaltsbuch, Amazon Wish Lists, Umzug, Pflanzenpflege, WG-Organisation, digitalen Nachlass, Autokosten, Tiergesundheit, Parkplatz, verliehene Dinge, Zählerstände und Backen. Alle Tools entdecken."
           }
         },
         {
@@ -157,7 +157,7 @@
         {
           "@type": "Question",
           "@id": "https://toolya.app/#faq-wishes",
-          "name": "Wie finde oder veröffentliche ich eine Amazon-Wunschliste?",
+          "name": "Wie finde oder veröffentliche ich eine Amazon Wish List (Wunschliste)?",
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Für die Suche im Verzeichnis und die Verwaltung eigener Profile brauchst du ein kostenloses Toolya-Konto. Veröffentlichte Amazon-Listen bleiben über direkte Links erreichbar."
@@ -269,403 +269,575 @@
     </script>
 
     <link rel="stylesheet" href="/assets/perf/home-utilities.de727db268f7b3c26a107ea38c25df9b26d43ef11e3bf1796c4d6e8cf4626853.css">
-    <style>
-        .tool-card::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 0;
-            width: 100%; height: 3px;
-            background: linear-gradient(135deg, #0284c7 0%, #6366f1 100%);
-            opacity: 0;
-            transition: opacity 0.3s;
-        }
-        .tool-card:hover::before { opacity: 1; }
-    </style>
-
-    <link rel="stylesheet" href="/assets/perf/home-styles.6446e70faa0c117d3cfa6a3a5f684ffe8b28c4bf127f75ace73384647039bd1b.css">
-    <link rel="stylesheet" href="/shared/toolya/cyan-utilities.css?v=20261207-dark-nav">
-    <script defer src="/assets/perf/helferlein-b3-startseite.12c2a2917916c2823a18a725acf5e2d080703801202fb50bf8c6db569d8431e4.js"></script>
-    
+    <link rel="stylesheet" href="/shared/toolya/i18n/switcher.css" media="print" onload="this.media='all'">
+    <!-- Beide Farbwelten sind reine Gestaltung derselben Seite; aktiv ist immer nur eine. -->
+    <link rel="stylesheet" id="ty-farbe-hell" href="/assets/toolya-luftschiff-hell.css?v=20261229" media="not all">
+    <link rel="stylesheet" id="ty-farbe-dunkel" href="/assets/toolya-luftschiff-dunkel.css?v=20261229">
+    <link rel="stylesheet" href="/assets/toolya-luftschiff.css?v=20261229">
+    <script>
+    /* Farbwelt vor dem ersten Zeichnen setzen; dieselbe Einstellung wie in den Tools. */
+    (function(){
+      var root=document.documentElement,hell=document.getElementById('ty-farbe-hell'),dunkel=document.getElementById('ty-farbe-dunkel');
+      function zeigen(dark){hell.media=dark?'not all':'all';dunkel.media=dark?'all':'not all';root.style.colorScheme=dark?'dark':'light';}
+      var mode='dark';try{mode=localStorage.getItem('toolya_ui_appearance_v2')||'dark'}catch(e){}
+      var dark=mode==='dark'||(mode==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);
+      root.dataset.tyUxTheme=dark?'dark':'light';zeigen(dark);
+      new MutationObserver(function(){zeigen(root.dataset.tyUxTheme==='dark')}).observe(root,{attributes:true,attributeFilter:['data-ty-ux-theme']});
+    })();
+    </script>
     <script src="/assets/perf/helferlein-accessibility.58abfd5d1c41204ae36bcc06308fce09eebf36360806b821d4a787eae09e9210.js" defer></script>
-<script defer src="/assets/perf/helferlein-dialogs.4c698e21f529a3f2be7012313e878486427f5fdf73d71de74c768f4bb76852a7.js"></script>
-
-
-
-
-<script defer src="/assets/perf/toolya-pwa.20e494ad417cd5354d6769c2f8b28f7a2dd251d753358133b0d1636bd4571c62.js"></script>
-<script type="module" src="shared/toolya/platform.mjs?v=20261208-browser-translation-settings"></script>
-<script type="module" src="shared/toolya/home.mjs?v=20261208-browser-translation-settings"></script>
-
-<script type="module" src="/shared/toolya/i18n/public-home.mjs?v=20261126"></script>
-<style id="ty-adventure-style">
-.ty-adventure-nav .ty-labs-group,.ty-adventure-nav .ty-labs-group ul{display:block;box-sizing:border-box;list-style:none;margin:0;padding:0;min-width:0;max-width:100%}.ty-adventure-nav .ty-labs-group li{min-width:0;margin:0;padding:0}.ty-adventure-nav .ty-labs-group ul{margin-inline-start:12px;padding-inline-start:8px;border-inline-start:2px solid #d5e0ec}.ty-adventure-nav .ty-labs-group a{box-sizing:border-box;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
-@media(max-width:680px){body.b3-home .ty-adventure .ty-adventure-nav details .ty-adventure-dropdown{box-sizing:border-box;grid-template-columns:minmax(0,1fr);max-width:100%}}
-body.b3-home .b3-hub-header.ty-adventure{background:linear-gradient(120deg,#f7f1ff,#e9f8ff 55%,#c6ebff);color:#17173f;padding:12px clamp(12px,3vw,40px) 28px}
-body.b3-home .ty-adventure .b3-hub-topbar{width:100%;max-width:1440px;display:grid;grid-template-columns:auto 1fr auto;gap:14px;padding:10px 18px;background:#fff;border-radius:26px;box-shadow:0 10px 32px #26386b20}
-body.b3-home .ty-adventure .b3-hub-logo{color:#151537!important}
-.ty-adventure-nav{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-weight:700}
-.ty-adventure-nav a,.ty-adventure-nav summary{display:flex;align-items:center;min-height:44px;padding:7px 12px;border-radius:12px;color:#17173f;text-decoration:none;cursor:pointer;white-space:nowrap}
-.ty-adventure-nav a:hover,.ty-adventure-nav summary:hover{background:#d7f7f7}.ty-adventure-nav details{position:relative}.ty-adventure-nav summary{list-style:none}.ty-adventure-nav summary::-webkit-details-marker{display:none}.ty-adventure-nav summary::after{content:"⌄";margin-left:5px}.ty-adventure-nav details[open]>.ty-adventure-dropdown{display:grid}.ty-adventure-dropdown{position:absolute;z-index:60;top:100%;left:0;min-width:215px;padding:8px;background:#fff;border:1px solid #d5e0ec;border-radius:15px;box-shadow:0 12px 30px #18294924}
-body.b3-home .ty-adventure .b3-hub-nav{width:auto!important;flex-wrap:wrap!important;gap:7px;justify-content:flex-end;color:#17173f}
-body.b3-home .ty-adventure .b3-hub-nav #userInfo{max-width:none!important;min-width:88px!important}
-
-body.b3-home .ty-adventure .b3-hub-hero{max-width:1440px;width:100%;margin:auto;min-height:0;height:auto;display:grid;grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);align-items:center;padding:clamp(20px,4vw,48px) 0;gap:12px;background:none}
-body.b3-home .ty-adventure .b3-hub-hero::before{display:none}
-body.b3-home .ty-adventure .ty-hero-copy{color:#17173f;text-align:left;max-width:none;margin:0;padding:12px 0}
-body.b3-home .ty-adventure .b3-hub-hero h1{font-size:clamp(32px,4.2vw,62px);line-height:1.04;letter-spacing:-.04em;margin:0 0 20px;color:#17173f}
-body.b3-home .ty-adventure .b3-hub-hero h1 span{color:#008b91!important}
-body.b3-home .ty-adventure .ty-hero-copy>p{color:#26354f!important;font-size:clamp(16px,1.65vw,22px);line-height:1.5;margin:0;max-width:550px}
-body.b3-home .ty-adventure .ty-hero-stage{width:100%;height:auto;max-height:none;aspect-ratio:957/439;position:relative}
-body.b3-home .ty-adventure .ty-hero-art{width:100%;height:100%;object-fit:contain}
-.ty-adventure-panels{max-width:1440px;margin:0 auto 20px;display:grid;grid-template-columns:minmax(0,2.25fr) minmax(0,1fr);gap:16px;align-items:stretch}
-/* Preserve the header's original desktop panel width after moving the section inside main. */
-@media(min-width:1001px){.b3-hub-main > .ty-adventure-panels{margin-inline:-8px}}
-/* Preserve the original header's mobile panel inset after moving the panels into main. */
-@media(max-width:680px){.b3-hub-main > .ty-adventure-panels{margin-inline:calc(clamp(12px,3vw,40px) - 5vw)}}
-.ty-adventure-panel{background:#ffffffed;border:1px solid #d9e3f6;border-radius:22px;padding:20px;box-shadow:0 12px 26px #26386b15;min-width:0;color:#17173f}
-.ty-adventure-panel h2{font-size:clamp(18px,2vw,24px);font-weight:850;margin:0 0 12px}
-.ty-adventure-panel a{color:#086b78;text-decoration:none}.ty-adventure-panel a:hover{text-decoration:underline}
-.ty-adventure-panel.ty-how-panel{display:flex;flex-direction:column;justify-content:center;gap:14px;background:linear-gradient(145deg,#fff,#f8fbff);color:#17173f}
-.ty-how-panel .ty-how-eyebrow{display:inline-flex;align-items:center;gap:6px;color:#086b78;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
-.ty-how-panel .ty-how-eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:#0b8d93}
-.ty-how-panel h2{margin:4px 0 5px}
-.ty-how-panel .ty-how-intro{font-size:14px;line-height:1.45;margin:0;color:#46536d}
-.ty-adventure-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;list-style:none;margin:0;padding:0}
-.ty-adventure-steps li{--step-bg:#eaf8f5;--step-accent:#086b68;--step-icon:#d4f0e9;display:flex;flex-direction:column;gap:9px;min-width:0;padding:14px;border:1px solid #d5e4ec;border-radius:16px;background:var(--step-bg);color:#24384e}
-.ty-adventure-steps li:nth-child(2){--step-bg:#f3edff;--step-accent:#5c408d;--step-icon:#e9ddff}
-.ty-adventure-steps li:nth-child(3){--step-bg:#eef4ff;--step-accent:#305787;--step-icon:#dbe8ff}
-.ty-step-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.ty-adventure-step-icon{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border-radius:13px;background:var(--step-icon);color:var(--step-accent)}
-.ty-adventure-step-icon svg{width:24px;height:24px;display:block}
-.ty-step-number{font-size:11px;font-weight:800;color:var(--step-accent);letter-spacing:.05em;white-space:nowrap}
-.ty-step-copy{min-width:0;flex:1}
-.ty-adventure-steps h3{font-size:clamp(16px,1.3vw,19px);font-weight:850;margin:0 0 4px;line-height:1.2;color:#25354d}
-.ty-adventure-steps p{font-size:13px;line-height:1.45;margin:0}
-.ty-adventure-panel .ty-step-action{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;padding:8px 11px;background:#fff;border:1px solid var(--step-accent);border-radius:11px;color:var(--step-accent);font-weight:800;font-size:13px;line-height:1.3;text-decoration:none;overflow-wrap:anywhere;transition:box-shadow .16s,background .16s}
-.ty-adventure-panel .ty-step-action-primary{background:#086b68;color:#fff;border-color:#086b68}
-.ty-adventure-panel .ty-step-action:hover{box-shadow:0 3px 8px #18394a25;text-decoration:underline;text-underline-offset:2px}
-.ty-adventure-panel .ty-step-action:focus-visible{outline:3px solid #008b91;outline-offset:3px}
-.ty-how-panel .ty-how-note{font-size:12px;line-height:1.4;margin:0;color:#46536d}
-.ty-how-panel .ty-how-note a{font-weight:700;text-decoration:underline;text-underline-offset:2px}
-body.b3-home.b3-dark .ty-adventure-panel.ty-how-panel{background:linear-gradient(145deg,#283c50,#283047);border-color:#7896ac;color:#f3f8ff}
-body.b3-home.b3-dark .ty-how-panel :is(.ty-how-intro,.ty-how-note){color:#e0eafa}
-body.b3-home.b3-dark .ty-how-panel :is(.ty-how-eyebrow,.ty-how-note a){color:#a7eff4}
-@media(min-width:681px) and (max-width:1000px){.ty-adventure-panels{grid-template-columns:minmax(0,1fr)}.ty-adventure-panel.ty-inside-feature{justify-content:flex-start}}
-@media(max-width:680px){.ty-adventure-steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px 12px;padding:12px;align-items:start}.ty-step-top{flex-direction:column;gap:4px;justify-content:flex-start}.ty-step-copy{align-self:center}.ty-adventure-steps .ty-step-action{grid-column:2}.ty-how-panel .ty-how-note{font-size:12px}}
-@media(prefers-reduced-motion:reduce){.ty-adventure-panel .ty-step-action{transition:none}}
-.ty-adventure-panel.ty-inside-feature{display:flex;flex-direction:column;justify-content:center;gap:8px;background:linear-gradient(145deg,#fff1dc,#f4e3ff 55%,#e0f6ff);border-color:#d7bee9;color:#291b43;overflow:hidden}
-.ty-inside-feature .ty-inside-feature-photo{width:100%;height:clamp(96px,10vw,148px);object-fit:cover;object-position:center 42%;border-radius:14px;display:block}
-.ty-inside-feature .ty-inside-feature-kicker{font-size:11px;font-weight:800;letter-spacing:.09em;color:#60418a;text-transform:uppercase}
-.ty-inside-feature h2{margin:0;font-size:clamp(23px,2.4vw,30px)}
-.ty-inside-feature p{font-size:14px;line-height:1.5;margin:0;color:#3c3152}
-.ty-adventure-panel .ty-inside-feature-link{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:10px 14px;border-radius:12px;background:#574196;color:#fff;font-weight:800;text-decoration:none}
-.ty-adventure-panel .ty-inside-feature-link:hover{background:#443077;color:#fff;text-decoration:underline}
-.ty-adventure-panel .ty-inside-feature-link:focus-visible{outline:3px solid #087f8c;outline-offset:3px}
-body.b3-home.b3-dark .ty-adventure-panel.ty-inside-feature{background:linear-gradient(135deg,#382c52,#243b4e);color:#fff;border-color:#967db6}
-body.b3-home.b3-dark .ty-inside-feature :is(p,.ty-inside-feature-kicker){color:#f2e9ff}
-
-body.b3-home .b3-dashboard-teaser{margin:0 auto;width:100%;max-width:1440px}
-@media(max-width:1100px){body.b3-home .ty-adventure .b3-hub-topbar{grid-template-columns:1fr auto}.ty-adventure-nav{grid-row:2;grid-column:1/-1;justify-content:flex-start}}
-@media(max-width:680px){body.b3-home .ty-adventure .b3-hub-topbar{margin-bottom:0;padding:10px;gap:8px}.ty-adventure-nav{gap:2px}.ty-adventure-nav a,.ty-adventure-nav summary{padding:7px 8px;font-size:13px}.ty-adventure-nav details:nth-last-child(-n+2) .ty-adventure-dropdown{left:auto;right:0}.ty-adventure .ty-language-switcher{min-width:60px!important}body.b3-home .ty-adventure .b3-hub-nav{gap:4px}body.b3-home .ty-adventure .b3-hub-hero{grid-template-columns:1fr;padding:20px 0;gap:0}.ty-adventure .ty-hero-copy{text-align:left}.ty-adventure-panels{grid-template-columns:1fr}.ty-adventure-steps{grid-template-columns:1fr}.ty-adventure-panel{padding:16px}}
-
-body.b3-home #toolsGrid .ty-tool-card{display:flex;flex-direction:column;align-items:stretch}
-body.b3-home #toolsGrid .ty-tool-card .ty-tool-link{flex:1 0 auto}
-@media(min-width:681px){body.b3-home #toolsGrid .ty-tool-card .fav-btn{top:calc((100% - 58px)/2)}}
-body.b3-home .ty-card-guide-row{display:flex;justify-content:flex-end;padding:0 16px 14px;position:relative;z-index:1}
-body.b3-home .ty-card-guide{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 14px;border:1px solid #83b9c3;border-radius:12px;background:#fff;color:#075b68!important;font-size:14px;font-weight:750;text-decoration:none}
-body.b3-home .ty-card-guide:hover{background:#e5f6f7;text-decoration:underline}
-body.b3-home .ty-card-guide:focus-visible{outline:3px solid #008b91;outline-offset:3px}
-body.b3-home.b3-dark .ty-card-guide{background:#273c48;border-color:#8ec4cf;color:#e3fcff!important}
-body.b3-home .ty-card-guide-intro{font-size:14px;color:var(--hub-ink);margin:8px 0}
-@media(max-width:680px){body.b3-home .ty-adventure .b3-hub-topbar{display:flex;flex-wrap:wrap!important}body.b3-home .ty-adventure .b3-hub-nav{flex:1 1 100%!important;justify-content:flex-start}body.b3-home .ty-adventure .ty-adventure-nav{order:3;flex:1 1 100%}}
-@media(max-width:680px){body.b3-home .ty-adventure .ty-hero-copy{width:100%;min-width:0}body.b3-home .ty-adventure .ty-hero-copy h1{max-width:100%;overflow-wrap:anywhere;hyphens:auto}}
-
-body.b3-home.b3-dark .ty-adventure{background:linear-gradient(120deg,#292139,#152f42);color:#f4efff}
-body.b3-home.b3-dark .ty-adventure .b3-hub-hero h1,body.b3-home.b3-dark .ty-adventure .ty-hero-copy>p{color:#f4efff!important}
-body.b3-home main .ty-home-answers{margin:24px 0 0;padding:clamp(16px,2.4vw,28px);border:1px solid #dce5f0;border-radius:22px;background:#fff;color:#17173f;box-shadow:0 6px 20px #26386b0d;min-width:0}
-.ty-home-answers h2{margin:0 0 5px;font-size:clamp(19px,2vw,24px);font-weight:850}
-.ty-home-answers>p{margin:0 0 14px;font-size:14px;line-height:1.5;color:#46536d}
-.ty-question-more{margin-top:12px}
-.ty-question-more summary{display:flex;align-items:center;justify-content:center;gap:8px;list-style:none;min-height:44px;padding:8px 14px;border:1px solid #a2c6cd;border-radius:12px;background:#f1fafb;color:#075b68;font-size:14px;font-weight:750;cursor:pointer;text-align:center}
-.ty-question-more summary::-webkit-details-marker{display:none}
-.ty-question-more summary::after{content:"⌄";font-size:18px;line-height:1}
-.ty-question-more[open] summary::after{content:"⌃"}
-.ty-question-more .ty-question-less-label,.ty-question-more[open] .ty-question-more-label{display:none}
-.ty-question-more[open] .ty-question-less-label{display:inline}
-.ty-question-more[open] .ty-question-cloud{margin-top:14px}
-.ty-question-more summary:focus-visible{outline:3px solid #008b91;outline-offset:3px}
-body.b3-home.b3-dark main .ty-home-answers{background:#283c50;border-color:#7896ac;color:#f3f8ff}
-body.b3-home.b3-dark .ty-home-answers>p{color:#dbe8f3}
-body.b3-home.b3-dark .ty-question-more summary{background:#273c48;border-color:#8ec4cf;color:#e3fcff}
-.ty-question-cloud{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:7px;list-style:none;padding:0;margin:0}
-.ty-question-cloud li{max-width:100%;min-width:0}
-.ty-home-answers .ty-question-cloud a{--chip-bg:#edf5ff;--chip-ink:#254771;display:inline-flex;align-items:center;min-height:44px;max-width:100%;padding:8px 13px;border-radius:20px;background:var(--chip-bg);color:var(--chip-ink);font-size:clamp(12px,1.05vw,14px);font-weight:650;line-height:1.35;overflow-wrap:anywhere;border:1px solid currentColor;text-decoration:none;transition:box-shadow .16s,background .16s}
-.ty-question-cloud .q-green a{--chip-bg:#e9f8e9;--chip-ink:#245a3e}.ty-question-cloud .q-purple a{--chip-bg:#f1e8ff;--chip-ink:#5c3a86}.ty-question-cloud .q-blue a{--chip-bg:#e6f0ff;--chip-ink:#254b83}.ty-question-cloud .q-rose a{--chip-bg:#ffeaf1;--chip-ink:#85405b}.ty-question-cloud .q-amber a{--chip-bg:#fff2db;--chip-ink:#7b4c1c}.ty-question-cloud .q-teal a{--chip-bg:#e0f6f5;--chip-ink:#165c65}
-.ty-question-cloud li:nth-child(5n+1) a,.ty-question-cloud li:nth-child(7n+2) a{font-size:clamp(13px,1.25vw,16px);font-weight:800}
-.ty-home-answers .ty-question-cloud a:hover{box-shadow:0 3px 8px #26386b26;text-decoration:underline;text-underline-offset:2px}
-.ty-home-answers .ty-question-cloud a:focus-visible{outline:3px solid #008b91;outline-offset:3px}
-@media(max-width:680px){.ty-question-cloud{justify-content:flex-start;gap:6px}.ty-home-answers .ty-question-cloud a{padding:8px 11px}}
-@media(prefers-reduced-motion:reduce){.ty-home-answers .ty-question-cloud a{transition:none}}
-.ty-inside-feature .ty-inside-follow{display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:700;color:#574196;text-decoration:underline}
-body.b3-home.b3-dark .ty-inside-feature .ty-inside-follow{color:#f2e9ff}
-body.b3-home main .b3-hero-preview.b3-dashboard-teaser{width:100%;max-width:none;margin:16px 0 0}
-body.b3-home .b3-dashboard-teaser .ty-dashboard-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid #b69a48;border-radius:var(--ty-radius-card,20px);padding:4px 12px 4px 4px;background:#f8e3a0;box-shadow:0 8px 24px #493a101a}
-body.b3-home .b3-dashboard-teaser .b3-dashboard-card-copy :is(strong,span,small){color:#222d49!important}
-body.b3-home .b3-dashboard-teaser .b3-dashboard-card-icon{background:#fff3cc;color:#344db1}
-body.b3-home .b3-dashboard-teaser .b3-dashboard-card-arrow{color:#344db1}
-body.b3-home .b3-dashboard-teaser .ty-dashboard-guide{background:#fff3cc;border-color:#857139;color:#222d49!important}
-body.b3-home .b3-dashboard-teaser .ty-dashboard-guide:hover{background:#fff8e4}
-body.b3-home .b3-dashboard-teaser :is(.b3-dashboard-card,.ty-dashboard-guide):focus-visible{outline:3px solid #344db1;outline-offset:3px}
-body.b3-home .ty-dashboard-actions .b3-dashboard-card{flex:1 1 270px;min-width:0;box-shadow:none;background:transparent;border:0}
-body.b3-home .ty-dashboard-actions .ty-card-guide{flex:0 1 auto;max-width:100%;margin:4px 0}
-@media(max-width:680px){body.b3-home .b3-dashboard-teaser .ty-dashboard-actions{padding:4px 10px 10px;justify-content:flex-end}body.b3-home .ty-dashboard-actions .b3-dashboard-card{flex-basis:100%}}
-body.b3-home.b3-dark .b3-dashboard-teaser .ty-dashboard-actions{background:#26334e;border-color:#a8baff}
-body.b3-home.b3-dark .b3-dashboard-teaser .b3-dashboard-card-icon{background:#f8e3a0;color:#493a10}
-body.b3-home.b3-dark .b3-dashboard-teaser .b3-dashboard-card-arrow{color:#f8e3a0}
-body.b3-home.b3-dark .b3-dashboard-teaser .ty-dashboard-guide{background:#34456b;border-color:#a8baff;color:#f1f4ff!important}
-body.b3-home.b3-dark .b3-dashboard-teaser .ty-dashboard-guide:hover{background:#435783}
-body.b3-home.b3-dark .b3-dashboard-teaser :is(.b3-dashboard-card,.ty-dashboard-guide):focus-visible{outline-color:#f8e3a0}
-body.b3-home.b3-dark .ty-dashboard-actions .b3-dashboard-card-copy :is(strong,span,small){color:#f3f8ff!important}
-body.b3-home .ty-home-faq{margin:24px auto 0;padding:clamp(16px,3vw,30px);border:1px solid #dce5f0;border-radius:22px;background:#fff;color:#17173f;box-shadow:0 6px 20px #26386b0d;width:calc(100% - 32px);max-width:1280px}
-.ty-home-faq h2{font-size:clamp(22px,2.4vw,30px);line-height:1.2;font-weight:850;margin:0 0 8px}
-.ty-home-faq>p{margin:0 0 18px;font-size:14px;line-height:1.55;color:#46536d}
-.ty-faq-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
-.ty-faq-group{padding:14px;border:1px solid #e0e7f2;border-radius:16px;background:#f8faff;min-width:0}
-.ty-faq-group h3{margin:0 0 8px;font-size:17px;font-weight:800;color:#31516c}
-.ty-faq-group details{border-top:1px solid #dbe5ed;scroll-margin-top:16px}
-.ty-faq-group summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:10px 0;font-weight:700;font-size:14px;line-height:1.45;cursor:pointer;list-style:none;overflow-wrap:anywhere}
-.ty-faq-group summary::-webkit-details-marker{display:none}
-.ty-faq-group summary::after{content:"+";font-size:20px;line-height:1;color:#087f8c;flex-shrink:0}
-.ty-faq-group details[open] summary::after{content:"−"}
-.ty-faq-group details p{font-size:14px;line-height:1.6;margin:0 0 12px;color:#37445b}
-.ty-faq-group p a{font-weight:650;color:#075b68;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
-.ty-faq-group :is(summary,a):focus-visible{outline:3px solid #008b91;outline-offset:3px}
-@media(max-width:680px){.ty-faq-grid{grid-template-columns:minmax(0,1fr)}.ty-faq-group{padding:12px}}
-body.b3-home.b3-dark .ty-home-faq{background:#283c50;border-color:#7896ac;color:#f3f8ff}
-body.b3-home.b3-dark .ty-faq-group{background:#233449;border-color:#7896ac}
-body.b3-home.b3-dark .ty-faq-group details{border-color:#526b80}
-body.b3-home.b3-dark .ty-home-faq>p,body.b3-home.b3-dark .ty-faq-group :is(h3,p){color:#e5edf8}
-body.b3-home.b3-dark .ty-faq-group p a,body.b3-home.b3-dark .ty-faq-group summary::after{color:#a7eff4}
-</style>
-<style>
-body.b3-home .ty-inside-teaser{margin:24px 0;display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);align-items:center;gap:clamp(12px,3vw,28px);padding:clamp(16px,3vw,28px);border:1px solid #a5cfd2;border-radius:22px;background:#effbfa;color:#19475a}
-.ty-inside-teaser img{width:100%;height:auto;display:block;border-radius:14px}.ty-inside-teaser h2{font-size:clamp(1.3rem,3vw,1.8rem);font-weight:800;line-height:1.2;margin:.35rem 0}.ty-inside-kicker{font-size:.75rem;letter-spacing:.08em;font-weight:800;color:#076c75}.ty-inside-teaser p{margin:.5rem 0 1rem}.ty-inside-cta{display:inline-flex;align-items:center;min-height:44px;background:#076c75;color:#fff!important;padding:.65rem 1rem;border-radius:12px;text-decoration:none;font-weight:700}.ty-inside-cta:focus-visible{outline:3px solid #076c75;outline-offset:3px}
-@media(max-width:680px){body.b3-home .b3-hub-topbar{position:relative;margin-bottom:52px}body.b3-home .ty-inside-teaser{grid-template-columns:minmax(0,1fr)}.ty-inside-teaser img{max-width:180px;margin:auto}}
-</style>
-<style id="ty-home-stable-header">
-/* Keep the pending, guest and signed-in status in the same footprint from first paint. */
-body.b3-home .ty-adventure .b3-hub-logo{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;font-weight:900!important;letter-spacing:-.04375em!important;line-height:1.1}
-
-body.b3-home .ty-adventure .b3-hub-nav #userInfo{box-sizing:border-box;flex:0 0 132px;width:132px;min-width:132px!important;min-height:44px;line-height:1.15;white-space:normal!important;overflow-wrap:normal}
-@media(max-width:680px){
-
- /* Explicit mobile rows prevent a late font or account label from rewrapping the header. */
- body.b3-home .ty-adventure .b3-hub-topbar{display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-areas:"brand" "account" "links";grid-template-rows:minmax(44px,auto) minmax(44px,auto) minmax(44px,auto);align-items:center;gap:8px}
- body.b3-home .ty-adventure .b3-hub-logo{grid-area:brand;justify-self:start}
- body.b3-home .ty-adventure .b3-hub-nav{grid-area:account;display:grid!important;grid-template-columns:74px minmax(88px,132px) 44px;justify-content:start;align-items:center;gap:4px;width:100%!important;min-width:0!important}
- body.b3-home .ty-adventure .b3-hub-nav #userInfo{width:100%;min-width:0!important;max-width:none!important;min-height:44px;padding:5px 6px!important}
- body.b3-home .ty-adventure .ty-adventure-nav{grid-area:links;position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;width:100%;min-width:0;gap:2px}
- body.b3-home .ty-adventure .ty-adventure-nav details{position:static;min-width:0}
- body.b3-home .ty-adventure .ty-adventure-nav summary{justify-content:center;white-space:normal;overflow-wrap:anywhere;padding:7px 4px;min-height:44px}
- body.b3-home .ty-adventure .ty-adventure-nav details .ty-adventure-dropdown{left:0;right:0;top:100%;min-width:0}
- body.b3-home .ty-adventure .ty-adventure-nav .ty-adventure-dropdown a{white-space:normal;overflow-wrap:anywhere}
-}
-</style>
-<link rel="stylesheet" href="/assets/toolya-cyber-home.css?v=20261214">
+    <script defer src="/assets/perf/helferlein-dialogs.4c698e21f529a3f2be7012313e878486427f5fdf73d71de74c768f4bb76852a7.js"></script>
+    <script defer src="/assets/perf/toolya-pwa.20e494ad417cd5354d6769c2f8b28f7a2dd251d753358133b0d1636bd4571c62.js"></script>
+    <script type="module" src="shared/toolya/platform.mjs?v=20261208-browser-translation-settings"></script>
+    <script type="module" src="shared/toolya/home.mjs?v=20261208-browser-translation-settings"></script>
+    <script type="module" src="/shared/toolya/i18n/public-home.mjs?v=20261126"></script>
+    <script defer src="/assets/toolya-luftschiff.js?v=20261229"></script>
 </head>
-<body class="b3-home b3-dark ty-cyber-home bg-gray-100 text-gray-900 min-h-full flex flex-col transition-colors duration-300">
-    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:bg-white focus:text-gray-900 focus:px-4 focus:py-3 focus:rounded-lg focus:shadow-lg focus:ring-2 focus:ring-sky-600">Direkt zum Inhalt springen</a>
-
-    <!-- B3 Toolya Hub: redesigned header and discoverability, same tools and storage -->
-<header class="b3-hub-header ty-adventure">
- <div class="b3-hub-topbar">
-  <a class="b3-hub-logo" href="/" aria-label="Toolya Startseite">Toolya</a>
-  <nav class="ty-adventure-nav" aria-label="Hauptnavigation">
-<details><summary>Tools</summary><div class="ty-adventure-dropdown"><a href="#toolDiscovery">Alle Online-Tools</a><ul class="ty-labs-group"><li><a href="/labs/">Toolya Labs</a><ul><li><a href="/everywhere/">Toolya Everywhere</a></li><li><a href="/everywhere/pocket/Toolya-Pocket-1.0-de.html">Toolya Pocket</a></li><li><a href="/everywhere/calendar/Toolya-Kalender-0.1-de.html">Kalender-Helfer</a></li><li><a href="/everywhere/quickcalc/Toolya-QuickCalc-Fuel-0.1.0.html">QuickCalc – Kraftstoff</a></li></ul></li></ul><a href="/dashboard/">Mein Dashboard</a></div></details>
-<details><summary>Ressourcen</summary><div class="ty-adventure-dropdown"><a href="#anleitungen">Anleitungen</a><a href="#faq-title">Häufige Fragen</a><a href="/toolya-dashboard/">Dashboard erklärt</a></div></details>
-<details><summary>Über uns</summary><div class="ty-adventure-dropdown"><a href="/hautnah/">Toolya Inside</a><a href="/privacy.html">Datenschutz</a><a href="/legal.html">Impressum</a></div></details>
-</nav>
-  <nav class="b3-hub-nav" aria-label="Konto und Einstellungen">
-   <span class="ty-language-switcher" role="group" aria-label="Sprache wählen" style="display:inline-flex!important;align-items:center;justify-content:center;gap:4px;min-width:72px;flex:0 0 auto;white-space:nowrap;position:relative;z-index:5;background:#fff;color:#163c4a;border:1px solid #9bbec6;border-radius:999px;padding:8px 7px;font:700 13px/1.4 system-ui,sans-serif">
-    <a href="/" lang="de" hreflang="de" data-set-locale="de" aria-current="page" aria-label="Deutsch ausgewählt" style="display:inline-block!important;visibility:visible!important;opacity:1!important;width:auto!important;min-width:19px!important;color:inherit!important;font:700 13px/1.4 system-ui,sans-serif!important;text-decoration:underline!important">DE</a>
-    <span aria-hidden="true">|</span>
-    <a href="/en/" lang="en" hreflang="en" data-set-locale="en" aria-label="Auf Englisch wechseln" style="display:inline-block!important;visibility:visible!important;opacity:1!important;width:auto!important;min-width:19px!important;color:inherit!important;font:700 13px/1.4 system-ui,sans-serif!important;text-decoration:none!important">EN</a>
-   </span>
-   <button type="button" id="userInfo" class="b3-hub-account b3-auth-status b3-auth-signed-out" aria-controls="settingsModal" aria-haspopup="dialog" aria-label="Konto wird geprüft … Kontoeinstellungen öffnen">…</button>
-   <button type="button" id="settingsBtn" aria-haspopup="dialog" aria-controls="settingsModal" aria-label="Einstellungen öffnen"><img class="ty-settings-icon" src="assets/vendor/bootstrap-icons/gear.svg" width="22" height="22" alt=""><span class="ty-settings-label">Einstellungen</span></button>
-   <a class="ty-cyber-nav-start ty-cyber-start" href="#toolDiscovery">Kostenlos starten <span aria-hidden="true">→</span></a>
+<body id="top" class="b3-home ty-luftschiff">
+<a href="#main-content" class="skip-link">Direkt zum Inhalt springen</a>
+<header class="topbar">
+  <span class="topbar-brand"><span class="rivet" aria-hidden="true"></span><a class="b3-hub-logo" href="/" aria-label="Toolya Startseite">Toolya</a></span>
+  <nav class="top-right" aria-label="Konto und Einstellungen">
+    <span class="lang-switch" role="group" aria-label="Sprache wählen"><a href="/" lang="de" hreflang="de" data-set-locale="de" aria-current="page" aria-label="Deutsch ausgewählt">DE</a><a href="/en/" lang="en" hreflang="en" data-set-locale="en" aria-label="Auf Englisch wechseln">EN</a></span>
+    <button type="button" id="userInfo" class="b3-hub-account b3-auth-status b3-auth-signed-out" aria-controls="settingsModal" aria-haspopup="dialog" aria-label="Konto wird geprüft … Kontoeinstellungen öffnen">…</button>
+    <a class="login-btn" href="#toolDiscovery" data-cta-location="kopfzeile">Kostenlos starten</a>
+    <button type="button" class="settings-btn" id="settingsBtn" aria-haspopup="dialog" aria-controls="settingsModal" aria-label="Einstellungen öffnen"><span aria-hidden="true">⚙</span><span class="settings-btn-label">Einstellungen</span></button>
+    <button type="button" class="menu-btn" id="menuOpen" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu">Menü <span aria-hidden="true">☰</span></button>
   </nav>
- </div>
- <div class="b3-hub-hero">
-  <div class="ty-hero-copy">
-   <span class="ty-cyber-kicker"><span aria-hidden="true">ϟ</span> Dein Alltags-Manager mit Power</span>
-   <h1>Deine Tools für einen <span>einfacheren Alltag</span></h1>
-   <p>Planen, organisieren, verwalten – alles an einem Ort. Mit smarten, kostenlosen Online-Tools für Finanzen, Haushalt, Organisation und unterwegs.</p>
-   <ul class="ty-cyber-benefits"><li>Praktische Alltags-Tools für jede Lebenssituation</li><li>Übersichtlich, einfach und intuitiv</li><li>Auf PC, Tablet und Smartphone verfügbar</li></ul>
-   <div class="ty-cyber-actions"><a class="ty-cobalt-primary" href="#toolDiscovery">Jetzt kostenlos starten <span aria-hidden="true">→</span></a><a class="ty-cyber-secondary" href="#ty-how-title">So funktioniert Toolya <span aria-hidden="true">↘</span></a></div>
-   <p class="ty-cyber-note">Entdecke zuerst deine Tools – ein kostenloses Konto brauchst du erst zur Nutzung.</p>
-  </div>
-  <div class="ty-hero-stage" aria-label="Unsere beiden Toolya-Maskottchen">
-   <div class="ty-cyber-dashboard" aria-hidden="true"><div class="ty-cyber-dash-top"><strong>Toolya</strong><span>Dashboard-Vorschau</span><i></i></div><div class="ty-cyber-dash-body"><div class="ty-cyber-dash-nav"><span>⌂ Dashboard</span><span>▦ Meine Tools</span><span>☆ Favoriten</span><span>▣ Planung</span></div><div class="ty-cyber-dash-grid"><div><b>▤</b><span>Haushaltsbuch</span></div><div><b>☆</b><span>Wunschlisten</span></div><div><b>□</b><span>Umzug</span></div><div><b>♧</b><span>Pflanzenpflege</span></div><div><b>♙</b><span>WG-Planer</span></div><div><b>▦</b><span>Mehr Tools</span></div><div class="ty-cyber-dash-chart"><i style="--bar:23%"></i><i style="--bar:38%"></i><i style="--bar:32%"></i><i style="--bar:55%"></i><i style="--bar:67%"></i><i style="--bar:48%"></i><i style="--bar:90%"></i></div></div></div></div>
-   <img class="ty-hero-art" src="/assets/toolya/optimized/cyber-hero-960.8ed47893ef08df29a69a072798767c1c8f6db473cde5f4434438ee02219be602.webp" srcset="/assets/toolya/optimized/cyber-hero-480.d32941b0839d6d9fd780692f8eae8582547f806571c2239db166ecb9d991bd67.webp 480w, /assets/toolya/optimized/cyber-hero-960.8ed47893ef08df29a69a072798767c1c8f6db473cde5f4434438ee02219be602.webp 960w" sizes="(max-width: 680px) 90vw, (max-width: 1440px) 44vw, 670px" width="960" height="693" alt="Die beiden Toolya-Maskottchen begrüßen dich." fetchpriority="high">
-   <div class="ty-live-duo" aria-hidden="true"><span class="ty-hero-character" data-character="turquoise"></span><span class="ty-hero-character" data-character="purple"></span></div>
-   <button class="ty-mascot-hit ty-hit-left" type="button" aria-label="Türkisfarbenes Maskottchen kitzeln"></button>
-   <button class="ty-mascot-hit ty-hit-right" type="button" aria-label="Lilafarbenes Maskottchen kitzeln"></button>
-   <p class="ty-duo-message" role="status" aria-live="polite" hidden></p>
-  </div>
- </div>
-<section class="ty-cyber-value" aria-label="Deine Vorteile"><div class="ty-cyber-value-intro"><h2>Alles, was dein Alltag braucht.</h2><p>Finde den passenden Alltagshelfer.</p><a class="ty-cyber-start" href="#toolDiscovery">Zur Tool-Auswahl →</a></div><div class="ty-cyber-value-card"><span aria-hidden="true">ϟ</span><div><h3>Zeit sparen</h3><p>Weniger Aufwand, mehr Überblick.</p></div></div><div class="ty-cyber-value-card"><span aria-hidden="true">◎</span><div><h3>Besser planen</h3><p>Aufgaben und Termine im Blick.</p></div></div><div class="ty-cyber-value-card"><span aria-hidden="true">◇</span><div><h3>Sicher anmelden</h3><p>Dein persönliches Konto.</p></div></div><div class="ty-cyber-value-card"><span aria-hidden="true">▣</span><div><h3>Überall dabei</h3><p>Auf deinen Geräten im Browser.</p></div></div></section>
 </header>
-
-<p class="ty-favorite-feedback" id="favoriteFeedback" role="status" aria-atomic="true"></p>
-
-<!-- Main Content -->
-    <main id="main-content" tabindex="-1" class="b3-hub-main flex-grow container mx-auto p-4 md:p-8 max-w-7xl space-y-6">
-
-        <!-- Tool overview -->
-<section class="b3-discovery" id="toolDiscovery" aria-label="Toolübersicht">
- <h2 class="ty-cyber-tools-title">Wähle deine Tools</h2>
- <p id="anleitungen" class="ty-card-guide-intro">Zu jedem Tool findest du die passende Anleitung direkt auf der Toolkarte.</p>
- <p class="ty-helper-note ty-favorites-guide" id="favoritesGuide"><strong>Lieblings-Tools merken:</strong> Tippe auf den Stern einer Tool-Karte. Deine Auswahl wird in diesem Browser gespeichert und erscheint in „Mein Dashboard“. Mit erneutem Tippen entfernst du sie.</p>
-</section>
-
-<!-- Tools Grid (Alle 12 Tools) -->
-        <div id="toolsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-
-            <!-- Wishlist -->
-            <!-- Tool 1 -->
-            <!-- Tool 2 -->
-            <!-- Tool 3 -->
-            <!-- Tool 4 -->
-            <!-- Tool 5 -->
-            <!-- Tool 6 -->
-            <!-- Tool 7 -->
-            <!-- Tool 8 -->
-            <!-- Tool 9 -->
-            <!-- Tool 10 -->
-            <!-- Tool 11 -->
-            <div class="tool-card ty-tool-card" data-id="wishlist" data-category="organisation" data-icon="bag-heart"><a href="tools/wishes/public.html" class="ty-tool-link"><img src="/assets/perf/wishlist.ad492cebabf219685fdaf3d74960616675d569631d0ccd7965cbd925a38a40e9.webp" alt="Illustration für die Suche nach öffentlichen Amazon-Wunschlisten" width="100" height="100" class="ty-tool-art" loading="lazy" decoding="async"><span class="ty-tool-copy"><h3>Amazon-Wunschlisten finden</h3><p>Öffentliche Amazon-Wunschlisten nach Namen oder Organisation suchen – ohne nach dem Link zu fragen.</p></span></a><div class="ty-card-guide-row"><a class="ty-card-guide" href="/amazon-wunschliste-veroeffentlichen/" aria-label="Anleitung: Amazon-Wunschlisten finden"><span aria-hidden="true">▤</span> Anleitung</a></div><button type="button" class="fav-btn" data-id="wishlist" onclick="toggleFavorite('wishlist', event)" aria-label="Wishlist zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="tool-card ty-tool-card" data-id="kassenbon" data-category="finanzen" data-icon="coin"><a href="tools/budget/index.html" class="ty-tool-link"><img src="/assets/perf/budget.d911cd5abbae235758a87d11310ede36f90e8ee64c1585d5918eea75d6a0814f.webp" alt="Illustration für den Budgetplaner" width="100" height="100" class="ty-tool-art" loading="lazy" decoding="async"><span class="ty-tool-copy"><h3 data-i18n-marketing="Haushaltsbuch">Haushaltsbuch</h3><p>Einnahmen, Ausgaben und Belege einfach im Blick.</p></span></a><div class="ty-card-guide-row"><a class="ty-card-guide" href="/haushaltsbuch/" aria-label="Anleitung: Haushaltsbuch"><span aria-hidden="true">▤</span> Anleitung</a></div><button type="button" class="fav-btn" data-id="kassenbon" onclick="toggleFavorite('kassenbon', event)" aria-label="Haushaltsbuch zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="tool-card ty-tool-card" data-id="kisten" data-category="zuhause" data-icon="box-seam"><a href="tools/moving/index.html" class="ty-tool-link"><img src="/assets/perf/moving.a29e8c38b0bf6c732a8ed73c00b0e45b53fce77e3e28c6eb30f48b20b82519a0.webp" alt="Illustration für den Umzugsplaner" width="100" height="100" class="ty-tool-art" loading="lazy" decoding="async"><span class="ty-tool-copy"><h3 data-i18n-marketing="Umzugskisten">Umzugskisten</h3><p>Kisten planen, beschriften und den Überblick behalten.</p></span></a><div class="ty-card-guide-row"><a class="ty-card-guide" href="/umzugskisten/" aria-label="Anleitung: Umzugskisten"><span aria-hidden="true">▤</span> Anleitung</a></div><button type="button" class="fav-btn" data-id="kisten" onclick="toggleFavorite('kisten', event)" aria-label="Umzugskisten zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="tool-card ty-tool-card" data-id="pflanzen" data-category="zuhause" data-icon="flower2"><a href="tools/plants/index.html" class="ty-tool-link"><img src="/assets/perf/plants.184bbdebd59d8d70f63f1b07a64dd0b032b2a0c408997019ccc3c0155bc9022b.webp" alt="Illustration für die Pflanzenpflege" width="100" height="100" class="ty-tool-art" loading="lazy" decoding="async"><span class="ty-tool-copy"><h3 data-i18n-marketing="Pflanzenpflege">Pflanzenpflege</h3><p>Gießpläne erstellen, Pflanzen dokumentieren und fällige Termine sehen.</p></span></a><div class="ty-card-guide-row"><a class="ty-card-guide" href="/pflanzenpflege/" aria-label="Anleitung: Pflanzenpflege"><span aria-hidden="true">▤</span> Anleitung</a></div><button type="button" class="fav-btn" data-id="pflanzen" onclick="toggleFavorite('pflanzen', event)" aria-label="Pflanzenpflege zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="tool-card ty-tool-card" data-id="wg-kasse" data-category="finanzen" data-icon="house-heart"><a href="tools/housemates/index.html" class="ty-tool-link"><img src="/assets/perf/wg-organisator.e01b90f2b53ad46f446e6cc6a9ede0e3ad9f8d0d97e90dd3b135ec49c90c83e3.webp" alt="Illustration für den WG-Organisator" width="100" height="100" class="ty-tool-art" loading="lazy" decoding="async"><span class="ty-tool-copy"><h3 data-i18n-marketing="WG-Organisator">WG-Organisator</h3><p>WG-Ausgaben aufteilen, Putzaufgaben verteilen und Einkäufe planen.</p></span></a><div class="ty-card-guide-row"><a class="ty-card-guide" href="/wg-organisator/" aria-label="Anleitung: WG-Organisator"><span aria-hidden="true">▤</span> Anleitung</a></div><button type="button" class="fav-btn" data-id="wg-kasse" onclick="toggleFavorite('wg-kasse', event)" aria-label="WG-Organisator zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="tool-card ty-tool-card" data-id="notizen" data-category="organisation" data-icon="shield-lock"><a href="tools/estate/index.html" class="ty-tool-link"><img src="/assets/perf/digitaler-nachlass.19cbc9f663af73cac36189fdb3faa5182ceaf116ec59a6e4afe19627167e2ad8.webp" alt="Illustration für den digitalen Nachlass" width="100" height="100" class="ty-tool-art" loading="lazy" decoding="async"><span class="ty-tool-copy"><h3>Digitaler Nachlass</h3><p>Wichtige Informationen für deine Angehörigen ordnen.</p></span></a><div class="ty-card-guide-row"><a class="ty-card-guide" href="/digitaler-nachlass/" aria-label="Anleitung: Digitaler Nachlass"><span aria-hidden="true">▤</span> Anleitung</a></div><button type="button" class="fav-btn" data-id="notizen" onclick="toggleFavorite('notizen', event)" aria-label="Digitaler Nachlass zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="tool-card ty-tool-card" data-id="kfz" data-category="unterwegs" data-icon="car-front"><a href="tools/car/index.html" class="ty-tool-link"><img src="/assets/perf/autokosten.a3e3a5fda08bcba2cdd2fffcfc66956f7491583b94734c5d4024d0f1d7c983aa.webp" alt="Illustration für den Autokosten-Rechner" width="100" height="100" class="ty-tool-art" loading="lazy" decoding="async"><span class="ty-tool-copy"><h3 data-i18n-marketing="Autokosten">Autokosten</h3><p>Fahrzeugkosten, Wartung und Termine im Blick.</p></span></a><div class="ty-card-guide-row"><a class="ty-card-guide" href="/autokosten/" aria-label="Anleitung: Autokosten"><span aria-hidden="true">▤</span> Anleitung</a></div><button type="button" class="fav-btn" data-id="kfz" onclick="toggleFavorite('kfz', event)" aria-label="Autokosten zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="tool-card ty-tool-card" data-id="haustier" data-category="tiere" data-icon="heart-pulse"><a href="tools/pet-health/index.html" class="ty-tool-link"><img src="/assets/perf/tiergesundheit.f3d0bd2b68d1184d5c3261b16b117fdd593c0fcc54e86de86f5a97ccb7058e71.webp" alt="Illustration für den Tiergesundheits-Manager" width="100" height="100" class="ty-tool-art" loading="lazy" decoding="async"><span class="ty-tool-copy"><h3 data-i18n-marketing="Tiergesundheit">Tiergesundheit</h3><p>Impfungen und Tierarztbesuche gut organisiert.</p></span></a><div class="ty-card-guide-row"><a class="ty-card-guide" href="/tiergesundheit/" aria-label="Anleitung: Tiergesundheit"><span aria-hidden="true">▤</span> Anleitung</a></div><button type="button" class="fav-btn" data-id="haustier" onclick="toggleFavorite('haustier', event)" aria-label="Tiergesundheit zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="tool-card ty-tool-card" data-id="parken" data-category="unterwegs" data-icon="geo-alt"><a href="tools/parking/index.html" class="ty-tool-link"><img src="/assets/perf/parkplatz-merker.075eda5aafef65057504a7e36bee354494c5ff7040f768cf144787a3710ed438.webp" alt="Illustration für den Parkplatz-Merker" width="100" height="100" class="ty-tool-art" loading="lazy" decoding="async"><span class="ty-tool-copy"><h3 data-i18n-marketing="Parkplatz-Merker">Parkplatz-Merker</h3><p>Parkplatz speichern, Auto wiederfinden und Parkzeit im Blick behalten.</p></span></a><div class="ty-card-guide-row"><a class="ty-card-guide" href="/parkplatz-merker/" aria-label="Anleitung: Parkplatz-Merker"><span aria-hidden="true">▤</span> Anleitung</a></div><button type="button" class="fav-btn" data-id="parken" onclick="toggleFavorite('parken', event)" aria-label="Parkplatz-Merker zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="tool-card ty-tool-card" data-id="verleih" data-category="organisation" data-icon="arrow-left-right"><a href="tools/loans/index.html" class="ty-tool-link"><img src="/assets/perf/verliehene-dinge.81bf5cfc131c732baf7fa8ca1b33ac8fc9bb09deca147c44d2ddc402b2ba8ff2.webp" alt="Illustration für verliehene Gegenstände" width="100" height="100" class="ty-tool-art" loading="lazy" decoding="async"><span class="ty-tool-copy"><h3 data-i18n-marketing="Verliehene Dinge">Verliehene Dinge</h3><p>Leihgaben und Rückgaben im Blick behalten.</p></span></a><div class="ty-card-guide-row"><a class="ty-card-guide" href="/verliehene-dinge/" aria-label="Anleitung: Verliehene Dinge"><span aria-hidden="true">▤</span> Anleitung</a></div><button type="button" class="fav-btn" data-id="verleih" onclick="toggleFavorite('verleih', event)" aria-label="Verliehene Dinge zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="tool-card ty-tool-card" data-id="energie" data-category="finanzen" data-icon="lightning-charge"><a href="tools/meters/index.html" class="ty-tool-link"><img src="/assets/perf/zaehlerstaende.76d965f10a150372ca710fd6a4bb6d48c5ce30d398eaef57a704a89dadb09a4a.webp" alt="Illustration für die Zählerstand-Erfassung" width="100" height="100" class="ty-tool-art" loading="lazy" decoding="async"><span class="ty-tool-copy"><h3 data-i18n-marketing="Zählerstände">Zählerstände</h3><p>Verbrauch von Strom, Gas und Wasser verfolgen.</p></span></a><div class="ty-card-guide-row"><a class="ty-card-guide" href="/zaehlerstaende/" aria-label="Anleitung: Zählerstände"><span aria-hidden="true">▤</span> Anleitung</a></div><button type="button" class="fav-btn" data-id="energie" onclick="toggleFavorite('energie', event)" aria-label="Zählerstände zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="tool-card ty-tool-card" data-id="backform" data-category="zuhause" data-icon="cake2"><a href="tools/baking/index.html" class="ty-tool-link"><img src="/assets/perf/backform-rechner.7d31f1dd69b04236d96f3721b4fc150f3b0d81fa63061f09e17e4dc162c55485.webp" alt="Illustration für den Backform-Rechner" width="100" height="100" class="ty-tool-art" loading="lazy" decoding="async"><span class="ty-tool-copy"><h3 data-i18n-marketing="Backform-Rechner">Backform-Rechner</h3><p>Zutaten für deine Backform einfach umrechnen.</p></span></a><div class="ty-card-guide-row"><a class="ty-card-guide" href="/backform-rechner/" aria-label="Anleitung: Backform-Rechner"><span aria-hidden="true">▤</span> Anleitung</a></div><button type="button" class="fav-btn" data-id="backform" onclick="toggleFavorite('backform', event)" aria-label="Backform-Rechner zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div></div>
-
- <aside class="b3-hero-preview b3-dashboard-teaser" aria-label="Direkt zum persönlichen Dashboard">
- <div class="ty-dashboard-actions">
-  <a class="b3-dashboard-card" href="dashboard/">
-   <span class="b3-dashboard-card-icon" aria-hidden="true"><img src="assets/vendor/bootstrap-icons/star-fill.svg" width="34" height="34" alt=""></span>
-   <span class="b3-dashboard-card-copy"><strong data-i18n-marketing="Mein Dashboard">Mein Dashboard</strong><span>Dein persönlicher Bereich: Lieblings-Tools, Aufgaben und Erinnerungen an einem Ort.</span><small class="ty-helper-note">Deine mit ★ markierten Tools findest du hier wieder.</small></span>
-   <span class="b3-dashboard-card-arrow" aria-hidden="true">→</span>
-  </a>
-  <a class="ty-card-guide ty-dashboard-guide" href="/toolya-dashboard/"><span aria-hidden="true">▤</span> Anleitung zum Dashboard</a>
- </div>
- </aside>
-
-
-<div class="ty-adventure-panels">
-<section class="ty-adventure-panel ty-how-panel" aria-labelledby="ty-how-title">
-<div class="ty-how-heading"><span class="ty-how-eyebrow">Dein Schnellstart</span><h2 id="ty-how-title">So funktioniert Toolya</h2><p class="ty-how-intro">In drei einfachen Schritten zum passenden Alltagshelfer.</p></div>
-<ol class="ty-adventure-steps">
-<li><div class="ty-step-top"><span class="ty-adventure-step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5M10.5 7v7M7 10.5h7"/></svg></span><span class="ty-step-number" aria-hidden="true">01</span></div><div class="ty-step-copy"><h3>Entdecken</h3><p>Finde das passende kostenlose Tool für deinen Alltag.</p></div><a class="ty-step-action ty-step-action-primary" href="#toolDiscovery">Tools entdecken<span aria-hidden="true">→</span></a></li>
-<li><div class="ty-step-top"><span class="ty-adventure-step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14M6 9h3M6 12h3M15 9h3M15 12h3"/></svg></span><span class="ty-step-number" aria-hidden="true">02</span></div><div class="ty-step-copy"><h3>Vergleichen</h3><p>Lerne die Funktionen in den Anleitungen kennen – ohne Login.</p></div><a class="ty-step-action" href="#anleitungen">Anleitungen ansehen<span aria-hidden="true">→</span></a></li>
-<li><div class="ty-step-top"><span class="ty-adventure-step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="m14 17 2.5 2.5L21 15"/></svg></span><span class="ty-step-number" aria-hidden="true">03</span></div><div class="ty-step-copy"><h3>Umsetzen</h3><p>Öffne dein Dashboard mit Favoriten, Aufgaben und Erinnerungen.</p></div><a class="ty-step-action" href="/dashboard/">Mein Dashboard<span aria-hidden="true">→</span></a></li>
-</ol>
-<p class="ty-how-note">Anleitungen sind öffentlich. Für alle zwölf Toolya-Tools benötigst du ein kostenloses Konto. <a href="#faq-title">Mehr erfahren</a>.</p>
-</section>
-<aside class="ty-adventure-panel ty-inside-feature" aria-labelledby="ty-inside-feature-title"><img class="ty-inside-feature-photo" src="/assets/toolya/optimized/home-inside-960.14d4dd5f352cac09b29b9d8154398a1dac1d95d287fca83bd166c1918db5da6e.webp" srcset="/assets/toolya/optimized/home-inside-640.b937bd5212278e516aaffb7d3acb4d2a7a23a11aeb6d899d7ae8778aa1fdfbc7.webp 640w, /assets/toolya/optimized/home-inside-960.14d4dd5f352cac09b29b9d8154398a1dac1d95d287fca83bd166c1918db5da6e.webp 960w, /assets/toolya/optimized/home-inside-1672.71af61e80f2cd682a74d88a1843656b99401c37351f2c26ffc1270103a494feb.webp 1672w" sizes="(max-width: 400px) calc(100vw - 58px), (max-width: 680px) calc(94vw - 34px), (max-width: 1000px) calc(94vw - 42px), (max-width: 1333px) calc(28.923vw - 46.923px), (max-width: 1520px) calc(30.769vw - 71.538px), 397px" width="1672" height="941" loading="lazy" decoding="async" alt=""><span class="ty-inside-feature-kicker">Hinter den Kulissen</span><h2 id="ty-inside-feature-title">Toolya Inside</h2><p>Die Menschen, Geschichten und kleinen Alltagsabenteuer hinter deinen Tools. Entdecke unser persönliches Magazin.</p><a class="ty-inside-feature-link" href="/hautnah/">Toolya Inside entdecken <span aria-hidden="true">→</span></a><a class="ty-inside-follow" href="/hautnah/#toolya-folgen">Toolya folgen</a></aside>
+<div class="menu-overlay" id="menu" role="dialog" aria-modal="true" aria-label="Menü">
+  <div class="menu-head">
+    <span class="brand"><span class="rivet"></span>TOOLYA</span>
+    <button class="menu-btn" id="menuClose">Schließen ✕</button>
+  </div>
+  <nav class="menu-links">
+    <a href="#top" data-close><span>01</span>Start</a>
+    <a href="#toolDiscovery" data-close><span>02</span>Die Stationen</a>
+    <a href="#schiff" data-close><span>03</span>Die Schaltzentrale</a>
+    <a href="#inside" data-close><span>04</span>Toolya Inside</a>
+    <a href="#fragen" data-close><span>05</span>Alltagsfragen</a>
+  </nav>
+  <div class="menu-stations">
+    <p>Alle zwölf Stationen — antippen, und das Bullauge fliegt direkt dorthin:</p>
+    <div class="grid" id="menuStations"></div>
+  </div>
+  <div class="menu-groups">
+    <div>
+      <h3>Tools</h3>
+      <a href="#toolDiscovery" data-close>Alle Online-Tools</a>
+      <ul class="ty-labs-group"><li><a href="/labs/">Toolya Labs</a><ul><li><a href="/everywhere/">Toolya Everywhere</a></li><li><a href="/everywhere/pocket/Toolya-Pocket-1.0-de.html">Toolya Pocket</a></li><li><a href="/everywhere/calendar/Toolya-Kalender-0.1-de.html">Kalender-Helfer</a></li><li><a href="/everywhere/quickcalc/Toolya-QuickCalc-Fuel-0.1.0.html">QuickCalc – Kraftstoff</a></li></ul></li></ul>
+      <a href="/dashboard/">Mein Dashboard</a>
+    </div>
+    <div>
+      <h3>Ressourcen</h3>
+      <a href="#anleitungen" data-close>Anleitungen</a>
+      <a href="#faq-title" data-close>Häufige Fragen</a>
+      <a href="/toolya-dashboard/">Dashboard erklärt</a>
+    </div>
+    <div>
+      <h3>Über uns</h3>
+      <a href="/hautnah/">Toolya Inside</a>
+      <a href="/privacy.html">Datenschutz</a>
+      <a href="/legal.html">Impressum</a>
+    </div>
+  </div>
 </div>
 
-<section class="ty-cyber-closing"><div><h2>Bereit für einen einfacheren Alltag?</h2><p>Wähle jetzt den passenden Alltagshelfer.</p></div><a class="ty-cyber-start" href="#toolDiscovery">Jetzt kostenlos starten →</a></section>
-<section class="ty-home-answers" aria-labelledby="ty-answers-title">
-<h2 id="ty-answers-title">Alltagsfragen entdecken</h2><p>Finde die passende Anleitung zu deiner Frage.</p>
-<ul class="ty-question-cloud" aria-label="Sechs Fragen zum Einstieg">
-<li class="q-green" data-question-tool="plants"><a href="/pflanzenpflege/#duengen">Wie oft muss ich meine Pflanze düngen?</a></li>
-<li class="q-purple" data-question-tool="wishlist"><a href="/amazon-wunschliste-veroeffentlichen/">Wo finde ich Amazon-Wunschlisten?</a></li>
-<li class="q-blue" data-question-tool="car"><a href="/autokosten/">Was kostet mich mein Auto pro Monat?</a></li>
-<li class="q-rose" data-question-tool="baking"><a href="/backform-rechner/">Wie rechne ich ein Rezept auf eine andere Backform um?</a></li>
-<li class="q-amber" data-question-tool="moving"><a href="/umzugskisten/">Wie beschrifte ich Umzugskisten richtig?</a></li>
-<li class="q-teal" data-question-tool="budget"><a href="/haushaltsbuch/">Wie führe ich ein Haushaltsbuch?</a></li>
-</ul>
-<details class="ty-question-more"><summary><span class="ty-question-more-label">18 weitere Fragen entdecken</span><span class="ty-question-less-label">Weniger Fragen anzeigen</span></summary>
-<ul class="ty-question-cloud" aria-label="Weitere Alltagsfragen">
-<li class="q-blue" data-question-tool="parking"><a href="/parkplatz-merker/">Wo habe ich mein Auto geparkt?</a></li>
-<li class="q-rose" data-question-tool="pets"><a href="/tiergesundheit/">Wie behalte ich die Impfungen meines Hundes im Blick?</a></li>
-<li class="q-amber" data-question-tool="wg"><a href="/wg-organisator/">Wie teile ich WG-Ausgaben fair auf?</a></li>
-<li class="q-teal" data-question-tool="meters"><a href="/zaehlerstaende/">Wie berechne ich meinen Stromverbrauch aus Zählerständen?</a></li>
-<li class="q-purple" data-question-tool="estate"><a href="/digitaler-nachlass/">Was gehört in einen digitalen Nachlass?</a></li>
-<li class="q-green" data-question-tool="loans"><a href="/verliehene-dinge/">Wie behalte ich verliehene Gegenstände im Blick?</a></li>
-<li class="q-rose" data-question-tool="wishlist"><a href="/amazon-wunschliste-veroeffentlichen/">Wie kann ich meine Amazon-Wunschliste teilen?</a></li>
-<li class="q-green" data-question-tool="plants"><a href="/pflanzenpflege/">Wie oft sollte ich Zimmerpflanzen gießen?</a></li>
-<li class="q-teal" data-question-tool="budget"><a href="/haushaltsbuch/">Wie plane ich mein monatliches Haushaltsbudget?</a></li>
-<li class="q-amber" data-question-tool="baking"><a href="/backform-rechner/">Wie rechne ich eine Springform von 26 auf 28 cm um?</a></li>
-<li class="q-blue" data-question-tool="parking"><a href="/parkplatz-merker/">Wie finde ich mein Auto im Parkhaus wieder?</a></li>
-<li class="q-purple" data-question-tool="estate"><a href="/digitaler-nachlass/">Wie organisiere ich meinen digitalen Nachlass?</a></li>
-<li class="q-amber" data-question-tool="moving"><a href="/umzugskisten/">Wie erstelle ich QR-Etiketten für Umzugskisten?</a></li>
-<li class="q-rose" data-question-tool="pets"><a href="/tiergesundheit/">Wie dokumentiere ich Tierarztbesuche und Kosten?</a></li>
-<li class="q-blue" data-question-tool="car"><a href="/autokosten/">Wie berechne ich meine Autokosten pro Kilometer?</a></li>
-<li class="q-green" data-question-tool="wg"><a href="/wg-organisator/">Wie erstelle ich einen Putzplan für die WG?</a></li>
-<li class="q-purple" data-question-tool="loans"><a href="/verliehene-dinge/">Wie erstelle ich eine Liste für verliehene Dinge?</a></li>
-<li class="q-teal" data-question-tool="meters"><a href="/zaehlerstaende/">Welche Zählerstände brauche ich bei der Wohnungsübergabe?</a></li>
-</ul></details>
+<p class="ty-favorite-feedback" id="favoriteFeedback" role="status" aria-atomic="true"></p>
+<main id="main-content" tabindex="-1">
+<section class="hero">
+  <div class="hero-bg"><picture><source media="(max-width: 700px)" srcset="/assets/toolya/luftschiff/luftschiff-hochkant.webp" width="680" height="821"><img class="ty-hero-art" src="/assets/toolya/luftschiff/luftschiff-960.webp" srcset="/assets/toolya/luftschiff/luftschiff-960.webp 960w, /assets/toolya/luftschiff/luftschiff-1920.webp 1920w" sizes="(max-aspect-ratio: 2/1) 210vh, 100vw" width="1920" height="913" alt="Großes Steampunk-Luftschiff aus Messing und Kupfer über einem türkisblauen Meer mit schwebenden Inseln" fetchpriority="high"></picture><video id="heroVideo" muted loop playsinline preload="none" data-mobile-src="/assets/toolya/luftschiff/luftschiff-header-loop-mobile.mp4" data-desktop-src="/assets/toolya/luftschiff/luftschiff-header-loop.mp4" aria-hidden="true" tabindex="-1"><source id="heroSource" type="video/mp4"></video></div>
+  <div class="steam s1"></div><div class="steam s2"></div>
+  <div class="hero-hull">
+    <h1><span class="ship-name">Toolya</span><span class="visually-hidden"> — </span><span class="ship-rule" aria-hidden="true"></span><span class="ship-sub"><span class="ship-line gold">Kostenlose Online-Tools</span> <span class="ship-line">für deinen Alltag</span></span></h1>
+  </div>
+  <div class="ty-hero-stage" aria-label="Unsere beiden Toolya-Maskottchen">
+    <img class="hero-figur links" src="/assets/toolya/luftschiff/toolya-640.webp" srcset="/assets/toolya/luftschiff/toolya-320.webp 320w, /assets/toolya/luftschiff/toolya-640.webp 640w" sizes="(max-width: 560px) 31vw, 25vw" alt="Toolya, das türkise Maskottchen, winkt dir zu." width="760" height="693"><img class="hero-figur rechts" src="/assets/toolya/luftschiff/toolina-640.webp" srcset="/assets/toolya/luftschiff/toolina-320.webp 320w, /assets/toolya/luftschiff/toolina-640.webp 640w" sizes="(max-width: 560px) 31vw, 25vw" alt="Toolina, das lila Maskottchen, hält einen Schraubenschlüssel." width="760" height="741">
+    <span class="ty-hero-character" data-character="turquoise" hidden></span><span class="ty-hero-character" data-character="purple" hidden></span>
+    <button class="ty-mascot-hit ty-hit-left" type="button" aria-label="Türkisfarbenes Maskottchen kitzeln"></button>
+    <button class="ty-mascot-hit ty-hit-right" type="button" aria-label="Lilafarbenes Maskottchen kitzeln"></button>
+    <p class="ty-duo-message" role="status" aria-live="polite" hidden></p>
+  </div>
+  <div class="hero-mid">
+    <p class="hero-keyline"><span class="kl-line">Kostenlos für Haushalt, Geld und Alltag.</span><span class="kl-line kl-sub">Ohne Werbebanner, ohne Abo-Falle, direkt im Browser.</span></p>
+    <div class="hero-cta">
+      <p><strong>Bereit, wenn du es bist.</strong></p>
+      <a class="btn btn-brass" href="#toolDiscovery" data-cta-location="hero">Kostenlos starten</a>
+      <p class="konto-hinweis">Mit kostenlosem Konto, Anleitungen auch ohne.</p>
+    </div>
+  </div>
 </section>
-        </main>
 
-    <!-- FAQ-Sektion -->
-    <section class="b3-faq ty-home-faq" aria-labelledby="faq-title">
-      <h2 id="faq-title">Häufig gestellte Fragen zu Toolya</h2>
-      <p>Antworten zu kostenlosen Tools, öffentlichen Anleitungen, deinem Konto, Datenspeicherung und Dashboard.</p>
-      <p class="ty-helper-note" id="toolAccessNote">Alle zwölf Tools sind kostenlos. Zur Nutzung brauchst du ein kostenloses Toolya-Konto. Anleitungen und Alltagsfragen kannst du ohne Konto lesen.</p>
-      <div class="ty-faq-grid">
-        <div class="ty-faq-group"><h3>Zugang &amp; Konto</h3>
-          <details id="faq-access" open><summary>Kann ich Toolya ohne Anmeldung nutzen?</summary><p>Ein kostenloses Toolya-Konto ist für die Nutzung aller zwölf Tools erforderlich. Öffentliche Anleitungen, Alltagsfragen und Toolya Inside kannst du ohne Konto lesen. <a href="#anleitungen">Zu den Anleitungen</a>.</p></details>
-          <details id="faq-why-account"><summary>Warum benötigen die Tools ein Toolya-Konto?</summary><p>Das Konto ordnet persönliche Einträge ihrem Nutzer zu und ermöglicht je nach Tool Zugriffsschutz, Speicherung, Synchronisierung zwischen Geräten und verknüpfte Funktionen. Manche Tools benötigen zusätzliche Einrichtungen oder Berechtigungen. Nicht jede Funktion speichert oder synchronisiert Daten online.</p></details>
-          <details id="faq-cost"><summary>Ist Toolya wirklich kostenlos?</summary><p>Ja. Alle zwölf derzeit angebotenen Tools, die Anleitungen und das Toolya-Konto sind kostenlos. Freiwillige Unterstützung über <a href="https://ko-fi.com/toolya" rel="noopener noreferrer" target="_blank">Ko-fi</a> ist möglich; einige Produktlinks sind Partnerlinks.</p></details>
-          <details id="faq-register"><summary>Wie erstelle ich ein Toolya-Konto?</summary><p>Öffne Login oder die Kontoeinstellungen, gib deine E-Mail-Adresse und ein Passwort ein und wähle Registrieren. Falls eine E-Mail-Bestätigung verlangt wird, folge dem Link in deinem Postfach. <a href="/?settings=1">Kontoeinstellungen öffnen</a>.</p></details>
-          <details id="faq-password"><summary>Was mache ich, wenn ich mein Toolya-Passwort vergessen habe?</summary><p>Gib deine E-Mail-Adresse in den Kontoeinstellungen ein und wähle Passwort vergessen. Wenn die Anfrage angenommen wurde, folge dem Link aus der E-Mail und lege ein neues Passwort fest. <a href="/?settings=1">Kontoeinstellungen öffnen</a>.</p></details>
+<!-- Namensband: die zwölf Tool-Namen als ruhige Laufschrift, jeder Name zeigt seine Station im Karussell -->
+<div class="nameband" id="namensband" aria-label="Die zwölf Tools im Überblick — jeder Name zeigt seine Station unten im Karussell, mit der Erklärung in der großen Karte darunter">
+  <div class="nameband-scroll" id="namebandScroll">
+  <div class="nameband-track">
+    <div class="nameband-list">
+      <a href="#toolDiscovery" data-band-station="0">Haushaltsbuch</a><span class="sep" aria-hidden="true">✦</span><a href="#toolDiscovery" data-band-station="1">Amazon Wish Lists finden</a><span class="sep" aria-hidden="true">✦</span><a href="#toolDiscovery" data-band-station="2">Umzugskisten</a><span class="sep" aria-hidden="true">✦</span><a href="#toolDiscovery" data-band-station="3">Pflanzenpflege</a><span class="sep" aria-hidden="true">✦</span><a href="#toolDiscovery" data-band-station="4">WG-Organisator</a><span class="sep" aria-hidden="true">✦</span><a href="#toolDiscovery" data-band-station="5">Digitaler Nachlass</a><span class="sep" aria-hidden="true">✦</span><a href="#toolDiscovery" data-band-station="6">Autokosten</a><span class="sep" aria-hidden="true">✦</span><a href="#toolDiscovery" data-band-station="7">Tiergesundheit</a><span class="sep" aria-hidden="true">✦</span><a href="#toolDiscovery" data-band-station="8">Parkplatz-Merker</a><span class="sep" aria-hidden="true">✦</span><a href="#toolDiscovery" data-band-station="9">Verliehene Dinge</a><span class="sep" aria-hidden="true">✦</span><a href="#toolDiscovery" data-band-station="10">Zählerstände</a><span class="sep" aria-hidden="true">✦</span><a href="#toolDiscovery" data-band-station="11">Backform-Rechner</a><span class="sep" aria-hidden="true">✦</span>
+    </div>
+    <div class="nameband-list nameband-dup" aria-hidden="true">
+      <a href="#toolDiscovery" data-band-station="0" tabindex="-1">Haushaltsbuch</a><span class="sep" aria-hidden="true">✦</span><a href="#toolDiscovery" data-band-station="1" tabindex="-1">Amazon Wish Lists finden</a><span class="sep" aria-hidden="true">✦</span><a href="#toolDiscovery" data-band-station="2" tabindex="-1">Umzugskisten</a><span class="sep" aria-hidden="true">✦</span><a href="#toolDiscovery" data-band-station="3" tabindex="-1">Pflanzenpflege</a><span class="sep" aria-hidden="true">✦</span><a href="#toolDiscovery" data-band-station="4" tabindex="-1">WG-Organisator</a><span class="sep" aria-hidden="true">✦</span><a href="#toolDiscovery" data-band-station="5" tabindex="-1">Digitaler Nachlass</a><span class="sep" aria-hidden="true">✦</span><a href="#toolDiscovery" data-band-station="6" tabindex="-1">Autokosten</a><span class="sep" aria-hidden="true">✦</span><a href="#toolDiscovery" data-band-station="7" tabindex="-1">Tiergesundheit</a><span class="sep" aria-hidden="true">✦</span><a href="#toolDiscovery" data-band-station="8" tabindex="-1">Parkplatz-Merker</a><span class="sep" aria-hidden="true">✦</span><a href="#toolDiscovery" data-band-station="9" tabindex="-1">Verliehene Dinge</a><span class="sep" aria-hidden="true">✦</span><a href="#toolDiscovery" data-band-station="10" tabindex="-1">Zählerstände</a><span class="sep" aria-hidden="true">✦</span><a href="#toolDiscovery" data-band-station="11" tabindex="-1">Backform-Rechner</a><span class="sep" aria-hidden="true">✦</span>
+    </div>
+  </div>
+  </div>
+</div>
+
+<!-- Karussell -->
+<span id="tools" class="sprungziel"></span>
+<span id="how-it-works" class="sprungziel"></span>
+<section class="fleet" id="toolDiscovery">
+  <div class="fleet-head">
+    <div>
+      <h2>Zwölf Bullaugen, <em>zwölf Tools</em></h2>
+      <p id="anleitungen">Pfeile oder Wischen — das Karussell läuft endlos im Kreis. Die Station in der Mitte steht immer unten in der großen Karte, mit Erklärung, Anleitung und Öffnen-Knopf.</p>
+      <p class="fav-hint" id="favoritesGuide"><span class="fav-star-ic" aria-hidden="true">★</span> <strong>Lieblings-Tools merken:</strong> Tippe auf den Stern einer Tool-Karte. Deine Auswahl wird in diesem Browser gespeichert und erscheint in <a href="/dashboard/">Mein Dashboard</a>. Erneut tippen, um sie zu entfernen.</p>
+    </div>
+    <div class="counter">Station <b id="counterNow">01</b> / 12</div>
+  </div>
+
+  <div class="viewport" id="viewport" aria-label="Stationen-Karussell">
+    <div class="track" id="track"></div>
+  </div>
+
+  <div class="controls">
+    <button class="arrow" id="prev" aria-label="Vorherige Station">‹</button>
+    <button class="arrow" id="next" aria-label="Nächste Station">›</button>
+  </div>
+
+  <div class="detail-wrap">
+    <div id="toolsGrid">
+    <article class="detail-panel tool-card ty-tool-card active" id="panel-0" data-id="kassenbon" data-category="finanzen" data-clip="01-haushaltsbudget" role="group" aria-label="Station 01: Haushaltsbuch">
+      <div class="detail-media">
+        <img src="/assets/toolya/luftschiff/01-haushaltsbudget-720.webp" width="720" height="720" alt="Blick durch das Bullauge bei der Station Haushaltsbuch" loading="lazy" />
+        <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/01-haushaltsbudget.mp4" aria-hidden="true"></video>
+        <span class="stamp">Station 01 · Zahlmeister-Kabine</span>
+      </div>
+      <div class="detail-body">
+        <p class="kicker">Bullauge 01 von 12 · Kostenlos</p>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Haushaltsbuch">Haushaltsbuch</h3><button type="button" class="fav-btn" data-id="kassenbon" onclick="toggleFavorite('kassenbon', event)" aria-label="Haushaltsbuch zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/budget/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/haushaltsbuch/" aria-label="Anleitung: Haushaltsbuch">Anleitung ansehen</a></div>
+        <p class="sentence">Sieh auf einen Blick, was reinkommt, was rausgeht — und was am Monatsende übrig bleibt.</p>
+        <p class="place">An Bord findest du diese Station in der <b>Zahlmeister-Kabine</b>.</p>
+        <p class="about">Mit dem Haushaltsbuch hältst du fest, was jeden Monat reinkommt und was rausgeht — Miete, Einkäufe, Abos und alles andere. Du trägst deine festen Kosten und Ausgaben ein und siehst auf einen Blick, was am Monatsende übrig bleibt. So merkst du früh, wo Geld still verschwindet, und kannst in Ruhe planen statt zu raten.</p>
+        <div class="detail-faq">
+          <h4>Wie behalte ich meine monatlichen Ausgaben im Blick?</h4>
+          <p>Trage Einnahmen und Ausgaben regelmäßig ein und schau dir die Übersicht an. Mit dem Haushaltsbuch von Toolya siehst du sofort, wohin dein Geld fließt und was am Monatsende übrig bleibt.</p>
         </div>
-        <div class="ty-faq-group"><h3>Tools &amp; Anleitungen</h3>
-          <details id="faq-what"><summary>Was ist Toolya und welche Online-Tools gibt es?</summary><p>Toolya ist eine Sammlung von zwölf Browser-Tools für Haushaltsbuch, Wunschlisten, Umzug, Pflanzenpflege, WG-Organisation, digitalen Nachlass, Autokosten, Tiergesundheit, Parkplatz, verliehene Dinge, Zählerstände und Backen. <a href="#toolDiscovery">Alle Tools entdecken</a>.</p></details>
-          <details id="faq-guides"><summary>Wo finde ich Anleitungen und Beispiele zu den Toolya-Tools?</summary><p>Jede Toolkarte auf der Startseite hat einen eigenen Anleitungsbutton. Die öffentlichen Anleitungen erklären Funktionen, Abläufe und Beispiele, ohne dass du dich anmelden musst. <a href="#anleitungen">Anleitungen entdecken</a>.</p></details>
-          <details id="faq-devices"><summary>Kann ich Toolya auf Handy, Tablet und Computer nutzen?</summary><p>Ja. Toolya läuft direkt in einem modernen Browser auf allen drei Gerätetypen. Eine native App musst du nicht installieren. Für die Kontoprüfung und Online-Dienste brauchst du eine Internetverbindung. <a href="#toolDiscovery">Zur Toolübersicht</a>.</p></details>
-          <details id="faq-wishes"><summary>Wie finde oder veröffentliche ich eine Amazon-Wunschliste?</summary><p>Für die Suche im Verzeichnis und die Verwaltung eigener Profile brauchst du ein kostenloses Toolya-Konto. Veröffentlichte Amazon-Listen bleiben über direkte Links erreichbar.</p></details>
-          <details id="faq-baking"><summary>Kann ich ein Backrezept ohne Anmeldung umrechnen?</summary><p>Die Anleitung und Beispiele kannst du frei lesen. Für die Basisrechnung und das Backstudio brauchst du ein kostenloses Toolya-Konto.</p></details>
+        
+        <p class="detail-nav">Weiter geht es mit den Pfeilen oder per Wischen — nach Station 12 kommt wieder Station 01.</p>
+      </div>
+    </article>
+    <article class="detail-panel tool-card ty-tool-card" id="panel-1" data-id="wishlist" data-category="organisation" data-clip="02-amazon-wish-list" role="group" aria-label="Station 02: Amazon Wish Lists finden" hidden>
+      <div class="detail-media">
+        <img src="/assets/toolya/luftschiff/02-amazon-wish-list-720.webp" width="720" height="720" alt="Blick durch das Bullauge bei der Station Amazon Wish Lists finden" loading="lazy" />
+        <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/02-amazon-wish-list.mp4" aria-hidden="true"></video>
+        <img loading="lazy" class="detail-mascot show" src="/assets/toolya/luftschiff/toolina-geschenk.webp" alt="Toolina jubelt mit erhobenen Pfoten neben einem Geschenk mit roter Schleife" />
+        <span class="stamp">Station 02 · Wunsch-Logbuch</span>
+      </div>
+      <div class="detail-body">
+        <p class="kicker">Bullauge 02 von 12 · Kostenlos</p>
+        <div class="detail-title-row fav-title-row"><h3>Amazon Wish Lists finden</h3><button type="button" class="fav-btn" data-id="wishlist" onclick="toggleFavorite('wishlist', event)" aria-label="Wishlist zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/wishes/public.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/amazon-wunschliste-veroeffentlichen/" aria-label="Anleitung: Amazon-Wunschlisten finden">Anleitung ansehen</a></div>
+        <p class="sentence">Finde die Amazon Wish List von anderen und schenke genau das Richtige — die Überraschung bleibt.</p>
+        <p class="place">An Bord findest du diese Station im <b>Wunsch-Logbuch</b>.</p>
+        <p class="about">Bei Toolya kannst du deine eigene Amazon Wish List (Wunschliste) hinterlegen — andere finden sie dann hier, ohne dich vorher fragen zu müssen. Umgekehrt findest du die Amazon Wish List von Freunden und Familie und schenkst genau das, was sich die Person wirklich wünscht. Die Überraschung bleibt, und doppelte Geschenke gibt es nicht mehr.</p>
+        <div class="detail-faq">
+          <h4>Wie finde ich die Amazon Wish List von jemandem, ohne zu fragen?</h4>
+          <p>Suche die Person einfach bei Toolya: Wer seine Amazon Wish List dort hinterlegt hat, wird gefunden, und du öffnest die Liste direkt auf Amazon — ganz ohne Nachfragen und ohne die Überraschung zu verraten.</p>
         </div>
-        <div class="ty-faq-group"><h3>Speicherung, Datenschutz &amp; Synchronisierung</h3>
-          <details id="faq-storage"><summary>Wo werden meine Daten bei Toolya gespeichert?</summary><p>Je nach Funktion im Browser und/oder bei Online-Diensten wie Supabase. Einzelne Funktionen nutzen weitere Dienste, darunter Firebase für Teile des digitalen Nachlasses. Details findest du in der <a href="/privacy.html">Datenschutzerklärung</a>.</p></details>
-          <details id="faq-sync"><summary>Kann ich meine Toolya-Daten auf mehreren Geräten synchronisieren?</summary><p>Kontogebundene Funktionen können unterstützte Einträge mit demselben Konto und Internetverbindung geräteübergreifend synchronisieren. Lokale Daten, etwa Dashboard-Favoriten und zuletzt verwendete Tools, bleiben im jeweiligen Browserprofil. Mehr in der <a href="/toolya-dashboard/">Dashboard-Anleitung</a>.</p></details>
-          <details id="faq-backup"><summary>Wie kann ich meine Toolya-Daten sichern?</summary><p>Nutze die Sicherungs- und Wiederherstellungsfunktionen in den Einstellungen unterstützter Tools. Die Startseiten-Sicherung enthält unterstützte lokale Browserdaten, aber keine vollständige Sicherung sämtlicher Cloud-Daten. Schütze vertrauliche Exporte und beachte die jeweilige <a href="#anleitungen">Tool-Anleitung</a>.</p></details>
-          <details id="faq-shared-device"><summary>Was muss ich beachten, wenn mehrere Personen dasselbe Gerät nutzen?</summary><p>Nutze dein eigenes Konto, melde dich nach der Nutzung ab und beachte, dass manche Informationen im Browserprofil verbleiben. Eine Abmeldung löscht nicht automatisch lokale Daten. Mehr in der <a href="/privacy.html">Datenschutzerklärung</a>.</p></details>
-          <details id="faq-connection"><summary>Was tun, wenn Toolya mein Konto oder gespeicherte Daten nicht laden kann?</summary><p>Prüfe deine Internetverbindung und nutze die Funktion Erneut versuchen, falls sie angezeigt wird. Gehe nicht davon aus, dass unbestätigte Änderungen in der Cloud angekommen sind. Beachte die Statusmeldung und die jeweilige <a href="#anleitungen">Anleitung</a>.</p></details>
+        
+        <p class="detail-nav">Weiter geht es mit den Pfeilen oder per Wischen — nach Station 12 kommt wieder Station 01.</p>
+      </div>
+    </article>
+    <article class="detail-panel tool-card ty-tool-card" id="panel-2" data-id="kisten" data-category="zuhause" data-clip="03-umzug" role="group" aria-label="Station 03: Umzugskisten" hidden>
+      <div class="detail-media">
+        <img src="/assets/toolya/luftschiff/03-umzug-720.webp" width="720" height="720" alt="Blick durch das Bullauge bei der Station Umzugskisten" loading="lazy" />
+        <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/03-umzug.mp4" aria-hidden="true"></video>
+        <span class="stamp">Station 03 · Frachtdeck</span>
+      </div>
+      <div class="detail-body">
+        <p class="kicker">Bullauge 03 von 12 · Kostenlos</p>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Umzugskisten">Umzugskisten</h3><button type="button" class="fav-btn" data-id="kisten" onclick="toggleFavorite('kisten', event)" aria-label="Umzugskisten zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/moving/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/umzugskisten/" aria-label="Anleitung: Umzugskisten">Anleitung ansehen</a></div>
+        <p class="sentence">Kartons, Termine, Ummeldungen: der ganze Umzug als eine ruhige Liste statt Zettelchaos.</p>
+        <p class="place">An Bord findest du diese Station auf dem <b>Frachtdeck</b>.</p>
+        <p class="about">Die Umzugskisten führen deinen ganzen Umzug auf einer ruhigen Liste: Kartons packen, Termine setzen, Ummeldungen erledigen, Helfer einteilen. Du hakst Schritt für Schritt ab, was geschafft ist, und siehst jederzeit, was noch fehlt. Ideal für alle, die ohne Zettelchaos und vergessene Fristen umziehen wollen.</p>
+        <div class="detail-faq">
+          <h4>Wie plane ich meinen Umzug ohne Zettelchaos?</h4>
+          <p>Lege alle Aufgaben — vom Karton bis zur Ummeldung — in einer Liste an und arbeite sie der Reihe nach ab. Die Umzugskisten von Toolya halten Termine und Aufgaben an einem Ort fest, damit nichts untergeht.</p>
         </div>
-        <div class="ty-faq-group"><h3>Dashboard, Einstellungen &amp; Toolya Inside</h3>
-          <details id="faq-dashboard"><summary>Was kann ich mit meinem Toolya-Dashboard machen?</summary><p>Du kannst Lieblings-Tools öffnen, Aufgaben und Erinnerungen verwalten und unterstützte verknüpfte Funktionen nutzen. Lokale Aufgaben und Erinnerungen funktionieren auch ohne Anmeldung; Synchronisierung und gemeinsame Einkaufslisten benötigen ein Konto. <a href="/toolya-dashboard/">Dashboard-Anleitung lesen</a>.</p></details>
-          <details id="faq-favorites"><summary>Wie speichere ich meine Lieblings-Tools als Favoriten?</summary><p>Tippe auf den Stern einer Toolkarte. Deine Favoriten erscheinen im <a href="/dashboard/">Dashboard</a> und bleiben im jeweiligen Browserprofil gespeichert.</p></details>
-          <details id="faq-reminders"><summary>Erinnert mich Toolya automatisch an meine Aufgaben?</summary><p>Fällige Dashboard-Erinnerungen und Gießaufgaben erscheinen beim Öffnen des Dashboards. Automatische Benachrichtigungen im Hintergrund werden für diese Dashboard-Funktion derzeit nicht versendet. <a href="/toolya-dashboard/">Erinnerungen im Dashboard verstehen</a>.</p></details>
-          <details id="faq-settings"><summary>Wie ändere ich Einstellungen oder wähle mein Toolya-Maskottchen?</summary><p>Öffne das Zahnrad für Kontoeinstellungen, Datensicherung und Darstellung. Du kannst deinen Begleiter sowie Bewegungseinstellungen auswählen; einzelne Tools bieten zusätzliche Einstellungen.</p></details>
-          <details id="faq-inside"><summary>Was ist Toolya Inside und wer steckt hinter Toolya?</summary><p><a href="/hautnah/">Toolya Inside</a> ist das öffentliche Magazin über die Menschen, Geschichten und die Entwicklung hinter Toolya. Du kannst es ohne Login lesen. Betreiber ist Romain Duhr; weitere Angaben findest du im <a href="/legal.html">Impressum</a>.</p></details>
+        
+        <p class="detail-nav">Weiter geht es mit den Pfeilen oder per Wischen — nach Station 12 kommt wieder Station 01.</p>
+      </div>
+    </article>
+    <article class="detail-panel tool-card ty-tool-card" id="panel-3" data-id="pflanzen" data-category="zuhause" data-clip="04-pflanzenpflege" role="group" aria-label="Station 04: Pflanzenpflege" hidden>
+      <div class="detail-media">
+        <img src="/assets/toolya/luftschiff/04-pflanzenpflege-720.webp" width="720" height="720" alt="Blick durch das Bullauge bei der Station Pflanzenpflege" loading="lazy" />
+        <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/04-pflanzenpflege.mp4" aria-hidden="true"></video>
+        <span class="stamp">Station 04 · Glaskuppel</span>
+      </div>
+      <div class="detail-body">
+        <p class="kicker">Bullauge 04 von 12 · Kostenlos</p>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Pflanzenpflege">Pflanzenpflege</h3><button type="button" class="fav-btn" data-id="pflanzen" onclick="toggleFavorite('pflanzen', event)" aria-label="Pflanzenpflege zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/plants/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/pflanzenpflege/" aria-label="Anleitung: Pflanzenpflege">Anleitung ansehen</a></div>
+        <p class="sentence">Gießen, düngen, umtopfen — du wirst erinnert, bevor deine Pflanzen es selbst tun müssen.</p>
+        <p class="place">An Bord findest du diese Station in der <b>Glaskuppel</b>.</p>
+        <p class="about">Mit der Pflanzenpflege hältst du für jede Pflanze fest, wann sie Wasser, Dünger oder einen neuen Topf braucht. Du wirst rechtzeitig erinnert, bevor Blätter hängen oder Wurzeln faulen. Ob eine einzelne Zimmerpflanze oder ein ganzer Balkon voller Töpfe — du weißt immer, was als Nächstes dran ist.</p>
+        <div class="detail-faq">
+          <h4>Wie oft muss ich meine Pflanzen gießen?</h4>
+          <p>Das hängt von Pflanze, Topf und Standort ab — die meisten Zimmerpflanzen brauchen etwa ein- bis zweimal pro Woche Wasser. In der Pflanzenpflege von Toolya hältst du den passenden Rhythmus für jede Pflanze fest und wirst erinnert, wenn es Zeit ist.</p>
+        </div>
+        
+        <p class="detail-nav">Weiter geht es mit den Pfeilen oder per Wischen — nach Station 12 kommt wieder Station 01.</p>
+      </div>
+    </article>
+    <article class="detail-panel tool-card ty-tool-card" id="panel-4" data-id="wg-kasse" data-category="finanzen" data-clip="05-wg-haushalt" role="group" aria-label="Station 05: WG-Organisator" hidden>
+      <div class="detail-media">
+        <img src="/assets/toolya/luftschiff/05-wg-haushalt-720.webp" width="720" height="720" alt="Blick durch das Bullauge bei der Station WG-Organisator" loading="lazy" />
+        <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/05-wg-haushalt.mp4" aria-hidden="true"></video>
+        <span class="stamp">Station 05 · Gemeinschaftsmesse</span>
+      </div>
+      <div class="detail-body">
+        <p class="kicker">Bullauge 05 von 12 · Kostenlos</p>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="WG-Organisator">WG-Organisator</h3><button type="button" class="fav-btn" data-id="wg-kasse" onclick="toggleFavorite('wg-kasse', event)" aria-label="WG-Organisator zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/housemates/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/wg-organisator/" aria-label="Anleitung: WG-Organisator">Anleitung ansehen</a></div>
+        <p class="sentence">Aufgaben, Einkäufe und Kosten fair im geteilten Haushalt verteilen — ohne Diskussion am Küchentisch.</p>
+        <p class="place">An Bord findest du diese Station in der <b>Gemeinschaftsmesse</b>.</p>
+        <p class="about">Der WG-Organisator verteilt Aufgaben, Einkäufe und gemeinsame Kosten fair auf alle, die zusammenwohnen. Wer hat geputzt, wer hat eingekauft, wer schuldet wem noch etwas — alles steht an einem Ort. Das spart Diskussionen am Küchentisch und hält die Stimmung in der WG gut.</p>
+        <div class="detail-faq">
+          <h4>Wie teilen wir Kosten und Aufgaben in der WG fair auf?</h4>
+          <p>Haltet fest, wer was bezahlt und wer welche Aufgabe übernimmt, und gleicht die Kosten regelmäßig aus. Mit dem WG-Organisator von Toolya sieht jeder den gleichen Stand — fair und ohne lange Diskussionen.</p>
+        </div>
+        
+        <p class="detail-nav">Weiter geht es mit den Pfeilen oder per Wischen — nach Station 12 kommt wieder Station 01.</p>
+      </div>
+    </article>
+    <article class="detail-panel tool-card ty-tool-card" id="panel-5" data-id="notizen" data-category="organisation" data-clip="06-digitaler-nachlass" role="group" aria-label="Station 06: Digitaler Nachlass" hidden>
+      <div class="detail-media">
+        <img src="/assets/toolya/luftschiff/06-digitaler-nachlass-720.webp" width="720" height="720" alt="Blick durch das Bullauge bei der Station Digitaler Nachlass" loading="lazy" />
+        <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/06-digitaler-nachlass.mp4" aria-hidden="true"></video>
+        <span class="stamp">Station 06 · Archiv-Tresor</span>
+      </div>
+      <div class="detail-body">
+        <p class="kicker">Bullauge 06 von 12 · Kostenlos</p>
+        <div class="detail-title-row fav-title-row"><h3>Digitaler Nachlass</h3><button type="button" class="fav-btn" data-id="notizen" onclick="toggleFavorite('notizen', event)" aria-label="Digitaler Nachlass zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/estate/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/digitaler-nachlass/" aria-label="Anleitung: Digitaler Nachlass">Anleitung ansehen</a></div>
+        <p class="sentence">Konten, Verträge und wichtige Zugänge geordnet festhalten, damit deine Liebsten alles finden.</p>
+        <p class="place">An Bord findest du diese Station im <b>Archiv-Tresor</b>.</p>
+        <p class="about">Im digitalen Nachlass hältst du geordnet fest, welche Online-Konten, Verträge und Abos du hast und wo wichtige Unterlagen liegen. So finden deine Angehörigen im Ernstfall alles, was sie brauchen, statt lange suchen zu müssen. Du bestimmst selbst, was du einträgst — Schritt für Schritt, in deinem Tempo.</p>
+        <div class="detail-faq">
+          <h4>Was passiert mit meinen Online-Konten, wenn mir etwas zustößt?</h4>
+          <p>Ohne Vorbereitung bleiben Konten und Verträge für Angehörige oft schwer auffindbar. Mit dem digitalen Nachlass von Toolya hältst du deine Konten und wichtigen Hinweise geordnet fest, damit deine Liebsten alles finden.</p>
+        </div>
+        
+        <p class="detail-nav">Weiter geht es mit den Pfeilen oder per Wischen — nach Station 12 kommt wieder Station 01.</p>
+      </div>
+    </article>
+    <article class="detail-panel tool-card ty-tool-card" id="panel-6" data-id="kfz" data-category="unterwegs" data-clip="07-autokosten" role="group" aria-label="Station 07: Autokosten" hidden>
+      <div class="detail-media">
+        <img src="/assets/toolya/luftschiff/07-autokosten-720.webp" width="720" height="720" alt="Blick durch das Bullauge bei der Station Autokosten" loading="lazy" />
+        <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/07-autokosten.mp4" aria-hidden="true"></video>
+        <span class="stamp">Station 07 · Maschinen-Logbuch</span>
+      </div>
+      <div class="detail-body">
+        <p class="kicker">Bullauge 07 von 12 · Kostenlos</p>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Autokosten">Autokosten</h3><button type="button" class="fav-btn" data-id="kfz" onclick="toggleFavorite('kfz', event)" aria-label="Autokosten zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/car/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/autokosten/" aria-label="Anleitung: Autokosten">Anleitung ansehen</a></div>
+        <p class="sentence">Sprit, Versicherung, Werkstatt: was dein Auto wirklich kostet, Monat für Monat.</p>
+        <p class="place">An Bord findest du diese Station im <b>Maschinen-Logbuch</b>.</p>
+        <p class="about">Die Autokosten zeigen dir, was dein Auto wirklich kostet: Sprit, Versicherung, Steuer, Werkstatt und Reparaturen — alles zusammen in einer Übersicht. Du trägst deine Ausgaben ein und siehst die echten Kosten pro Monat und pro Jahr. Das hilft beim Sparen und bei der Frage, ob sich das Auto noch lohnt.</p>
+        <div class="detail-faq">
+          <h4>Was kostet mein Auto wirklich im Monat?</h4>
+          <p>Rechne alle Kosten zusammen — Sprit, Versicherung, Steuer, Wartung und Reparaturen — und teile sie durch die Monate. Die Autokosten von Toolya machen diese Rechnung übersichtlich, sobald du deine Ausgaben einträgst.</p>
+        </div>
+        
+        <p class="detail-nav">Weiter geht es mit den Pfeilen oder per Wischen — nach Station 12 kommt wieder Station 01.</p>
+      </div>
+    </article>
+    <article class="detail-panel tool-card ty-tool-card" id="panel-7" data-id="haustier" data-category="tiere" data-clip="08-tiergesundheit" role="group" aria-label="Station 08: Tiergesundheit" hidden>
+      <div class="detail-media">
+        <img src="/assets/toolya/luftschiff/08-tiergesundheit-720.webp" width="720" height="720" alt="Blick durch das Bullauge bei der Station Tiergesundheit" loading="lazy" />
+        <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/08-tiergesundheit.mp4" aria-hidden="true"></video>
+        <span class="stamp">Station 08 · Bord-Tierstation</span>
+      </div>
+      <div class="detail-body">
+        <p class="kicker">Bullauge 08 von 12 · Kostenlos</p>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Tiergesundheit">Tiergesundheit</h3><button type="button" class="fav-btn" data-id="haustier" onclick="toggleFavorite('haustier', event)" aria-label="Tiergesundheit zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/pet-health/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/tiergesundheit/" aria-label="Anleitung: Tiergesundheit">Anleitung ansehen</a></div>
+        <p class="sentence">Impfungen, Tierarzt, Medikamente — die Gesundheit deines Tiers als ruhige Akte statt Gedächtnisleistung.</p>
+        <p class="place">An Bord findest du diese Station in der <b>Bord-Tierstation</b>.</p>
+        <p class="about">In der Tiergesundheit führst du eine ruhige Akte für dein Tier: Impfungen, Tierarztbesuche, Medikamente und wichtige Termine. Du siehst jederzeit, was schon erledigt ist und was als Nächstes ansteht. So bleibt die Gesundheit von Hund, Katze und Co. im Blick — ohne Gedächtnisleistung und ohne Suchen in alten Unterlagen.</p>
+        <div class="detail-faq">
+          <h4>Wie behalte ich Impfungen und Tierarzttermine im Blick?</h4>
+          <p>Trage jede Impfung und jeden Termin in eine Akte ein und schau regelmäßig in die Übersicht. Mit der Tiergesundheit von Toolya hast du alle Daten deines Tiers an einem Ort und verpasst keinen Termin mehr.</p>
+        </div>
+        
+        <p class="detail-nav">Weiter geht es mit den Pfeilen oder per Wischen — nach Station 12 kommt wieder Station 01.</p>
+      </div>
+    </article>
+    <article class="detail-panel tool-card ty-tool-card" id="panel-8" data-id="parken" data-category="unterwegs" data-clip="09-parken" role="group" aria-label="Station 09: Parkplatz-Merker" hidden>
+      <div class="detail-media">
+        <img src="/assets/toolya/luftschiff/09-parken-720.webp" width="720" height="720" alt="Blick durch das Bullauge bei der Station Parkplatz-Merker" loading="lazy" />
+        <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/09-parken.mp4" aria-hidden="true"></video>
+        <span class="stamp">Station 09 · Aussichtsdeck</span>
+      </div>
+      <div class="detail-body">
+        <p class="kicker">Bullauge 09 von 12 · Kostenlos</p>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Parkplatz-Merker">Parkplatz-Merker</h3><button type="button" class="fav-btn" data-id="parken" onclick="toggleFavorite('parken', event)" aria-label="Parkplatz-Merker zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/parking/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/parkplatz-merker/" aria-label="Anleitung: Parkplatz-Merker">Anleitung ansehen</a></div>
+        <p class="sentence">Wo steht das Auto, und bis wann ist bezahlt? Ein Blick genügt — kein Suchen, kein Knöllchen.</p>
+        <p class="place">An Bord findest du diese Station auf dem <b>Aussichtsdeck</b>.</p>
+        <p class="about">Mit dem Parkplatz-Merker merkst du dir, wo dein Auto steht und bis wann der Parkschein gilt. Du speicherst Standort und Parkdauer mit einem Griff und findest dein Auto später ohne Suchen wieder. Das spart Runden um den Block und schützt vor einem Knöllchen, weil die Parkzeit abläuft.</p>
+        <div class="detail-faq">
+          <h4>Wie merke ich mir, wo mein Auto steht und wie lange ich parken darf?</h4>
+          <p>Speichere beim Abstellen kurz den Standort und die bezahlte Parkdauer. Der Parkplatz-Merker von Toolya zeigt dir beides auf einen Blick — du findest dein Auto schnell wieder und bist rechtzeitig zurück.</p>
+        </div>
+        
+        <p class="detail-nav">Weiter geht es mit den Pfeilen oder per Wischen — nach Station 12 kommt wieder Station 01.</p>
+      </div>
+    </article>
+    <article class="detail-panel tool-card ty-tool-card" id="panel-9" data-id="verleih" data-category="organisation" data-clip="10-verliehene-sachen" role="group" aria-label="Station 10: Verliehene Dinge" hidden>
+      <div class="detail-media">
+        <img src="/assets/toolya/luftschiff/10-verliehene-sachen-720.webp" width="720" height="720" alt="Blick durch das Bullauge bei der Station Verliehene Dinge" loading="lazy" />
+        <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/10-verliehene-sachen.mp4" aria-hidden="true"></video>
+        <span class="stamp">Station 10 · Leih-Register</span>
+      </div>
+      <div class="detail-body">
+        <p class="kicker">Bullauge 10 von 12 · Kostenlos</p>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Verliehene Dinge">Verliehene Dinge</h3><button type="button" class="fav-btn" data-id="verleih" onclick="toggleFavorite('verleih', event)" aria-label="Verliehene Dinge zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/loans/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/verliehene-dinge/" aria-label="Anleitung: Verliehene Dinge">Anleitung ansehen</a></div>
+        <p class="sentence">Wer hat was von dir — und seit wann? Freundlich festgehalten, und nichts geht verloren.</p>
+        <p class="place">An Bord findest du diese Station im <b>Leih-Register</b>.</p>
+        <p class="about">Im Tool Verliehene Dinge hältst du freundlich fest, wer was von dir hat — und seit wann. Ob Buch, Werkzeug oder Fahrradpumpe: Du trägst Person, Sache und Datum ein und fragst nichts mehr aus dem Gedächtnis nach. So geht nichts verloren, und Ausleihen bleibt entspannt für beide Seiten.</p>
+        <div class="detail-faq">
+          <h4>Wie vergesse ich nicht, was ich verliehen habe?</h4>
+          <p>Schreibe beim Verleihen kurz auf, wer die Sache hat und seit wann. Mit dem Tool Verliehene Dinge von Toolya hast du eine einfache Liste, in der nichts untergeht — freundlich festgehalten statt im Kopf behalten.</p>
+        </div>
+        
+        <p class="detail-nav">Weiter geht es mit den Pfeilen oder per Wischen — nach Station 12 kommt wieder Station 01.</p>
+      </div>
+    </article>
+    <article class="detail-panel tool-card ty-tool-card" id="panel-10" data-id="energie" data-category="finanzen" data-clip="11-zaehlerstaende" role="group" aria-label="Station 11: Zählerstände" hidden>
+      <div class="detail-media">
+        <img src="/assets/toolya/luftschiff/11-zaehlerstaende-720.webp" width="720" height="720" alt="Blick durch das Bullauge bei der Station Zählerstände" loading="lazy" />
+        <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/11-zaehlerstaende.mp4" aria-hidden="true"></video>
+        <span class="stamp">Station 11 · Instrumenten-Kabine</span>
+      </div>
+      <div class="detail-body">
+        <p class="kicker">Bullauge 11 von 12 · Kostenlos</p>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Zählerstände">Zählerstände</h3><button type="button" class="fav-btn" data-id="energie" onclick="toggleFavorite('energie', event)" aria-label="Zählerstände zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/meters/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/zaehlerstaende/" aria-label="Anleitung: Zählerstände">Anleitung ansehen</a></div>
+        <p class="sentence">Strom, Gas und Wasser ablesen und eintragen — der Verlauf zeigt dir, wo es still teurer wird.</p>
+        <p class="place">An Bord findest du diese Station in der <b>Instrumenten-Kabine</b>.</p>
+        <p class="about">Bei den Zählerständen liest du regelmäßig Strom, Gas und Wasser ab und trägst die Werte ein. Der Verlauf zeigt dir, wie sich dein Verbrauch entwickelt und wo es still teurer wird. Das hilft beim Sparen und bei der Jahresabrechnung, weil du deine Werte jederzeit griffbereit hast.</p>
+        <div class="detail-faq">
+          <h4>Warum sollte ich meine Zählerstände regelmäßig notieren?</h4>
+          <p>Nur wer seine Stände kennt, sieht früh, wenn der Verbrauch steigt, und kann die Jahresabrechnung prüfen. Mit den Zählerständen von Toolya trägst du jeden Wert kurz ein und hast den Verlauf immer im Blick.</p>
+        </div>
+        
+        <p class="detail-nav">Weiter geht es mit den Pfeilen oder per Wischen — nach Station 12 kommt wieder Station 01.</p>
+      </div>
+    </article>
+    <article class="detail-panel tool-card ty-tool-card" id="panel-11" data-id="backform" data-category="zuhause" data-clip="12-backen" role="group" aria-label="Station 12: Backform-Rechner" hidden>
+      <div class="detail-media">
+        <img src="/assets/toolya/luftschiff/12-backen-720.webp" width="720" height="720" alt="Blick durch das Bullauge bei der Station Backform-Rechner" loading="lazy" />
+        <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/12-backen.mp4" aria-hidden="true"></video>
+        <span class="stamp">Station 12 · Bordkombüse</span>
+      </div>
+      <div class="detail-body">
+        <p class="kicker">Bullauge 12 von 12 · Kostenlos</p>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Backform-Rechner">Backform-Rechner</h3><button type="button" class="fav-btn" data-id="backform" onclick="toggleFavorite('backform', event)" aria-label="Backform-Rechner zu Favoriten hinzufügen" aria-pressed="false"><img src="assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="tools/baking/index.html" class="btn btn-brass btn-card ty-tool-link">Tool öffnen</a><a class="btn btn-outline btn-card ty-card-guide" href="/backform-rechner/" aria-label="Anleitung: Backform-Rechner">Anleitung ansehen</a></div>
+        <p class="sentence">Rezepte umrechnen, Mengen anpassen, Backzeiten im Griff — vom Blech bis zur Springform.</p>
+        <p class="place">An Bord findest du diese Station in der <b>Bordkombüse</b>.</p>
+        <p class="about">Der Backform-Rechner rechnet Rezepte um: Mengen für eine andere Formgröße, mehr oder weniger Portionen und die passende Backzeit. Du gibst ein, was im Rezept steht, und bekommst die neuen Mengen ohne Kopfrechnen. Vom Blech bis zur Springform gelingt so jedes Rezept in genau der Größe, die du brauchst.</p>
+        <div class="detail-faq">
+          <h4>Wie rechne ich ein Rezept auf eine andere Formgröße um?</h4>
+          <p>Die Mengen ändern sich mit der Fläche der Form — eine größere Form braucht entsprechend mehr Teig. Der Backform-Rechner von Toolya rechnet alle Zutaten automatisch auf deine Formgröße um, damit das Verhältnis stimmt.</p>
+        </div>
+        
+        <p class="detail-nav">Weiter geht es mit den Pfeilen oder per Wischen — nach Station 12 kommt wieder Station 01.</p>
+      </div>
+    </article>
+    </div>
+  </div>
+
+  <div class="seo-note">
+    <p>Toolya bündelt zwölf kostenlose Helfer für den Alltag an einem Ort — einfach erklärt, ohne Installation und ohne Vorkenntnisse. Die Anleitungen zu jedem Tool liest du ganz ohne Konto; mit einem kostenlosen Konto speicherst du deine Daten und hast in deinem Dashboard alles an einem Ort im Blick.</p>
+  </div>
+</section>
+
+<!-- Die Schaltzentrale -->
+<section class="ship" id="schiff">
+  <h2>Die <em>Schaltzentrale</em></h2>
+  <h3 class="ship-subline">Der Maschinenraum mit deinem Toolya-Dashboard</h3>
+  <p class="lead">Eine fliegende Maschinerie aus Messing, Kupfer und gutem Willen. Zahnräder drehen, Rohre zischen, der Kessel hält den Druck — damit unten am Boden alles ruhig seinen Platz hat.</p>
+  <div class="ship-grid">
+    <div class="dash-card b3-dashboard-teaser">
+      <video id="maschinenraumVideo" class="lazy-video" muted loop playsinline preload="none" data-poster="/assets/toolya/luftschiff/maschinenraum-loop.webp" data-src="/assets/toolya/luftschiff/maschinenraum-loop.mp4" aria-label="Bewegtes Bild: Maschinenraum des Luftschiffs — Zahnräder drehen sich, Zeiger ticken, Dampf steigt am Kupferkessel auf und die Laternen flackern"><img loading="lazy" src="/assets/toolya/luftschiff/maschinenraum-loop.webp" alt="Maschinenraum des Luftschiffs mit Kupferkessel, Zahnrädern, Hebeln und Bullaugen in der Nacht" /></video>
+      <div class="dash-body">
+        <h3>Der Maschinenraum</h3>
+        <p>Kessel, Hebel, Anzeigen — hier arbeitet alles, was dich entlastet. Auf toolya.app ist dieser Raum dein <b>Dashboard</b>: Dort siehst du deine eigenen Tools und alles, was du darin gespeichert hast. Alles an einem Ort, jederzeit griffbereit — ohne Suchen.</p>
+        <p style="margin-top:.6rem;">Dein persönlicher Bereich: <b>Lieblings-Tools, Aufgaben und Erinnerungen</b> an einem Ort.</p>
+        <div class="dash-links">
+          <a class="btn btn-brass" href="/dashboard/">Zum Dashboard →</a>
+          <a class="guide-link ty-dashboard-guide" href="/toolya-dashboard/">Anleitung zum Dashboard →</a>
         </div>
       </div>
-    </section>
+    </div>
+  </div>
+</section>
 
-    <!-- Footer -->
-    <footer class="b3-footer mt-8 py-8 border-t border-gray-200 bg-white">
-        <div class="container mx-auto px-4 max-w-7xl text-center space-y-3">
-            <h2 class="text-sm font-bold text-gray-800">Über Toolya</h2>
-            <p class="text-xs text-gray-500 leading-relaxed max-w-2xl mx-auto">
-                Diese Sammlung kostenloser Online-Tools wurde konzipiert, um alltägliche Probleme (Haushalt, Finanzen, Auto) einfach und effizient im Browser zu lösen.
-                <strong>Die angebotenen Tools sind kostenlos.</strong>
-            </p>
-            <p class="text-xs text-gray-500">
-                Entwickelt mit ❤️ und 💡 von Romain Duhr.
-                <span class="font-semibold text-emerald-600">Datenschutz hat Priorität:</span> Viele Daten werden lokal gespeichert; einige Funktionen nutzen externe Dienste.
-            </p>
-            <div class="flex flex-wrap justify-center gap-6 mt-4 pt-4 border-t border-gray-100">
-                <a href="/hautnah/" class="text-xs text-sky-600 hover:text-sky-800 font-medium transition-colors">Toolya Inside</a>
-                <a href="/labs/" class="text-xs text-sky-600 hover:text-sky-800 font-medium transition-colors">Toolya Labs</a>
-                <a href="privacy.html" class="text-xs text-sky-600 hover:text-sky-800 font-medium transition-colors">Datenschutzerklärung</a>
-                <a href="legal.html" class="text-xs text-sky-600 hover:text-sky-800 font-medium transition-colors">Impressum</a>
-            </div>
+<!-- Toolya Inside -->
+<section class="inside ty-inside-feature" id="inside">
+  <h2>Hinter den Kulissen — <em>Toolya Inside</em></h2>
+  <p class="lead">Die Menschen, Geschichten und kleinen Alltagsabenteuer hinter deinen Tools — direkt aus dem Maschinenraum des Alltags.</p>
+  <div class="inside-grid">
+    <figure>
+      <video id="insideVideo" class="lazy-video" muted loop playsinline preload="none" data-poster="/assets/toolya/luftschiff/toolya-inside-loop.webp" data-src="/assets/toolya/luftschiff/toolya-inside-loop.mp4" aria-label="Bewegtes Bild: Romi lacht im Steampunk-Kapitäns-Outfit mit hohem Hut und zeigt Daumen hoch, daneben lachen Toolya und Toolina, vor dem großen Bullauge mit Blick auf Meer und schwebende Inseln"><img loading="lazy" src="/assets/toolya/luftschiff/toolya-inside-loop.webp" alt="Toolya Inside: Romi lacht herzlich im Steampunk-Kapitäns-Outfit mit hohem Hut und zeigt Daumen hoch, daneben die lachenden Maskottchen Toolya und Toolina, vor dem großen Bullauge mit Blick auf Meer und schwebende Inseln" /></video>
+      <figcaption><b>Toolya Inside</b>Romi mit Toolya &amp; Toolina an Bord — ein Blick hinter die Kulissen des Schiffs, wo alle zwölf Tools zusammenlaufen.</figcaption>
+    </figure>
+    <div class="plaque">
+      <h3>Das Magazin an Bord</h3>
+      <p>Toolya Inside ist das Magazin hinter Toolya: Wie die Tools entstanden sind, was schiefging, was daraus wurde — und warum die zwölf Tools kostenlos bleiben. Geschrieben von Romi, dem Kapitän dieses Schiffs.</p>
+      <p>Lesen kannst du alles ohne Konto und ohne Anmeldung.</p>
+      <p class="trust-line">Gebaut und betreut von einer Person — nicht von einem Konzern.</p>
+      <a class="btn btn-outline" href="/hautnah/">Toolya Inside entdecken →</a>
+      <div class="follow-box">
+        <h4>Toolya folgen</h4>
+        <p>Neuigkeiten, Tipps und Blicke hinter die Kulissen — dort, wo du am liebsten liest:</p>
+        <div class="soc-grid">
+          <a class="soc" href="https://www.youtube.com/channel/UC3CQK0GX5YpAIA7cQYneAuQ" target="_blank" rel="noopener" aria-label="Toolya auf YouTube folgen">
+            <span class="soc-medal"><svg viewBox="0 0 24 24" fill="#241203" aria-hidden="true"><path d="M21.6 7.2a2.8 2.8 0 0 0-2-2C17.9 4.8 12 4.8 12 4.8s-5.9 0-7.6.4a2.8 2.8 0 0 0-2 2A29 29 0 0 0 2 12a29 29 0 0 0 .4 4.8 2.8 2.8 0 0 0 2 2c1.7.4 7.6.4 7.6.4s5.9 0 7.6-.4a2.8 2.8 0 0 0 2-2A29 29 0 0 0 22 12a29 29 0 0 0-.4-4.8zM10 15.2V8.8L15.5 12z"/></svg></span>
+            <span class="soc-name">YouTube</span>
+          </a>
+          <a class="soc" href="https://www.instagram.com/toolyaapp/" target="_blank" rel="noopener" aria-label="Toolya auf Instagram folgen">
+            <span class="soc-medal"><svg viewBox="0 0 24 24" fill="none" stroke="#241203" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="12" cy="12" r="3.8"/><circle cx="17.1" cy="6.9" r="1.15" fill="#241203" stroke="none"/></svg></span>
+            <span class="soc-name">Instagram</span>
+          </a>
+          <a class="soc" href="https://www.facebook.com/1438546129346167" target="_blank" rel="noopener" aria-label="Toolya auf Facebook folgen">
+            <span class="soc-medal"><svg viewBox="0 0 24 24" fill="#241203" aria-hidden="true"><path d="M13.5 21.5v-7.2h2.42l.36-2.8H13.5V9.7c0-.81.23-1.36 1.39-1.36h1.49V5.83c-.26-.03-1.14-.11-2.16-.11-2.14 0-3.61 1.3-3.61 3.7v2.08H8.18v2.8h2.43v7.2a10 10 0 0 0 2.89 0z"/></svg></span>
+            <span class="soc-name">Facebook</span>
+          </a>
+          <a class="soc" href="https://www.pinterest.com/toolyaapp/" target="_blank" rel="noopener" aria-label="Toolya auf Pinterest folgen">
+            <span class="soc-medal"><svg viewBox="0 0 24 24" fill="#241203" aria-hidden="true"><path d="M12 2.5C6.76 2.5 2.5 6.76 2.5 12c0 4.02 2.49 7.45 6.01 8.85-.08-.75-.16-1.91.03-2.73.17-.73.99-4.16.99-4.16s-.25-.5-.25-1.25c0-1.17.68-2.04 1.52-2.04.72 0 1.06.54 1.06 1.18 0 .72-.46 1.8-.7 2.8-.2.84.42 1.52 1.25 1.52 1.5 0 2.65-1.58 2.65-3.86 0-2.02-1.45-3.43-3.52-3.43a3.65 3.65 0 0 0-3.8 3.66c0 .72.28 1.5.63 1.92.07.08.08.16.06.24l-.23.96c-.04.15-.12.19-.28.11-1.06-.49-1.72-2.04-1.72-3.28 0-2.67 1.94-5.12 5.59-5.12 2.93 0 5.21 2.09 5.21 4.88 0 2.92-1.84 5.26-4.39 5.26-.86 0-1.66-.45-1.94-0.97l-.53 2.01c-.19.74-.71 1.66-.96 2.22.72.22 1.49.34 2.28.34 5.24 0 9.5-4.26 9.5-9.5S17.24 2.5 12 2.5z"/></svg></span>
+            <span class="soc-name">Pinterest</span>
+          </a>
+          <a class="soc" href="https://www.tiktok.com/@toolya.free.online" target="_blank" rel="noopener" aria-label="Toolya auf TikTok folgen">
+            <span class="soc-medal"><svg viewBox="0 0 24 24" fill="#241203" aria-hidden="true"><path d="M16.6 3c.4 2.28 1.92 3.85 4.4 4.03v3.02c-1.66 0-3.16-.5-4.4-1.36v6.55c0 3.86-2.66 6.26-5.98 6.26-3.13 0-5.62-2.33-5.62-5.44 0-3.2 2.72-5.53 5.99-5.29v3.13c-1.55-.36-2.95.68-2.95 2.19 0 1.3 1.02 2.32 2.34 2.32 1.5 0 2.6-1.13 2.6-3.02V3h3.62z"/></svg></span>
+            <span class="soc-name">TikTok</span>
+          </a>
+          <a class="soc" href="https://bsky.app/profile/toolyaapp.bsky.social" target="_blank" rel="noopener" aria-label="Toolya auf Bluesky folgen">
+            <span class="soc-medal"><svg viewBox="0 0 24 24" fill="#241203" aria-hidden="true"><path d="M12 10.9C11.14 9.3 9.06 5.47 6.98 4.64 5.4 4.02 4.55 4.44 4.36 5.43c-.18 1.03.09 3.02.5 4.2.6 1.75 2.68 2.34 4.6 2.15-.2.03-.42.06-.64.1-2.6.38-4.9-.27-5.16 1.9-.09.8.42 2 1.27 2.62 2.3 1.65 6.26-.94 6.2-.87-.06-.07 3.9 2.52 6.2.87.85-.62 1.36-1.82 1.27-2.62-.26-2.17-2.56-1.52-5.16-1.9a9.7 9.7 0 0 1-.64-.1c1.92.19 4-.4 4.6-2.15.41-1.18.68-3.17.5-4.2-.19-.99-1.04-1.41-2.62-.79C12.94 5.47 12.86 9.3 12 10.9z"/></svg></span>
+            <span class="soc-name">Bluesky</span>
+          </a>
+          <a class="soc" href="https://www.threads.com/@toolyaapp" target="_blank" rel="noopener" aria-label="Toolya auf Threads folgen">
+            <span class="soc-medal"><svg viewBox="0 0 24 24" fill="none" stroke="#241203" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.6"/><path d="M15.6 12v1.7a2.65 2.65 0 0 0 5.3 0V12a8.9 8.9 0 1 0-2.98 6.68"/></svg></span>
+            <span class="soc-name">Threads</span>
+          </a>
         </div>
-    </footer>
+      </div>
+    </div>
+  </div>
+</section>
 
-    <!-- Einstellungs-Modal -->
-    <div id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+<!-- Alltagsfragen -->
+<section class="fragen ty-home-answers" id="fragen">
+  <p class="eyebrow">Fragen aus dem Logbuch</p>
+  <h2>Alltagsfragen <em>entdecken</em></h2>
+  <p class="lead">Finde die passende Anleitung zu deiner Frage — jede Antwort liegt als Anleitung auf toolya.app bereit, lesbar ganz ohne Konto.</p>
+  <ul class="q-list ty-question-cloud">
+    <li><a href="/pflanzenpflege/#duengen">Wie oft muss ich meine Pflanze düngen?<span class="q-arrow" aria-hidden="true">→</span></a></li>
+    <li><a href="/amazon-wunschliste-veroeffentlichen/">Wo finde ich Amazon Wish Lists?<span class="q-arrow" aria-hidden="true">→</span></a></li>
+    <li><a href="/autokosten/">Was kostet mich mein Auto pro Monat?<span class="q-arrow" aria-hidden="true">→</span></a></li>
+    <li><a href="/backform-rechner/">Wie rechne ich ein Rezept auf eine andere Backform um?<span class="q-arrow" aria-hidden="true">→</span></a></li>
+    <li><a href="/umzugskisten/">Wie beschrifte ich Umzugskisten richtig?<span class="q-arrow" aria-hidden="true">→</span></a></li>
+    <li><a href="/haushaltsbuch/">Wie führe ich ein Haushaltsbuch?<span class="q-arrow" aria-hidden="true">→</span></a></li>
+  </ul>
+  <div class="q-more" id="qMore" hidden>
+    <ul class="q-list ty-question-cloud" style="margin-top:.7rem;">
+      <li><a href="/parkplatz-merker/">Wo habe ich mein Auto geparkt?<span class="q-arrow" aria-hidden="true">→</span></a></li>
+      <li><a href="/tiergesundheit/">Wie behalte ich die Impfungen meines Hundes im Blick?<span class="q-arrow" aria-hidden="true">→</span></a></li>
+      <li><a href="/wg-organisator/">Wie teile ich WG-Ausgaben fair auf?<span class="q-arrow" aria-hidden="true">→</span></a></li>
+      <li><a href="/zaehlerstaende/">Wie berechne ich meinen Stromverbrauch aus Zählerständen?<span class="q-arrow" aria-hidden="true">→</span></a></li>
+      <li><a href="/digitaler-nachlass/">Was gehört in einen digitalen Nachlass?<span class="q-arrow" aria-hidden="true">→</span></a></li>
+      <li><a href="/verliehene-dinge/">Wie behalte ich verliehene Gegenstände im Blick?<span class="q-arrow" aria-hidden="true">→</span></a></li>
+      <li><a href="/amazon-wunschliste-veroeffentlichen/">Wie kann ich meine Amazon Wish List teilen?<span class="q-arrow" aria-hidden="true">→</span></a></li>
+      <li><a href="/pflanzenpflege/">Wie oft sollte ich Zimmerpflanzen gießen?<span class="q-arrow" aria-hidden="true">→</span></a></li>
+      <li><a href="/haushaltsbuch/">Wie plane ich mein monatliches Haushaltsbudget?<span class="q-arrow" aria-hidden="true">→</span></a></li>
+      <li><a href="/backform-rechner/">Wie rechne ich eine Springform von 26 auf 28 cm um?<span class="q-arrow" aria-hidden="true">→</span></a></li>
+      <li><a href="/parkplatz-merker/">Wie finde ich mein Auto im Parkhaus wieder?<span class="q-arrow" aria-hidden="true">→</span></a></li>
+      <li><a href="/digitaler-nachlass/">Wie organisiere ich meinen digitalen Nachlass?<span class="q-arrow" aria-hidden="true">→</span></a></li>
+      <li><a href="/umzugskisten/">Wie erstelle ich QR-Etiketten für Umzugskisten?<span class="q-arrow" aria-hidden="true">→</span></a></li>
+      <li><a href="/tiergesundheit/">Wie dokumentiere ich Tierarztbesuche und Kosten?<span class="q-arrow" aria-hidden="true">→</span></a></li>
+      <li><a href="/autokosten/">Wie berechne ich meine Autokosten pro Kilometer?<span class="q-arrow" aria-hidden="true">→</span></a></li>
+      <li><a href="/wg-organisator/">Wie erstelle ich einen Putzplan für die WG?<span class="q-arrow" aria-hidden="true">→</span></a></li>
+      <li><a href="/verliehene-dinge/">Wie erstelle ich eine Liste für verliehene Dinge?<span class="q-arrow" aria-hidden="true">→</span></a></li>
+      <li><a href="/zaehlerstaende/">Welche Zählerstände brauche ich bei der Wohnungsübergabe?<span class="q-arrow" aria-hidden="true">→</span></a></li>
+    </ul>
+    <p style="margin-top:1.1rem;"><button class="q-toggle" id="qToggleLess" aria-controls="qMore">Weniger anzeigen</button></p>
+  </div>
+  <p style="margin-top:1.2rem;"><button class="q-toggle" id="qToggle" aria-expanded="false" aria-controls="qMore">18 weitere Fragen entdecken</button></p>
+</section>
+
+<!-- Häufig gestellte Fragen -->
+<section class="faq-sec ty-home-faq" aria-labelledby="faq-title">
+  <h2 id="faq-title">Häufig gestellte Fragen <em>zu Toolya</em></h2>
+  <p class="lead" id="toolAccessNote">Alle zwölf Tools sind kostenlos. Zur Nutzung brauchst du ein kostenloses Toolya-Konto. Anleitungen und Alltagsfragen kannst du ohne Konto lesen.</p>
+  <div class="faq-grid">
+        <div class="faq-cat faq-group"><h3>Zugang &amp; Konto</h3>
+          <details class="faq-item" id="faq-access" open><summary>Kann ich Toolya ohne Anmeldung nutzen?</summary><div class="faq-a"><p>Ein kostenloses Toolya-Konto ist für die Nutzung aller zwölf Tools erforderlich. Öffentliche Anleitungen, Alltagsfragen und Toolya Inside kannst du ohne Konto lesen. <a href="#anleitungen">Zu den Anleitungen</a>.</p></div></details>
+          <details class="faq-item" id="faq-why-account"><summary>Warum benötigen die Tools ein Toolya-Konto?</summary><div class="faq-a"><p>Das Konto ordnet persönliche Einträge ihrem Nutzer zu und ermöglicht je nach Tool Zugriffsschutz, Speicherung, Synchronisierung zwischen Geräten und verknüpfte Funktionen. Manche Tools benötigen zusätzliche Einrichtungen oder Berechtigungen. Nicht jede Funktion speichert oder synchronisiert Daten online.</p></div></details>
+          <details class="faq-item" id="faq-cost"><summary>Ist Toolya wirklich kostenlos?</summary><div class="faq-a"><p>Ja. Alle zwölf derzeit angebotenen Tools, die Anleitungen und das Toolya-Konto sind kostenlos. Zusätzlich gibt es Toolya Premium als freiwilliges, kostenpflichtiges Angebot. Freiwillige Unterstützung über <a href="https://ko-fi.com/toolya" rel="noopener noreferrer" target="_blank">Ko-fi</a> ist möglich; einige Produktlinks sind Partnerlinks.</p></div></details>
+          <details class="faq-item" id="faq-register"><summary>Wie erstelle ich ein Toolya-Konto?</summary><div class="faq-a"><p>Öffne Login oder die Kontoeinstellungen, gib deine E-Mail-Adresse und ein Passwort ein und wähle Registrieren. Falls eine E-Mail-Bestätigung verlangt wird, folge dem Link in deinem Postfach. <a href="/?settings=1">Kontoeinstellungen öffnen</a>.</p></div></details>
+          <details class="faq-item" id="faq-password"><summary>Was mache ich, wenn ich mein Toolya-Passwort vergessen habe?</summary><div class="faq-a"><p>Gib deine E-Mail-Adresse in den Kontoeinstellungen ein und wähle Passwort vergessen. Wenn die Anfrage angenommen wurde, folge dem Link aus der E-Mail und lege ein neues Passwort fest. <a href="/?settings=1">Kontoeinstellungen öffnen</a>.</p></div></details>
+        </div>
+        <div class="faq-cat faq-group"><h3>Tools &amp; Anleitungen</h3>
+          <details class="faq-item" id="faq-what"><summary>Was ist Toolya und welche Online-Tools gibt es?</summary><div class="faq-a"><p>Toolya ist eine Sammlung von zwölf Browser-Tools für Haushaltsbuch, Amazon Wish Lists, Umzug, Pflanzenpflege, WG-Organisation, digitalen Nachlass, Autokosten, Tiergesundheit, Parkplatz, verliehene Dinge, Zählerstände und Backen. <a href="#toolDiscovery">Alle Tools entdecken</a>.</p></div></details>
+          <details class="faq-item" id="faq-guides"><summary>Wo finde ich Anleitungen und Beispiele zu den Toolya-Tools?</summary><div class="faq-a"><p>Jede Toolkarte auf der Startseite hat einen eigenen Anleitungsbutton. Die öffentlichen Anleitungen erklären Funktionen, Abläufe und Beispiele, ohne dass du dich anmelden musst. <a href="#anleitungen">Anleitungen entdecken</a>.</p></div></details>
+          <details class="faq-item" id="faq-devices"><summary>Kann ich Toolya auf Handy, Tablet und Computer nutzen?</summary><div class="faq-a"><p>Ja. Toolya läuft direkt in einem modernen Browser auf allen drei Gerätetypen. Eine native App musst du nicht installieren. Für die Kontoprüfung und Online-Dienste brauchst du eine Internetverbindung. <a href="#toolDiscovery">Zur Toolübersicht</a>.</p></div></details>
+          <details class="faq-item" id="faq-wishes"><summary>Wie finde oder veröffentliche ich eine Amazon Wish List (Wunschliste)?</summary><div class="faq-a"><p>Für die Suche im Verzeichnis und die Verwaltung eigener Profile brauchst du ein kostenloses Toolya-Konto. Veröffentlichte Amazon-Listen bleiben über direkte Links erreichbar.</p></div></details>
+          <details class="faq-item" id="faq-baking"><summary>Kann ich ein Backrezept ohne Anmeldung umrechnen?</summary><div class="faq-a"><p>Die Anleitung und Beispiele kannst du frei lesen. Für die Basisrechnung und das Backstudio brauchst du ein kostenloses Toolya-Konto.</p></div></details>
+        </div>
+        <div class="faq-cat faq-group"><h3>Speicherung, Datenschutz &amp; Synchronisierung</h3>
+          <details class="faq-item" id="faq-storage"><summary>Wo werden meine Daten bei Toolya gespeichert?</summary><div class="faq-a"><p>Je nach Funktion im Browser und/oder bei Online-Diensten wie Supabase. Einzelne Funktionen nutzen weitere Dienste, darunter Firebase für Teile des digitalen Nachlasses. Details findest du in der <a href="/privacy.html">Datenschutzerklärung</a>.</p></div></details>
+          <details class="faq-item" id="faq-sync"><summary>Kann ich meine Toolya-Daten auf mehreren Geräten synchronisieren?</summary><div class="faq-a"><p>Kontogebundene Funktionen können unterstützte Einträge mit demselben Konto und Internetverbindung geräteübergreifend synchronisieren. Lokale Daten, etwa Dashboard-Favoriten und zuletzt verwendete Tools, bleiben im jeweiligen Browserprofil. Mehr in der <a href="/toolya-dashboard/">Dashboard-Anleitung</a>.</p></div></details>
+          <details class="faq-item" id="faq-backup"><summary>Wie kann ich meine Toolya-Daten sichern?</summary><div class="faq-a"><p>Nutze die Sicherungs- und Wiederherstellungsfunktionen in den Einstellungen unterstützter Tools. Die Startseiten-Sicherung enthält unterstützte lokale Browserdaten, aber keine vollständige Sicherung sämtlicher Cloud-Daten. Schütze vertrauliche Exporte und beachte die jeweilige <a href="#anleitungen">Tool-Anleitung</a>.</p></div></details>
+          <details class="faq-item" id="faq-shared-device"><summary>Was muss ich beachten, wenn mehrere Personen dasselbe Gerät nutzen?</summary><div class="faq-a"><p>Nutze dein eigenes Konto, melde dich nach der Nutzung ab und beachte, dass manche Informationen im Browserprofil verbleiben. Eine Abmeldung löscht nicht automatisch lokale Daten. Mehr in der <a href="/privacy.html">Datenschutzerklärung</a>.</p></div></details>
+          <details class="faq-item" id="faq-connection"><summary>Was tun, wenn Toolya mein Konto oder gespeicherte Daten nicht laden kann?</summary><div class="faq-a"><p>Prüfe deine Internetverbindung und nutze die Funktion Erneut versuchen, falls sie angezeigt wird. Gehe nicht davon aus, dass unbestätigte Änderungen in der Cloud angekommen sind. Beachte die Statusmeldung und die jeweilige <a href="#anleitungen">Anleitung</a>.</p></div></details>
+        </div>
+        <div class="faq-cat faq-group"><h3>Dashboard, Einstellungen &amp; Toolya Inside</h3>
+          <details class="faq-item" id="faq-dashboard"><summary>Was kann ich mit meinem Toolya-Dashboard machen?</summary><div class="faq-a"><p>Du kannst Lieblings-Tools öffnen, Aufgaben und Erinnerungen verwalten und unterstützte verknüpfte Funktionen nutzen. Lokale Aufgaben und Erinnerungen funktionieren auch ohne Anmeldung; Synchronisierung und gemeinsame Einkaufslisten benötigen ein Konto. <a href="/toolya-dashboard/">Dashboard-Anleitung lesen</a>.</p></div></details>
+          <details class="faq-item" id="faq-favorites"><summary>Wie speichere ich meine Lieblings-Tools als Favoriten?</summary><div class="faq-a"><p>Tippe auf den Stern einer Toolkarte. Deine Favoriten erscheinen im <a href="/dashboard/">Dashboard</a> und bleiben im jeweiligen Browserprofil gespeichert.</p></div></details>
+          <details class="faq-item" id="faq-reminders"><summary>Erinnert mich Toolya automatisch an meine Aufgaben?</summary><div class="faq-a"><p>Fällige Dashboard-Erinnerungen und Gießaufgaben erscheinen beim Öffnen des Dashboards. Automatische Benachrichtigungen im Hintergrund werden für diese Dashboard-Funktion derzeit nicht versendet. <a href="/toolya-dashboard/">Erinnerungen im Dashboard verstehen</a>.</p></div></details>
+          <details class="faq-item" id="faq-settings"><summary>Wie ändere ich Einstellungen oder wähle mein Toolya-Maskottchen?</summary><div class="faq-a"><p>Öffne das Zahnrad für Kontoeinstellungen, Datensicherung und Darstellung. Du kannst deinen Begleiter sowie Bewegungseinstellungen auswählen; einzelne Tools bieten zusätzliche Einstellungen.</p></div></details>
+          <details class="faq-item" id="faq-inside"><summary>Was ist Toolya Inside und wer steckt hinter Toolya?</summary><div class="faq-a"><p><a href="/hautnah/">Toolya Inside</a> ist das öffentliche Magazin über die Menschen, Geschichten und die Entwicklung hinter Toolya. Du kannst es ohne Login lesen. Betreiber ist Romain Duhr; weitere Angaben findest du im <a href="/legal.html">Impressum</a>.</p></div></details>
+        </div>
+      </div>
+</section>
+
+<section class="ueber" id="ueber-toolya" aria-labelledby="ueber-titel">
+  <h2 id="ueber-titel">Über <em>Toolya</em></h2>
+  <p>Toolya ist eine Sammlung von zwölf kostenlosen Online-Tools für Haushalt, Geld und Alltag. Sie laufen direkt im Browser, auf Handy, Tablet und Computer.</p>
+  <p>Entwickelt und betreut wird Toolya von Romain Duhr („Romi“) – einer Person, nicht einem Konzern. Viele Daten werden lokal gespeichert; einige Funktionen nutzen externe Dienste. Welche das sind, steht in der <a href="/privacy.html">Datenschutzerklärung</a>.</p>
+  <p class="ueber-links"><a href="/hautnah/">Toolya Inside</a><a href="/legal.html">Impressum</a><a href="mailto:info@toolya.app">Kontakt: info@toolya.app</a></p>
+</section>
+
+<section class="finale">
+  <img class="bg" loading="lazy" src="/assets/toolya/luftschiff/deck.webp" alt="Blick vom Deck des Luftschiffs bei Sonnenuntergang über ein tiefblaues Meer und ferne Inseln" />
+  <div class="finale-shade"></div>
+  <div class="finale-inner">
+    <div class="finale-cta">
+      <p>Alles gesehen? Dann leg los.</p>
+      <a class="btn btn-brass" href="#toolDiscovery" data-cta-location="finale">Kostenlos starten</a>
+    </div>
+    <div class="site-foot">
+      <div class="kofi-card">
+        <div class="kofi-media">
+          <video id="kofiVideo" class="lazy-video" muted loop playsinline preload="none" data-poster="/assets/toolya/luftschiff/kofi-loop.webp" data-src="/assets/toolya/luftschiff/kofi-loop.mp4" aria-label="Bewegtes Bild: Eine dampfende Kaffeetasse mit Messingrand, der Dampf formt kurz ein Herz, daneben liegen Goldmünzen"><img loading="lazy" src="/assets/toolya/luftschiff/kofi-loop.webp" alt="Dampfende Kaffeetasse mit Messingrand, der Dampf formt ein Herz, daneben Goldmünzen" /></video>
+        </div>
+        <div class="kofi-body">
+          <h3>Ein Kaffee für Toolya?</h3>
+          <p>Alle 12 Tools sind kostenlos, Premium ist freiwillig. Wenn dir die Tools den Alltag leichter machen, freut sich die Besatzung über einen Kaffee — ohne Abo, ohne Gegenleistung.</p>
+          <a class="btn btn-brass kofi-btn" href="https://ko-fi.com/toolya" target="_blank" rel="noopener">Auf Ko-fi unterstützen</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="b3-footer">
+  <nav aria-label="Fußzeile"><a href="/privacy.html">Datenschutz</a> <a href="/legal.html">Impressum</a> <a href="/hautnah/">Toolya Inside</a> <a href="/labs/">Toolya Labs</a></nav>
+</footer>
+<div id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
         <div class="ty-settings-panel bg-white border border-gray-200 rounded-2xl w-full max-w-lg p-6 shadow-2xl transition-colors space-y-5">
             <div class="flex justify-between items-center border-b border-gray-200 pb-3">
                 <h3 id="settingsTitle" class="text-lg font-bold text-gray-900">
@@ -1571,6 +1743,5 @@ document.addEventListener('click', function(event) {
   } catch (_) {}
 }, {capture:true});
 </script>
-<script>(function(){const nav=document.querySelector('.ty-adventure-nav');nav.addEventListener('toggle',event=>{if(event.target.open)for(const d of nav.querySelectorAll('details'))if(d!==event.target)d.open=false;},true);document.addEventListener('keydown',event=>{if(event.key==='Escape'){const d=nav.querySelector('details[open]');if(d){d.open=false;d.querySelector('summary').focus();}}});document.addEventListener('click',event=>{if(!nav.contains(event.target))for(const d of nav.querySelectorAll('details'))d.open=false;});})();</script>
 </body>
 </html>

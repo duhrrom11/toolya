@@ -26,7 +26,7 @@ async function check(){
   assert.equal([...html.matchAll(/data-integration="/g)].length,16,route);
   const homepage=(await get(home)).toString('utf8');
   const labs=home+'labs/';
-  const nav=homepage.match(/<nav class="ty-adventure-nav"[\s\S]*?<\/nav>/)[0];
+  const nav=homepage.match(/<div class="menu-groups">[\s\S]*?<p class="ty-favorite-feedback"/)[0];
   const extras=['/everywhere/pocket/Toolya-Pocket-1.0-'+lang+'.html','/everywhere/calendar/Toolya-Kalender-0.1-'+lang+'.html','/everywhere/quickcalc/Toolya-QuickCalc-Fuel-0.1.0.html'+(lang==='en'?'#en':'')];
   const group=nav.match(/<ul class="ty-labs-group"><li><a href="[^"]+">Toolya Labs<\/a><ul>([\s\S]*?)<\/ul><\/li><\/ul>/);
   assert.ok(group,home);assert.ok(nav.includes('<a href="'+labs+'">Toolya Labs</a>'),home);

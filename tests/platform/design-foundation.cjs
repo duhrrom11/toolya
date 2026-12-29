@@ -24,6 +24,8 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
     await page.getByRole('button',{name:reject,exact:true}).click();
     const brand=await page.locator('.ty-footer-wordmark').evaluate(el=>({font:getComputedStyle(el).fontFamily,weight:getComputedStyle(el).fontWeight,text:el.textContent}));
     assert(brand.font.startsWith('Inter'),'shared existing brand font');assert.equal(brand.weight,'900');assert.equal(brand.text,'Toolya');
+    const isHome=route==='/index.html'||english;
+    if(!isHome){
     const ticket=page.locator('.toolya-signature-footer .ty-kofi-banner');
     const cta=ticket.getByRole('link',{name:english?'Support on Ko-fi':'Auf Ko-fi unterstützen'});
     assert.equal(await cta.getAttribute('href'),'https://ko-fi.com/toolya');
@@ -42,144 +44,57 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
     await page.keyboard.press('Tab');
     await cta.focus();
     assert(await cta.evaluate(link=>getComputedStyle(link).outlineStyle!=='none'),'Ko-fi has visible keyboard focus');
-    if(route==='/index.html'||english){
+    }
+    if(isHome){
+     // Luftschiff: Ko-fi und Kanäle stehen einmal auf der Seite, der gemeinsame Fuß wiederholt sie nicht.
      assert.equal(await page.locator('.b3-hub-logo').evaluate(el=>getComputedStyle(el).fontFamily),brand.font,'home and footer font match');
-     const dashboardCard=page.locator('.b3-dashboard-card');
-     assert(await page.locator('body.ty-cyber-home').count(),'fixed Cyber Glass homepage');
-     const startLinks=page.locator('.ty-cobalt-primary,.ty-cyber-start');
-     assert.equal(await startLinks.count(),4,'four real start actions');
-     assert.deepEqual(await startLinks.evaluateAll(links=>links.map(a=>a.getAttribute('href'))),Array(4).fill('#toolDiscovery'));
-     assert.equal(await page.locator('.ty-cyber-dashboard[aria-hidden="true"]').count(),1,'illustration is not an interactive dashboard');
-     assert.equal(await page.locator('.ty-cyber-value-card').count(),4);
-     for(const link of await startLinks.all()){const r=await link.boundingBox();assert(r&&r.height>=44&&r.x>=0&&r.x+r.width<=width+1,'start action accessible at '+width);}
-     await page.locator('.ty-cobalt-primary').click();
+     assert.equal(await page.locator('body.ty-luftschiff').count(),1);
+     assert.equal(await page.locator('.toolya-signature-footer .ty-kofi-banner:visible,.toolya-signature-footer .ty-footer-social:visible').count(),0,'no duplicate Ko-fi or social section');
+     const kofi=page.locator('.kofi-card a[href="https://ko-fi.com/toolya"]');assert.equal(await kofi.count(),1);
+     const kb=await kofi.boundingBox();assert(kb.height>=44&&kb.x>=0&&kb.x+kb.width<=width+1,'Ko-fi touch target fits viewport');
+     await page.keyboard.press('Tab');await kofi.focus();assert(await kofi.evaluate(a=>getComputedStyle(a).outlineStyle!=='none'),'Ko-fi has visible keyboard focus');
+     const channels=page.locator('#inside .soc');
+     assert.deepEqual((await channels.allTextContents()).map(t=>t.trim()),['YouTube','Instagram','Facebook','Pinterest','TikTok','Bluesky','Threads']);
+     const shared=await page.locator('.toolya-signature-footer .ty-footer-social a').evaluateAll(a=>a.map(x=>x.getAttribute('href')));
+     assert.deepEqual(await channels.evaluateAll(a=>a.map(x=>x.getAttribute('href'))),shared,'same verified channel addresses as the shared footer');
+     const starts=page.locator('[data-cta-location]');assert.equal(await starts.count(),3);
+     assert.deepEqual(await starts.evaluateAll(links=>links.map(a=>a.getAttribute('href'))),Array(3).fill('#toolDiscovery'));
+     await page.locator('.hero-cta a').click();
      assert.equal(new URL(page.url()).hash,'#toolDiscovery','start opens tool selection, not sign-in');
      assert(await page.locator('#settingsModal').isHidden(),'start does not open account modal');
      await page.evaluate(()=>{history.replaceState(null,'',location.pathname);window.scrollTo(0,0)});
-     assert.equal(await page.locator('html').evaluate(e=>getComputedStyle(e).colorScheme),'dark','fixed dark page from CSS');
-     assert.equal(await page.locator('#toolsGrid .ty-tool-card:visible').count(),12);
-     await page.screenshot({path:'test-results/cyber-home-'+(english?'en':'de')+'-'+width+'.png',fullPage:true,animations:'disabled'});
-     assert.equal(await dashboardCard.getAttribute('href'),english?'/dashboard/?lang=en':'dashboard/','dashboard card opens personal dashboard');
-     assert.equal(await page.locator('.b3-hero-preview .b3-preview-list').count(),0,'favorite preview removed');
-     assert.equal(await page.locator('.b3-hub-topbar .b3-hub-logo img').count(),0,'brand has no mascot');
-     if(width<=790){
-      assert(await dashboardCard.isVisible(),'Dashboard card must be visible at '+width);
-      const rect=await dashboardCard.boundingBox();
-      assert(rect&&rect.height>=74&&rect.x>=0&&rect.x+rect.width<=width+1,'Dashboard card fits mobile width '+width);
-      const topbar=await page.locator('.b3-hub-topbar').evaluate(el=>({
-       row:[...el.querySelectorAll('.b3-hub-logo,#userInfo,#settingsBtn')].map(node=>({top:node.getBoundingClientRect().top,bottom:node.getBoundingClientRect().bottom})),
-       width:el.getBoundingClientRect().width
-      }));
-      assert(topbar.width<=width+1,'header fits viewport '+width);
-      for(const control of await page.locator('.b3-hub-logo,#userInfo,#settingsBtn,.ty-adventure-nav summary').all()){const r=await control.boundingBox();assert(r&&r.x>=0&&r.x+r.width<=width+1,'all navigation controls fit mobile '+width);}
-     }
-     assert.equal(await page.locator('.ty-inside-header').count(),0,'no duplicate Inside button in top bar');
+     assert.equal(await page.locator('html').evaluate(e=>getComputedStyle(e).colorScheme),'dark','new visitors see the dark scheme');
+     await page.screenshot({path:'test-results/luftschiff-home-'+(english?'en':'de')+'-'+width+'.png',fullPage:true,animations:'disabled'});
+     for(const control of await page.locator('header.topbar a,header.topbar button').all()){if(!await control.isVisible())continue;const r=await control.boundingBox();assert(r.x>=0&&r.x+r.width<=width+1,'all navigation controls fit '+width);}
+     const dash=page.locator('#schiff .b3-dashboard-teaser');
+     assert.equal(await dash.locator('a.btn').getAttribute('href'),english?'/dashboard/?lang=en':'/dashboard/');
+     assert.equal(await dash.locator('.ty-dashboard-guide').getAttribute('href'),english?'/en/toolya-dashboard/':'/toolya-dashboard/');
+     for(const a of await dash.locator('a').all()){const r=await a.boundingBox();assert(r.height>=44&&r.x>=0&&r.x+r.width<=width+1,'dashboard links fit '+width);}
      const faq=page.locator('.ty-home-faq');
-     assert.equal(await faq.locator('.ty-faq-group').count(),4);
-     assert.equal(await faq.locator('details').count(),20);
-     assert.equal(await faq.locator('details[open]').count(),1);
+     assert.equal(await faq.locator('.faq-group').count(),4);assert.equal(await faq.locator('details').count(),20);assert.equal(await faq.locator('details[open]').count(),1);
      const faqSummary=faq.locator('#faq-why-account summary');
      const fb=await faqSummary.boundingBox();assert(fb&&fb.x>=0&&fb.x+fb.width<=width+1&&fb.height>=44,'FAQ touch target fits viewport');
-     await faqSummary.focus();await page.keyboard.press('Enter');
-     assert(await faq.locator('#faq-why-account p').isVisible(),'FAQ opens by keyboard');
-     await faqSummary.focus();await page.keyboard.press('Enter');
-     assert(await faq.locator('#faq-why-account p').isHidden(),'FAQ collapses by keyboard');
-     assert.equal(await page.locator('.ty-inside-teaser').count(),0,'no duplicate Inside below tools');
-     assert.equal(new URL(await page.locator('.ty-footer-inside').getAttribute('href')).pathname,english?'/en/unplugged/':'/hautnah/');
-     const guides=page.locator('#toolsGrid .ty-card-guide');
-     assert.equal(await guides.count(),12,'one public guide per original tool card');
-     assert.equal(await page.locator('#dashboard-anleitung').count(),0,'no separate dashboard guide section');
-     const dashGuide=page.locator('.b3-dashboard-teaser .ty-dashboard-guide');
-     assert.equal(await dashGuide.getAttribute('href'),english?'/en/toolya-dashboard/':'/toolya-dashboard/');
-     assert.equal(await dashboardCard.locator('.ty-dashboard-guide').count(),0,'independent guide link, no nested anchors');
-     const dg=await dashGuide.boundingBox();assert(dg&&dg.x>=0&&dg.x+dg.width<=width+1&&dg.height>=44,'dashboard guide fits viewport');
-     const expected=english?['/en/publish-amazon-wishlist/','/en/household-budget/','/en/moving-boxes/','/en/plant-care/','/en/roommate-organizer/','/en/digital-estate/','/en/vehicle-costs/','/en/pet-health/','/en/parking-spot/','/en/lent-items/','/en/meter-readings/','/en/cake-pan-calculator/']:['/amazon-wunschliste-veroeffentlichen/','/haushaltsbuch/','/umzugskisten/','/pflanzenpflege/','/wg-organisator/','/digitaler-nachlass/','/autokosten/','/tiergesundheit/','/parkplatz-merker/','/verliehene-dinge/','/zaehlerstaende/','/backform-rechner/'];
-     assert.deepEqual(await guides.evaluateAll(links=>links.map(a=>a.getAttribute('href'))),expected,'direct locale-aware guide targets');
-     const boxes=await guides.evaluateAll(links=>links.map(link=>{const r=link.getBoundingClientRect();return {left:r.left,right:r.right,height:r.height,card:!!link.closest('.ty-tool-card'),nested:!!link.closest('.ty-tool-link')};}));
-     assert(boxes.every(box=>box.left>=0&&box.right<=width+1&&box.height>=44&&box.card&&!box.nested),'guides fit original cards and are independent accessible links');
-     await guides.first().focus();
-     assert.equal(await guides.first().evaluate(link=>document.activeElement===link&&getComputedStyle(link).outlineStyle!=='none'),true,'guide links show keyboard focus');
-     assert.equal(await page.locator('.ty-adventure-steps li').count(),3);
-     const stepActions=page.locator('.ty-adventure-steps .ty-step-action');
-     assert.equal(await stepActions.count(),3);
-     assert.deepEqual(await stepActions.evaluateAll(links=>links.map(a=>a.getAttribute('href'))),['#toolDiscovery','#anleitungen',english?'/dashboard/?lang=en':'/dashboard/']);
-     const stepRects=await stepActions.evaluateAll(links=>links.map(a=>{const r=a.getBoundingClientRect();return {left:r.left,right:r.right,height:r.height,text:a.textContent.trim()};}));
-     assert(stepRects.every(r=>r.left>=0&&r.right<=width+1&&r.height>=44&&r.text.length>2),'all step actions fit and are accessible');
-     assert.equal(await page.locator('.ty-adventure-steps h3').count(),3);
-     await stepActions.first().focus();
-     assert(await stepActions.first().evaluate(a=>document.activeElement===a&&getComputedStyle(a).outlineStyle!=='none'),'step actions show keyboard focus');
-     assert.equal(await page.locator('.ty-how-note a').getAttribute('href'),'#faq-title');
-     const answers=page.locator('.ty-home-answers');
-     const questions=answers.locator('.ty-question-cloud li a');
-     assert.equal(await questions.count(),24);
-     assert.equal(await page.locator('header .ty-home-answers').count(),0,'compact header without question list');
-     assert(await answers.evaluate(e=>document.getElementById('toolsGrid').compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING),'questions follow the original tool grid');
-     const more=answers.locator('.ty-question-more');
-     assert.equal(await more.evaluate(e=>e.open),false,'extra questions collapsed initially');
-     assert.equal(await answers.locator('.ty-question-cloud a:visible').count(),6);
-     assert.equal(await more.locator('.ty-question-cloud a').count(),18);
-     const summary=more.locator('summary');
-     const sb=await summary.boundingBox();assert(sb&&sb.height>=44&&sb.x>=0&&sb.x+sb.width<=width+1,'disclosure fits viewport');
-     await summary.focus();await page.keyboard.press('Enter');
-     assert.equal(await more.evaluate(e=>e.open),true);
-     assert.equal(await answers.locator('.ty-question-cloud a:visible').count(),24);
-     const questionData=await questions.evaluateAll(links=>links.map(a=>{const r=a.getBoundingClientRect();return {text:a.textContent.trim(),href:a.getAttribute('href').split('#')[0],tool:a.parentElement.dataset.questionTool,left:r.left,right:r.right,height:r.height};}));
-     assert.equal(new Set(questionData.map(q=>q.text)).size,24,'unique natural questions');
-     assert.deepEqual([...new Set(questionData.map(q=>q.href))].sort(),[...expected].sort(),'only the twelve verified public guide routes');
-     assert(expected.every(href=>questionData.filter(q=>q.href===href).length===2),'two questions per tool');
-     assert(questionData.every(q=>q.left>=0&&q.right<=width+1&&q.height>=44&&q.text.endsWith('?')),'cloud questions fit and have accessible touch targets');
-     assert(questionData.every((q,i)=>!i||q.tool!==questionData[i-1].tool),'mixed question order');
-     await questions.first().focus();
-     assert(await questions.first().evaluate(a=>document.activeElement===a&&getComputedStyle(a).outlineStyle!=='none'),'visible keyboard focus');
-     await summary.focus();await page.keyboard.press('Enter');
-     assert.equal(await answers.locator('.ty-question-cloud a:visible').count(),6,'questions collapse again by keyboard');
-     assert.equal(await page.locator('.ty-adventure-recommend').count(),0);
-     const feature=page.locator('.ty-adventure-panels .ty-inside-feature');
-     assert.equal(await feature.locator('h2').textContent(),'Toolya Inside');
-     const featureLink=feature.locator('.ty-inside-feature-link');
-     assert.equal(await featureLink.getAttribute('href'),english?'/en/unplugged/':'/hautnah/');
-     const featureBounds=await featureLink.boundingBox();assert(featureBounds&&featureBounds.x>=0&&featureBounds.x+featureBounds.width<=width+1&&featureBounds.height>=44,'prominent Inside CTA fits viewport');
-     const manifestPath=path.join(root,'assets/toolya/optimized/home-responsive.json');
-     if(fs.existsSync(manifestPath)){
-      const rows=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
-      const hash=bytes=>require('node:crypto').createHash('sha256').update(bytes).digest('hex');
-      for(const [name,img,source] of [['inside',feature.locator('img'), 'assets/toolya/inside/romi-toolya-toolina.webp']]){
-       const variants=rows.filter(r=>r.name===name);
-       assert.ok(variants.length>=2);
-       const src=await img.getAttribute('src');
-       assert.ok(variants.some(r=>'/'+r.path===src),name+' approved fallback');
-       assert.equal(await img.getAttribute('srcset'),variants.map(r=>'/'+r.path+' '+r.width+'w').join(', '));
-       for(const r of variants){
-        assert.equal(r.source,source);assert.equal(hash(fs.readFileSync(path.join(root,r.source))),r.sourceSHA256);
-        assert.equal(hash(fs.readFileSync(path.join(root,r.path))),r.sha256);
-        assert.ok(r.alphaExact&&r.psnr>=35);
-       }
-       if(name==='inside')assert.equal(await img.getAttribute('loading'),'lazy');
-       else assert.equal(await img.getAttribute('fetchpriority'),'high');
-      }
-     }else{
-      assert.equal(await feature.locator('img').getAttribute('src'),'/assets/toolya/inside/romi-toolya-toolina.webp');
-      assert.ok(fs.existsSync(path.join(root,'assets/toolya/home/hero-adventure-20261130.webp')),'historical artwork retained');
+     await faqSummary.focus();await page.keyboard.press('Enter');assert(await faq.locator('#faq-why-account p').isVisible(),'FAQ opens by keyboard');
+     await faqSummary.focus();await page.keyboard.press('Enter');assert(await faq.locator('#faq-why-account p').isHidden(),'FAQ collapses by keyboard');
+     const expected=english?['/en/household-budget/','/en/publish-amazon-wishlist/','/en/moving-boxes/','/en/plant-care/','/en/roommate-organizer/','/en/digital-estate/','/en/vehicle-costs/','/en/pet-health/','/en/parking-spot/','/en/lent-items/','/en/meter-readings/','/en/cake-pan-calculator/']:['/haushaltsbuch/','/amazon-wunschliste-veroeffentlichen/','/umzugskisten/','/pflanzenpflege/','/wg-organisator/','/digitaler-nachlass/','/autokosten/','/tiergesundheit/','/parkplatz-merker/','/verliehene-dinge/','/zaehlerstaende/','/backform-rechner/'];
+     assert.deepEqual(await page.locator('#toolsGrid .ty-card-guide').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),expected,'direct locale-aware guide targets');
+     for(let n=0;n<12;n++){
+      const card=page.locator('#toolsGrid .tool-card:visible');assert.equal(await card.count(),1,'one station open at a time');
+      for(const a of await card.locator('.ty-tool-link,.ty-card-guide,.fav-btn').all()){const r=await a.boundingBox();assert(r.height>=44&&r.x>=0&&r.x+r.width<=width+1,'station '+n+' controls fit '+width);}
+      await page.locator('#next').click();
      }
-     const cyberRows=JSON.parse(fs.readFileSync(path.join(root,'assets/toolya/optimized/home-cyber-responsive.json'),'utf8'));
-     const hero=page.locator('.ty-hero-art'),hash=bytes=>require('node:crypto').createHash('sha256').update(bytes).digest('hex');
-     assert.deepEqual(cyberRows.map(r=>r.width),[480,960]);
-     assert.equal(await hero.getAttribute('src'),'/'+cyberRows[1].path);
-     assert.equal(await hero.getAttribute('srcset'),cyberRows.map(r=>'/'+r.path+' '+r.width+'w').join(', '));
-     for(const row of cyberRows){const bytes=fs.readFileSync(path.join(root,row.path));assert.equal(bytes.length,row.bytes);assert.equal(hash(bytes),row.sha256);assert.ok(bytes.equals(fs.readFileSync(path.join(root,row.source))),'approved mascot bytes unchanged');}
-     assert.equal(await hero.getAttribute('fetchpriority'),'high');
-     assert.deepEqual(await page.locator('.ty-adventure-nav summary').allTextContents(),english?['Tools','Resources','About us']:['Tools','Ressourcen','Über uns']);
-     assert.equal(await page.locator('.ty-adventure-nav a[href^="/tools/wishes/"]').count(),0,'wishlist remains in the normal tool grid only');
-     assert.equal(await page.locator('#toolsGrid .tool-card[data-id="wishlist"]').count(),1);
-     assert.equal(await page.locator('.ty-adventure-nav a[href="#toolDiscovery"]').count(),1);
-     const menu=page.locator('.ty-adventure-nav details').first();
-     await menu.locator('summary').focus();await page.keyboard.press('Enter');assert(await menu.evaluate(e=>e.open),'menu opens by keyboard');
-     await page.keyboard.press('Escape');assert(!await menu.evaluate(e=>e.open),'menu closes by keyboard');
-     assert.equal(await page.locator('#ty-connection').count(),0,'public header hides nonessential connectivity status');
-     assert.equal((await page.locator('#userInfo').textContent()).trim(),english?'Sign in':'Anmelden','visible account label follows page language');
-     assert.match(await page.locator('#userInfo').getAttribute('aria-label'),english?/Sign in/:/Anmelden/,'account label and accessible name use the same action');
-    assert(await page.locator('#toolsGrid').evaluate(el=>el.compareDocumentPosition(document.querySelector('.ty-adventure-panels'))&Node.DOCUMENT_POSITION_FOLLOWING),'tool finder and cards precede the secondary explainer and magazine panels');
-
+     const answers=page.locator('.ty-home-answers'),questions=answers.locator('.ty-question-cloud li a');
+     assert.equal(await questions.count(),24);assert.equal(await answers.locator('.ty-question-cloud a:visible').count(),6);
+     const toggle=answers.locator('#qToggle');await toggle.focus();await page.keyboard.press('Enter');
+     assert.equal(await answers.locator('.ty-question-cloud a:visible').count(),24);
+     const q=await questions.evaluateAll(links=>links.map(a=>{const r=a.getBoundingClientRect();return {text:a.textContent.trim(),href:a.getAttribute('href').split('#')[0],left:r.left,right:r.right,height:r.height}}));
+     assert.equal(new Set(q.map(x=>x.text)).size,24,'unique natural questions');
+     assert.deepEqual([...new Set(q.map(x=>x.href))].sort(),[...expected].sort(),'only the twelve verified public guide routes');
+     assert(q.every(x=>x.left>=0&&x.right<=width+1&&x.height>=44),'questions fit and have accessible touch targets');
+     await toggle.press('Enter');assert.equal(await answers.locator('.ty-question-cloud a:visible').count(),6);
+     assert.equal(await page.locator('.ty-hero-art').getAttribute('fetchpriority'),'high');
+     assert.equal(await page.locator('header.topbar #ty-connection').count(),0);
+     if(width>700)assert.equal((await page.locator('#userInfo').textContent()).trim(),english?'Sign in':'Anmelden');
     }
     if(route==='/index.html'||english){
      await page.waitForFunction(()=>window.toolyaHomeReady===true&&!!window.toolyaBuddy);
@@ -192,14 +107,15 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
      assert.equal((await summary.textContent()).trim(),english?'Appearance':'Darstellung');
      if(!await appearance.evaluate(e=>e.open)){await summary.focus();await summary.press('Enter');}
      assert.equal(await modal.locator('.toolya-preferences').count(),0);
-     const theme=appearance.getByLabel(english?'Tool colour scheme':'Farbschema der Tools',{exact:true});
+     const theme=appearance.getByLabel(english?'Colour scheme':'Farbschema',{exact:true});
      const previous=await theme.inputValue();
      const mascotPreferences=await page.evaluate(()=>localStorage.getItem('helferlein-toolya-preferences-v1'));
      await theme.selectOption('dark');
      assert.equal(await page.locator('html').getAttribute('data-ty-ux-theme'),'dark');
      assert.equal(await page.evaluate(()=>localStorage.getItem('helferlein-toolya-preferences-v1')),mascotPreferences);
      await theme.selectOption('light');
-     assert.equal(await page.locator('html').getAttribute('data-ty-ux-theme'),'dark','tool setting cannot change public design');
+     assert.equal(await page.locator('html').getAttribute('data-ty-ux-theme'),'light','one colour scheme for home and tools');
+     assert.equal(await page.locator('#ty-farbe-dunkel').getAttribute('media'),'not all');
      assert.equal(await page.evaluate(()=>localStorage.getItem('toolya_ui_appearance_v2')),'light','tool preference remains independently saved');
      await theme.selectOption(previous);
      await page.keyboard.press('Escape');
@@ -263,12 +179,13 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
   await page.setViewportSize({width:320,height:900});
   await page.goto(origin+'/');
   const star = page.locator('.fav-btn[data-id="wishlist"]');
+  await page.locator('#next').click();
   const starBox = await star.boundingBox();
   assert(starBox.width >= 44 && starBox.height >= 44, 'favorite star has a phone-sized touch target');
   await star.press('Space');
   assert.equal(await star.getAttribute('aria-pressed'), 'true');
   const feedback = page.locator('#favoriteFeedback');
-  assert.match(await feedback.textContent(), /Amazon-Wunschlisten finden gespeichert/);
+  assert.match(await feedback.textContent(), /Amazon Wish Lists finden gespeichert/);
   const feedbackBox = await feedback.boundingBox();
   assert(feedbackBox.y >= 0 && feedbackBox.y + feedbackBox.height <= 900, 'feedback stays in the viewport');
   await page.reload();
@@ -321,6 +238,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
   }
   await dashboard.setViewportSize({width:320,height:900});
   assert(await dashboard.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await page.locator('#next').click(); // nach dem Neuladen steht wieder die erste Station vorn
   await star.press('Enter');
   assert.equal(await star.getAttribute('aria-pressed'), 'false');
   assert.match(await feedback.textContent(), /entfernt/);
