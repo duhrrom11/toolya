@@ -72,7 +72,7 @@ for(const item of tools){
    expect(new URL(page.url()).pathname).toBe(item.path);
    expect(await page.locator('html').evaluate(e=>getComputedStyle(e).colorScheme)).toBe('light');
    const nav=page.locator('.b3-nav-links>a').first();
-   await expect(nav).toHaveCSS('background-color','rgb(52, 77, 177)');
+   await expect(nav).toHaveCSS('background-color','rgb(201, 151, 63)');
    expect(await contrast(nav)).toBeGreaterThanOrEqual(4.5);
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
    await page.locator(item.form).focus();await page.keyboard.press('Tab');
@@ -85,7 +85,7 @@ for(const item of tools){
    await page.locator('#b3-edit-open').click();
    await expect(page.locator('#b3-editor')).toBeVisible();
    const save=page.locator('#b3-editor .b3-action:not(.b3-outline)').first();
-   await expect(save).toHaveCSS('background-color','rgb(52, 77, 177)');
+   await expect(save).toHaveCSS('background-color','rgb(201, 151, 63)');
    expect(await contrast(save)).toBeGreaterThanOrEqual(4.5);
    await save.hover();await expect(save).toHaveCSS('transform','none');
    await expect(page.locator('#b3-editor button[disabled]').first()).toBeDisabled();
@@ -95,7 +95,7 @@ for(const item of tools){
    const isCar=item.tool==='autokosten-reifenwechsel';
    const primary=page.locator(isCar?'button[onclick="saveCar()"]':'#saveBtn');
    for(const button of await page.locator('main.b3-dashboard button.b3-action:not(.b3-outline):visible').all()){
-    await expect(button).toHaveCSS('background-color','rgb(52, 77, 177)');
+    await expect(button).toHaveCSS('background-color','rgb(201, 151, 63)');
     expect(await contrast(button)).toBeGreaterThanOrEqual(4.5);
     expect(await button.evaluate(e=>e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
    }
@@ -136,7 +136,7 @@ for(const item of tools){
    const modal=page.locator(isCar?'#editModal':'#budgetModal');
    await expect(modal).toBeVisible();
    const modalSave=modal.locator('button.b3-action:not(.b3-outline)');
-   await expect(modalSave).toHaveCSS('background-color','rgb(52, 77, 177)');
+   await expect(modalSave).toHaveCSS('background-color','rgb(201, 151, 63)');
    expect(await contrast(modalSave)).toBeGreaterThanOrEqual(4.5);
    await modal.locator('input:not([type=hidden])').first().focus();await page.keyboard.press('Tab');
    expect(await page.evaluate(()=>parseFloat(getComputedStyle(document.activeElement).outlineWidth))).toBeGreaterThanOrEqual(3);
@@ -195,7 +195,7 @@ for(const kind of ['moving','loans']){
    const grid=page.locator(moving?'.b3-moving-form-grid':'.b3-loan-form-grid');
    expect(await grid.evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length)).toBe(width<1280?1:moving?2:3);
    for(const button of await page.locator('main.b3-dashboard button.b3-action:not(.b3-outline):visible').all()){
-    await expect(button).toHaveCSS('background-color','rgb(52, 77, 177)');
+    await expect(button).toHaveCSS('background-color','rgb(201, 151, 63)');
     await expect(button).toHaveCSS('font-weight','700');
     expect(await button.evaluate(e=>e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
     expect(await button.evaluate(e=>{
@@ -225,7 +225,7 @@ for(const kind of ['moving','loans']){
    expect(await page.evaluate(()=>parseFloat(getComputedStyle(document.activeElement).outlineWidth))).toBeGreaterThanOrEqual(3);
    await surface.evaluate(e=>e.scrollTop=0);await capture('dialog-'+width);
    const save=modal.locator('button.b3-action:not(.b3-outline)').last();
-   await expect(save).toHaveCSS('background-color','rgb(52, 77, 177)');
+   await expect(save).toHaveCSS('background-color','rgb(201, 151, 63)');
    await save.scrollIntoViewIfNeeded();await capture('dialog-actions-'+width);
    for(const button of await modal.locator('.b3-dialog-actions .b3-action').all()){
     expect(await button.evaluate(e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect().height<=parseFloat(getComputedStyle(e).lineHeight)+1})).toBe(true);
@@ -271,7 +271,7 @@ for(const kind of ['meters','plants']){
     expect(await b.evaluate(e=>e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
     await expect(b).toHaveCSS('font-weight','700');
     if(!(await b.getAttribute('class')).includes('b3-outline')){
-     await expect(b).toHaveCSS('background-color','rgb(52, 77, 177)');
+     await expect(b).toHaveCSS('background-color','rgb(201, 151, 63)');
      expect(await b.evaluate(e=>{
       const c=getComputedStyle(e),lum=v=>v.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
       const a=lum(c.color),b=lum(c.backgroundColor);return(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
@@ -389,7 +389,7 @@ for(const kind of ['parking','pet-health']){
     expect(await b.evaluate(e=>e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
     await expect(b).toHaveCSS('font-weight','700');
     if(!(await b.getAttribute('class')).includes('b3-outline')){
-     await expect(b).toHaveCSS('background-color','rgb(52, 77, 177)');
+     await expect(b).toHaveCSS('background-color','rgb(201, 151, 63)');
      expect(await b.evaluate(e=>{
       const c=getComputedStyle(e),lum=v=>v.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
       const a=lum(c.color),b=lum(c.backgroundColor);return(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
@@ -452,7 +452,7 @@ for(const kind of ['parking','pet-health']){
    await page.locator('#helpToggleBtn').click();await expect(page.locator('#helpBox')).toBeVisible();
    expect(await fits(page.locator('#settingsModal>div'))).toBe(true);
    for(const title of await page.locator('#helpBox .text-white,#helpBox .text-teal-200').all()){
-    await expect(title).toHaveCSS('color','rgb(34, 45, 73)');
+    await expect(title).toHaveCSS('color','rgb(20, 33, 61)');
     expect(await title.evaluate(e=>{
      const c=getComputedStyle(e),bg=getComputedStyle(e.closest('.grid')?e.closest('.grid').firstElementChild:e.closest('#helpBox')).backgroundColor;
      const lum=v=>v.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
@@ -499,7 +499,7 @@ for(const kind of ['housemates','baking']){
     expect(await b.evaluate(e=>e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
     await expect(b).toHaveCSS('font-weight','700');
     if(!(await b.getAttribute('class')).includes('b3-outline')){
-     await expect(b).toHaveCSS('background-color','rgb(52, 77, 177)');
+     await expect(b).toHaveCSS('background-color','rgb(201, 151, 63)');
      expect(await b.evaluate(e=>{
       const lum=v=>v.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
       const c=getComputedStyle(e),a=lum(c.color),d=lum(c.backgroundColor);return(Math.max(a,d)+.05)/(Math.min(a,d)+.05);
@@ -599,7 +599,7 @@ for(const kind of ["car","budget","moving","loans","meters","plants","parking","
    for(const button of await modal.locator('button[onclick="supabaseLogin()"],button[onclick="loginUser()"],button[onclick="supabaseRegister()"],button[onclick="registerUser()"]').all()){
     await expect(button).toHaveClass(/b3-action/);expect(await button.evaluate(e=>e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
     await expect(button).toHaveCSS('font-weight','700');
-    if(!((await button.getAttribute('class')).includes('b3-outline')))await expect(button).toHaveCSS('background-color','rgb(52, 77, 177)');
+    if(!((await button.getAttribute('class')).includes('b3-outline')))await expect(button).toHaveCSS('background-color','rgb(201, 151, 63)');
     await button.focus();expect(await button.evaluate(e=>parseFloat(getComputedStyle(e).outlineWidth))).toBeGreaterThanOrEqual(3);
    }
    await surface.evaluate(e=>e.scrollTop=0);await page.screenshot({path:testInfo.outputPath('account-'+kind+'-'+width+'.png')});await reviewImage(page,'account-'+kind+'-'+width);
@@ -623,7 +623,7 @@ test('wishlist: public cards and navigation remain usable at three widths',async
   await page.setViewportSize({width,height:1000});
   for(const link of [discoverLink,profileLink]){
    expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(40);
-   await expect(link).toHaveCSS('background-color','rgb(255, 255, 255)');
+   await expect(link).toHaveCSS('background-color','rgb(255, 253, 244)');
   }
   await profileLink.focus();
   await expect(profileLink).toBeFocused();
@@ -803,7 +803,7 @@ for(const kind of ['car','budget','moving','meters','pet-health'])test(kind+': h
   await revealToolSetting(actions);
   await actions.scrollIntoViewIfNeeded();
   for(const control of [actions.locator('button'),picker]){
-   await expect(control).toHaveCSS('background-color','rgb(255, 255, 255)');
+   await expect(control).toHaveCSS('background-color',/^rgb\(255, (249, 232|253, 244)\)$/);
    expect(await control.evaluate(e=>e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
   }
   await actions.locator('button').focus();await page.keyboard.press('Tab');await expect(input).toBeFocused();
@@ -818,8 +818,8 @@ for(const kind of ['car','budget','moving','meters','pet-health'])test(kind+': h
   }
   else{await page.evaluate(()=>closeSettings());await page.evaluate(()=>toggleGuide())}
   const help=page.locator(kind!=='budget'?'#helpBox':'#guideSection');await expect(help).toBeVisible();await help.scrollIntoViewIfNeeded();
-  await expect(help).toHaveCSS('background-color','rgb(255, 255, 255)');
-  for(const title of await help.locator('.text-red-200,.text-emerald-200,.text-white,.text-amber-200,.text-teal-200').all())await expect(title).toHaveCSS('color','rgb(34, 45, 73)');
+  await expect(help).toHaveCSS('background-color','rgb(255, 253, 244)');
+  for(const title of await help.locator('.text-red-200,.text-emerald-200,.text-white,.text-amber-200,.text-teal-200').all())await expect(title).toHaveCSS('color','rgb(20, 33, 61)');
   expect(await help.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
   for(const card of await help.locator('.grid>div').all())expect(await card.evaluate(e=>e.getBoundingClientRect().width)).toBeGreaterThanOrEqual(120);
   await page.screenshot({path:testInfo.outputPath('help-'+kind+'-'+width+'.png')});
@@ -910,16 +910,16 @@ for(const routeName of ['assistant','bookmarks','cockpit','collection','dashboar
  }
  for(const width of [320,768,1440]){
   await page.setViewportSize({width,height:1000});await expect(page.locator('html')).toHaveCSS('color-scheme','dark');
-  await expect(page.locator('body')).toHaveCSS('background-color','rgb(9, 14, 36)');
+  await expect(page.locator('body')).toHaveCSS('background-color','rgb(4, 24, 43)');
   await expect(page.locator('footer')).toHaveCount(1);
   const settings=page.locator('.ty-tool-hero .toolya-settings-trigger');expect(await settings.evaluate(e=>e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
-  for(const link of await page.locator('.wishes-navigation a:not([aria-current])').all()){await expect(link).toHaveCSS('background-color','rgb(21, 30, 55)');await expect(link).toHaveCSS('color','rgb(244, 247, 255)');if(width===320)expect(await link.evaluate(e=>e.getBoundingClientRect().width)).toBeGreaterThanOrEqual(100);}
-  for(const panel of await page.locator('main>section:visible,main .metric:visible').all())await expect(panel).toHaveCSS('background-color','rgb(21, 30, 55)');
-  for(const link of await page.locator('main .nav a:visible').all()){await expect(link).toHaveCSS('background-color','rgb(21, 30, 55)');await expect(link).toHaveCSS('color','rgb(244, 247, 255)');}
+  for(const link of await page.locator('.wishes-navigation a:not([aria-current])').all()){await expect(link).toHaveCSS('background-color','rgb(10, 37, 64)');await expect(link).toHaveCSS('color','rgb(244, 236, 217)');if(width===320)expect(await link.evaluate(e=>e.getBoundingClientRect().width)).toBeGreaterThanOrEqual(100);}
+  for(const panel of await page.locator('main>section:visible,main .metric:visible').all())await expect(panel).toHaveCSS('background-color','rgb(10, 37, 64)');
+  for(const link of await page.locator('main .nav a:visible').all()){await expect(link).toHaveCSS('background-color','rgb(10, 37, 64)');await expect(link).toHaveCSS('color','rgb(244, 236, 217)');}
   if(width===320){const title=page.locator('.ty-tool-hero h1');expect(await title.evaluate(e=>e.getBoundingClientRect().width)).toBeGreaterThan(250);await expect(title).toHaveCSS('hyphens','auto');}
   await expect(page.locator('h1:visible')).toHaveCount(1);await expect(page.locator('body>header')).toBeHidden();await expect(page.locator('.toolya-idle')).toBeHidden();
   for(const panel of await page.locator('main .panel:visible,main .hero:visible,main .card:visible').all()){
-   expect(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);await expect(panel).toHaveCSS('background-color','rgb(21, 30, 55)');
+   expect(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);await expect(panel).toHaveCSS('background-color','rgb(10, 37, 64)');
   }
   for(const b of await page.locator('main button:visible').all())expect(await b.evaluate(e=>e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
   const tab=page.locator('.wishes-navigation a').first();await tab.focus();expect(await tab.evaluate(e=>parseFloat(getComputedStyle(e).outlineWidth))).toBeGreaterThanOrEqual(3);

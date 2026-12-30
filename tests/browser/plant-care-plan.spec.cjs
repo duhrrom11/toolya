@@ -66,7 +66,7 @@ test('automatic plant care saves a plan and reschedules after watering and feedi
  await page.locator('#plantsList button[onclick^="waterPlant("]').click();
  await expect(calendar.locator('.plant-calendar-day li')).toHaveCount(3);
  const feed=card.getByRole('button',{name:'Düngen',exact:true});
- await expect(feed).toHaveCSS('background-color','rgb(104, 65, 146)');
+ await expect(feed).toHaveCSS('background-color','rgb(10, 74, 110)');
  await feed.click();
  await expect(calendar.locator('.plant-calendar-day li')).toHaveCount(4);
  await expect.poll(()=>page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(3);
