@@ -12,7 +12,7 @@ test('all twelve tools retain separate themed outfits for both selected characte
  const roles=['wishes','budget','housemates','moving','estate','car','pet-health','parking','loans','plants','meters','baking'];
  for(const [role,tool] of roles.entries())assert.match(platform,new RegExp(`['"]?${tool}['"]?:\\{role:${role},`),`missing or mismatched outfit role: ${tool}`);
  assert.match(platform,/r\.role\*2\+character/,'both characters must use the respective outfit cell');
- assert.match(platform,/paint\(r,'outfits\.webp',r\.role\*2\+character\)/);
+ assert.match(platform,/paint\(r,outfitFile\(r\.role\*2\+character\),r\.role\*2\+character\)/);
  assert(statSync(new URL('../../assets/toolya/outfits.webp',import.meta.url)).size>100_000,'the complete outfit atlas must exist');
 });
 

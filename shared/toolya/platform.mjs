@@ -7,6 +7,10 @@ const magazineFooterOnly=document.documentElement.hasAttribute('data-toolya-maga
 const ASSETS=new URL('../../assets/toolya/',import.meta.url).href;
 const OPTIMIZED_OUTFITS=new URL('../../assets/toolya/optimized/outfits-q85.13c6fa20b3f66c088f00efe43d7eb47a7cc436ed59b6dc57c44f202169a0518f.webp',import.meta.url).href;
 const atlasURL=file=>file==='outfits.webp'?OPTIMIZED_OUTFITS:ASSETS+file+'?v=20261115-alpha';
+// Jede Figur liegt auch einzeln vor (scripts/build-outfit-cells.py). Seiten laden nur die sichtbare statt aller 32.
+const SINGLE_OUTFITS=true;
+const outfitFile=index=>SINGLE_OUTFITS?'outfits/'+String(index).padStart(2,'0')+'.webp':'outfits.webp';
+const isOutfit=file=>file.startsWith('outfits');
 const magazineStyleLoads=[];
 // Estate can load the exact shared styles before its initial header is enhanced.
 // Reuse only explicit, identical stylesheet URLs; other routes and magazine
@@ -53,10 +57,12 @@ let previousItem=null, sequence=0, currentEmotion='happy';
 // fetch/decode path; tool routes still load their own mascot immediately.
 const homeHero=document.body.classList.contains('b3-home')&&document.querySelector('img.ty-hero-art');
 const heroReady=homeHero?homeHero.decode().catch(()=>{}):null;
-function preload(file){if(!cache.has(file)){const i=new Image();if(file==='outfits.webp')i.fetchPriority='low';const record={ready:false,failed:false,promise:null};record.promise=new Promise(resolve=>{i.onload=()=>{record.ready=true;resolve(true)};i.onerror=()=>{record.failed=true;resolve(false)};const start=()=>{i.src=atlasURL(file)};if(file==='outfits.webp'&&heroReady)heroReady.then(start);else start()});cache.set(file,record)}return cache.get(file)}
+function preload(file){if(!cache.has(file)){const i=new Image();if(isOutfit(file))i.fetchPriority='low';const record={ready:false,failed:false,promise:null};record.promise=new Promise(resolve=>{i.onload=()=>{record.ready=true;resolve(true)};i.onerror=()=>{record.failed=true;resolve(false)};const start=()=>{i.src=atlasURL(file)};if(isOutfit(file)&&heroReady)heroReady.then(start);else start()});cache.set(file,record)}return cache.get(file)}
 function cell(index){return {x:(index%8)*100/7,y:Math.floor(index/8)*100/3}}
 function paint(record,file,index,alternate=index,animate=false){
  const a=cell(index),b=cell(alternate);record.frame.style.setProperty('--ty-a',a.x+'%');record.frame.style.setProperty('--ty-b',b.x+'%');record.frame.style.setProperty('--ty-y',a.y+'%');record.frame.style.backgroundPosition=a.x+'% '+a.y+'%';
+ const single=file.startsWith('outfits/');
+ record.frame.style.backgroundSize=single?'100% 100%':'';if(single)record.frame.style.backgroundPosition='0 0';
  const loaded=preload(file);
  record.frame.hidden=!loaded.ready&&!loaded.failed;
  record.img.style.opacity=loaded.ready||loaded.failed?'0':'1';
@@ -85,7 +91,7 @@ function refreshFrames(){
  if(dashboardMascot)dashboardMascot.closest('.calendar-mascot').hidden=buddy.hidden;
  syncToolHeroMascot();for(const r of frames){if(!r.img.isConnected){frames.delete(r);continue}const character=buddy.character==='purple'?1:0;if(r.kind==='dialog'){const index=EMOTIONS.indexOf(r.emotion||'concerned')*2;paint(r,'emotions-'+buddy.character+'.webp',index,index+1,false);}else if(r.kind==='notice'&&buddy.current&&buddy.current.type!=='welcome'){
  const index=EMOTIONS.indexOf(currentEmotion)*2,flip=sequence%2;paint(r,'emotions-'+buddy.character+'.webp',index+flip,index+1-flip,true);
- }else paint(r,'outfits.webp',r.role*2+character);}}
+ }else paint(r,outfitFile(r.role*2+character),r.role*2+character);}}
 const render=buddy.render.bind(buddy);buddy.render=(preserve=false)=>{render(preserve);if(buddy.current!==previousItem){previousItem=buddy.current;sequence++;const choices=context.serious?{welcome:['happy'],success:['proud','grateful'],tip:['thoughtful','curious'],warning:['concerned'],error:['concerned','sad'],'form-error':['concerned']}:{welcome:['happy'],success:['proud','celebrating','motivated','grateful'],tip:['curious','thoughtful','cheeky'],warning:['concerned','surprised'],error:['concerned','puzzled','sad'],'form-error':['puzzled','concerned']};const list=choices[buddy.current?.type]||['happy'];currentEmotion=buddy.current?.emotion||list[sequence%list.length];}refreshFrames()};
 attach(buddy.host.querySelector('.tb-avatar'),'notice');
 const tickle=buddy.tickle.bind(buddy);buddy.tickle=(now)=>{if([...document.querySelectorAll('dialog,[role=dialog],[role=alertdialog]')].some(d=>d.getClientRects().length>0))return false;const result=tickle(now);if(result){currentEmotion='laughing';refreshFrames()}return result};

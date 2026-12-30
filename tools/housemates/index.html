@@ -21,7 +21,11 @@
     <link rel="canonical" href="https://toolya.app/tools/housemates/index.html">
     
     <!-- Chart.js -->
-    <script src="/assets/vendor/chart-4.6.3.umd.min.js"></script>
+    <script>
+    // Diagramme brauchen nur angemeldete Personen; Gäste laden die Bibliothek nicht.
+    window.toolyaLoadCharts=(()=>{let ready;return()=>ready||=window.Chart?Promise.resolve():new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='/assets/vendor/chart-4.6.3.umd.min.js';s.onload=resolve;s.onerror=()=>{ready=undefined;reject(Error('Diagramme nicht verfügbar'))};document.head.append(s)})})();
+    window.addEventListener('toolya-auth-verified',()=>{window.toolyaLoadCharts().catch(()=>{})},{once:true});
+    </script>
     <!-- jsPDF -->
     <!-- Supabase JS Client -->
     <script src="../../assets/vendor/supabase-2.119.2.js"></script><script src="../../shared/toolya/supabase-client.js"></script>
@@ -91,7 +95,32 @@
 <script type="module" src="../../shared/toolya/platform.mjs"></script><link rel="stylesheet" href="../../shared/toolya/amazon-affiliate.css"><script defer src="../../shared/toolya/amazon-affiliate.js"></script><link rel="stylesheet" href="/shared/toolya/i18n/tool-entry.css"><script src="/assets/vendor/i18next-23.16.8.min.js"></script><script type="module" src="/shared/toolya/i18n/tool-entry.mjs"></script>
 <link rel="stylesheet" href="../../shared/toolya/i18n/file-control.css">
 <script type="module" src="../../shared/toolya/i18n/file-control-entry.mjs"></script>    <link rel="stylesheet" href="/assets/toolya-tool-utilities.css">
-<meta name="twitter:image:alt" content="Small house with a red roof and green door"/></head>
+<meta name="twitter:image:alt" content="Small house with a red roof and green door"/><!-- toolya-preload:start (scripts/tool-preloads.mjs) -->
+<link rel="stylesheet" data-toolya-early-style href="../../shared/toolya/tokens.css">
+<link rel="stylesheet" data-toolya-early-style href="../../shared/toolya/buddy.css">
+<link rel="stylesheet" data-toolya-early-style href="../../shared/toolya/platform.css">
+<link rel="stylesheet" data-toolya-early-style href="../../shared/toolya/footer.css?v=footer-ticket">
+<link rel="stylesheet" data-toolya-early-style href="../../shared/toolya/header.css?v=20261126-account-header-v2">
+<link rel="stylesheet" data-toolya-early-style href="../../shared/toolya/settings-accordion.css?v=20261126-shared-settings">
+<link rel="stylesheet" data-toolya-early-style href="../../shared/toolya/cyan-utilities.css">
+<link rel="modulepreload" href="/shared/toolya/platform.mjs">
+<link rel="modulepreload" href="/assets/toolya-consent.js?v=20261127-metricool">
+<link rel="modulepreload" href="/shared/toolya/buddy.mjs">
+<link rel="modulepreload" href="/shared/toolya/ux-shell.mjs">
+<link rel="modulepreload" href="/shared/toolya/section-navigation.mjs">
+<link rel="modulepreload" href="/shared/toolya/settings-unify.mjs?v=20261126-shared-settings">
+<link rel="modulepreload" href="/shared/toolya/i18n/locale.mjs">
+<link rel="modulepreload" href="/shared/toolya/i18n/tool-entry.mjs">
+<link rel="modulepreload" href="/shared/toolya/i18n/i18next-adapter-core.mjs">
+<link rel="modulepreload" href="/shared/toolya/i18n/interface.mjs">
+<link rel="modulepreload" href="/shared/toolya/i18n/connect-copy.mjs">
+<link rel="modulepreload" href="/shared/toolya/i18n/i18next-tool-singleton.mjs">
+<link rel="modulepreload" href="/shared/toolya/i18n/i18next-initializer.mjs">
+<link rel="modulepreload" href="/shared/toolya/i18n/i18next-tool-resources.mjs">
+<link rel="modulepreload" href="/shared/toolya/i18n/file-control-entry.mjs">
+<link rel="modulepreload" href="/shared/toolya/i18n/file-control.mjs">
+<!-- toolya-preload:end -->
+</head>
 <body class="bg-gray-100 text-gray-800 min-h-screen flex flex-col font-sans">
   <section class="toolya-auth-status" aria-labelledby="toolya-auth-title">
     <p id="toolya-auth-title"><strong>WG-Organisator</strong></p>
@@ -1629,7 +1658,7 @@
             }
             document.getElementById('receiptDate').valueAsDate = new Date();
             document.getElementById('eventDate').valueAsDate = new Date();
-            initCharts();
+            await window.toolyaLoadCharts().then(initCharts,()=>{});
             
             const loaded = await ladeWGausCloud();
             if (!loaded) {

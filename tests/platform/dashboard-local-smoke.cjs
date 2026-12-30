@@ -103,7 +103,7 @@ const {chromium}=require('playwright');
         await page.reload({waitUntil:'domcontentloaded'});
         const frame=page.locator('.calendar-mascot .ty-frame');
         await frame.waitFor({state:'visible'});
-        await page.waitForFunction(()=>getComputedStyle(document.querySelector('.calendar-mascot .ty-frame')).backgroundImage.includes('outfits-q85'));
+        await page.waitForFunction(()=>getComputedStyle(document.querySelector('.calendar-mascot .ty-frame')).backgroundImage.includes('/assets/toolya/outfits/'));
         for(const [name,width,height] of [['phone',375,812],['tablet',768,1024],['desktop',1440,1000]]){
           await page.setViewportSize({width,height});
           assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

@@ -1,9 +1,9 @@
-// Compare every outfit cell with actual CSS sprite rendering and all live platform entry points.
+// Baseline: gleiche Seite mit Sammelbild (SINGLE_OUTFITS=false). Kandidat: nur die sichtbare Einzelfigur.
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const [baseline,candidate,report]=process.argv.slice(2).map(p=>path.resolve(p));
 const manifest=JSON.parse(fs.readFileSync(path.join(candidate,'assets/toolya/optimized/outfits-q85.json')));
-const old='/'+manifest.source+'?v=20261115-alpha',next='/'+manifest.output;
+const old='/'+manifest.output,single=k=>'/assets/toolya/outfits/'+String(k).padStart(2,'0')+'.webp';
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.json':'application/json','.woff2':'font/woff2'};
 async function serve(root){
  const server=http.createServer((req,res)=>{
@@ -41,12 +41,12 @@ fs.mkdirSync(report,{recursive:true});
    const page=await ctx.newPage();await page.goto(site.origin+'/offline.html');
    for(const bg of ['light','dark']){
     await page.setContent('<style>body{margin:0;background:'+(bg==='light'?'#fff':'#20232d')+'}#grid{display:grid;grid-template-columns:repeat(8,160px);width:1280px;height:640px}.cell{width:160px;height:160px;background-size:800% 400%;background-repeat:no-repeat;mix-blend-mode:normal}</style><div id="grid"></div>');
-    await page.evaluate(async({src})=>{
-     const image=new Image();image.src=src;await image.decode();
+    await page.evaluate(async({sources,separate})=>{
      for(let k=0;k<32;k++){
-      const e=document.createElement('div');e.className='cell';e.style.backgroundImage='url("'+src+'")';e.style.backgroundPosition=((k%8)*100/7)+'% '+(Math.floor(k/8)*100/3)+'%';document.getElementById('grid').append(e);
+      const src=sources[k],image=new Image();image.src=src;await image.decode();
+      const e=document.createElement('div');e.className='cell';e.style.backgroundImage='url("'+src+'")';e.style.backgroundPosition=((k%8)*100/7)+'% '+(Math.floor(k/8)*100/3)+'%';if(separate){e.style.backgroundSize='100% 100%';e.style.backgroundPosition='0 0';}document.getElementById('grid').append(e);
      }
-    },{src:site.origin+(i?next:old)});
+    },{sources:[...Array(32).keys()].map(k=>site.origin+(i?single(k):old)),separate:Boolean(i)});
     await page.locator('#grid').screenshot({path:path.join(report,'cells-'+bg+'-'+i+'.png'),animations:'disabled'});
    }
    await ctx.close();
@@ -102,13 +102,14 @@ fs.mkdirSync(report,{recursive:true});
      if(order.hero){assert.ok(order.early.length>0,route+' hero sequence observed');assert.ok(order.early.every(v=>!v),route+' outfit request after hero decode');}
      if(order.hero){const styles=await page.evaluate(()=>[...document.querySelectorAll('head link[rel="stylesheet"]')].map(e=>new URL(e.href).pathname));for(const file of ['tokens.css','buddy.css','platform.css','footer.css','header.css','settings-accordion.css'])assert.equal(styles.filter(x=>x==='/shared/toolya/'+file).length,1,route+' unique '+file);}
      if(i){
-      assert.ok(state.frames.every(f=>f.url.includes(next)&&f.blend==='normal'),route+' '+JSON.stringify(state.frames));
-      assert.ok(!requests.some(u=>new URL(u).pathname===('/'+manifest.source)),route+' duplicate legacy atlas transfer');
-     }else assert.ok(state.frames.every(f=>f.url.includes('outfits.webp')),route+' baseline');
+      assert.ok(state.frames.every(f=>/\/assets\/toolya\/outfits\/\d\d\.webp/.test(f.url)&&f.size==='100% 100%'&&f.blend==='normal'),route+' '+JSON.stringify(state.frames));
+      assert.ok(!requests.some(u=>['/'+manifest.source,old].includes(new URL(u).pathname)),route+' atlas must not be transferred');
+      assert.ok(new Set(requests).size<=2,route+' only visible figures '+requests.join(' '));
+     }else assert.ok(state.frames.every(f=>f.url.includes(old)),route+' baseline');
      states.push(state);
      await ctx.close();
     }
-    const normalized=s=>s.frames.map(({url,...rest})=>rest);
+    const normalized=s=>s.frames.map(({url,position,size,...rest})=>rest);
     assert.deepEqual(normalized(states[1]),normalized(states[0]),route+' '+character);
     assert.equal(states[1].path,states[0].path,route);
     result.push({route,character,frames:states[1].frames.length,header:states[1].hero!==null});

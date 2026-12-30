@@ -2,8 +2,9 @@
    Stays strictly outside business logic, data, auth gates and maskot state.
    Account and tool workflows still need end-to-end verification. */
 import {readAppLocale,persistAppLocale} from './locale.mjs';
-import {createToolyaI18nextAdapter} from './i18next-runtime-adapter.mjs';
-import {initializeToolyaI18next} from './i18next-singleton.mjs';
+import {createAdapter} from './i18next-adapter-core.mjs';
+import {initializeToolyaI18next} from './i18next-tool-singleton.mjs';
+const createToolyaI18nextAdapter=i18next=>createAdapter(i18next,initializeToolyaI18next);
 import {applyToolInterfaceLocale,translateToolDialog,translateAccountStatus,translateToolRuntimeStatus} from './interface.mjs';
 const uiGlobal=typeof window === 'undefined' ? globalThis : window;
 const SUPPORTED=Object.freeze({

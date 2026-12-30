@@ -9,10 +9,6 @@ const {generateTool} = require('../../scripts/create-tool.cjs');
 
 const root = path.resolve(__dirname, '../..');
 const slug = 'ci-ai-draft-smoke';
-const atlasManifest = path.join(root, 'assets/toolya/optimized/outfits-q85.json');
-const expectedAtlas = fs.existsSync(atlasManifest)
-  ? JSON.parse(fs.readFileSync(atlasManifest, 'utf8')).output
-  : 'assets/toolya/outfits.webp';
 const mime = {'.html':'text/html; charset=utf-8','.mjs':'text/javascript','.js':'text/javascript',
   '.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml',
   '.json':'application/json','.woff2':'font/woff2'};
@@ -104,9 +100,8 @@ async function main() {
       assert.equal(result.heroWordmark.replace(/^✳\s*/, ''), result.footerWordmark);
       assert.equal(result.footerWordmark, 'Toolya');
       assert.equal(result.noIndex, 'noindex,nofollow');
-      assert.ok(result.background.includes('/' + expectedAtlas), 'sprite uses the current Toolya atlas');
-      assert.ok(result.position.endsWith('%'), 'sprite position is resolved');
-      spritePositions.push(result.position);
+      assert.match(result.background, /\/assets\/toolya\/outfits\/\d\d\.webp/, 'draft loads only its single outfit figure');
+      spritePositions.push(result.background);
       await page.locator('#draft-action').click();
       await assert.doesNotReject(page.locator('#draft-status').getByText(/Vorlage bereit/).waitFor());
       assert.deepEqual(rejectedWrites, [], 'no cloud or other writes attempted');
@@ -117,7 +112,7 @@ async function main() {
       await context.close();
     }
   }
-  assert.notEqual(spritePositions[0], spritePositions[1], 'outfit atlas responds to character selection');
+  assert.notEqual(spritePositions[0], spritePositions[1], 'outfit figure responds to character selection');
   process.stdout.write('PASS: generated draft, shared hero/footer, both characters, offline-only browser checks\n');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; }).finally(async () => {
