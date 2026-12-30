@@ -3,7 +3,7 @@ set -euo pipefail
 mode="${1:-test}"
 test "$mode" = test || test "$mode" = live
 bundle="$(mktemp -d)"
-image=mcr.microsoft.com/playwright:v1.65.2-noble
+image=mcr.microsoft.com/playwright:v1.66.1-noble
 seccomp="$PWD/scripts/snapshot-renderer-seccomp.json"
 cleanup(){
  docker rm -f toolya-snapshot-proxy >/dev/null 2>&1 || true

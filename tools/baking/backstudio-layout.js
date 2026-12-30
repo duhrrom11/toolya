@@ -12,9 +12,10 @@ const atlas='../../assets/toolya/outfits.webp?v=20261115-alpha';
 // Only the redesigned shell's fixed copy is localized. Never traverse recipe,
 // shopping, pantry, notes or other user-controlled Backstudio content.
 const shellCopy=new Map([
+ ['Backstudio','Baking Studio'],
  ['Die passende Backform. Ganz einfach.','The right baking pan. Made simple.'],
- ['Backstudio-Navigation','Backstudio navigation'],
- ['Backstudio-Bereiche','Backstudio sections'],
+ ['Backstudio-Navigation','Baking Studio navigation'],
+ ['Backstudio-Bereiche','Baking Studio sections'],
  ['Türkiser Toolya-Bäcker im Back-Outfit','Turquoise Toolya baker in baking outfit'],
  ['Vier Schritte zum Backergebnis','Four steps to your baking result'],
  ['Einfach backen','Baking made easy'],
@@ -54,13 +55,13 @@ const shellCopy=new Map([
  ['Böden & Creme','Layers & cream'],
  ['Meine Erfahrungen','My notes'],
  ['Was noch fehlt','What is still needed'],
- ['Backstudio-Schnellzugriff','Backstudio shortcuts'],
+ ['Backstudio-Schnellzugriff','Baking Studio shortcuts'],
  ['↻ Form drehen','↻ Rotate pan']
 ]);
 function localizeShell(shell,sub,side,stepper,header,quick,navButtons,views){
  const nodes=[sub,side,stepper,header,quick,
   ...navButtons.values(),...Object.values(views).map(item=>item.view),
-  ...shell.querySelectorAll('.bsui-side-title,.bsui-side-nav,.bsui-baker[role="img"],.bsui-section-eyebrow,.bsui-title,.bsui-subtitle,.bsui-recipe-details > summary,.bsui-empty,.bsui-stage-top,.bsui-stage-top strong,.bsui-stage-tag,.bsui-stage-pan img,.bsui-hero-status,.bsui-hero-status span,.bsui-hero-status strong,.bsui-recommend-detail > summary,.bsui-finder > h2,.bsui-return,.bsui-additional > summary,.bsui-step,.bsui-step span,.bsui-quick,.bsui-quick strong,.bsui-quick small,.bsui-nav span:last-child,.bsui-tool-head,.bsui-tool-head h2,.bsui-webgl button,.bsp-actions > button')];
+  document.querySelector('.b3-tool-title h1'),...shell.querySelectorAll('.bsui-side-title,.bsui-side-title span,.bsui-side-nav,.bsui-baker[role="img"],.bsui-section-eyebrow,.bsui-title,.bsui-subtitle,.bsui-recipe-details > summary,.bsui-empty,.bsui-stage-top,.bsui-stage-top strong,.bsui-stage-tag,.bsui-stage-pan img,.bsui-hero-status,.bsui-hero-status span,.bsui-hero-status strong,.bsui-recommend-detail > summary,.bsui-finder > h2,.bsui-return,.bsui-additional > summary,.bsui-step,.bsui-step span,.bsui-quick,.bsui-quick strong,.bsui-quick small,.bsui-nav span:last-child,.bsui-tool-head,.bsui-tool-head h2,.bsui-webgl button,.bsp-actions > button')];
  for(const node of new Set(nodes)){
   if(!node)continue;
   for(const attr of ['aria-label','alt']){

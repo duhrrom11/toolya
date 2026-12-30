@@ -486,7 +486,7 @@ export function mountPass(surface, tool, language, config=pilot) {
       load:async()=>(await import('../../tools/pet-health/visit-summary.mjs')).mountVisitSummary}:
      tool==='baking'?
      {snapshot:window.toolyaBakingPremiumSnapshot,title:t('Nächsten Backversuch planen','Plan the next baking trial'),
-      unavailable:t('Öffne zuerst Backstudio und prüfe deinen Premium-Zugang.','Open Backstudio and verify your Premium access first.'),
+      unavailable:t('Öffne zuerst Backstudio und prüfe deinen Premium-Zugang.','Open Baking Studio and verify your Premium access first.'),
       load:async()=>(await import('../../tools/baking/trial-card.mjs')).mountTrialCard}:
      tool==='housemates'?
      {snapshot:window.toolyaHousematesPremiumSnapshot,title:t('Aufgabentausch ausprobieren','Preview a task swap'),
