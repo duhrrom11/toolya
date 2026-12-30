@@ -94,7 +94,7 @@ test('pan finder, recipe calculator, shopping and cake plan stay translated with
  await page.locator('#bs-shopping-add').click();
  await expect(page.locator('#bs-shopping-items')).toContainText('Omas privater Vanillezucker');
  await expect(page.locator('#bs-shopping-items a')).toContainText('Amazon · Ad');
- await expect(page.locator('#bs-message')).toContainText('items added to your Backstudio shopping list');
+ await expect(page.locator('#bs-message')).toContainText('items added to your Baking Studio shopping list');
  await expect(page.locator('#bs-shopping-items input[type=checkbox]')).toHaveAttribute('aria-label','Omas privater Vanillezucker completed');
  const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('toolya_backstudio_v1')));
  await page.evaluate(()=>{window.__toolyaUILocale='de';document.dispatchEvent(new Event('toolya:locale-change'))});
@@ -274,7 +274,7 @@ test('Backstudio status errors and advice translate back without changing privat
  await page.locator('#bs-shopping-export').click();
  await expect(page.locator('#bs-message')).toHaveText('Die Backstudio-Einkaufsliste ist noch leer.');
  await page.evaluate(()=>{window.__toolyaUILocale='en';document.dispatchEvent(new Event('toolya:locale-change'))});
- await expect(page.locator('#bs-message')).toHaveText('Your Backstudio shopping list is empty.');
+ await expect(page.locator('#bs-message')).toHaveText('Your Baking Studio shopping list is empty.');
  await page.locator('#bs-shopping-add').click();
  await expect(page.locator('#bs-message')).toHaveText('Enter an item.');
  await page.evaluate(()=>{window.__toolyaUILocale='de';document.dispatchEvent(new Event('toolya:locale-change'))});

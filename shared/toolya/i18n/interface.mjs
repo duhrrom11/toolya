@@ -901,10 +901,10 @@ const backstudioCopy = {
  '↻ Form drehen':'↻ Rotate pan'
 };
 const backstudioAttributes = [
- ['.bsui-side','aria-label','Backstudio navigation'],
- ['.bsui-side-nav','aria-label','Backstudio sections'],
+ ['.bsui-side','aria-label','Baking Studio navigation'],
+ ['.bsui-side-nav','aria-label','Baking Studio sections'],
  ['.bsui-stepper','aria-label','Four steps for resizing a recipe'],
- ['.bsui-quicknav','aria-label','Backstudio shortcuts'],
+ ['.bsui-quicknav','aria-label','Baking Studio shortcuts'],
  ['.bsui-baker','aria-label','Turquoise Toolya baker mascot'],
  ['.bsui-stage-pan img','alt','Springform pan filled with cake batter']
 ];

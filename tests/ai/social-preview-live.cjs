@@ -67,7 +67,7 @@ function collect(files, read, strict) {
 // Quality is always enforced on the release candidate, even in a PR.
 // On a PR the HTTP reference must instead be the actual base tree.
 const candidateRecords=collect(htmlFiles(),readWorking,true);
-assert.equal(candidateRecords.length,83,'all public social-preview pages are covered');
+assert.equal(candidateRecords.length,85,'all public social-preview pages are covered');
 assert.ok(candidateRecords.some(record=>record.file==='en/amazon-wish-list-roulette/index.html'),'roulette preview is covered');
 const records=useBase ? collect(baseFiles(),readBase,false) : candidateRecords;
 assert.ok(records.length>0,'nonempty live comparison inventory');

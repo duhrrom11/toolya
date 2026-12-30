@@ -97,7 +97,7 @@ export function trialCard(name,result,en,geometry=null){
 export function mountTrialCard(root,recipes,en,current){
  const l=(de,english)=>t(en,de,english);
  const el=(tag,copy='')=>{const x=document.createElement(tag);x.textContent=copy;return x;};
- if(!recipes.length){root.append(el('p',l('Speichere zuerst ein Rezept im Backstudio.','Save a recipe in Backstudio first.')));return;}
+ if(!recipes.length){root.append(el('p',l('Speichere zuerst ein Rezept im Backstudio.','Save a recipe in Baking Studio first.')));return;}
  const picker=el('select'),preferred=el('select'),variable=el('select'),units=el('select'),criterion=el('select');
  const field=(parent,label,x)=>{const a=el('label',label);a.append(x);parent.append(a);return a;};
  let unit='°C';try{if(readSystem(localStorage)==='us')unit='°F';}catch{}

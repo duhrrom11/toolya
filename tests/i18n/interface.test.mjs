@@ -605,7 +605,7 @@ test('Backstudio external runtime localizes calculations, shopping and schedulin
  const script=await readFile(new URL('../../tools/baking/backstudio.js',import.meta.url),'utf8');
  for(const phrase of [
   'No missing ingredients identified yet.', 'Your shopping list is empty.',
-  'Backstudio shopping list exported as a text file.',
+  'Baking Studio shopping list exported as a text file.',
   'Choose a serving date and time.', 'Start preparation', 'Start baking',
   'No pans saved yet.', 'Warning: possible overfilling!',
   'Scaling factor at desired height:', 'Start checking after approx.',

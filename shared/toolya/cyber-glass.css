@@ -316,6 +316,9 @@
     background:var(--cg-red) !important;color:var(--ty-error) !important;
   }
 
+  .toolya-signature-footer :is(.ty-footer-links,nav,p) :is(a,button):not(.ty-kofi-action,.ty-footer-social *), .ty-ux-connect-link {background:none !important;box-shadow:none !important}
+  .ty-kofi-stamp, .ty-kofi-stamp use {fill:var(--ls-primary) !important;color:var(--ls-primary) !important}
+  .ty-ux-quick a {border:1px solid var(--cg-line) !important}
   a.wish-creation-button.wish-creation-button, .wish-creation-button span {color:#1c1204 !important}
   .toolya-public-description {background:none !important;box-shadow:none !important}
   .toolya-auth-status button {background:var(--cg-action) var(--cg-action-solid) !important;color:#1c1204 !important}
