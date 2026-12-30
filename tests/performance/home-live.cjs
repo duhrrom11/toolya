@@ -94,7 +94,7 @@ async function verify([url,file]){
      await p.waitForFunction(()=>{const img=document.querySelector('.ty-inside-feature-photo');return Boolean(img?.currentSrc&&img.complete&&img.naturalWidth>0);});
      await p.locator('.ty-inside-feature-photo').evaluate(e=>e.decode());
      }
-     await p.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>e.name.includes('/outfits-q85.')));
+     await p.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>/\/assets\/toolya\/outfits\/\d\d\.webp$/.test(e.name)));
      await p.evaluate(async()=>{
       await navigator.serviceWorker.ready;
       if(!navigator.serviceWorker.controller)await new Promise((resolve,reject)=>{
@@ -106,14 +106,12 @@ async function verify([url,file]){
      const controller=await p.evaluate(()=>navigator.serviceWorker.controller?.scriptURL);
      assert.equal(controller,origin+'/sw.js','production service worker must control page');
      const chosen=await p.evaluate(()=>[...document.querySelectorAll('.ty-hero-art,.ty-inside-feature-photo')].map(e=>new URL(e.currentSrc).pathname));
-     const atlas=Object.keys(allow).find(x=>x.includes('/outfits-q85.'));
-     assert.ok(atlas,'atlas in exact public allowlist');
      // Der Service Worker speichert nur die freigegebene Liste; die Luftschiff-Bilder nutzen den normalen Browser-Cache.
-     const required=[...(ship?[]:chosen),atlas];
+     const required=ship?[]:chosen;
      // The first page may finish its image downloads before SW control starts.
      // The SW lazily opens the public cache on the first eligible fetch.
      // Never create/fill the cache ourselves or require it before that fetch.
-     if(phase!=='cold'){
+     if(phase!=='cold'&&required.length){
       await p.waitForFunction(async ({version,required})=>{
        if(!await caches.has(version))return false;
        const cache=await caches.open(version);
@@ -135,7 +133,7 @@ async function verify([url,file]){
      },{version,allow});
      const result={locale,phase,controller,required,swResponses:[...new Set(swResponses)],...data};
      console.log('LIVE_HOME_CACHE',JSON.stringify(result));
-     if(phase!=='cold'){
+     if(phase!=='cold'&&required.length){
       assert.ok(data.cacheNames.includes(version),'controlled navigation must create public asset cache');
       for(const image of required)assert.ok(data.entries.includes(image),'selected image missing in cache '+image);
      }

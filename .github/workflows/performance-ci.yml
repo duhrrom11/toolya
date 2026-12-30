@@ -420,42 +420,25 @@ jobs:
           mkdir -p "$RUNNER_TEMP/sprite-snapshots/phase2" "$RUNNER_TEMP/sprite-snapshots/sprite" "$RUNNER_TEMP/sprite-report"
           git archive HEAD | tar -x -C "$RUNNER_TEMP/sprite-snapshots/phase2"
           git archive HEAD | tar -x -C "$RUNNER_TEMP/sprite-snapshots/sprite"
-          # Derive the unoptimized baseline from the same checked-out merge commit.
-          # Reverse only the two exact generator edits; fail closed on unexpected runtime changes.
+          # Baseline: identical commit, but every figure is taken from the complete atlas.
           "$RUNNER_TEMP/sprite-python/bin/python" - <<'PY'
-          import os,pathlib,json
+          import os,pathlib,json,hashlib
           root=pathlib.Path(os.environ['RUNNER_TEMP'])/'sprite-snapshots'
-          for name in ['phase2','sprite']:
-              tree=root/name
-              manifest=tree/'assets/toolya/optimized/outfits-q85.json'
-              if not manifest.exists():
-                  continue
-              m=json.loads(manifest.read_text())
-              p=tree/'shared/toolya/platform.mjs'
-              s=p.read_text()
-              edits=[
-                  ("const OPTIMIZED_OUTFITS=new URL('../../"+m['output']+"',import.meta.url).href;\nconst atlasURL=file=>file==='outfits.webp'?OPTIMIZED_OUTFITS:ASSETS+file+'?v=20261115-alpha';",
-                   "const atlasURL=file=>ASSETS+file+'?v=20261115-alpha';"),
-                  ("\n if(file==='outfits.webp')record.frame.style.mixBlendMode='normal';else record.frame.style.removeProperty('mix-blend-mode');","")
-              ]
-              for old,new in edits:
-                  assert s.count(old)==1, 'Unexpected promoted sprite runtime'
-                  s=s.replace(old,new)
-              p.write_text(s)
+          p=root/'phase2/shared/toolya/platform.mjs'
+          s=p.read_text()
+          assert s.count('const SINGLE_OUTFITS=true;')==1, 'Unexpected outfit runtime'
+          p.write_text(s.replace('const SINGLE_OUTFITS=true;','const SINGLE_OUTFITS=false;'))
+          base=root/'sprite'
+          m=json.loads((base/'assets/toolya/outfits/manifest.json').read_text())
+          assert hashlib.sha256((base/m['source']).read_bytes()).hexdigest()==m['sourceSHA256'], 'artwork changed: run scripts/build-outfit-cells.py'
+          assert [c['index'] for c in m['cells']]==list(range(32))
+          for c in m['cells']:
+              data=(base/f"assets/toolya/outfits/{c['index']:02d}.webp").read_bytes()
+              assert hashlib.sha256(data).hexdigest()==c['sha256'] and len(data)<=30000, c
           PY
-          touch "$RUNNER_TEMP/sprite-snapshots/sprite/.toolya-perf-candidate"
-          "$RUNNER_TEMP/sprite-python/bin/python" scripts/build-outfits-q85.py "$RUNNER_TEMP/sprite-snapshots/sprite" > "$RUNNER_TEMP/sprite-report/atlas.json"
-          "$RUNNER_TEMP/sprite-python/bin/python" -m json.tool "$RUNNER_TEMP/sprite-report/atlas.json"
           node --check "$RUNNER_TEMP/sprite-snapshots/sprite/shared/toolya/platform.mjs"
           cmp "$RUNNER_TEMP/sprite-snapshots/phase2/assets/toolya/outfits.webp" "$RUNNER_TEMP/sprite-snapshots/sprite/assets/toolya/outfits.webp"
           (cd "$RUNNER_TEMP/sprite-snapshots/sprite/assets/toolya/originals" && sha256sum -c SHA256SUMS)
-          cp tests/platform/browser.cjs "$RUNNER_TEMP/sprite-snapshots/sprite/tests/platform/browser.cjs"
-          cp tests/amazon/release-acceptance.cjs "$RUNNER_TEMP/sprite-snapshots/sprite/tests/amazon/release-acceptance.cjs"
-          if test -f assets/toolya/optimized/outfits-q85.json; then
-            cmp shared/toolya/platform.mjs "$RUNNER_TEMP/sprite-snapshots/sprite/shared/toolya/platform.mjs"
-            diff -r assets/toolya/optimized "$RUNNER_TEMP/sprite-snapshots/sprite/assets/toolya/optimized"
-            echo "SPRITE_PROMOTED_BYTES_IDENTICAL"
-          fi
       - name: Compare both characters on all platform routes and all 32 cells
         env:
           CHROME_PATH: /usr/bin/google-chrome
@@ -515,7 +498,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/sprite-report/candidate/shared/toolya" "$RUNNER_TEMP/sprite-report/candidate/assets/toolya"
           cp "$RUNNER_TEMP/sprite-snapshots/sprite/shared/toolya/platform.mjs" "$RUNNER_TEMP/sprite-report/candidate/shared/toolya/"
-          cp -r "$RUNNER_TEMP/sprite-snapshots/sprite/assets/toolya/optimized" "$RUNNER_TEMP/sprite-report/candidate/assets/toolya/"
+          cp -r "$RUNNER_TEMP/sprite-snapshots/sprite/assets/toolya/outfits" "$RUNNER_TEMP/sprite-report/candidate/assets/toolya/"
       - uses: actions/upload-artifact@v7
         if: always()
         with:

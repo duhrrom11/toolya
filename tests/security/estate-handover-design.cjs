@@ -17,6 +17,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   '/shared/toolya/i18n/estate-copy.mjs',
   '/shared/toolya/i18n/estate-dom.mjs','/shared/toolya/i18n/browser-translation-help.mjs'
  ]);
+ // Fixed single mascot figures for this tool (role 4, both characters; no user data).
+ for(const cell of ['08','09'])allowed.add('/assets/toolya/outfits/'+cell+'.webp');
  // Fixed public header picture of the Luftschiff design (same origin, no user data).
  for(const size of ['360','720'])allowed.add('/assets/toolya/luftschiff/06-digitaler-nachlass-'+size+'.webp');
  // The optimized outfit is a fixed, public, content-addressed asset, not a network exception.

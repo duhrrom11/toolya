@@ -11,7 +11,7 @@ const serve=root=>new Promise(done=>{const s=http.createServer((q,r)=>{try{
 }catch{r.writeHead(404).end()}});s.listen(0,'127.0.0.1',()=>done(s))});
 const median=v=>[...v].sort((a,b)=>a-b)[Math.floor(v.length/2)];
 // Das gemeinsame Outfit-Bild der Plattform lädt auf beiden Seiten mal vor, mal nach dem load-Ereignis und zählt daher nicht mit.
-const bytes=runs=>median(runs.map(x=>x.early.filter(e=>!e.url.includes('/outfits-q85.')).reduce((n,e)=>n+e.bytes,0)));
+const bytes=runs=>median(runs.map(x=>x.early.filter(e=>!/\/outfits(-q85\.|\/)/.test(e.url)).reduce((n,e)=>n+e.bytes,0)));
 async function measure(root,route){
  const server=await serve(root),origin='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--no-proxy-server']});
