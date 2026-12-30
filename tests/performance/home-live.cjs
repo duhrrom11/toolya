@@ -94,7 +94,7 @@ async function verify([url,file]){
      await p.waitForFunction(()=>{const img=document.querySelector('.ty-inside-feature-photo');return Boolean(img?.currentSrc&&img.complete&&img.naturalWidth>0);});
      await p.locator('.ty-inside-feature-photo').evaluate(e=>e.decode());
      }
-     await p.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>/\/assets\/toolya\/outfits\/\d\d\.webp$/.test(e.name)));
+     await p.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>/\/assets\/toolya\/outfits\/\d\d\.webp(?:\?|$)/.test(e.name)));
      await p.evaluate(async()=>{
       await navigator.serviceWorker.ready;
       if(!navigator.serviceWorker.controller)await new Promise((resolve,reject)=>{
