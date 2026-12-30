@@ -59,13 +59,13 @@
       var s = STATIONS[i], no = ("0"+(i+1)).slice(-2);
       var media = '<img data-src="'+BASE+s.clip+'-360.webp" alt="" width="360" height="360" />'
         + '<video class="port-video" muted loop playsinline preload="none" data-src="'+BASE+s.clip+'.mp4" aria-hidden="true"></video>';
-      html += '<div class="slide" data-idx="'+i+'" role="button" tabindex="0" aria-label="Station '+no+': '+s.name+'">'
+      html += '<div class="slide" data-idx="'+i+'" role="button" tabindex="0" aria-label="'+tr("Bullauge ","Porthole ")+no+': '+s.name+'">'
         + '<div class="port"><div class="port-inner">'
         + media
         + '<div class="port-tint" style="background:'+TINTS[s.img]+'"></div>'
         + '<div class="port-icon">'+s.icon+'</div>'
         + '</div></div>'
-        + '<div class="slide-label"><div class="no">'+tr("BULLAUGE ","PORTHOLE ")+no+'</div><div class="name">'+s.name+'</div></div></div>';
+        + '<div class="slide-label"><div class="no">'+tr("BULLAUGE ","PORTHOLE ")+no+'</div> <div class="name">'+s.name+'</div></div></div>';
     }
   }
   track.innerHTML = html;

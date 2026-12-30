@@ -5,12 +5,12 @@
     --sea:#0a4a6e;         /* See-Blau — nur als Fläche in den Bullaugen */
     --brass:#c9973f;
     --brass-light:#e8c37a;
-    --brass-dark:#8a6d2f;
+    --brass-dark:#7d6128;
     --brass-line:#b9a468;
     --copper:#b26a3c;
     --ink:#14213d;         /* Navy-Tinte */
     --ink-dim:rgba(20,33,61,.74);
-    --ink-faint:rgba(20,33,61,.52);
+    --ink-faint:rgba(20,33,61,.72);
     --line:rgba(20,33,61,.28);
     --paper:#fffdf4;
     --bottom-pad:max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));

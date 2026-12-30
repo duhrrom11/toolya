@@ -49,7 +49,7 @@ function renderUser(user,error){
  if(button)button.textContent=user?'Angemeldet':error?'Status unklar':'Nicht angemeldet';
  $('signedOutControls').hidden=!!user||recoveryActive;
  $('logoutUser').hidden=!user||recoveryActive;
- if(button)button.setAttribute('aria-label',user?'Angemeldet – Kontoeinstellungen öffnen':'Anmelden oder registrieren');
+ if(button)button.setAttribute('aria-label',user?'Angemeldet – Kontoeinstellungen öffnen':error?'Status unklar. Anmelden oder registrieren':'Nicht angemeldet. Anmelden oder registrieren');
  $('cloudStatus').textContent=user?'✅ Angemeldet':error?'Anmeldestatus gerade nicht verfügbar':'Nicht angemeldet';
 }
 async function refresh(token,request=++authRequest){

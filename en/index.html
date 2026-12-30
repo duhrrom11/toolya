@@ -298,7 +298,7 @@
 <header class="topbar">
   <span class="topbar-brand"><span class="rivet" aria-hidden="true"></span><a class="b3-hub-logo" href="/en/" aria-label="Toolya home">Toolya</a></span>
   <nav class="top-right" aria-label="Account and settings">
-    <span class="lang-switch" role="group" aria-label="Choose language"><a href="/" lang="de" hreflang="de" data-set-locale="de" aria-label="Switch to German">DE</a><a href="/en/" lang="en" hreflang="en" data-set-locale="en" aria-current="page" aria-label="English selected">EN</a></span>
+    <span class="lang-switch" role="group" aria-label="Choose language"><a href="/" lang="de" hreflang="de" data-set-locale="de" aria-label="DE: Switch to German">DE</a><a href="/en/" lang="en" hreflang="en" data-set-locale="en" aria-current="page" aria-label="EN: English selected">EN</a></span>
     <button type="button" id="userInfo" class="b3-hub-account b3-auth-status b3-auth-signed-out" aria-controls="settingsModal" aria-haspopup="dialog" aria-label="Checking account … Open account settings">…</button>
     <a class="login-btn" href="#toolDiscovery" data-cta-location="kopfzeile">Start for free</a>
     <button type="button" class="settings-btn" id="settingsBtn" aria-haspopup="dialog" aria-controls="settingsModal" aria-label="Open settings"><span aria-hidden="true">⚙</span><span class="settings-btn-label">Settings</span></button>
@@ -406,7 +406,7 @@
   <div class="detail-wrap">
     <p class="fav-hint" id="favoritesGuide"><span class="star-glyph" aria-hidden="true">★</span> <strong>Save favourite tools:</strong> Tap the star on a tool card. Your selection is saved in this browser and appears in <a href="/dashboard/?lang=en">My Dashboard</a>. Tap again to remove it.</p>
     <div id="toolsGrid">
-    <article class="detail-panel tool-card ty-tool-card active" id="panel-0" data-id="kassenbon" data-category="finanzen" data-clip="01-haushaltsbudget" role="group" aria-label="Station 01: Household Budget">
+    <article class="detail-panel tool-card ty-tool-card active" id="panel-0" data-id="kassenbon" data-category="finanzen" data-clip="01-haushaltsbudget" aria-label="Station 01: Household Budget">
       <div class="detail-media">
         <img src="/assets/toolya/luftschiff/01-haushaltsbudget-720.webp" width="720" height="720" alt="View through the porthole at the station Household Budget" loading="lazy" />
         <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/01-haushaltsbudget.mp4" aria-hidden="true"></video>
@@ -414,7 +414,7 @@
       </div>
       <div class="detail-body">
         <p class="kicker">Porthole 01 of 12 · Free</p>
-        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Haushaltsbuch">Household Budget</h3><button type="button" class="fav-btn" data-id="kassenbon" onclick="toggleFavorite('kassenbon', event)" aria-label="Add Household budget to favourites" aria-pressed="false"><img src="/assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="/tools/budget/index.html?lang=en" class="btn btn-brass btn-card ty-tool-link">Open tool</a><a class="btn btn-outline btn-card ty-card-guide" href="/en/household-budget/" aria-label="Guide: Household budget">Read the guide</a></div>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Haushaltsbuch">Household Budget</h3><button type="button" class="fav-btn" data-id="kassenbon" onclick="toggleFavorite('kassenbon', event)" aria-label="Add Household budget to favourites" aria-pressed="false"><img src="/assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="/tools/budget/index.html?lang=en" class="btn btn-brass btn-card ty-tool-link">Open tool</a><a class="btn btn-outline btn-card ty-card-guide" href="/en/household-budget/" aria-label="Read the guide: Household budget">Read the guide</a></div>
         <p class="sentence">See at a glance what comes in, what goes out — and what is left at the end of the month.</p>
         <p class="place">On board you will find this station in the <b>Purser's cabin</b>.</p>
         <p class="about">With the Household Budget you keep track of what comes in and goes out each month — rent, shopping, subscriptions and everything else. You add your fixed costs and spending and see at a glance what is left at the end of the month. That way you notice early where money quietly disappears, and you can plan calmly instead of guessing.</p>
@@ -426,7 +426,7 @@
         <p class="detail-nav">Continue with the arrows or by swiping — after station 12 comes station 01 again.</p>
       </div>
     </article>
-    <article class="detail-panel tool-card ty-tool-card" id="panel-1" data-id="wishlist" data-category="organisation" data-clip="02-amazon-wish-list" role="group" aria-label="Station 02: Find Amazon Wish Lists" hidden>
+    <article class="detail-panel tool-card ty-tool-card" id="panel-1" data-id="wishlist" data-category="organisation" data-clip="02-amazon-wish-list" aria-label="Station 02: Find Amazon Wish Lists" hidden>
       <div class="detail-media">
         <img src="/assets/toolya/luftschiff/02-amazon-wish-list-720.webp" width="720" height="720" alt="View through the porthole at the station Find Amazon Wish Lists" loading="lazy" />
         <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/02-amazon-wish-list.mp4" aria-hidden="true"></video>
@@ -435,7 +435,7 @@
       </div>
       <div class="detail-body">
         <p class="kicker">Porthole 02 of 12 · Free</p>
-        <div class="detail-title-row fav-title-row"><h3>Find Amazon Wish Lists</h3><button type="button" class="fav-btn" data-id="wishlist" onclick="toggleFavorite('wishlist', event)" aria-label="Add wish lists to favourites" aria-pressed="false"><img src="/assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="/tools/wishes/public.html?lang=en" class="btn btn-brass btn-card ty-tool-link">Open tool</a><a class="btn btn-outline btn-card ty-card-guide" href="/en/publish-amazon-wishlist/" aria-label="Guide: Find Amazon wish lists">Read the guide</a></div>
+        <div class="detail-title-row fav-title-row"><h3>Find Amazon Wish Lists</h3><button type="button" class="fav-btn" data-id="wishlist" onclick="toggleFavorite('wishlist', event)" aria-label="Add wish lists to favourites" aria-pressed="false"><img src="/assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="/tools/wishes/public.html?lang=en" class="btn btn-brass btn-card ty-tool-link">Open tool</a><a class="btn btn-outline btn-card ty-card-guide" href="/en/publish-amazon-wishlist/" aria-label="Read the guide: Find Amazon wish lists">Read the guide</a></div>
         <p class="sentence">Find other people's Amazon Wish List and give exactly the right gift — the surprise stays.</p>
         <p class="place">On board you will find this station in the <b>Wish logbook</b>.</p>
         <p class="about">With Toolya you can add your own Amazon Wish List — other people can then find it here without having to ask you first. The other way round, you find the Amazon Wish List of friends and family and give exactly what the person really wants. The surprise stays, and there are no more duplicate gifts.</p>
@@ -447,7 +447,7 @@
         <p class="detail-nav">Continue with the arrows or by swiping — after station 12 comes station 01 again.</p>
       </div>
     </article>
-    <article class="detail-panel tool-card ty-tool-card" id="panel-2" data-id="kisten" data-category="zuhause" data-clip="03-umzug" role="group" aria-label="Station 03: Moving Boxes" hidden>
+    <article class="detail-panel tool-card ty-tool-card" id="panel-2" data-id="kisten" data-category="zuhause" data-clip="03-umzug" aria-label="Station 03: Moving Boxes" hidden>
       <div class="detail-media">
         <img src="/assets/toolya/luftschiff/03-umzug-720.webp" width="720" height="720" alt="View through the porthole at the station Moving Boxes" loading="lazy" />
         <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/03-umzug.mp4" aria-hidden="true"></video>
@@ -455,7 +455,7 @@
       </div>
       <div class="detail-body">
         <p class="kicker">Porthole 03 of 12 · Free</p>
-        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Umzugskisten">Moving Boxes</h3><button type="button" class="fav-btn" data-id="kisten" onclick="toggleFavorite('kisten', event)" aria-label="Add Moving boxes to favourites" aria-pressed="false"><img src="/assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="/tools/moving/index.html?lang=en" class="btn btn-brass btn-card ty-tool-link">Open tool</a><a class="btn btn-outline btn-card ty-card-guide" href="/en/moving-boxes/" aria-label="Guide: Moving boxes">Read the guide</a></div>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Umzugskisten">Moving Boxes</h3><button type="button" class="fav-btn" data-id="kisten" onclick="toggleFavorite('kisten', event)" aria-label="Add Moving boxes to favourites" aria-pressed="false"><img src="/assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="/tools/moving/index.html?lang=en" class="btn btn-brass btn-card ty-tool-link">Open tool</a><a class="btn btn-outline btn-card ty-card-guide" href="/en/moving-boxes/" aria-label="Read the guide: Moving boxes">Read the guide</a></div>
         <p class="sentence">Boxes, dates, address changes: your whole move as one calm list instead of piles of paper notes.</p>
         <p class="place">On board you will find this station in the <b>Cargo deck</b>.</p>
         <p class="about">Moving Boxes guides your whole move on one calm list: pack boxes, set dates, change your address, organise helpers. You tick off step by step what is done and always see what is still missing. Perfect for anyone who wants to move without piles of paper notes and forgotten deadlines.</p>
@@ -467,7 +467,7 @@
         <p class="detail-nav">Continue with the arrows or by swiping — after station 12 comes station 01 again.</p>
       </div>
     </article>
-    <article class="detail-panel tool-card ty-tool-card" id="panel-3" data-id="pflanzen" data-category="zuhause" data-clip="04-pflanzenpflege" role="group" aria-label="Station 04: Plant Care" hidden>
+    <article class="detail-panel tool-card ty-tool-card" id="panel-3" data-id="pflanzen" data-category="zuhause" data-clip="04-pflanzenpflege" aria-label="Station 04: Plant Care" hidden>
       <div class="detail-media">
         <img src="/assets/toolya/luftschiff/04-pflanzenpflege-720.webp" width="720" height="720" alt="View through the porthole at the station Plant Care" loading="lazy" />
         <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/04-pflanzenpflege.mp4" aria-hidden="true"></video>
@@ -475,7 +475,7 @@
       </div>
       <div class="detail-body">
         <p class="kicker">Porthole 04 of 12 · Free</p>
-        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Pflanzenpflege">Plant Care</h3><button type="button" class="fav-btn" data-id="pflanzen" onclick="toggleFavorite('pflanzen', event)" aria-label="Add Plant care to favourites" aria-pressed="false"><img src="/assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="/tools/plants/index.html?lang=en" class="btn btn-brass btn-card ty-tool-link">Open tool</a><a class="btn btn-outline btn-card ty-card-guide" href="/en/plant-care/" aria-label="Guide: Plant care">Read the guide</a></div>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Pflanzenpflege">Plant Care</h3><button type="button" class="fav-btn" data-id="pflanzen" onclick="toggleFavorite('pflanzen', event)" aria-label="Add Plant care to favourites" aria-pressed="false"><img src="/assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="/tools/plants/index.html?lang=en" class="btn btn-brass btn-card ty-tool-link">Open tool</a><a class="btn btn-outline btn-card ty-card-guide" href="/en/plant-care/" aria-label="Read the guide: Plant care">Read the guide</a></div>
         <p class="sentence">Watering, feeding, repotting — you get a reminder before your plants have to ask themselves.</p>
         <p class="place">On board you will find this station in the <b>Glass dome</b>.</p>
         <p class="about">With Plant Care you note for each plant when it needs water, food or a new pot. You get a reminder in good time, before leaves droop or roots suffer. Whether it is a single houseplant or a whole balcony full of pots — you always know what comes next.</p>
@@ -487,7 +487,7 @@
         <p class="detail-nav">Continue with the arrows or by swiping — after station 12 comes station 01 again.</p>
       </div>
     </article>
-    <article class="detail-panel tool-card ty-tool-card" id="panel-4" data-id="wg-kasse" data-category="finanzen" data-clip="05-wg-haushalt" role="group" aria-label="Station 05: Roommate Organizer" hidden>
+    <article class="detail-panel tool-card ty-tool-card" id="panel-4" data-id="wg-kasse" data-category="finanzen" data-clip="05-wg-haushalt" aria-label="Station 05: Roommate Organizer" hidden>
       <div class="detail-media">
         <img src="/assets/toolya/luftschiff/05-wg-haushalt-720.webp" width="720" height="720" alt="View through the porthole at the station Roommate Organizer" loading="lazy" />
         <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/05-wg-haushalt.mp4" aria-hidden="true"></video>
@@ -495,7 +495,7 @@
       </div>
       <div class="detail-body">
         <p class="kicker">Porthole 05 of 12 · Free</p>
-        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="WG-Organisator">Roommate Organizer</h3><button type="button" class="fav-btn" data-id="wg-kasse" onclick="toggleFavorite('wg-kasse', event)" aria-label="Add Roommate organiser to favourites" aria-pressed="false"><img src="/assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="/tools/housemates/index.html?lang=en" class="btn btn-brass btn-card ty-tool-link">Open tool</a><a class="btn btn-outline btn-card ty-card-guide" href="/en/roommate-organizer/" aria-label="Guide: Roommate organiser">Read the guide</a></div>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="WG-Organisator">Roommate Organizer</h3><button type="button" class="fav-btn" data-id="wg-kasse" onclick="toggleFavorite('wg-kasse', event)" aria-label="Add Roommate organiser to favourites" aria-pressed="false"><img src="/assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="/tools/housemates/index.html?lang=en" class="btn btn-brass btn-card ty-tool-link">Open tool</a><a class="btn btn-outline btn-card ty-card-guide" href="/en/roommate-organizer/" aria-label="Read the guide: Roommate organiser">Read the guide</a></div>
         <p class="sentence">Share tasks, shopping and costs fairly in your shared home — without discussions at the kitchen table.</p>
         <p class="place">On board you will find this station in the <b>Crew mess</b>.</p>
         <p class="about">The Roommate Organizer shares tasks, shopping and shared costs fairly between everyone who lives together. Who cleaned, who went shopping, who still owes whom something — everything is in one place. That saves discussions at the kitchen table and keeps the mood at home good.</p>
@@ -507,7 +507,7 @@
         <p class="detail-nav">Continue with the arrows or by swiping — after station 12 comes station 01 again.</p>
       </div>
     </article>
-    <article class="detail-panel tool-card ty-tool-card" id="panel-5" data-id="notizen" data-category="organisation" data-clip="06-digitaler-nachlass" role="group" aria-label="Station 06: Digital Estate" hidden>
+    <article class="detail-panel tool-card ty-tool-card" id="panel-5" data-id="notizen" data-category="organisation" data-clip="06-digitaler-nachlass" aria-label="Station 06: Digital Estate" hidden>
       <div class="detail-media">
         <img src="/assets/toolya/luftschiff/06-digitaler-nachlass-720.webp" width="720" height="720" alt="View through the porthole at the station Digital Estate" loading="lazy" />
         <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/06-digitaler-nachlass.mp4" aria-hidden="true"></video>
@@ -515,7 +515,7 @@
       </div>
       <div class="detail-body">
         <p class="kicker">Porthole 06 of 12 · Free</p>
-        <div class="detail-title-row fav-title-row"><h3>Digital Estate</h3><button type="button" class="fav-btn" data-id="notizen" onclick="toggleFavorite('notizen', event)" aria-label="Add Digital estate to favourites" aria-pressed="false"><img src="/assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="/tools/estate/index.html?lang=en" class="btn btn-brass btn-card ty-tool-link">Open tool</a><a class="btn btn-outline btn-card ty-card-guide" href="/en/digital-estate/" aria-label="Guide: Digital estate">Read the guide</a></div>
+        <div class="detail-title-row fav-title-row"><h3>Digital Estate</h3><button type="button" class="fav-btn" data-id="notizen" onclick="toggleFavorite('notizen', event)" aria-label="Add Digital estate to favourites" aria-pressed="false"><img src="/assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="/tools/estate/index.html?lang=en" class="btn btn-brass btn-card ty-tool-link">Open tool</a><a class="btn btn-outline btn-card ty-card-guide" href="/en/digital-estate/" aria-label="Read the guide: Digital estate">Read the guide</a></div>
         <p class="sentence">Keep accounts, contracts and important access details in order, so your loved ones can find everything.</p>
         <p class="place">On board you will find this station in the <b>Archive vault</b>.</p>
         <p class="about">In the Digital Estate you keep an ordered record of your online accounts, contracts and subscriptions, and where important documents are. That way, if anything happens, your family can find everything they need instead of searching for a long time. You decide what you add — step by step, at your own pace.</p>
@@ -527,7 +527,7 @@
         <p class="detail-nav">Continue with the arrows or by swiping — after station 12 comes station 01 again.</p>
       </div>
     </article>
-    <article class="detail-panel tool-card ty-tool-card" id="panel-6" data-id="kfz" data-category="unterwegs" data-clip="07-autokosten" role="group" aria-label="Station 07: Vehicle Costs" hidden>
+    <article class="detail-panel tool-card ty-tool-card" id="panel-6" data-id="kfz" data-category="unterwegs" data-clip="07-autokosten" aria-label="Station 07: Vehicle Costs" hidden>
       <div class="detail-media">
         <img src="/assets/toolya/luftschiff/07-autokosten-720.webp" width="720" height="720" alt="View through the porthole at the station Vehicle Costs" loading="lazy" />
         <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/07-autokosten.mp4" aria-hidden="true"></video>
@@ -535,7 +535,7 @@
       </div>
       <div class="detail-body">
         <p class="kicker">Porthole 07 of 12 · Free</p>
-        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Autokosten">Vehicle Costs</h3><button type="button" class="fav-btn" data-id="kfz" onclick="toggleFavorite('kfz', event)" aria-label="Add Vehicle costs to favourites" aria-pressed="false"><img src="/assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="/tools/car/index.html?lang=en" class="btn btn-brass btn-card ty-tool-link">Open tool</a><a class="btn btn-outline btn-card ty-card-guide" href="/en/vehicle-costs/" aria-label="Guide: Vehicle costs">Read the guide</a></div>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Autokosten">Vehicle Costs</h3><button type="button" class="fav-btn" data-id="kfz" onclick="toggleFavorite('kfz', event)" aria-label="Add Vehicle costs to favourites" aria-pressed="false"><img src="/assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="/tools/car/index.html?lang=en" class="btn btn-brass btn-card ty-tool-link">Open tool</a><a class="btn btn-outline btn-card ty-card-guide" href="/en/vehicle-costs/" aria-label="Read the guide: Vehicle costs">Read the guide</a></div>
         <p class="sentence">Fuel, insurance, garage: what your car really costs, month by month.</p>
         <p class="place">On board you will find this station in the <b>Engine logbook</b>.</p>
         <p class="about">Vehicle Costs shows you what your car really costs: fuel, insurance, tax, garage bills and repairs — all together in one overview. You add your spending and see the real costs per month and per year. That helps you save, and helps you decide whether the car is still worth it.</p>
@@ -547,7 +547,7 @@
         <p class="detail-nav">Continue with the arrows or by swiping — after station 12 comes station 01 again.</p>
       </div>
     </article>
-    <article class="detail-panel tool-card ty-tool-card" id="panel-7" data-id="haustier" data-category="tiere" data-clip="08-tiergesundheit" role="group" aria-label="Station 08: Pet Health" hidden>
+    <article class="detail-panel tool-card ty-tool-card" id="panel-7" data-id="haustier" data-category="tiere" data-clip="08-tiergesundheit" aria-label="Station 08: Pet Health" hidden>
       <div class="detail-media">
         <img src="/assets/toolya/luftschiff/08-tiergesundheit-720.webp" width="720" height="720" alt="View through the porthole at the station Pet Health" loading="lazy" />
         <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/08-tiergesundheit.mp4" aria-hidden="true"></video>
@@ -555,7 +555,7 @@
       </div>
       <div class="detail-body">
         <p class="kicker">Porthole 08 of 12 · Free</p>
-        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Tiergesundheit">Pet Health</h3><button type="button" class="fav-btn" data-id="haustier" onclick="toggleFavorite('haustier', event)" aria-label="Add Pet health to favourites" aria-pressed="false"><img src="/assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="/tools/pet-health/index.html?lang=en" class="btn btn-brass btn-card ty-tool-link">Open tool</a><a class="btn btn-outline btn-card ty-card-guide" href="/en/pet-health/" aria-label="Guide: Pet health">Read the guide</a></div>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Tiergesundheit">Pet Health</h3><button type="button" class="fav-btn" data-id="haustier" onclick="toggleFavorite('haustier', event)" aria-label="Add Pet health to favourites" aria-pressed="false"><img src="/assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="/tools/pet-health/index.html?lang=en" class="btn btn-brass btn-card ty-tool-link">Open tool</a><a class="btn btn-outline btn-card ty-card-guide" href="/en/pet-health/" aria-label="Read the guide: Pet health">Read the guide</a></div>
         <p class="sentence">Vaccinations, vet visits, medication — your pet's health as one calm file instead of a memory test.</p>
         <p class="place">On board you will find this station in the <b>On-board pet station</b>.</p>
         <p class="about">In Pet Health you keep one calm file for your pet: vaccinations, vet visits, medication and important appointments. You can always see what is done and what comes next. That keeps the health of your dog, cat and friends in view — without memory tests and without digging through old papers.</p>
@@ -567,7 +567,7 @@
         <p class="detail-nav">Continue with the arrows or by swiping — after station 12 comes station 01 again.</p>
       </div>
     </article>
-    <article class="detail-panel tool-card ty-tool-card" id="panel-8" data-id="parken" data-category="unterwegs" data-clip="09-parken" role="group" aria-label="Station 09: Parking Spot Reminder" hidden>
+    <article class="detail-panel tool-card ty-tool-card" id="panel-8" data-id="parken" data-category="unterwegs" data-clip="09-parken" aria-label="Station 09: Parking Spot Reminder" hidden>
       <div class="detail-media">
         <img src="/assets/toolya/luftschiff/09-parken-720.webp" width="720" height="720" alt="View through the porthole at the station Parking Spot Reminder" loading="lazy" />
         <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/09-parken.mp4" aria-hidden="true"></video>
@@ -575,7 +575,7 @@
       </div>
       <div class="detail-body">
         <p class="kicker">Porthole 09 of 12 · Free</p>
-        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Parkplatz-Merker">Parking Spot Reminder</h3><button type="button" class="fav-btn" data-id="parken" onclick="toggleFavorite('parken', event)" aria-label="Add Parking spot to favourites" aria-pressed="false"><img src="/assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="/tools/parking/index.html?lang=en" class="btn btn-brass btn-card ty-tool-link">Open tool</a><a class="btn btn-outline btn-card ty-card-guide" href="/en/parking-spot/" aria-label="Guide: Parking spot">Read the guide</a></div>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Parkplatz-Merker">Parking Spot Reminder</h3><button type="button" class="fav-btn" data-id="parken" onclick="toggleFavorite('parken', event)" aria-label="Add Parking spot to favourites" aria-pressed="false"><img src="/assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="/tools/parking/index.html?lang=en" class="btn btn-brass btn-card ty-tool-link">Open tool</a><a class="btn btn-outline btn-card ty-card-guide" href="/en/parking-spot/" aria-label="Read the guide: Parking spot">Read the guide</a></div>
         <p class="sentence">Where is the car, and until when is it paid for? One glance is enough — no searching, no parking ticket.</p>
         <p class="place">On board you will find this station in the <b>Observation deck</b>.</p>
         <p class="about">With the Parking Spot Reminder you remember where your car is and until when your parking ticket is valid. You save the spot and parking time in seconds and find your car later without searching. That saves laps around the block and protects you from a fine when the parking time runs out.</p>
@@ -587,7 +587,7 @@
         <p class="detail-nav">Continue with the arrows or by swiping — after station 12 comes station 01 again.</p>
       </div>
     </article>
-    <article class="detail-panel tool-card ty-tool-card" id="panel-9" data-id="verleih" data-category="organisation" data-clip="10-verliehene-sachen" role="group" aria-label="Station 10: Lent Items" hidden>
+    <article class="detail-panel tool-card ty-tool-card" id="panel-9" data-id="verleih" data-category="organisation" data-clip="10-verliehene-sachen" aria-label="Station 10: Lent Items" hidden>
       <div class="detail-media">
         <img src="/assets/toolya/luftschiff/10-verliehene-sachen-720.webp" width="720" height="720" alt="View through the porthole at the station Lent Items" loading="lazy" />
         <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/10-verliehene-sachen.mp4" aria-hidden="true"></video>
@@ -595,7 +595,7 @@
       </div>
       <div class="detail-body">
         <p class="kicker">Porthole 10 of 12 · Free</p>
-        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Verliehene Dinge">Lent Items</h3><button type="button" class="fav-btn" data-id="verleih" onclick="toggleFavorite('verleih', event)" aria-label="Add Lent items to favourites" aria-pressed="false"><img src="/assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="/tools/loans/index.html?lang=en" class="btn btn-brass btn-card ty-tool-link">Open tool</a><a class="btn btn-outline btn-card ty-card-guide" href="/en/lent-items/" aria-label="Guide: Lent items">Read the guide</a></div>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Verliehene Dinge">Lent Items</h3><button type="button" class="fav-btn" data-id="verleih" onclick="toggleFavorite('verleih', event)" aria-label="Add Lent items to favourites" aria-pressed="false"><img src="/assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="/tools/loans/index.html?lang=en" class="btn btn-brass btn-card ty-tool-link">Open tool</a><a class="btn btn-outline btn-card ty-card-guide" href="/en/lent-items/" aria-label="Read the guide: Lent items">Read the guide</a></div>
         <p class="sentence">Who has what of yours — and since when? Kindly noted down, and nothing gets lost.</p>
         <p class="place">On board you will find this station in the <b>Lending register</b>.</p>
         <p class="about">In Lent Items you kindly note who has what of yours — and since when. Whether it is a book, a tool or a bike pump: you add the person, the item and the date, and never have to rely on memory again. Nothing gets lost, and lending stays relaxed for both sides.</p>
@@ -607,7 +607,7 @@
         <p class="detail-nav">Continue with the arrows or by swiping — after station 12 comes station 01 again.</p>
       </div>
     </article>
-    <article class="detail-panel tool-card ty-tool-card" id="panel-10" data-id="energie" data-category="finanzen" data-clip="11-zaehlerstaende" role="group" aria-label="Station 11: Meter Readings" hidden>
+    <article class="detail-panel tool-card ty-tool-card" id="panel-10" data-id="energie" data-category="finanzen" data-clip="11-zaehlerstaende" aria-label="Station 11: Meter Readings" hidden>
       <div class="detail-media">
         <img src="/assets/toolya/luftschiff/11-zaehlerstaende-720.webp" width="720" height="720" alt="View through the porthole at the station Meter Readings" loading="lazy" />
         <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/11-zaehlerstaende.mp4" aria-hidden="true"></video>
@@ -615,7 +615,7 @@
       </div>
       <div class="detail-body">
         <p class="kicker">Porthole 11 of 12 · Free</p>
-        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Zählerstände">Meter Readings</h3><button type="button" class="fav-btn" data-id="energie" onclick="toggleFavorite('energie', event)" aria-label="Add Meter readings to favourites" aria-pressed="false"><img src="/assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="/tools/meters/index.html?lang=en" class="btn btn-brass btn-card ty-tool-link">Open tool</a><a class="btn btn-outline btn-card ty-card-guide" href="/en/meter-readings/" aria-label="Guide: Meter readings">Read the guide</a></div>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Zählerstände">Meter Readings</h3><button type="button" class="fav-btn" data-id="energie" onclick="toggleFavorite('energie', event)" aria-label="Add Meter readings to favourites" aria-pressed="false"><img src="/assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="/tools/meters/index.html?lang=en" class="btn btn-brass btn-card ty-tool-link">Open tool</a><a class="btn btn-outline btn-card ty-card-guide" href="/en/meter-readings/" aria-label="Read the guide: Meter readings">Read the guide</a></div>
         <p class="sentence">Read and enter electricity, gas and water — the history shows you where things quietly get more expensive.</p>
         <p class="place">On board you will find this station in the <b>Instrument cabin</b>.</p>
         <p class="about">With Meter Readings you read your electricity, gas and water regularly and enter the values. The history shows you how your usage develops and where things quietly get more expensive. That helps you save and helps with the annual bill, because your values are always at hand.</p>
@@ -627,7 +627,7 @@
         <p class="detail-nav">Continue with the arrows or by swiping — after station 12 comes station 01 again.</p>
       </div>
     </article>
-    <article class="detail-panel tool-card ty-tool-card" id="panel-11" data-id="backform" data-category="zuhause" data-clip="12-backen" role="group" aria-label="Station 12: Cake Pan Calculator" hidden>
+    <article class="detail-panel tool-card ty-tool-card" id="panel-11" data-id="backform" data-category="zuhause" data-clip="12-backen" aria-label="Station 12: Cake Pan Calculator" hidden>
       <div class="detail-media">
         <img src="/assets/toolya/luftschiff/12-backen-720.webp" width="720" height="720" alt="View through the porthole at the station Cake Pan Calculator" loading="lazy" />
         <video class="detail-panel-video" muted loop playsinline preload="none" data-src="/assets/toolya/luftschiff/12-backen.mp4" aria-hidden="true"></video>
@@ -635,7 +635,7 @@
       </div>
       <div class="detail-body">
         <p class="kicker">Porthole 12 of 12 · Free</p>
-        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Backform-Rechner">Cake Pan Calculator</h3><button type="button" class="fav-btn" data-id="backform" onclick="toggleFavorite('backform', event)" aria-label="Add Cake pan calculator to favourites" aria-pressed="false"><img src="/assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="/tools/baking/index.html?lang=en" class="btn btn-brass btn-card ty-tool-link">Open tool</a><a class="btn btn-outline btn-card ty-card-guide" href="/en/cake-pan-calculator/" aria-label="Guide: Cake pan calculator">Read the guide</a></div>
+        <div class="detail-title-row fav-title-row"><h3 data-i18n-marketing="Backform-Rechner">Cake Pan Calculator</h3><button type="button" class="fav-btn" data-id="backform" onclick="toggleFavorite('backform', event)" aria-label="Add Cake pan calculator to favourites" aria-pressed="false"><img src="/assets/vendor/bootstrap-icons/star.svg" alt="" width="24" height="24"></button></div><div class="detail-top-actions"><a href="/tools/baking/index.html?lang=en" class="btn btn-brass btn-card ty-tool-link">Open tool</a><a class="btn btn-outline btn-card ty-card-guide" href="/en/cake-pan-calculator/" aria-label="Read the guide: Cake pan calculator">Read the guide</a></div>
         <p class="sentence">Convert recipes, adjust amounts, keep baking times in hand — from baking tray to springform pan.</p>
         <p class="place">On board you will find this station in the <b>Ship's galley</b>.</p>
         <p class="about">The Cake Pan Calculator converts recipes: amounts for a different pan size, more or fewer portions, and the right baking time. You enter what the recipe says and get the new amounts without mental arithmetic. From baking tray to springform pan, every recipe works in exactly the size you need.</p>

@@ -88,6 +88,28 @@ function render(graph) {
   return `<script type="application/ld+json" ${MARK}>${JSON.stringify(graph).replace(/</g, '\\u003c')}</script>`;
 }
 
+// Tool pages: breadcrumb and app entity only. One URL serves both languages, so there is no separate hreflang target.
+const TOOL_PAGES = GUIDES.filter(([, , app]) => /^\/tools\/(?!wishes|estate)[a-z-]+\/index\.html$/.test(app));
+function toolGraph([guide, , app, category, name]) {
+  const graph = graphFor(guide, 'de', app, category, name, 'Toolya')['@graph'].filter(n => n['@type'] === 'WebApplication');
+  return {'@context': 'https://schema.org', '@graph': [{
+    '@type': 'BreadcrumbList',
+    '@id': origin + app + '#breadcrumb',
+    itemListElement: [
+      {'@type': 'ListItem', position: 1, name: 'Toolya', item: origin + '/'},
+      {'@type': 'ListItem', position: 2, name, item: origin + app},
+    ],
+  }, ...graph]};
+}
+function applyTool(html, block) {
+  const re = new RegExp(`\\n?<script type="application/ld\\+json" ${MARK}>[\\s\\S]*?</script>`);
+  const without = html.replace(re, '');
+  const canonical = without.match(/<link rel="canonical"[^>]*>/);
+  if (!canonical) throw new Error('missing canonical');
+  const i = canonical.index + canonical[0].length;
+  return without.slice(0, i) + '\n' + block + without.slice(i);
+}
+
 function apply(html, block) {
   const re = new RegExp(`<script type="application/ld\\+json" ${MARK}>[\\s\\S]*?</script>\\n?`);
   const without = html.replace(re, '');
@@ -109,11 +131,18 @@ for (const [de, en, app, category, deName, enName] of GUIDES) {
     else { fs.writeFileSync(file, next); written++; }
   }
 }
+for (const page of TOOL_PAGES) {
+  const file = fileFor(page[2]), html = fs.readFileSync(file, 'utf8');
+  const next = applyTool(html, render(toolGraph(page)));
+  if (next === html) continue;
+  if (check) { stale++; console.error('stale structured data: ' + page[2]); }
+  else { fs.writeFileSync(file, next); written++; }
+}
 if (check) {
-  console.log(`Structured data: ${GUIDES.length * 2} guide pages, ${stale} stale`);
+  console.log(`Structured data: ${GUIDES.length * 2} guide pages, ${TOOL_PAGES.length} tool pages, ${stale} stale`);
   process.exitCode = stale ? 1 : 0;
 } else console.log(`Structured data: ${written} pages updated`);
 }
 
 if (require.main === module) main();
-module.exports = {GUIDES, faqFrom, graphFor};
+module.exports = {GUIDES, TOOL_PAGES, faqFrom, graphFor};
