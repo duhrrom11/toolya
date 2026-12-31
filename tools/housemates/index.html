@@ -30,7 +30,7 @@
     <!-- jsPDF -->
     <!-- Supabase JS Client -->
     <script src="../../assets/vendor/supabase-2.119.2.js"></script><script src="../../shared/toolya/supabase-client.js"></script>
-<script src="../../shared/toolya/auth-page-gate.js?v=20261208-all-tools-auth"></script>
+<script src="../../shared/toolya/trial-mode.js?v=20261231"></script><script src="../../shared/toolya/auth-page-gate.js?v=20261231" data-trial="1"></script><script defer src="/shared/toolya/premium-export.js?v=20261231"></script>
 <script src="../../shared/toolya/number-input.js"></script>
 
     <style>
@@ -77,11 +77,11 @@
         ],
         extra:[
           {label:'👥 Mitglieder / Kontakte',handler:'openMitbewohnerModal'},
-          {label:'🔄 Jetzt speichern',handler:'manuelleSynchronisation'},
+          {label:'🔄 Jetzt speichern',handler:'manuelleSynchronisation',account:true},
           {label:'📄 Finanzbericht (PDF)',handler:'exportAbrechnungPDF'},
-          {label:'🔐 Alte WG privat kopieren',handler:'migrateLegacyWgToSecure'},
-          {label:'🔐 WG-Zugriff verwalten',handler:'showWgMemberAccess'},
-          {label:'🔗 WG-Link teilen',handler:'kopiereWGLink'},
+          {label:'🔐 Alte WG privat kopieren',handler:'migrateLegacyWgToSecure',account:true},
+          {label:'🔐 WG-Zugriff verwalten',handler:'showWgMemberAccess',account:true},
+          {label:'🔗 WG-Link teilen',handler:'kopiereWGLink',account:true},
           {label:'📶 WLAN QR-Code',handler:'openWLANQRModal'}
         ],
         helpId:'helpModal',
@@ -125,7 +125,7 @@
 <body class="bg-gray-100 text-gray-800 min-h-screen flex flex-col font-sans">
   <section class="toolya-auth-status" aria-labelledby="toolya-auth-title">
     <p id="toolya-auth-title"><strong>WG-Organisator</strong></p>
-    <p class="toolya-public-description"><span lang="de">Organisiere gemeinsame Ausgaben, Aufgaben und Termine in deiner Wohngemeinschaft. Persönliche WG-Einträge bleiben im Konto. Für dieses Tool brauchst du ein kostenloses Toolya-Konto. Registriere dich oder melde dich an. Manche Funktionen brauchen eine zusätzliche Einrichtung.</span><span lang="en">Organize shared expenses, tasks and dates for your household. Personal household records stay in your account. A free Toolya account is required to use this tool. Register or sign in. Some features may need additional setup.</span></p>
+    <p class="toolya-public-description"><span lang="de">Organisiere gemeinsame Ausgaben, Aufgaben und Termine in deiner Wohngemeinschaft. Persönliche WG-Einträge bleiben im Konto. Du kannst dieses Tool ohne Anmeldung ausprobieren. Zum dauerhaften Speichern brauchst du ein kostenloses Toolya-Konto. Manche Funktionen brauchen eine zusätzliche Einrichtung.</span><span lang="en">Organize shared expenses, tasks and dates for your household. Personal household records stay in your account. You can try this tool without signing in. To save permanently you need a free Toolya account. Some features may need additional setup.</span></p>
     <p role="status">
       <span class="toolya-auth-loading">Wir prüfen deine Anmeldung …</span>
       <span class="toolya-auth-error">Deine Anmeldung konnte gerade nicht geprüft werden. Prüfe deine Internetverbindung und versuche es erneut.</span>
@@ -315,7 +315,7 @@
                     <h3 class="font-bold text-base text-gray-900">🎯 Monats-Budgets & Limits</h3>
                     <button onclick="openBudgetModal()" class="b3-action b3-outline px-3 py-1 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg text-xs font-bold">⚙️ Anpassen</button>
                 </div>
-                <div id="budgetProgressList" class="space-y-2.5 max-h-52 overflow-y-auto pr-1">
+                <div id="budgetProgressList" tabindex="0" role="region" aria-label="Budgets" data-tool-en-aria-label="Budgets" class="space-y-2.5 max-h-52 overflow-y-auto pr-1">
                     <p class="text-xs text-gray-400 text-center py-4" data-tool-en="Loading budgets…">Lade Budgets...</p>
                 </div>
             </div>
@@ -545,7 +545,7 @@
                     <h3 class="font-bold text-base text-gray-900" id="ty-jump-meals" data-ty-jump="meals" data-ty-jump-order="8" data-ty-jump-de="Kochplan" data-ty-jump-en="Meal plan">🍲 Wochenkochplaner</h3>
                     <button onclick="openCookingModal()" class="b3-action b3-outline px-3 py-1 bg-emerald-50 text-emerald-700 rounded-lg text-xs font-bold">⚙️ Anpassen</button>
                 </div>
-                <div id="cookingPlanList" class="space-y-2 max-h-60 overflow-y-auto pr-1 text-xs"></div>
+                <div id="cookingPlanList" tabindex="0" role="region" aria-label="Kochplan" data-tool-en-aria-label="Cooking plan" class="space-y-2 max-h-60 overflow-y-auto pr-1 text-xs"></div>
             </div>
 
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4">
@@ -1321,11 +1321,8 @@
             }
         }
 
-        async function erstelleNeueWGKonfiguration() {
-            const statusText = document.getElementById('setup-status');
-            if (statusText) statusText.innerText = window.__toolyaUILocale === 'en' ? 'Creating private cloud storage…' : 'Erstelle Cloud-Speicher im Hintergrund...';
-
-            const leereWG = {
+        function leererWGStand() {
+            return {
                 erstelltAm: new Date().toISOString(),
                 flatmates: [],
                 notes: [],
@@ -1341,17 +1338,68 @@
                 contracts: [],
                 infoboard: { wifi: "", landlord: "", caretaker: "", trash: "" }
             };
+        }
+
+        // Ohne Konto: Die WG lebt nur in diesem Tab. Sie wird nie an einen Server geschickt.
+        const TRIAL_WG_ID = 'ohne-konto', TRIAL_WG_TOOL = 'wg-planer';
+        const trialWgKeys = ['wg_flatmates', 'wg_notes', 'wg_kassenbon_data', 'wg_budgetbuch_budgets',
+            'wg_budgetbuch_goals', 'wg_events', 'wg_inventory', 'wg_diets', 'wg_cleaning', 'wg_shopping',
+            'wg_cooking', 'wg_contracts', 'wg_infoboard', 'wg_last_loaded_bin_id'];
+        let trialWg = null, trialWgRevision = null;
+        async function starteWGohneKonto() {
+            wgBinId = TRIAL_WG_ID;
+            trialWg = window.toolyaTrial.repository(TRIAL_WG_TOOL);
+            const saved = await trialWg.read();
+            trialWgRevision = saved.revision;
+            const clear = () => trialWgKeys.forEach(key => localStorage.removeItem(key));
+            window.addEventListener('pagehide', clear);
+            window.addEventListener('pageshow', event => { if (event.persisted) window.location.reload(); });
+            return ladeWGObjekt(saved.exists ? saved.data : leererWGStand());
+        }
+        // Nach der Anmeldung wird aus den Einträgen eine private WG im Konto.
+        async function uebernehmeWGohneKonto() {
+            if (!window.toolyaTrial || !window.toolyaGuestAccess?.isVerified()) return false;
+            const user = await getAuthenticatedWgUser();
+            const inhalt = window.toolyaTrial.waiting(TRIAL_WG_TOOL, user.email);
+            if (!inhalt) return false;
+            if (wgBinId && !confirm(window.__toolyaUILocale === 'en'
+                ? 'You added household entries without signing in. Save them as a new private household? “Cancel” discards them.'
+                : 'Du hast ohne Anmeldung WG-Einträge gemacht. Als neue private WG speichern? Mit „Abbrechen“ werden sie verworfen.')) {
+                window.toolyaTrial.discard(TRIAL_WG_TOOL);
+                return false;
+            }
+            return erstelleNeueWGKonfiguration(inhalt);
+        }
+        function zeigeWGbrauchtKonto() {
+            showHouseholdLoadFailure();
+            const box = document.getElementById('household-load-failure'), english = window.__toolyaUILocale === 'en';
+            box.id = 'household-needs-account';
+            box.querySelector('[data-household-load-message]').textContent = english
+                ? 'This household belongs to an account. Sign in to open it.' : 'Diese WG gehört zu einem Konto. Melde dich an, um sie zu öffnen.';
+            const old = box.querySelector('button'), button = document.createElement('button');
+            button.type = 'button'; button.className = old.className;
+            button.textContent = english ? 'Sign in' : 'Anmelden';
+            button.addEventListener('click', () => window.toolyaGuestAccess.open());
+            old.replaceWith(button);
+        }
+
+        async function erstelleNeueWGKonfiguration(inhalt = null) {
+            const statusText = document.getElementById('setup-status');
+            if (statusText) statusText.innerText = window.__toolyaUILocale === 'en' ? 'Creating private cloud storage…' : 'Erstelle Cloud-Speicher im Hintergrund...';
+
+            const leereWG = leererWGStand();
 
             try {
                 const user = await getAuthenticatedWgUser();
                 const { data, error } = await supabaseClient.from('wg_spaces')
-                    .insert({ owner_id: user.id, payload: leereWG })
+                    .insert({ owner_id: user.id, payload: inhalt || leereWG })
                     .select('id').single();
                 if (error || !data?.id) throw new Error(error?.message || 'WG konnte nicht erstellt werden.');
                 const newId = SECURE_WG_PREFIX + data.id;
+                if (inhalt) window.toolyaTrial?.discard(TRIAL_WG_TOOL);
                 localStorage.setItem('wg_active_bin_id', newId);
                 window.location.href = window.location.pathname + '?id=' + encodeURIComponent(newId);
-                return;
+                return true;
             } catch (error) {
                 console.error('Geschützte WG-Erstellung fehlgeschlagen:', error);
                 if (statusText) statusText.innerText = error.message;
@@ -1531,6 +1579,19 @@
         });
 
         async function speichereWGinCloud() {
+            if (trialWg) {
+                try {
+                    const next = await trialWg.save({
+                        flatmates: getFlatmates(), notes: getNotes(), data: getData(),
+                        budgets: getBudgets(), goals: getSavingsGoals(), events: getEvents(),
+                        inventory: getInventory(), diets: getDiets(), cleaning: getCleaningPlan(),
+                        shopping: getShoppingList(), cooking: getCookingPlan(),
+                        contracts: getContracts(), infoboard: getInfoData()
+                    }, trialWgRevision);
+                    trialWgRevision = next.revision;
+                    return true;
+                } catch (error) { console.error(error); return false; }
+            }
             if (!wgBinId || !/^[a-zA-Z0-9_-]{4,128}$/.test(wgBinId)) return false;
             const backupObj = {
                 flatmates: getFlatmates(),
@@ -1650,18 +1711,24 @@
         document.addEventListener('DOMContentLoaded', async () => {
             rotateKofiText();
             checkUserSession().catch(() => {});
-            if (!wgBinId) {
+            await window.toolyaGuestAccess?.ready;
+            const ohneKonto = !!window.toolyaTrial?.active;
+            if (ohneKonto && wgBinId) return zeigeWGbrauchtKonto();
+            if (!ohneKonto) {
+                try { if (await uebernehmeWGohneKonto()) return; } catch (error) { console.error(error); }
+            }
+            if (!wgBinId && !ohneKonto) {
                 zeigeErstellungsScreen();
                 return;
             }
-            if (!isSecureWgId(wgBinId)) {
+            if (!ohneKonto && !isSecureWgId(wgBinId)) {
                 alert('Hinweis: Diese ältere WG verwendet einen ungeschützten Link-Speicher. Wer die WG-ID kennt, kann die Daten möglicherweise lesen oder verändern. Für neue WGs steht geschützter Kontospeicher zur Verfügung.');
             }
             document.getElementById('receiptDate').valueAsDate = new Date();
             document.getElementById('eventDate').valueAsDate = new Date();
             await window.toolyaLoadCharts().then(initCharts,()=>{});
             
-            const loaded = await ladeWGausCloud();
+            const loaded = ohneKonto ? await starteWGohneKonto() : await ladeWGausCloud();
             if (!loaded) {
                 // A different WG must never silently inherit this browser's cached data.
                 const lastLoadedId = localStorage.getItem('wg_last_loaded_bin_id');

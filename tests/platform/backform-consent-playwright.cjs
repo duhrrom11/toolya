@@ -59,7 +59,6 @@ async function exercise(browser, origin, language) {
       return route.abort();
     });
     await page.goto(origin + routePath + '?test=never_transmit#fixture');
-    await page.waitForFunction(() => window.toolyaGuestAccess?.isVerified());
     const form = page.locator(formId);
     const submit = form.locator('button[type="submit"]');
     const output = form.locator('output');
@@ -142,7 +141,6 @@ async function exercise(browser, origin, language) {
       page.waitForNavigation(),
       consent.locator('.reject').click()
     ]);
-    await page.waitForFunction(() => window.toolyaGuestAccess?.isVerified());
     await submit.click();
     assert.deepEqual(await eventCalls(page), []);
   } finally {

@@ -28,7 +28,7 @@ for(const [tool,legacy,needsFailureGuard,emptyEn='Please enter your email and pa
  await isolated(page,false);
  await page.goto(origin+'/tools/'+tool+'/index.html?lang=de');
  await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
- await expect(page.locator('#main-content')).toBeHidden();
+ await expect(page.locator('#main-content')).toBeVisible();
  await page.evaluate(()=>{
   window.__authFixtureAttempts=[];
   const auth=window.toolyaAuth.get().auth;
@@ -70,7 +70,7 @@ for(const [tool,legacy,needsFailureGuard,emptyEn='Please enter your email and pa
    }
    expect(await page.evaluate(()=>window.__authFixtureAttempts.length)).toBe(count+2);
   }
-  await expect(page.locator('#main-content')).toBeHidden();
+  await expect(page.locator('#main-content')).toBeVisible();
   expect(await page.evaluate(()=>({writes:window.__toolyaMock.writes,verified:window.toolyaGuestAccess.isVerified()}))).toEqual({writes:[],verified:false});
  }
  expect(errors).toEqual([]);
@@ -144,7 +144,7 @@ for(const form of accountForms)test('i18n runtime catalogue: '+form.tool+' accou
   }else expect(form.silent).toBe(true);
   await expect(notice).toBeHidden();
   await page.evaluate(id=>document.getElementById(id).classList.add('hidden'),form.modal);
-  await expect(page.locator('#main-content')).toBeHidden();
+  await expect(page.locator('#main-content')).toBeVisible();
   expect(await page.evaluate(()=>({writes:window.__toolyaMock.writes,signedIn:window.__toolyaMock.signedIn,verified:window.toolyaGuestAccess.isVerified()}))).toEqual({writes:[],signedIn:false,verified:false});
  }
  expect(await stored()).toEqual(before);
@@ -222,11 +222,11 @@ test('guest car: acknowledging the original legacy account notice does not open 
   if(keyboard)await ok.press('Enter');else await ok.click();
   await expect(notice).toBeHidden();
   await expect(page.locator('.toolya-soft-auth-dialog')).toBeHidden();
-  await expect(page.locator('#main-content')).toBeHidden();
+  await expect(page.locator('#main-content')).toBeVisible();
  }
  // The real guest sign-in button still opens the genuine protected-account dialog.
- await page.locator('[data-toolya-guest-open-auth]').click();
+ await page.locator('.toolya-trial-bar button').click();
  await expect(page.locator('.toolya-soft-auth-dialog')).toBeVisible();
- await expect(page.locator('#main-content')).toBeHidden();
+ await expect(page.locator('#main-content')).toBeVisible();
  expect(await page.evaluate(()=>({writes:window.__toolyaMock.writes,signIn:window.__toolyaMock.signInCalls||0,signUp:window.__toolyaMock.signUpCalls||0,verified:window.toolyaGuestAccess.isVerified()}))).toEqual({writes:[],signIn:0,signUp:0,verified:false});
 });

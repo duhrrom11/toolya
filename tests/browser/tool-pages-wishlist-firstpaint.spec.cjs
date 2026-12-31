@@ -25,7 +25,6 @@ for(const locale of ['de','en'])for(const width of [320,1440])test('wishlist pen
  await expect(page.locator('html')).toHaveClass(/toolya-auth-guest/);
  await expect(page.locator('html')).not.toHaveClass(/toolya-auth-pending/);
  await expect(page.locator('.ty-tool-hero')).toBeVisible();
- await expect(page.locator('#toolyaAuthRequired')).toBeVisible();
- await expect(page.locator('#discover')).toBeHidden();
+ await expect(page.locator('#discover')).toBeVisible();
  expect(await page.evaluate(()=>window.__wishlistMock.writes.length)).toBe(0);
 });

@@ -24,6 +24,13 @@ export async function prepareCloudTool({ client, tool, storage, confirmMigration
     'haushaltsbuch-kassenbon': createBudgetCloudController
   }[tool];
   if (!factory) throw new Error('Unbekanntes Cloud-Werkzeug.');
+  // Ohne Konto: gleiche Prüfungen, aber nur in diesem Tab und ohne Serverzugriff.
+  const trial = globalThis.toolyaTrial;
+  if (trial?.active) {
+    const local = factory(trial.repository(tool));
+    await local.load();
+    return adapter(local, tool);
+  }
   const repository = createCloudRepository(client, tool);
   const controller = factory(repository);
   const migration = createLegacyMigration({ client, repository, tool, storage });
@@ -81,6 +88,19 @@ export async function prepareCloudTool({ client, tool, storage, confirmMigration
     controller.invalidate();
     throw Error('Cloud-Datenstand hat sich nach der Prüfung geändert. Bitte neu laden.');
   }
+  // Einträge aus der Zeit vor der Anmeldung in dieses Konto übernehmen.
+  if (trial) {
+    try { await trial.adopt({ controller, tool, user: finalUser }); }
+    catch (error) {
+      // Nichts verwerfen: Der Vorrat bleibt liegen, bis die Übernahme gelingt.
+      console.error(error);
+      if (!controller.ready) await controller.load();
+    }
+  }
+  return adapter(controller, tool);
+}
+
+function adapter(controller, tool) {
   return Object.freeze({
     controller,
     async saveBaking(data) {

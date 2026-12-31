@@ -37,6 +37,7 @@ async function isolate(context, rows, signedIn = true) {
     if(method==='OPTIONS')return route.fulfill({status:204,headers});
     const authenticated=(await request.allHeaders()).authorization==='Bearer '+token;
     if(url.pathname==='/auth/v1/user')return authenticated?json(owner):json({message:'Unauthorized'},401);
+    if(url.pathname==='/rest/v1/rpc/toolya_my_pass')return json({active:authenticated,lifetime:true});
     const profiles=rows.wishlist_directory_profiles;
     const lists=rows.wishlist_directory_lists;
     const profile=id=>profiles.find(p=>p.id===id&&p.visibility!=='private');
@@ -127,17 +128,18 @@ test('dashboard separates profiles and lists, selects the owner, and retains the
   await expect(shared.getByRole('link',{name:'Originalliste bei Amazon öffnen'})).toHaveCount(0);
 });
 
-test('guest cannot open the wish-list finder or load its private workspace',async({browser})=>{
+test('guest reads the public directory but cannot load the private workspace',async({browser})=>{
   const rows=fixtures(true);
   const guest=await browser.newContext({serviceWorkers:'block'});
   try{
     await isolate(guest,rows,false);
     const page=await guest.newPage();
     await page.goto(origin+publicPage+'?profile='+personId);
-    await expect(page.locator('#toolyaAuthRequired')).toBeVisible();
-    await expect(page.locator('#toolyaAuthRequired')).toContainText('Für die Suche brauchst du ein kostenloses Toolya-Konto.');
-    await expect(page.locator('#selectedProfile')).toBeHidden();
-    await expect(page.locator('#discover')).toBeHidden();
+    // Das öffentliche Verzeichnis ist frei, der private Bereich nicht.
+    await expect(page.locator('#profileDetail')).toContainText('Zoë');
+    await expect(page.locator('#discover')).toBeVisible();
+    await expect(page.locator('#search')).toBeEnabled();
+    await expect(page.locator('#wishCardEditor')).toBeHidden();
     expect(rows.wishlist_directory_favorites).toHaveLength(0);
   }finally{await guest.close();}
 });

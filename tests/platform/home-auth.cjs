@@ -40,18 +40,18 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
  await page.waitForTimeout(200);
  assert(await page.evaluate(()=>window.__signedOutEvents<3),'guest status must not create a SIGNED_OUT loop');
  await page.goto(origin+'/tools/parking/');
- // Guests get a consistent account explanation and action before the private tool.
+ // Guests see the tool with a calm notice and a way to save.
  await page.waitForFunction(()=>window.toolyaGuestAccess?.isGuest());
  assert.equal(page.url(),origin+'/tools/parking/');
- const guestPanel=page.locator('.toolya-auth-status');
- assert(await guestPanel.getByRole('button',{name:'Anmelden oder kostenlos registrieren'}).isVisible());
- assert(await page.locator('#main-content').isHidden(),'private tool metrics and forms are not shown as empty guest data');
- await guestPanel.getByRole('button',{name:'Anmelden oder kostenlos registrieren'}).click();
+ const guestBar=page.locator('.toolya-trial-bar'),join=guestBar.getByRole('button',{name:'Anmelden oder registrieren'});
+ await join.waitFor();
+ assert(await page.locator('#main-content').isVisible(),'guests can use the tool straight away');
+ await join.click();
  const soft=page.locator('.toolya-soft-auth-dialog');
  await soft.waitFor();
- await soft.getByRole('button',{name:'Weiter stöbern, ohne das Tool zu verwenden'}).click();
- assert(await soft.isHidden(),'guest can dismiss the login wall');
- await guestPanel.getByRole('button',{name:'Anmelden oder kostenlos registrieren'}).click();
+ await soft.getByRole('button',{name:'Ohne Konto weiter'}).click();
+ assert(await soft.isHidden(),'guest can continue without an account');
+ await join.click();
  await soft.locator('#toolya-soft-email').fill(user.email);
  await soft.locator('#toolya-soft-password').fill('synthetic-only-password');
  await soft.locator('[data-login]').click();

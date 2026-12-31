@@ -935,15 +935,11 @@ test('wishlist: public detail and search states stay usable without writes',asyn
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await isolatedWishlist(page,false,[profile]);await page.emulateMedia({reducedMotion:'reduce'});
  await page.goto(origin+'/tools/wishes/public.html?profile='+profile.user_id);
  await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
- await expect(page.locator('#toolyaAuthRequired')).toBeVisible();
- await expect(page.locator('#profileDetail .profile-card')).toHaveCount(0);
- await expect(page.locator('[data-profile-favorite]')).toHaveCount(0);
- expect(await page.evaluate(()=>window.__wishlistMock.publicReads)).toEqual([]);
+ // Guests read the public directory without signing in.
+ await expect(page.locator('#profileDetail .profile-card')).toHaveCount(1);
+ await expect(page.locator('#search')).toBeEnabled();
+ await expect(page.locator('.toolya-soft-auth-dialog')).toHaveCount(0);
  expect(await page.evaluate(()=>window.__wishlistMock.writes)).toEqual([]);
- await page.locator('#toolyaAuthStart').click();
- await expect(page.locator('.toolya-soft-auth-dialog')).toBeVisible();
- await page.locator('.toolya-soft-auth-dialog [data-browse]').click();
- await expect(page.locator('.toolya-soft-auth-dialog')).toBeHidden();
  await page.unrouteAll({behavior:'wait'});
  await isolatedWishlist(page,true,[profile]);
  await page.goto(origin+'/tools/wishes/public.html?profile='+profile.user_id);
@@ -3042,7 +3038,7 @@ test('Wishes annual JSON: DE/EN downloads preserve private snapshot and reject a
  const {readFile}=require('node:fs/promises');
  const gift={id:'gift-fixture',occasion_id:'occasion-fixture',title:'Privates Geschenk, Öl 🎁',status:'gifted',actual_amount:42.5};
  const closing={id:'closing-fixture',closing_year:2025,closed_at:'2026-01-01T00:00:00Z',gift_count:1,gifted_count:1,planned_total:50,actual_total:42.5,budget_total:60,task_count:0,task_done_count:0,gifts_snapshot:[gift],budgets_snapshot:[{occasion_id:'occasion-fixture',occasion_title:'Privater Anlass',budget_amount:60}],tasks_snapshot:[]};
- await isolated(page,false);
+ await isolated(page,true);
  await page.route('**/tools/wishes/toolya-client.mjs',route=>route.fulfill({contentType:'text/javascript',body:
   'window.__annualMock={owner:"fixture-owner",writes:[],closing:'+JSON.stringify(closing)+'};'+
   'const m=window.__annualMock;export const db={auth:{async getUser(){return {data:{user:m.owner?{id:m.owner}:null},error:null}},async getSession(){return {data:{session:null},error:null}},onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}}},from(table){const q={select(){return q},eq(){return q},order(){return q},limit(){return q},then(resolve){resolve({data:table==="wishlist_gift_year_closings"?[m.closing]:[],error:null})}};for(const method of ["insert","update","upsert","delete"])q[method]=()=>{m.writes.push(method);throw Error("Unexpected write")};return q},async rpc(name){m.writes.push(name);throw Error("Unexpected RPC")}};'
@@ -3086,7 +3082,7 @@ test('Wishes annual JSON: DE/EN downloads preserve private snapshot and reject a
 test('Wishes gift task report: bilingual JSON download, cancellation, print and account guard',async({page})=>{
  const {readFile}=require('node:fs/promises');
  const event={id:1,task_title:'Private Aufgabe, Öl 🎁',event_type:'completed',old_status:'open',new_status:'done',old_due_date:'2026-11-20',new_due_date:'2026-11-21',occurred_at:'2026-11-21T12:00:00Z',occasion_id:'fixture-occasion',occasion_title:'Privater Anlass'};
- await isolated(page,false);
+ await isolated(page,true);
  await page.route('**/tools/wishes/toolya-client.mjs',route=>route.fulfill({contentType:'text/javascript',body:
   'window.__taskReportMock={owner:"fixture-owner",writes:[],events:'+JSON.stringify([event])+'};'+
   'const m=window.__taskReportMock;export const db={auth:{async getUser(){return {data:{user:m.owner?{id:m.owner}:null},error:null}},async getSession(){return {data:{session:null},error:null}},onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}}},from(table){const q={select(){return q},eq(){return q},order(){return q},range(){return q},then(resolve){resolve({data:table==="wishlist_gift_task_events"?m.events:[],error:null})}};for(const method of ["insert","update","upsert","delete"])q[method]=()=>{m.writes.push(method);throw Error("Unexpected write")};return q},async rpc(name){m.writes.push(name);throw Error("Unexpected RPC")}};'
@@ -3135,7 +3131,7 @@ test('Wishes gift task report: bilingual JSON download, cancellation, print and 
 
 test('Dashboard linked global backup: DE/EN actual JSON downloads exclude session and unknown keys',async({page})=>{
  const {readFile}=require('node:fs/promises');
- await isolated(page,false);
+ await isolated(page,true);
  const fixture='["Private Öl & Pflege"]';
  let first;
  for(const lang of ['de','en']){
@@ -3177,7 +3173,7 @@ test('Global encrypted backup DE/EN: actual downloads decrypt, exclude secrets a
  const {pbkdf2Sync,createDecipheriv}=require('node:crypto');
  const password='isolated-fixture-password-2026';
  const fixture='["Privates Öl & Pflege"]';
- await isolated(page,false);
+ await isolated(page,true);
  const envelopes=[];
  for(const lang of ['de','en']){
   await page.goto(origin+(lang==='en'?'/en/index.html':'/index.html'));
@@ -3246,7 +3242,7 @@ test('Global encrypted restore DE/EN: password and overwrite cancellation preser
  const plaintext=JSON.stringify({app:'Toolya',version:'2.0',created:'2026-11-25T12:00:00Z',localStorage:{[key]:replacement,'sb-fixture-auth-token':'must-not-import','unrelated-fixture':'must-not-import'}});
  const encrypted=Buffer.concat([cipher.update(plaintext,'utf8'),cipher.final(),cipher.getAuthTag()]);
  const envelope={app:'Toolya',format:'encrypted-backup-v1',kdf:'PBKDF2-SHA256',iterations:600000,cipher:'AES-256-GCM',salt:salt.toString('base64'),iv:iv.toString('base64'),ciphertext:encrypted.toString('base64')};
- await isolated(page,false);
+ await isolated(page,true);
  for(const lang of ['de','en']){
   await page.goto(origin+(lang==='en'?'/en/index.html':'/index.html'));
   await page.waitForFunction(()=>window.toolyaHomeReady===true);
@@ -4251,7 +4247,7 @@ for(const fixture of [
 
 
 for(const item of tools){
- test(item.tool+': guest public information precedes hidden private tool content in both languages',async({page},testInfo)=>{
+ test(item.tool+': guests see the tool first and the public description below it in both languages',async({page},testInfo)=>{
   await isolated(page,false,false);
   // Model a returning guest who has already declined optional analytics.
   // Consent handling is tested separately; do not trigger account actions here.
@@ -4259,9 +4255,8 @@ for(const item of tools){
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto(origin+item.path+'?lang=en');
   await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
-  const panel=page.locator('.toolya-auth-status[data-toolya-guest-description-placed]');
+  const panel=page.locator('.toolya-auth-status:has(.toolya-public-description)');
   const main=page.locator('main#main-content');
-  await expect(panel).toHaveAttribute('data-toolya-guest-description-placed','true');
   await expect(page.locator('body > .b3-shell')).toBeVisible();
   await expect(page.locator('#toolya-consent-panel')).toBeHidden();
   await expect(page.locator('.toolya-soft-auth-dialog')).toBeHidden();
@@ -4274,9 +4269,9 @@ for(const item of tools){
    for(const width of [320,768,1440]){
     await page.setViewportSize({width,height:900});
     await expect(panel).toBeVisible();
-    await expect(main).toBeHidden();
-    await expect(panel.locator('[data-toolya-guest-open-auth]')).toBeVisible();
-    expect(await panel.evaluate(p=>Boolean(p.compareDocumentPosition(document.getElementById('main-content'))&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+    await expect(main).toBeVisible();
+    await expect(page.locator('.toolya-trial-bar button')).toBeVisible();
+    expect(await panel.evaluate(p=>Boolean(p.compareDocumentPosition(document.getElementById('main-content'))&Node.DOCUMENT_POSITION_PRECEDING))).toBe(true);
     const geometry=await panel.evaluate(p=>({left:p.getBoundingClientRect().left,right:p.getBoundingClientRect().right,width:p.getBoundingClientRect().width,viewport:innerWidth}));
     expect(geometry.left).toBeGreaterThanOrEqual(-1);
     expect(geometry.right).toBeLessThanOrEqual(geometry.viewport+1);
@@ -4341,9 +4336,9 @@ for(const item of tools){
    await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
    await expect(panel).toBeHidden();
    expect(tracking().length).toBe(before);
-   // Private tool content stays hidden until sign-in; the visible guest action opens auth.
-   await expect(page.locator('#main-content')).toBeHidden();
-   await page.locator('[data-toolya-guest-open-auth]').click();
+   // The tool is usable straight away; the notice above it opens the sign-in dialog.
+   await expect(page.locator('#main-content')).toBeVisible();
+   await page.locator('.toolya-trial-bar button').click();
    await expect(dialog).toBeVisible();
    expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
   });

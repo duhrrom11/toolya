@@ -37,8 +37,9 @@
   if(services.has(client))return services.get(client);
   const call=(method,args)=>Promise.resolve().then(()=>client.auth[method](...args));
   const service=Object.freeze({
-   signInWithPassword:(...args)=>call('signInWithPassword',args),
-   signUp:(...args)=>call('signUp',args),
+   // Einträge ohne Konto vor dem Seitenwechsel für genau dieses Konto ablegen.
+   signInWithPassword:async(...args)=>{const result=await call('signInWithPassword',args);if(!result?.error)root.toolyaTrial?.stash(args[0]?.email);return result;},
+   signUp:async(...args)=>{const result=await call('signUp',args);if(!result?.error)root.toolyaTrial?.stash(args[0]?.email);return result;},
    signOut:(...args)=>call('signOut',args),
    resetPasswordForEmail:(...args)=>call('resetPasswordForEmail',args),
    updateUser:(...args)=>call('updateUser',args),
@@ -50,7 +51,13 @@
   services.set(client,service);
   return service;
  }
+ // Wer ein Tool ohne Konto ausprobiert, bekommt einen Platzhalter ohne Serverzugriff.
+ async function toolUser(client){
+  await root.toolyaGuestAccess?.ready;
+  if(root.toolyaTrial?.active)return {data:{user:root.toolyaTrial.user},error:null};
+  return forClient(client).getUser();
+ }
  // Compatibility adapter for existing UI and isolated test clients.
  function accountApi(client){return forClient(client);}
- root.toolyaAuth=Object.freeze({get,deadline,forClient,accountApi});
+ root.toolyaAuth=Object.freeze({get,deadline,forClient,accountApi,toolUser});
 })(typeof window==='undefined'?globalThis:window);

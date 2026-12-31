@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const home=fs.readFileSync('index.html','utf8');
 assert.match(home,/\.ty-tool-link/);
-assert.match(home,/toolyaAuth\?\.forClient\(window\.supabaseClient\) \|\| window\.supabaseClient\.auth\)\.getUser\(\)/);
+assert.match(home,/toolyaAuth\?\.forClient\(window\.supabaseClient\) \|\| window\.supabaseClient\.auth\)\.getUser\(accessToken\)/);
 assert.match(home,/openSettings\(\)/);
 for(const [tool,controller] of [['car','toolyaCloudController'],['budget','toolyaCloudController'],['moving','movingCloudController'],['loans','loansCloudController']]){
  const html=fs.readFileSync('tools/'+tool+'/index.html','utf8');

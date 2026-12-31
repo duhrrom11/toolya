@@ -310,7 +310,8 @@ function build({type}={}){
     openCare.classList.add('b3-outline');
    }catch{if(token===weatherRequest&&weather.isConnected)weatherOut.textContent=tr('Wetterdienst nicht verfügbar. Manuelle Pflegewerte bleiben nutzbar.','Weather unavailable. Manual care values remain usable.');}
   }
-  btn(manual,'Wetter abrufen','Fetch weather',()=>loadWeather(number(lat),number(lon),++weatherRequest));
+  btn(manual,'Wetter abrufen','Fetch weather',()=>loadWeather(number(lat),number(lon),++weatherRequest)).dataset.toolyaAuthRequired='';
+  weatherActions.dataset.toolyaAuthRequired='';
   btn(weatherActions,'Standort verwenden & Wetter abrufen','Use location & fetch weather',()=>{
    const token=++weatherRequest;
    if(!navigator.geolocation){weatherOut.textContent=tr('Standort nicht verfügbar. Koordinaten manuell eingeben.','Location unavailable. Enter coordinates manually.');return;}
@@ -483,6 +484,7 @@ function build({type}={}){
   };
   scanOut.textContent=messages[status]||'';
  }
+ sources.dataset.toolyaAuthRequired='';
  const scanButton=btn(scanner,'Foto bestimmen','Identify photo',async()=>{
  completedMatches=null;
  const token=++scanRequest;const f=selectedPhoto;if(!f||!['image/jpeg','image/png'].includes(f.type)||f.size>5000000||!f.size){showScanStatus('invalid');return;}

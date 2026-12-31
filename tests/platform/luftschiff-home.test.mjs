@@ -21,7 +21,7 @@ async function serve(){
 const channels=v=>(v.match(/[\d.]+/g)||[]).slice(0,3).map(Number);
 const lum=v=>{const [r,g,b]=channels(v).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return r*.2126+g*.7152+b*.0722};
 const contrast=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
-test('Luftschiff home: both colour schemes, phone to desktop, favourites, sign-in gate and keyboard',{timeout:180000},async()=>{
+test('Luftschiff home: both colour schemes, phone to desktop, favourites, open tools and keyboard',{timeout:180000},async()=>{
  const server=await serve(),origin='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
  try{
@@ -61,12 +61,13 @@ test('Luftschiff home: both colour schemes, phone to desktop, favourites, sign-i
    assert.equal(await page.locator('.detail-panel.active').getAttribute('data-id'),'wishlist',label);
    await page.locator('.detail-panel.active .fav-btn').click();
    assert.equal(await page.evaluate(()=>localStorage.getItem('hub_favorites')),'["wishlist"]',label);
-   await page.locator('.detail-panel.active .ty-tool-link').click();
-   await page.locator('#toolAccessHelp').waitFor({state:'visible'});
-   assert.equal(new URL(page.url()).pathname,path,label+' guests stay on the home page');
+   await page.evaluate(()=>{openSettings();document.getElementById('signedOutControls').hidden=false;});
    await page.locator('#loginEmail').focus();await page.keyboard.press('ArrowRight');
    assert.equal(await page.locator('.detail-panel.active').getAttribute('data-id'),'wishlist',label+' arrow keys belong to the input');
    assert.deepEqual(errors,[],label);assert.deepEqual(outside,[],label);
+   await page.evaluate(()=>closeSettings());
+   await page.locator('.detail-panel.active .ty-tool-link').click();
+   await page.waitForURL(url=>url.pathname.startsWith('/tools/wishes/'));
    await context.close();
   }
  }finally{await browser.close();server.close()}

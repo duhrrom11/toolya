@@ -55,6 +55,7 @@ export function mountCapture(root,api){
    setStatus('ZIP zum Download angeboten.','ZIP offered for download.');
   }catch{setStatus('Kein Download. Belegbilder oder Archivgröße prüfen (max. 32 MB, 1000 Bilder).','No download. Check receipt images or archive size (max. 32 MB, 1000 images).');}
  });
+ download.dataset.premiumExport='';
  inbox.append(download);
  const batchOutput=el('div');
  inbox.append(button('Stapel mit OCR prüfen','Review batch with OCR',async()=>{

@@ -100,6 +100,7 @@ async function matchesArchive(blob,pin){
 
 // What the pack contains, beyond the free tool. List only what is really delivered.
 const offline=['Plan herunterladen und ohne Internet nutzen','Download the plan and use it offline'];
+const exportFeature=['Sicherungen und Exporte in allen Tools: PDF, CSV, Kalenderdateien und Drucken','Backups and exports in every tool: PDF, CSV, calendar files and printing'];
 const featureCopy={
  estate:[
   ['Fertige Seiten für Notfallblatt, Kontakte und wichtige Unterlagen','Ready-made pages for emergency details, contacts and important documents'],
@@ -343,6 +344,15 @@ export function mountPass(surface, tool, language, config=pilot) {
    }).data.subscription;
    if(!currentGeneration()){nextSubscription?.unsubscribe();return;}
    subscription=nextSubscription;
+   if(window.toolyaTrial?.active){
+    status.textContent=t('Premium gehört zu einem Toolya-Konto.','Premium belongs to a Toolya account.');
+    const list=create('ul');list.className='ty-pass-features';
+    for(const feature of [exportFeature,...(featureCopy[tool]||[])])list.append(create('li',feature[Number(en)]));
+    const join=create('button',t('Anmelden oder registrieren','Sign in or register'));join.type='button';
+    join.onclick=()=>window.toolyaGuestAccess?.open();
+    panel.append(create('small',t('Das ist enthalten','What you get')),list,join);
+    return;
+   }
    const user=await requireVerifiedUser(client);
    if(!currentGeneration())return;
    if(!user.email_confirmed_at)throw Error();
@@ -373,7 +383,7 @@ export function mountPass(surface, tool, language, config=pilot) {
     preview.append(create('strong',names[tool][Number(en)]),benefit);
     if(featureCopy[tool]){
      const list=create('ul');list.className='ty-pass-features';
-     for(const feature of featureCopy[tool])list.append(create('li',feature[Number(en)]));
+     for(const feature of [exportFeature,...featureCopy[tool]])list.append(create('li',feature[Number(en)]));
      benefit.replaceWith(create('small',t('Das ist enthalten','What you get')),list);
     }
     preview.append(create('small',t('Beispiel','Example')),create('p',examples[tool][Number(en)]));
