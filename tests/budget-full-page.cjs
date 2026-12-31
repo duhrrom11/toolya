@@ -9,7 +9,7 @@ let data={entries:[],budgets:{},goals:[],accounts:[]},revision=1;
 window.__toolyaTestRevision=()=>revision;
 export async function prepareCloudTool(){return {controller:{ready:true,sessionGeneration:1,get revision(){return revision},snapshot:()=>structuredClone(data),replace:async next=>{validateBudgetSnapshot(next);data=structuredClone(next);revision++;return {status:'confirmed'}},invalidate(){this.ready=false}}}}
 `;
-const auth=`const user={id:'00000000-0000-4000-8000-000000000001',email:'preview@example.invalid',is_anonymous:false};const auth={getUser:async()=>({data:{user}}),getSession:async()=>({data:{session:{user}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})};const client={auth,from(){throw Error('Unmocked backend operation')},rpc(){throw Error('Unmocked RPC')}};window.supabase={createClient:()=>client};window.supabaseClient=client;window.toolyaAuth={get:()=>client,forClient:()=>auth};`;
+const auth=`const user={id:'00000000-0000-4000-8000-000000000001',email:'preview@example.invalid',is_anonymous:false};const auth={getUser:async()=>({data:{user}}),getSession:async()=>({data:{session:{user}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})};const client={auth,from(){throw Error('Unmocked backend operation')},async rpc(name){if(name==='toolya_my_pass')return {data:{active:true,lifetime:true},error:null};throw Error('Unmocked RPC')}};window.supabase={createClient:()=>client};window.supabaseClient=client;window.toolyaAuth={get:()=>client,forClient:()=>auth};`;
 (async()=>{
  await fs.mkdir(output,{recursive:true});
  const server=http.createServer(async(req,res)=>{try{
