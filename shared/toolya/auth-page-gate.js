@@ -243,7 +243,11 @@
 
   (globalThis.toolyaAuth?.forClient(client) || client.auth).onAuthStateChange((event, session) => {
     if (event === 'SIGNED_IN' && guest && session?.user?.id && !session.user.is_anonymous) {
-      setTimeout(async () => { try { const result=await auth.getUser(); if(!result.error&&result.data?.user?.id&&!result.data.user.is_anonymous){window.toolyaTrial?.stash(result.data.user.email);reload();} } catch {} },0);
+      setTimeout(async () => { try { const result=await auth.getUser(); if(!result.error&&result.data?.user?.id&&!result.data.user.is_anonymous){
+        // Öffentliche Seiten zeigen schon alles. Hier genügt der neue Kontostand ohne Neuladen.
+        if(publicPage){guest=false;verified=true;root.classList.remove('toolya-auth-guest');return;}
+        window.toolyaTrial?.stash(result.data.user.email);reload();
+      } } catch {} },0);
     }
     if (event === 'SIGNED_OUT') {
       // Never expose previously authenticated DOM to a guest.
