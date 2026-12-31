@@ -433,7 +433,7 @@ const { chromium } = require('playwright');
    const listed=await page.locator('.ty-pass-features').count();
    assert.deepEqual(await page.locator('.ty-pass-example small').allInnerTexts(),
     [...(listed?[lang==='en'?'What you get':'Das ist enthalten']:[]),lang==='en'?'Example':'Beispiel']);
-   if(tool==='meters')assert.equal(await page.locator('.ty-pass-features li').count(),4,'meters lists its four parts');
+   if(tool==='meters')assert.equal(await page.locator('.ty-pass-features li').count(),5,'meters lists its four parts and the exports');
    for(const width of [320,360,390,430,768,1024,1440]){
     await page.setViewportSize({width,height:720});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),tool+' '+lang+' '+width);

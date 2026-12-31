@@ -31,7 +31,7 @@ for(const lang of ['de','en']){
   expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
   await button.click();
   await expect(page.locator('[data-pass]')).toHaveJSProperty('open',true);
-  await expect(page.locator('.ty-pass-features li')).toHaveCount(4);
+  await expect(page.locator('.ty-pass-features li')).toHaveCount(5);
   await expect(page.locator('.ty-pass-features')).toBeInViewport({ratio:1});
  });
  test('meters '+lang+' owner sees no lock and goes straight to the feature',async({page})=>{

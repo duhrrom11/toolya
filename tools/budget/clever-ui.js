@@ -263,7 +263,7 @@ function renderPlanning(host,data,records){
   for(const item of items){
    const row=e('div',annual,'cs-annual-row');
    const copy=e('div',row);e('strong',copy,'',item.name);text(copy,()=>ui('Fällig: ','Due: ')+dateText(item.due)+' · '+money(Number(item.amount)),'cs-small');
-   button(row,'Kalender',()=>downloadReminder(item),'cs-outline');
+   button(row,'Kalender',()=>downloadReminder(item),'cs-outline').dataset.premiumExport='';
    button(row,'Entfernen',()=>save(s=>{s.annual=s.annual.filter(x=>x.id!==item.id)}),'cs-quiet');
   }
  }

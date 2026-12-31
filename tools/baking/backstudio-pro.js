@@ -441,7 +441,7 @@ function initMemory(){
  const label=txt('label',null,pane);txt('span','Nur Lieblinge',label);const check=txt('input',null,label);check.id='bsp-favorites';check.type='checkbox';
  const controls=txt('div',null,pane);controls.className='bsp-actions';
  action(controls,'Backnotiz speichern',saveExtendedLog);
- action(controls,'Notizen herunterladen',exportMemory);
+ action(controls,'Notizen herunterladen',exportMemory).dataset.premiumExport='';
  const memoryStatus=txt('p','',pane);
  memoryStatus.id='bsp-memory-status';memoryStatus.setAttribute('role','status');memoryStatus.setAttribute('aria-live','polite');
  txt('p','Die Notizen bleiben auf deinem Gerät.',pane).className='bsp-muted';

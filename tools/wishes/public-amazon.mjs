@@ -62,12 +62,10 @@ const detailMode=targetParams.has('profile')||targetParams.has('list');
 if(editorMode||detailMode){
  const robots=document.createElement('meta');robots.name='robots';robots.content='noindex,follow';document.head.append(robots);
 }
-document.getElementById('toolyaAuthStart')?.addEventListener('click',()=>window.toolyaGuestAccess?.open());
 const authAccess=window.toolyaGuestAccess;
 const authState=authAccess?await authAccess.ready:await new Promise(resolve=>{const done=event=>resolve(event.detail?.state||'unavailable');window.addEventListener('toolya-auth-ready',done,{once:true});setTimeout(()=>resolve('unavailable'),9000)});
-if(authState!=='verified'){
- if(authState==='guest')document.getElementById('toolyaAuthRequired')?.removeAttribute('hidden');
-}else{
+// Das Verzeichnis ist öffentlich. Nur eigene Profile und Karten brauchen ein Konto.
+{
 let favoritesRevision=0;
 function favoriteError(){status('favoriteStatus',ui('Gemerkt konnte gerade nicht aktualisiert werden.'))}
 const favorites=directoryFavorites(db,()=>{refreshPublicCopy();void renderFavorites()},favoriteError);
@@ -279,7 +277,6 @@ async function search(){
   await refreshCloud(g);
   return;
  }
- if(!window.toolyaGuestAccess?.isVerified())return;
  $('wishlistCloudSection').hidden=true;
  $('results').hidden=false;
  $('resultPagination').hidden=false;

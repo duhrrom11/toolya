@@ -1,5 +1,5 @@
 // Real sequential keyboard navigation on the twelve tools, with isolated identities.
-// The guest must skip to a visible public explanation, not a hidden private tool.
+// Guests reach the usable tool, exactly like signed-in people.
 const {test,expect}=require('playwright/test');
 const {origin,isolated,isolatedWishlist,isolatedEstate}=require('./tool-pages-fixtures.cjs');
 test.use({viewport:{width:320,height:812},serviceWorkers:'block',reducedMotion:'reduce'});
@@ -13,7 +13,7 @@ for(const tool of tools)for(const locale of ['de','en'])for(const verified of (t
  await page.goto(origin+route+'?lang='+locale,{waitUntil:'domcontentloaded'});
  await expect(page.locator('body')).toHaveAttribute('data-ty-ux-mounted','true',{timeout:15000});
  await expect(page.locator('html')).toHaveAttribute('lang',locale);
- const wanted=tool==='estate'?'#main':tool==='wishes'?'#wishlist-main':verified?'#main-content':'#toolya-guest-description';
+ const wanted=tool==='estate'?'#main':tool==='wishes'?'#wishlist-main':'#main-content';
  // First Tab must land on the skip link. It must not bypass a private gate.
  const skip=page.locator('a.sr-only[href^="#"],a.skip[href^="#"]').first();
  await page.keyboard.press('Tab');

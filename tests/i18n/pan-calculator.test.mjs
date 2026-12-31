@@ -27,14 +27,14 @@ test('public page mounts accessible browser calculator without service or storag
  const path=resolve(import.meta.dirname,'../../en/cake-pan-calculator/index.html');
  const html=readFileSync(path,'utf8');
  assert.ok(html.includes('id="ty-en-pan-calculator"'));
- assert.match(html, /data-toolya-auth-required/);
- assert.match(html, /A free Toolya account is required|free Toolya account required/);
+ assert.doesNotMatch(html, /data-toolya-auth-required|auth-page-gate\.js|vendor\/supabase/);
+ assert.match(html, /no sign-in needed/);
  assert.ok(html.includes('href="#calculator"'));
  assert.ok(html.includes('aria-live="polite"'));
  assert.ok(html.includes('pan-calculator.mjs'));
  const de=readFileSync(resolve(import.meta.dirname,'../../backform-rechner/index.html'),'utf8');
- assert.match(de, /id="rechner" data-toolya-auth-required/);
- assert.match(de, /kostenloses Toolya-Konto/);
+ assert.doesNotMatch(de, /data-toolya-auth-required|auth-page-gate\.js|vendor\/supabase/);
+ assert.match(de, /kostenlos und ohne Anmeldung/);
  const js=readFileSync(resolve(import.meta.dirname,'../../shared/toolya/i18n/pan-calculator.mjs'),'utf8');
  assert.doesNotMatch(js,/supabase|localStorage|fetch\(|XMLHttpRequest/);
 });

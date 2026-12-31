@@ -2,6 +2,8 @@
 (() => {
   const root = document.documentElement;
   const scope = document.currentScript?.dataset?.scope || 'all';
+  // Diese Seiten lassen sich ohne Konto ausprobieren.
+  const trialPage = document.currentScript?.dataset?.trial === '1' && !!window.toolyaTrial;
   let verified = false;
   let guest = false, auth, dialog, reloading = false;
   let resolveReady;
@@ -16,7 +18,7 @@
   const t = (de, english) => en() ? english : de;
   const reload = () => {
     if(reloading)return;
-    reloading=true; root.classList.add('toolya-auth-pending'); location.reload();
+    reloading=true; root.classList.add('toolya-auth-pending'); window.toolyaTrial?.leave(); location.reload();
   };
   // Keep the public, bilingual guest explanation above private tool content.
   // Never move the pending/unavailable account gate.
@@ -54,8 +56,22 @@
     }
     panel.dataset.toolyaGuestDescriptionPlaced = 'true';
   }
+  function startTrial() {
+    window.toolyaTrial.start();
+    root.classList.add('toolya-auth-trial');
+    const show=()=>{
+      if(reloading)return;
+      // Die Beschreibung bleibt lesbar, steht aber unter dem Werkzeug.
+      const panel=document.querySelector('body > .toolya-auth-status'),main=document.getElementById('main-content');
+      if(panel?.querySelector('.toolya-public-description')&&main)main.after(panel);
+      root.classList.remove('toolya-auth-pending','toolya-auth-unavailable');
+    };
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',show,{once:true});else show();
+    finish('guest');
+  }
   const reject = () => {
     guest=true;
+    if(trialPage){startTrial();return;}
     // Mark guests immediately so private content remains display:none and
     // cannot trigger lazy media merely because the pending page is laid out.
     root.classList.add('toolya-auth-guest');
@@ -82,7 +98,7 @@
     document.getElementById('toolya-cloud-gate')?.remove();
     finish('guest');
   };
-  function open() {
+  function open(reason) {
     if(!guest || !document.body || dialog?.open)return;
     dialog?.remove();
     dialog=document.createElement('dialog');
@@ -97,13 +113,16 @@
     mascot.alt='';mascot.className='toolya-soft-auth-mascot';
     q('h2').before(mascot);
     q('[data-close]').setAttribute('aria-label',t('Schließen','Close'));
-    q('h2').textContent=t('Bereit, loszuwerkeln?','Ready to get started?');
-    q('[data-intro]').textContent=t('Für alle zwölf Toolya-Tools brauchst du ein kostenloses Konto. Melde dich an oder registriere dich, um dieses Tool zu nutzen.','A free Toolya account is required to use any of the twelve tools. Sign in or register to continue.');
+    const trial=!!window.toolyaTrial?.active,feature=reason!=='save';
+    q('h2').textContent=trial&&!feature?t('Deine Einträge speichern','Save your entries'):t('Bereit, loszuwerkeln?','Ready to get started?');
+    q('[data-intro]').textContent=!trial?t('Für diese Funktion brauchst du ein kostenloses Toolya-Konto. Melde dich an oder registriere dich.','This feature needs a free Toolya account. Sign in or register.'):
+      feature?t('Diese Funktion braucht ein kostenloses Konto. Was du schon eingetragen hast, übernehmen wir in dein Konto.','This feature needs a free account. We move what you have already entered into your account.'):
+      t('Mit einem kostenlosen Konto bleiben deine Einträge erhalten. Was du schon eingetragen hast, übernehmen wir.','With a free account your entries are kept. We move what you have already entered.');
     q('[data-email]').textContent=t('E-Mail-Adresse','Email address');
     q('[data-password]').textContent=t('Passwort','Password');
     q('[data-login]').textContent=t('Anmelden','Sign in');
     q('[data-register]').textContent=t('Kostenlos registrieren','Register for free');
-    q('[data-browse]').textContent=t('Weiter stöbern, ohne das Tool zu verwenden','Keep browsing without using this tool');
+    q('[data-browse]').textContent=t('Ohne Konto weiter','Continue without an account');
     q('[data-recovery]').textContent=t('Passwort vergessen?','Forgot your password?');
     q('[data-recovery]').href=en()?'/en/?settings=1':'/?settings=1';
     const form=q('form'),email=q('#toolya-soft-email'),password=q('#toolya-soft-password'),status=q('[data-status]');
@@ -122,7 +141,7 @@
         const result=register?await auth.signUp({...credentials,options:{emailRedirectTo:destination.href}}):await auth.signInWithPassword(credentials);
         if(result.error)throw result.error;
         if(register)document.dispatchEvent(new CustomEvent('toolya:sign-up-completed'));
-        if(register&&!result.data?.session){status.textContent=t('Bitte bestätige deine E-Mail-Adresse über den Link in deinem Postfach.','Please confirm your email address using the link in your inbox.');return;}
+        if(register&&!result.data?.session){status.textContent=window.toolyaTrial?.active&&window.toolyaTrial.hasEntries()?t('Bitte bestätige deine E-Mail-Adresse über den Link in deinem Postfach. Öffne ihn in diesem Browser, dann übernehmen wir deine Einträge. Sie warten sieben Tage.','Please confirm your email address using the link in your inbox. Open it in this browser and we will move your entries. They wait for seven days.'):t('Bitte bestätige deine E-Mail-Adresse über den Link in deinem Postfach.','Please confirm your email address using the link in your inbox.');return;}
         const check=await auth.getUser();
         if(check.error||!check.data?.user?.id||check.data.user.is_anonymous)throw Error('unverified');
         reload();
@@ -140,6 +159,7 @@
   const controls='input,textarea,select,button,[contenteditable]:not([contenteditable="false"]),[role="button"],[role="switch"],[onclick],a[download],a[href^="javascript:"],form';
   function intercept(e){
     if(verified)return;
+    if(window.toolyaTrial?.active&&!e.target?.closest?.('[data-toolya-auth-required]'))return;
     const target=e.target?.closest?.(controls);
     if(!target||target.closest('.toolya-soft-auth-dialog,#settingsModal,#settingsBtn,#userInfo,[data-toolya-guest-allow]'))return;
     // Consent is a public privacy preference, never a protected tool action.
@@ -151,7 +171,7 @@
     if(target.matches('body > .hl-alert-overlay > .hl-alert-panel[role="alertdialog"][aria-modal="true"] > button[type="button"]'))return;
     // Language selection is presentation-only, also before account verification.
     if(target.matches('.ty-tool-language button[data-tool-locale="de"],.ty-tool-language button[data-tool-locale="en"],.ty-wishes-language button[data-wishes-locale="de"],.ty-wishes-language button[data-wishes-locale="en"]'))return;
-    if(scope==='selected'&&!target.closest('[data-toolya-auth-required]'))return;
+    if((scope==='selected'||window.toolyaTrial?.active)&&!target.closest('[data-toolya-auth-required]'))return;
     if(target.id==='toolya-auth-retry')return;
     // Block protected interactions while identity is unresolved as well as for guests.
     // Only confirmed guests receive the dialog; unavailable auth stays fail-closed.
@@ -159,7 +179,15 @@
     e.preventDefault();e.stopImmediatePropagation();if(e.isTrusted&&guest)open();
   }
   for(const name of ['pointerdown','click','keydown','beforeinput','paste','drop','change','submit'])document.addEventListener(name,intercept,true);
-  const unavailable = () => { root.classList.add('toolya-auth-unavailable'); finish('unavailable'); };
+  // Öffentliche Seiten warten nur kurz auf die Kontoprüfung. Fällt sie aus, öffnen sie sich trotzdem.
+  const publicPage = document.currentScript?.dataset?.public === '1';
+  const unavailable = () => {
+    if (publicPage) {
+      const show=()=>root.classList.remove('toolya-auth-pending');
+      if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',show,{once:true});else show();
+    } else root.classList.add('toolya-auth-unavailable');
+    finish('unavailable');
+  };
 
   document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('toolya-auth-retry')?.addEventListener('click', () => window.location.reload());
@@ -178,7 +206,7 @@
   const timeout = setTimeout(() => {
     finished = true;
     unavailable();
-  }, 8000);
+  }, publicPage ? 2500 : 8000);
 
   (globalThis.toolyaAuth?.forClient(client) || client.auth).getUser().then(({ data, error }) => {
     if (finished) return;
@@ -215,7 +243,11 @@
 
   (globalThis.toolyaAuth?.forClient(client) || client.auth).onAuthStateChange((event, session) => {
     if (event === 'SIGNED_IN' && guest && session?.user?.id && !session.user.is_anonymous) {
-      setTimeout(async () => { try { const result=await auth.getUser(); if(!result.error&&result.data?.user?.id&&!result.data.user.is_anonymous)reload(); } catch {} },0);
+      setTimeout(async () => { try { const result=await auth.getUser(); if(!result.error&&result.data?.user?.id&&!result.data.user.is_anonymous){
+        // Öffentliche Seiten zeigen schon alles. Hier genügt der neue Kontostand ohne Neuladen.
+        if(publicPage){guest=false;verified=true;root.classList.remove('toolya-auth-guest');return;}
+        window.toolyaTrial?.stash(result.data.user.email);reload();
+      } } catch {} },0);
     }
     if (event === 'SIGNED_OUT') {
       // Never expose previously authenticated DOM to a guest.

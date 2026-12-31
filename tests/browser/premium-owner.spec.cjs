@@ -2,6 +2,15 @@ const {test,expect}=require('playwright/test');
 const {origin,isolated}=require('./tool-pages-fixtures.cjs');
 const widths=[320,360,390,430,768,1024,1440];
 const {id,cases}=require('./premium-owner-cases.cjs');
+// Ohne aktiven Pass erscheint der Premium-Hinweis. Danach wird der Pass für die Inhaltsprüfung wieder aktiv.
+async function expectExportNeedsPremium(page){
+ expect(await page.evaluate(()=>window.toolyaPremiumExport.allowed())).toBe(false);
+ const notice=page.locator('.toolya-premium-export');
+ await expect(notice).toBeVisible();
+ await notice.locator('[data-browse]').click();
+ await expect(notice).toBeHidden();
+ await page.evaluate(()=>{window.__toolyaMock.paid=true;document.dispatchEvent(new CustomEvent('toolya:premium-state',{detail:true}));});
+}
 const {assertPdfText}=require('../pdf-text-check.cjs');
 const {recordPdfVisual}=require('../pdf-visual-check.cjs');
 // Validate the real downloaded HTML as an offline document and print it in both paper sizes.
@@ -249,7 +258,7 @@ for(const item of cases)for(const lang of ['de','en']){
   await expect.poll(()=>page.evaluate(key=>window[key]?.('ui-fixture-user')??null,item.key)).toBeNull();
  });
 }
-for(const lang of ['de','en'])test('expired pass keeps the real vehicle records and export available · '+lang,async({page})=>{
+for(const lang of ['de','en'])test('expired pass keeps the real vehicle records, export needs an active pass · '+lang,async({page})=>{
  const car=cases.find(x=>x.tool==='car');
  await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
  await isolated(page,true,true,car.state,{premium:car.tool});
@@ -260,6 +269,7 @@ for(const lang of ['de','en'])test('expired pass keeps the real vehicle records 
  const pass=page.locator('[data-pass]');
  await pass.locator(':scope > summary').click();
  await expect(pass.getByText('Basic',{exact:true})).toBeVisible();
+ await expectExportNeedsPremium(page);
  await expect(pass.locator('.ty-pass-features')).toContainText(lang==='en'?'repairing and replacing':'Reparieren und Ersetzen');
  await expect(pass.getByRole('link')).toHaveCount(0);
  await expect(pass.getByRole('button',{name:car.title[lang==='en'?1:0],exact:true})).toHaveCount(0);
@@ -273,7 +283,7 @@ for(const lang of ['de','en'])test('expired pass keeps the real vehicle records 
  expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
 });
 
-for(const lang of ['de','en'])test('expired pass keeps the real meter records and backup available · '+lang,async({page})=>{
+for(const lang of ['de','en'])test('expired pass keeps the real meter records, backup needs an active pass · '+lang,async({page})=>{
  const meters=cases.find(x=>x.tool==='meters');
  await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
  await isolated(page,true,true,meters.state,{premium:meters.tool});
@@ -284,6 +294,7 @@ for(const lang of ['de','en'])test('expired pass keeps the real meter records an
  const pass=page.locator('[data-pass]');
  await pass.locator(':scope > summary').click();
  await expect(pass.getByText('Basic',{exact:true})).toBeVisible();
+ await expectExportNeedsPremium(page);
  await expect(pass.getByRole('button',{name:meters.title[lang==='en'?1:0],exact:true})).toHaveCount(0);
  const backup=page.locator('button[onclick="exportBackup()"]').first();
  const disclosure=backup.locator('xpath=ancestor::details[1]');
@@ -410,7 +421,7 @@ for(const lang of ['de','en'])test('Basic pet diary shows only recorded follow-u
  await expect(input).toHaveValue('');
 });
 
-for(const tool of ['moving','pet-health'])for(const lang of ['de','en'])test('Basic backup after Premium ends · '+tool+' '+lang,async({page})=>{
+for(const tool of ['moving','pet-health'])for(const lang of ['de','en'])test('Backup needs an active pass · '+tool+' '+lang,async({page})=>{
  const row=cases.find(x=>x.tool===tool);
  await page.addInitScript(()=>localStorage.setItem('toolya.analytics.consent.v1','no'));
  await isolated(page,true,true,row.state,{premium:tool});
@@ -421,6 +432,7 @@ for(const tool of ['moving','pet-health'])for(const lang of ['de','en'])test('Ba
  const pass=page.locator('[data-pass]');
  await pass.locator(':scope > summary').click();
  await expect(pass.getByText('Basic',{exact:true})).toBeVisible();
+ await expectExportNeedsPremium(page);
  const backup=page.locator('button[onclick="exportBackup()"]').first();
  const disclosure=backup.locator('xpath=ancestor::details[1]');
  if(await disclosure.count() && await disclosure.getAttribute('open')===null)await disclosure.locator(':scope > summary').click();
@@ -465,6 +477,7 @@ for(const [tool,marker] of [['plants','Fixture fern'],['loans','Fixture drill'],
  await page.evaluate(()=>{window.__toolyaMock.paid=false});
  await summary.click();
  await expect(pass.getByText('Basic',{exact:true})).toBeVisible();
+ await expectExportNeedsPremium(page);
  await expect(launch).toHaveCount(0);
  await expect(pass.getByRole('button',{name:/ · ZIP$/})).toHaveCount(0);
  expect(await snapshot()).toEqual(before);
@@ -498,6 +511,7 @@ for(const lang of ['de','en'])test('WG full Basic cache survives Premium loss ·
  await page.evaluate(()=>{window.__toolyaMock.paid=false});
  await summary.click();
  await expect(pass.getByText('Basic',{exact:true})).toBeVisible();
+ await expectExportNeedsPremium(page);
  await expect(launch).toHaveCount(0);
  await expect(pass.getByRole('button',{name:/ · ZIP$/})).toHaveCount(0);
  expect(await snapshot()).toEqual(before);
@@ -559,6 +573,7 @@ for(const lang of ['de','en'])test('Basic long recipe printing '+lang,async({pag
  await page.locator('[data-pass] > summary').click();
  await expect(page.locator('[data-pass]').getByText('Basic',{exact:true})).toBeVisible();
  await page.keyboard.press('Escape');
+ await expectExportNeedsPremium(page);
  await page.locator('#recipe-name').fill('Long recipe example');
  const ingredients=Array.from({length:45},(_,i)=>'100 g Ingredient '+String(i+1).padStart(2,'0'));
  await page.locator('#recipe-input').fill(ingredients.join('\n'));
@@ -580,7 +595,7 @@ for(const lang of ['de','en'])test('Basic long recipe printing '+lang,async({pag
  expect(await page.evaluate(()=>window.__toolyaMock.writes)).toEqual([]);
 });
 
-for(const lang of ['de','en'])test('expired pass keeps household budget backups restorable from Settings · '+lang,async({page})=>{
+for(const lang of ['de','en'])test('expired pass blocks new household budget backups, active pass restores them from Settings · '+lang,async({page})=>{
  const en=lang==='en';
  const accounts=[{id:'fixture-account',name:'Fixture account',openingCents:123}];
  const previous={entries:[{id:58,title:'Fixture receipt',date:'2026-10-04',price:5,entryType:'ausgabe',category:'Sonstiges',accountId:accounts[0].id,photos:[]}],accounts,budgets:{Sonstiges:12},goals:[]};
@@ -594,6 +609,7 @@ for(const lang of ['de','en'])test('expired pass keeps household budget backups 
  const pass=page.locator('[data-pass]');
  await pass.locator(':scope > summary').click();
  await expect(pass.getByText('Basic',{exact:true})).toBeVisible();
+ await expectExportNeedsPremium(page);
 
  const settings=page.locator('#settingsModal');
  const backup=settings.locator('button[onclick="exportBackup()"]');
@@ -655,7 +671,7 @@ for(const lang of ['de','en'])test('expired pass keeps household budget backups 
  expect(await page.evaluate(()=>window.toolyaCleverBudget.snapshot())).toMatchObject(previous);
 });
 
-for(const lang of ['de','en'])for(const tool of ['housemates','meters','car'])test('Basic multipage PDF downloads '+tool+' '+lang,async({page})=>{
+for(const lang of ['de','en'])for(const tool of ['housemates','meters','car'])test('Multipage PDF downloads with an active pass '+tool+' '+lang,async({page})=>{
  const en=lang==='en',item=cases.find(x=>x.tool===tool),fs=require('node:fs');
  const asset=process.env.TOOLYA_TEST_JSPDF;
  expect(asset,'Prepare the real pinned jsPDF bundle via Browser and Cloud CI').toBeTruthy();
@@ -681,6 +697,7 @@ for(const lang of ['de','en'])for(const tool of ['housemates','meters','car'])te
  await page.locator('[data-pass] > summary').click();
  await expect(page.locator('[data-pass]').getByText('Basic',{exact:true})).toBeVisible();
  await page.keyboard.press('Escape');
+ await expectExportNeedsPremium(page);
  const exports=tool==='housemates'?[['exportAbrechnungPDF',en?'household-finance-report':'haushaltsbericht',[en?'Household Finance Report':'WG- & Haushaltsbuch Abrechnung',en?'Transactions: 64':'Buchungen: 64',en?'Groceries':'Lebensmittel',en?'12.50 EUR':'12,50 EUR','Kim Test']]]
   :tool==='meters'?[['exportPDF',en?'meter-readings':'zaehlerstaende',[en?'Meter readings report':'Zählerstands-Bericht',en?'Recorded readings: 64':'Erfasste Ablesungen: 64',en?'Electricity':'Strom','0 kWh',en?'Cold water':'Kaltwasser','1 m³']],['exportHandoverPDF',en?'meter-handover-report':'zaehler-uebergabeprotokoll',[en?'Property and meter handover report':'Wohnungs- & Zählerübergabe-Protokoll',en?'Signature of outgoing occupant / tenant':'Unterschrift Übergeber / Mieter',en?'Signature of incoming occupant / landlord':'Unterschrift Übernehmer / Vermieter']]]
   :[['exportPDF',en?'vehicle-maintenance-report':'kfz-wartungs-report',[en?'Vehicle and maintenance report':'KFZ- & Wartungs-Report','Fixture vehicle','TEST-01',en?'Mileage: 0':'KM: 0',en?'Inspection & service':'Inspektion',en?'Total costs: 800.00 EUR':'Gesamtkosten: 800.00 EUR']]];

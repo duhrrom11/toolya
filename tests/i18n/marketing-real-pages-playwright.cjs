@@ -68,10 +68,7 @@ const server=http.createServer((req,res)=>{
    const wishTool=page.locator('[data-id="wishlist"] .ty-tool-link');
    assert.equal(await wishTool.getAttribute('href'),'/tools/wishes/public.html?lang=en');
    await openStation(page,'wishlist');await wishTool.click();
-   await page.locator('#toolAccessHelp').waitFor({state:'visible'});
-   assert.equal(page.url(),base+'/en/','guest must remain on the public homepage');
-   assert.match(await page.locator('#toolAccessHelp').textContent(),/free Toolya account/);
-   await page.locator('#cancelSettingsBtn').click();
+   await page.waitForURL(url=>url.pathname==='/tools/wishes/public.html');
    await page.goto(base+'/en/',{waitUntil:'load'});
    const german=page.locator('a[data-set-locale="de"][href="/"]').first();
    assert.equal(await german.count(),1,'English homepage must link to German homepage');

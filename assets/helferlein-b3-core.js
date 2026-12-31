@@ -133,6 +133,8 @@ function init(){
    if(typeof fn==='function')fn();
   },true);
   b.className='b3-more-item';
+  if(action.account)b.dataset.toolyaAuthRequired='';
+  if(window.toolyaPremiumExport?.handlers.includes(action.handler))b.dataset.premiumLabel='';
   content.append(b);
  }
  more.append(content);nav.append(more);

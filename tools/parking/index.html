@@ -25,7 +25,7 @@
     <!-- jsPDF für den PDF-Report-Export -->
     <!-- Supabase JS Client -->
     <script src="../../assets/vendor/supabase-2.119.2.js"></script><script src="../../shared/toolya/supabase-client.js"></script>
-<script src="../../shared/toolya/auth-page-gate.js?v=20261208-all-tools-auth"></script>
+<script src="../../shared/toolya/trial-mode.js?v=20261231"></script><script src="../../shared/toolya/auth-page-gate.js?v=20261231" data-trial="1"></script><script defer src="/shared/toolya/premium-export.js?v=20261231"></script>
 <script src="../../shared/toolya/number-input.js"></script>
 <script src="../../shared/toolya/cloud-page-status.js"></script>
     <link rel="stylesheet" href="../../assets/helferlein-b3.css">
@@ -115,7 +115,7 @@
 <body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
   <section class="toolya-auth-status" aria-labelledby="toolya-auth-title">
     <p id="toolya-auth-title"><strong>Parkplatz-Merker</strong></p>
-    <p class="toolya-public-description"><span lang="de">Merke dir deinen Parkplatz und behalte Parkdauer und Gebühren im Blick. Persönliche Standortdaten bleiben im Konto. Für dieses Tool brauchst du ein kostenloses Toolya-Konto. Registriere dich oder melde dich an. Manche Funktionen brauchen eine zusätzliche Einrichtung.</span><span lang="en">Save your parking spot and keep track of parking time and fees. Personal location data stays in your account. A free Toolya account is required to use this tool. Register or sign in. Some features may need additional setup.</span></p>
+    <p class="toolya-public-description"><span lang="de">Merke dir deinen Parkplatz und behalte Parkdauer und Gebühren im Blick. Persönliche Standortdaten bleiben im Konto. Du kannst dieses Tool ohne Anmeldung ausprobieren. Zum dauerhaften Speichern brauchst du ein kostenloses Toolya-Konto. Manche Funktionen brauchen eine zusätzliche Einrichtung.</span><span lang="en">Save your parking spot and keep track of parking time and fees. Personal location data stays in your account. You can try this tool without signing in. To save permanently you need a free Toolya account. Some features may need additional setup.</span></p>
     <p role="status">
       <span class="toolya-auth-loading">Wir prüfen deine Anmeldung …</span>
       <span class="toolya-auth-error">Deine Anmeldung konnte gerade nicht geprüft werden. Prüfe deine Internetverbindung und versuche es erneut.</span>
@@ -441,7 +441,7 @@
             parkingCloudBlock('loading');
             try{
                 const {prepareCloudTool}=await import('../../shared/toolya/cloud-tool-adapters.mjs');
-                const {data:auth,error}=await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).getUser();
+                const {data:auth,error}=await (globalThis.toolyaAuth?.toolUser ? toolyaAuth.toolUser(supabaseClient) : supabaseClient.auth.getUser());
                 if(error||!auth?.user?.id||auth.user.is_anonymous)throw Error('Registrierte Anmeldung erforderlich.');
                 const uid=auth.user.id;
                 const prepared=await prepareCloudTool({
@@ -456,7 +456,7 @@
                         return confirm('Bitte bestätigen, dass die Sicherung heruntergeladen wurde.');
                     }
                 });
-                const {data:again,error:againError}=await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).getUser();
+                const {data:again,error:againError}=await (globalThis.toolyaAuth?.toolUser ? toolyaAuth.toolUser(supabaseClient) : supabaseClient.auth.getUser());
                 if(againError||again?.user?.id!==uid||again.user.is_anonymous)throw Error('Konto gewechselt.');
                 parkingCloudController=prepared.controller;parkingCloudUserId=uid;parkingCloudReady=true;
                 document.getElementById('toolya-cloud-gate')?.remove();
@@ -465,7 +465,8 @@
                 renderParkingList();await checkUserSession();
                 const {mountExpenseConnect}=await import('../../shared/toolya/connect-expense-budget.mjs');
                 window.toolyaParkingConnect?.dispose();
-                window.toolyaParkingConnect=mountExpenseConnect({
+                // Die Übernahme ins Haushaltsbuch läuft über das Konto.
+                if(!window.toolyaTrial?.active)window.toolyaParkingConnect=mountExpenseConnect({
                     host:document.querySelector('main')||document.body,
                     saveSelector:'[onclick="saveParkingSession()"]',
                     costSelector:'#parkCost',
@@ -494,7 +495,7 @@
             const sameSession=()=>parkingCloudReady && parkingCloudController===controller &&
                 parkingCloudUserId===uid && controller.sessionGeneration===generation;
             try{
-                const {data:auth,error}=await (globalThis.toolyaAuth?.forClient(supabaseClient) || supabaseClient.auth).getUser();
+                const {data:auth,error}=await (globalThis.toolyaAuth?.toolUser ? toolyaAuth.toolUser(supabaseClient) : supabaseClient.auth.getUser());
                 if(!sameSession())return false;
                 if(error||!uid||auth?.user?.id!==uid||auth.user.is_anonymous)throw Error('Anmeldung nicht gültig.');
                 if(controller.busy){

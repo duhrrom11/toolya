@@ -79,7 +79,7 @@ async function isolated(page,authenticated,displayCss=false,initialSnapshot=null
                 throw Error('unexpected fixture function '+name);
               }},
               rpc(name,args){
-                if(name==='toolya_my_pass'&&${Boolean(options.premium)})return Promise.resolve({data:{active:m.signedIn&&m.paid!==false,lifetime:true},error:null});
+                if(name==='toolya_my_pass')return Promise.resolve({data:{active:m.signedIn&&m.paid!==false,lifetime:true},error:null});
                 return {async setHeader(header,value){
                 if(!m.signedIn||header!=='Authorization'||value!=='Bearer ui-fixture-token:'+(m.userId||'ui-fixture-user'))throw Error('invalid authorization');
                 if(name!=='toolya_save_snapshot')throw Error('unexpected RPC '+name);

@@ -3,8 +3,8 @@ const {origin,tools,isolated}=require('./tool-pages-fixtures.cjs');
 async function verifyGuestPreview(page,path){
   await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
   expect(new URL(page.url()).pathname).toBe(path);
-  await expect(page.locator('#main-content')).toBeHidden();
-  const action=page.locator('[data-toolya-guest-open-auth]');
+  await expect(page.locator('#main-content')).toBeVisible();
+  const action=page.locator('.toolya-trial-bar button');
   await expect(action).toBeVisible();
   await action.click();
   const gate=page.locator('.toolya-soft-auth-dialog');
@@ -15,7 +15,7 @@ async function verifyGuestPreview(page,path){
   expect(await page.evaluate(()=>window.__toolyaMock.writes.length)).toBe(0);
 }
 for(const item of tools){
-  test(item.tool+': unauthenticated UI remains blocked',async({page})=>{
+  test(item.tool+': guests use the tool without any server write',async({page})=>{
     const outbound=await isolated(page,false);
     await page.goto(origin+item.path);
     await verifyGuestPreview(page,item.path);
@@ -459,17 +459,17 @@ test('backform-umrechner: save and delete recipe await cloud confirmation',async
   expect(result.recipes).toEqual([]);
 });
 
-test('household budget: guest DE/EN roundtrip does not unlock protected controls',async({page})=>{
+test('household budget: guest DE/EN roundtrip keeps notice and sign-in dialog translated',async({page})=>{
   await isolated(page,false);
   await page.setViewportSize({width:375,height:900});
   await page.goto(origin+'/tools/budget/index.html?lang=de');
   await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
-  await expect(page.locator('#main-content')).toBeHidden();
+  await expect(page.locator('#main-content')).toBeVisible();
   const gate=page.locator('.toolya-soft-auth-dialog');
   for(const [lang,title,browse] of [
-    ['en','Ready to get started?','Keep browsing without using this tool'],
-    ['de','Bereit, loszuwerkeln?','Weiter stöbern, ohne das Tool zu verwenden'],
-    ['en','Ready to get started?','Keep browsing without using this tool']
+    ['en','Save your entries','Continue without an account'],
+    ['de','Deine Einträge speichern','Ohne Konto weiter'],
+    ['en','Save your entries','Continue without an account']
   ]){
     const language=page.locator('.ty-tool-language button[data-tool-locale="'+lang+'"]').first();
     await expect(language).toBeVisible();
@@ -477,8 +477,8 @@ test('household budget: guest DE/EN roundtrip does not unlock protected controls
     await expect(page.locator('html')).toHaveAttribute('lang',lang);
     await expect(gate).not.toBeVisible();
     await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess.isVerified())).toBe(false);
-    await expect(page.locator('[data-toolya-guest-open-auth]')).toHaveText(lang==='en'?'Sign in or register for free':'Anmelden oder kostenlos registrieren');
-    await page.locator('[data-toolya-guest-open-auth]').click();
+    await expect(page.locator('.toolya-trial-bar button')).toHaveText(lang==='en'?'Sign in or register':'Anmelden oder registrieren');
+    await page.locator('.toolya-trial-bar button').click();
     await expect(gate).toBeVisible();
     await expect(gate.getByRole('heading',{name:title,exact:true})).toBeVisible();
     await gate.getByRole('button',{name:browse,exact:true}).click();
@@ -494,8 +494,8 @@ for(const locale of ['de','en']){
     await page.goto(origin+'/tools/budget/index.html?lang='+locale);
     await expect.poll(()=>page.evaluate(()=>window.toolyaGuestAccess?.isGuest())).toBe(true);
     await page.evaluate(()=>{window.__toolyaMock.rejectSignIn=true;});
-    await expect(page.locator('#main-content')).toBeHidden();
-    await page.locator('[data-toolya-guest-open-auth]').click();
+    await expect(page.locator('#main-content')).toBeVisible();
+    await page.locator('.toolya-trial-bar button').click();
     const gate=page.locator('.toolya-soft-auth-dialog');
     await expect(gate).toBeVisible();
     const email=gate.locator('#toolya-soft-email'),password=gate.locator('#toolya-soft-password');

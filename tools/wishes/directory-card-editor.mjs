@@ -275,6 +275,7 @@ export function mountCardEditor(root, {db, publicDb, params}) {
     const pdf=action('PDF herunterladen',()=>void pdfCard().catch(()=>updateStatus('Das PDF konnte nicht ausgegeben werden.')));
     const print=action('Drucken',printCard);
     const qr=element('a',t('QR-Ziel öffnen'),{href:targetUrl(),target:'_blank',rel:'noopener noreferrer'});
+    for(const output of [img,pdf,print])output.dataset.premiumExport='';
     outputButtons=[img,pdf,print];
     list.append(img,pdf,print,qr);parent.append(list);
   }

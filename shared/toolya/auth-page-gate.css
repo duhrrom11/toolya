@@ -132,3 +132,20 @@ html[lang="en"] .toolya-public-description [lang="en"] { display:inline; }
 .toolya-soft-auth-form [data-status]:empty{display:none}
 .toolya-soft-auth-form [data-status]:not(:empty){padding:10px;border-radius:10px;background:var(--ty-soft,#e9edfa);color:var(--ty-text,#222d49)}
 .toolya-soft-auth-form :focus-visible{outline:3px solid var(--ty-focus,#344db1);outline-offset:3px}
+
+/* Werkzeuge ohne Konto: Hinweisleiste und Beschreibung unter dem Werkzeug. */
+.toolya-trial-bar{position:sticky;top:0;z-index:2;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px;padding:8px 16px;border-block:1px solid var(--ty-line,#75829d);background:var(--ty-surface,#fff);color:var(--ty-text,#222d49);font:.95rem/1.4 system-ui,sans-serif}
+.toolya-trial-bar p{margin:0;max-width:34rem}
+.toolya-trial-bar button{min-height:44px;padding:8px 16px;border:1px solid var(--ty-primary,#344db1);border-radius:12px;background:var(--ty-surface,#fff);color:var(--ty-primary,#344db1);font:inherit;font-weight:650;cursor:pointer}
+.toolya-trial-bar[data-dirty="true"]{border-bottom-width:3px;border-bottom-color:var(--ty-primary,#344db1)}
+.toolya-trial-bar[data-dirty="true"] button{background:var(--ty-primary,#344db1);color:var(--ty-on-primary,#fff)}
+.toolya-trial-bar button:focus-visible{outline:3px solid var(--ty-focus,#344db1);outline-offset:3px}
+.toolya-auth-trial .toolya-auth-status:has(.toolya-public-description){display:block;box-sizing:border-box;width:calc(100% - 2rem);max-width:42rem;margin:2rem auto;padding:1.25rem;border:1px solid var(--ty-line,#75829d);border-radius:1rem;background:var(--ty-surface,#fff);color:var(--ty-text,#222d49);font:1rem/1.5 system-ui,sans-serif}
+.toolya-auth-trial .toolya-auth-status>[role="status"],.toolya-auth-trial .toolya-auth-status>button{display:none}
+@media (max-width:640px){.toolya-trial-bar{flex-wrap:nowrap;gap:12px;padding:8px 12px;font-size:.85rem}.toolya-trial-bar button{flex:none;max-width:9.5rem;padding:6px 12px}}
+@media print{.toolya-trial-bar{display:none}}
+
+/* Exporte gehören zu Premium. Mit aktivem Pass verschwindet der Hinweis. */
+html:not(.toolya-premium-active) :is([data-premium-export],[data-premium-label],[onclick="exportBackup()"],[onclick^="exportGlobalBackup("],[onclick="window.print()"],[onclick^="downloadICS("],[onclick^="downloadEventICS("],[onclick="downloadIcsCalendar()"],[data-loan-action="ics"],#movingPrintSave)::after{content:"Premium";display:inline-block;margin-inline-start:.5em;padding:.1em .5em;border:1px solid currentColor;border-radius:999px;font-size:.75em;font-weight:650;line-height:1.4;vertical-align:middle}
+.toolya-premium-export [data-note]{margin:.4rem 0 0;font-size:.9rem}
+.toolya-premium-export [data-note] a{text-decoration:underline}
