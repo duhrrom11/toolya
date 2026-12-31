@@ -1,13 +1,13 @@
 # Toolya
 
-> Kostenlose deutschsprachige Online-Tools und Ratgeber für Alltag, Haushalt und Organisation. Die Ratgeber, der einfache Backform-Rechner und die öffentliche Wunschlisten-Suche sind ohne Anmeldung zugänglich. Für die meisten Apps brauchst du ein Konto.
+> Kostenlose deutschsprachige Online-Tools und Ratgeber für Alltag, Haushalt und Organisation. Alle Anleitungen und Ratgeber sowie die Toolya Labs sind ohne Anmeldung zugänglich. Für die Nutzung der zwölf Tools, auch für den Backform-Rechner und die Wunschlisten-Suche, brauchst du ein kostenloses Toolya-Konto.
 
 Toolya (https://toolya.app) ist eine Sammlung von zwölf kostenlosen Web-Apps, die im Browser laufen, plus öffentliche Schritt-für-Schritt-Anleitungen auf Deutsch und Englisch. Alle Tools und das Toolya-Konto sind kostenlos; freiwillige Unterstützung über Ko-fi ist möglich, einige Produktlinks sind Partnerlinks. Betreiber ist Romain Duhr („Romi“), siehe Impressum. Die englischen Seiten liegen unter /en/.
 
 ## Start und Ratgeber
 
 - [Startseite](https://toolya.app/): Toolya bietet zwölf kostenlose Tools für Haushalt, Finanzen und Organisation – vom Haushaltsbuch bis zu öffentlichen Amazon-Wunschlisten.
-- [Backform-Rechner](https://toolya.app/backform-rechner/): Backform und ganzes Rezept kostenlos umrechnen: Springform, Kastenform oder Blech. Zutatenliste, Faktorentabelle und Beispiele – ohne Anmeldung.
+- [Backform-Rechner](https://toolya.app/backform-rechner/): Backform und ganzes Rezept kostenlos umrechnen: Springform, Kastenform oder Blech. Anleitung, Faktorentabelle und Beispiele sind frei lesbar; für die interaktive Umrechnung brauchst du ein kostenloses Konto.
 - [Haushaltsbuch](https://toolya.app/haushaltsbuch/): Erfasse Einnahmen und Ausgaben, scanne Kassenbons und plane Monatsbudgets und Sparziele. Kostenloses Online-Haushaltsbuch mit Toolya-Konto.
 - [Autokosten](https://toolya.app/autokosten/): Dokumentiere Tankkosten, Reparaturen, Kfz-Steuer und Versicherung. Führe dein Tankbuch und behalte Wartung und Reifen im Blick.
 - [Zählerstände](https://toolya.app/zaehlerstaende/): Erfasse Zählerstände für Strom, Gas und Wasser, vergleiche Ablesungen und erstelle einen PDF-Übergabebericht. Mit Schritt-für-Schritt-Anleitung und Beispiel.

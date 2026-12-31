@@ -15,7 +15,9 @@ test('every static external script is pinned with integrity and anonymous CORS',
   assert.match(tag,/ integrity="sha384-[A-Za-z0-9+/]{64}"/,file);assert.match(tag,/ crossorigin="anonymous"/,file);
   if(src.includes('/i18next@')){assert.ok(tag.includes('integrity="'+i18next+'"'),file+': unexpected hash');pinned++}
  }
- assert.equal(pinned,13);
+ // Seit 31.12.2026 liegt i18next auf allen Seiten lokal; die Datei muss dem npm-Paket entsprechen.
+ assert.equal(pinned,0);
+ assert.equal('sha384-'+createHash('sha384').update(readFileSync('assets/vendor/i18next-23.16.8.min.js')).digest('base64'),i18next);
  if(existsSync(installed))assert.equal('sha384-'+createHash('sha384').update(readFileSync(installed)).digest('base64'),i18next);
 });
 

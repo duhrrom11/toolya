@@ -153,6 +153,8 @@ export const WISHES_COPY=Object.freeze({
 "Status unklar": "Account status unknown",
 "Konto wird geprüft …": "Checking account…",
 "Anmelden oder registrieren": "Sign in or register",
+"Nicht angemeldet. Anmelden oder registrieren": "Not signed in. Sign in or register",
+"Status unklar. Anmelden oder registrieren": "Account status unknown. Sign in or register",
 "Angemeldet – Kontoeinstellungen öffnen": "Signed in – open account settings",
 "✅ Angemeldet": "✅ Signed in",
 "Anmeldung wird geprüft …": "Checking sign-in…",

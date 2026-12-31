@@ -2,6 +2,12 @@
 # robots.txt is not an access-control mechanism; private data requires authentication.
 User-agent: *
 Allow: /
+# Internal working files of the public repository, not website content.
+Disallow: /docs/
+Disallow: /tests/
+Disallow: /scripts/
+Disallow: /supabase/
+Disallow: /ops/
 
 # Allow discovery in ChatGPT Search.
 User-agent: OAI-SearchBot

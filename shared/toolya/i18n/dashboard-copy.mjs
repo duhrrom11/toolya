@@ -65,6 +65,14 @@ export const DASHBOARD_COPY=Object.freeze(Object.fromEntries([
   "Sign in or register"
  ],
  [
+  "Nicht angemeldet. Anmelden oder registrieren",
+  "Not signed in. Sign in or register"
+ ],
+ [
+  "Status unklar. Anmelden oder registrieren",
+  "Status unknown. Sign in or register"
+ ],
+ [
   "Einstellungen öffnen",
   "Open settings"
  ],

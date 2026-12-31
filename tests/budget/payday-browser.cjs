@@ -17,6 +17,8 @@ const assert = require('node:assert/strict'),
     page.setDefaultTimeout(4000);
     const errors = [],
       requests = [];
+    // Mitte des Monats: Ein späterer Kauftag liegt nur dann noch im geprüften Zeitraum.
+    await page.clock.setFixedTime(new Date(2026, 11, 10, 12));
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.route('**/*', (route) => {
       const url = new URL(route.request().url()),
