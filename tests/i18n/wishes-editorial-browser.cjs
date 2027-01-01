@@ -149,10 +149,10 @@ async function run(){
    await page.locator('[data-wishes-locale="en"]').click();
    await page.waitForFunction(()=>window.toolyaGuestAccess?.isVerified());
    await page.locator('#search').fill('Liste');
-   const result=page.locator('#results .profile-card');
-   await result.first().waitFor();
+   const result=page.locator('#results .profile-card').first();
+   await result.waitFor();
    assert.equal(await result.locator('.profile-summary').textContent(),'1 public wish list');
-   assert.match(await result.locator('.profile-open-link').textContent(),/View wish profile/);
+   assert.match(await result.locator('.profile-open-link').textContent(),/View wish list/);
    assert.equal(await result.locator('.favorite').getAttribute('aria-label'),'Save profile: Liste');
    await result.locator('.favorite').click();
    await result.locator('.favorite[aria-pressed="true"]').waitFor();

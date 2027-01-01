@@ -223,7 +223,8 @@ function makePublicCarouselCard(p){
  const footer=document.createElement('span');footer.className='wish-public-card-footer';
  localize(footer,()=>{
   const location=place(p);
-  footer.textContent=[location||ui('Öffentliches Wunschprofil'),ui('Wunschliste ansehen ↗')].join(' · ');
+  const origin=p.imported?ui('Von Toolya hinzugefügt'):'';
+  footer.textContent=[location,origin||(!location?ui('Öffentliches Wunschprofil'):''),ui('Wunschliste ansehen ↗')].filter(Boolean).join(' · ');
  });
  body.append(name,description,footer);a.append(media,body);return a;
 }
