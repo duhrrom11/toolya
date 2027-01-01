@@ -71,8 +71,8 @@ for(const item of all.filter(x=>x.tool!=='meters'))for(const lang of ['de','en']
   await hint.getByRole('button').click();
   await expect(page.locator('[data-pass]')).toHaveJSProperty('open',true);
   const list=page.locator('.ty-pass-features li');
-  expect(await list.count()).toBeGreaterThanOrEqual(3);
   await expect(list.first()).toBeInViewport();
+  expect(await list.count()).toBeGreaterThanOrEqual(3);
  });
  if(item.key)test(item.tool+' '+lang+' owner opens the feature from the pointer',async({page})=>{
   await open(page,true);

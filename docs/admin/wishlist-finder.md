@@ -29,6 +29,14 @@ Neue Funde werden erst nach ausdrücklicher manueller Bestätigung öffentlich. 
 - Screenshot zuschneiden: freie Auswahl per Maus/Touch oder vier numerische Bildkanten, Formate 16:9, 4:3 und 1:1, Originalausschnitt zurücksetzen oder abbrechen. Auch gespeicherte automatische/manuelle Aufnahmen können zugeschnitten werden. Der gespeicherte neue Ausschnitt ist bis zur erneuten ausdrücklichen Freigabe privat. Keine Übertragung während der lokalen Bearbeitung.
 - Das Seccomp-Profil basiert auf Playwright v1.65.2 (`utils/docker/seccomp_profile.json`, MIT-Lizenz) mit einer gezielten chroot-Freigabe für Chromiums unprivilegierten Namespace-Sandbox-Aufbau; Container-Capabilities bleiben vollständig entfernt; keine Sandbox-Abschaltung als Fallback. Fehler der Isolation beenden den Lauf vor jedem Datenbankzugriff.
 
+## Öffentlicher Finder „Hier kann ich helfen“
+
+- `tools/wishes/help-finder-model.mjs` enthält die Such- und Auswahllogik, `help-finder.mjs` den Luftschiff-Assistenten und den Bereich „Weitersagen“. Das Verzeichnis wird einmal je Besuch gelesen, gesucht wird danach im Browser.
+- Themen stehen in der Spalte `interests`. Erlaubte Werte: Katzen, Hunde, Wildtiere, Tierheime, Kinder & Familien, Obdachlosenhilfe, Schulen, Menschen in Not. Ein Themenknopf erscheint erst, wenn mindestens ein Eintrag das Thema trägt.
+- Für die Umkreissuche steht der Ort als „Postleitzahl Ort“ in `city`, zum Beispiel „45141 Essen“. Ohne Ort erscheint ein Eintrag nicht in der Umkreissuche.
+- `tools/wishes/places.txt` stammt von GeoNames (CC BY 4.0) und deckt Deutschland, Österreich, die Schweiz, Liechtenstein und Luxemburg ab. Die Ortseingabe verlässt das Gerät nicht.
+- Neue Funde vor der Veröffentlichung prüfen: Gehört die Liste wirklich der genannten Organisation? Artikel über fremde Listen und Privatpersonen werden nicht aufgenommen. Erotikangebote sind nach Romis Entscheidung vom 01.01.2027 erlaubt; ohne Thema erscheinen sie in Namenssuche und Auswahlband, aber nicht unter den Themenknöpfen.
+
 ## Internationale Suche, Reihenfolge und Wochensuche
 
 - Pro Suchabfrage werden bis zu zwölf Treffer gelesen. Anmeldepflichtige oder erfahrungsgemäß unlesbare Plattformen stehen in `finder-quality.mjs` (`unreadableHosts`) und gelten nur für Suchtreffer, nicht für von Hand eingegebene Quellen.

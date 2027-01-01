@@ -1,0 +1,123 @@
+/* „Hier kann ich helfen“: Luftschiff-Assistent, Themen und Vereinsbereich. */
+body.wishlist-redesign section#discover{overflow:hidden}
+body.wishlist-redesign .help-stage{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(430px,56vw,520px);display:grid;align-items:end;color:#f4ecd9;background:#04182b}
+body.wishlist-redesign .help-stage-sky{position:absolute;inset:0;z-index:-2;background:url("../../assets/toolya/luftschiff/deck.webp") 50% 38%/cover;transform-origin:77% 27%}
+body.wishlist-redesign .help-stage::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#04182b00 0,#04182b55 38%,#04182bf2 78%,#04182b)}
+body.wishlist-redesign .help-stage-crew{position:absolute;z-index:-1;right:clamp(8px,4vw,56px);top:clamp(14px,3vw,40px);display:flex;filter:drop-shadow(0 12px 18px #0009);transition:opacity .4s,transform .8s}
+body.wishlist-redesign .help-stage-crew img{width:clamp(112px,19vw,205px);height:auto}
+body.wishlist-redesign .help-stage-crew img+img{margin-left:clamp(-38px,-3vw,-18px)}
+body.wishlist-redesign .help-stage-panel{padding:clamp(190px,24vw,250px) clamp(18px,3.4vw,40px) clamp(22px,3vw,34px);max-width:860px}
+body.wishlist-redesign .help-stage .eyebrow{letter-spacing:.1em;font-size:.8rem;font-weight:700}
+body.wishlist-redesign .help-stage :is(h2,h3){margin:4px 0 8px;line-height:1.1;text-wrap:balance}
+body.wishlist-redesign main .help-stage .help-stage-panel h2{font-size:clamp(1.9rem,5vw,3rem)}
+body.wishlist-redesign .help-stage .help-question{font-size:clamp(1.5rem,3.6vw,2.1rem);outline:0}
+body.wishlist-redesign .help-stage p{font-size:1.02rem;max-width:56ch}
+body.wishlist-redesign .help-stage:not([data-step=start]) :is(.help-stage-panel>.eyebrow,.help-stage-panel>h2,.help-stage-panel>p){display:none}
+body.wishlist-redesign .help-action,body.wishlist-redesign .help-choice{min-height:48px;padding:11px 20px;border-radius:12px;font-weight:700;font-size:1.02rem;cursor:pointer}
+body.wishlist-redesign .help-action:disabled{opacity:.6}
+body.wishlist-redesign .help-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:12px 0}
+body.wishlist-redesign .help-stage .help-choice{text-align:left}
+body.wishlist-redesign .help-stage .help-quiet{text-decoration:underline;text-underline-offset:4px;min-height:44px;padding:8px 4px}
+body.wishlist-redesign .help-stage :is(button,input):focus-visible{outline-offset:3px}
+body.wishlist-redesign .help-where{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:end;margin-top:10px}
+body.wishlist-redesign .help-where>:is(label,p){grid-column:1/-1;margin:0}
+body.wishlist-redesign .help-stage .help-where label{font-weight:600}
+body.wishlist-redesign .help-where input{min-height:48px;width:100%;min-width:0;margin:0;padding:10px 14px;border-radius:12px;font-size:1.05rem}
+body.wishlist-redesign .help-stage[data-step=fly] .help-stage-sky{animation:helpFly 2.7s cubic-bezier(.5,0,.3,1) both}
+body.wishlist-redesign .help-stage[data-step=fly] .help-stage-crew{animation:helpBob 1.3s ease-in-out infinite alternate}
+body.wishlist-redesign .help-stage[data-step=land] .help-stage-sky{background:#04182b url("../../assets/toolya/luftschiff/luftschiff-960.webp") 50% 0/max(100%,820px) auto no-repeat}
+body.wishlist-redesign .help-stage[data-step=land] .help-stage-panel{max-width:none}
+body.wishlist-redesign .help-stage[data-step=land] .profile-card{animation:helpLand .55s both}
+body.wishlist-redesign .help-stage[data-step=land] .profile-card:nth-child(2){animation-delay:.14s}
+body.wishlist-redesign .help-stage[data-step=land] .profile-card:nth-child(3){animation-delay:.28s}
+@keyframes helpFly{60%{filter:brightness(1.1)}to{transform:scale(3.6);filter:brightness(1.5) blur(2px)}}
+@keyframes helpBob{to{transform:translateY(-10px) rotate(1.5deg)}}
+@keyframes helpLand{from{opacity:0;transform:translateY(34px)}}
+body.wishlist-redesign .help-picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:14px;margin:12px 0}
+body.wishlist-redesign .help-buttons{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+body.wishlist-redesign .help-search{padding:clamp(18px,3vw,32px) clamp(16px,3.2vw,34px) 6px}
+body.wishlist-redesign .help-search h3{font-size:clamp(1.25rem,2.6vw,1.6rem);margin:0 0 14px}
+body.wishlist-redesign .help-topics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:22px}
+body.wishlist-redesign .help-topic{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:9px;min-height:60px;padding:9px 12px;border-radius:14px;text-align:left;font-weight:650;line-height:1.15}
+body.wishlist-redesign .help-topic-icon{font-size:1.65rem;line-height:1}
+body.wishlist-redesign .help-topic-label{overflow-wrap:anywhere;hyphens:auto}
+body.wishlist-redesign .help-topic-count{font-size:.86rem;font-variant-numeric:tabular-nums}
+body.wishlist-redesign .help-fields{display:grid;grid-template-columns:2fr 1.4fr 1fr 1.2fr;gap:12px}
+body.wishlist-redesign .help-fields label:not([hidden]){display:grid;gap:5px;margin:0;font-weight:600;align-content:start}
+body.wishlist-redesign .help-fields :is(input,select){width:100%;min-width:0;min-height:48px;margin:0;box-sizing:border-box;font-size:1rem}
+body.wishlist-redesign .help-hint{margin:8px 0 0;font-size:.93rem;min-height:0}
+body.wishlist-redesign .help-hint:empty{display:none}
+body.wishlist-redesign section#discover>:is(#searchStatus,#retrySearch,#results,#resultPagination,.help-similar,.help-suggest){margin-inline:clamp(16px,3.2vw,34px)}
+body.wishlist-redesign section#discover>#searchStatus:empty{display:none}
+body.wishlist-redesign .help-similar{font-weight:600}
+body.wishlist-redesign .help-suggest{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center;margin-block:18px 24px;padding-top:14px;border-top:1px solid var(--ty-line)}
+body.wishlist-redesign .help-suggest p{margin:0}
+body.wishlist-redesign .help-link{font-weight:700;display:inline-flex;align-items:center;min-height:44px}
+body.wishlist-redesign .profile-topics{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:12px 20px 0;padding:0}
+body.wishlist-redesign .profile-topics li{padding:4px 10px;border:1px solid var(--ty-line);border-radius:999px;font-size:.84rem;color:var(--ty-text);background:var(--ty-soft)}
+body.wishlist-redesign .profile-card--compact{display:flex;flex-direction:column}
+body.wishlist-redesign .profile-card--compact .profile-description{margin:14px 20px 0}
+body.wishlist-redesign .profile-card--compact .profile-summary{margin-top:auto;padding-top:14px}
+.wishlist-redesign .profile-card .help-club{display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between;margin:0 clamp(18px,3vw,30px) 22px;padding:18px;border:1px solid var(--ty-line);border-radius:17px;background:var(--ty-soft)}
+body.wishlist-redesign .help-club>div{flex:1 1 270px;min-width:0}
+body.wishlist-redesign .help-club h3{margin:0 0 4px}
+body.wishlist-redesign .help-club-link{width:100%;box-sizing:border-box;min-height:44px;margin:8px 0 0}
+body.wishlist-redesign .help-club-status{min-height:1.4em;margin:8px 0 0}
+body.wishlist-redesign .help-club-qr{border-radius:10px;width:160px;height:160px;flex:none}
+@media(max-width:700px){
+ body.wishlist-redesign .help-topics{grid-template-columns:1fr 1fr}
+}
+@media(max-width:960px){body.wishlist-redesign .help-picks{grid-template-columns:1fr}}
+@media(max-width:900px){
+ body.wishlist-redesign .help-fields{grid-template-columns:1.5fr 1fr 1.2fr}
+ body.wishlist-redesign .help-fields label[for=search]{grid-column:1/-1}
+}
+@media(max-width:560px){
+ body.wishlist-redesign .help-topics{grid-template-columns:1fr 1fr}
+ body.wishlist-redesign .help-fields{grid-template-columns:1fr 1fr}
+ body.wishlist-redesign .help-fields label:is([for=placeFilter],[for=countryFilter]){grid-column:1/-1}
+ body.wishlist-redesign .help-fields label[for=radiusFilter]{grid-column:1/-1}
+ body.wishlist-redesign .help-topic{font-size:.94rem;gap:7px;padding-inline:10px}
+ body.wishlist-redesign .help-topic-icon{font-size:1.4rem}
+ body.wishlist-redesign .help-stage-crew{left:0;right:0;justify-content:center}
+ body.wishlist-redesign .help-stage-crew img{width:150px}
+ body.wishlist-redesign .help-stage-panel{padding-top:176px}
+ body.wishlist-redesign .help-where{grid-template-columns:1fr}
+}
+body.wishlist-redesign .profile-card--detail .profile-description{margin:18px clamp(18px,3vw,30px) 0}
+body.wishlist-redesign .profile-card--detail .profile-topics{margin-inline:clamp(18px,3vw,30px)}
+body.wishlist-redesign .wish-public-card .wish-public-card-media img{object-fit:contain;background:#fff}
+body.wishlist-redesign h1{hyphens:manual}
+
+/* Farben, die die gemeinsame Gestaltung überstimmen. Bei !important gewinnt die zuerst
+   angelegte Ebene; public.html legt „help“ deshalb vor „cyber“ an. */
+@layer help {
+body.wishlist-redesign section#discover{padding:0!important}
+body.wishlist-redesign .help-stage .eyebrow{color:#e8c37a!important}
+body.wishlist-redesign .help-stage :is(h2,h3):not(.profile-card *){color:#f4ecd9!important}
+body.wishlist-redesign .help-stage p:not(.profile-card *){color:#e6dcc5!important}
+body.wishlist-redesign .help-action{background:linear-gradient(180deg,#e8c37a,#c9973f)!important;color:#1c1204!important;border:1px solid #f3d79b!important}
+body.wishlist-redesign .help-stage .help-choice{background:#0a2540e6!important;color:#f4ecd9!important;border:1px solid #c9973f!important}
+body.wishlist-redesign .help-stage .help-choice:hover{background:#123453!important}
+body.wishlist-redesign .help-stage .help-quiet{background:none!important;border:0!important;box-shadow:none!important;color:#e8c37a!important}
+body.wishlist-redesign .help-stage :is(button,input):focus-visible{outline:3px solid #e8c37a!important}
+body.wishlist-redesign .help-stage .help-where label{color:#f4ecd9!important}
+body.wishlist-redesign .help-where input{background:#03111f!important;color:#f4ecd9!important;border:1px solid #c9973f!important}
+body.wishlist-redesign .help-topic{background:var(--ty-soft)!important;color:var(--ty-text)!important;border:1px solid var(--ty-line)!important}
+body.wishlist-redesign .help-topic[aria-pressed=true]{background:linear-gradient(180deg,#e8c37a,#c9973f)!important;color:#1c1204!important;border-color:#c9973f!important}
+body.wishlist-redesign .help-topic span{color:inherit!important}
+body.wishlist-redesign .help-similar{color:var(--ty-text)!important}
+body.wishlist-redesign .help-link{color:var(--ty-primary)!important}
+body.wishlist-redesign .profile-card--compact a.profile-open-link,body.wishlist-redesign .profile-card--compact a.profile-open-link span{color:#1c1204!important}
+body.wishlist-redesign .profile-card--compact a.profile-open-link{background:linear-gradient(180deg,#e8c37a,#c9973f)!important}
+@media(prefers-reduced-motion:reduce){
+ body.wishlist-redesign .help-stage *{animation:none!important;transition:none!important}
+}
+/* Lesbare Schrift auf den vorhandenen Karten, in Hell und Dunkel. */
+body.wishlist-redesign .profile-card .profile-wishlist-copy :is(strong,span){color:var(--ty-text)!important}
+body.wishlist-redesign .profile-card .profile-eyebrow{color:var(--ty-primary)!important}
+body.wishlist-redesign .wish-public-card{background:var(--ty-surface)!important;border-color:var(--ty-line)!important}
+body.wishlist-redesign .wish-public-card :is(h3){color:var(--ty-text)!important}
+body.wishlist-redesign .wish-public-card .wish-public-card-body p{color:var(--ty-text-muted)!important}
+body.wishlist-redesign .wish-public-card .wish-public-card-footer{color:var(--ty-primary)!important}
+}

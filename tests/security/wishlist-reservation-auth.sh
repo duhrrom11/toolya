@@ -18,7 +18,8 @@ docker run --detach --rm --name "$db" --network "$network" \
   public.ecr.aws/docker/library/postgres:17 >/dev/null
 ready=0
 for i in {1..40}; do
-  if docker exec "$db" pg_isready -U postgres -d gift_auth_test >/dev/null; then ready=1; break; fi
+  # Der Einrichtungsserver lauscht nur am Socket und kennt die Datenbank noch nicht; erst der echte Server antwortet per TCP.
+  if docker exec -e PGPASSWORD=local-fixture-auth-only "$db" psql -h 127.0.0.1 -U postgres -d gift_auth_test -qAtc 'select 1' >/dev/null 2>&1; then ready=1; break; fi
   sleep 1
 done
 test "$ready" = 1

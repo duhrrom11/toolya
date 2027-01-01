@@ -22,6 +22,8 @@ const db = window.toolyaAccountClient;
 // Public reads do not depend on the account SDK's session lock. No auth client or private access is created for this read-only directory.
 const publicDb=window.supabase.createClient(configured.url,configured.publishableKey,{accessToken:async()=>null});
 import {amazonListUrl} from './public-profile-model.mjs';
+import {categories, categoryById, countryCode, countryName, findPlace, findProfiles, findSimilar, hasList, parsePlaces} from './help-finder-model.mjs';
+import {clubPanel, mountGuide, suggestionMail} from './help-finder.mjs';
 // Browser-only fallback: the public directory must not depend on a deployed Edge Function source file.
 function sourceFavicon(value){
  try{const u=new URL(value),h=u.hostname.toLowerCase();if(u.protocol!=='https:'||u.username||u.password||u.port||h.includes(':')||/^\d+(\.\d+){3}$/.test(h)||!h.includes('.')||/\.(local|internal|localhost|test|invalid)$/.test(h))return '';return u.origin+'/favicon.ico'}catch{return ''}
@@ -100,6 +102,10 @@ function shareLink(kind,id){
  const a=copyText('a',kind==='profile'?'Profil teilen':'Liste teilen','button');
  a.href=editorUrl(kind,id);return a;
 }
+function cardLink(id){
+ const a=copyText('a','Karte zum Ausdrucken gestalten','help-link');
+ a.href=editorUrl('profile',id);return a;
+}
 function listSummary(l,direct=false){
  const url=amazonListUrl(l.url);if(!url)return null;
  const row=text('div','','list-links');
@@ -127,7 +133,9 @@ function claimProfile(id){
  return section;
 }
 
-function card(p,detail=false){
+function place(p){return [p.city,countryName(p.country,language())].filter(Boolean).join(' · ')}
+function distanceText(km){return language()==='en'?'about '+Math.max(1,Math.round(km))+' km away':'etwa '+Math.max(1,Math.round(km))+' km entfernt'}
+function card(p,detail=false,km=null){
  const full=detail;
  const root=text('article','','profile-card'+(full?' profile-card--detail':' profile-card--compact'));
  const hero=text('div','','profile-hero');
@@ -141,13 +149,21 @@ function card(p,detail=false){
  const info=text('div','','profile-identity');
  info.append(copyText('span',p.imported?'Von Toolya hinzugefügt':'Öffentliches Wunschprofil','profile-eyebrow'));
  info.append(text(full?'h2':'h3',p.display_name));
- const location=[p.city,p.country].filter(Boolean).join(' · ');
- if(location)info.append(text('p','📍 '+location,'location'));
+ if(place(p)||km!==null){
+  const where=text('p','','location');
+  info.append(localize(where,()=>{where.textContent='📍 '+[place(p),km===null?'':distanceText(km)].filter(Boolean).join(' · ')}));
+ }
  person.append(avatar,info);
  hero.append(person);
  hero.append(favorite(p));
  root.append(hero);
  if(p.bio)root.append(text('p',String(p.bio).slice(0,600),'profile-description'));
+ const topics=categories.filter(c=>p.interests?.includes(c.tag));
+ if(topics.length){
+  const tags=text('ul','','profile-topics');
+  for(const topic of topics){const node=text('li');tags.append(localize(node,()=>{node.textContent=topic.icon+' '+ui(topic.label)}));}
+  root.append(tags);
+ }
  if(full&&p.imported&&uuid.test(p.user_id||'')){
   const preview=text('figure','','profile-site-snapshot');preview.hidden=true;root.append(preview);
   void (async()=>{
@@ -161,7 +177,7 @@ function card(p,detail=false){
    }catch{/* Optional public preview does not block the profile. */}
   })();
  }
- if(p.imported){
+ if(full&&p.imported){
   root.append(copyText('p','Name aus öffentlich verlinkter Quelle · Identität nicht von Toolya bestätigt.','profile-source-note'));
   if(p.source_url&&/^https:\/\//.test(p.source_url)){
    const source=copyText('a','Quelle des Eintrags ansehen ↗','profile-source-link');
@@ -177,7 +193,7 @@ function card(p,detail=false){
   section.append(heading);
   const links=text('div','','list-links');
   for(const l of lists){const row=listSummary(l);if(row)links.append(row);}
-  section.append(links);root.append(shareLink('profile',p.user_id),section);
+  section.append(links);root.append(section,clubPanel({profile:p,url:directoryUrl('profile',p.user_id).href,ui,localize,designLink:cardLink(p.user_id)}));
   if(httpsUrl(p.website||'')){
    const website=copyText('a','Website des Vereins ↗');website.href=httpsUrl(p.website);website.rel='noopener noreferrer';root.append(website);
   }
@@ -191,11 +207,11 @@ function card(p,detail=false){
   }
  }else{
   const summary=text('p','','profile-summary');localize(summary,()=>{summary.textContent=lists.length+' '+ui(lists.length===1?'öffentliche Wunschliste':'öffentliche Wunschlisten')});root.append(summary);
-  const a=text('a','','profile-open-link');a.href=profileUrl(p.user_id);a.append(copyText('span','Wunschprofil ansehen'),text('span','→','profile-open-arrow'));root.append(a);
+  const a=text('a','','profile-open-link');a.href=profileUrl(p.user_id);a.append(copyText('span','Wunschliste ansehen'),text('span','→','profile-open-arrow'));root.append(a);
  }
  return root;
 }
-function hasSearchCriteria(){return Boolean($('search').value.trim()||$('countryFilter').value||$('occasionFilter').value)}
+function hasSearchCriteria(){return Boolean($('search').value.trim()||$('countryFilter').value||$('occasionFilter').value||$('placeFilter').value.trim()||topic)}
 function makePublicCarouselCard(p){
  const a=document.createElement('a');a.className='wish-public-card';a.href=profileUrl(p.user_id);a.setAttribute('data-user-content','');localize(a,()=>{a.setAttribute('aria-label',ui('Öffentliches Wunschprofil von ')+p.display_name+(language()==='de'?' ansehen':''))});
  const media=document.createElement('div');media.className='wish-public-card-media';
@@ -206,9 +222,9 @@ function makePublicCarouselCard(p){
  const description=document.createElement('p');if(p.bio)description.textContent=p.bio.trim().slice(0,145);else localize(description,()=>{description.textContent=ui('Öffentliche Amazon-Wunschliste ansehen und Wünsche entdecken.')});
  const footer=document.createElement('span');footer.className='wish-public-card-footer';
  localize(footer,()=>{
-  const location=[p.city,p.country].filter(Boolean).join(' · ');
+  const location=place(p);
   const origin=p.imported?ui('Von Toolya hinzugefügt'):'';
-  footer.textContent=[location,origin||(!location?ui('Öffentliches Wunschprofil'):''),ui('Profil ansehen ↗')].filter(Boolean).join(' · ');
+  footer.textContent=[location,origin||(!location?ui('Öffentliches Wunschprofil'):''),ui('Wunschliste ansehen ↗')].filter(Boolean).join(' · ');
  });
  body.append(name,description,footer);a.append(media,body);return a;
 }
@@ -235,6 +251,32 @@ if(typeof ResizeObserver==='function')new ResizeObserver(updateCarouselMotion).o
 else window.addEventListener('resize',updateCarouselMotion);
 if(typeof reducedMotion.addEventListener==='function')reducedMotion.addEventListener('change',updateCarouselMotion);
 else reducedMotion.addListener?.(updateCarouselMotion);
+let topic='';
+let directoryRequest=null;
+// Das ganze öffentliche Verzeichnis passt in eine Abfrage je 1000 Einträge. Gesucht und gerechnet wird danach auf dem Gerät.
+async function loadDirectory(){
+ const rows=[];
+ for(let from=0;from<5000;from+=1000){
+  const response=await deadline(()=>publicDb.from('wishlist_directory').select('user_id,display_name,city,country,bio,interests,logo_url,source_url,lists,imported').order('user_id').range(from,from+999));
+  if(response.error)throw response.error;
+  rows.push(...(response.data||[]));
+  if((response.data||[]).length<1000)break;
+ }
+ return [...new Map(rows.filter(hasList).map(p=>[p.user_id,p])).values()];
+}
+function directory(){
+ directoryRequest||=loadDirectory().catch(error=>{directoryRequest=null;throw error});
+ return directoryRequest;
+}
+let placesRequest=null;
+function places(){
+ placesRequest||=deadline(async()=>{
+  const response=await fetch(new URL('./places.txt?v=20270101',import.meta.url));
+  if(!response.ok)throw new Error('places');
+  return parsePlaces(await response.text());
+ },20000).catch(error=>{placesRequest=null;throw error});
+ return placesRequest;
+}
 async function refreshCloud(currentGeneration){
  const track=carouselTrack,retry=$('retryPublicProfiles');
  retry.hidden=true;
@@ -244,7 +286,7 @@ async function refreshCloud(currentGeneration){
  track.replaceChildren(loading);
  updateCarouselMotion();
  let response;
- try{response=await deadline(()=>publicDb.from('wishlist_directory').select('user_id,display_name,city,country,bio,logo_url,lists,imported').order('updated_at',{ascending:false}).limit(80))}catch{response={error:true}}
+ try{response={data:await directory()}}catch{response={error:true}}
  if(currentGeneration!==generation)return;
  carouselViewport.setAttribute('aria-busy','false');
  if(response.error){
@@ -252,7 +294,9 @@ async function refreshCloud(currentGeneration){
   error.setAttribute('role','status');error.setAttribute('aria-live','polite');
   track.replaceChildren(error);retry.hidden=false;return;
  }
- const profiles=(response.data||[]).filter(p=>p&&p.user_id&&p.display_name&&Array.isArray(p.lists)&&p.lists.some(l=>l.url));
+ // Zuerst Einträge aus Ländern der eigenen Sprache, innerhalb davon zufällig.
+ const near=findProfiles(response.data,{language:language()}).filter(row=>row.home).map(row=>row.profile);
+ const profiles=near.length>=12?near:[...response.data];
  for(let i=profiles.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[profiles[i],profiles[j]]=[profiles[j],profiles[i]]}
  const unique=[...new Map(profiles.map(p=>[p.user_id,p])).values()].slice(0,12);
  if(!unique.length){
@@ -273,6 +317,8 @@ async function search(){
   $('wishlistCloudSection').hidden=false;
   $('results').hidden=true;
   $('resultPagination').hidden=true;
+  $('similarNote').hidden=true;
+  status('searchStatus','');status('placeStatus','');
   retry.hidden=true;
   await refreshCloud(g);
   return;
@@ -284,18 +330,87 @@ async function search(){
  retry.hidden=true;
  $('prevPage').disabled=$('nextPage').disabled=true;
  status('searchStatus','Öffentliche Amazon-Wunschlisten werden gesucht …');
- let r;
- try{r=await deadline(()=>publicDb.rpc('search_wishlist_directory',{search_term:$('search').value.trim(),country_filter:$('countryFilter').value,occasion_filter:$('occasionFilter').value,interest_filter:'',page_offset:page*24}))}catch{r={error:true}}
- if(g!==generation)return;
- if(r.error){
+ const similar=$('similarNote');similar.hidden=true;
+ status('placeStatus','');
+ let rows,similarReason='';
+ try{
+  const profiles=await directory();
+  const options={query:$('search').value,category:topic,country:$('countryFilter').value,radius:Number($('radiusFilter').value),language:language()};
+  const wantedPlace=$('placeFilter').value.trim();
+  if(wantedPlace){
+   options.index=await places();
+   options.origin=findPlace(options.index,wantedPlace,countryCode(options.country));
+   if(g!==generation)return;
+   status('placeStatus',options.origin
+    ?ui('Gesucht wird rund um ')+[options.origin.zip,options.origin.label].join(' ')+' ('+countryName(options.origin.country==='DE'?'Deutschland':options.origin.country==='AT'?'Österreich':options.origin.country==='CH'?'Schweiz':options.origin.country==='LU'?'Luxemburg':'Liechtenstein',language())+').'
+    :ui('Diesen Ort kennen wir nicht. Versuch es mit der Postleitzahl. Die Umkreissuche gibt es für Deutschland, Österreich, die Schweiz, Liechtenstein und Luxemburg.'));
+  }
+  const occasion=$('occasionFilter').value;
+  const pool=occasion?profiles.filter(p=>p.lists.some(l=>l.occasion===occasion)):profiles;
+  rows=findProfiles(pool,options);
+  if(!rows.length){const other=findSimilar(profiles,options);rows=other.rows;similarReason=other.reason;}
+ }catch{
+  if(g!==generation)return;
   $('results').replaceChildren();
   status('searchStatus','Die Amazon-Wunschlisten konnten gerade nicht geladen werden.');
   retry.hidden=false;
   return;
  }
- const rows=r.data||[];$('results').replaceChildren(...rows.slice(0,24).map(p=>card(p)));status('searchStatus',rows.length?Math.min(rows.length,24)+' passende Einträge auf dieser Seite.':'Keine passende öffentliche Amazon-Wunschliste im Verzeichnis gefunden. Prüfe die Schreibweise oder entferne Filter. Nicht alle öffentlichen Amazon-Listen sind bereits erfasst.');$('prevPage').disabled=page===0;$('nextPage').disabled=rows.length<=24
+ if(g!==generation)return;
+ const shown=rows.slice(page*24,page*24+24);
+ $('results').replaceChildren(...shown.map(row=>card(row.profile,false,row.km)));
+ if(!rows.length)status('searchStatus',ui('Keine passende öffentliche Amazon-Wunschliste im Verzeichnis gefunden. Prüfe die Schreibweise oder entferne Filter. Nicht alle öffentlichen Amazon-Listen sind bereits erfasst.'));
+ else if(similarReason){
+  const notes={radius:'Im gewählten Umkreis ist noch niemand eingetragen. Das hier ist am nächsten:',category:'Mit diesem Thema passt leider nichts. Ohne das Thema haben wir das hier gefunden:',query:'Zu deinem Suchwort passt noch nichts. Diese Listen passen zu deinen anderen Angaben:',place:'An diesem Ort passt noch nichts. Diese Listen passen sonst gut:',any:'Dazu haben wir noch keine Wunschliste. Vielleicht magst du stattdessen hier helfen:'};
+  similar.hidden=false;localize(similar,()=>{similar.textContent=ui(notes[similarReason])});
+  status('searchStatus',ui('Kein genauer Treffer.'));
+ }else status('searchStatus',language()==='en'?rows.length+(rows.length===1?' wish list found.':' wish lists found.'):rows.length+(rows.length===1?' passende Wunschliste gefunden.':' passende Wunschlisten gefunden.'));
+ $('suggestListLink').href=suggestionMail(ui,$('search').value);
+ $('resultPagination').hidden=Boolean(similarReason)||rows.length<=24;
+ $('prevPage').disabled=page===0;$('nextPage').disabled=rows.length<=(page+1)*24;
 }
-async function filters(){const r=await deadline(()=>publicDb.rpc('wishlist_directory_filters'));if(r.error)return;for(const [id,prop]of[['countryFilter','countries'],['occasionFilter','occasions']]){const s=$(id),value=s.value;s.replaceChildren(s.options[0]);const values=[...new Set((r.data?.[prop]||[]).map(v=>typeof v==='string'?v.trim():v).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));for(const v of values){const o=text('option',v);o.value=v;s.append(o)}s.value=value.trim()}}
+function renderTopics(profiles){
+ const root=$('helpTopics');
+ root.replaceChildren();
+ for(const c of categories){
+  const count=profiles.filter(p=>p.interests?.includes(c.tag)).length;
+  if(!count)continue;
+  const button=text('button','','help-topic');button.type='button';button.dataset.topic=c.id;
+  button.setAttribute('aria-pressed',String(topic===c.id));
+  button.setAttribute('data-user-content','');
+  const icon=text('span',c.icon,'help-topic-icon');icon.setAttribute('aria-hidden','true');
+  const number=text('span',String(count),'help-topic-count');
+  button.append(icon,copyText('span',c.label,'help-topic-label'),number);
+  button.onclick=()=>{
+   topic=topic===c.id?'':c.id;page=0;
+   for(const other of root.children)other.setAttribute('aria-pressed',String(other.dataset.topic===topic));
+   void search();
+  };
+  root.append(button);
+ }
+ $('helpTopicsTitle').hidden=root.hidden=!root.children.length;
+}
+async function filters(){
+ const profiles=await directory();
+ const country=$('countryFilter'),chosen=country.value;
+ const codes=new Map();
+ for(const p of profiles){const name=String(p.country||'').trim();if(name)codes.set(countryCode(name)||name,name)}
+ country.replaceChildren(country.options[0]);
+ const first=['DE','AT','CH','LU'];
+ const rank=code=>first.includes(code)?first.indexOf(code):first.length;
+ const label=name=>countryName(name,language());
+ for(const [code,name] of [...codes].sort((a,b)=>rank(a[0])-rank(b[0])||label(a[1]).localeCompare(label(b[1]),language()))){
+  const option=text('option');option.value=name;option.setAttribute('data-user-content','');
+  country.append(localize(option,()=>{option.textContent=label(name)}));
+ }
+ country.value=chosen;
+ const occasions=[...new Set(profiles.flatMap(p=>p.lists.map(l=>String(l.occasion||'').trim())).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));
+ for(const value of occasions){const option=text('option',value);option.value=value;$('occasionFilter').append(option)}
+ $('occasionField').hidden=!occasions.length;
+ const wanted=targetParams.get('thema');
+ if(categoryById(wanted))topic=wanted;
+ renderTopics(profiles);
+}
 let detailGeneration=0;
 async function detail(){
  const params=new URL(location.href).searchParams;
@@ -364,7 +479,11 @@ $('search').oninput=()=>{
  debounce=setTimeout(search,250);
 };
 $('submitSearch').onclick=()=>{page=0;search()};
-for(const id of['countryFilter','occasionFilter'])$(id).onchange=()=>{page=0;search()};$('resetFilters').onclick=()=>{$('search').value='';for(const id of['countryFilter','occasionFilter'])$(id).value='';page=0;search()};$('prevPage').onclick=()=>{page=Math.max(0,page-1);search()};$('nextPage').onclick=()=>{page++;search()};
+for(const id of['countryFilter','occasionFilter','radiusFilter'])$(id).onchange=()=>{page=0;search()};
+$('placeFilter').oninput=()=>{clearTimeout(debounce);++generation;debounce=setTimeout(()=>{page=0;search()},500)};
+for(const id of['search','placeFilter'])$(id).onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();page=0;search()}};
+$('resetFilters').onclick=()=>{for(const id of['search','placeFilter','countryFilter','occasionFilter'])$(id).value='';$('radiusFilter').value='50';topic='';for(const button of $('helpTopics').children)button.setAttribute('aria-pressed','false');page=0;search()};
+$('prevPage').onclick=()=>{page=Math.max(0,page-1);search()};$('nextPage').onclick=()=>{page++;search()};
 refreshPublicCopy();
 if(editorMode){
  for(const section of $('wishCardEditor').parentElement.children){
@@ -377,7 +496,11 @@ if(editorMode){
  document.addEventListener('toolya:account-state',event=>void favorites.account(verifiedAccount(event.detail)?.id||null));
  if(window.toolyaAccountState)void favorites.account(verifiedAccount()?.id||null);
  void renderFavorites();
- await Promise.allSettled([filters(),search(),detail()]);
+ mountGuide({directory,places,card,ui,localize,language});
+ document.addEventListener('toolya:wishes-locale-change',()=>{if(hasSearchCriteria())void search()});
+ $('suggestListLink').href=suggestionMail(ui,'');
+ await Promise.allSettled([filters(),detail()]);
+ await search();
 }
 
 }

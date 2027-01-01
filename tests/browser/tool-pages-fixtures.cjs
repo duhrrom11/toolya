@@ -107,7 +107,7 @@ async function isolatedWishlist(page,authenticated,profiles=[],detailError=false
   const url=route.request().url();
   if(url.startsWith(origin)&&!/\/assets\/vendor\/supabase-2\.(?:57\.0|119\.2)\.js$/.test(url))return route.continue();
   if(url.includes('supabase.min.js')||/\/assets\/vendor\/supabase-2\.(?:57\.0|119\.2)\.js$/.test(url))return route.fulfill({status:200,contentType:'text/javascript',body:`
-   window.__wishlistMock={user:${authenticated?"{id:'owner',email:'owner@example.invalid',is_anonymous:false}":"null"},writes:[],reads:0,publicReads:[],searchError:false,detailError:${detailError},empty:false};
+   window.__wishlistMock={user:${authenticated?"{id:'owner',email:'owner@example.invalid',is_anonymous:false}":"null"},writes:[],reads:0,publicReads:[],searchError:localStorage.getItem('fixture-search-error')==='1',detailError:${detailError},empty:false};
    window.supabase={createClient(){const m=window.__wishlistMock;return {
     auth:{
      async getUser(){m.reads++;return {data:{user:m.user},error:null}},
@@ -116,7 +116,7 @@ async function isolatedWishlist(page,authenticated,profiles=[],detailError=false
     },
     rpc(name){m.publicReads.push(name);if(name==='get_wishlist_public_profile')return Promise.resolve(m.detailError?{data:null,error:{message:'Synthetic detail outage'}}:{data:${JSON.stringify(profiles[0]||null)},error:null});if(name==='search_wishlist_directory'&&m.searchError)return Promise.resolve({data:null,error:{message:'Isolated unavailable'}});if(name==='search_wishlist_directory'&&m.empty)return Promise.resolve({data:[],error:null});return Promise.resolve({data:['search_wishlist_profiles','search_wishlist_directory'].includes(name)?${JSON.stringify(profiles)}:(name==='wishlist_directory_filters'?{countries:[],occasions:[],interests:[]}:[]),error:null})},
     from(table){return {
-     select(){return this},eq(){return this},order(){return this},then(resolve){return Promise.resolve({data:[],error:null}).then(resolve)},limit(){return Promise.resolve({data:table==='wishlist_directory'?${JSON.stringify(profiles)}:[],error:null})},
+     select(){return this},eq(){return this},order(){return this},then(resolve){return Promise.resolve({data:[],error:null}).then(resolve)},range(){return Promise.resolve(m.searchError?{data:null,error:{message:'Isolated unavailable'}}:{data:table==='wishlist_directory'&&!m.empty?${JSON.stringify(profiles)}:[],error:null})},limit(){return Promise.resolve({data:table==='wishlist_directory'?${JSON.stringify(profiles)}:[],error:null})},
      async maybeSingle(){if(table==='wishlist_directory'&&m.detailError)return {data:null,error:{message:'Synthetic detail outage'}};return {data:table==='wishlist_directory'?${JSON.stringify(profiles[0]||null)}:null,error:null}},
      upsert(payload){m.writes.push({table,payload});return {select(){return this},async single(){return {data:{user_id:'owner'},error:null}}}},
      insert(payload){m.writes.push({table,payload});return {select(){return this},async single(){return {data:{id:'11111111-1111-4111-8111-111111111111',...payload},error:null}}}}

@@ -957,10 +957,11 @@ test('wishlist: public detail and search states stay usable without writes',asyn
   await panel.evaluate(e=>e.scrollIntoView({block:'end'}));await page.screenshot({path:testInfo.outputPath('wishlist-detail-bottom-'+width+'.png')});
  }
  // Authenticated search preserves empty, failure and retry coverage.
- for(const [state,message]of [['empty','Keine passende öffentliche Amazon-Wunschliste'],['searchError','gerade nicht geladen'],['recovery','1 passende Einträge auf dieser Seite']]){
-  await page.evaluate(state=>{window.__wishlistMock.empty=state==='empty';window.__wishlistMock.searchError=state==='searchError'},state);
-  if(state==='recovery')await page.locator('#retrySearch').click();
-  else await page.locator('#search').fill('Isoliertes '+(state==='empty'?'leer':'Fehler'));
+ for(const [state,message]of [['empty','Kein genauer Treffer'],['searchError','gerade nicht geladen'],['recovery','1 passende Wunschliste gefunden']]){
+  // The directory is read once per visit, so an outage needs a fresh page.
+  if(state==='searchError'){await page.evaluate(()=>localStorage.setItem('fixture-search-error','1'));await page.reload();await expect(page.locator('#retryPublicProfiles')).toBeVisible();}
+  if(state==='recovery'){await page.locator('#search').fill('');await page.evaluate(()=>{localStorage.removeItem('fixture-search-error');window.__wishlistMock.searchError=false});await page.locator('#search').fill('Synthetisch');}
+  if(state!=='recovery')await page.locator('#search').fill('Isoliertes '+(state==='empty'?'leer':'Fehler'));
   await page.locator('#submitSearch').click();
   await expect(page.locator('#searchStatus')).toContainText(message);
   if(state==='searchError')await expect(page.locator('#nextPage')).toBeDisabled();

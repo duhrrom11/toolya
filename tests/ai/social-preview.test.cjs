@@ -60,7 +60,7 @@ test('Public tool social previews use English static metadata', () => {
       assert.equal(m['twitter:'+key],m['og:'+key],slug+' '+key);
     }
   }
-  assert.equal(metadata(read('tools/wishes/public.html'))['og:title'],'Find public Amazon wish lists by name | Toolya');
+  assert.equal(metadata(read('tools/wishes/public.html'))['og:title'],'Amazon wish lists of animal shelters and charities | Toolya');
 });
 
 test('Sitemap language pairs share English social copy', () => {

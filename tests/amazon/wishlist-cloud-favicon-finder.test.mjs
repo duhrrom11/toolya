@@ -20,7 +20,7 @@ test('public profile carousel is bounded, randomized, linked and separate from s
  assert.notDeepEqual(a.map(x=>x.user_id),b.map(x=>x.user_id));
  assert.equal(sampleCloud(rows,100).length,30,'helper caps even oversized requests');
  assert.equal(sampleCloud(rows).length,30,'default limit is 30');
- assert.match(frontend,/\.limit\(80\)/);
+ assert.match(frontend,/\.range\(from,from\+999\)/);
  assert.match(frontend,/Math\.floor\(Math\.random\(\)\*\(i\+1\)\)/);
  assert.match(frontend,/\.slice\(0,12\)/);
  assert.match(frontend,/if\(!hasSearchCriteria\(\)\)/);
