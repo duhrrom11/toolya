@@ -7,11 +7,11 @@ Toolya (https://toolya.app) ist eine Sammlung von zwölf kostenlosen Web-Apps, d
 ## Start und Ratgeber
 
 - [Startseite](https://toolya.app/): Toolya bietet zwölf kostenlose Tools für Haushalt, Finanzen und Organisation – vom Haushaltsbuch bis zu öffentlichen Amazon-Wunschlisten.
-- [Backform-Rechner](https://toolya.app/backform-rechner/): Backform und ganzes Rezept kostenlos umrechnen: Springform, Kastenform oder Blech. Anleitung, Faktorentabelle und Beispiele sind frei lesbar; für die interaktive Umrechnung brauchst du ein kostenloses Konto.
+- [Backform-Rechner](https://toolya.app/backform-rechner/): Backform und ganzes Rezept kostenlos umrechnen: Springform, Kastenform oder Blech. Der Rechner funktioniert ohne Anmeldung, mit Anleitung, Faktorentabelle und Beispielen.
 - [Haushaltsbuch](https://toolya.app/haushaltsbuch/): Erfasse Einnahmen und Ausgaben, scanne Kassenbons und plane Monatsbudgets und Sparziele. Kostenloses Online-Haushaltsbuch, ohne Anmeldung nutzbar.
 - [Autokosten](https://toolya.app/autokosten/): Dokumentiere Tankkosten, Reparaturen, Kfz-Steuer und Versicherung. Führe dein Tankbuch und behalte Wartung und Reifen im Blick.
 - [Zählerstände](https://toolya.app/zaehlerstaende/): Erfasse Zählerstände für Strom, Gas und Wasser, vergleiche Ablesungen und erstelle mit Toolya Premium einen PDF-Übergabebericht. Mit Schritt-für-Schritt-Anleitung und Beispiel.
-- [Umzugskisten](https://toolya.app/umzugskisten/): Erstelle eine Inventarliste für deine Umzugskisten, drucke QR-Etiketten und finde Inhalte über die Suche wieder. Kostenlos und ohne Anmeldung nutzbar.
+- [Umzugskisten](https://toolya.app/umzugskisten/): Erstelle eine Inventarliste für deine Umzugskisten, finde Inhalte über die Suche wieder und drucke mit Toolya Premium QR-Etiketten. Die Liste ist kostenlos und ohne Anmeldung nutzbar.
 - [WG-Organisator](https://toolya.app/wg-organisator/): WG-Ausgaben fair aufteilen, offene Beträge berechnen und den Putzplan erstellen. Die Anleitung erklärt alles Schritt für Schritt mit Rechenbeispiel.
 - [Parkplatz-Merker](https://toolya.app/parkplatz-merker/): Speichere deinen Parkplatz mit GPS, Parkebene oder Foto. Finde dein Auto wieder und behalte Parkzeit und Gebühren im Blick. Kostenlos und ohne Anmeldung nutzbar.
 - [Pflanzenpflege](https://toolya.app/pflanzenpflege/): Erstelle einen Gieß- und Düngeplan für Zimmerpflanzen. Die Toolya-Anleitung zeigt, wie du Pflanzen anlegst, Gießen einträgst und Pflegenotizen sammelst.

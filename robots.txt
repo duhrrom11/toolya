@@ -17,9 +17,9 @@ Allow: /
 User-agent: GPTBot
 Disallow: /
 
-# Opt out of Google-Extended training and non-Search grounding.
+# Allow Google-Extended so Gemini may use public pages for answers (and training).
 # Google Search and its AI search features remain governed by Googlebot.
 User-agent: Google-Extended
-Disallow: /
+Allow: /
 
 Sitemap: https://toolya.app/sitemap.xml

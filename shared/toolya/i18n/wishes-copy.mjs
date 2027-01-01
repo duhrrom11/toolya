@@ -392,7 +392,7 @@ export const WISHES_COPY=Object.freeze({
  "Deine Anlässe und Notizen sind privat. Erinnerungen erscheinen in dieser Ansicht beim Öffnen; es werden keine Push-Nachrichten oder E-Mails versendet. Wiederkehrende Termine am 29. Februar werden in Nicht-Schaltjahren am 28. Februar angezeigt.": "Your occasions and notes are private. Reminders appear when you open this view; no push notifications or emails are sent. Recurring occasions on 29 February appear on 28 February in non-leap years.",
  "Noch keine passenden gespeicherten Sammlungen. Entdecke öffentliche Wunschwelten und tippe auf „Merken“.": "No matching saved collections yet. Discover public wish worlds and tap Bookmark.",
  // Reviewed public editorial translations from released PR #321 retained as canonical.
- "Amazon-Wunschliste nach Namen finden – ohne Link | Toolya": "Find Amazon wish lists by name – no link needed | Toolya",
+ "Amazon-Wunschzettel finden: Suche nach Namen | Toolya": "Find Amazon wish lists by name – no link needed | Toolya",
  "Aktivitäten": "Activities",
  "Neue öffentliche Wunschwelten gefolgter Profile": "New public wish worlds from followed profiles",
  "Neue Follower": "New followers",

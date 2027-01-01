@@ -11,7 +11,7 @@ import {translateToolDialog} from '../../shared/toolya/i18n/interface.mjs';
 test('released exact English catalogues include reviewed additional UI copy',()=>{
  assert.equal(wishesText('Aktivitäten','en'),'Activities');
  assert.equal(wishesText('Neue Follower','en'),'New followers');
- assert.equal(wishesText('Amazon-Wunschliste nach Namen finden – ohne Link | Toolya','en'),
+ assert.equal(wishesText('Amazon-Wunschzettel finden: Suche nach Namen | Toolya','en'),
   'Find Amazon wish lists by name – no link needed | Toolya');
  assert.equal(estateText('Passwort für den privaten Schlüssel (mindestens 16 Zeichen)','en'),
   'Password for the private key (at least 16 characters)');
@@ -30,7 +30,7 @@ test('released exact English catalogues include reviewed additional UI copy',()=
 test('new catalogues reverse fixed labels but do not rewrite private data or identifiers',()=>{
  for(const [src,translated] of Object.entries({
   'Aktivitäten':'Activities','Neue Follower':'New followers',
-  'Amazon-Wunschliste nach Namen finden – ohne Link | Toolya':
+  'Amazon-Wunschzettel finden: Suche nach Namen | Toolya':
     'Find Amazon wish lists by name – no link needed | Toolya'})){
   assert.equal(wishesText(src,'en'),translated);
   assert.equal(wishesText(translated,'de'),src);
