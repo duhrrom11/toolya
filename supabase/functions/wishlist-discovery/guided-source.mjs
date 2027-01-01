@@ -1,7 +1,9 @@
-import { amazonHost, amazonShort, categories, classify, compact, countryCode, regions, linkLanguage, listLink, occasions, sameSite, sourceUrl, domainCountry, homepageUrl } from './guided-model.mjs';
+import { amazonHost, amazonShort, categories, classify, compact, countryCode, regions, linkLanguage, listLink, occasions, sameSite, sourceUrl, domainCountry, homepageUrl, isoCountry } from './guided-model.mjs';
+import { upgradeAmazon } from './model.mjs';
+import { addressLocation, helpPages, imprintLink, inferOwnerType, namedOrganisation, pageOwner } from './finder-quality.mjs';
 
 const secureLink=(value,base)=>{
- try {return value?sourceUrl(new URL(value,base).href):''} catch {return ''}
+ try {return value?sourceUrl(upgradeAmazon(new URL(value,base).href)):''} catch {return ''}
 };
 const content=(doc, selector, attribute='content')=>doc.querySelector(selector)?.getAttribute(attribute)||'';
 const rawText=(node)=>node?.textContent||'';
@@ -25,7 +27,7 @@ function entities(doc) {
  }
  return result;
 }
-const isOwner=value=>[value['@type']].flat().some(type=>/^(?:Person|Organization|School|EducationalOrganization|Corporation|NGO|SportsOrganization|SportsTeam|LocalBusiness|Library)$/iu.test(type));
+const isOwner=value=>[value['@type']].flat().some(type=>/^(?:Person|Organization|School|EducationalOrganization|Corporation|NGO|SportsOrganization|SportsTeam|LocalBusiness|Library|AnimalShelter|PreSchool|ElementarySchool|MiddleSchool|HighSchool|CollegeOrUniversity|Church|FireStation|Museum)$/iu.test(type));
 const asImage=value=>typeof value==='string'?value:value?.url||value?.contentUrl||'';
 
 export function websiteDetails(doc,base) {
@@ -38,7 +40,7 @@ export function websiteDetails(doc,base) {
  const explicitAddress=owner?.address?.addressCountry||content(doc,'meta[itemprop="addressCountry"]')
   ||doc.querySelector('address [itemprop="addressCountry"]')?.textContent||labeledCountry
   ||(new Set(addressCountry).size===1?addressLines.find(line=>countryCode(line)):'');
- const declared=countryCode(explicitAddress);
+ const declared=countryCode(explicitAddress)||isoCountry(typeof explicitAddress==='object'?explicitAddress?.name:explicitAddress);
  const domain=new URL(base).hostname.split('.').at(-1)?.toUpperCase();
  const country=declared||domainCountry(base);
  const countryEvidence=declared?{kind:'address',value:compact(typeof explicitAddress==='object'?explicitAddress.name:explicitAddress,100),source:base}
@@ -70,19 +72,23 @@ export function websiteDetails(doc,base) {
  const ownerUrl=secureLink(owner?.url||owner?.['@id'],base);
  const official=owner?[owner.sameAs].flat().map(x=>secureLink(x,base)).filter(x=>x&&officialHost(x)).slice(0,3):[];
  const identity=owner?.name&&ownerUrl&&(sameSite(new URL(base),new URL(ownerUrl))||official.includes(ownerUrl))?ownerUrl:'';
+ const addressText=addressNode?rawText(addressNode):'';
+ const place=addressLocation(addressText,country),placeCountry=!country&&place?.country||'';
  return {
-  name:compact(owner?.name||content(doc,'meta[property="og:site_name"]')||rawText(doc.querySelector('h1'))||rawText(doc.querySelector('title'))||new URL(base).hostname,160),
+  name:compact(owner?.name||content(doc,'meta[property="og:site_name"]')||pageOwner(rawText(doc.querySelector('title')),rawText(doc.querySelector('h1')),base),160),
   ownerType:owner?([owner['@type']].flat().includes('Person')?'person':'organization'):'unknown',
-  identity, explicitOwner:!!owner?.name, countryCode:country,countryEvidence,
+  identity, explicitOwner:!!owner?.name, countryCode:country||placeCountry,countryEvidence:placeCountry?{kind:'address',value:place.city+' '+place.postcode,source:base}:countryEvidence,
   language:compact(doc.documentElement?.getAttribute('lang')||'',18),
   imageOptions:candidates.slice(0,8), official,
-  homepage:homepageUrl(ownerUrl||base), description:proofText(owner?.description||content(doc,'meta[name="description"]')||content(doc,'meta[property="og:description"]'),500), city:compact(owner?.address?.addressLocality,80),
+  homepage:homepageUrl(ownerUrl||base), description:proofText(owner?.description||content(doc,'meta[name="description"]')||content(doc,'meta[property="og:description"]'),500), city:compact(owner?.address?.addressLocality||doc.querySelector('[itemprop="addressLocality"]')?.textContent||place?.city,80),
+  postcode:compact(owner?.address?.postalCode||doc.querySelector('[itemprop="postalCode"]')?.textContent||place?.postcode,16),
  };
 }
 
 export async function inspectSource({ document:doc, base, filters, resolveRedirect }) {
  const profile=websiteDetails(doc,base);
- const links=new Map(), pending=[],related=[];
+ const links=new Map(), pending=[],related=[],anchors=[];
+ let imprint='';
  const context=proofText([rawText(doc.querySelector('title')),rawText(doc.querySelector('h1')),content(doc,'meta[name="description"]'),rawText(doc.querySelector('main')||doc.body).slice(0,3000)].join(' '),3500);
  const remember=(raw,label,proof)=>{
   const list=listLink(raw,filters.alternatives);
@@ -96,6 +102,8 @@ export async function inspectSource({ document:doc, base, filters, resolveRedire
   const url=secureLink(a.getAttribute('href')||a.getAttribute('data-href')||a.getAttribute('data-url'),base);
   if(!url)continue;
   const label=compact(a.getAttribute('aria-label')||a.getAttribute('title')||rawText(a),180);
+  anchors.push({url,label});
+  if(!imprint&&url!==base&&sameSite(new URL(url),new URL(base))&&imprintLink.test(label+' '+new URL(url).pathname.replace(/[\/_-]+/gu,' ')))imprint=url;
   const proof=rawText(a.closest('p,li,blockquote')||a);
   remember(url,label,proof);
   const site=sameSite(new URL(url),new URL(base));
@@ -103,7 +111,7 @@ export async function inspectSource({ document:doc, base, filters, resolveRedire
     &&((site&&followLink.test(label+' '+new URL(url).pathname))||(!site&&officialHost(url)&&(profile.official.includes(url)||followLink.test(label)))))related.push(url);
  }
  const text=rawText(doc.querySelector('main')||doc.body).slice(0,42000);
- for(const match of [...text.matchAll(/https:\/\/[^\s<>"']+/gu)].slice(0,40)){
+ for(const match of [...text.matchAll(/https?:\/\/[^\s<>"']+/gu)].slice(0,40)){
   const index=match.index??0;
   const nearby=text.slice(Math.max(0,index-90),index+match[0].length+90);
   remember(secureLink(match[0].replace(/[),.;!?]+$/u,''),base),nearby,nearby);
@@ -117,13 +125,25 @@ export async function inspectSource({ document:doc, base, filters, resolveRedire
   const name=compact(ownerMatch?.[1]||profile.name,160);
   const namedOther=!!ownerMatch&&name.toLowerCase()!==profile.name.toLowerCase();
   const combined=[name,list.evidence,context].join(' ');
+  const declaredType=namedOther?'unknown':profile.ownerType;
+  const ownerType=namedOrganisation(name)?'organization':declaredType!=='unknown'?declaredType:inferOwnerType(name,list.label+' '+list.evidence,namedOther?'':profile.description);
+  // A town is kept for organisations only; for persons it could reveal a home address.
+  const placed=!namedOther&&ownerType==='organization';
   return {...list,...profile,name,source:base,context,identity:namedOther?'':profile.identity,
-   ownerType:namedOther?'unknown':profile.ownerType,explicitOwner:!namedOther&&profile.explicitOwner,
+   ownerType,explicitOwner:!namedOther&&profile.explicitOwner,
    countryCode:namedOther?'':profile.countryCode,countryEvidence:namedOther?null:profile.countryEvidence,
-   imageOptions:namedOther?[]:profile.imageOptions,official:namedOther?[]:profile.official,homepage:namedOther?'':profile.homepage,description:namedOther?'':profile.description,city:namedOther?'':profile.city,
+   imageOptions:namedOther?[]:profile.imageOptions,official:namedOther?[]:profile.official,homepage:namedOther?'':profile.homepage,description:namedOther?'':profile.description,city:placed?profile.city:'',postcode:placed?profile.postcode:'',
    categories:classify(combined,categories),occasions:classify(combined,occasions),items:[]};
  });
- return {candidates,related:[...new Set([...profile.official,...related])].slice(0,5)};
+ return {candidates,related:[...new Set([...profile.official,...related])].slice(0,5),help:helpPages(anchors,base),imprint};
+}
+
+/** Town from an imprint or contact page of an organisation. */
+export function imprintLocation(doc,base,country) {
+ const details=websiteDetails(doc,base);
+ if(details.city)return {city:details.city,postcode:details.postcode};
+ for(const node of doc.querySelectorAll('br,p,div,li,tr,h1,h2,h3,h4'))node.append?.(doc.createTextNode('\n'));
+ return addressLocation(rawText(doc.querySelector('main')||doc.body).slice(0,12000),country||details.countryCode);
 }
 
 export function inspectList(doc,platform) {

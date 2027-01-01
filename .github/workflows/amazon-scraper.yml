@@ -188,6 +188,9 @@ jobs:
       - name: Verify snapshot queue limits and private inserts in disposable PostgreSQL
         run: |
           cat supabase/migrations/20261208044404_wishlist_snapshot_renderer.sql tests/security/wishlist-snapshot-renderer.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1
+      - name: Verify international finder migration in disposable PostgreSQL
+        run: |
+          cat supabase/migrations/20270101200618_wishlist_finder_international.sql tests/security/wishlist-finder-international.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d wishlist_profiles_test -v ON_ERROR_STOP=1
       - name: Verify Premium order and hard-deletion SQL in disposable PostgreSQL
         env:
           FIXTURE_DB: ${{ job.services.postgres.id }}

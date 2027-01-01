@@ -5,6 +5,7 @@ const categoryNames={
  creator:['Creator & Podcasts','Creators & podcasts'], hobby:['Bücher & Hobby','Books & hobbies'],
  education:['Schulen & Bibliotheken','Schools & libraries'], clubs:['Sport & Vereine','Sports & clubs'],
  occasions:['Hochzeit & Baby','Weddings & babies'], charity:['Charity & Tierhilfe','Charity & animal rescue'],
+ adult:['Erotik & Domina','Erotica & dominatrix'],
 };
 const occasionNames={
  wedding:['Hochzeit','Wedding'],baby:['Baby','Baby'],birthday:['Geburtstag','Birthday'],
@@ -74,7 +75,7 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
  }
  const terms=field('terms','Was möchtest du finden?','What would you like to find?',form,{placeholder:'z. B. Tierheim, Podcast, Schule'});
  const suggestions=el('div');suggestions.className='guided-suggestions';
- for(const [de,en,value] of [['Tierheime','Animal shelters','Tierheim'],['Creator','Creators','Creator'],['Podcasts','Podcasts','Podcast'],['Schulen','Schools','Schule'],['Vereine','Clubs','Verein'],['Bücher','Books','Bücher'],['Kindergärten','Kindergartens','Kindergarten'],['Feuerwehren','Fire brigades','Feuerwehr'],['Museen','Museums','Museum'],['Streamer','Streamers','Streamer']]){
+ for(const [de,en,value] of [['Tierheime','Animal shelters','Tierheim'],['Creator','Creators','Creator'],['Podcasts','Podcasts','Podcast'],['Schulen','Schools','Schule'],['Vereine','Clubs','Verein'],['Bücher','Books','Bücher'],['Kindergärten','Kindergartens','Kindergarten'],['Feuerwehren','Fire brigades','Feuerwehr'],['Museen','Museums','Museum'],['Streamer','Streamers','Streamer'],['Erotik','Erotica','Erotik']]){
   suggestions.append(btn(de,en,()=>{terms.value=lang()==='en'?en:value;terms.focus()}));
  }
  form.append(suggestions);
@@ -174,7 +175,26 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
  }
  sourceRules.append(p('Facebook ist immer ausgeschlossen. Weitere Domains gelten auch für Unterdomains und künftige Suchläufe.','Facebook is always excluded. Extra domains apply to subdomains and future searches.'),sourceLabel,saveSource,sourceList);
  sourceRules.addEventListener('toggle',()=>{if(sourceRules.open&&!isBusy()&&!running)act(async()=>showBlocked((await api('guided_sources')).blocked))});
- root.append(form,presets,sourceRules,results);
+ const duplicates=el('details');duplicates.append(text(el('summary'),'Mögliche Doppelte','Possible duplicates'));
+ const duplicateList=el('div');
+ duplicates.append(p('Gleicher oder fast gleicher Name. Es wird nichts automatisch entfernt.','Same or nearly the same name. Nothing is removed automatically.'),duplicateList);
+ async function loadDuplicates(){
+  const {groups}=await api('guided_duplicates');
+  duplicateList.replaceChildren(...groups.map(rows=>{
+   const box=el('details');box.append(el('summary',rows[0].name+' · '+rows.length));
+   for(const row of rows){
+    const line=el('div');line.className='guided-source-rule';
+    line.append(el('span',[row.status==='new'?t('Neu','New'):t('Veröffentlicht','Published'),row.country].filter(Boolean).join(' · ')),
+     link(t('Quelle ↗','Source ↗'),row.source_url),link(t('Wunschliste ↗','Wishlist ↗'),row.wishlist_url,true));
+    if(row.status==='new')line.append(btn('Ausblenden','Hide',()=>act(async()=>{await api('dismiss',{ids:[row.id]});await loadDuplicates();await refreshCandidates();})));
+    box.append(line);
+   }
+   return box;
+  }));
+  if(!groups.length)duplicateList.append(p('Keine Doppelten gefunden.','No duplicates found.'));
+ }
+ duplicates.addEventListener('toggle',()=>{if(duplicates.open&&!isBusy()&&!running)act(loadDuplicates)});
+ root.append(form,presets,sourceRules,duplicates,results);
 
  function criteria(){
   if(!form.reportValidity())throw Error(t('Bitte die Eingaben prüfen.','Check the search fields.'));
@@ -221,7 +241,7 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
   runSelect.replaceChildren(text(el('option'),'Lauf auswählen','Select a run'));runSelect.firstChild.value='';
   for(const item of overview.runs){
    const filters=item.filters, info=[...filters.terms,...filters.countries].join(', ');
-   const option=el('option',[date(item.created_at),info||t('Allgemeine Suche','General search'),
+   const option=el('option',[date(item.created_at),item.weekly?t('Wochensuche','Weekly search'):info||t('Allgemeine Suche','General search'),
     item.status==='active'?t('offen','open'):t('abgeschlossen','complete')].join(' · '));option.value=item.id;runSelect.append(option);
   }
   runSelect.value=run?.id||'';
@@ -344,6 +364,8 @@ export function mountGuidedFinder({root,api,lang,presentation,progress,canSearch
    count.sources+' sources · '+count.lists+' lists · '+count.match+' matching · '+count.failed+' unreadable sources');
   if(run.truncated)stats.textContent+=t(' · Trefferlimit erreicht.',' · Result limit reached.');
   breakdownText.replaceChildren(...Object.entries(reasons).filter(([reason])=>count[reason]>0).map(([reason,names])=>el('li',t(...names)+' · '+count[reason])));
+  if(count.helpPages)stats.textContent+=t(' · '+count.helpPages+' Hilfe-Unterseiten mitgeprüft',' · '+count.helpPages+' help pages also checked');
+  if(count.resting)stats.textContent+=t(' · '+count.resting+' kürzlich geprüfte Seiten übersprungen',' · '+count.resting+' recently checked pages skipped');
   breakdown.hidden=!breakdownText.children.length;
   const groups=new Map();
   for(const item of response.rows){

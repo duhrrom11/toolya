@@ -3,7 +3,8 @@ import {parseDocument} from './safe-document.ts';
 import ipaddr from 'npm:ipaddr.js@2.2.0';
 import {AMAZON,canonicalList,publicUrl,candidate,robotsAllowed,sourceFavicon} from './model.mjs';
 import {guidedAction} from './guided-actions.ts';
-import {blockedSource, normalizeBlockedHosts, domainCountry, countryName} from './guided-model.mjs';
+import {blockedSource, normalizeBlockedHosts, domainCountry, countryName, canonicalCountry} from './guided-model.mjs';
+import {byScore} from './finder-quality.mjs';
 const cors={'Access-Control-Allow-Origin':'https://toolya.app','Access-Control-Allow-Headers':'authorization,apikey,content-type','Access-Control-Allow-Methods':'POST,OPTIONS','Vary':'Origin'};
 const reply=(status:number,body:unknown)=>new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json','Cache-Control':'no-store'}});
 const must=(r:any)=>{if(r.error)throw Error('Datenbankabfrage fehlgeschlagen.');return r.data};
@@ -93,14 +94,16 @@ Deno.serve(async(req:Request)=>{
    const query=String(body.query||'').trim().slice(0,160).replace(/[%_\\]/g,' ');
    if(query)listing=listing.ilike('name','%'+query+'%');
    if(body.favorite===true)listing=listing.eq('finder_review->>favorite','true');
-   const rows=must(await listing.order('found_at',{ascending:false}).order('id').range(offset,offset+limit-1));
+   // New findings are few: rank them all, so the best verified ones lead on page one.
+   const ordered=listing.order('found_at',{ascending:false}).order('id');
+   const rows=status==='new'?byScore(must(await ordered.limit(1000))).slice(offset,offset+limit):must(await ordered.range(offset,offset+limit-1));
    const health=must(await db.rpc('wishlist_link_health_summary'));
    const healthReview=must(await db.rpc('wishlist_link_health_review'));
    return reply(200,{rows,configured:!!key,offset,quota,searchProvider:'Tavily',health,healthReview});
   }
   if(body.action==='stage'){
    if(!Array.isArray(body.rows)||body.rows.length>200)return reply(400,{error:'Maximal 200 Einträge pro Stapel.'});
-   const valid=body.rows.map((row:any)=>{const entry=candidate(row);if(blockedSource(entry.source_url,blocked))throw Error('Eine Importquelle ist gesperrt.');if(!entry.country){const inferred=countryName(domainCountry(entry.source_url));if(inferred)return {...entry,country:inferred,finder_review:{countryOrigin:'domain'}};}return {...entry,finder_review:entry.country?{countryOrigin:'manual'}:{}};});const result=must(await db.from('wishlist_discovery_candidates').upsert(valid,{onConflict:'list_key',ignoreDuplicates:true}).select('id,status'));const added=result.filter((r:any)=>r.status==='new').length;return reply(200,{added,duplicates:valid.length-added});
+   const valid=body.rows.map((row:any)=>{const entry=candidate({...row,country:canonicalCountry(row.country)});if(blockedSource(entry.source_url,blocked))throw Error('Eine Importquelle ist gesperrt.');if(!entry.country){const inferred=countryName(domainCountry(entry.source_url));if(inferred)return {...entry,country:inferred,finder_review:{countryOrigin:'domain'}};}return {...entry,finder_review:entry.country?{countryOrigin:'manual'}:{}};});const result=must(await db.from('wishlist_discovery_candidates').upsert(valid,{onConflict:'list_key',ignoreDuplicates:true}).select('id,status'));const added=result.filter((r:any)=>r.status==='new').length;return reply(200,{added,duplicates:valid.length-added});
   }
   if(body.action==='publish'){
    if(!Array.isArray(body.ids)||body.ids.length>200||body.ids.some((v:any)=>typeof v!=='string'||!/^[0-9a-f-]{36}$/i.test(v)))return reply(400,{error:'Ungültige Auswahl.'});
@@ -108,7 +111,7 @@ Deno.serve(async(req:Request)=>{
   }
   if(body.action==='edit'){
    const existing=must(await db.from('wishlist_discovery_candidates').select('*').eq('id',body.id).eq('status','new').single());
-   const edited=candidate({...existing,...body.values,wishlist_url:existing.wishlist_url,source_url:existing.source_url});
+   const edited=candidate({...existing,...body.values,country:canonicalCountry(body.values?.country??existing.country),wishlist_url:existing.wishlist_url,source_url:existing.source_url});
    const review={...existing.finder_review};if(edited.country!==existing.country)review.countryOrigin='manual';
    const saved=must(await db.from('wishlist_discovery_candidates').update({name:edited.name,country:edited.country,type:edited.type,email:edited.email,finder_review:review}).eq('id',body.id).eq('status','new').eq('finder_review',JSON.stringify(existing.finder_review)).select('id'));return saved.length?reply(200,{ok:true}):reply(409,{error:'Der Fund wurde parallel verändert. Bitte neu laden.'});
   }
