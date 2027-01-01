@@ -20,7 +20,7 @@ export const WISHES_COPY=Object.freeze({
  "WER SICH ÜBER HILFE FREUT": "WHO’D LOVE YOUR HELP",
  "Lass dich überraschen": "Let yourself be surprised",
  "Finde ich hier auch die Liste einer Freundin oder eines Freundes?": "Can I find a friend’s list here too?",
- "Nur wenn die Person ihre Liste selbst bei Toolya eingetragen hat. Von Toolya aus kommen nur Tierheime, Vereine, Schulen und andere Hilfsprojekte ins Verzeichnis. Die Produkte in den Amazon-Listen werden nicht durchsucht.": "Only if they added it to Toolya themselves. Toolya itself only adds animal shelters, charities, schools and other community projects to the directory. Products within Amazon lists aren’t searched.",
+ "Nur wenn die Person ihre Liste selbst bei Toolya eingetragen hat. Toolya selbst trägt Listen ein, die öffentlich auf einer Website verlinkt sind, vor allem von Tierheimen, Vereinen, Schulen und Hilfsprojekten. Die Produkte in den Amazon-Listen werden nicht durchsucht.": "Only if they added it to Toolya themselves. Toolya itself adds lists that are publicly linked on a website, mostly from animal shelters, charities, schools and community projects. Products within Amazon lists aren’t searched.",
  "Was passiert mit meinem Ort?": "What happens to my location?",
  "Dein Ort oder deine Postleitzahl bleibt auf deinem Gerät. Toolya rechnet die Entfernung im Browser aus und speichert die Eingabe nicht. Die Ortsdaten stammen von GeoNames (CC BY 4.0).": "Your town or postcode stays on your device. Toolya works out the distance in your browser and doesn’t store what you enter. Place data comes from GeoNames (CC BY 4.0).",
  "Katzen": "Cats",

@@ -35,4 +35,4 @@ Neue Funde werden erst nach ausdrücklicher manueller Bestätigung öffentlich. 
 - Themen stehen in der Spalte `interests`. Erlaubte Werte: Katzen, Hunde, Wildtiere, Tierheime, Kinder & Familien, Obdachlosenhilfe, Schulen, Menschen in Not. Ein Themenknopf erscheint erst, wenn mindestens ein Eintrag das Thema trägt.
 - Für die Umkreissuche steht der Ort als „Postleitzahl Ort“ in `city`, zum Beispiel „45141 Essen“. Ohne Ort erscheint ein Eintrag nicht in der Umkreissuche.
 - `tools/wishes/places.txt` stammt von GeoNames (CC BY 4.0) und deckt Deutschland, Österreich, die Schweiz, Liechtenstein und Luxemburg ab. Die Ortseingabe verlässt das Gerät nicht.
-- Neue Funde vor der Veröffentlichung prüfen: Gehört die Liste wirklich der genannten Organisation? Blogs, Nachrichtenartikel, Privatpersonen und Erotikangebote werden nicht aufgenommen.
+- Neue Funde vor der Veröffentlichung prüfen: Gehört die Liste wirklich der genannten Organisation? Artikel über fremde Listen und Privatpersonen werden nicht aufgenommen. Erotikangebote sind nach Romis Entscheidung vom 01.01.2027 erlaubt; ohne Thema erscheinen sie in Namenssuche und Auswahlband, aber nicht unter den Themenknöpfen.
