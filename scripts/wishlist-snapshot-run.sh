@@ -14,7 +14,7 @@ trap cleanup EXIT
 mkdir -p "$bundle/scripts" "$bundle/supabase/functions/wishlist-discovery"
 chmod 755 "$bundle"
 cp scripts/wishlist-snapshot-{worker,isolated}.mjs "$bundle/scripts/"
-cp supabase/functions/wishlist-discovery/{model,guided-model,guided-source}.mjs "$bundle/supabase/functions/wishlist-discovery/"
+cp supabase/functions/wishlist-discovery/{model,guided-model,guided-source,finder-quality}.mjs "$bundle/supabase/functions/wishlist-discovery/"
 cp -a node_modules "$bundle/"
 docker pull "$image"
 docker network create --internal --ipv6=false --subnet 172.30.54.0/24 --opt com.docker.network.bridge.gateway_mode_ipv4=isolated toolya-snapshot-net
