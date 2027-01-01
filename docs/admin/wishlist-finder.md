@@ -36,3 +36,18 @@ Neue Funde werden erst nach ausdrücklicher manueller Bestätigung öffentlich. 
 - Für die Umkreissuche steht der Ort als „Postleitzahl Ort“ in `city`, zum Beispiel „45141 Essen“. Ohne Ort erscheint ein Eintrag nicht in der Umkreissuche.
 - `tools/wishes/places.txt` stammt von GeoNames (CC BY 4.0) und deckt Deutschland, Österreich, die Schweiz, Liechtenstein und Luxemburg ab. Die Ortseingabe verlässt das Gerät nicht.
 - Neue Funde vor der Veröffentlichung prüfen: Gehört die Liste wirklich der genannten Organisation? Artikel über fremde Listen und Privatpersonen werden nicht aufgenommen. Erotikangebote sind nach Romis Entscheidung vom 01.01.2027 erlaubt; ohne Thema erscheinen sie in Namenssuche und Auswahlband, aber nicht unter den Themenknöpfen.
+
+## Internationale Suche, Reihenfolge und Wochensuche
+
+- Pro Suchabfrage werden bis zu zwölf Treffer gelesen. Anmeldepflichtige oder erfahrungsgemäß unlesbare Plattformen stehen in `finder-quality.mjs` (`unreadableHosts`) und gelten nur für Suchtreffer, nicht für von Hand eingegebene Quellen.
+- Enthält ein Suchtreffer keine Liste, werden höchstens zwei interne Unterseiten wie Helfen, Donate, Wunschliste oder Gifts geprüft. Die Erkennung ist mehrsprachig.
+- `wishlist_finder_source_memory` merkt sich Seitenadressen: leere oder vollständig bekannte Seiten ruhen 30 Tage, unlesbare 14 Tage. Gezielte Quellprüfungen ignorieren die Ruhezeit.
+- Teilen-Links mit `/ref=`, `smile.amazon`, `http`, Sprachpräfix und `/wishlist/ID` sowie `amzn.eu` werden erkannt. Weitere offizielle Amazon-Marktplätze sind zugelassen. Der Affiliate-Parameter wirkt nur auf dem Marktplatz des Partnerkontos.
+- Neue Funde sind nach Belegbarkeit sortiert. Thema, Sprache, Land und Art des Inhabers ändern die Punktzahl nicht; Erotik ist eine gleichwertige Kategorie.
+- Ort und Postleitzahl stammen aus Adressangabe oder Impressum und nur bei Organisationen. Bei Personen wird kein Ort übernommen.
+- „Mögliche Doppelte“ zeigt namensgleiche Einträge. Es wird nichts automatisch entfernt.
+- Wochensuche: montags 03:43 UTC, 20 Abfragen, fünf Länder und vier Themen je Land im Wechsel. Sie stellt Funde nur zur Prüfung bereit und pausiert, wenn höchstens 300 Tavily-Credits übrig sind. Zum Abschalten den Workflow `wishlist-weekly-search.yml` in GitHub Actions deaktivieren.
+
+Reihenfolge der Freigabe: Migration `20270101200618_wishlist_finder_international.sql`, danach Edge Function `wishlist-discovery`, danach die neue Edge Function `wishlist-weekly-search` (Einstieg `wishlist-discovery/weekly-search.ts`, ohne Gateway-JWT-Prüfung, eigene OIDC-Prüfung), danach die Website.
+
+Bereitstellung vom 01.01.2027: Beide Edge Functions enthalten nur eine Einstiegsdatei, die den Quellcode aus diesem Repository über einen festen Commit lädt. Der Code wird beim Bereitstellen eingebunden. Maßgeblich ist der dort genannte Commit; eine spätere Bereitstellung kann die Dateien wieder direkt hochladen.

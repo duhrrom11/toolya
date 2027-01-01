@@ -1,5 +1,16 @@
-export const AMAZON=/^(www\.)?amazon\.(de|com|co\.uk|fr|it|es|nl|pl|se|com\.be|co\.jp|ca|com\.au)$/i;
-export function canonicalList(value){try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.port||!AMAZON.test(u.hostname))return null;const m=u.pathname.match(/^\/(?:hz\/wishlist\/ls|gp\/registry\/wishlist|registry\/wishlist)\/([a-z0-9]+)\/?$/i);if(!m)return null;return {key:m[1].toUpperCase(),url:`https://${u.hostname.replace(/^www\./,'www.')}/hz/wishlist/ls/${m[1].toUpperCase()}?tag=duhrrom-21`}}catch{return null}}
+export const AMAZON=/^(www\.)?amazon\.(de|com|co\.uk|fr|it|es|nl|pl|se|com\.be|co\.jp|ca|com\.au|ie|in|sg|com\.br|com\.mx|com\.tr|ae|sa|eg|co\.za)$/i;
+// Share links come as http, smile.amazon, with a language prefix, as /wishlist/ID or with a trailing /ref=... marker.
+export const upgradeAmazon=value=>String(value||'').replace(/^http:\/\/((?:(?:www|smile)\.)?amazon\.[a-z.]+|amzn\.(?:to|eu|asia)|a\.co)(?=[/?#]|$)/i,'https://$1').replace(/^https:\/\/smile\.amazon\./i,'https://www.amazon.');
+export function canonicalList(value){
+ try{
+  const u=new URL(String(value).replace(/^https:\/\/smile\.amazon\./i,'https://www.amazon.'));
+  if(u.protocol!=='https:'||u.username||u.password||u.port||!AMAZON.test(u.hostname))return null;
+  const path=u.pathname.replace(/^\/-\/[a-z]{2}(?:_[a-z]{2})?(?=\/)/i,'');
+  const m=path.match(/^\/(?:hz\/wishlist\/ls|gp\/registry\/wishlist|registry\/wishlist)\/([a-z0-9]+)(?:\/(?:ref=[^/]*)?)?$/i)||path.match(/^\/(?:gp\/)?wishlist\/(?:ls\/)?([a-z0-9]{10,16})(?:\/(?:ref=[^/]*)?)?$/i);
+  if(!m)return null;
+  return {key:m[1].toUpperCase(),url:`https://${u.hostname.replace(/^www\./,'www.')}/hz/wishlist/ls/${m[1].toUpperCase()}?tag=duhrrom-21`};
+ }catch{return null}
+}
 export function publicUrl(value){try{const u=new URL(value);const h=u.hostname.toLowerCase();if(u.protocol!=='https:'||u.username||u.password||u.port||h.includes(':')||/^\d+(\.\d+){3}$/.test(h)||!h.includes('.')||/\.(local|internal|localhost|test|invalid)$/.test(h)||h==='localhost')return null;u.hash='';return u.href}catch{return null}}
 // Use only a source website's favicon, never scrape a logo or a third-party image.
 export function sourceFavicon(value,href=''){
