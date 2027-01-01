@@ -574,7 +574,7 @@ test('public wishlist editorial copy is complete and translated only when explic
  const html=readFileSync(new URL('../../tools/wishes/public.html',import.meta.url),'utf8');
  const {document}=parseHTML(html);
  const fixed=[...document.querySelectorAll('p[data-wishes-copy],span[data-wishes-copy]')].filter(el=>el.children.length===0);
- assert.equal(fixed.length,24,'all selected author-owned editorial nodes must be marked');
+ assert.equal(fixed.length,26,'all selected author-owned editorial nodes must be marked');
  const original=fixed.map(el=>el.textContent.trim());
  for(const de of original){
   assert.ok(Object.hasOwn(WISHES_COPY,de),'Missing author-owned translation: '+de);
@@ -627,9 +627,9 @@ test('public FAQ translates marked mixed-content answers and preserves links and
  const links=[...faq.querySelectorAll('a')];
  const hrefs=links.map(a=>a.getAttribute('href'));
  const original=answers.map(p=>p.textContent);
- assert.equal(answers.length,5);
+ assert.equal(answers.length,6);
  applyWishLocale(document,'en');
- for(const i of [0,3,4]){
+ for(const i of [0,2,3,4,5]){
   assert.notEqual(answers[i].textContent,original[i]);
   if(i!==0)for(const node of answers[i].childNodes){
    if(node.nodeType===3&&node.nodeValue.trim())assert.notEqual(wishesText(node.nodeValue.trim(),'de'),node.nodeValue.trim());
