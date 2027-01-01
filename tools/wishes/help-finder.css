@@ -37,7 +37,7 @@ body.wishlist-redesign .help-picks{display:grid;grid-template-columns:repeat(aut
 body.wishlist-redesign .help-buttons{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
 body.wishlist-redesign .help-search{padding:clamp(18px,3vw,32px) clamp(16px,3.2vw,34px) 6px}
 body.wishlist-redesign .help-search h3{font-size:clamp(1.25rem,2.6vw,1.6rem);margin:0 0 14px}
-body.wishlist-redesign .help-topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px;margin-bottom:22px}
+body.wishlist-redesign .help-topics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:22px}
 body.wishlist-redesign .help-topic{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:9px;min-height:60px;padding:9px 12px;border-radius:14px;text-align:left;font-weight:650;line-height:1.15}
 body.wishlist-redesign .help-topic-icon{font-size:1.65rem;line-height:1}
 body.wishlist-redesign .help-topic-label{overflow-wrap:anywhere;hyphens:auto}
@@ -64,6 +64,9 @@ body.wishlist-redesign .help-club h3{margin:0 0 4px}
 body.wishlist-redesign .help-club-link{width:100%;box-sizing:border-box;min-height:44px;margin:8px 0 0}
 body.wishlist-redesign .help-club-status{min-height:1.4em;margin:8px 0 0}
 body.wishlist-redesign .help-club-qr{border-radius:10px;width:160px;height:160px;flex:none}
+@media(max-width:700px){
+ body.wishlist-redesign .help-topics{grid-template-columns:1fr 1fr}
+}
 @media(max-width:960px){body.wishlist-redesign .help-picks{grid-template-columns:1fr}}
 @media(max-width:900px){
  body.wishlist-redesign .help-fields{grid-template-columns:1.5fr 1fr 1.2fr}

@@ -14,8 +14,8 @@ const MIME={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=
  '.json':'application/json','.png':'image/png','.webp':'image/webp',
  '.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2'};
 let server,browser;
-const source='Suche kostenlos und ohne Anmeldung im öffentlichen Wunschlisten-Verzeichnis.';
-const translation='Search the public wish list directory for free, without signing in.';
+const source='Tierheime, Vereine und Hilfsprojekte zeigen dir, was sie gerade brauchen. Ohne Anmeldung.';
+const translation='Animal shelters, charities and community projects show you what they need right now. No sign-in needed.';
 const legalGerman='Werbung · Amazon-Partnerlinks. Als Amazon-Partner verdiene ich an qualifizierten Verkäufen.';
 const legalEnglish='Advertisement · Amazon affiliate links. As an Amazon Associate, I earn from qualifying purchases.';
 
@@ -92,7 +92,7 @@ async function run(){
    await page.waitForFunction(expected=>document.documentElement.lang==='en'&&
     !!document.querySelector('.ty-wishes-language')&&window.toolyaGuestAccess?.isVerified()&&
     document.querySelector('.ty-tool-hero-copy > p[data-wish-owned-copy]')?.textContent===expected,translation,{timeout:20000});
-   assert.equal(await page.title(),'Find Amazon wish lists by name – no link needed | Toolya');
+   assert.equal(await page.title(),'Amazon wish lists of animal shelters and charities | Toolya');
    assert.equal(await page.locator('.ty-tool-hero-copy > p[data-wish-owned-copy]').textContent(),translation);
    assert.equal(await page.locator('.wish-creation-adnote').textContent(),legalEnglish);
    assert.equal(await page.locator('#profile a[href*="wishes=add"]').textContent(),'Add an Amazon wish list');
@@ -106,13 +106,13 @@ async function run(){
    // initializes. The DOM unit test verifies 28 plain source nodes and three mixed FAQ answers.
    await page.locator('.wish-public-card').first().waitFor();
    const activeEditorial=await page.locator('p[data-wishes-copy],span[data-wishes-copy]').evaluateAll(nodes=>nodes.filter(node=>!node.closest('.toolya-auth-status,#toolyaAuthRequired')).length);
-   assert.ok(activeEditorial===23,
+   assert.ok(activeEditorial===25,
     'Expected the majority of author-owned copy to remain visible, got '+activeEditorial);
    const faq=page.locator('.faq');
-   for(const i of [0,3,4])await faq.locator('details').nth(i).locator('summary').click();
+   for(const i of [0,4,5])await faq.locator('details').nth(i).locator('summary').click();
    assert.match(await faq.locator('details').nth(0).locator('p').textContent(),/In your dashboard, choose whether/);
-   assert.match(await faq.locator('details').nth(3).locator('p').textContent(),/automatically discovered/);
-   assert.match(await faq.locator('details').nth(4).locator('p').textContent(),/affiliate/);
+   assert.match(await faq.locator('details').nth(4).locator('p').textContent(),/automatically discovered/);
+   assert.match(await faq.locator('details').nth(5).locator('p').textContent(),/affiliate/);
    const before=await page.evaluate(()=>({
     private:localStorage.getItem('synthetic-private-wish'),
     mascot:localStorage.getItem('helferlein-toolya-preferences-v1')

@@ -14,8 +14,8 @@ const MIME={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=
  '.json':'application/json','.png':'image/png','.webp':'image/webp',
  '.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2'};
 let server,browser;
-const source='Suche kostenlos und ohne Anmeldung im öffentlichen Wunschlisten-Verzeichnis.';
-const translation='Search the public wish list directory for free, without signing in.';
+const source='Tierheime, Vereine und Hilfsprojekte zeigen dir, was sie gerade brauchen. Ohne Anmeldung.';
+const translation='Animal shelters, charities and community projects show you what they need right now. No sign-in needed.';
 const legalGerman='Werbung · Amazon-Partnerlinks. Als Amazon-Partner verdiene ich an qualifizierten Verkäufen.';
 const legalEnglish='Advertisement · Amazon affiliate links. As an Amazon Associate, I earn from qualifying purchases.';
 
