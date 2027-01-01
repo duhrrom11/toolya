@@ -111,8 +111,8 @@ test('weekly and snapshot workflow identities are not interchangeable',()=>{
  assert.equal(workflowRun(claims(snapshotAccess),now,weeklyAccess),'');
 });
 
-test('weekly search cannot publish and stays switched off by default',()=>{
+test('weekly search cannot publish and runs from main only',()=>{
  const source=readFileSync(new URL('../../supabase/functions/wishlist-discovery/weekly-search.ts',import.meta.url),'utf8');
  assert.doesNotMatch(source,/publish_discovered|visibility/);
- assert.match(readFileSync(new URL('../../.github/workflows/wishlist-weekly-search.yml',import.meta.url),'utf8'),/vars\.WISHLIST_WEEKLY_SEARCH == 'on'/);
+ assert.match(readFileSync(new URL('../../.github/workflows/wishlist-weekly-search.yml',import.meta.url),'utf8'),/if: github\.ref == 'refs\/heads\/main'/);
 });

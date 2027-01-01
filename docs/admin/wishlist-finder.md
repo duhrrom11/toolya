@@ -38,6 +38,8 @@ Neue Funde werden erst nach ausdrücklicher manueller Bestätigung öffentlich. 
 - Neue Funde sind nach Belegbarkeit sortiert. Thema, Sprache, Land und Art des Inhabers ändern die Punktzahl nicht; Erotik ist eine gleichwertige Kategorie.
 - Ort und Postleitzahl stammen aus Adressangabe oder Impressum und nur bei Organisationen. Bei Personen wird kein Ort übernommen.
 - „Mögliche Doppelte“ zeigt namensgleiche Einträge. Es wird nichts automatisch entfernt.
-- Wochensuche: montags 03:43 UTC, 20 Abfragen, fünf Länder und vier Themen je Land im Wechsel. Sie stellt Funde nur zur Prüfung bereit und pausiert, wenn höchstens 300 Tavily-Credits übrig sind. Der Workflow startet erst, wenn die Repository-Variable `WISHLIST_WEEKLY_SEARCH` auf `on` steht.
+- Wochensuche: montags 03:43 UTC, 20 Abfragen, fünf Länder und vier Themen je Land im Wechsel. Sie stellt Funde nur zur Prüfung bereit und pausiert, wenn höchstens 300 Tavily-Credits übrig sind. Zum Abschalten den Workflow `wishlist-weekly-search.yml` in GitHub Actions deaktivieren.
 
-Reihenfolge der Freigabe: Migration `20270101180000_wishlist_finder_international.sql`, danach Edge Function `wishlist-discovery`, danach die neue Edge Function `wishlist-weekly-search` (Einstieg `wishlist-discovery/weekly-search.ts`, ohne Gateway-JWT-Prüfung, eigene OIDC-Prüfung), danach die Website.
+Reihenfolge der Freigabe: Migration `20270101200618_wishlist_finder_international.sql`, danach Edge Function `wishlist-discovery`, danach die neue Edge Function `wishlist-weekly-search` (Einstieg `wishlist-discovery/weekly-search.ts`, ohne Gateway-JWT-Prüfung, eigene OIDC-Prüfung), danach die Website.
+
+Bereitstellung vom 01.01.2027: Beide Edge Functions enthalten nur eine Einstiegsdatei, die den Quellcode aus diesem Repository über einen festen Commit lädt. Der Code wird beim Bereitstellen eingebunden. Maßgeblich ist der dort genannte Commit; eine spätere Bereitstellung kann die Dateien wieder direkt hochladen.

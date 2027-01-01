@@ -10,8 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   search:
-    # Stays off until the repository variable WISHLIST_WEEKLY_SEARCH is set to "on".
-    if: github.ref == 'refs/heads/main' && vars.WISHLIST_WEEKLY_SEARCH == 'on'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 50
     permissions:
