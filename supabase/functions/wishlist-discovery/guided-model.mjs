@@ -5,10 +5,15 @@ export const regions = {
  LU:['Luxemburg','fr','de','lb'], FR:['France','fr'], BE:['Belgique','fr','nl'], NL:['Nederland','nl'],
  GB:['United Kingdom','en'], IE:['Ireland','en'], US:['United States','en'], CA:['Canada','en','fr'],
  AU:['Australia','en'], ES:['España','es'], IT:['Italia','it'], JP:['日本','ja'], SE:['Sverige','sv'], PL:['Polska','pl'],
+ PT:['Portugal','pt'], BR:['Brasil','pt'], MX:['México','es'], AR:['Argentina','es'], DK:['Danmark','da'], NO:['Norge','no'],
+ FI:['Suomi','fi'], CZ:['Česko','cs'], HU:['Magyarország','hu'], RO:['România','ro'], GR:['Ελλάδα','el'], TR:['Türkiye','tr'],
+ IN:['India','en'], ZA:['South Africa','en'], NZ:['New Zealand','en'], SG:['Singapore','en'], AE:['United Arab Emirates','en'],
 };
 const phrases = {
  de:'Wunschliste', en:'wish list', fr:'liste de souhaits', nl:'verlanglijst', es:'lista de deseos',
  it:'lista desideri', ja:'ほしい物リスト', sv:'önskelista', pl:'lista życzeń', lb:'Wonschlëscht',
+ pt:'lista de desejos', da:'ønskeliste', no:'ønskeliste', fi:'toivelista', cs:'seznam přání', hu:'kívánságlista',
+ ro:'listă de dorințe', el:'λίστα επιθυμιών', tr:'dilek listesi',
 };
 export const categories = {
  creator:['Creator & Podcasts','Podcast','Creator','blog','streamer','YouTube','Twitch'],
@@ -17,6 +22,7 @@ export const categories = {
  clubs:['Sport & Vereine','Sport','Verein','club','équipe','equipo','squadra'],
  occasions:['Hochzeit & Baby','Hochzeit','Geburtstag','baby','wedding','registry','mariage','boda','matrimonio'],
  charity:['Charity & Tierhilfe','Charity','Spenden','Tierheim','animal shelter','rescue','Tierschutz','refuge','association'],
+ adult:['Erotik & Domina','Erotik','erotic','Domina','Dominatrix','mistress','findom','camgirl','adult creator','érotique','erótica','erotico'],
 };
 export const occasions = {
  wedding:['Hochzeit','wedding','mariage','boda','matrimonio'], baby:['Baby','baby shower','naissance','nascita'],
@@ -69,21 +75,38 @@ export function normalizeSearch(input={}) {
  };
 }
 
-export function searchPlan(filters) {
- const regionsToSearch=filters.countries.length?filters.countries:[''];
- const languages=code=>code?regions[code].slice(1):['de','en','fr','es','it'];
- const topics=filters.categories.length?filters.categories:Object.keys(categories);
- const quoted=value=>'"'+value+'"';
- const suffix=[...filters.exact.map(quoted),...filters.exclusions.map(term=>'-'+quoted(term))].join(' ');
- const plans=[];
- const localizedTopic={
+const localizedTopic={
   creator:{de:'Creator',en:'creator',fr:'créateur',it:'creator',es:'creador',nl:'creator'},
   hobby:{de:'Hobby',en:'crafts',fr:'loisirs',it:'hobby',es:'aficiones',nl:'hobby'},
   education:{de:'Schule',en:'school',fr:'école',it:'scuola',es:'escuela',nl:'school'},
   clubs:{de:'Verein',en:'club',fr:'club',it:'club',es:'club',nl:'vereniging'},
   occasions:{de:'Geschenke',en:'gifts',fr:'cadeaux',it:'regali',es:'regalos',nl:'cadeaus'},
   charity:{de:'Spenden',en:'charity',fr:'association',it:'associazione',es:'donaciones',nl:'donaties'},
- };
+  adult:{de:'Domina',en:'dominatrix',fr:'dominatrice',it:'mistress',es:'dominatrix',nl:'meesteres'},
+};
+
+/** Twenty rotating queries: five countries and four topics per week. All topics and countries take equal turns. */
+export function weeklyPlan(index) {
+ const codes=Object.keys(regions),topics=Object.keys(categories),plan=[];
+ for(let i=0;i<5;i++){
+  const country=codes[(index*5+i)%codes.length];
+  const languages=regions[country].slice(1),language=languages[index%languages.length];
+  for(let j=0;j<4;j++){
+   const category=topics[(index*4+i*4+j)%topics.length];
+   const topic=localizedTopic[category][language]||categories[category][2];
+   plan.push({query:['Amazon','"'+phrases[language]+'"',topic,regions[country][0]].join(' '),category,language,country,alternative:false});
+  }
+ }
+ return plan;
+}
+
+export function searchPlan(filters) {
+ const regionsToSearch=filters.countries.length?filters.countries:[''];
+ const languages=code=>code?regions[code].slice(1):['de','en','fr','es','it','pt','nl','ja','pl'];
+ const topics=filters.categories.length?filters.categories:Object.keys(categories);
+ const quoted=value=>'"'+value+'"';
+ const suffix=[...filters.exact.map(quoted),...filters.exclusions.map(term=>'-'+quoted(term))].join(' ');
+ const plans=[];
  const add=(query,category,language,country,alternative=false)=>{
   if(!plans.some(item=>item.query===query&&item.alternative===alternative))plans.push({query,category,language,country,alternative});
  };
@@ -97,7 +120,7 @@ export function searchPlan(filters) {
     if(index===0){
      const fallback=language==='de'?'Wunschzettel':language==='en'?'wishlist':phrases[language];
      add(['Amazon',quoted(fallback),term&&quoted(term),code&&regions[code][0],site,suffix].filter(Boolean).join(' '),'',language,code);
-     for(const other of code?languages(code).slice(1):['en','fr','es','it']){
+     for(const other of code?languages(code).slice(1):languages('').slice(1)){
       add(['Amazon',quoted(phrases[other]),term&&quoted(term),code&&regions[code][0],site,suffix].filter(Boolean).join(' '),'',other,code);
      }
     }
@@ -133,7 +156,7 @@ export function searchPlan(filters) {
 export function countryCode(value) {
  const name=compact(typeof value==='object'?value?.name:value,100);
  if(Object.hasOwn(regions,name.toUpperCase()))return name.toUpperCase();
- return Object.keys(countryAliases).find(code=>countryAliases[code].some(alias=>lower(alias)===lower(name)))||'';
+ return Object.keys(countryAliases).find(code=>countryAliases[code].some(alias=>lower(alias)===lower(name)))||knownCountryNames().get(lower(name))||'';
 }
 
 export function matchResult(result, filters, {fromSearch=false}={}) {
@@ -176,11 +199,11 @@ export function listLink(value, alternatives=false) {
 
 export const amazonShort = value => {
  const url=sourceUrl(value);
- return !!url&&['amzn.to','a.co'].includes(new URL(url).hostname);
+ return !!url&&['amzn.to','amzn.eu','amzn.asia','a.co'].includes(new URL(url).hostname);
 };
 export const amazonHost = value => !!sourceUrl(value)&&AMAZON.test(new URL(value).hostname);
 export const sameSite = (a,b) => a.hostname.replace(/^www\./u,'')===b.hostname.replace(/^www\./u,'');
-export const linkLanguage = text => /wunschlist|wunschzettel|wish[\s-]*list|geschenklist|gift\s+registr|liste\s+(?:de souhaits|d['’]envies)|lista\s+(?:de deseos|desideri)|verlanglijst|ほしい物リスト|önskelista|lista życzeń/iu.test(text);
+export const linkLanguage = text => /wunschlist|wunschzettel|wish[\s-]*list|geschenklist|gift\s+registr|liste\s+(?:de souhaits|d['’]envies)|lista\s+(?:de\s+(?:deseos|desejos|regalos|presentes)|(?:dei\s+)?desideri)|ønskeliste|toivelista|seznam přání|kívánságlista|dilek listesi|verlanglijst|ほしい物リスト|önskelista|lista życzeń/iu.test(text);
 
 /** A country-code domain is an inference, never an address or Amazon-market proof. */
 export function domainCountry(value) {
@@ -193,7 +216,23 @@ export function domainCountry(value) {
 // Official two-letter geographic codes; EU and generic TLDs are intentionally excluded.
 const ISO_COUNTRIES=new Set('AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' '));
 const countryDisplay=new Intl.DisplayNames(['de'],{type:'region'});
-export const countryName=code=>ISO_COUNTRIES.has(code)?(regions[code]?.[0]||countryDisplay.of(code)||''):'';
+// One German spelling per country, matching the public directory.
+export const countryName=code=>ISO_COUNTRIES.has(code)?(code==='US'?'USA':countryDisplay.of(code)||''):'';
+let countryNames;
+function knownCountryNames() {
+ if(countryNames)return countryNames;
+ countryNames=new Map();
+ for(const language of ['de','en','fr','es','it','nl','pt']){
+  const display=new Intl.DisplayNames([language],{type:'region'});
+  // "Georgia" is far more often the US state than the country.
+  for(const code of ISO_COUNTRIES)if(code!=='GE')countryNames.set(lower(display.of(code)),code);
+ }
+ for(const [code,[name]] of Object.entries(regions))countryNames.set(lower(name),code);
+ return countryNames;
+}
+/** Uniform spelling for a country typed or found in any common language; unknown text is kept. */
+export const canonicalCountry=value=>{const name=compact(value,80);return countryName(countryCode(name))||name};
+export const isoCountry=value=>{const code=compact(value,3).toUpperCase();return ISO_COUNTRIES.has(code)?code:''};
 export const defaultBlockedHosts=['facebook.com','fb.com','fb.me','fb.watch'];
 export function blockedSource(value,hosts=defaultBlockedHosts) {
  const url=sourceUrl(value);if(!url)return false;
